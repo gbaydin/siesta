@@ -1,0 +1,188 @@
+module contract_basis
+
+    use precision, only: dp
+    use atm_types, only: species_info
+    implicit none
+
+    ! If we are using a contraction scheme...
+    logical :: do_contraction = .false.
+
+    ! The contraction coefficients are two-dimensional: (j_orbital, k_primitive)
+    ! Should be careful on how this is parallelized.
+
+    type :: atom_contraction_base
+      real(dp), dimension(:,:), pointer :: coeffs
+    end type atom_contraction_base
+
+    ! A list of contractions for each atom.
+    type(atom_contraction_base), dimension(:), pointer :: atom_contractions
+
+    integer :: prim_maxnh
+    !> Column indices in the CSR matrix (local to MPI Node)
+    integer, public, pointer :: prim_listh(:) => null()
+    !> Index pointer to `listh` for each row in the CSR matrix, 0-based (local to MPI Node)
+    integer, public, pointer :: prim_listhptr(:) => null()
+    !> Number of non-zero elements per row in the CSR matrix (local to MPI Node)
+    integer, public, pointer :: prim_numh(:) => null()
+contains
+
+subroutine contract_orb_size(atom_type)
+    implicit none
+    type(species_info) :: atom_type
+
+    atom_type%n_primitives = atom_type%n_orbs
+    atom_type%n_orbs = num_orbs(atom_type%z)
+end subroutine contract_orb_size
+
+! Allocates the contractions array according to the
+! atomic species present.
+subroutine setup_contractions(atm_species, species) 
+    implicit none
+    integer           , intent(in) :: atm_species(:)
+    type(species_info), intent(in) :: species(:)
+    
+    integer :: n_atoms
+    integer :: iatom
+    type(species_info) :: ispec
+
+    n_atoms = size(atm_species,1)
+    allocate(atom_contractions(n_atoms))
+
+    do iatom = 1, n_atoms
+      ispec = species(atm_species(iatom))
+      allocate(atom_contractions(iatom)%coeffs(ispec%n_orbs, &
+                                               ispec%n_primitives))
+      atom_contractions(iatom) = 0.0_dp
+    end do
+end subroutine setup_contractions
+
+! Deallocates the contraction coefficients.
+subroutine destroy_contractions()
+    implicit none
+
+    if (allocated(atom_contractions)) then
+      do iatom = 1, n_atoms
+        if (allocated(atom_contractions(iatom)%coeffs)) &
+           deallocate(atom_contractions(iatom)%coeffs)
+      end do
+      deallocate(atom_contractions)
+    end if
+
+    do_contraction = .false.
+end subroutine destroy_contractions
+
+! Indicates the number of (contracted) orbitals for a given atom.
+! This value is somewhat arbitrary for now, chosen so that we have
+! at least some excited state participation in the SCF.
+function num_orbs(atom_z) result(n_cont_orbs)
+    implicit none
+    integer, intent(in)  :: atom_z
+    integer, intent(out) :: n_cont_orbs
+
+    select case(atom_z)
+    case (1,2)
+      ! H-He, valence (s) + 1
+      n_cont_orbs = 2
+    case (3:20, 31:38, 49:56, 81:88, 113:118)
+      ! s and p blocks, valence (s+p) + 2
+      n_cont_orbs = 6
+    case (21:30, 39:48, 71:80, 103:112)
+      ! transition metals, valence (s+d) + 2
+      n_cont_orbs = 8
+    case (57:70,89:102)
+      ! f-block, valence (s+d+f)
+      n_cont_orbs = 13
+    end select
+
+end function num_orbs
+
+! Originally copied from hsparse. Sets the sizes
+! for H and related sparse matrices.
+subroutine set_contracted_sizes()
+    implicit none
+
+    ! Loop on orbitals of atom ia
+    do io = lasto(ia-1)+1,lasto(ia)
+      call GlobalToLocalOrb(io,Node,Nodes,iio)
+      if (iio > 0) then
+        is = isa(ia) ! Species
+        ioa = iphorb(io) ! iorb CONTRACTED
+
+        ! rcut depende del orbital, es primitivo.
+        ! Estaria bueno de almacenar estas cosas para el H normal y el primitivo.
+        rci = rcut(is,ioa) + buffer_
+
+        ! To be used in nlefsm. Mark atoms whose KB
+        ! projectors overlap this process's base orbitals
+        do kna = 1,nna
+          ka = jna(kna)
+          rik = sqrt( r2ij(kna) )
+          ks = isa(ka)
+          if ( rik < (rkbmax(ks) + rci)) then
+            in_kb_orb_u_range(ka) = .true.
+          end if
+        end do
+
+        ! Create a list of mediating projectors
+        nnkb = 0
+        if ( third_centers ) then
+          do kna = 1,nna
+            ka = jna(kna)
+            rik = sqrt( r2ij(kna) )
+            ks = isa(ka)
+            rck = rmax_projectors(ks)
+            if ( rci + rck > rik ) then
+              call extend_projector(nnkb, kna, rck)
+            end if
+          end do
+        end if
+
+        ! Find orbitals connected by direct overlap or
+        ! through a KB or LDA+U projector
+        do jnat = 1,nna
+          ja = jna(jnat)
+          js = isa(ja)
+          rij = sqrt( r2ij(jnat) )
+          do jo = lasto(ja-1)+1,lasto(ja)
+
+            !If not yet connected (we only allow one connection, and
+            !reserve space for it)
+            if (.not.conect(jo)) then
+              joa = iphorb(jo)
+              rcj = rcut(js,joa)+buffer_
+              ! Find if there is direct overlap
+              if ( rci+rcj > rij ) then
+                conect(jo) = .true.
+              else
+              ! Find if jo overlaps with a KB/DFTU projector
+                do inkb = 1,nnkb
+                  rck = rckb(inkb)
+                  kna = knakb(inkb)
+                  rjk = sqrt( (xij(1,kna)-xij(1,jnat))**2 + &
+                              (xij(2,kna)-xij(2,jnat))**2 + &
+                              (xij(3,kna)-xij(3,jnat))**2 )
+                  if ( rcj + rck > rjk ) then
+                    conect(jo) = .true.
+                    exit
+                  endif
+                end do
+              endif
+              if ( conect(jo) ) then
+                numh(iio) = numh(iio) + 1
+                listhtmp(numh(iio)) = jo
+              endif
+            endif
+          enddo
+        enddo
+
+        !Restore conect array for next orbital io
+        do j = 1,numh(iio)
+          jo = listhtmp(j)
+          conect(jo) = .false.
+        enddo
+      endif
+    enddo
+
+end subroutine set_contracted_sizes
+
+end module contract_basis

@@ -137,6 +137,10 @@
          type(rad_func)                              ::  core
 
          logical                        :: read_from_file
+
+
+         ! Additions for contraction schemes: number of primitives and indices.
+         integer ::  n_primitives = 0
       end type species_info
 
 !
