@@ -138,6 +138,14 @@ C     different chemical species in the calculation:
       nofis = species(is)%norbs
       end function nofis
 
+      FUNCTION NOPRIMS(IS)
+      integer :: noprims        ! Total number of primitive basis
+      integer, intent(in) :: is ! Species index
+
+      call chk('noprims',is)
+      noprims = species(is)%n_primitives
+      end function noprims
+
       FUNCTION UION ( IS )
       real(dp) uion
       integer, intent(in) :: is    ! Species index

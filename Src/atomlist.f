@@ -29,7 +29,7 @@
       integer, save, public          :: nokb_s  ! Number of KB projs
 
 ! Same for "unit", or "real" cell:
-      integer, save, public          :: no_u, nokb_u
+      integer, save, public          :: no_u, nokb_u, nopr_u
       integer, save, public          :: no_l=1  !      Local to node
 
 ! Here 'na' is a generic number. It could be na_u or na_s, depending
@@ -48,6 +48,7 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       integer, pointer, save, public  :: iza(:) => null()
       integer, pointer, save, public  :: lasto(:) => null()
       integer, pointer, save, public  :: lastkb(:) => null()
+      integer, pointer, save, public  :: lastpr(:) => null()
       real(dp), pointer, save, public :: amass(:) => null()
       real(dp), pointer, save, public :: qa(:) => null()
       integer, pointer, save, public  :: indxua(:) => null()
@@ -77,6 +78,8 @@ C real*8 qa(na)             : Neutral atom charge of each atom
                                 ! Atomic index of each orbital
       integer, pointer, save, public  :: iphorb(:)  => null()
                          ! Orbital index of each  orbital in its atom
+      integer, pointer, save, public  :: iprimit(:)  => null()
+                         ! PRIMITIVE orbital index of each  orbital in its atom
       real(dp), pointer, save, public :: Datm(:) => null()
                          !  Neutral atom charge 
                          !  of each orbital
@@ -105,13 +108,14 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       
 C Routine to initialize the atomic lists.
 C
-      integer  ia, io, is, nkba, noa, nol, nokbl, ioa, ikb
+      integer  ia, io, is, nkba, noa, nol, nokbl, nopr, ioa, ikb
       type(species_info), pointer :: spp
       type(rad_func), pointer :: pp
 
       call re_alloc( indxua, 1, na_u, 'indxua', 'atomlist' )
       call re_alloc( lastkb, 0, na_u, 'lastkb', 'atomlist' )
       call re_alloc( lasto, 0, na_u, 'lasto', 'atomlist' )
+      call re_alloc( lastpr, 0, na_u, 'lastpr', 'atomlist' )
       call re_alloc( qa, 1, na_u, 'qa', 'atomlist' )
       call re_alloc(xa_last,1,3,1,na_u,'xa_last','atomlist')
       call re_alloc( amass, 1, na_u, 'amass', 'atomlist' )
@@ -121,12 +125,14 @@ C
 !
       no_u = 0
       nokb_u = 0
+      nopr_u = 0
       do ia = 1,na_u
         is = isa(ia)
         noa  = species(is)%norbs
         nkba = species(is)%nprojs
         no_u = no_u + noa
         nokb_u = nokb_u + nkba
+        nopr_u = nopr_u + species(is)%n_primitives
       enddo
 
       na_s = na_u
@@ -141,10 +147,12 @@ C
       call re_alloc( iaKB, 1, nokb_u, 'iaKB', 'atomlist' )
       call re_alloc( iphKB, 1, nokb_u, 'iphKB', 'atomlist' )
       call re_alloc( rckb, 1, nokb_u, 'rckb', 'atomlist' )
+      call re_alloc( iprimit, 1, nopr_u, 'iprimit', 'atomlist' )
 
 c Initialize atomic lists
       nol = 0
       nokbl = 0
+      nopr = 0
       qtot = 0._dp
       rmaxv  = 0._dp
       rmaxo  = 0._dp
@@ -162,6 +170,7 @@ c Initialize atomic lists
         nkba = nkbfis(is)
         lasto(ia)  = lasto(ia-1)  + noa
         lastkb(ia) = lastkb(ia-1) + nkba
+        lastpr(ia) = lastpr(ia-1) + noprims(is)
         rmaxv = max( rmaxv, rcut(is,0) )
         iza(ia) = izofis(is)
         amass(ia) = massfis(is)
@@ -174,6 +183,16 @@ c Initialize atomic lists
           Datm(nol) = atmpopfio(is,io)
           qa(ia) = qa(ia) + Datm(nol)
           qtot = qtot + Datm(nol)
+        enddo
+        do io = 1, noprims(is)
+          nopr = nopr + 1
+          iprimit(nopr) = io
+
+          ! In thruth, rmaxo is would be wrong above, since
+          ! rcut is a property of the primitive. Nevertheless,
+          ! it is kept above for compatibility and we just
+          ! overwrite it here.
+          rmaxo = max( rmaxo, rcut(is,io) )
         enddo
         do io = 1,nkba
           nokbl = nokbl + 1
