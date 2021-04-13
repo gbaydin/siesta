@@ -52,4 +52,10 @@ C
         real(dp),                          save :: spcell(3)
         real(dp),                          save :: spmin(3)
 
+
+        ! Copied those pointers regarding orbitals for usage with primitives.
+        integer,  dimension(:),   pointer, save :: npG2L
+        integer,  dimension(:,:), pointer, save :: npL2G
+        integer,  dimension(:),   pointer, save :: npNode
+        integer,  dimension(:),   pointer, save :: nPrimPerNode
       end module spatial
