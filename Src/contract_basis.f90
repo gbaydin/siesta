@@ -109,11 +109,11 @@ end function num_orbs
 subroutine set_contracted_sizes(buffer_, rkbmax, rmax_projectors, ia, isa,     &
                                 Node, Nodes, nna, iphorb, lasto, third_centers,&
                                 conec, conec_prim, in_kb_orb_u_range, numh,    &
-                                listhtmp, prim_listhtmp, maxnkb)
+                                listhtmp, prim_listhtmp, maxnkb, knakb, rckb)
   use parallelsubs, only: GlobalToLocalOrb, GlobalToLocalPrim
   use atomlist    , only: lastpr, iprimit
   use atmfuncs    , only: rcut
-  use neighbour   , only: jna=>jan, xij, r2ij, maxna=>maxnna
+  use neighbour   , only: jna=>jan, xij, r2ij
   use alloc       , only: re_alloc, de_alloc
 
   implicit none
@@ -121,7 +121,9 @@ subroutine set_contracted_sizes(buffer_, rkbmax, rmax_projectors, ia, isa,     &
   integer , intent(in)    :: ia, Node, nna, lasto(:), Nodes(:), iphorb(:), isa(:)
   logical , intent(in)    :: third_centers
   logical , intent(inout) :: conec(:), conec_prim(:), in_kb_orb_u_range(:)
-  integer , intent(inout) :: maxnkb, numh(:), listhtmp(:), prim_listhtmp(:)
+  integer , intent(inout) :: maxnkb, numh(:), listhtmp(:), prim_listhtmp(:), &
+                             knakb(:)
+  real(dp), intent(inout) :: rckb(:)
 
   integer  :: io, iio, ioa, iprim, kna, is, ks, jnat, jo, joa, &
               ipra, ka, ja, js, jpra, jprim, iiprim, nnkb, inkb, jb
@@ -130,13 +132,15 @@ subroutine set_contracted_sizes(buffer_, rkbmax, rmax_projectors, ia, isa,     &
 
 
   ! Loop on orbitals of atom ia
+
+  is = isa(ia)     ! Species
+  cont_coeff => atom_contractions(ia)%coeffs 
+
   do io = lasto(ia-1)+1,lasto(ia)
     call GlobalToLocalOrb(io,Node,Nodes,iio)
     if (iio > 0) then
-      is = isa(ia)     ! Species
       ioa = iphorb(io) ! iorb CONTRACTED
-      cont_coeff => atom_contractions(ia)%coeffs 
-
+  
       do iprim = lastpr(ia-1)+1, lastpr(ia)
         call GlobalToLocalPrim(iprim,Node,Nodes,iiprim)
         if (iiprim > 0) then
@@ -256,31 +260,38 @@ subroutine set_contracted_sizes(buffer_, rkbmax, rmax_projectors, ia, isa,     &
   enddo
 end subroutine set_contracted_sizes
 
-subroutine set_contracted_listh()
+subroutine set_contracted_listh(buffer_, rkbmax, ia, Node, nna, lasto, Nodes,   &
+                                iphorb, isa, listhptr, third_centers, set_xijo, &
+                                conec, conec_prim, in_kb_orb_u_range, folding,  &
+                                diagonal_folding, numh, listh, knakb, rckb)
   use parallelsubs, only: GlobalToLocalOrb, GlobalToLocalPrim
   use atomlist    , only: lastpr, iprimit
   use atmfuncs    , only: rcut
-  use neighbour   , only: jna=>jan, xij, r2ij, maxna=>maxnna
+  use neighbour   , only: jna=>jan, xij, r2ij
   use alloc       , only: re_alloc, de_alloc
 
   implicit none
-  real(dp), intent(in)    :: buffer_, rkbmax(:), rmax_projectors(:)
-  integer , intent(in)    :: ia, Node, nna, lasto(:), Nodes(:), iphorb(:), isa(:)
-  logical , intent(in)    :: third_centers
-  logical , intent(inout) :: conec(:), conec_prim(:), in_kb_orb_u_range(:)
-  integer , intent(inout) :: maxnkb, numh(:), listhtmp(:), prim_listhtmp(:)
+  real(dp), intent(in)    :: buffer_, rkbmax(:)
+  integer , intent(in)    :: ia, Node, nna, lasto(:), Nodes(:), iphorb(:), &
+                             isa(:), listhptr(:)
+  logical , intent(in)    :: third_centers, set_xijo
+  logical , intent(inout) :: conec(:), conec_prim(:), in_kb_orb_u_range(:), &
+                             folding, diagonal_folding
+  integer , intent(inout) :: numh(:), listh(:), knakb(:)
+  real(dp), intent(inout) :: rckb(:)
 
-  integer  :: io, iio, ioa, iprim, kna, is, ks, jnat, jo, joa, &
+  integer  :: io, iio, ioa, iprim, kna, is, ks, jnat, jo, joa, ind, &
               ipra, ka, ja, js, jpra, jprim, iiprim, nnkb, inkb, jb
   real(dp) :: rci, rik, rck, rij, rcj
+  logical  :: connected, prim_connected
   real(dp), pointer, dimension(:,:) :: cont_coeff
 
+  is = isa(ia)
+  cont_coeff => atom_contractions(ia)%coeffs 
   do io = lasto(ia-1)+1, lasto(ia)
     call GlobalToLocalOrb(io,Node,Nodes,iio)
     if (iio > 0) then
-      numh(iio) = 0
-
-      is = isa(ia)
+      numh(iio) = 0    
       ioa = iphorb(io)
 
       do iprim = lastpr(ia-1)+1, lastpr(ia)
@@ -294,15 +305,15 @@ subroutine set_contracted_listh()
           ! Find overlaping KB and LDA+U projectors
           nnkb = 0
           if ( third_centers ) then
-            do kna = 1,nna
+            do kna = 1, nna
               ka = jna(kna)
               rik = sqrt( r2ij(kna) )
               ks = isa(ka)
               rck = rmax_projectors(ks)
               if ( rci + rck > rik ) then ! Adds projector
                 nnkb        = nnkb + 1
-                knakb(nnkb) = kna
-                rckb(nnkb)  = rck
+                knakb(nnkb) = kna !ESTA
+                rckb(nnkb)  = rck !ESTA
               endif
             enddo
           endif
@@ -329,7 +340,7 @@ subroutine set_contracted_listh()
                 if ( .not. prim_connected ) then
                   ! Find if jo overlaps with a projector
                   ! nnkb is zero if no KB/DFTU projector exists
-                  do inkb = 1,nnkb
+                  do inkb = 1, nnkb
                     rck = rckb(inkb)
                     kna = knakb(inkb)
                     rjk = sqrt( (xij(1,kna) - xij(1,jnat))**2 + &
