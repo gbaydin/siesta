@@ -928,14 +928,16 @@ C Compare number of orbitals against sensible number
           NPrimNode = NPrimNodeLast
         else
           if (lspatial) then ! Spatial distributions
-            NPrimNode = nPrimPerNode(Node+1)
+            call die("Contraction schemes are not compatible with spatial distributions")
+            !NPrimNode = nPrimPerNode(Node+1)
           else if (use_dd) then
-            if (use_dd_perm) then ! We have this structure also
-              NPrimNode = nPrimPerNode(Node+1)
-            else
-              if (thisNode /= Node) call die("Wrong use of dd GetNodePrims")
-              NPrimNode = dd_nuo
-            endif
+            call die("Contraction schemes are not compatible with domain decomposition")
+           ! if (use_dd_perm) then ! We have this structure also
+           !   NPrimNode = nPrimPerNode(Node+1)
+           ! else
+           !   if (thisNode /= Node) call die("Wrong use of dd GetNodePrims")
+           !   NPrimNode = dd_nuo
+           ! endif
           else ! Blockcyclic distribution
             MinPerNode = NPrims / (Nodes*BlockSize) ! Min orbitals per node.
 
@@ -979,16 +981,18 @@ C Compare number of orbitals against sensible number
           call WhichNodePrim(GPrim, Nodes, OrbCheck)
           
           if (OrbCheck == Node) LPrim = GPrim - pexsi_bs * Node
-        else if (lspatial) then ! Spatial distribution  
-          if (Node == nNode(GPrim)) LPrim = nG2L(GPrim)
+        else if (lspatial) then ! Spatial distribution
+          call die("Contraction schemes are not compatible with spatial distributions")
+          !if (Node == nNode(GPrim)) LPrim = nG2L(GPrim)
         
         else if (use_dd) then
-          if (use_dd_perm) then
-            LPrim = nG2L(GPrim)
-          else
-            if ((GPrim >= llimit) .and. (GPrim < ulimit)) 
-     &          LPrim = GPrim - llimit + 1
-          endif
+          call die("Contraction schemes are not compatible with domain decomposition")
+     !     if (use_dd_perm) then
+     !       LPrim = nG2L(GPrim)
+     !     else
+     !       if ((GPrim >= llimit) .and. (GPrim < ulimit)) 
+     !&          LPrim = GPrim - llimit + 1
+     !     endif
         else ! Blockcyclic distribution
           GBlock = ((GPrim -1) / BlockSize) ! Global block number
           LEle = GPrim - GBlock * BlockSize ! Substract global baseline.
@@ -1023,15 +1027,17 @@ C Compare number of orbitals against sensible number
           GPrim = pexsi_bs * Node + LPrim
 
         else if (lspatial) then ! Spatial distributions
-          GPrim = nL2G(LPrim, Node+1)
+          call die("Contraction schemes are not compatible with spatial distributions")
+          !GPrim = nL2G(LPrim, Node+1)
 
         else if (use_dd) then
-          if (use_dd_perm) then
-            GPrim = nL2G(LPrim, Node+1)
-          else
-            if (thisNode /= Node) call die("Wrong use of dd LocalToGlobalPrim")
-            GPrim = LPrim + llimit - 1
-          endif
+          call die("Contraction schemes are not compatible with domain decomposition")
+          !if (use_dd_perm) then
+          !  GPrim = nL2G(LPrim, Node+1)
+          !else
+          !  if (thisNode /= Node) call die("Wrong use of dd LocalToGlobalPrim")
+          !  GPrim = LPrim + llimit - 1
+          !endif
 
         else ! Blockcyclic distribution
           LBlock = ((LPrim -1) / BlockSize) ! Find the local block number.
@@ -1065,10 +1071,12 @@ C Compare number of orbitals against sensible number
           ! (Consider the case norbs=13, pexsi_bs=2, nodes=5)
           if (Node > Nodes-1) Node = Nodes-1
         else if (lspatial) then ! Spatial distributions
-          Node = nNode(GOrb)
+          call die("Contraction schemes are not compatible with spatial distributions")
+          !Node = nNode(GOrb)
         else if (use_dd) then
-          if (.not. use_dd_perm) call die("WhichNodePrim not ready in DD")
-          Node = dd_nnode(GOrb)
+          call die("Contraction schemes are not compatible with domain decomposition")
+          !if (.not. use_dd_perm) call die("WhichNodePrim not ready in DD")
+          !Node = dd_nnode(GOrb)
         else ! Blockcyclic distribution
           GBlock = ((GOrb -1)/BlockSize) ! Find global block number
           Node = mod(GBlock,Nodes)       ! Find node that has this block.
