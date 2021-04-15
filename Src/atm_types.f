@@ -139,8 +139,9 @@
          logical                        :: read_from_file
 
 
-         ! Additions for contraction schemes: number of primitives and indices.
-         integer ::  n_primitives = 0
+         ! Additions for contraction schemes: number of contracted orbitals.
+         integer :: n_cont_orbs = 0
+         logical :: contracted = .false.
       end type species_info
 
 !

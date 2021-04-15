@@ -43,8 +43,8 @@ subroutine contract_orb_size(atom_type)
     implicit none
     type(species_info) :: atom_type
 
-    atom_type%n_primitives = atom_type%n_orbs
-    atom_type%n_orbs = num_orbs(atom_type%z)
+    atom_type%n_contracted_orbs = num_orbs(atom_type%z)
+    atom_type%contracted = .true.
 end subroutine contract_orb_size
 
 ! Allocates the contractions array according to the
@@ -63,7 +63,7 @@ subroutine setup_contractions(atm_species, species)
 
     do iatom = 1, n_atoms
       ispec = species(atm_species(iatom))
-      allocate(atom_contractions(iatom)%coeffs(ispec%n_orbs, &
+      allocate(atom_contractions(iatom)%coeffs(ispec%norbs, &
                                                ispec%n_primitives))
       atom_contractions(iatom) = 0.0_dp
     enddo
@@ -108,23 +108,6 @@ function num_orbs(atom_z) result(n_cont_orbs)
     end select
 
 end function num_orbs
-
-subroutine set_primitive_maxnh(nprim)
-  implicit none
-  integer, intent(in) :: nprim
-
-  integer :: tmp_nlh, iprim
-
-  tmp_nlh = 0 
-  if (nuo > 0) then
-    do iprim = 1, nuo
-      tmp_nlh = tmp_nlh + prim_numh(iprim)
-    enddo
-  endif
-
-  prim_maxnh = tmp_nlh
-
-end subroutine set_primitive_maxnh
 
 function doing_contractions() result(contout)
   implicit none

@@ -135,7 +135,10 @@ C     different chemical species in the calculation:
       integer, intent(in) :: is            ! Species index
 
       call chk('nofis',is)
+
       nofis = species(is)%norbs
+      if (species(is)%contracted) nofis = species(is)%n_cont_orbs
+      
       end function nofis
 
       FUNCTION NOPRIMS(IS)
@@ -143,7 +146,7 @@ C     different chemical species in the calculation:
       integer, intent(in) :: is ! Species index
 
       call chk('noprims',is)
-      noprims = species(is)%n_primitives
+      noprims = species(is)%norbs
       end function noprims
 
       FUNCTION UION ( IS )
