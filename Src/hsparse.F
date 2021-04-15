@@ -66,7 +66,9 @@ C
       use atomlist,        only : in_kb_orb_u_range
       use sparse_matrices, only : listhptr, numh, listh, xijo
       use radial,          only : rad_func
-      use dftu_specs, only  : switch_dftu       ! Switch that determines whether
+      use contract_basis,  only : doing_contractions
+      use m_hsparse_cont,  only : hsparse_contracted
+      use dftu_specs,      only : switch_dftu   ! Switch that determines whether
                                                 !   and LDA+U simulation is 
                                                 !   required or not
 
@@ -125,6 +127,16 @@ C
       logical :: debug
       integer :: nprints   ! for debugging
 C -------------------------------------
+
+      ! When using basis set contractions we just switch to an alternative
+      ! version of this subroutine.
+      if (doing_contractions()) then
+        call hsparse_contracted (negl, cell, nsc, na, isa, xa, lasto,
+     &                           lastkb, iphorb, iphkb, nlhmax, gamma,
+     &                           set_xijo, folding, diagonal_folding,
+     &                           debug_folding, buffer))
+        return
+      endif
 
 C     Start time counter
       call timer( 'hsparse', 1 )
