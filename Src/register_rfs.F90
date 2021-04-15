@@ -27,7 +27,7 @@
 
     do is = 1, nspecies
        spp => species(is)
-       do io=1,spp%norbs
+       do io=1, noprims(is)
           func => spp%orbnl(spp%orb_index(io))
           l = spp%orb_l(io)
           m = spp%orb_m(io)

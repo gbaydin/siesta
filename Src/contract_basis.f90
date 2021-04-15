@@ -13,6 +13,14 @@ module contract_basis
     use class_dSpData2D
     implicit none
     private
+    ! This module's subs
+    public :: contract_orb_size
+    public :: setup_contractions
+    public :: destroy_contractions
+    public :: doing_contractions
+
+
+
 
     ! If we are using a contraction scheme...
     logical, public :: do_contraction = .false.
@@ -63,8 +71,8 @@ subroutine setup_contractions(atm_species, species)
 
     do iatom = 1, n_atoms
       ispec = species(atm_species(iatom))
-      allocate(atom_contractions(iatom)%coeffs(ispec%norbs, &
-                                               ispec%n_primitives))
+      allocate(atom_contractions(iatom)%coeffs(ispec%n_cont_orbs, &
+                                               ispec%norbs))
       atom_contractions(iatom) = 0.0_dp
     enddo
 end subroutine setup_contractions
@@ -114,5 +122,55 @@ function doing_contractions() result(contout)
   logical :: contout
   contout = do_contraction
 end function doing_contractions
+
+! Applies the contraction to all basis sets of a given atom.
+! This is done separately form allphi for two reasons:
+!   1) you may want to get all primitives separately.
+!   2) We do not need to modify all_phi calls in order
+!      to include the atom index.
+!   3) Modifying all_phi would imply mutual dependence between
+!      this module and atmfuncs.
+! This subroutine REPLACES the input phi/ phi gradients.
+subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
+  use atmfuncs, only: nofis, noprims
+  implicit none
+  integer , intent(in)    :: iatom, ispec
+  integer , intent(inout) :: nphi
+  real(dp), intent(inout) :: phi(:)
+  real(dp), intent(inout), optional :: grphi(:,:)
+
+  integer  :: nphi_old, iphi, jprim
+  real(dp) :: coef
+  real(dp), allocatable :: phi_old(:)
+  real(dp), allocatable :: grphi_old(:,:)
+
+  if (.not. do_contraction) return 
+  
+  nphi_old = nphi
+  allocate(phi_old(nphi))
+  phi_old = phi(1:nphi)
+  phi(1:nphi) = 0._dp
+
+  if (present(grphi)) then
+    allocate(grphi_old(3,nphi))
+    grphi_old = grphi(:,1:nphi)
+    grphi(:,1:nphi) = 0._dp
+  endif
+
+  do iphi = 1, nofis(ispec)
+  do jprim = 1, noprims(ispec)
+    coef = atom_contracions(ia)%coeffs(iphi,jprim)
+    phi(iphi) = phi(iphi) + coef * phi_old(jprim)
+
+    if (present(grphi)) &
+            grphi(:,iphi) = grphi(:,iphi) + coef * grphi_old(:,jprim)
+       
+  enddo
+  enddo
+  
+  nphi = nofis(ispec)
+  deallocate(phi_old)
+  if (present(grphi)) deallocate(grphi_old)
+end subroutine contract_all_phi
 
 end module contract_basis

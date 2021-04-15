@@ -54,6 +54,7 @@ contains
     use precision, only: dp, grid_p
     use parallel, only: Nodes
     use atmfuncs,  only: rcut, all_phi
+    use contract_basis,only: contract_all_phi
     use atm_types, only: nsmax=>nspecies
     use atomlist,  only: indxuo
     use listsc_module, only: listsc
@@ -277,6 +278,7 @@ contains
               r2sp = sum(dxsp**2)
               if ( r2sp < r2cut(is) ) then
                 call all_phi( is, +1, dxsp, maxoa, nphiloc, phia(:,isp) )
+                call contract_all_phi( ia, is, nphiloc, phia(:,isp) )
               else
                 phia(:,isp) = 0.0_dp
               end if

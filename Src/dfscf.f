@@ -57,6 +57,7 @@ C    6  10        20        30        40        50        60        7072
 C  Modules
       use precision,     only: dp, grid_p
       use atmfuncs,      only: rcut, all_phi
+      use contract_basis,only: contract_all_phi
       use atm_types,     only: nsmax=>nspecies
       use atomlist,      only: indxuo
       use listsc_module, only: listsc
@@ -306,6 +307,7 @@ C  Calculate all phi values and derivatives at all subpoints
               if (r2sp.lt.r2cut(is)) then
                 call all_phi( is,+1, dxsp(:,isp), maxoa, nphiloc,
      .                        phia(:,isp), grada(:,:,isp))
+                call contract_all_phi( ia, is, nphiloc, phia(:,isp), grada(:,:,isp) )
               else
                 phia(:,isp) = 0.0_dp
                 grada(1:3,:,isp) = 0.0_dp

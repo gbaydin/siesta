@@ -471,9 +471,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
                   if (prim_connected) then
                     connected = .true.
   
-                    if ( conec_prim(jprim) ) then
-                      ! CHECK indxuo if its useful
-                    else
+                    if ( .not. conec_prim(jprim) ) then
                       conec_prim(jprim) = .true.
                       prim_numh(iiprim) = prim_numh(iiprim) +1
                       ind = prim_listhptr(iiprim) + prim_numh(iiprim)

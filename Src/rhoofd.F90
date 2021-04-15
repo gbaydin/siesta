@@ -48,6 +48,7 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
 
   use precision,     only: dp, grid_p
   use atmfuncs,      only: rcut, all_phi
+  use contract_basis,only: contract_all_phi
   use atm_types,     only: nsmax=>nspecies
   use atomlist,      only: indxuo
   use m_spin,        only: SpOrb
@@ -295,6 +296,7 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
                  if ( r2sp < r2cut(is) ) then
 !$OMP critical
                     call all_phi( is, +1, dxsp, maxoa, nphiloc, phia(:,isp) )
+                    call contract_all_phi( ia, is, nphiloc, phia(:,isp) )
 !$OMP end critical
                  else
                     phia(:,isp) = 0.0_dp
