@@ -344,6 +344,8 @@ contains
     use atmfuncs, only: rcut, phiatm
     use mesh, only: nsp, dxa, xdop, xdsp
     use meshphi
+    use contract_basis, only: doing_contractions, rcut_contracted, &
+                              phiatm_contracted
 
     integer :: no_s, np, nspin, na_s, na_u
     integer :: indxuo(no_s), indxua(na_s), iaorb(no_s), iphorb(no_s), isa(na_s)
@@ -374,8 +376,14 @@ contains
         ia = iaorb(i)
         iua = indxua(ia)
         is = isa(ia)
-        r2o = rcut(is,iphi)**2
         iop = listp2(kn)
+
+        if (doing_contractions()) then
+          r2o = rcut_contracted(is, ia, iphi)
+        else
+          r2o = rcut(is,iphi)**2
+        endif
+        
         do isp = 1,nsp
           if (abs(rhoatm(isp,ip)) <= rhoatm_tolerance) then
                 ! Atomic charge is really too small here... so
@@ -391,8 +399,11 @@ contains
           end do
           r2sp = dxsp(1)**2 + dxsp(2)**2 + dxsp(3)**2
           if ( r2sp < r2o ) then
-            call phiatm(is,iphi,dxsp,phip,gradCi)
-
+            if (doing_contractions()) then
+              call phiatm_contracted( is, iphi, ia, dxsp, phip, gradCi )
+            else
+              call phiatm( is, iphi, dxsp, phip, gradCi )
+            endif
             ! This translates to the fraction of atomic charge
             ! associated with orbital `iu` on atom `iua`
             ! i.e. rhoatm(isp,ip) = sum_atoms Datm(atom) * phip**2

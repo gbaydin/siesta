@@ -30,6 +30,8 @@ C
       use atomlist, only: indxuo
       use mesh,     only: nsp, dxa, xdop, xdsp
       use meshphi
+      use contract_basis, only: doing_contractions, rcut_contracted, 
+     &                          phiatm_contracted
 C
       implicit none
 
@@ -64,15 +66,26 @@ C  Generate phi value and loop on subpoints
             iphi = iphorb(i)
             ia = iaorb(i)
             is = isa(ia)
-            r2o = rcut(is,iphi)**2
             iop = listp2(kn)
+
+            if (doing_contractions()) then
+              r2o = rcut_contracted(is, ia, iphi)
+            else
+              r2o = rcut(is,iphi)**2
+            endif
+            
             do isp = 1,nsp
               do ix = 1,3
                 dxsp(ix) = xdop(ix,iop) + xdsp(ix,isp) - dxa(ix,ia)
               enddo
               r2sp = dxsp(1)**2 + dxsp(2)**2 + dxsp(3)**2
               if (r2sp.lt.r2o) then
-                call phiatm(is,iphi,dxsp,phip,gradCi)
+                if (doing_contractions()) then
+                  call phiatm_contracted( is, iphi, ia, dxsp,
+     &                                    phip, gradCi )
+                else
+                  call phiatm( is, iphi, dxsp, phip, gradCi )
+                endif
                 Ci = phip
                 rhoatm(isp,ip) = rhoatm(isp,ip) + Datm(iu) * Ci * Ci
               endif
