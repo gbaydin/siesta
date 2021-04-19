@@ -41,6 +41,7 @@ C     different chemical species in the calculation:
       public  :: labelfis, lomaxfis, nztfl, rphiatm, lmxkbfis
       public  :: phiatm, all_phi
       public  :: pol   ! Added JMS Dec.2009
+      public  :: noprims
 
       public  :: orb_gindex, kbproj_gindex, vna_gindex, dftu_gindex
       private

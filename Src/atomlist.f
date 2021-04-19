@@ -10,7 +10,7 @@
       use precision
       use alloc
       use parallel, only: IOnode
-      use  atmfuncs, only: nofis, nkbfis, izofis, massfis,
+      use  atmfuncs, only: nofis, nkbfis, izofis, massfis, noprims,
      $                     rcut, atmpopfio, zvalfis, floating
       use atm_types, only: species
       use siesta_geom, only: na_u, na_s, xa, isa, xa_last
@@ -29,7 +29,7 @@
       integer, save, public          :: nokb_s  ! Number of KB projs
 
 ! Same for "unit", or "real" cell:
-      integer, save, public          :: no_u, nokb_u, nocont_u
+      integer, save, public          :: no_u, nokb_u, nopr_u
       integer, save, public          :: no_l=1  !      Local to node
 
 ! Here 'na' is a generic number. It could be na_u or na_s, depending
@@ -109,7 +109,7 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       
 C Routine to initialize the atomic lists.
 C
-      integer  ia, io, is, nkba, noa, nol, nokbl, nocont, ioa, ikb
+      integer  ia, io, is, nkba, noa, nol, nokbl, nopr, ioa, ikb
       type(species_info), pointer :: spp
       type(rad_func), pointer :: pp
 

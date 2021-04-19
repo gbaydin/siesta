@@ -307,7 +307,8 @@ C  Calculate all phi values and derivatives at all subpoints
               if (r2sp.lt.r2cut(is)) then
                 call all_phi( is,+1, dxsp(:,isp), maxoa, nphiloc,
      .                        phia(:,isp), grada(:,:,isp))
-                call contract_all_phi( ia, is, nphiloc, phia(:,isp), grada(:,:,isp) )
+                call contract_all_phi( ia, is, nphiloc, phia(:,isp),
+     .                                 grada(:,:,isp) )
               else
                 phia(:,isp) = 0.0_dp
                 grada(1:3,:,isp) = 0.0_dp

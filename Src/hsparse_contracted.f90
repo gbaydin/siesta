@@ -48,7 +48,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
   use neighbour,       only : jna=>jan, xij, r2ij, maxna=>maxnna
   use neighbour,       only : mneighb, reset_neighbour_arrays
   use alloc,           only : re_alloc, de_alloc
-  use atomlist,        only : no_l, indxuo, lastpr
+  use atomlist,        only : no_l, indxuo, lastpr, iprimit
   use atomlist,        only : in_kb_orb_u_range
   use sparse_matrices, only : listhptr, numh, listh, xijo
   use contract_basis,  only : prim_numh, prim_listh, prim_listhptr, prim_maxnh,&
@@ -85,7 +85,8 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
                             ! overlap another atom's orbitals.
   integer :: ia, iio, ikb, ind, inkb, io, ioa, is, isel, j, ja, jnat, jo, joa,&
              js, ka, kna, ko, koa, ks, ncells, nlh, nna, nnkb, no, nua, nuo,  &
-             nuotot, jb, nprims, nprimtot, nuprim
+             nuotot, jb, nprims, nprimtot, nuprim, iiprim, ipra, iprim, jpra, &
+             jprim
 
   real(dp) :: rci, rcj, rck, rij, rik, rjk, rmax, rmaxkb, rmaxo, rmaxdftu, &
               buffer_
@@ -100,7 +101,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
   logical,  dimension(:), pointer :: conec_prim
   real(dp), dimension(:,:), pointer :: cont_coeff
 
-  logical :: connected, prm_connected
+  logical :: connected, prim_connected
   logical :: third_centers ! Whether we need to consider interactions mediated
                            ! by projectors at third centers
   type(species_info), pointer :: spp
@@ -318,7 +319,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
                       endif
                     endif
   
-                    if ( conec_prim(prim) ) then
+                    if ( conec_prim(jprim) ) then
                       prim_numh(iiprim) = prim_numh(iiprim) +1
                       prim_listhtmp(prim_numh(iiprim)) = jprim
                     endif

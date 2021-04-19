@@ -15,6 +15,7 @@
 !   kept for the invokation of matel.
 !
     use m_matel_registry, only: register_in_rf_pool, show_pool
+    use atmfuncs, only: noprims
     use atm_types, only: species_info, species, nspecies
     use radial, only: rad_func
 

@@ -911,7 +911,9 @@ C Compare number of orbitals against sensible number
         integer :: Remainder, MinPerNode, RemainderBlocks
         integer, save :: NPrimLast, NPrimNodeLast
 
-        data :: NPrimLast / 0 /, NPrimNodeLast / 0 /
+        data 
+     .    NPrimLast / 0 /
+     .    NPrimNodeLast / 0 /
 
         if (pexsi_dist) then
           remainder = NPrims - pexsi_bs * Nodes
@@ -928,10 +930,12 @@ C Compare number of orbitals against sensible number
           NPrimNode = NPrimNodeLast
         else
           if (lspatial) then ! Spatial distributions
-            call die("Contraction schemes are not compatible with spatial distributions")
+            call die("Contraction schemes are not compatible with " //
+     &               "spatial distributions")
             !NPrimNode = nPrimPerNode(Node+1)
           else if (use_dd) then
-            call die("Contraction schemes are not compatible with domain decomposition")
+            call die("Contraction schemes are not compatible with " //
+     &               "domain decomposition")
            ! if (use_dd_perm) then ! We have this structure also
            !   NPrimNode = nPrimPerNode(Node+1)
            ! else
@@ -948,8 +952,8 @@ C Compare number of orbitals against sensible number
 
             ! Get the local number of orbitals
             NPrimNode = MinPerNode * BlockSize
-            if (Node < RemainderBlocks)  NPrimNode = NPrimNode + BlockSize
-            if (Node == RemainderBlocks) NPrimNode = NPrimNode + Remainder
+            if (Node < RemainderBlocks)  NPrimNode = NPrimNode+BlockSize
+            if (Node == RemainderBlocks) NPrimNode = NPrimNode+Remainder
           endif
 
           ! Save value for next call
@@ -982,17 +986,20 @@ C Compare number of orbitals against sensible number
           
           if (OrbCheck == Node) LPrim = GPrim - pexsi_bs * Node
         else if (lspatial) then ! Spatial distribution
-          call die("Contraction schemes are not compatible with spatial distributions")
+          call die("Contraction schemes are not compatible with " //
+     &             "spatial distributions")
           !if (Node == nNode(GPrim)) LPrim = nG2L(GPrim)
         
         else if (use_dd) then
-          call die("Contraction schemes are not compatible with domain decomposition")
-     !     if (use_dd_perm) then
-     !       LPrim = nG2L(GPrim)
-     !     else
-     !       if ((GPrim >= llimit) .and. (GPrim < ulimit)) 
-     !&          LPrim = GPrim - llimit + 1
-     !     endif
+          call die("Contraction schemes are not compatible with " //
+     &             "domain decomposition")
+     
+       !     if (use_dd_perm) then
+       !       LPrim = nG2L(GPrim)
+       !     else
+       !       if ((GPrim >= llimit) .and. (GPrim < ulimit)) 
+       !&          LPrim = GPrim - llimit + 1
+       !     endif
         else ! Blockcyclic distribution
           GBlock = ((GPrim -1) / BlockSize) ! Global block number
           LEle = GPrim - GBlock * BlockSize ! Substract global baseline.
@@ -1027,11 +1034,13 @@ C Compare number of orbitals against sensible number
           GPrim = pexsi_bs * Node + LPrim
 
         else if (lspatial) then ! Spatial distributions
-          call die("Contraction schemes are not compatible with spatial distributions")
+          call die("Contraction schemes are not compatible with " //
+     &             "spatial distributions")
           !GPrim = nL2G(LPrim, Node+1)
 
         else if (use_dd) then
-          call die("Contraction schemes are not compatible with domain decomposition")
+          call die("Contraction schemes are not compatible with " //
+     &             "domain decomposition")
           !if (use_dd_perm) then
           !  GPrim = nL2G(LPrim, Node+1)
           !else
@@ -1053,7 +1062,7 @@ C Compare number of orbitals against sensible number
         ! Given a global primitive orbital pointer, returns the node in
         ! which said orbital is stored.
         ! Input:
-        !   integer GOrb  = global orbital index
+        !   integer GPrim = global primitive orbital index
         !   integer Nodes = total number of Nodes
         !
         ! Output :
@@ -1064,21 +1073,23 @@ C Compare number of orbitals against sensible number
         integer :: GBlock
       
         if (pexsi_dist) then
-          Node = (Gorb - 1) / pexsi_bs
+          Node = (GPrim - 1) / pexsi_bs
           
           ! Check for overflow: if gorb is in the "remainder" set, the above will
           ! be incorrect (e.g. 4 (or even 5) in a {0,1,2,3} set)
           ! (Consider the case norbs=13, pexsi_bs=2, nodes=5)
           if (Node > Nodes-1) Node = Nodes-1
         else if (lspatial) then ! Spatial distributions
-          call die("Contraction schemes are not compatible with spatial distributions")
-          !Node = nNode(GOrb)
+          call die("Contraction schemes are not compatible with " //
+     &             "spatial distributions")
+          !Node = nNode(GPrim)
         else if (use_dd) then
-          call die("Contraction schemes are not compatible with domain decomposition")
+          call die("Contraction schemes are not compatible with " //
+     &             "domain decomposition")
           !if (.not. use_dd_perm) call die("WhichNodePrim not ready in DD")
-          !Node = dd_nnode(GOrb)
+          !Node = dd_nnode(GPrim)
         else ! Blockcyclic distribution
-          GBlock = ((GOrb -1)/BlockSize) ! Find global block number
+          GBlock = ((GPrim -1)/BlockSize) ! Find global block number
           Node = mod(GBlock,Nodes)       ! Find node that has this block.
         endif
       end subroutine WhichNodePrim

@@ -134,7 +134,7 @@ C -------------------------------------
         call hsparse_contracted (negl, cell, nsc, na, isa, xa, lasto,
      &                           lastkb, iphorb, iphkb, nlhmax, gamma,
      &                           set_xijo, folding, diagonal_folding,
-     &                           debug_folding, buffer))
+     &                           debug_folding, buffer)
         return
       endif
 

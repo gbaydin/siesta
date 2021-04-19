@@ -7,114 +7,120 @@
 !
 module contract_basis
 
-    use precision, only: dp
-    use atm_types, only: species_info
-    use class_dSpData1D
-    use class_dSpData2D
-    implicit none
-    private
-    ! This module's subs
-    public :: contract_orb_size
-    public :: setup_contractions
-    public :: destroy_contractions
-    public :: doing_contractions
+  use precision, only: dp
+  use class_dSpData1D
+  use class_dSpData2D
+  implicit none
+  private
+  ! This module's subs
+  public :: contract_orb_size
+  public :: setup_contractions
+  public :: destroy_contractions
+  public :: doing_contractions
+  public :: phiatm_contracted
+  public :: rcut_contracted
+  public :: contract_all_phi
+
+  ! If we are using a contraction scheme...
+  logical, public :: do_contraction = .false.
+
+  ! The contraction coefficients are two-dimensional: (j_orbital, k_primitive)
+  ! Should be careful on how this is parallelized.
+
+  type :: atom_contraction_base
+    real(dp), dimension(:,:), pointer :: coeffs
+  end type atom_contraction_base
+
+  ! A list of contractions for each atom.
+  type(atom_contraction_base), dimension(:), pointer, public :: atom_contractions
+
+  integer, public :: prim_maxnh
+  !> Column indices in the CSR matrix (local to MPI Node)
+  integer, public, pointer :: prim_listh(:) => null()
+  !> Index pointer to `listh` for each row in the CSR matrix, 0-based (local to MPI Node)
+  integer, public, pointer :: prim_listhptr(:) => null()
+  !> Number of non-zero elements per row in the CSR matrix (local to MPI Node)
+  integer, public, pointer :: prim_numh(:) => null()
+
+  type(dSpData1D), public :: prim_S_1D
+  type(dSpData2D), public :: prim_H_2D
 
 
-
-
-    ! If we are using a contraction scheme...
-    logical, public :: do_contraction = .false.
-
-    ! The contraction coefficients are two-dimensional: (j_orbital, k_primitive)
-    ! Should be careful on how this is parallelized.
-
-    type :: atom_contraction_base
-      real(dp), dimension(:,:), pointer :: coeffs
-    end type atom_contraction_base
-
-    ! A list of contractions for each atom.
-    type(atom_contraction_base), dimension(:), pointer, public :: atom_contractions
-
-    integer :: prim_maxnh
-    !> Column indices in the CSR matrix (local to MPI Node)
-    integer, public, pointer :: prim_listh(:) => null()
-    !> Index pointer to `listh` for each row in the CSR matrix, 0-based (local to MPI Node)
-    integer, public, pointer :: prim_listhptr(:) => null()
-    !> Number of non-zero elements per row in the CSR matrix (local to MPI Node)
-    integer, public, pointer :: prim_numh(:) => null()
-
-    type(dSpData1D), public :: prim_S_1D
-    type(dSpData2D), public :: prim_H_2D
-contains
+CONTAINS
+! SUBROUTINES
 
 subroutine contract_orb_size(atom_type)
-    implicit none
-    type(species_info) :: atom_type
+  use atm_types, only: species_info
+  implicit none
+  type(species_info) :: atom_type
 
-    atom_type%n_contracted_orbs = num_orbs(atom_type%z)
-    atom_type%contracted = .true.
+  atom_type%n_cont_orbs = num_orbs(atom_type%z)
+  atom_type%contracted = .true.
 end subroutine contract_orb_size
 
 ! Allocates the contractions array according to the
 ! atomic species present.
 subroutine setup_contractions(atm_species, species) 
-    implicit none
-    integer           , intent(in) :: atm_species(:)
-    type(species_info), intent(in) :: species(:)
-    
-    integer :: n_atoms
-    integer :: iatom
-    type(species_info) :: ispec
+  use atm_types, only: species_info
 
-    n_atoms = size(atm_species,1)
-    allocate(atom_contractions(n_atoms))
+  implicit none
+  integer           , intent(in) :: atm_species(:)
+  type(species_info), intent(in) :: species(:)
+  
+  integer :: n_atoms
+  integer :: iatom
+  type(species_info) :: ispec
 
-    do iatom = 1, n_atoms
-      ispec = species(atm_species(iatom))
-      allocate(atom_contractions(iatom)%coeffs(ispec%n_cont_orbs, &
-                                               ispec%norbs))
-      atom_contractions(iatom) = 0.0_dp
-    enddo
+  n_atoms = size(atm_species,1)
+  allocate(atom_contractions(n_atoms))
+
+  do iatom = 1, n_atoms
+    ispec = species(atm_species(iatom))
+    allocate(atom_contractions(iatom)%coeffs(ispec%n_cont_orbs, &
+                                              ispec%norbs))
+    atom_contractions(iatom)%coeffs = 0.0_dp
+  enddo
 end subroutine setup_contractions
 
 ! Deallocates the contraction coefficients.
 subroutine destroy_contractions()
-    implicit none
+  implicit none
+  integer :: iatom
 
-    if (allocated(atom_contractions)) then
-      do iatom = 1, n_atoms
-        if (allocated(atom_contractions(iatom)%coeffs)) &
-           deallocate(atom_contractions(iatom)%coeffs)
-      enddo
-      deallocate(atom_contractions)
-    endif
+  if (associated(atom_contractions)) then
+    do iatom = 1, size(atom_contractions,1)
+      if (associated(atom_contractions(iatom)%coeffs)) &
+        deallocate(atom_contractions(iatom)%coeffs)
+    enddo
+    deallocate(atom_contractions)
+  endif
 
-    do_contraction = .false.
+  do_contraction = .false.
 end subroutine destroy_contractions
 
 ! Indicates the number of (contracted) orbitals for a given atom.
 ! This value is somewhat arbitrary for now, chosen so that we have
 ! at least some excited state participation in the SCF.
 function num_orbs(atom_z) result(n_cont_orbs)
-    implicit none
-    integer, intent(in)  :: atom_z
-    integer, intent(out) :: n_cont_orbs
+  implicit none
+  integer, intent(in)  :: atom_z
+  integer :: n_cont_orbs
 
-    select case(atom_z)
-    case (1,2)
-      ! H-He, valence (s) + 1
-      n_cont_orbs = 2
-    case (3:20, 31:38, 49:56, 81:88, 113:118)
-      ! s and p blocks, valence (s+p) + 2
-      n_cont_orbs = 6
-    case (21:30, 39:48, 71:80, 103:112)
-      ! transition metals, valence (s+d) + 2
-      n_cont_orbs = 8
-    case (57:70,89:102)
-      ! f-block, valence (s+d+f)
-      n_cont_orbs = 13
-    end select
-
+  n_cont_orbs = 0
+  select case(atom_z)
+  case (1,2)
+    ! H-He, valence (s) + 1
+    n_cont_orbs = 2
+  case (3:20, 31:38, 49:56, 81:88, 113:118)
+    ! s and p blocks, valence (s+p) + 2
+    n_cont_orbs = 6
+  case (21:30, 39:48, 71:80, 103:112)
+    ! transition metals, valence (s+d) + 2
+    n_cont_orbs = 8
+  case (57:70,89:102)
+    ! f-block, valence (s+d+f)
+    n_cont_orbs = 13
+  end select
 end function num_orbs
 
 function doing_contractions() result(contout)
@@ -161,7 +167,7 @@ subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
 
   do iphi = 1, nofis(ispec)
   do jprim = 1, noprims(ispec)
-    coef = atom_contracions(ia)%coeffs(iphi,jprim)
+    coef = atom_contractions(iatom)%coeffs(iphi,jprim)
     
     if (abs(coef) > 1.D-20 ) then
       phi(iphi) = phi(iphi) + coef * phi_old(jprim)
@@ -185,6 +191,7 @@ end subroutine contract_all_phi
 function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
   use atmfuncs, only: rcut, noprims
   implicit none
+  integer, intent(in) :: i_spec, i_atom, i_orb
 
   integer  :: iprim
   real(dp) :: the_rcut
@@ -192,17 +199,17 @@ function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
   
   the_rcut = 0._dp
   do iprim = 1, noprims(i_spec)
-    if (abs(atom_contracions(i_atom)%coeffs(i_orb,iprim)) > 1D-20) then
+    if (abs(atom_contractions(i_atom)%coeffs(i_orb,iprim)) > 1D-20) then
       the_rcut = max(the_rcut,rcut(i_spec, iprim))
     endif
   enddo
 end function rcut_contracted
 
 ! Calculates the contracted function phiatm.
-subroutine phiatm_contracted(i_spec, i_orb, i_atm, r, phi, grphi)
+subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
   use atmfuncs, only: phiatm, noprims
   implicit none
-  integer , intent(in)  :: i_spec, i_orb, i_atm
+  integer , intent(in)  :: i_spec, i_orb, i_atom
   real(dp), intent(in)  :: r(3)
   real(dp), intent(out) :: phi, grphi(3)
 
@@ -214,7 +221,7 @@ subroutine phiatm_contracted(i_spec, i_orb, i_atm, r, phi, grphi)
   grphi = 0._dp
 
   do iprim = 1, noprims(i_spec)
-    if (abs(atom_contracions(i_atom)%coeffs(i_orb,iprim)) > 1D-20) then
+    if (abs(atom_contractions(i_atom)%coeffs(i_orb,iprim)) > 1D-20) then
       call phiatm(i_spec, i_orb, r, phi_t, grphi_t)
       phi = phi + phi_t
       grphi(:) = grphi(:) + grphi_t(:)

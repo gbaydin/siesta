@@ -1,6 +1,6 @@
-# 
+#
 # Siesta/Src/Makefile
-# 
+#
 # Copyright (C) 1996-2021       The SIESTA group
 #  This file is distributed under the terms of the
 #  GNU General Public License: see COPYING in the top directory
@@ -257,6 +257,9 @@ OBJS += flook_siesta.o siesta_dicts.o
 # Add citation package
 OBJS += m_cite.o
 
+# Contractions
+OBJS += contract_basis.o hsparse_contracted.o
+
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
 
@@ -272,7 +275,7 @@ FC_SERIAL?=$(FC_DEFAULT)
 #
 #--------------------------------------------------------------
 XMLPARSER=libxmlparser.a
-$(XMLPARSER): 
+$(XMLPARSER):
 	(cd xmlparser ; $(MAKE) -j 1 "VPATH=$(VPATH)/xmlparser" \
 	FFFLAGS="$(FFLAGS:$(IPO_FLAG)=)" module)
 
@@ -282,7 +285,7 @@ $(WXML):
 	FFFLAGS="$(FFLAGS:$(IPO_FLAG)=)" module)
 
 #--------------------------------------------------------------
-libmpi_f90.a: 
+libmpi_f90.a:
 	@(cd MPI ; $(MAKE) -j 1 \
                     "VPATH=$(VPATH)/MPI" \
                     "FPPFLAGS=$(FPPFLAGS)" \
@@ -325,7 +328,7 @@ $(XC): $(FDF)
 # This library can be found at:
 #  https://github.com/zerothi/fdict
 FDICT=libfdict.a
-$(FDICT): 
+$(FDICT):
 	(cd fdict ; rm -rf obj ; mkdir obj ; cd obj ; \
 	echo "TOP_DIR=$(VPATH)/fdict" > Makefile ; echo "include $(VPATH)/fdict/Makefile" >> Makefile ; \
 	echo "FC=$(FC_SERIAL)" > setup.make ; \
@@ -513,10 +516,10 @@ libSiestaForces.a: $(OBJS) $(SYSOBJ)
 
 siesta: what version \
                 $(MPI_INTERFACE) $(FDF) $(WXML) $(XMLPARSER) \
-		$(XC) $(MS) $(COMP_LIBS) $(ALL_OBJS) 
+		$(XC) $(MS) $(COMP_LIBS) $(ALL_OBJS)
 	$(FC) -o siesta \
 	       $(LDFLAGS) $(ALL_OBJS) $(FDF) $(WXML) $(XMLPARSER) \
-               $(XC) $(MS) $(MPI_INTERFACE) $(COMP_LIBS) $(LIBS) 
+               $(XC) $(MS) $(MPI_INTERFACE) $(COMP_LIBS) $(LIBS)
 
 # Notify users of erroneous transiesta compilation
 transiesta:
@@ -526,7 +529,7 @@ transiesta:
 	@echo " TranSiesta method is enabled in the siesta executable"
 	@echo ""
 
-clean: 
+clean:
 	@echo "==> Cleaning object, library, and executable files"
 	rm -f siesta *.o  *.a *.pcl *.pc
 	rm -f *.mod
@@ -563,7 +566,7 @@ atom_graph.o: class_Sparsity.o dftu_specs.o intrinsic_missing.o mneighb.o
 atom_graph.o: precision.o radial.o sorting.o sys.o
 atom_options.o: sys.o
 atomlist.o: alloc.o atm_types.o atmfuncs.o dftu_specs.o parallel.o precision.o
-atomlist.o: radial.o siesta_geom.o
+atomlist.o: radial.o siesta_geom.o contract_basis.o
 atomlwf.o: alloc.o atmfuncs.o mneighb.o onmod.o precision.o spatial.o sys.o
 automatic_cell.o: atm_types.o atmfuncs.o parallel.o precision.o units.o
 bands.o: alloc.o atmfuncs.o atomlist.o densematrix.o diag.o diag_option.o
@@ -673,6 +676,7 @@ compute_pw_matrix.o: parallel.o precision.o siesta2wannier90.o
 compute_pw_matrix.o: sparse_matrices.o
 conjgr.o: precision.o
 conjgr_old.o: precision.o
+contract_basis.o: precision.o atmfuncs.o atm_types.o class_SpData1D.o class_SpData2D.o
 coor.o: alloc.o atmfuncs.o parallel.o precision.o siesta_geom.o sys.o units.o
 coor.o: zmatrix.o
 coxmol.o: files.o periodic_table.o precision.o units.o
@@ -689,13 +693,13 @@ create_Sparsity_Union.o: m_region.o parallel.o precision.o
 debugmpi.o: parallel.o
 delk.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o
 delk.o: m_planewavematrixvar.o mesh.o meshdscf.o meshphi.o parallel.o
-delk.o: parallelsubs.o precision.o siesta_geom.o
+delk.o: parallelsubs.o precision.o siesta_geom.o contract_basis.o
 denmat.o: alloc.o globalise.o m_mpi_utils.o onmod.o precision.o
 denmatlomem.o: alloc.o globalise.o onmod.o precision.o
 densematrix.o: alloc.o precision.o
 detover.o: alloc.o linpack.o parallel.o parallelsubs.o precision.o
 dfscf.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o mesh.o meshdscf.o
-dfscf.o: meshphi.o parallel.o parallelsubs.o precision.o sys.o
+dfscf.o: meshphi.o parallel.o parallelsubs.o precision.o sys.o contract_basis.o
 dftu.o: alloc.o atm_types.o atmfuncs.o compute_max_diff.o dftu_specs.o
 dftu.o: m_mpi_utils.o mneighb.o new_matel.o parallel.o parallelsubs.o
 dftu.o: precision.o radial.o
@@ -792,7 +796,10 @@ grdsam.o: alloc.o dhscf.o files.o m_mpi_utils.o m_partial_charges.o m_spin.o
 grdsam.o: parallel.o precision.o siesta_geom.o siesta_options.o sys.o units.o
 hsparse.o: alloc.o atm_types.o atmfuncs.o atomlist.o dftu_specs.o listsc.o
 hsparse.o: mneighb.o parallel.o parallelsubs.o precision.o radial.o sorting.o
-hsparse.o: sparse_matrices.o
+hsparse.o: sparse_matrices.o hsparse_contracted.o contract_basis.o
+hsparse_contracted.o: alloc.o atm_types.o atmfuncs.o atomlist.o dftu_specs.o listsc.o
+hsparse_contracted.o: mneighb.o parallel.o parallelsubs.o precision.o radial.o sorting.o
+hsparse_contracted.o: sparse_matrices.o contract_basis.o
 idiag.o: parallel.o sys.o
 init_output.o: files.o reinit_m.o
 initatom.o: atm_types.o atmparams.o atom.o atom_options.o basis_io.o
@@ -939,7 +946,7 @@ m_overkkneig.o: alloc.o atomlist.o m_orderbands.o parallel.o parallelsubs.o
 m_overkkneig.o: precision.o siesta_geom.o sparse_matrices.o
 m_partial_charges.o: atmfuncs.o atomlist.o mesh.o meshphi.o parallel.o
 m_partial_charges.o: precision.o siesta_cml.o siesta_geom.o siesta_options.o
-m_partial_charges.o: sys.o
+m_partial_charges.o: sys.o contract_basis.o
 m_pexsi.o: precision.o
 m_pexsi_dos.o: alloc.o class_Distribution.o m_mpi_utils.o m_redist_spmatrix.o
 m_pexsi_dos.o: parallel.o precision.o units.o
@@ -1154,7 +1161,7 @@ meshdscf.o: precision.o
 meshphi.o: alloc.o precision.o
 meshsubs.o: alloc.o atm_types.o atmfuncs.o cellsubs.o chkgmx.o fft1d.o mesh.o
 meshsubs.o: meshphi.o moremeshsubs.o parallel.o parallelsubs.o precision.o
-meshsubs.o: radial.o siesta_cml.o sys.o
+meshsubs.o: radial.o siesta_cml.o sys.o contract_basis.o
 metaforce.o: alloc.o parallel.o precision.o sys.o
 minvec.o: cellsubs.o precision.o sorting.o sys.o
 mixer.o: atomlist.o m_mixing.o m_mixing_scf.o m_spin.o parallel.o precision.o
@@ -1243,11 +1250,11 @@ reordpsi.o: siesta2wannier90.o
 restructSpData2D.o: class_Data2D.o class_OrbitalDistribution.o class_SpData2D.o
 restructSpData2D.o: class_Sparsity.o
 rhofft.o: cellsubs.o fft.o precision.o sys.o
-rhooda.o: atmfuncs.o atomlist.o mesh.o meshphi.o precision.o
+rhooda.o: atmfuncs.o atomlist.o mesh.o meshphi.o precision.o contract_basis.o
 rhoofd.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o m_spin.o mesh.o
-rhoofd.o: meshdscf.o meshphi.o parallel.o parallelsubs.o precision.o sys.o
+rhoofd.o: meshdscf.o meshphi.o parallel.o parallelsubs.o precision.o sys.o contract_basis.o
 rhoofdsp.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o mesh.o
-rhoofdsp.o: meshdscf.o meshphi.o parallel.o precision.o sys.o
+rhoofdsp.o: meshdscf.o meshphi.o parallel.o precision.o sys.o contract_basis.o
 runinfo_m.o: parallel.o posix_calls.o
 sankey_change_basis.o: alloc.o atomlist.o diag_option.o kpoint_scf.o
 sankey_change_basis.o: m_matdiag.o m_spin.o parallel.o parallelsubs.o
@@ -1295,7 +1302,7 @@ siesta_analysis.o: parallel.o projected_DOS.o siesta2wannier90.o siesta_cml.o
 siesta_analysis.o: siesta_geom.o siesta_options.o sparse_matrices.o units.o
 siesta_analysis.o: write_subs.o writewave.o zmatrix.o
 siesta_cmlsubs.o: files.o m_uuid.o parallel.o siesta_cml.o timestamp.o
-siesta_cmlsubs.o: 
+siesta_cmlsubs.o:
 siesta_dicts.o: atomlist.o class_SpData1D.o files.o kpoint_scf.o m_energies.o
 siesta_dicts.o: m_forces.o m_mixing_scf.o m_steps.o m_stress.o precision.o
 siesta_dicts.o: siesta_geom.o siesta_options.o sparse_matrices.o
@@ -1407,15 +1414,15 @@ uncell.o: precision.o
 units.o: precision.o
 vacuum_level.o: moreParallelSubs.o precision.o
 vmat.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o m_spin.o mesh.o
-vmat.o: meshdscf.o meshphi.o parallel.o parallelsubs.o precision.o
+vmat.o: meshdscf.o meshphi.o parallel.o parallelsubs.o precision.o contract_basis.o
 vmatsp.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o mesh.o meshdscf.o
-vmatsp.o: meshphi.o parallel.o precision.o
+vmatsp.o: meshphi.o parallel.o precision.o contract_basis.o
 vmb.o: m_fixed.o parallel.o precision.o sys.o
 wavefunctions.o: atomlist.o kpoint_scf.o m_matswinvers.o m_spin.o parallel.o
 wavefunctions.o: parallelsubs.o precision.o sparse_matrices.o
 write_inp_wannier.o: alloc.o atmfuncs.o atomlist.o m_ntm.o m_orderbands.o
 write_inp_wannier.o: mneighb.o parallel.o parallelsubs.o precision.o
-write_inp_wannier.o: siesta2wannier90.o siesta_geom.o
+write_inp_wannier.o: siesta2wannier90.o siesta_geom.o contract_basis.o
 write_md_record.o: atomlist.o m_energies.o m_kinetic.o m_steps.o m_stress.o
 write_md_record.o: md_out.o parallel.o siesta_geom.o siesta_options.o units.o
 write_orb_indx.o: atmfuncs.o cellsubs.o files.o precision.o
