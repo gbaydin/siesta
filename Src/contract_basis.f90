@@ -131,6 +131,8 @@ end function doing_contractions
 !   3) Modifying all_phi would imply mutual dependence between
 !      this module and atmfuncs.
 ! This subroutine REPLACES the input phi/ phi gradients.
+! Inputs: atom id, atom species id
+! In-outs: number of functions, functions, gradients.
 subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
   use atmfuncs, only: nofis, noprims
   implicit none
@@ -160,10 +162,13 @@ subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
   do iphi = 1, nofis(ispec)
   do jprim = 1, noprims(ispec)
     coef = atom_contracions(ia)%coeffs(iphi,jprim)
-    phi(iphi) = phi(iphi) + coef * phi_old(jprim)
+    
+    if (abs(coef) > 1.D-20 ) then
+      phi(iphi) = phi(iphi) + coef * phi_old(jprim)
 
-    if (present(grphi)) &
+      if (present(grphi)) &
             grphi(:,iphi) = grphi(:,iphi) + coef * grphi_old(:,jprim)
+    endif
        
   enddo
   enddo
@@ -172,5 +177,50 @@ subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
   deallocate(phi_old)
   if (present(grphi)) deallocate(grphi_old)
 end subroutine contract_all_phi
+
+
+! This stablishes the rcut value for a given orbital as the maximum rcut
+! for one of its primitives.
+! Inputs: atom index, species,
+function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
+  use atmfuncs, only: rcut, noprims
+  implicit none
+
+  integer  :: iprim
+  real(dp) :: the_rcut
+
+  
+  the_rcut = 0._dp
+  do iprim = 1, noprims(i_spec)
+    if (abs(atom_contracions(i_atom)%coeffs(i_orb,iprim)) > 1D-20) then
+      the_rcut = max(the_rcut,rcut(i_spec, iprim))
+    endif
+  enddo
+end function rcut_contracted
+
+! Calculates the contracted function phiatm.
+subroutine phiatm_contracted(i_spec, i_orb, i_atm, r, phi, grphi)
+  use atmfuncs, only: phiatm, noprims
+  implicit none
+  integer , intent(in)  :: i_spec, i_orb, i_atm
+  real(dp), intent(in)  :: r(3)
+  real(dp), intent(out) :: phi, grphi(3)
+
+  real(dp) :: phi_t
+  real(dp) :: grphi_t(3)
+  integer  :: iprim
+
+  phi   = 0._dp
+  grphi = 0._dp
+
+  do iprim = 1, noprims(i_spec)
+    if (abs(atom_contracions(i_atom)%coeffs(i_orb,iprim)) > 1D-20) then
+      call phiatm(i_spec, i_orb, r, phi_t, grphi_t)
+      phi = phi + phi_t
+      grphi(:) = grphi(:) + grphi_t(:)
+    endif
+  enddo
+end subroutine phiatm_contracted
+
 
 end module contract_basis

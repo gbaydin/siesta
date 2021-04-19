@@ -1052,6 +1052,8 @@ C Modules
       use fdf,       only : fdf_get
       use parallel,  only : IONode
       use alloc,     only : re_alloc
+      use contract_basis, only: doing_contractions, rcut_contracted, 
+     &                          phiatm_contracted
 
       implicit none
 C Passed arguments
@@ -1148,7 +1150,12 @@ C     Find indexes and values of atomic orbitals at mesh points
         if (ipa(ia)==0) cycle ! Atomic sphere does not intersect my Box
         iphi = iphorb(io)
         is = isa(ia)
-        r2o = rcut(is,iphi)**2
+        if (doing_contractions()) then
+          r2o = rcut_contracted(is, ia, iphi)
+        else
+          r2o = rcut(is,iphi)**2
+        endif
+        
         do iop = 1, mop
           ip0 = indexp( ipa(ia) + idop(iop) )
           if (ip0 .gt. 0) then
@@ -1166,8 +1173,12 @@ C     Find indexes and values of atomic orbitals at mesh points
               if (.not.DirectPhi) then
                 do isp = 1,nsp
                   if (r2sp(isp) .lt. r2o) then
-                    call phiatm( is, iphi, dxsp(1,isp),
-     &                           phip, grphi )
+                    if (doing_contractions()) then
+                      call phiatm_contracted( is, iphi, ia, dxsp(1,isp),
+     &                                        phip, grphi )
+                    else
+                      call phiatm( is, iphi, dxsp(1,isp), phip, grphi )
+                    endif
                     phi(isp,n) = phip
                   else
                     phi(isp,n) = 0.0_grid_p
@@ -1390,6 +1401,7 @@ C ==================================================================
       use moreMeshSubs, only: allocASynBuffer
       use moreMeshSubs, only: UNIFORM, QUADRATIC, LINEAR
       use alloc,        only: re_alloc, de_alloc
+      use contract_basis, only: doing_contractions, rcut_contracted
       
       implicit none
 C     Passed arguments
@@ -1418,7 +1430,11 @@ C     Find number of atomic orbitals at mesh points
         if (ipa(ia)==0) cycle ! Atomic sphere does not intersec my Box
         iphi = iphorb(io)
         is   = isa(ia)
-        r2o  = rcut(is,iphi)**2
+        if (doing_contractions()) then
+          r2o = rcut_contracted(is, ia, iphi)
+        else
+          r2o = rcut(is,iphi)**2
+        endif
 C       Loop over mesh points inside rmax
         do iop = 1, mop
           ip0 = indexp( ipa(ia) + idop(iop) )
