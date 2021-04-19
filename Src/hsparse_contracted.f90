@@ -98,6 +98,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
 
   integer,  dimension(:), pointer :: prim_listhtmp
   logical,  dimension(:), pointer :: conec_prim
+  real(dp), dimension(:,:), pointer :: cont_coeff
 
   logical :: connected, prm_connected
   logical :: third_centers ! Whether we need to consider interactions mediated
@@ -236,7 +237,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
             ipra = iprimit(iprim)
 
             ! If this primitive does not contribute to atom io, we skip it.
-            if (cont_coeff(ioa,ipra) < 1D-20) cycle
+            if (abs(cont_coeff(ioa,ipra)) < 1D-20) cycle
   
             rci  = rcut(is,ipra) + buffer_
   
@@ -291,7 +292,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
                     if ( .not. conec_prim(jprim) ) then
                       joa = iphorb(jo)
                       jpra = iprimit(jprim)
-                      if (cont_coeff(joa,jpra) < 1D-20) cycle
+                      if (abs(cont_coeff(joa,jpra)) < 1D-20) cycle
                       
                       rcj = rcut(js,joa) + buffer_
   
@@ -413,7 +414,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
           call GlobalToLocalPrim(iprim,Node,Nodes,iiprim)
           if (iiprim > 0) then
             ipra = iprimit(iprim)
-            if (cont_coeff(ioa,ipra) < 1D-20) cycle
+            if (abs(cont_coeff(ioa,ipra)) < 1D-20) cycle
   
             rci = rcut(is,ipra) + buffer_
   
@@ -447,7 +448,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
                   jpra = iprimit(jprim)
                   rcj = rcut(js,jpra) + buffer_
   
-                  if (cont_coeff(joa,jpra) < 1D-20) cycle
+                  if (abs(cont_coeff(joa,jpra)) < 1D-20) cycle
   
                   ! Check connectivity
                   prim_connected = (rci + rcj > rij)
