@@ -20,6 +20,7 @@ module contract_basis
   public :: phiatm_contracted
   public :: rcut_contracted
   public :: contract_all_phi
+  public :: cont_coef
 
   ! If we are using a contraction scheme...
   logical, public :: do_contraction = .false.
@@ -42,6 +43,7 @@ module contract_basis
   !> Number of non-zero elements per row in the CSR matrix (local to MPI Node)
   integer, public, pointer :: prim_numh(:) => null()
 
+  real(dp), public, pointer :: prim_S(:) => null()
   type(dSpData1D), public :: prim_S_1D
   type(dSpData2D), public :: prim_H_2D
 
@@ -204,6 +206,14 @@ function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
     endif
   enddo
 end function rcut_contracted
+
+function cont_coef(i_at, i_orb, i_pr) result(thecoef)
+  implicit none
+  integer, intent(in) :: i_at, i_orb, i_pr
+  real(dp)            :: thecoef
+
+  thecoef = atom_contractions(i_at)%coeffs(i_orb,i_pr)
+end function cont_coef
 
 ! Calculates the contracted function phiatm.
 subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
