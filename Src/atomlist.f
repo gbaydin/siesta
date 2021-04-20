@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -27,6 +27,7 @@
 ! For "supercell" (intended for k-point calcs)
       integer, save, public          :: no_s    ! Number of orbitals
       integer, save, public          :: nokb_s  ! Number of KB projs
+      integer, save, public          :: nopr_s  ! Number of primitives
 
 ! Same for "unit", or "real" cell:
       integer, save, public          :: no_u, nokb_u, nopr_u
@@ -81,7 +82,7 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       integer, pointer, save, public  :: iprimit(:)  => null()
                          ! PRIMITIVE orbital index of each  orbital in its atom
       real(dp), pointer, save, public :: Datm(:) => null()
-                         !  Neutral atom charge 
+                         !  Neutral atom charge
                          !  of each orbital
       real(dp), pointer, save, public :: rco(:) => null()
                          ! Cutoff radius of each orbital
@@ -106,7 +107,7 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       use radial, only: rad_func
       use dftu_specs, only: switch_dftu
       use contract_basis, only: doing_contractions
-      
+
 C Routine to initialize the atomic lists.
 C
       integer  ia, io, is, nkba, noa, nol, nokbl, nopr, ioa, ikb
@@ -149,6 +150,7 @@ C
       na_s = na_u
       no_s = no_u
       nokb_s = nokb_u
+      nopr_s = nopr_u
 
       call re_alloc( iaorb, 1, no_u, 'iaorb', 'atomlist' )
       call re_alloc( indxuo, 1, no_u, 'indxuo', 'atomlist' )
@@ -208,7 +210,7 @@ c Initialize atomic lists
         endif
         do io = 1,nkba
           nokbl = nokbl + 1
-          rmaxkb = max( rmaxkb, rcut(is,-io) ) 
+          rmaxkb = max( rmaxkb, rcut(is,-io) )
           iaKB(nokbl) = ia
           iphKB(nokbl) = -io
         enddo
@@ -234,7 +236,7 @@ c Initialize atomic lists
           rckb(ikb) = rcut(is,ioa)
         enddo
       enddo
-      
+
       if (IOnode)
      $   write(6,'(/a,3(1x,i5))')
      $   'initatomlists: Number of atoms, orbitals, and projectors: ',
@@ -268,6 +270,7 @@ c Initialize atomic lists
       end subroutine reset_atomlists
 
       subroutine superc( ucell, scell, nsc)
+      use contract_basis, only: doing_contractions
 
 C Finds the supercell required to avoid multiple image overlaps,
 C and expands arrays from unit cell to supercell
@@ -281,7 +284,7 @@ C Written by J.M.Soler. August 1998.
 
 C Internal variables
       integer           ia, io, iua, iuo, ja, ncells,
-     $                  na, no, nokb
+     $                  na, no, nokb, npr
 
 !
 !      Find number of cells, atoms and orbitals in supercell
@@ -309,10 +312,10 @@ C Internal variables
 
       na_s  = na
 
-C Find supercell vectors and atomic coordinates in supercell 
+C Find supercell vectors and atomic coordinates in supercell
       call superx( ucell, nsc, na_u, na_s, xa, scell )
 
-C Find indxua and expand isa, iza, lasto and lastkb to supercell 
+C Find indxua and expand isa, iza, lasto and lastkb to supercell
       do ia = 1,na_s
         ja = mod(ia-1,na_u) + 1
         indxua(ia) = ja
@@ -334,7 +337,7 @@ C Find indxua and expand isa, iza, lasto and lastkb to supercell
 
       no_s = no
 
-C Find indxuo and expand iaorb, iphorb, and rco 
+C Find indxuo and expand iaorb, iphorb, and rco
       do io = 1,no_s
         indxuo(io) = mod(io-1,no_u) + 1
       enddo
@@ -370,6 +373,30 @@ C Expand iakb and iphKB and rckb
         enddo
       enddo
 
+
+      if (doing_contractions()) then
+
+        ! Bad comes to worse, this stays the same...
+        call re_alloc( lastpr, 0, na, 'lastpr', 'atomlist', .true. )
+        do ia = 1, na_s ! primitive indexes.
+          ja = mod(ia-1,na_u) + 1
+          lastpr(ia) = lastpr(ia-1) + lastpr(ja) - lastpr(ja-1)
+        enddo
+
+        npr = nopr_u * ncells
+        if (npr .gt. nopr_s) then
+          call re_alloc(iprimit, 1, npr, routine='superc',copy=.true.)
+
+          do ia = 1, na_s
+            do io = lasto(ia-1)+1, lasto(ia)
+              iprimit(io) = iprimit(iuo)
+            enddo
+          enddo
+
+        endif
+      endif
+
+
       if (IOnode .and. ncells.gt.1) then
          write(6,'(/,a,i6,a,i6,a,i6,a,i8)')
      .    'superc: Internal auxiliary supercell:',
@@ -378,7 +405,7 @@ C Expand iakb and iphKB and rckb
          write(6,'(a,1x,i5,2(1x,i6))')
      $     'superc: Number of atoms, orbitals, and projectors: ',
      $     na_s, no_s, nokb_s
-           
+
       endif
 
       end subroutine superc

@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -17,13 +17,13 @@ module m_overlap_cont
   use m_new_matel,   only: new_matel
   use m_iodm_old,    only: write_dm
   use m_matio,       only: write_mat
-  use atomlist,      only: no_l, iprimit, lastpr
-  use contract_basis,only: atom_contractions
+  use atomlist,      only: no_l
+  use contract_basis,only: cont_coef
   use fdf
 
   implicit none
 
-  public :: overlap
+  public :: overlap_contracted
   private
 
 CONTAINS
@@ -54,13 +54,13 @@ CONTAINS
   !                             of the overlap matrix
   ! integer listhptr(nuotot)  : Pointer to start of rows (-1) of overlap
   !                             matrix
-  ! integer listh(maxnh)      : Column indexes of the nonzero elements  
+  ! integer listh(maxnh)      : Column indexes of the nonzero elements
   !                            of each row of the overlap matrix
   ! integer prim_numh(nuprtot): Number of nonzero elements of each row
   !                              of the primitive overlap matrix
   ! integer prim_listhptr(nuprtot) : Pointer to start of rows (-1) of overlap
   !                                  matrix in primitive basis
-  ! integer prim_listh(prim_maxnh) : Column indexes of the nonzero elements  
+  ! integer prim_listh(prim_maxnh) : Column indexes of the nonzero elements
   !                                  of each row of the primitive overlap matrix
   !**************************** OUTPUT *********************************
   ! real*8  prim_S(prim_maxnh) : Sparse overlap matrix in primitive basis
@@ -86,19 +86,19 @@ CONTAINS
   real(dp) :: grSij(3) , rij, Sij, rci, rcj, coef
   real(dp), pointer :: Si(:,:) => null(), Si_cont(:,:) => null()
 
-  call timer( 'overlap', 1 )
+  call timer( 'overlap_contracted', 1 )
 
-  ! Initialize neighb subroutine 
+  ! Initialize neighb subroutine
   call mneighb( scell, 2.d0*rmaxo, na, xa, 0, 0, nnia )
 
   ! Allocate local memory
   has_grad = present(gradS)
   if ( has_grad ) then
-    call re_alloc( Si, 0, 3, 1, npr, 'Si', 'overlap' )
-    call re_alloc( Si_cont, 0, 3, 1, no,  'Si_cont', 'overlap' )
+    call re_alloc( Si, 0, 3, 1, npr, 'Si', 'overlap_contracted' )
+    call re_alloc( Si_cont, 0, 3, 1, no,  'Si_cont', 'overlap_contracted' )
   else
-    call re_alloc( Si, 0, 0, 1, npr, 'Si', 'overlap' )
-    call re_alloc( Si_cont, 0, 0, 1, no,  'Si_cont', 'overlap' )
+    call re_alloc( Si, 0, 0, 1, npr, 'Si', 'overlap_contracted' )
+    call re_alloc( Si_cont, 0, 0, 1, no,  'Si_cont', 'overlap_contracted' )
   endif
 
   ! Loop over atoms frist, and set neighbours.
@@ -177,8 +177,8 @@ CONTAINS
                           Si_cont(1:3,jo) = Si_cont(1:3,jo) + grSij * coef
                 endif
               enddo
-            enddo 
-      
+            enddo
+
           enddo ! Orbs j
         enddo ! Atoms j
         do jc = 1, numh(iio)
@@ -195,8 +195,8 @@ CONTAINS
   enddo ! Atoms i
 
   call reset_neighbour_arrays( )
-  call de_alloc( Si, 'Si', 'overlap' )
-  call de_alloc( Si_cont, 'Si_cont', 'overlap')
+  call de_alloc( Si, 'Si', 'overlap_contracted' )
+  call de_alloc( Si_cont, 'Si_cont', 'overlap_contracted')
 
   if (fdf_get("Sonly",.false.)) then
     call write_dm(maxnh, no_l, 1, numh, listhptr, listh, S, userfile="SOLD")
@@ -208,6 +208,6 @@ CONTAINS
     call timer("fastWriteMat",2)
   endif
 
-  call timer( 'overlap', 2 ) ! Ends timer
+  call timer( 'overlap_contracted', 2 ) ! Ends timer
   end subroutine overlap_contracted
 end module m_overlap_cont
