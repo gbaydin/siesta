@@ -685,11 +685,9 @@
 
         if (doing_contractions()) then
           call overlap_contracted( na_u, na_s, no_s, nopr_s, scell,
-     &                            xa, indxua, rmaxo, maxnh, prim_maxnh,
-     &                            lasto, iphorb, lastpr, iprimit, isa,
-     &                            numh, listhptr, listh, prim_numh,
-     &                            prim_listhptr, prim_listh, S, prim_S,
-     &                            gradS )
+     &                            xa, rmaxo, maxnh, lasto, iphorb,
+     &                            lastpr, iprimit, isa, numh,
+     &                            listhptr, listh, S, gradS)
         else
           call overlap( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &                 maxnh, lasto, iphorb, isa, numh, listhptr,
@@ -697,11 +695,10 @@
         endif
       else
         if (doing_contractions()) then
-          call overlap_contracted( na_u, na_s, no_s, nopr_s, scell,
-     &                            xa, indxua, rmaxo, maxnh, prim_maxnh,
-     &                            lasto, iphorb, lastpr, iprimit, isa,
-     &                            numh, listhptr, listh, prim_numh,
-     &                            prim_listhptr, prim_listh, S, prim_S)
+            call overlap_contracted( na_u, na_s, no_s, nopr_s, scell,
+     &                               xa, rmaxo, maxnh, lasto, iphorb,
+     &                               lastpr, iprimit, isa, numh,
+     &                               listhptr, listh, S, gradS)
         else
           call overlap( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &                  maxnh, lasto, iphorb, isa, numh, listhptr,
