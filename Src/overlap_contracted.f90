@@ -58,7 +58,7 @@ CONTAINS
   ! real*8  gradS(3,maxnh)     : Gradient of overlap matrix (optional)
 
   integer,  intent(in)  :: maxnh, na, no, nua, npr
-  integer,  intent(in)  :: indxua(na), isa(na)
+  integer,  intent(in)  :: isa(na)
   integer,  intent(in)  :: iphorb(no), lasto(0:na), listh(maxnh), numh(*), &
                            listhptr(*)
   integer,  intent(in)  :: iprimit(npr), lastpr(0:na)
@@ -188,7 +188,7 @@ CONTAINS
 
   integer,  intent(in)  :: na, no, nua, npr, maxnh
 
-  integer,  intent(in)  :: indxua(na), isa(na)
+  integer,  intent(in)  :: isa(na)
   integer,  intent(in)  :: iprimit(npr), lastpr(0:na), listh(maxnh), &
                            numh(*), listhptr(*)
   real(dp), intent(in)  :: scell(3,3), rmaxo, xa(3,na)
@@ -265,16 +265,6 @@ CONTAINS
 
   call reset_neighbour_arrays( )
   call de_alloc( Si, 'Si', 'overlap_primitive' )
-
-  if (fdf_get("Sonly",.false.)) then
-    call write_dm(maxnh, npr_l, 1, numh, listhptr, listh, S, userfile="SOLDPRIM")
-    call write_mat(maxnh, npr_l, 1, numh, listhptr, listh, S, userfile="SMATPRIM")
-
-    call timer("fastWriteMat",1)
-    call write_mat(maxnh, npr_l, 1, numh, listhptr, listh, S, userfile="SMATPRIMBS",&
-                   compatible=.false.)
-    call timer("fastWriteMat",2)
-  endif
 
   call timer( 'overlap_primitive', 2 ) ! Ends timer
   end subroutine overlap_primitive

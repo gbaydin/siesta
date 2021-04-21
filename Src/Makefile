@@ -259,7 +259,7 @@ OBJS += m_cite.o
 
 # Contractions
 OBJS += contract_basis.o hsparse_contracted.o overlap_contracted.o
-OBJS += overfsm_contracted.o
+OBJS += overfsm_contracted.o kinefsm_contracted.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -832,6 +832,8 @@ kgrid.o: parallel.o precision.o units.o
 kgridinit.o: minvec.o parallel.o precision.o sys.o units.o
 kinefsm.o: alloc.o atmfuncs.o mneighb.o new_matel.o parallel.o parallelsubs.o
 kinefsm.o: precision.o
+kinefsm_contracted.o: alloc.o atmfuncs.o mneighb.o new_matel.o parallel.o
+kinefsm_contracted.o: parallelsubs.o precision.o contract_basis.o
 kpoint_convert.o: precision.o sys.o units.o
 kpoint_dos.o: kpoint_t.o m_spin.o parallel.o precision.o siesta_options.o
 kpoint_ldos.o: kpoint_dos.o kpoint_t.o m_spin.o parallel.o precision.o
@@ -1199,11 +1201,12 @@ outcoor.o: alloc.o atmfuncs.o precision.o siesta_geom.o sys.o units.o
 overfsm.o: alloc.o atmfuncs.o m_spin.o mneighb.o new_matel.o parallel.o
 overfsm.o: parallelsubs.o precision.o
 overfsm_contracted.o: alloc.o atmfuncs.o m_spin.o mneighb.o new_matel.o
-overfsm_contracted.o: parallelsubs.o precision.o parallel.o
+overfsm_contracted.o: parallelsubs.o precision.o parallel.o contract_basis.o
 overlap.o: alloc.o atmfuncs.o atomlist.o m_iodm_old.o m_matio.o mneighb.o
 overlap.o: new_matel.o parallel.o parallelsubs.o precision.o
-overlap_contracted.o: alloc.o atmfuncs.o atomlist.o m_iodm_old.o m_matio.o
-overlap_contracted.o: mneighb.o new_matel.o parallel.o parallelsubs.o precision.o
+overlap_contracted.o: alloc.o atmfuncs.o atomlist.o m_iodm_old.o
+overlap_contracted.o: mneighb.o new_matel.o parallel.o parallelsubs.o
+overlap_contracted.o: precision.o m_matio.o contract_basis.o
 parallelsubs.o: domain_decom.o parallel.o precision.o spatial.o sys.o
 pdos.o: alloc.o atmfuncs.o atomlist.o densematrix.o diag_option.o files.o
 pdos.o: m_energies.o m_spin.o parallel.o parallelsubs.o precision.o
@@ -1283,7 +1286,7 @@ setup_H0.o: alloc.o atmfuncs.o atomlist.o class_SpData1D.o class_SpData2D.o
 setup_H0.o: class_SpData2D.o dhscf.o dnaefs.o kinefsm.o m_energies.o
 setup_H0.o: m_mpi_utils.o m_ntm.o m_spin.o metaforce.o molecularmechanics.o
 setup_H0.o: naefs.o nlefsm.o siesta_geom.o siesta_options.o sparse_matrices.o
-setup_H0.o: spinorbit.o
+setup_H0.o: spinorbit.o kinefsm_contracted.o contract_basis.o
 setup_hamiltonian.o: alloc.o atmfuncs.o atomlist.o class_SpData1D.o
 setup_hamiltonian.o: class_SpData2D.o class_SpData2D.o dftu.o dftu_specs.o
 setup_hamiltonian.o: dhscf.o files.o m_dipol.o m_energies.o m_hsx.o

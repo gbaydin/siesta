@@ -7,6 +7,7 @@
 !
 module m_kinefsm_cont
   public :: kinefsm_contracted
+  public :: kinefsm_primitive
 
 CONTAINS
 
@@ -30,6 +31,8 @@ subroutine kinefsm_contracted(nua, na, no, scell, xa, indxua, rmaxo, maxnh, &
 ! integer maxnd            : First dimension of Dscf and listd
 ! integer lasto(0:na)      : Last orbital index of each atom
 ! integer iphorb(no)       : Orbital index of each orbital in its atom
+! integer lastpr(0:na)     : Last orbital primitive index of each atom
+! integer iprimit(no)      : Primitive Orb. index of each orbital in its atom
 ! integer isa(na)          : Species index of each atom
 ! integer numd(nuo)        : Number of nonzero elements of each row
 !                            of the density matrix
@@ -70,7 +73,7 @@ subroutine kinefsm_contracted(nua, na, no, scell, xa, indxua, rmaxo, maxnh, &
   integer :: maxnd, maxnh, na, no, nspin, nua
   integer :: indxua(na), iphorb(no), isa(na), lasto(0:na), &
              listd(maxnd), listh(maxnh), numd(*), numh(*), &
-             listdptr(*), listhptr(*), lastpr(0:na), iprimit(:)
+             listdptr(*), listhptr(*), lastpr(0:na), iprimit(*)
   real(dp) :: scell(3,3), Dscf(maxnd,nspin), Ekin, fa(3,nua), &
               H(maxnh,nspin), rmaxo, stress(3,3), xa(3,na)
   logical, intent(in)  :: matrix_elements_only
@@ -131,12 +134,12 @@ subroutine kinefsm_contracted(nua, na, no, scell, xa, indxua, rmaxo, maxnh, &
 
             do ipr = lastpr(ia-1)+1, lastpr(ia)
               ipra = iprimit(ipr)
-              if (abs(cont_coef(is, ioa, ipra))) then
+              if (abs(cont_coef(is, ioa, ipra)) > 1.0D-20) then
                 ig = orb_gindex(is, ipra)
 
                 do jpr = lastpr(ja-1)+1, lastpr(ja)
                   jpra = iprimit(jpr)
-                  if (abs(cont_coef(js, joa, jpra))) then
+                  if (abs(cont_coef(js, joa, jpra)) > 1.0D-20) then
                     jg = orb_gindex(js,jpra)
 
                     if (rcut(is,ipra) + rcut(js,jpra) > rij) then
@@ -194,8 +197,8 @@ subroutine kinefsm_contracted(nua, na, no, scell, xa, indxua, rmaxo, maxnh, &
 end subroutine kinefsm_contracted
 
 
-subroutine kinefsm_primitive(nua, na, no, scell, xa, indxua, rmaxo, maxnh, &
-                             iphorb, lastpr, iprimit, isa, numh, listhptr, &
+subroutine kinefsm_primitive(nua, na, no, scell, xa, rmaxo, maxnh, &
+                             lastpr, iprimit, isa, numh, listhptr, &
                              listh, nspin, H )
 ! *********************************************************************
 ! Kinetic contribution to matrix elements in the primitive basis.
@@ -226,22 +229,20 @@ subroutine kinefsm_primitive(nua, na, no, scell, xa, indxua, rmaxo, maxnh, &
   use parallelsubs,  only : GlobalToLocalPrim
   use atmfuncs,      only : rcut, orb_gindex
   use neighbour,     only : jna=>jan, r2ij, xij, mneighb, &
-  reset_neighbour_arrays
+                            reset_neighbour_arrays
   use m_new_matel,   only : new_matel
   use alloc,         only : re_alloc, de_alloc
   use contract_basis,only : cont_coef
 
   implicit none
   integer :: maxnh, na, no, nspin, nua
-  integer :: isa(na), listh(maxnh), numh(*), (*), lastpr(0:na), iprimit(:)
+  integer :: isa(na), listh(maxnh), numh(*), listhptr(*), &
+             lastpr(0:na), iprimit(:)
   real(dp) :: scell(3,3), H(maxnh,nspin), rmaxo, xa(3,na)
-  logical, intent(in)  :: matrix_elements_only
-
-
 
   integer :: ia, ind, io, iio, ioa, is, ispin, ix, ig, jg,    &
-  j, ja, jn, jo, joa, js, jua, jx, nnia, ipr, jpr, &
-  jpra, ipra
+             j, ja, jn, jo, joa, js, jua, jx, nnia, ipr, jpr, &
+             jpra, ipra
   real(dp) ::fij(3), grTij(3) , rij, Tij
   real(dp), dimension(:), pointer :: Ti
   external :: timer

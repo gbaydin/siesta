@@ -11,10 +11,10 @@
       CONTAINS
 
       subroutine setup_H0(G2max)
-      
+
 C     Computes non-self-consistent part of the Hamiltonian
 C     and initializes data structures on the grid.
-      
+
       USE siesta_options,  only: g2cut, split_sr_so
       use sparse_matrices, only: H_kin_1D, H_vkb_1D
       use sparse_matrices, only: H_so_on_2D, H_so_off_2D
@@ -26,9 +26,9 @@ C     and initializes data structures on the grid.
       use sparse_matrices, only: listh, listhptr, numh, maxnh
       use siesta_geom
       use atmfuncs, only: uion
-      use atomlist, only: no_u, iaorb, iphkb, indxuo, datm, 
+      use atomlist, only: no_u, iaorb, iphkb, indxuo, datm,
      &                    lastkb, no_s, rmaxv, indxua, iphorb, lasto,
-     &                    rmaxo, no_l
+     &                    rmaxo, no_l, lastpr, iprimit
       use metaforce, only: lMetaForce, meta
       use molecularmechanics, only : twobody
       use m_nlefsm,     only: nlefsm
@@ -44,6 +44,8 @@ C     and initializes data structures on the grid.
       use class_dSpData1D, only: val
       use class_dSpData2D, only: val
       use class_zSpData2D, only: val
+      use contract_basis , only: doing_contractions
+      use m_kinefsm_cont , only: kinefsm_contracted
 
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum
@@ -51,13 +53,13 @@ C     and initializes data structures on the grid.
 
       implicit none
       real(dp), intent(inout) :: g2max
-      
+
       real(dp) :: dummy_stress(3,3), dummy_fa(1,1), dummy_dm(1,1)
       real(dp) :: dummy_E
       integer  :: ia, is
 
       real(dp)    :: dummy_Eso
-      integer     :: ispin, i, j 
+      integer     :: ispin, i, j
       complex(dp) :: Dc
 #ifdef MPI
       real(dp) :: buffer1
@@ -67,7 +69,7 @@ C     and initializes data structures on the grid.
       complex(dp), pointer :: H_so_off(:,:)
 
       logical :: ill_defined_sr_so_split
-      
+
 #ifdef DEBUG
       call write_debug( '    PRE setup_H0' )
 #endif
@@ -92,9 +94,9 @@ C     Self-energy of isolated ions
      &           forces_and_stress=.false.)
       call dnaefs(na_u, na_s, scell, xa, indxua, rmaxv,
      &            isa, DEna, dummy_fa, dummy_stress,
-     &            forces_and_stress=.false.) 
+     &            forces_and_stress=.false.)
       Ena = Ena + DEna
- 
+
 C     Metadynamics energy
       if (lMetaForce) then
         call meta(xa,na_u,ucell,Emeta,dummy_fa,dummy_stress,
@@ -112,13 +114,22 @@ C     Add on force field contribution to energy
 !     Kinetic: matrix elements only
       H_val => val(H_kin_1D)
       H_val(:) = 0.0_dp
-      call kinefsm(na_u, na_s, no_s, scell, xa, indxua, rmaxo,
-     &             maxnh, maxnh, lasto, iphorb, isa, 
-     &             numh, listhptr, listh, numh, listhptr, listh, 
-     &             1,
-     &             dummy_dm, dummy_E, dummy_fa, dummy_stress,
-     &             H_val,
-     &             matrix_elements_only=.true.) 
+
+      if (doing_contractions()) then
+        call kinefsm_contracted(na_u, na_s, no_s, scell, xa, indxua,
+     &                          rmaxo, maxnh, maxnh, lasto, iphorb,
+     &                          lastpr, iprimit, isa, numh, listhptr,
+     &                          listh, numh, listhptr, listh, 1,
+     &                          dummy_dm, dummy_E, dummy_fa,
+     &                          dummy_stress, H_val,
+     &                          matrix_elements_only=.true.)
+      else
+        call kinefsm(na_u, na_s, no_s, scell, xa, indxua, rmaxo,
+     &               maxnh, maxnh, lasto, iphorb, isa, numh,
+     &               listhptr, listh, numh, listhptr, listh, 1,
+     &               dummy_dm, dummy_E, dummy_fa, dummy_stress,
+     &               H_val, matrix_elements_only=.true.)
+      endif
 
 !     Non-local-pseudop:  matrix elements only
       H_val => val(H_vkb_1D)
@@ -126,13 +137,13 @@ C     Add on force field contribution to energy
       Eso = 0.0d0
 
       if ( .not.spin%SO_offsite ) then
-       call nlefsm(scell, na_u, na_s, isa, xa, indxua, 
-     &             maxnh, maxnh, lasto, lastkb, iphorb, iphKB, 
-     &             numh, listhptr, listh, numh, listhptr, listh, 
+       call nlefsm(scell, na_u, na_s, isa, xa, indxua,
+     &             maxnh, maxnh, lasto, lastkb, iphorb, iphKB,
+     &             numh, listhptr, listh, numh, listhptr, listh,
      &             1,
      &             dummy_dm, dummy_E, dummy_fa, dummy_stress,
      &             H_val,
-     &             matrix_elements_only=.true.) 
+     &             matrix_elements_only=.true.)
       else
         H_so_off => val(H_so_off_2D)
         H_so_off = cmplx(0._dp, 0._dp, dp)
@@ -157,9 +168,9 @@ C     Add on force field contribution to energy
         endif
 
 !
-!  Dc IS NOT the dense matrix, it is just a complex number 
-! (per each io index) used as an artifact to multiply the 
-! elements of the H_SO times the corresponding elements of 
+!  Dc IS NOT the dense matrix, it is just a complex number
+! (per each io index) used as an artifact to multiply the
+! elements of the H_SO times the corresponding elements of
 ! DM in a such way that the result gives Re{Tr[H_SO*DM]}.
 !
 
@@ -181,7 +192,7 @@ C     Add on force field contribution to energy
         enddo
 
 #ifdef MPI
-! Global reduction of Eso 
+! Global reduction of Eso
       call globalize_sum(Eso,buffer1)
       Eso = buffer1
 #endif
