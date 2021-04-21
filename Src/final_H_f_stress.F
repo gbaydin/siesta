@@ -29,9 +29,9 @@
       use class_zSpData2D, only: val
 
       use siesta_geom
-      use atomlist, only: no_u, iaorb, iphkb, qtot, indxuo, datm, 
+      use atomlist, only: no_u, iaorb, iphkb, qtot, indxuo, datm,
      &                    lastkb, no_s, rmaxv, indxua, iphorb, lasto,
-     &                    rmaxo, no_l
+     &                    rmaxo, no_l, iprimit, lastpr
       use metaforce, only: lMetaForce, meta
       use molecularmechanics, only : twobody
       use m_nlefsm,     only: nlefsm, nlefsm_SO_off
@@ -74,10 +74,13 @@
       use ts_kpoint_scf_m, only: ts_kpoint_scf, ts_gamma_scf
       use m_ts_io,      only : ts_write_TSHS,fname_TSHS, FC_index
 
+      use contract_basis, only: doing_contractions
+      use m_overfsm_cont, only: overfsm_contracted
+
 #ifdef FINAL_CHECK_HS
       use m_compute_max_diff, only: compute_max_diff
 #endif
-      
+
       implicit none
 
       ! MD-step, SCF-step
@@ -100,7 +103,7 @@
       real(dp)              :: stresstmp(3,3)
       real(dp), pointer     :: fatmp(:,:)
       real(dp)              :: buffer1
-      integer               :: MPIerror 
+      integer               :: MPIerror
 #endif
       character(len=label_length+13) :: fname
       integer :: io_istep, io_ia1
@@ -115,7 +118,7 @@
 !------------------------------------------------------------------------- BEGIN
 
       not_using_auxcell = (no_s == no_u)
-      
+
 !     Initialize Hamiltonian ........................................
       call re_alloc(H_tmp, 1,maxnh, 1, spin%H,
      $             'H_tmp','final_H_f_stress')
@@ -125,12 +128,12 @@
 !     Initialize forces and stress ...................
       nullify(fal)
       call re_alloc( fal, 1, 3, 1, na_u, 'fal', 'final_H_f_stress' )
-      
+
       fa(1:3,1:na_u)   = 0.0_dp
       fal(1:3,1:na_u)  = 0.0_dp
       stress(1:3,1:3)  = 0.0_dp
       stressl(1:3,1:3) = 0.0_dp
-      
+
 
 ! Neutral-atom: energy, forces and stress ............................
       call naefs( na_u, na_s, scell, xa, indxua, rmaxv,
@@ -141,10 +144,10 @@
 
 !     Kinetic: energy, forces, stress and matrix elements .................
       call kinefsm( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
-     &              maxnh, maxnh, lasto, iphorb, isa, 
-     &              numh, listhptr, listh, numh, listhptr, listh, 
+     &              maxnh, maxnh, lasto, iphorb, isa,
+     &              numh, listhptr, listh, numh, listhptr, listh,
      &              spin%spinor, Dscf, Ekin, fal, stressl, H_tmp,
-     &              matrix_elements_only=.false. ) 
+     &              matrix_elements_only=.false. )
 #ifdef MPI
 ! Global reduction of energy terms
       call globalize_sum(Ekin,buffer1)
@@ -155,13 +158,13 @@
 ! Non-local-pseudop: energy, forces, stress and matrix elements .......
 
       Eso = 0.0_dp
-      
+
       if ( .not.spin%SO_offsite ) then
-       call nlefsm( scell, na_u, na_s, isa, xa, indxua, 
-     &              maxnh, maxnh, lasto, lastkb, iphorb, iphKB, 
-     &              numh, listhptr, listh, numh, listhptr, listh, 
+       call nlefsm( scell, na_u, na_s, isa, xa, indxua,
+     &              maxnh, maxnh, lasto, lastkb, iphorb, iphKB,
+     &              numh, listhptr, listh, numh, listhptr, listh,
      &              spin%spinor, Dscf, Enl, fal, stressl, H_tmp,
-     &              matrix_elements_only=.false. ) 
+     &              matrix_elements_only=.false. )
 
 #ifdef MPI
 ! Global reduction of energy terms
@@ -191,7 +194,7 @@
          call spinorb(no_u,no_l,iaorb,iphorb,isa,indxuo,
      &        maxnh,numh,listhptr,listh,Dscf,H_tmp(:,3:),Eso)
       endif
-      
+
 !     Non-SCF part of total energy
       call update_E0()
 
@@ -199,16 +202,16 @@
       if( switch_dftu ) then
          H_dftu => val(H_dftu_2D)
          call hubbard_term(scell, na_u, na_s, isa, xa, indxua,
-     .        maxnh, maxnh, lasto, iphorb, no_u, no_l, 
+     .        maxnh, maxnh, lasto, iphorb, no_u, no_l,
      .        numh, listhptr, listh, numh, listhptr, listh,
-     .        spin%spinor, Dscf, Edftu, DEdftu, H_dftu, 
+     .        spin%spinor, Dscf, Edftu, DEdftu, H_dftu,
      .        fal, stressl, H_tmp, iscf,
      .        matrix_elements_only=.false.)
 #ifdef MPI
          ! Global reduction of energy terms
          call globalize_sum(Edftu,buffer1)
          Edftu = buffer1
-         ! DEdftu should not be globalized as it 
+         ! DEdftu should not be globalized as it
          ! is based on globalized occupations
 #endif
          Edftu = Edftu + DEdftu
@@ -217,7 +220,7 @@
 
 
 !     Non-local-pseudop: energy, forces, stress and matrix elements
-!     Add SCF contribution to energy and matrix elements 
+!     Add SCF contribution to energy and matrix elements
       g2max = g2cut
 !     Last call to dhscf and grid-cell sampling if requested
       ifa  = 1
@@ -226,7 +229,7 @@
       ! This will call dhscf with the final DM coming out of
       ! the scf cycle
 
-      call grdsam( spin%Grid, no_s, iaorb, iphorb, 
+      call grdsam( spin%Grid, no_s, iaorb, iphorb,
      &             no_l, no_u, na_u, na_s, isa, xa, indxua,
      &             ucell, ntm, ifa, istr, maxnh,
      &             maxnh, numh, listhptr, listh, Dscf, Datm, H_tmp,
@@ -234,9 +237,16 @@
      &             Exc, Dxc, dipol, stress, fal, stressl )
 
       ! Orthonormalization forces
-      call overfsm( na_u, na_s, no_l, no_s, scell, xa, indxua, rmaxo,
-     &              lasto, iphorb, isa, maxnh, numh, listhptr, listh,
-     &              spin, Escf, fal, stressl ) 
+      if (doing_contractions()) then
+        call overfsm_contracted( na_u, na_s, no_l, no_s, scell, xa,
+     &                           indxua, rmaxo, lasto, iphorb, lastpr,
+     &                           iprimit, isa, maxnh, numh, listhptr,
+     &                           listh, spin, Escf, fal, stressl )
+      else
+        call overfsm( na_u, na_s, no_l, no_s, scell, xa, indxua, rmaxo,
+     &                lasto, iphorb, isa, maxnh, numh, listhptr, listh,
+     &                spin, Escf, fal, stressl )
+      endif
 
 !     Metadynamics forces
       if (lMetaForce) then
@@ -340,22 +350,22 @@
         call daxpy(size(S_tmp),Efs(1)-Efs(2),S_tmp(1),1,H_tmp(1,2),1)
         Ef = Efs(1)
       end if
-      
+
       if ( write_tshs_history ) then
          ! This is "pure" MD and we only write consecutive numbers
          ! Together with this you cannot also save FC
          fname = fname_TSHS(slabel, istep = istep )
          call ts_write_tshs(fname, .false., not_using_auxcell,
      &        ts_Gamma_scf,
-     &        ucell, nsc, isc_off, na_u, no_s, spin%H, 
+     &        ucell, nsc, isc_off, na_u, no_s, spin%H,
      &        ts_kpoint_scf%k_cell, ts_kpoint_scf%k_displ,
-     &        xa, lasto, 
+     &        xa, lasto,
      &        H_2D, S_1D, indxuo,
      &        Ef, Qtot, Temp, istep, 0)
       else if ( TS_HS_save ) then
          if ( idyn == 6 ) then
-            ! Correct the FC indices such that 
-            ! the TSHS format contains, atom displaced, index of 
+            ! Correct the FC indices such that
+            ! the TSHS format contains, atom displaced, index of
             ! displacement:
             !  1 = -x
             !  2 = +x
@@ -367,9 +377,9 @@
             fname = fname_TSHS(slabel,istep = io_istep, ia1 = io_ia1)
             call ts_write_tshs(fname, .false.,
      &           not_using_auxcell, ts_Gamma_scf,
-     &           ucell, nsc, isc_off, na_u, no_s, spin%H, 
+     &           ucell, nsc, isc_off, na_u, no_s, spin%H,
      &           ts_kpoint_scf%k_cell, ts_kpoint_scf%k_displ,
-     &           xa, lasto, 
+     &           xa, lasto,
      &           H_2D, S_1D, indxuo,
      &           Ef, Qtot, Temp, io_istep, io_ia1)
          else

@@ -165,8 +165,11 @@ CONTAINS
 
             do ipr = lastpr(ia-1) +1, lastpr(ia)
               ipra = iprimit(ipr)
+              ig = orb_gindex(is,ipra)
+
               do jpr = lastpr(ja-1) +1, lastpr(ja)
                 jpra = iprimit(jpr)
+                jg = orb_gindex(js,jpra)
 
                 if ((rcut(is,ipra) + rcut(js,jpra)) > rij) then
                   call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij )
