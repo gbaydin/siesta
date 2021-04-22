@@ -260,6 +260,7 @@ OBJS += m_cite.o
 # Contractions
 OBJS += contract_basis.o hsparse_contracted.o overlap_contracted.o
 OBJS += overfsm_contracted.o kinefsm_contracted.o nlefsm_contracted.o
+OBJS += nlefsm_primitive.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -1189,6 +1190,9 @@ nlefsm.o: sparse_matrices.o
 nlefsm_contracted.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o
 nlefsm_contracted.o: new_matel.o parallel.o parallelsubs.o precision.o
 nlefsm_contracted.o: sparse_matrices.o siesta_options.o mneighb.o
+nlefsm_primitive.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o
+nlefsm_primitive.o: new_matel.o parallel.o parallelsubs.o precision.o
+nlefsm_primitive.o: sparse_matrices.o siesta_options.o mneighb.o
 normalize_dm.o: atomlist.o m_mpi_utils.o m_spin.o parallel.o precision.o
 normalize_dm.o: siesta_options.o sparse_matrices.o sys.o
 obc.o: alloc.o precision.o
