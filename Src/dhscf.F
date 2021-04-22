@@ -115,7 +115,6 @@
       use m_ts_options,   only : IsVolt, N_Elec, Elecs
       use m_ts_electype,  only : Elec_ortho2semi_inf
       use m_ts_voltage,   only : ts_init_voltage
-      use contract_basis, only : rcut_contracted
 
       implicit none
       integer, intent(in)     :: nspin, norb, iaorb(norb), iphorb(norb),
@@ -183,7 +182,7 @@ C     Find the maximum orbital radius
         ia   = iaorb(io)    ! Atomic index of each orbital
         iphi = iphorb(io)   ! Orbital index of each  orbital in its atom
         is   = isa(ia)      ! Species index of each atom
-        rmax = max( rmax, rcut_contracted(is, ia, iphi) )
+        rmax = max( rmax, rcut(is,iphi) )
       enddo
 
 C     Start time counter for mesh initialization
