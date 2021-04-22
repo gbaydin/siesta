@@ -217,7 +217,7 @@
 
       subroutine dhscf( nspin, norb, iaorb, iphorb, nuo,
      &                  nuotot, nua, na, isa, xa, indxua,
-     &                  ntm, ifa, istr, iHmat,
+     &                  ntm, ifa, istr,
      &                  filesOut, maxnd, numd,
      &                  listdptr, listd, Dscf, datm, maxnh, Hmat,
      &                  Enaatm, Enascf, Uatm, Uscf, DUscf, DUext,
@@ -250,8 +250,6 @@ C integer ifa           : Switch which fixes whether the SCF contrib.
 C                         to atomic forces is calculated and added to fa
 C integer istr          : Switch which fixes whether the SCF contrib.
 C                         to stress is calculated and added to stress
-C integer iHmat         : Switch which fixes whether the Hmat matrix
-C                         elements are calculated or not.
 C type(filesOut_t) filesOut : output file names (If blank => not saved)
 C integer maxnd             : First dimension of listd and Dscf
 C integer numd(nuo)         : Number of nonzero density-matrix
@@ -386,7 +384,7 @@ C     Modules
 
       integer
      &  maxnd, maxnh, nua, na, norb, nspin, nuo, nuotot,
-     &  iaorb(norb), ifa, iHmat,
+     &  iaorb(norb), ifa,
      &  indxua(na), iphorb(norb), isa(na),
      &  istr, listd(*), listdptr(nuo), ntm(3), numd(nuo)
 
@@ -532,23 +530,6 @@ C ----------------------------------------------------------------------
 
       volume = volcel(cell)
 
-      if (filesOut%vna .ne. ' ') then
-        ! Uniform dist, sequential form
-#ifdef NCDF_4
-        if ( write_cdf ) then
-           call cdf_save_grid(trim(slabel)//'.nc','Vna',1,ntml,Vna)
-        else
-           call write_rho( filesOut%vna,
-     &          cell, ntm, nsm, ntpl, 1, Vna)
-           call write_grid_netcdf( cell, ntm, 1, ntpl, Vna, "Vna")
-        end if
-#else
-        call write_rho( filesOut%vna,
-     &       cell, ntm, nsm, ntpl, 1, Vna )
-        call write_grid_netcdf( cell, ntm, 1, ntpl, Vna, "Vna")
-#endif
-      endif
-
 C     Allocate memory for DRho using the UNIFORM data distribution
       call re_alloc( DRho, 1, ntpl, 1, nspin, 'DRho','dhscf' )
 
@@ -636,110 +617,6 @@ C       Set the UNIFORM distribution again and copy DRho to it
 !     Proper place to integrate Hirshfeld and Voronoi code,
 !     since we have just computed rhoatm and Rho.
 
-C ----------------------------------------------------------------------
-C Save electron density
-C ----------------------------------------------------------------------
-      if (filesOut%rho .ne. ' ') then
-        !  DRho is already using a uniform, sequential form
-#ifdef NCDF_4
-        if ( write_cdf ) then
-           call cdf_save_grid(trim(slabel)//'.nc','Rho',nspin,ntml,
-     &          DRho)
-        else
-           call write_rho( filesOut%rho, cell, ntm, nsm, ntpl, nspin,
-     &          DRho )
-           call write_grid_netcdf( cell, ntm, nspin, ntpl, DRho, "Rho")
-        end if
-#else
-        call write_rho( filesOut%rho, cell, ntm, nsm, ntpl, nspin,
-     &       DRho )
-        call write_grid_netcdf( cell, ntm, nspin, ntpl, DRho, "Rho")
-#endif
-      endif
-C-----------------------------------------------------------------------
-C Save TD-electron density after every given number of steps- Rafi, Jan 2016
-C-----------------------------------------------------------------------
-      call write_tdrho(filesOut)
-      if (filesOut%tdrho .ne. ' ') then
-        !  DRho is already using a uniform, sequential form
-        call write_rho( filesOut%tdrho, cell, ntm, nsm, ntpl, nspin,
-     &                  DRho )
-        call write_grid_netcdf( cell, ntm, nspin, ntpl, DRho, "TDRho")
-      endif
-C ----------------------------------------------------------------------
-C Save the diffuse ionic charge and/or the total (ionic+electronic) charge
-C ----------------------------------------------------------------------
-      if (filesOut%psch .ne. ' ' .or. filesOut%toch .ne. ' ') then
-C       Find diffuse ionic charge on mesh
-        ! Note that the *OnMesh routines, except PhiOnMesh,
-        ! work with any distribution, thanks to the fact that
-        ! the ipa, idop, and indexp arrays are distro-specific
-        call re_alloc( Chlocal, 1, ntpl, 'Chlocal', 'dhscf' )
-        call LocalChargeOnMesh( na, isa, ntpl, Chlocal, indxua )
-        ! Chlocal comes out in clustered form, so we convert it
-        call reord( Chlocal, Chlocal, nml, nsm, TO_SEQUENTIAL )
-
-C       Save diffuse ionic charge
-        if (filesOut%psch .ne. ' ') then
-#ifdef NCDF_4
-          if ( write_cdf ) then
-             call cdf_save_grid(trim(slabel)//'.nc','Chlocal',1,ntml,
-     &            Chlocal)
-          else
-             call write_rho( filesOut%psch, cell, ntm, nsm, ntpl, 1,
-     &            Chlocal)
-             call write_grid_netcdf( cell, ntm, 1, ntpl, Chlocal,
-     &            'Chlocal' )
-          end if
-#else
-          call write_rho( filesOut%psch, cell, ntm, nsm, ntpl, 1,
-     &         Chlocal)
-          call write_grid_netcdf( cell, ntm, 1, ntpl,
-     &         Chlocal, 'Chlocal' )
-#endif
-        endif
-
-C       Save total (ionic+electronic) charge
-        if ( filesOut%toch .ne. ' ') then
-           ! *****************
-           ! **  IMPORTANT  **
-           ! The Chlocal array is re-used to minimize memory
-           ! usage. In the this small snippet the Chlocal
-           ! array will contain the total charge, and
-           ! if the logic should change, (i.e. should Chlocal
-           ! be retained) is the Totchar needed to be re-instantiated.
-           ! *****************
-
-!$OMP parallel default(shared), private(ispin,ip)
-           do ispin = 1, nsd
-!$OMP do
-           do ip = 1, ntpl
-              Chlocal(ip) = Chlocal(ip) + DRho(ip,ispin)
-           end do
-!$OMP end do
-           end do
-!$OMP end parallel
-
-          ! See note above
-#ifdef NCDF_4
-           if ( write_cdf ) then
-              call cdf_save_grid(trim(slabel)//'.nc','RhoTot',1,ntml,
-     &             Chlocal)
-           else
-              call write_rho(filesOut%toch,cell,ntm,nsm,ntpl,1,Chlocal)
-              call write_grid_netcdf( cell, ntm, 1, ntpl, Chlocal,
-     &             "TotalCharge")
-           end if
-#else
-           call write_rho( filesOut%toch, cell, ntm, nsm, ntpl, 1,
-     &          Chlocal )
-           call write_grid_netcdf( cell, ntm, 1, ntpl,
-     &          Chlocal, "TotalCharge")
-#endif
-        end if
-        call de_alloc( Chlocal, 'Chlocal', 'dhscf' )
-      endif
-
 C Find difference between selfconsistent and atomic densities
 
       !Both DRho and rhoatm are using a UNIFORM, sequential form
@@ -753,37 +630,7 @@ C Find difference between selfconsistent and atomic densities
       enddo
 !$OMP end parallel
 
-C ----------------------------------------------------------------------
-C Save electron density difference
-C ----------------------------------------------------------------------
-      if (filesOut%drho .ne. ' ') then
-#ifdef NCDF_4
-        if ( write_cdf ) then
-           call cdf_save_grid(trim(slabel)//'.nc','RhoDelta',nspin,ntml,
-     &          DRho)
-        else
-           call write_rho( filesOut%drho, cell, ntm, nsm, ntpl, nspin,
-     &          DRho )
-           call write_grid_netcdf( cell, ntm, nspin, ntpl, DRho,
-     &          "DeltaRho")
-        end if
-#else
-        call write_rho( filesOut%drho, cell, ntm, nsm, ntpl, nspin,
-     &       DRho )
-        call write_grid_netcdf( cell, ntm, nspin, ntpl,
-     &       DRho, "DeltaRho")
-#endif
-      endif
-
-      if (present(charge_density_only)) then
-         if (charge_density_only) then
-            call timer('DHSCF3',2)
-            call timer('DHSCF',2)
-            call de_alloc( DRho, 'DRho', 'dhscf' )
-            RETURN
-         endif
-      endif
-!-------------------------------------------------------------
+ !-------------------------------------------------------------
 C     Transform spin density into sum and difference
 
       ! TODO Check for NC/SO:
@@ -994,27 +841,6 @@ C ----------------------------------------------------------------------
 ! ----------------------------------------------------------------------
       call hartree_add( cell, ntpl, Vaux )
 
-C ----------------------------------------------------------------------
-C     Save electrostatic potential
-C ----------------------------------------------------------------------
-      if (filesOut%vh .ne. ' ') then
-        ! Note that only the first spin component is used
-#ifdef NCDF_4
-        if ( write_cdf ) then
-           call cdf_save_grid(trim(slabel)//'.nc','Vh',1,ntml,
-     &          Vaux)
-        else
-           call write_rho( filesOut%vh, cell, ntm, nsm, ntpl, 1, Vaux )
-           call write_grid_netcdf( cell, ntm, 1, ntpl, Vaux,
-     &          "ElectrostaticPotential")
-        end if
-#else
-        call write_rho( filesOut%vh, cell, ntm, nsm, ntpl, 1, Vaux )
-        call write_grid_netcdf( cell, ntm, 1, ntpl,
-     &       Vaux, "ElectrostaticPotential")
-#endif
-      endif
-
 C     Get back spin density from sum and difference
       ! TODO Check for NC/SO:
       ! Should we diagonalize locally at every point first?
@@ -1059,26 +885,6 @@ C ----------------------------------------------------------------------
 !$OMP end parallel
 
       end if
-
-      ! Write the electron density used by cellxc
-      if (filesOut%rhoxc .ne. ' ') then
-#ifdef NCDF_4
-        if ( write_cdf ) then
-           call cdf_save_grid(trim(slabel)//'.nc','RhoXC',nspin,ntml,
-     &          DRho )
-        else
-           call write_rho( filesOut%rhoxc, cell, ntm, nsm, ntpl, nspin,
-     &          DRho )
-           call write_grid_netcdf( cell, ntm, nspin, ntpl, DRho,
-     &          "RhoXC")
-        end if
-#else
-        call write_rho( filesOut%rhoxc, cell, ntm, nsm, ntpl, nspin,
-     &       DRho )
-        call write_grid_netcdf( cell, ntm, nspin, ntpl, DRho,
-     &       "RhoXC")
-#endif
-      endif
 
 !     Everything now is in UNIFORM, sequential form
 
@@ -1164,15 +970,12 @@ C ----------------------------------------------------------------------
         if (npcc .eq. 1) then
 !$OMP do
            do ip = 1,ntpl
-              DRho(ip,ispin) = DRho(ip,ispin) -
-     &             (rhoatm(ip)+rhopcc(ip)) * rnsd
               Vscf(ip,ispin) = Vscf(ip,ispin) + Vaux(ip)
            enddo
 !$OMP end do
         else
 !$OMP do
            do ip = 1,ntpl
-              DRho(ip,ispin) = DRho(ip,ispin) - rhoatm(ip) * rnsd
               Vscf(ip,ispin) = Vscf(ip,ispin) + Vaux(ip)
            enddo
 !$OMP end do
@@ -1181,46 +984,8 @@ C ----------------------------------------------------------------------
 !$OMP end parallel
 
 C ----------------------------------------------------------------------
-C     Save total potential
-C ----------------------------------------------------------------------
-      if (filesOut%vt .ne. ' ') then
-#ifdef NCDF_4
-        if ( write_cdf ) then
-           call cdf_save_grid(trim(slabel)//'.nc','Vt',nspin,ntml,
-     &          Vscf)
-        else
-           call write_rho( filesOut%vt, cell, ntm, nsm, ntpl, nspin,
-     &          Vscf )
-           call write_grid_netcdf( cell, ntm, nspin, ntpl, Vscf,
-     &          "TotalPotential")
-        end if
-#else
-        call write_rho( filesOut%vt, cell, ntm, nsm, ntpl, nspin, Vscf)
-        call write_grid_netcdf( cell, ntm, nspin, ntpl,
-     &       Vscf, "TotalPotential")
-#endif
-      endif
-
-C ----------------------------------------------------------------------
-C Print vacuum level
-C ----------------------------------------------------------------------
-
-      if (filesOut%vt/=' ' .or. filesOut%vh/=' ') then
-        forall(ispin=1:nsd)
-     .    DRho(:,ispin) = DRho(:,ispin) + rhoatm(:) * rnsd
-        call vacuum_level( ntpl, nspin, DRho, Vscf,
-     .                     np_vac, Vmax_vac, Vmean_vac )
-        forall(ispin=1:nsd)
-     .    DRho(:,ispin) = DRho(:,ispin) - rhoatm(:) * rnsd
-        if (np_vac>0 .and. Node==0) print'(/,a,2f12.6,a)',
-     .    'dhscf: Vacuum level (max, mean) =',
-     .    Vmax_vac/eV, Vmean_vac/eV, ' eV'
-      endif
-
-C ----------------------------------------------------------------------
 C     Find SCF contribution to hamiltonian matrix elements
 C ----------------------------------------------------------------------
-      if (iHmat .eq. 1) then
          if (nodes.gt.1) then
             call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
          endif
@@ -1251,155 +1016,11 @@ C ----------------------------------------------------------------------
 !          Everything back to UNIFORM, sequential
            call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
          endif
-      endif
-
-
-#ifdef MPI
-C     Global reduction of Uscf/DUscf/Uatm/Enaatm/Enascf
-      sbuffer(1) = Uscf
-      sbuffer(2) = DUscf
-      sbuffer(3) = Uatm
-      sbuffer(4) = Enaatm
-      sbuffer(5) = Enascf
-      if (use_bsc_cellxc) then
-         sbuffer(6) = Exc
-         sbuffer(7) = Dxc
-      endif
-
-      call MPI_AllReduce( sbuffer, rbuffer, 7, MPI_double_precision,
-     &                     MPI_Sum, MPI_Comm_World, MPIerror )
-      Uscf   = rbuffer(1)
-      DUscf  = rbuffer(2)
-      Uatm   = rbuffer(3)
-      Enaatm = rbuffer(4)
-      Enascf = rbuffer(5)
-      if (use_bsc_cellxc) then
-         Exc    = rbuffer(6)
-         Dxc    = rbuffer(7)
-      endif
-#endif /* MPI */
-
-C     Add contribution to stress from the derivative of the Jacobian of ---
-C     r->r' (strained r) in the integral of Vna*(rhoscf-rhoatm)
-      if (istr .eq. 1) then
-        do i = 1,3
-          stress(i,i) = stress(i,i) + ( Enascf - Enaatm ) / volume
-        enddo
-      endif
-
-C     Stop time counter for SCF iteration part
-      call timer( 'DHSCF3', 2 )
 
 C ----------------------------------------------------------------------
 C     End of SCF iteration part
 C ----------------------------------------------------------------------
 
-      if (ifa.eq.1 .or. istr.eq.1) then
-C ----------------------------------------------------------------------
-C Forces and stress : SCF contribution
-C ----------------------------------------------------------------------
-C       Start time counter for force calculation part
-        call timer( 'DHSCF4', 1 )
-
-C       Find contribution of partial-core-correction
-        if (npcc .eq. 1) then
-          call reord( rhopcc, rhopcc, nml, nsm, TO_CLUSTER )
-          call reord( Vaux, Vaux, nml, nsm, TO_CLUSTER )
-          ! The partial core calculation only acts on
-          ! the diagonal spin-components (no need to
-          ! redistribute un-used elements)
-          do ispin = 1, nsd
-            call reord( Vscf(:,ispin), Vscf(:,ispin),
-     &                  nml, nsm, TO_CLUSTER )
-          enddo
-
-          call PartialCoreOnMesh( na, isa, ntpl, rhopcc, indxua, nsd,
-     &                            dvol, volume, Vscf, Vaux, Fal,
-     &                            stressl, ifa.ne.0, istr.ne.0 )
-
-          call reord( rhopcc, rhopcc, nml, nsm, TO_SEQUENTIAL )
-          call reord( Vaux, Vaux, nml, nsm, TO_SEQUENTIAL )
-          ! ** see above
-          do ispin = 1, nsd
-            call reord( Vscf(:,ispin), Vscf(:,ispin),
-     &                  nml, nsm, TO_SEQUENTIAL )
-          enddo
-        endif
-
-        if ( harrisfun) then
-!         Forhar deals internally with its own needs
-!         for distribution changes
-!         Upon entry, everything is UNIFORM, sequential form
-          call forhar( ntpl, nspin, nml, ntml, ntm, npcc, cell,
-     &                 rhoatm, rhopcc, Vna, DRho, Vscf, Vaux )
-!         Upon return, everything is UNIFORM, sequential form
-        endif
-
-C     Transform spin density into sum and difference
-        ! TODO NC/SO
-        ! Should we perform local diagonalization?
-        if (nsd .eq. 2) then
-!$OMP parallel do default(shared), private(rhotot,ip)
-          do ip = 1,ntpl
-            rhotot     = DRho(ip,1) + DRho(ip,2)
-            DRho(ip,2) = DRho(ip,2) - DRho(ip,1)
-            DRho(ip,1) = rhotot
-          enddo
-!$OMP end parallel do
-        endif
-
-C       Find contribution of neutral-atom potential
-        call reord( Vna, Vna, nml, nsm, TO_CLUSTER )
-        call reord( DRho, DRho, nml, nsm, TO_CLUSTER )
-        call NeutralAtomOnMesh( na, isa, ntpl, Vna, indxua, dvol,
-     &                          volume, DRho, Fal, stressl,
-     &                          ifa.ne.0, istr.ne.0 )
-        call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
-        call reord( Vna, Vna, nml, nsm, TO_SEQUENTIAL )
-
-        if (nodes.gt.1) then
-           call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
-        endif
-
-        call re_alloc( Vscf_par, 1, ntpl, 1, nspin,
-     &                 'Vscf_par', 'dhscf' )
-        do ispin = 1, nspin
-          fsrc => Vscf(:,ispin)
-          fdst => Vscf_par(:,ispin)
-          call distMeshData( UNIFORM, fsrc,
-     &                       QUADRATIC, fdst, TO_CLUSTER )
-        enddo
-
-!       Remember that Vaux contains everything except Vxc
-        call re_alloc( Vaux_par, 1, ntpl, 'Vaux_par', 'dhscf' )
-        call distMeshData( UNIFORM, Vaux,
-     &                     QUADRATIC, Vaux_par, TO_CLUSTER )
-
-        call dfscf( ifa, istr, na, norb, nuo, nuotot, nmpl, nspin,
-     &              indxua, isa, iaorb, iphorb,
-     &              maxnd, numd, listdptr, listd, Dscf, datm,
-     &              Vscf_par, Vaux_par, dvol, volume, Fal, stressl )
-
-        call de_alloc( Vaux_par, 'Vaux_par', 'dhscf' )
-        call de_alloc( Vscf_par, 'Vscf_par', 'dhscf' )
-
-        if (nodes.gt.1) then
-          call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
-        endif
-
-
-C       Stop time counter for force calculation part
-        call timer( 'DHSCF4', 2 )
-C ----------------------------------------------------------------------
-C       End of force and stress calculation
-C ----------------------------------------------------------------------
-      endif
-
-!     We are in the UNIFORM distribution
-!     Rhoatm, Rhopcc and Vna are in UNIFORM dist, sequential form
-!     The index array endpht is in the QUADRATIC distribution
-
-C     Stop time counter
       call timer( 'DHSCF', 2 )
 
 C ----------------------------------------------------------------------
