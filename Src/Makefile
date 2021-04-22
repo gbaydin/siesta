@@ -259,7 +259,7 @@ OBJS += m_cite.o
 
 # Contractions
 OBJS += contract_basis.o hsparse_contracted.o overlap_contracted.o
-OBJS += overfsm_contracted.o kinefsm_contracted.o
+OBJS += overfsm_contracted.o kinefsm_contracted.o nlefsm_contracted.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -776,7 +776,7 @@ final_H_f_stress.o: m_spin.o m_stress.o m_ts_io.o m_ts_options.o metaforce.o
 final_H_f_stress.o: molecularmechanics.o naefs.o nlefsm.o overfsm.o parallel.o
 final_H_f_stress.o: siesta_geom.o siesta_options.o sparse_matrices.o
 final_H_f_stress.o: spinorbit.o sys.o ts_kpoint_scf.o units.o
-final_H_f_stress.o: overfsm_contracted.o
+final_H_f_stress.o: overfsm_contracted.o nlefsm_contracted.o
 find_kgrid.o: alloc.o minvec.o parallel.o precision.o units.o
 fire_optim.o: alloc.o m_fire.o m_mpi_utils.o parallel.o precision.o
 fire_optim.o: siesta_options.o units.o
@@ -1186,6 +1186,9 @@ new_matel.o: precision.o radfft.o spher_harm.o sys.o
 nlefsm.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o mneighb.o
 nlefsm.o: new_matel.o parallel.o parallelsubs.o precision.o siesta_options.o
 nlefsm.o: sparse_matrices.o
+nlefsm_contracted.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o
+nlefsm_contracted.o: new_matel.o parallel.o parallelsubs.o precision.o
+nlefsm_contracted.o: sparse_matrices.o siesta_options.o mneighb.o
 normalize_dm.o: atomlist.o m_mpi_utils.o m_spin.o parallel.o precision.o
 normalize_dm.o: siesta_options.o sparse_matrices.o sys.o
 obc.o: alloc.o precision.o
@@ -1286,7 +1289,7 @@ setup_H0.o: alloc.o atmfuncs.o atomlist.o class_SpData1D.o class_SpData2D.o
 setup_H0.o: class_SpData2D.o dhscf.o dnaefs.o kinefsm.o m_energies.o
 setup_H0.o: m_mpi_utils.o m_ntm.o m_spin.o metaforce.o molecularmechanics.o
 setup_H0.o: naefs.o nlefsm.o siesta_geom.o siesta_options.o sparse_matrices.o
-setup_H0.o: spinorbit.o kinefsm_contracted.o contract_basis.o
+setup_H0.o: spinorbit.o kinefsm_contracted.o contract_basis.o nlefsm_contracted.o
 setup_hamiltonian.o: alloc.o atmfuncs.o atomlist.o class_SpData1D.o
 setup_hamiltonian.o: class_SpData2D.o class_SpData2D.o dftu.o dftu_specs.o
 setup_hamiltonian.o: dhscf.o files.o m_dipol.o m_energies.o m_hsx.o

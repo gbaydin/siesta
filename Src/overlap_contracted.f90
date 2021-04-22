@@ -109,10 +109,12 @@ CONTAINS
             do ipr = lastpr(ia-1) +1, lastpr(ia)
               ipra = iprimit(ipr)
               ig = orb_gindex(is,ipra)
+              if (abs(cont_coef(ia, ioa, ipra)) < 1D-20) cycle
 
               do jpr = lastpr(ja-1) +1, lastpr(ja)
                 jpra = iprimit(jpr)
                 jg = orb_gindex(js,jpra)
+                if (abs(cont_coef(ja, joa, jpra)) < 1D-20) cycle
 
                 if ((rcut(is,ipra) + rcut(js,jpra)) > rij) then
                   call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij )

@@ -19,11 +19,10 @@ module m_nlefsm_cont
 
 CONTAINS
 
-subroutine nlefsm_cont( scell, nua, na, isa, xa, indxua,     &
-                        maxnh, maxnd, lasto, lastkb, iphorb, &
-                        iphKB, numd, listdptr, listd, numh,  &
-                        listhptr, listh, nspin, Dscf, Enl,   &
-                        fa, stress, H , matrix_elements_only )
+subroutine nlefsm_cont( scell, nua, na, isa, xa, indxua, maxnh, maxnd, lasto,  &
+                        lastkb, lastpr, iphorb, iphKB, iprimit, numd, listdptr,&
+                        listd, numh, listhptr, listh, nspin, Dscf, Enl, fa,    &
+                        stress, H , matrix_elements_only )
 !*********************************************************************
 ! Calculates non-local (NL) pseudopotential contribution to total
 ! energy, atomic forces, stress and hamiltonian matrix elements.
@@ -40,10 +39,13 @@ subroutine nlefsm_cont( scell, nua, na, isa, xa, indxua,     &
 !                            density matrix
 ! integer lasto(0:na)      : Position of last orbital of each atom
 ! integer lastkb(0:na)     : Position of last KB projector of each atom
+! integer lastpr(0:na)     : Position of last primitive orbital of each atom
 ! integer iphorb(no)       : Orbital index of each orbital in its atom,
 !                            where no=lasto(na)
 ! integer iphKB(nokb)      : Index of each KB projector in its atom,
 !                            where nokb=lastkb(na)
+! integer iprimit(npr)     : Primitive orbital index of each orbital in its atom,
+!                            where npr=lastpr(na)
 ! integer numd(nuo)        : Number of nonzero elements of each row of the
 !                            density matrix
 ! integer listdptr(nuo)    : Pointer to the start of each row (-1) of the
@@ -75,18 +77,19 @@ subroutine nlefsm_cont( scell, nua, na, isa, xa, indxua,     &
   use atm_types,     only : nspecies
   use atomlist,      only : in_kb_orb_u_range
   use atmfuncs,      only : rcut, epskb, orb_gindex, kbproj_gindex
-  use atmfuncs,      only : nofis, nkbfis
+  use atmfuncs,      only : nofis, nkbfis, noprims
   use chemical,      only : is_floating
   use neighbour,     only : iana=>jan, r2ki=>r2ij, xki=>xij
   use neighbour,     only : mneighb, reset_neighbour_arrays
   use alloc,         only : re_alloc, de_alloc
   use m_new_matel,   only : new_matel
+  use contract_basis,only : rcut_contracted, cont_coef
 
   integer,  intent(in)    :: maxnh, na, maxnd, nspin, nua
   integer,  intent(in)    :: indxua(na), iphKB(*), iphorb(*), isa(na),   &
                              lasto(0:na), lastkb(0:na), listd(maxnd),    &
                              listh(maxnh), numd(*), numh(*), listdptr(*),&
-                             listhptr(*)
+                             listhptr(*), lastpr(0:na), iprimit(*)
   logical,  intent(in)    :: matrix_elements_only
   real(dp), intent(in)    :: scell(3,3), Dscf(maxnd,nspin), xa(3,na)
   real(dp), intent(inout) :: fa(3,nua), stress(3,3)
@@ -103,10 +106,12 @@ subroutine nlefsm_cont( scell, nua, na, isa, xa, indxua,     &
 
   integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ispin, ix, ig, kg, &
               j, jno, jo, jx, ka, ko, koa, ks, kua, nkb, nna, nno, no, nuo,&
-              nuotot, maxkba
+              nuotot, maxkba, ipr, ipra
   integer  :: natoms_k_over, max_nno_used
   logical  :: within
-  real(dp) :: Cijk, epsk, fik, rki, rmax, rmaxkb, rmaxo, Sik, Sjk, volume
+  real(dp) :: Cijk, epsk, fik, rki, rmax, rmaxkb, rmaxo, Sik, Sjk, volume, &
+              Ski_t
+  real(dp) :: grSki_t(3)
 
   integer , dimension(:)    , pointer :: iano, iono
   logical , dimension(:)    , pointer :: listed, listedall
@@ -128,7 +133,7 @@ subroutine nlefsm_cont( scell, nua, na, isa, xa, indxua,     &
     ! Species orbital range
     rorbmax(is) = 0.0_dp
 
-    do io = 1, nofis(is)
+    do io = 1, noprims(is)
       rorbmax(is) = max(rorbmax(is), rcut(is,io))
     enddo
 
@@ -249,7 +254,7 @@ subroutine nlefsm_cont( scell, nua, na, isa, xa, indxua,     &
 
           ! Find if orbital is within range
           ! This can be done with rkbmax(ks):
-          within = (rki-rkbmax(ks)) < rcut(is,ioa)
+          within = ((rki-rkbmax(ks)) < rcut_contracted(is,ia,ioa))
           if (.not. within) CYCLE
 
           ! Find overlap between neighbour orbitals and KB projectors
@@ -270,14 +275,21 @@ subroutine nlefsm_cont( scell, nua, na, isa, xa, indxua,     &
           ! different orbitals, and the bookeeping would get messy.
 
           ikb = 0
-          ig = orb_gindex(is,ioa)
           do ko = lastkb(ka-1)+1, lastkb(ka)
             koa = iphKB(ko)
             ikb = ikb + 1
 
             kg = kbproj_gindex(ks,koa)
-            call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski(ikb,nno), &
-                            grSki(1:3,ikb,nno) )
+
+            do ipr = lastpr(ia-1) +1, lastpr(ia)
+              ipra = iprimit(ipr)
+              if (abs(cont_coef(ia, ioa, ipra)) < 1D-20) cycle
+
+              ig = orb_gindex(is,ipra)
+              call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski_t, grSki_t )
+              Ski(ikb,nno) = Ski(ikb,nno) + Ski_t
+              grSki(1:3,ikb,nno) = grSki(1:3,ikb,nno) + grSki_t
+            enddo
           enddo
         enddo ! loop over orbitals
       enddo ! loop over neighbor atoms
@@ -406,12 +418,12 @@ end subroutine nlefsm_cont
 
 ! nlefsm_SO_off calculates the KB elements to the total Hamiltonian (including the
 ! SO contribution) when Off-Site Spin Orbit is included in the calculation
-subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, &
-                          maxnh, maxnd, lasto, lastkb, iphorb, &
-                          iphKB, numd, listdptr, listd, numh, &
-                          listhptr, listh, nspin, Enl, Enl_offsiteSO, &
-                          fa, stress, H0 , H0_off, &
-                          matrix_elements_only, ill_defined_sr_so_split)
+subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, maxnh, maxnd, &
+                               lasto, lastkb, lastpr, iphorb,  iphKB, iprimit,&
+                               numd, listdptr, listd, numh, listhptr, listh,  &
+                               nspin, Enl, Enl_offsiteSO, fa, stress, H0 ,    &
+                               H0_off, matrix_elements_only,                  &
+                               ill_defined_sr_so_split)
 
 !*********************************************************************
 ! Calculates non-local (NL) pseudopotential contribution to total
@@ -429,10 +441,13 @@ subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, &
 !                            density matrix
 ! integer lasto(0:na)      : Position of last orbital of each atom
 ! integer lastkb(0:na)     : Position of last KB projector of each atom
+! integer lastpr(0:na)     : Position of last primitive orbital of each atom
 ! integer iphorb(no)       : Orbital index of each orbital in its atom,
 !                            where no=lasto(na)
 ! integer iphKB(nokb)      : Index of each KB projector in its atom,
 !                            where nokb=lastkb(na)
+! integer iprimit(npr)     : Primitive orbital index of each orbital in its atom,
+!                            where npr=lastpr(na)
 ! integer numd(nuo)        : Number of nonzero elements of each row of the
 !                            density matrix
 ! integer listdptr(nuo)    : Pointer to the start of each row (-1) of the
@@ -474,19 +489,21 @@ subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, &
   use siesta_options,  only : split_sr_so
   use chemical,        only : is_floating
   use atomlist,        only : in_kb_orb_u_range
+  use contract_basis,  only : rcut_contracted, cont_coef
   use fdf
 
-  integer, intent(in) ::  maxnh, na, maxnd, nspin, nua
-  integer, intent(in)  :: indxua(na), iphKB(*), iphorb(*), isa(na), &
-                          lasto(0:na), lastkb(0:na), listd(maxnd), listh(maxnh), &
-                            numd(*), numh(*), listdptr(*), listhptr(*)
-  real(dp), intent(in)    :: scell(3,3),  xa(3,na)
-  real(dp), intent(inout) :: fa(3,nua), stress(3,3)
-  real(dp), intent(inout) :: H0(maxnh)
+  logical    , intent(in)    :: matrix_elements_only
+  integer    , intent(in)    :: maxnh, na, maxnd, nspin, nua
+  integer    , intent(in)    :: indxua(na), iphKB(*), iphorb(*), isa(na),   &
+                                lasto(0:na), lastkb(0:na), listd(maxnd),    &
+                                listh(maxnh), numd(*), numh(*), listdptr(*),&
+                                listhptr(*), lastpr(0:na), iprimit(*)
+  real(dp)   , intent(in)    :: scell(3,3),  xa(3,na)
+  real(dp)   , intent(inout) :: fa(3,nua), stress(3,3)
+  real(dp)   , intent(inout) :: H0(maxnh)
   complex(dp), intent(inout) :: H0_off(maxnh,4)
-  real(dp), intent(out)   :: Enl, Enl_offsiteSO
-  logical, intent(in)     :: matrix_elements_only
-  logical, intent(out)    :: ill_defined_sr_so_split
+  real(dp)   , intent(out)   :: Enl, Enl_offsiteSO
+  logical    , intent(out)   :: ill_defined_sr_so_split
 
   real(dp) ::   volcel
   external ::   timer, volcel
@@ -496,12 +513,12 @@ subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, &
 
   integer  :: ia, ikb, ina, ind, ino, indt, io, iio, ioa, is, ispin, ix, ig, &
               kg, j, jno, jo, jx, ka, ko, koa, ks, kua, nkb, nna, nno, no,   &
-              nuo, nuotot, maxkba, nd, ndn, l, koa1, koa2, i
+              nuo, nuotot, maxkba, nd, ndn, l, koa1, koa2, i, ipr, ipra
   logical  :: within
   real(dp) :: Cijk, fik, rki, rmax, rmaxkb, rmaxo, volume, CVj, epsk(2), Vit,&
-              Vit_saved
+              Vit_saved, Ski_t
 
-  real(dp)    :: r1(3), r2(3)
+  real(dp)    :: r1(3), r2(3), grSki_t(3)
   complex(dp) :: V_sot(2,2), F_so(3,2,2), E_offsiteSO(4)
   type(species_info), pointer :: spp
 
@@ -526,8 +543,8 @@ subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, &
       ioa = iphKB(ikb)
       rmaxkb = max( rmaxkb, rcut(is,ioa) )
     enddo
-    do io = lasto(ia-1)+1,lasto(ia)
-      ioa = iphorb(io)
+    do io = lastpr(ia-1)+1,lastpr(ia)
+      ioa = iprimit(io)
       rmaxo = max( rmaxo, rcut(is,ioa) )
     enddo
   enddo
@@ -629,7 +646,7 @@ subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, &
           within = .false.
           do ko = lastkb(ka-1)+1,lastkb(ka)
             koa = iphKB(ko)
-            if ( rki < rcut(is,ioa) + rcut(ks,koa) ) within = .true.
+            if ( rki < rcut_contracted(is,ia,ioa)+rcut(ks,koa) ) within = .true.
           enddo
 
           ! Find overlap between neighbour orbitals and KB projectors
@@ -656,9 +673,16 @@ subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, &
               koa = iphKB(ko)            ! koa = -ikb
 
               kg = kbproj_gindex(ks,koa)
-              ig = orb_gindex(is,ioa)
-              call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski(ikb,nno), &
-                              grSki(1:3,ikb,nno) )
+
+              do ipr = lastpr(ia-1) +1, lastpr(ia)
+                ipra = iprimit(ipr)
+                if (abs(cont_coef(ia, ioa, ipra)) < 1D-20) cycle
+
+                ig = orb_gindex(is,ipra)
+                call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski_t, grSki_t )
+                Ski(ikb,nno) = Ski(ikb,nno) + Ski_t
+                grSki(1:3,ikb,nno) = grSki(1:3,ikb,nno) + grSki_t(1:3)
+              enddo
             enddo
           endif  ! Within
         endif
@@ -1023,9 +1047,9 @@ subroutine calc_Vj_offsiteSO( l, epskb, Ski, Skj, grSki, grSkj, &
 
     V_ion = 0.0d0
     do M = -l, l
-      V_iont = ( l    * l     * Ski(M,1) * epskb(1) * Skj(M,1)
-               + (l+1)* (l+1) * Ski(M,2) * epskb(2) * Skj(M,2)
-               + l    * (l+1) * Ski(M,1) * epskpm   * Skj(M,2)
+      V_iont = ( l    * l     * Ski(M,1) * epskb(1) * Skj(M,1) &
+               + (l+1)* (l+1) * Ski(M,2) * epskb(2) * Skj(M,2) &
+               + l    * (l+1) * Ski(M,1) * epskpm   * Skj(M,2) &
                + l    * (l+1) * Ski(M,2) * epskpm   * Skj(M,1) ) / (a2l1 * a2l1)
       V_ion = V_ion + V_iont
     enddo

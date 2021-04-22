@@ -46,6 +46,7 @@ C     and initializes data structures on the grid.
       use class_zSpData2D, only: val
       use contract_basis , only: doing_contractions
       use m_kinefsm_cont , only: kinefsm_contracted
+      use m_nlefsm_cont  , only: nlefsm_cont, nlefsm_cont_SO_off
 
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum
@@ -137,25 +138,39 @@ C     Add on force field contribution to energy
       Eso = 0.0d0
 
       if ( .not.spin%SO_offsite ) then
-       call nlefsm(scell, na_u, na_s, isa, xa, indxua,
-     &             maxnh, maxnh, lasto, lastkb, iphorb, iphKB,
-     &             numh, listhptr, listh, numh, listhptr, listh,
-     &             1,
-     &             dummy_dm, dummy_E, dummy_fa, dummy_stress,
-     &             H_val,
-     &             matrix_elements_only=.true.)
+        if (doing_contractions()) then
+          call nlefsm_cont(scell, na_u, na_s, isa, xa, indxua, maxnh,
+     &                maxnh, lasto, lastkb, lastpr, iphorb, iphKB,
+     &                iprimit, numh, listhptr, listh, numh, listhptr,
+     &                listh, 1, dummy_dm, dummy_E, dummy_fa,
+     &                dummy_stress, H_val, matrix_elements_only=.true.)
+        else
+          call nlefsm(scell, na_u, na_s, isa, xa, indxua, maxnh, maxnh,
+     &                lasto, lastkb, iphorb, iphKB, numh, listhptr,
+     &                listh, numh, listhptr, listh, 1, dummy_dm,
+     &                dummy_E, dummy_fa, dummy_stress, H_val,
+     &                matrix_elements_only=.true.)
+        endif
       else
         H_so_off => val(H_so_off_2D)
         H_so_off = cmplx(0._dp, 0._dp, dp)
-        call nlefsm_SO_off(scell, na_u, na_s, isa, xa, indxua,
+        if (doing_contractions()) then
+          call nlefsm_cont_SO_off(scell, na_u, na_s, isa, xa, indxua,
+     &                 maxnh, maxnh, lasto, lastkb, lastpr, iphorb,
+     &                 iphKB, iprimit, numh, listhptr, listh, numh,
+     &                 listhptr, listh, spin%Grid, dummy_E, dummy_Eso,
+     &                 dummy_fa, dummy_stress, H_val, H_so_off,
+     &                 matrix_elements_only=.true.,
+     &                 ill_defined_sr_so_split=ill_defined_sr_so_split)
+        else
+            call nlefsm_SO_off(scell, na_u, na_s, isa, xa, indxua,
      &                 maxnh, maxnh, lasto, lastkb, iphorb, iphKB,
      &                 numh, listhptr, listh, numh, listhptr, listh,
-     &                 spin%Grid,
-     &                 dummy_E, dummy_Eso, dummy_fa,
+     &                 spin%Grid, dummy_E, dummy_Eso, dummy_fa,
      &                 dummy_stress, H_val, H_so_off,
      &                 matrix_elements_only=.true.,
      &                 ill_defined_sr_so_split=ill_defined_sr_so_split)
-
+        endif
         if (ill_defined_sr_so_split) then
            if (split_sr_so) then
               call message("WARNING",
