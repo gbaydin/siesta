@@ -22,13 +22,17 @@
 ! integer listp2(ntopl) : Maps orbital-mesh point to iop
 ! integer nphi          : Length of phi array second dimension
 ! real    phi(nsp,ntopl): Basis orbitals at mesh points (sparse)
+! integer nprim          : Length of prim array second dimension
+! real    prim(nsp,nprim): Primitive orbitals at mesh points (sparse)
 ! ----------------------------------------------------------------------
       logical,                   save :: DirectPhi
       integer,                   save :: nphi
+      integer,                   save :: nprim
       integer,          pointer, save :: endpht(:)
       integer,          pointer, save :: lstpht(:)
       integer,          pointer, save :: listp2(:)
       real(phi_grid_p), pointer, save :: phi(:,:)
+      real(phi_grid_p), pointer, save :: prim(:,:)
 
       CONTAINS
 
@@ -48,6 +52,8 @@
      $     call de_alloc( listp2, 'listp2',  'PhiOnMesh' )
       if (associated(phi))
      $     call de_alloc( phi, 'phi',  'PhiOnMesh' )
+      if (associated(prim))
+     $     call de_alloc( prim, 'prim',  'PhiOnMesh' )
 
       end subroutine resetMeshPhi
 

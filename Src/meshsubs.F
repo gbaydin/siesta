@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -6,7 +6,7 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 !-------------------------------------------------------------
-!     
+!
       module meshsubs
 
       implicit none
@@ -27,7 +27,7 @@
       CONTAINS
 
       subroutine InitMesh( na, cell, norb, iaorb, iphorb, isa,
-     &                     rmax, G2max, G2mesh, nsc, nmpl, 
+     &                     rmax, G2max, G2mesh, nsc, nmpl,
      &                     nm, nml, ntm, ntml, ntpl, dvol)
 
 !  Modules
@@ -129,7 +129,7 @@ C     Functions
       ! determines ntm
       call get_mesh_sizes(cell,G2max,nsm,ntm,G2mesh)
 
-! Save some numbers 
+! Save some numbers
 !     nmeshg in module array
       nm(:) = ntm(:) / nsm
       nmsc(:) = nm(:) * nsc(:)
@@ -206,7 +206,7 @@ C     Find reciprocal mesh-cell vectors (not multiplied by 2*pi)
 ! For an atom at x=0, ne=rmax/pldist is the last mesh point within rmax.
 ! But an atom at mesh cell ix=0 can be almost at x=dx. Therefore we have
 ! to go up to ne+1. And subpoints in mesh cell ix=-ne-1 can be almost at
-! x=-ne*dx. Therefore we have to go up to -ne-1 to the left. Thus, we 
+! x=-ne*dx. Therefore we have to go up to -ne-1 to the left. Thus, we
 ! just increase ne and forget about these two effects from now on.
       ne(:) = ne(:) + 1
 
@@ -232,14 +232,14 @@ C     Find sub-points
 ! Find number of points within rmax (orbital points)
 !$OMP single ! Only used for OpenMP
       mop = 0
-!$OMP end single 
+!$OMP end single
 !$OMP do private(dxp,within,dx,r), reduction(+:mop)
       do i3 = -ne(3), ne(3)    ! Loop over neighbor (super) points
         do i2 = -ne(2), ne(2)
           do i1 = -ne(1), ne(1)
             dxp(:) = cmesh(:,1) * i1 +  ! (Super) point coordinates
      .               cmesh(:,2) * i2 +
-     .               cmesh(:,3) * i3 
+     .               cmesh(:,3) * i3
             ! Find if any subpoint can be within rmax of an atom that
             ! is in the origin's mesh cell
             within = .false.
@@ -271,7 +271,7 @@ C     Create extended mesh arrays for the first data distribution
 !------------------------------------
 
       subroutine get_mesh_sizes(cell,G2max,nsm,ntm,RealCutoff)
-      ! Computes the mesh dimensions ntm for a given cell 
+      ! Computes the mesh dimensions ntm for a given cell
       ! and mesh cutoff, making them multiples of the big-point
       ! sampling size nsm.
 
@@ -288,7 +288,7 @@ C     Create extended mesh arrays for the first data distribution
       real(dp), intent(out) :: RealCutoff
       integer, intent(in)   :: nsm
       integer, intent(out)  :: ntm(3)
-      
+
       real(dp)  :: rcell(3,3), vecmod
       integer   :: i, itmp
       real(dp), parameter     :: k0(3) = (/ 0.d0, 0.d0, 0.d0 /)
@@ -342,7 +342,7 @@ C     Create extended mesh arrays for the first data distribution
 !                to nfft (allowed integers). I don't know if this should
 !                forced or not?
       if ( fdf_block('Mesh.Sizes',bfdf) ) then
-        
+
         if ( fdf_bline(bfdf, pline) ) then
            ntm(1) = fdf_bintegers(pline,1)
            ntm(2) = fdf_bintegers(pline,2)
@@ -351,7 +351,7 @@ C     Create extended mesh arrays for the first data distribution
            call die('initmesh: ERROR in Mesh.Sizes block')
         endif
         call fdf_bclose(bfdf)
-        
+
         ! Calculate the actual meshcutoff from the grid
         RealCutoff = huge(1.0_dp)
         call chkgmx( k0, rcell, ntm, RealCutoff )
@@ -368,7 +368,7 @@ C     Create extended mesh arrays for the first data distribution
         ! Calculate the actual meshcutoff from the grid
         RealCutoff = huge(1.0_dp)
         call chkgmx( k0, rcell, ntm, RealCutoff )
-        
+
       end if
 
 !     Issue a warning if the mesh sizes are smaller than
@@ -556,7 +556,7 @@ C     If cell has changed then it is necessary to reinitialise coordinates
 
       myBox(:,:) = meshLim(:,:) - 1
 
-!     Add 'wings extensions' to myBox of mesh points, containing all points 
+!     Add 'wings extensions' to myBox of mesh points, containing all points
 !     within the orbital spheres that may intersect myBox. Thus, wings must
 !     be one diameter wide.
       myExtBox(1,:) = myBox(1,:) - 2*ne(:)
@@ -587,7 +587,7 @@ C     If cell has changed then it is necessary to reinitialise coordinates
 !       (periodic) atomic sphere (of width ne) can intersect myBox.
 !       Otherwise, make ipa=0. nem is the width of myExtBox.
 !       nmsc is the width of the supercell.
-!       Notice that, even if several periodic images of the same 
+!       Notice that, even if several periodic images of the same
 !       atom may fit within myExtBox, only one must be considered,
 !       since the points within its sphere, once folded into myBox,
 !       will be equivalent to those of any other periodic image.
@@ -597,7 +597,7 @@ C     If cell has changed then it is necessary to reinitialise coordinates
             do j1 = -1,1
               jsc(:) = (/j1,j2,j3/)
               jxa(:) = ixa(:) + jsc(:)*nmsc(:)
-              if ( all(jxa(:)>=myBox(1,:)-ne(:)) .and. 
+              if ( all(jxa(:)>=myBox(1,:)-ne(:)) .and.
      &             all(jxa(:)<=myBox(2,:)+ne(:)) ) then
                 jxa(:) = jxa(:) - myExtBox(1,:)
                 ipa(ia) = 1 + jxa(1) + nem(1)*jxa(2)
@@ -606,7 +606,7 @@ C     If cell has changed then it is necessary to reinitialise coordinates
                 iatfold(1,ia) = iatfold(1,ia) + j1
                 iatfold(2,ia) = iatfold(2,ia) + j2
                 iatfold(3,ia) = iatfold(3,ia) + j3
-                
+
                 exit sc
               end if
             end do    ! j1
@@ -619,8 +619,8 @@ C     If cell has changed then it is necessary to reinitialise coordinates
 #endif
       end subroutine InitAtomMesh
 
-      subroutine PartialCoreOnMesh( na, isa, ntpl, rhopcc, indxua, 
-     &                              nsd, dvol, volume, Vscf, Vaux, 
+      subroutine PartialCoreOnMesh( na, isa, ntpl, rhopcc, indxua,
+     &                              nsd, dvol, volume, Vscf, Vaux,
      &                              fal, stressl, Forces, Stress )
 C
 C Finds the partial-core-correction energy density on the mesh
@@ -709,7 +709,7 @@ C                   Calculate gradients of PCC
                       do i = 1,3
                         dfa(i) = dvol * vxc * grrho(i) / nsd
                         if (Forces) fal(i,iua) = fal(i,iua) + dfa(i)
-                        if (Stress) stressl(1:3,i) = stressl(1:3,i) + 
+                        if (Stress) stressl(1:3,i) = stressl(1:3,i) +
      &                    dx(1:3)*dfa(i)/volume
                       enddo
                     enddo
@@ -842,7 +842,7 @@ C integer ntpl          : Number of mesh Total Points in unit cell
 C                       : (including subpoints) locally
 C integer indxua        : Index of equivalent atom in unit cell
 C ----------------------------------------------------------------------
-C Output : 
+C Output :
 C ----------------------------------------------------------------------
 C real    Chlocal(ntpl)     : Sum of diffuse ionic charge densities
 C ----------------------------------------------------------------------
@@ -859,15 +859,15 @@ C     Passed arguments
 C     Internal variables
       integer                   :: ia, iop, ip, ip0, is, isp, iua
       real(dp)                  :: dx(3), grpsch(3), r, ra, pschloc
-      type(rad_func), pointer  :: func   
- 
+      type(rad_func), pointer  :: func
+
 !------------------------------------------------------------------------- BEGIN
 #ifdef DEBUG
       call write_debug( '      PRE LocalChargeOnMesh' )
 #endif
-C     Initialise array to zero 
+C     Initialise array to zero
       Chlocal(1:ntpl) = 0.0_grid_p
- 
+
       do ia = 1,na
         if (ipa(ia)==0) cycle ! Atomic sphere does not intersec my Box
         iua = indxua(ia)
@@ -949,14 +949,14 @@ C
         ! file for Bader analysis. For H, the radius is 0.6 bohr
        real(dp) :: radius_standard, radius_h
 
-        ! The model function is N*f(r/ra), where 
+        ! The model function is N*f(r/ra), where
         !  f(x) = exp( - (sinh(2.0_dp*x)/sinh(1.0_dp))**2 )
         !  f(1) is zero to within 10^-5
         ! For normalization, we need \int_{0,1} { x*x*f(x) }, which is:
         real(dp), parameter :: Integral = 0.0411548_dp
 
         ! so that N above is Q/(4*pi*Integral*ra**3)
-        
+
         ! Note that this is quite a small confinement region, so
         ! you might need a high cutoff (of the order of 300-500 Ry)
         ! to represent it on the grid. It might be better to use
@@ -966,18 +966,18 @@ C
 
       ! Initialise array to zero
       ModelCore(1:ntpl) = 0.0_grid_p
-        
+
       radius_standard = fdf_get("bader-core-radius-standard",
      $                      1.0_dp,"Bohr")
       radius_h = fdf_get("bader-core-radius-hydrogen",
      $                      0.6_dp,"Bohr")
-      
+
       if (ionode) then
          write(6,"(a,2f6.3)") "Bader Analysis core-charge setup. " //
      $                        "Radii (standard, H): ",
      $                        radius_standard, radius_h
       endif
-      
+
       do ia = 1,na
         if (ipa(ia)==0) cycle ! Atomic sphere does not intersect my Box
         is = isa(ia)
@@ -1018,10 +1018,10 @@ C Loop over sub-points
       function model(x)
       real(dp), intent(in) :: x
       real(dp)             :: model
-      
+
       model = exp( - (sinh(2.0_dp*x)/sinh(1.0_dp))**2 )
       end function model
-      
+
       end subroutine ModelCoreChargeOnMesh
 !
       subroutine PhiOnMesh( nmpl, norb, iaorb, iphorb, isa, numphi )
@@ -1052,7 +1052,7 @@ C Modules
       use fdf,       only : fdf_get
       use parallel,  only : IONode
       use alloc,     only : re_alloc
-      use contract_basis, only: doing_contractions, rcut_contracted, 
+      use contract_basis, only: doing_contractions, rcut_contracted,
      &                          phiatm_contracted
 
       implicit none
@@ -1155,7 +1155,7 @@ C     Find indexes and values of atomic orbitals at mesh points
         else
           r2o = rcut(is,iphi)**2
         endif
-        
+
         do iop = 1, mop
           ip0 = indexp( ipa(ia) + idop(iop) )
           if (ip0 .gt. 0) then
@@ -1232,9 +1232,9 @@ C     Find indexes and values of atomic orbitals at mesh points
       use mesh,      only : xdsp     ! Vector to mesh sub-points
       use mesh,      only : indexp   ! ranslation from extended to
                                      ! normal mesh index
-      use mesh,      only : idop     ! Mesh-index span of points 
+      use mesh,      only : idop     ! Mesh-index span of points
                                      ! within an atomic sphere
-      use mesh,      only : xdop     ! Coordinates of (super)points 
+      use mesh,      only : xdop     ! Coordinates of (super)points
                                      ! within an atomic sphere
       use moreMeshSubs, only : allocExtMeshDistr
 
@@ -1254,7 +1254,7 @@ C     Functions
       ! Correspondence between JMS and RG box descriptors
       myBox(:,:) = meshLim(:,:) - 1
 
-! Add 'wings extensions' to myBox of mesh points, containing all points 
+! Add 'wings extensions' to myBox of mesh points, containing all points
 ! within the orbital spheres that may intersect myBox. Thus, wings must
 ! be one diameter wide.
       myExtBox(1,:) = myBox(1,:) - 2*ne(:)
@@ -1324,10 +1324,10 @@ C     Functions
           do i1 = -ne(1), ne(1)
             dxp(:) = cmesh(:,1) * i1 +
      &               cmesh(:,2) * i2 +
-     &               cmesh(:,3) * i3 
+     &               cmesh(:,3) * i3
             within = .false.
             do isp = 1,nsp
-              dx(1:3) = dxp(1:3) + xdsp(1:3,isp) 
+              dx(1:3) = dxp(1:3) + xdsp(1:3,isp)
               r = dismin( cmesh, dx )
               if ( r .lt. rmax ) within = .true.
             enddo
@@ -1360,7 +1360,7 @@ C integer norb          : Total number of basis orbitals in supercell
 C integer iaorb(norb)   : Atom to which each orbital belongs
 C integer iphorb(norb)  : Orbital index (within atom) of each orbital
 C integer isa(na)       : Species index of all atoms in supercell
-C logical need_gradients_in_xc : 
+C logical need_gradients_in_xc :
 C OUTPUT:
 C The output values are in the module moreMeshSubs (New limits of the mesh
 C and the information needed to transfer data between data
@@ -1402,7 +1402,7 @@ C ==================================================================
       use moreMeshSubs, only: UNIFORM, QUADRATIC, LINEAR
       use alloc,        only: re_alloc, de_alloc
       use contract_basis, only: doing_contractions, rcut_contracted
-      
+
       implicit none
 C     Passed arguments
       integer, intent(in)  :: nm(3), nmpl, norb, iaorb(norb),
@@ -1488,5 +1488,264 @@ C       It does nothing if we use synchronous communications.
 #endif
 !--------------------------------------------------------------------------- END
       end subroutine distriPhiOnMesh
+
+!------------------------------------------------------------------
+      subroutine distriPrimOnMesh( nm, nmpl, nprim, iaprim,
+     &                             iprimit, isa, numprim,
+     &                             need_gradients_in_xc )
+
+! Computes the number of primitive orbitals that intersects every mesh
+! point and calls initMeshDistr in order to compute a new data distribution
+! based in the number of orbital intersections. Based on distriPhiOnMesh,
+! see above for further information.
+!
+! INPUT:
+!   integer nm(3)         : Number of Mesh divisions of each cell vector
+!   integer nmpl          : Local number of mesh points
+!   integer nprim         : Total number of basis orbitals in supercell
+!   integer iaprim(nprim) : Atom to which each orbital belongs
+!   integer iprimit(nprim): Orbital index (within atom) of each orbital
+!   integer isa(na)       : Species index of all atoms in supercell
+!   logical need_gradients_in_xc : Needed for gga.
+!
+! OUTPUT:
+!   The output values are in the module moreMeshSubs (New limits of
+!   the mesh and the information needed to transfer data between data
+!   distributions)
+!
+      use mesh,         only: mop, ipa, idop, nsm, nsp, xdop, xdsp, dxa,
+     &                        indexp, meshLim
+      use precision,    only: dp, grid_p
+      use atmfuncs,     only: rcut
+      use parallel,     only: Nodes, node
+#ifdef MPI
+      use moreMeshSubs, only: initMeshExtencil
+#endif
+      use moreMeshSubs, only: initMeshDistr, allocASynBuffer,
+     &                        UNIFORM, QUADRATIC, LINEAR
+      use alloc,        only: re_alloc, de_alloc
+
+      implicit none
+      logical, intent(in)  :: need_gradients_in_xc
+      integer, intent(in)  :: nm(3), nmpl, nprim, iaprim(nprim),
+     &                        iprimit(nprim), isa(*)
+      integer, intent(out) :: numprim(nmpl)
+
+      integer              :: ii, io, ia, iphi, is, iop, ip0, isp
+      real(dp)             :: r2o, dxsp(3,nsp), r2sp(nsp)
+      logical              :: within
+      integer,     pointer :: wload(:)
+
+#ifdef DEBUG
+      call write_debug( '      PRE distriPrimOnMesh' )
+#endif
+      call timer( 'REMESH', 1 )
+
+      do ii = 1, nmpl
+        numprim(ii) = 0
+      enddo
+
+      ! Find number of atomic orbitals at mesh points
+      do io = 1, nprim
+        ia   = iaprim(io)
+        if ( ipa(ia) == 0 ) cycle ! Atomic sphere does not intersec my Box
+        iphi = iprimit(io)
+        is   = isa(ia)
+        r2o = rcut(is,iphi)**2
+
+        ! Loop over mesh points inside rmax
+        do iop = 1, mop
+          ip0 = indexp( ipa(ia) + idop(iop) )
+          if (ip0 > 0) then
+            ! Loop over sub-points to find if point is within range
+            within = .false.
+            do isp = 1, nsp
+              dxsp(1:3,isp) = xdop(1:3,iop) +xdsp(1:3,isp) -dxa(1:3,ia)
+              r2sp(isp)     = sum( dxsp(1:3,isp)**2 )
+              if (r2sp(isp) < r2o) within = .true.
+            enddo
+
+            ! If within range, add one to number of point orbitals
+            if (within) numprim(ip0) = numprim(ip0) + 1
+          endif
+        enddo
+      enddo
+
+#ifdef MPI
+      if (nodes > 1) then
+        nullify( wload )
+        call re_alloc( wload, 1, nmpl, 'wload', 'distriPrimOnMesh' )
+        do ip0= 1, nmpl
+          wload(ip0) = numprim(ip0)*(numprim(ip0)+1) + 1
+        enddo
+        call initMeshDistr( UNIFORM, QUADRATIC, nm, nsm, wload)
+
+        do ip0 = 1, nmpl
+          ! The computational work of a mesh point in cellxc is almost 0 when
+          ! when the charge density is zero. We use a proportion of 400/1.
+          wload(ip0) = 1
+          if (numprim(ip0) /= 0) wload(ip0) = 400
+        enddo
+        call initMeshDistr( UNIFORM, LINEAR, nm, nsm, wload )
+        if (need_gradients_in_xc) call initMeshExtencil( LINEAR, nm )
+
+        call de_alloc( wload, 'wload', 'distriPrimOnMesh' )
+
+        ! Allocate memory for asynchronous communications.
+        ! It does nothing if we use synchronous communications.
+        call allocASynBuffer( LINEAR )
+      endif
+
+#endif
+      call timer( 'REMESH', 2 )
+#ifdef DEBUG
+      call write_debug( '      POS distriPrimOnMesh' )
+#endif
+      end subroutine distriPrimOnMesh
+
+      subroutine PrimOnMesh( nmpl, nprim, iaprim, iphorb, isa, numprim )
+! Calculates the values of the primitive orbitals at the mesh points.
+! Based on PhiOnMesh.
+!
+! Input :
+!   integer nmpl          : Number of mesh points in unit cell locally
+!   integer nprim         : Total number of basis orbitals in supercell
+!   integer iaprim(nprim) : Atom to which each orbital belongs
+!   integer iprimit(nprim): Orbital index (within atom)
+!   integer isa(na)       : Species index of all atoms in supercell
+!
+! Output :
+!   All output quantities are in the module meshphi
+      use precision, only : dp, grid_p
+      use atmfuncs,  only : rcut, phiatm
+      use mesh,      only : dxa, idop, indexp, ipa, mop, nsp, xdop,
+     &                      xdsp, meshLim
+      use meshphi,   only : directphi, nprim, prim, lstpht, listp2,
+     &                      endpht, resetMeshPhi
+      use fdf,       only : fdf_get
+      use parallel,  only : IONode
+      use alloc,     only : re_alloc
+
+      implicit none
+      integer, intent(in)    :: nmpl, nprim, iaprim(nprim),
+     &                          iprimit(norb), isa(*)
+      ! This array was set in distriPhiOnMesh
+      integer, intent(inout) :: numprim(nmpl)
+
+      logical, save :: firsttime = .true.
+
+
+      logical  :: within
+      integer  :: ia, io, iop, ip, ip0, iphi, is, isp, n, nlist,
+     &            nliste, nmax
+      real(dp) :: dxsp(3,nsp), grphi(3), r2o, r2sp(nsp)
+
+#ifdef DEBUG
+      call write_debug( '      PRE PrimOnMesh' )
+#endif
+      call timer( 'PHION', 1 )
+
+      ! reset the data structures in module meshphi
+      call resetMeshPhi()
+
+      ! Allocate memory related to nmpl
+      nullify( endpht, prim, lstpht, listp2 )
+      call re_alloc( endpht, 0, nmpl, 'endpht', 'PrimOnMesh' )
+
+      ! Initialise pointer array
+      endpht(0) = 0
+      do ip = 1, nmpl
+        endpht(ip) = endpht(ip-1) + numprim(ip)
+      enddo
+
+      ! Allocate phi if this is not a direct calculation
+      nlist = endpht(nmpl)
+      if (DirectPhi) then
+        nprim = 1
+      else
+        nprim = nlist
+#ifdef SIESTA__DEV_INFO
+        if (IONode) then
+           write(6,"(a,i20)")
+     $          "PrimOnMesh: Number of (b)points on node 0 = ", nmpl
+           write(6,"(a,i20)")
+     $          "PrimOnMesh: nlist on node 0 = ", nlist
+        endif
+#endif
+      endif
+
+      ! Add an extra margin of error to nlist to minimise reallocations
+      nliste = 1.01 * nlist
+
+      ! Adjust dimensions of phi if necessary
+      if (associated(prim)) then
+        nmax = size(prim,2)
+      else
+        nmax = 0
+      endif
+      if (nprim > nmax) then
+        if (DirectPhi) then
+          call re_alloc( prim, 1, nsp, 1, nprim, 'prim', 'PrimOnMesh' )
+        else
+          call re_alloc( prim, 1, nsp, 1, nliste, 'prim', 'PrimOnMesh')
+        endif
+      endif
+
+      ! Adjust dimensions of list arrays if necessary
+      nmax = 0
+      if (associated(lstpht) .and. associated(listp2))
+     &   nmax = min( size(lstpht), size(listp2) )
+
+      if (nlist > nmax) then
+        call re_alloc( lstpht, 1, nliste, 'lstpht', 'PrimOnMesh' )
+        call re_alloc( listp2, 1, nliste, 'listp2', 'PrimOnMesh' )
+      endif
+
+      ! Find indexes and values of atomic orbitals at mesh points
+      numprim = 0
+      do io = 1, nprim
+        ia = iaprim(io)
+        if (ipa(ia) == 0) cycle ! Atomic sphere does not intersect my Box
+
+        iphi = iprimit(io)
+        is = isa(ia)
+        r2o = rcut(is,iphi)**2
+
+        do iop = 1, mop
+          ip0 = indexp( ipa(ia) + idop(iop) )
+
+          if (.not. (ip0 > 0)) cycle
+
+          within = .false.
+          do isp = 1,nsp
+            dxsp(1:3,isp) = xdop(1:3,iop) + xdsp(1:3,isp) - dxa(1:3,ia)
+            r2sp(isp) = sum( dxsp(1:3,isp)**2 )
+            if (r2sp(isp) < r2o) within = .true.
+          enddo
+
+          if (within) then
+            numprim(ip0) = numprim(ip0) + 1
+            n = endpht(ip0-1) + numprim(ip0)
+            lstpht(n) = io
+            listp2(n) = iop
+
+            if (DirectPhi) cycle
+
+            do isp = 1, nsp
+              prim(isp,n) = 0.0_grid_p
+              if (r2sp(isp) < r2o)
+     &          call phiatm( is, iphi, dxsp(1,isp), prim(isp,n), grphi)
+            enddo
+          endif
+        enddo
+      enddo
+
+      call timer( 'PHION', 2 )
+#ifdef DEBUG
+      call write_debug( '      POS PrimOnMesh' )
+#endif
+      end subroutine PrimOnMesh
+
+
 
       end module meshsubs

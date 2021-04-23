@@ -77,6 +77,8 @@ C real*8 qa(na)             : Neutral atom charge of each atom
 
       integer, pointer, save, public  :: iaorb(:) => null()
                                 ! Atomic index of each orbital
+      integer, pointer, save, public  :: iaprim(:) => null()
+                                ! Atomic index of each primitive orbital
       integer, pointer, save, public  :: iphorb(:)  => null()
                          ! Orbital index of each  orbital in its atom
       integer, pointer, save, public  :: iprimit(:)  => null()
@@ -143,6 +145,7 @@ C
           nopr_u = nopr_u + species(is)%norbs
         enddo
         call re_alloc( iprimit, 1, nopr_u, 'iprimit', 'atomlist' )
+        call re_alloc( iaprim, 1, nopr_u, 'iaprim', 'atomlist' )
         call re_alloc( lastpr, 0, na_u, 'lastpr', 'atomlist' )
         lastpr(0) = 0
       endif
@@ -200,6 +203,7 @@ c Initialize atomic lists
           do io = 1, noprims(is)
             nopr = nopr + 1
             iprimit(nopr) = io
+            iaprim(nopr) = ia
 
             ! In truth, rmaxo is would be wrong above, since
             ! rcut is a property of the primitive. Nevertheless,
@@ -266,6 +270,9 @@ c Initialize atomic lists
       call de_alloc( iaKB, 'iaKB', 'superc' )
       call de_alloc( iphKB, 'iphKB', 'superc' )
       call de_alloc( rckb, 'rckb', 'superc' )
+
+      call de_alloc( iaprim, 'iaprim', 'superc' )
+      call de_alloc( iprimit, 'iprimit', 'superc' )
 
       end subroutine reset_atomlists
 
@@ -384,11 +391,13 @@ C Expand iakb and iphKB and rckb
         enddo
 
         npr = nopr_u * ncells
-        if (npr .gt. nopr_s) then
-          call re_alloc(iprimit, 1, npr, routine='superc',copy=.true.)
+        if (npr > nopr_s) then
+          call re_alloc(iprimit, 1, npr, routine='superc', copy=.true.)
+          call re_alloc(iaprim , 1, npr, routine='superc', copy=.true.)
 
           do ia = 1, na_s
             do io = lasto(ia-1)+1, lasto(ia)
+              iaprim(io)   = ia
               iprimit(io) = iprimit(iuo)
             enddo
           enddo
