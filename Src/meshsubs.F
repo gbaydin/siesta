@@ -37,7 +37,7 @@
       use moreMeshSubs,  only : initMeshDistr, setMeshDistr
       use moreMeshSubs,  only : UNIFORM
       use alloc,         only : re_alloc, de_alloc
-      use mesh,          only : ne, mop, nmeshg, nmsc, nsm, nsp
+      use mesh,          only : ne, mop, nmeshg, nmsc, nsm, nsp, nm_bak
       use mesh,          only : cmesh, rcmesh, xdsp, nmuc, nusc
       use siesta_cml
       use cellsubs,      only : reclat  ! Finds reciprocal unit cell
@@ -132,6 +132,7 @@ C     Functions
 ! Save some numbers
 !     nmeshg in module array
       nm(:) = ntm(:) / nsm
+      nm_bak(:) = nm(:)
       nmsc(:) = nm(:) * nsc(:)
       nmeshg(:) = ntm(:) ! Total number of mesh points, incl. subpoints
       nmuc(:) = nm(:)    ! Mesh points in each unit cell vector
