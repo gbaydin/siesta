@@ -61,7 +61,7 @@
       use meshsubs,       only : PhiOnMesh, distriPhiOnMesh
       use mesh,           only : nmuc
       use moreMeshSubs,   only : distMeshData, UNIFORM, QUADRATIC, KEEP
-      use m_dhscf,        only : nmpl
+      use m_dhscf,        only : nmpl, xc_setup
 
       implicit none
       integer, intent(in) :: nprims, iaprim(nprims), iprimit(nprims),
@@ -127,13 +127,12 @@
       end subroutine dhscf_primit_init
 
       subroutine dhscf( nspin, norb, iaorb, iphorb, nuo,
-     &                  nuotot, nua, na, isa, xa,
-     &                  ntm,
+     &                  nuotot, nua, na, isa, xa, ntm,
      &                  maxnd, numd,
      &                  listdptr, listd, Dscf, maxnh, Hmat,
      &                  use_rhog_in)
 
-     ! Calculates the self-consistent field contributions to Hamiltonian
+! Calculates the self-consistent field contributions to Hamiltonian
 ! matrix elements, total energy and atomic forces.
 ! Coded by J.M. Soler, August 1996. July 1997.
 ! Modified by J.D. Gale, February 2000.
@@ -166,54 +165,43 @@
 !                                 <ORB_I | DeltaV | ORB_J>, where
 !                             DeltaV = Vna + Vxc(SCF) +
 !                                      Vhartree(RhoSCF-RhoHarris)
-! ----------------------------------------------------------------------
-! Input/output :
-! ----------------------------------------------------------------------
 ! integer ntm(3) : Number of mesh divisions of each cell
 !                  vector, including subgrid.
-      use precision,     only  : dp, grid_p
-
-      use parallel,      only  : Nodes
-      use sys,           only  : die
-      use mesh,          only  : nsm, nsp, meshLim
-      use alloc,         only  : re_alloc, de_alloc
-
-      use moreMeshSubs,   only : setMeshDistr, distMeshData
-     &                           UNIFORM, QUADRATIC, LINEAR
-     &                           TO_SEQUENTIAL, TO_CLUSTER, KEEP
-
-      use siestaXC, only : cellXC ! Finds xc energy and potential
-      use m_vmat, only: vmat
-      use m_vmatsp, only: vmatsp
-      use m_rhoofd, only: rhoofd
-      use m_rhoofdsp, only: rhoofdsp
-
+      use precision,     only : dp, grid_p
+      use alloc,         only : re_alloc, de_alloc
+      use sys,           only : die
 #ifdef MPI
       use mpi_siesta
 #endif
-      use iogrid_netcdf, only: read_grid_netcdf
-      use siesta_options, only: read_charge_cdf
-      use siesta_options, only: read_deformation_charge_cdf
-      use siesta_options, only: mix_charge
+      use parallel,      only : Nodes
+      use mesh,          only : nsm, nsp, meshLim
+      use moreMeshSubs,  only : setMeshDistr, distMeshData
+     &                           UNIFORM, QUADRATIC, LINEAR
+     &                           TO_SEQUENTIAL, TO_CLUSTER, KEEP
 
-      use m_efield,       only: add_potential_from_field
-      use m_efield,       only: user_specified_field, acting_efield
-      use dipole_m, only: get_dipole_origin
-      use dipole_m, only: get_field_from_dipole
-      use dipole_m, only: dipole_charge, dipole_potential
-      use dipole_m, only: dip_vacuum
-      use dipole_m, only: SLABDIPOLECORR
-      use dipole_m, only: SLABDIPOLECORR_NONE
-      use dipole_m, only: SLABDIPOLECORR_VACUUM
-
-      use m_doping_uniform, only: doping_active, doping_uniform
-
-      use m_charge_add,   only: charge_add
-      use m_hartree_add,  only: hartree_add
+      use siestaXC,      only : cellXC ! Finds xc energy and potential
+      use m_vmat,        only: vmat
+      use m_vmatsp,      only: vmatsp
+      use m_rhoofd,      only: rhoofd
+      use m_rhoofdsp,    only: rhoofdsp
+      use m_spin,         only: spin, Spiral, qSpiral
 
       use m_rhofft,       only: rhofft, FORWARD, BACKWARD
       use m_rhog,         only: rhog_in, rhog
-      use m_spin,         only: spin, Spiral, qSpiral
+      use iogrid_netcdf,  only: read_grid_netcdf
+      use siesta_options, only: read_charge_cdf,
+     &                          read_deformation_charge_cdf
+
+      use m_efield,    only: add_potential_from_field, acting_efield,
+     &                       user_specified_field
+      use m_dipol,  only: dipol
+      use dipole_m, only: get_field_from_dipole, SLABDIPOLECORR,
+     &                    SLABDIPOLECORR_NONE
+
+      use m_doping_uniform, only: doping_active, doping_uniform
+      use m_charge_add,   only: charge_add
+      use m_hartree_add,  only: hartree_add
+
       use m_ts_global_vars, only: TSmode, TSrun
       use m_ts_options    , only: IsVolt
       use m_ts_voltage    , only: ts_voltage
@@ -238,7 +226,6 @@ C Routines called internally:
 C ----------------------------------------------------------------------
 C        cellxc(...)    : Finds total exch-corr energy and potential
 C        cross(a,b,c)   : Finds the cross product of two vectors
-C        dipole_charge  : Finds electric dipole moment using the charges
 C        doping(...)    : Adds a background charge for doped systems
 C        poison(...)    : Solves Poisson equation
 C        reord(...)     : Reorders electron density and potential arrays
@@ -290,8 +277,6 @@ C real*8  volume        : Unit cell volume
 C real*4  Vscf(ntpl)    : Hartree potential of selfconsistent density
 C real*8  x0(3)         : Center of molecule
 C ----------------------------------------------------------------------
-C real*8  dipol(3): Electric dipole (in a.u.)
-C                   only when the system is a molecule/slab
 C     Local variables
       integer  :: i, ia, ip, ispin, nsd, np_vac
       real(dp) :: b1Xb2(3), const, DEc, DEx, DStres(3,3),
@@ -308,7 +293,7 @@ C     Local variables
 
 !     Interface to JMS's SiestaXC
       integer  :: myBox(2,3)
-      real(dp) :: stress_dumm(3,3), dummy_e, dipol(3)
+      real(dp) :: stress_dumm(3,3), dummy_e
 
 C     Work arrays
       real(grid_p), pointer :: Vscf(:,:), Vscf_par(:,:),
@@ -321,9 +306,8 @@ C     Work arrays
       integer  :: MPIerror
 #endif
 
-      if ( spin%H /= size(Dscf,dim=2) ) then
-        call die('Spin components is not equal to options.')
-      endif
+      if ( spin%H /= size(Dscf,dim=2) )
+     &   call die('Spin components is not equal to options.')
 
 !     At the end of DHSCF_INIT, and also at the end of any previous
 !     call to dhscf, we were in the UNIFORM distribution
@@ -350,20 +334,20 @@ C     Work arrays
       rnsd = 1._grid_p / nsd
 
       ! Find SCF electron density at mesh points. Store it in array DRho
-      !     The reading routine works in the uniform distribution, in
-      !     sequential form
+      ! The reading routine works in the uniform distribution, in
+      ! sequential form.
       use_rhog = .false.
       if (present(use_rhog_in)) use_rhog = use_rhog_in
 
       if (use_rhog) then ! fourier transform back into drho
         call rhofft(cell, ntml(1), ntml(2), ntml(3), ntm, nspin,
-     $              DRho,rhog_in,BACKWARD)
+     $              DRho, rhog_in, BACKWARD)
 
       else if (read_charge_cdf) then
-        call read_grid_netcdf(ntm(1:3),nspin,ntpl,DRho,"Rho")
+        call read_grid_netcdf(ntm(1:3), nspin, ntpl, DRho, "Rho")
         read_charge_cdf = .false.
       else if (read_deformation_charge_cdf) then
-        call read_grid_netcdf(ntm(1:3),nspin,ntpl,DRho,"DeltaRho")
+        call read_grid_netcdf(ntm(1:3), nspin, ntpl, DRho, "DeltaRho")
 
         do ispin = 1, nsd ! Add to diagonal components only
           do ip  = 1, ntpl
@@ -403,22 +387,16 @@ C     Work arrays
 
           ! Sequential to be able to write it out
           ! if nodes==1, this call will just reorder
-          call distMeshData( QUADRATIC, fsrc,
-     &                       UNIFORM, fdst, TO_SEQUENTIAL )
+          call distMeshData( QUADRATIC, fsrc, UNIFORM, fdst,
+     &                       TO_SEQUENTIAL )
         enddo
         call de_alloc( DRho_par, 'DRho_par','dhscf' )
-      endif
-
-      if (mix_charge) then
-        ! Save fourier transform of charge density
-        call rhofft(cell, ntml(1), ntml(2), ntml(3), ntm, nspin,
-     $              DRho,rhog,FORWARD)
       endif
 
       ! Proper place to integrate Hirshfeld and Voronoi code,
       ! since we have just computed rhoatm and Rho.
       ! Find difference between selfconsistent and atomic densities
-      !Both DRho and rhoatm are using a UNIFORM, sequential form
+      ! Both DRho and rhoatm are using a UNIFORM, sequential form
 
 !$OMP parallel default(shared), private(ispin,ip)
       do ispin = 1,nsd
@@ -450,45 +428,10 @@ C     Work arrays
 
       ! Add doping in cell (from ChargeGeometries/Geometry.Charge)
       ! Note that this routine will return immediately if no dopant is present
-      call charge_add('+',cell, ntpl, DRho(:,1) )
+      call charge_add('+', cell, ntpl, DRho(:,1) )
 
-
-      ! Calculate the dipole moment
-      dipol(1:3) = 0.0_dp
-      if ( nbcell /= 3 ) then
-        ! Find dipole in system
-        select case ( SLABDIPOLECORR )
-        case ( SLABDIPOLECORR_VACUUM )
-          ! we should not calculate the dipole here
-          ! User requests the vacuum dipole calculation
-        case default
-          ! Regardless of whether the user requests a
-          ! dipole correction or not, then we will calculate the dipole
-          ! using the charge method.
-
-          ! Get dipole origin
-          call get_dipole_origin(cell, nua, xa, x0)
-
-          ! This routine is distribution-blind
-          ! and will reduce over all processors.
-          call dipole_charge(cell, dvol, ntm, ntml, nsm, DRho,
-     &        x0, dipol)
-
-          ! Orthogonalize dipole to bulk directions
-          if ( nbcell == 1 ) then ! chain
-            const = ddot(3,dipol,1,bcell,1) / ddot(3,bcell,1,bcell,1)
-            dipol(1:3) = dipol(1:3) - const * bcell(1:3,1)
-          else if ( nbcell == 2 ) then ! slab
-            call cross( bcell(1,1), bcell(1,2), b1Xb2 )
-            const = ddot(3,dipol,1,b1Xb2,1) / ddot(3,b1Xb2,1,b1Xb2,1)
-            dipol(1:3) = const * b1Xb2(1:3)
-          endif
-
-        end select
-      endif
 
       ! Find Hartree potential of DRho = rhoscf-rhoatm. Store it in Vaux
-
       ! Solve Poisson's equation
       call re_alloc( Vaux, 1, ntpl, 'Vaux', 'dhscf' )
 
@@ -510,35 +453,13 @@ C     Work arrays
 
       ! Remove doping in cell (from ChargeGeometries/Geometry.Charge)
       ! Note that this routine will return immediately if no dopant is present
-      call charge_add('-',cell, ntpl, DRho(:,1) )
+      call charge_add('-', cell, ntpl, DRho(:,1) )
 
 !$OMP parallel do default(shared), private(ip),
       do ip = 1, ntpl
         Vaux(ip) = Vaux(ip) + Vna(ip)
       enddo
 !$OMP end parallel do
-
-
-      if ( SLABDIPOLECORR == SLABDIPOLECORR_VACUUM ) then
-        ! In case the user requested a vacuum dipole, calculate it here
-        ! REMARK
-        ! This method will only ever work for 3D-FFT poisson solved
-        ! potential
-        ! Note we do this on the potential which will be written
-        ! to ElectrostaticPotential
-        call dipole_potential(cell, nua, isa, xa, ntm, ntml, nsm,
-     &      dip_vacuum, Vaux, dipol)
-
-        ! Orthogonalize dipole to bulk directions
-        if ( nbcell == 1 ) then ! chain
-          const = ddot(3,dipol,1,bcell,1) / ddot(3,bcell,1,bcell,1)
-          dipol(1:3) = dipol(1:3) - const * bcell(1:3,1)
-        else if ( nbcell == 2 ) then ! slab
-          call cross( bcell(1,1), bcell(1,2), b1Xb2 )
-          const = ddot(3,dipol,1,b1Xb2,1) / ddot(3,b1Xb2,1,b1Xb2,1)
-          dipol(1:3) = const * b1Xb2(1:3)
-        endif
-      endif
 
       ! Add potential from external electric field (if present)
       if ( acting_efield ) then
@@ -706,24 +627,22 @@ C     Work arrays
       endif
 
       ! This is a work array, to which we copy Vscf
-      call re_alloc( Vscf_par, 1, ntpl, 1, nspin,
-     &                 'Vscf_par', 'dhscf' )
+      call re_alloc( Vscf_par, 1, ntpl, 1, nspin, 'Vscf_par', 'dhscf' )
 
       do ispin = 1, nspin
         fsrc => Vscf(:,ispin)
         fdst => Vscf_par(:,ispin)
-        call distMeshData( UNIFORM, fsrc,
-     &                     QUADRATIC, fdst, TO_CLUSTER )
+        call distMeshData( UNIFORM, fsrc, QUADRATIC, fdst, TO_CLUSTER )
       enddo
 
       if (Spiral) then
         call vmatsp( norb, nml, nmpl, dvol, nspin, Vscf_par, maxnd,
-     &           numd, listdptr, listd, Hmat, nuo,
-     &           nuotot, iaorb, iphorb, isa, qspiral )
+     &               numd, listdptr, listd, Hmat, nuo,
+     &               nuotot, iaorb, iphorb, isa, qspiral )
       else
         call vmat( norb, nmpl, dvol, spin, Vscf_par, maxnd,
-     &           numd, listdptr, listd, Hmat, nuo,
-     &           nuotot, iaorb, iphorb, isa )
+     &             numd, listdptr, listd, Hmat, nuo,
+     &             nuotot, iaorb, iphorb, isa )
       endif
 
       call de_alloc( Vscf_par,  'Vscf_par', 'dhscf' )
@@ -739,32 +658,5 @@ C     Work arrays
       call de_alloc( DRho, 'DRho', 'dhscf' )
 
       end subroutine dhscf
-
-      ! Chech whether we need to initialize stencils for
-      ! BSC's version of cellxc, and whether we have a vdw
-      ! functional
-      subroutine xc_setup(need_grads,is_vdw)
-      use siestaxc, only: getxc
-
-      logical, intent(out) :: need_grads
-      logical, intent(out) :: is_vdw
-
-      integer          :: nf, nXCfunc
-      character(len=20):: XCauth(10), XCfunc(10)
-
-      need_grads = .false.
-      is_vdw     = .false.
-      call getXC( nXCfunc, XCfunc, XCauth )
-
-      do nf = 1,nXCfunc
-        if ( XCfunc(nf) == 'GGA' .or. XCfunc(nf) == 'gga') then
-           need_grads = .true.
-        endif
-        if ( XCfunc(nf) == 'VDW' .or. XCfunc(nf) == 'vdw') then
-           need_grads = .true.
-           is_vdw     = .true.
-        endif
-      enddo
-      end subroutine xc_setup
 
       end module m_dhscf
