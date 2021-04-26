@@ -27,110 +27,86 @@
 !  The only real observable effect would be a printout of "initmesh" data
 !  at every geometry iteration.
 !
-      module m_dhscf
+module m_dhscf_primit
 
-!
 !     To facilitate the communication among dhscf_init and dhscf,
 !     some arrays that hold data which do not change during the SCF loop
 !     have been made into module variables
 
 !     Some others are scratch, such as nmpl, ntpl, etc
 
-      use precision,      only : dp, grid_p
-      implicit none
+  implicit none
+  private
+  public :: dhscf_primit_init, dhscf_primit
 
-      real(grid_p),   pointer :: rhopcc(:), rhoatm(:), Vna(:)
-      real(dp)                :: Uharrs     ! Harris energy
-      integer                 :: nml(3), ntml(3), npcc, nmpl, ntpl
-      integer                 :: nbcell
-      real(dp)                :: bcell(3,3), cell(3,3),
-     &                           dvol, field(3), rmax, scell(3,3)
-      logical :: use_bsc_cellxc
+ CONTAINS
 
+subroutine dhscf_primit_init(nprims, iaprim, iprimit, isa)
 
-      public :: dhscf_primit_init, dhscf
+  use precision,      only : dp
+  use parallel,       only : Nodes
+  use atmfuncs,       only : rcut
+  use alloc,          only : re_alloc, de_alloc
+  use meshsubs,       only : PhiOnMesh, distriPhiOnMesh
+  use mesh,           only : nmuc
+  use moreMeshSubs,   only : distMeshData, UNIFORM, QUADRATIC, KEEP
+  use m_dhscf,        only : nmpl, xc_setup
 
-      CONTAINS
+  implicit none
+  integer, intent(in) :: nprims, iaprim(nprims), iprimit(nprims), isa(na)
 
-      subroutine dhscf_primit_init(nprims, iaprim, iprimit, isa)
+  integer          :: io, ia, iphi, is
+  integer, pointer :: numphi(:), numphi_par(:)
+  logical          :: need_gradients_in_xc, is_vdw
 
-      use precision,      only : dp
-      use parallel,       only : Nodes
-      use atmfuncs,       only : rcut
-      use alloc,          only : re_alloc, de_alloc
-      use meshsubs,       only : PhiOnMesh, distriPhiOnMesh
-      use mesh,           only : nmuc
-      use moreMeshSubs,   only : distMeshData, UNIFORM, QUADRATIC, KEEP
-      use m_dhscf,        only : nmpl, xc_setup
+  call timer( 'DHSCF_Init_Prim', 1 )
 
-      implicit none
-      integer, intent(in) :: nprims, iaprim(nprims), iprimit(nprims),
-     &                       isa(na)
+  ! Check if we need stencils in cellxc, and detect incompatibility
+  ! with Harris forces
+  call xc_setup(need_gradients_in_xc, is_vdw)
 
-      integer          :: io, ia, iphi, is
-      integer, pointer :: numphi(:), numphi_par(:)
-      logical          :: need_gradients_in_xc, is_vdw
-
-      call timer( 'DHSCF_Init', 1 )
-
-      ! Orbital initialisation : part 1
-      ! Find the maximum orbital radius
-      rmax = 0.0_dp
-      do io = 1, nprims
-        ia   = iaprim(io)    ! Atomic index of each orbital
-        iphi = iprimit(io)   ! Orbital index of each  orbital in its atom
-        is   = isa(ia)      ! Species index of each atom
-        rmax = max( rmax, rcut(is,iphi) )
-      enddo
-
-      ! Check if we need stencils in cellxc, and detect incompatibility
-      ! with Harris forces
-      call xc_setup(need_gradients_in_xc, is_vdw)
-
-      ! Compute the number of orbitals on the mesh and recompute the
-      ! partions for every processor in order to have a similar load
-      ! in each of them.
-      nullify( numphi )
-      call re_alloc( numphi, 1, nmpl, 'numphi', 'dhscf_init' )
+  ! Compute the number of orbitals on the mesh and recompute the
+  ! partions for every processor in order to have a similar load
+  ! in each of them.
+  nullify( numphi )
+  call re_alloc( numphi, 1, nmpl, 'numphi', 'dhscf_primit_init' )
 
 !$OMP parallel do default(shared), private(i)
-      do io = 1, nmpl
-        numphi(io) = 0
-      enddo
+  do io = 1, nmpl
+    numphi(io) = 0
+  enddo
 !$OMP end parallel do
 
-      call distriPhiOnMesh( nmuc, nmpl, nprims, iaprim, iprimit,
-     &                      isa, numphi, need_gradients_in_xc )
+  call distriPhiOnMesh( nmuc, nmpl, nprims, iaprim, iprimit, &
+                        isa, numphi, need_gradients_in_xc )
 
-      ! Calculate orbital values on mesh
-      ! numphi has already been computed in distriPhiOnMesh
-      ! in the UNIFORM distribution
-      if (nodes == 1) then
-        numphi_par => numphi
-      else
-        nullify(numphi_par)
-        call re_alloc( numphi_par, 1, nmpl, 'numphi_par',
-     &                 'dhscf_init' )
-        call distMeshData( UNIFORM, numphi, QUADRATIC,
-     &                     numphi_par, KEEP )
-      endif
+  ! Calculate orbital values on mesh
+  ! numphi has already been computed in distriPhiOnMesh
+  ! in the UNIFORM distribution
+  if (nodes == 1) then
+    numphi_par => numphi
+  else
+    nullify(numphi_par)
+    call re_alloc( numphi_par, 1, nmpl, 'numphi_par', 'dhscf_primit_init' )
+    call distMeshData( UNIFORM, numphi, QUADRATIC, numphi_par, KEEP )
+  endif
 
-      call PhiOnMesh( nmpl, nprims, iaprim, iprimit, isa, numphi_par )
+  call PhiOnMesh( nmpl, nprims, iaprim, iprimit, isa, numphi_par )
 
-      if (nodes > 1) then
-        call de_alloc( numphi_par, 'numphi_par', 'dhscf_init' )
-      endif
-      call de_alloc( numphi, 'numphi', 'dhscf_init' )
+  if (nodes > 1) then
+    call de_alloc( numphi_par, 'numphi_par', 'dhscf_primit_init' )
+  endif
+  call de_alloc( numphi, 'numphi', 'dhscf_primit_init' )
 
-      call timer( 'DHSCF_Init', 2 )
+  call timer( 'DHSCF_Init_Prim', 2 )
 
-      end subroutine dhscf_primit_init
+end subroutine dhscf_primit_init
 
-      subroutine dhscf( nspin, norb, iaorb, iphorb, nuo,
-     &                  nuotot, nua, na, isa, xa, ntm,
-     &                  maxnd, numd,
-     &                  listdptr, listd, Dscf, maxnh, Hmat,
-     &                  use_rhog_in)
+subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, &
+                        nuotot, nua, na, isa, xa, ntm, &
+                        maxnd, numd,&
+                        listdptr, listd, Dscf, maxnh, Hmat,&
+                        use_rhog)
 
 ! Calculates the self-consistent field contributions to Hamiltonian
 ! matrix elements, total energy and atomic forces.
@@ -167,496 +143,434 @@
 !                                      Vhartree(RhoSCF-RhoHarris)
 ! integer ntm(3) : Number of mesh divisions of each cell
 !                  vector, including subgrid.
-      use precision,     only : dp, grid_p
-      use alloc,         only : re_alloc, de_alloc
-      use sys,           only : die
+  use precision,       only : dp, grid_p
+  use alloc,           only : re_alloc, de_alloc
+  use sys,             only : die
 #ifdef MPI
-      use mpi_siesta
+  use mpi_siesta
 #endif
-      use parallel,      only : Nodes
-      use mesh,          only : nsm, nsp, meshLim
-      use moreMeshSubs,  only : setMeshDistr, distMeshData
-     &                           UNIFORM, QUADRATIC, LINEAR
-     &                           TO_SEQUENTIAL, TO_CLUSTER, KEEP
+  use parallel,        only : Nodes
+  use mesh,            only : nsm, nsp, meshLim
+  use moreMeshSubs,    only : setMeshDistr, distMeshData, UNIFORM, LINEAR, &
+                              QUADRATIC, TO_SEQUENTIAL, TO_CLUSTER, KEEP
 
-      use siestaXC,      only : cellXC ! Finds xc energy and potential
-      use m_vmat,        only: vmat
-      use m_vmatsp,      only: vmatsp
-      use m_rhoofd,      only: rhoofd
-      use m_rhoofdsp,    only: rhoofdsp
-      use m_spin,         only: spin, Spiral, qSpiral
+  use siestaXC,        only : cellXC ! Finds xc energy and potential
+  use m_vmat,          only : vmat
+  use m_vmatsp,        only : vmatsp
+  use m_rhoofd,        only : rhoofd
+  use m_rhoofdsp,      only : rhoofdsp
+  use m_spin,          only : spin, Spiral, qSpiral
+  use m_dhscf,         only : rhopcc, rhoatm, Vna, npcc, nmpl, ntpl, dvol, &
+                              ntml, nml, use_bsc_cellxc, cell
 
-      use m_rhofft,       only: rhofft, FORWARD, BACKWARD
-      use m_rhog,         only: rhog_in, rhog
-      use iogrid_netcdf,  only: read_grid_netcdf
-      use siesta_options, only: read_charge_cdf,
-     &                          read_deformation_charge_cdf
+  use m_rhofft,        only : rhofft, FORWARD, BACKWARD
+  use m_rhog,          only : rhog_in, rhog
+  use iogrid_netcdf,   only : read_grid_netcdf
+  use siesta_options,  only : read_charge_cdf, read_deformation_charge_cdf
 
-      use m_efield,    only: add_potential_from_field, acting_efield,
-     &                       user_specified_field
-      use m_dipol,  only: dipol
-      use dipole_m, only: get_field_from_dipole, SLABDIPOLECORR,
-     &                    SLABDIPOLECORR_NONE
+  use m_efield,        only : add_potential_from_field, acting_efield, &
+                              user_specified_field
+  use m_dipol,         only : dipol
+  use dipole_m,        only : get_field_from_dipole, SLABDIPOLECORR, &
+                              SLABDIPOLECORR_NONE
 
-      use m_doping_uniform, only: doping_active, doping_uniform
-      use m_charge_add,   only: charge_add
-      use m_hartree_add,  only: hartree_add
+  use m_doping_uniform,only : doping_active, doping_uniform
+  use m_charge_add,    only : charge_add
+  use m_hartree_add,   only : hartree_add
 
-      use m_ts_global_vars, only: TSmode, TSrun
-      use m_ts_options    , only: IsVolt
-      use m_ts_voltage    , only: ts_voltage
-      use m_ts_hartree    , only: ts_hartree_fix
+  use m_ts_global_vars,only : TSmode, TSrun
+  use m_ts_options,    only : IsVolt
+  use m_ts_voltage,    only : ts_voltage
+  use m_ts_hartree,    only : ts_hartree_fix
 
-      implicit none
+  implicit none
 
-      integer
-     &  maxnd, maxnh, nua, na, norb, nspin, nuo, nuotot,
-     &  iaorb(norb),
-     &  iphorb(norb), isa(na),
-     &  listd(*), listdptr(nuo), ntm(3), numd(nuo)
+  integer , intent(in)    :: maxnd, maxnh, nua, na, norb, nspin, nuo,    &
+                             nuotot, iaorb(norb), iphorb(norb), isa(na), &
+                             listd(*), listdptr(nuo), ntm(3), numd(nuo)
 
-      real(dp)
-     &  dipol(3), Dscf(:,:),
-     &  Hmat(:,:), xa(3,na)
+  logical , intent(in)    :: use_rhog
+  real(dp), intent(in)    :: Dscf(:,:), xa(3,na)
+  real(dp), intent(inout) :: Hmat(:,:)
 
-      logical, intent(in), optional :: use_rhog_in
+!----------------------------------------------------------------------
+! Routines called internally:
+!----------------------------------------------------------------------
+!        cellxc(...)    : Finds total exch-corr energy and potential
+!        doping(...)    : Adds a background charge for doped systems
+!        poison(...)    : Solves Poisson equation
+!        rhoofd(...)    : Finds SCF electron density in the mesh
+!        rhoofdsp(...)  : Finds SCF electron density in the mesh for
+!                         spiral arrangement of spins
+!        timer(...)     : Finds CPU times
+!        vmat(...)      : Finds matrix elements of SCF potential
+!        vmatsp(...)    : Finds matrix elements of SCF potential for
+!                         spiral arrangement of spins
+!----------------------------------------------------------------------
+! Internal variables and arrays:
+!----------------------------------------------------------------------
+! real*8  cell(3,3)     : Auxiliary lattice vectors (same as ucell)
+! real*8  const         : Auxiliary variable (constant within a loop)
+! real*8  DEc           : Auxiliary variable to call cellxc
+! real*8  DEx           : Auxiliary variable to call cellxc
+! real*8  dvol          : Mesh-cell volume
+! real*8  field(3)      : External electric field
+! integer i             : General-purpose index
+! integer ia            : Atom index
+! integer io            : Orbital index
+! integer ip            : Point index
+! integer is            : Species index
+! logical IsDiag        : Is supercell diagonal?
+! integer ispin         : Spin index
+! integer j             : General-purpose index
+! integer myBox(2,3)    : My processor's mesh box
+! integer npcc          : Partial core corrections? (0=no, 1=yes)
+! integer nsd           : Number of diagonal spin values (1 or 2)
+! integer ntpl          : Number of mesh Total Points in unit cell
+!                         (including subpoints) locally
+! real*4  rhoatm(ntpl)  : Harris electron density
+! real*4  rhopcc(ntpl)  : Partial-core-correction density for xc
+! real*4  DRho(ntpl)    : Selfconsistent electron density difference
+! real*8  rhotot        : Total density at one point
+! real*4  Vaux(ntpl)    : Auxiliary potential array
+! real*4  Vna(ntpl)     : Sum of neutral-atom potentials
+! real*4  Vscf(ntpl)    : Hartree potential of selfconsistent density
 
-C ----------------------------------------------------------------------
-C Routines called internally:
-C ----------------------------------------------------------------------
-C        cellxc(...)    : Finds total exch-corr energy and potential
-C        cross(a,b,c)   : Finds the cross product of two vectors
-C        doping(...)    : Adds a background charge for doped systems
-C        poison(...)    : Solves Poisson equation
-C        reord(...)     : Reorders electron density and potential arrays
-C        rhooda(...)    : Finds Harris electron density in the mesh
-C        rhoofd(...)    : Finds SCF electron density in the mesh
-C        rhoofdsp(...)  : Finds SCF electron density in the mesh for
-C                         spiral arrangement of spins
-C        timer(...)     : Finds CPU times
-C        vmat(...)      : Finds matrix elements of SCF potential
-C        vmatsp(...)    : Finds matrix elements of SCF potential for
-C                         spiral arrangement of spins
-C real*8 volcel( cell ) : Returns volume of unit cell
-C ----------------------------------------------------------------------
-C Internal variables and arrays:
-C ----------------------------------------------------------------------
-C integer nbcell        : Number of bulk lattice vectors
-C real*8  bcell(3,3)    : Bulk lattice vectors
-C real*8  cell(3,3)     : Auxiliary lattice vectors (same as ucell)
-C real*8  const         : Auxiliary variable (constant within a loop)
-C real*8  DEc           : Auxiliary variable to call cellxc
-C real*8  DEx           : Auxiliary variable to call cellxc
-C real*8  dvol          : Mesh-cell volume
-C real*8  field(3)      : External electric field
-C integer i             : General-purpose index
-C integer ia            : Atom index
-C integer io            : Orbital index
-C integer ip            : Point index
-C integer is            : Species index
-C logical IsDiag        : Is supercell diagonal?
-C integer ispin         : Spin index
-C integer j             : General-purpose index
+  integer      :: i, ia, ip, ispin, nsd
+  real(dp)     :: const, DEc, DEx, rhotot, Ex, Ec
+  external     :: poison, timer, bsc_cellxc
+  real(grid_p) :: rnsd
 
-C integer myBox(2,3)    : My processor's mesh box
+  real(grid_p), pointer :: Vscf(:,:), Vscf_par(:,:), Vaux(:), &
+                           DRho(:,:), DRho_par(:,:), fsrc(:), fdst(:)
+  ! Dummy arrays for bsc_cellxc call
+  real(grid_p)          :: aux3(3,1), dummy_DVxcdn(1,1,1)
+  real(grid_p), pointer :: Vscf_gga(:,:), DRho_gga(:,:)
 
-C integer nbcell        : Number of independent bulk lattice vectors
-C integer npcc          : Partial core corrections? (0=no, 1=yes)
-C integer nsd           : Number of diagonal spin values (1 or 2)
-C integer ntpl          : Number of mesh Total Points in unit cell
-C                         (including subpoints) locally
-C real*4  rhoatm(ntpl)  : Harris electron density
-C real*4  rhopcc(ntpl)  : Partial-core-correction density for xc
-C real*4  DRho(ntpl)    : Selfconsistent electron density difference
-C real*8  rhotot        : Total density at one point
-C real*8  rmax          : Maximum orbital radius
-C real*8  scell(3,3)    : Supercell vectors
-C real*4  Vaux(ntpl)    : Auxiliary potential array
-C real*4  Vna(ntpl)     : Sum of neutral-atom potentials
-C real*8  volume        : Unit cell volume
-C real*4  Vscf(ntpl)    : Hartree potential of selfconsistent density
-C real*8  x0(3)         : Center of molecule
-C ----------------------------------------------------------------------
-C     Local variables
-      integer  :: i, ia, ip, ispin, nsd, np_vac
-      real(dp) :: b1Xb2(3), const, DEc, DEx, DStres(3,3),
-     &            rhotot, x0(3), volume, Vmax_vac, Vmean_vac, Ex, Ec
-      logical :: use_rhog
-
-      real(dp), external :: volcel, ddot
-      external cross, poison, reord, rhooda, timer, bsc_cellxc
-
-!     Dummy arrays for bsc_cellxc call
-      real(grid_p) :: aux3(3,1)
-      real(grid_p) :: dummy_DVxcdn(1,1,1)
-      real(grid_p), pointer :: Vscf_gga(:,:), DRho_gga(:,:)
-
-!     Interface to JMS's SiestaXC
-      integer  :: myBox(2,3)
-      real(dp) :: stress_dumm(3,3), dummy_e
-
-C     Work arrays
-      real(grid_p), pointer :: Vscf(:,:), Vscf_par(:,:),
-     &                         DRho(:,:), DRho_par(:,:),
-     &                         Vaux(:), fsrc(:), fdst(:)
-      ! Temporary reciprocal spin quantity
-      real(grid_p) :: rnsd
+  ! Interface to JMS's SiestaXC and dummies
+  integer  :: myBox(2,3)
+  real(dp) :: stress_dumm(3,3), dummy_e, field(3)
 
 #ifdef MPI
-      integer  :: MPIerror
+  integer  :: MPIerror
 #endif
 
-      if ( spin%H /= size(Dscf,dim=2) )
-     &   call die('Spin components is not equal to options.')
+  if ( spin%H /= size(Dscf,dim=2) ) &
+     call die('Spin components is not equal to options.')
 
-!     At the end of DHSCF_INIT, and also at the end of any previous
-!     call to dhscf, we were in the UNIFORM distribution
-!     Rhoatm, Rhopcc and Vna were in UNIFORM dist, sequential form
-!     The index array endpht was in the QUADRATIC distribution
+  ! At the end of DHSCF_INIT, and also at the end of any previous
+  ! call to dhscf, we were in the UNIFORM distribution
+  ! Rhoatm, Rhopcc and Vna were in UNIFORM dist, sequential form
+  ! The index array endpht was in the QUADRATIC distribution
 
 #ifdef _TRACE_
-      call MPI_Barrier( MPI_Comm_World, MPIerror )
-      call MPItrace_restart( )
+  call MPI_Barrier( MPI_Comm_World, MPIerror )
+  call MPItrace_restart( )
 #endif
-      call timer( 'DHSCF', 1 )
-      call timer( 'DHSCF3', 1 )
+  call timer( 'DHSCF_Primit', 1 )
 
-      nullify( Vscf, Vscf_par, DRho, DRho_par, Vaux )
-      nullify( Vscf_gga, DRho_gga)
+  nullify( Vscf, Vscf_par, DRho, DRho_par, Vaux )
+  nullify( Vscf_gga, DRho_gga )
 
-      volume = volcel(cell)
+  ! Allocate memory for DRho using the UNIFORM data distribution
+  call re_alloc( DRho, 1, ntpl, 1, nspin, 'DRho','dhscf_primit' )
 
-      ! Allocate memory for DRho using the UNIFORM data distribution
-      call re_alloc( DRho, 1, ntpl, 1, nspin, 'DRho','dhscf' )
+  ! Find number of diagonal spin values
+  nsd  = min( nspin, 2 )
+  rnsd = 1._grid_p / nsd
 
-      ! Find number of diagonal spin values
-      nsd  = min( nspin, 2 )
-      rnsd = 1._grid_p / nsd
+  ! Find SCF electron density at mesh points. Store it in array DRho
+  ! The reading routine works in the uniform distribution, in
+  ! sequential form.
 
-      ! Find SCF electron density at mesh points. Store it in array DRho
-      ! The reading routine works in the uniform distribution, in
-      ! sequential form.
-      use_rhog = .false.
-      if (present(use_rhog_in)) use_rhog = use_rhog_in
+  if (use_rhog) then ! fourier transform back into drho
+    call rhofft( cell, ntml(1), ntml(2), ntml(3), ntm, nspin, DRho, rhog_in, &
+                 BACKWARD )
 
-      if (use_rhog) then ! fourier transform back into drho
-        call rhofft(cell, ntml(1), ntml(2), ntml(3), ntm, nspin,
-     $              DRho, rhog_in, BACKWARD)
+  else if (read_charge_cdf) then
+    call read_grid_netcdf( ntm(1:3), nspin, ntpl, DRho, "Rho" )
+    read_charge_cdf = .false.
 
-      else if (read_charge_cdf) then
-        call read_grid_netcdf(ntm(1:3), nspin, ntpl, DRho, "Rho")
-        read_charge_cdf = .false.
-      else if (read_deformation_charge_cdf) then
-        call read_grid_netcdf(ntm(1:3), nspin, ntpl, DRho, "DeltaRho")
+  else if (read_deformation_charge_cdf) then
+    call read_grid_netcdf( ntm(1:3), nspin, ntpl, DRho, "DeltaRho" )
 
-        do ispin = 1, nsd ! Add to diagonal components only
-          do ip  = 1, ntpl
-            ! Rhoatm and Drho are in sequential mode
-            DRho(ip,ispin) = DRho(ip,ispin) + rhoatm(ip) * rnsd
-          enddo
-        enddo
-        read_deformation_charge_cdf = .false.
-      else
-        ! Set the QUADRATIC distribution and allocate memory for DRho_par
-        ! since the construction of the density from the DM and orbital
-        ! data needs that distribution
-        if (nodes > 1) then
-          call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
-        endif
-        call re_alloc( DRho_par, 1, ntpl, 1, nspin, 'DRho_par','dhscf')
+    do ispin = 1, nsd ! Add to diagonal components only
+      do ip  = 1, ntpl
+        ! Rhoatm and Drho are in sequential mode
+        DRho(ip,ispin) = DRho(ip,ispin) + rhoatm(ip) * rnsd
+      enddo
+    enddo
+    read_deformation_charge_cdf = .false.
+  else
+    ! Set the QUADRATIC distribution and allocate memory for DRho_par
+    ! since the construction of the density from the DM and orbital
+    ! data needs that distribution
+    if ( nodes > 1 ) then
+      call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
+    endif
+    call re_alloc( DRho_par, 1, ntpl, 1, nspin, 'DRho_par','dhscf_primit' )
 
-        if (Spiral) then
-          call rhoofdsp( norb, nml, nmpl, maxnd, numd, listdptr, listd,
-     &                   nspin, Dscf, DRho_par, nuo, nuotot, iaorb,
-     &                   iphorb, isa, qspiral )
-        else
-          call rhoofd( norb, nmpl, maxnd, numd, listdptr, listd,
-     &                 nspin, Dscf, DRho_par, nuo, nuotot, iaorb,
-     &                 iphorb, isa )
-        endif
-        ! DRHO_par is here in QUADRATIC, clustered form
+    if ( Spiral ) then
+      call rhoofdsp( norb, nml, nmpl, maxnd, numd, listdptr, listd, nspin,    &
+                     Dscf, DRho_par, nuo, nuotot, iaorb, iphorb, isa, qspiral )
+    else
+      call rhoofd( norb, nmpl, maxnd, numd, listdptr, listd, nspin, Dscf, &
+                   DRho_par, nuo, nuotot, iaorb, iphorb, isa )
+    endif
+    ! DRHO_par is here in QUADRATIC, clustered form
 
-        ! Set the UNIFORM distribution again and copy DRho to it
-        if (nodes > 1) then
-          call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
-        endif
+    ! Set the UNIFORM distribution again and copy DRho to it
+    if ( nodes > 1 ) call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
 
-        do ispin = 1, nspin
-          fsrc => DRho_par(:,ispin)
-          fdst => DRho(:,ispin)
+    do ispin = 1, nspin
+      fsrc => DRho_par(:,ispin)
+      fdst => DRho(:,ispin)
 
-          ! Sequential to be able to write it out
-          ! if nodes==1, this call will just reorder
-          call distMeshData( QUADRATIC, fsrc, UNIFORM, fdst,
-     &                       TO_SEQUENTIAL )
-        enddo
-        call de_alloc( DRho_par, 'DRho_par','dhscf' )
-      endif
+      ! Sequential to be able to write it out
+      ! if nodes==1, this call will just reorder
+      call distMeshData( QUADRATIC, fsrc, UNIFORM, fdst, TO_SEQUENTIAL )
+    enddo
+    call de_alloc( DRho_par, 'DRho_par','dhscf_primit' )
+  endif
 
-      ! Proper place to integrate Hirshfeld and Voronoi code,
-      ! since we have just computed rhoatm and Rho.
-      ! Find difference between selfconsistent and atomic densities
-      ! Both DRho and rhoatm are using a UNIFORM, sequential form
+  ! Proper place to integrate Hirshfeld and Voronoi code,
+  ! since we have just computed rhoatm and Rho.
+  ! Find difference between selfconsistent and atomic densities
+  ! Both DRho and rhoatm are using a UNIFORM, sequential form
 
 !$OMP parallel default(shared), private(ispin,ip)
-      do ispin = 1,nsd
+  do ispin = 1, nsd
 !$OMP do
-        do ip = 1,ntpl
-          DRho(ip,ispin) = DRho(ip,ispin) - rhoatm(ip) * rnsd
-        enddo
+    do ip = 1, ntpl
+      DRho(ip,ispin) = DRho(ip,ispin) - rhoatm(ip) * rnsd
+    enddo
 !$OMP end do nowait
-      enddo
+  enddo
 !$OMP end parallel
 
-      ! Transform spin density into sum and difference
-      if (nsd == 2) then
+  ! Transform spin density into sum and difference
+  if ( nsd == 2 ) then
 !$OMP parallel do default(shared), private(rhotot,ip)
-        do ip = 1,ntpl
-          rhotot     = DRho(ip,1) + DRho(ip,2)
-          DRho(ip,2) = DRho(ip,2) - DRho(ip,1)
-          DRho(ip,1) = rhotot
-        enddo
+    do ip = 1,ntpl
+      rhotot     = DRho(ip,1) + DRho(ip,2)
+      DRho(ip,2) = DRho(ip,2) - DRho(ip,1)
+      DRho(ip,1) = rhotot
+    enddo
 !$OMP end parallel do
-      endif
+  endif
 
-      ! Add a background charge to neutralize the net charge, to
-      ! model doped systems. It only adds the charge at points
-      ! where there are atoms (i.e., not in vacuum).
-      ! First, call with 'task=0' to add background charge
-      if (doping_active) call doping_uniform(cell,ntpl,0, DRho(:,1),
-     &                                       rhoatm)
+  ! Add a background charge to neutralize the net charge, to
+  ! model doped systems. It only adds the charge at points
+  ! where there are atoms (i.e., not in vacuum).
+  ! First, call with 'task=0' to add background charge
+  if (doping_active) call doping_uniform( cell, ntpl, 0, DRho(:,1), rhoatm)
 
-      ! Add doping in cell (from ChargeGeometries/Geometry.Charge)
-      ! Note that this routine will return immediately if no dopant is present
-      call charge_add('+', cell, ntpl, DRho(:,1) )
+  ! Add doping in cell (from ChargeGeometries/Geometry.Charge)
+  ! Note that this routine will return immediately if no dopant is present
+  call charge_add( '+', cell, ntpl, DRho(:,1) )
 
+  ! Find Hartree potential of DRho = rhoscf-rhoatm. Store it in Vaux
+  ! Solve Poisson's equation
+  call re_alloc( Vaux, 1, ntpl, 'Vaux', 'dhscf_primit' )
+  call poison( cell, ntml(1), ntml(2), ntml(3), ntm, DRho, dummy_e, Vaux, &
+               stress_dumm, nsm )
 
-      ! Find Hartree potential of DRho = rhoscf-rhoatm. Store it in Vaux
-      ! Solve Poisson's equation
-      call re_alloc( Vaux, 1, ntpl, 'Vaux', 'dhscf' )
+  ! Vscf is in the UNIFORM, sequential form, and only using the first spin index
 
-      call poison( cell, ntml(1), ntml(2), ntml(3), ntm, DRho,
-     &             dummy_e, Vaux, DStres, nsm )
+  ! We require that even the SIESTA potential is "fixed"
+  ! NOTE, this will only do something if TS.Hartree.Fix is set
+  call ts_hartree_fix( ntm, ntml, Vaux )
 
-      ! Vscf is in the UNIFORM, sequential form, and only using
-      ! the first spin index
+  ! Call doping with 'task=1' to remove background charge added previously
+  ! The extra charge thus only affects the Hartree energy and potential.
+  if ( doping_active ) call doping_uniform(cell, ntpl, 1, DRho(:,1), rhoatm)
 
-      ! We require that even the SIESTA potential is "fixed"
-      ! NOTE, this will only do something if
-      !   TS.Hartree.Fix is set
-      call ts_hartree_fix( ntm, ntml, Vaux)
-
-      ! Call doping with 'task=1' to remove background charge added previously
-      ! The extra charge thus only affects the Hartree energy and potential.
-      if (doping_active) call doping_uniform(cell,ntpl,1,
-     $     DRho(:,1),rhoatm)
-
-      ! Remove doping in cell (from ChargeGeometries/Geometry.Charge)
-      ! Note that this routine will return immediately if no dopant is present
-      call charge_add('-', cell, ntpl, DRho(:,1) )
+  ! Remove doping in cell (from ChargeGeometries/Geometry.Charge)
+  ! Note that this routine will return immediately if no dopant is present
+  call charge_add( '-', cell, ntpl, DRho(:,1) )
 
 !$OMP parallel do default(shared), private(ip),
-      do ip = 1, ntpl
-        Vaux(ip) = Vaux(ip) + Vna(ip)
-      enddo
+  do ip = 1, ntpl
+    Vaux(ip) = Vaux(ip) + Vna(ip)
+  enddo
 !$OMP end parallel do
+  ! Add potential from external electric field (if present)
+  if ( acting_efield ) then
 
-      ! Add potential from external electric field (if present)
-      if ( acting_efield ) then
-        select case ( SLABDIPOLECORR )
-        case ( SLABDIPOLECORR_NONE )
-          ! No dipole correction
-          field(:) = 0._dp
+    select case ( SLABDIPOLECORR )
+    case ( SLABDIPOLECORR_NONE )
+      ! No dipole correction
+      field(:) = 0._dp
 
-        case default
-          ! some kind of dipole correction
-          field(:) = get_field_from_dipole(dipol, cell)
+    case default
+      ! some kind of dipole correction
+      field(:) = get_field_from_dipole(dipol, cell)
 
-        end select
+    end select
 
-        ! Add the external electric field
-        field(:) = field(:) + user_specified_field(:)
+    ! Add the external electric field
+    field(:) = field(:) + user_specified_field(:)
 
-        ! This routine expects a sequential array,
-        ! but it is distribution-blind
-        ! Note that we do not need to specify a center
-        ! Since we *just* need the saw-tooth to be located
-        ! in the vacuum region (beyond orbitals)
-        call add_potential_from_field( field, cell, nua, isa, xa,
-     &      ntm, ntml, nsm, Vaux )
+    ! This routine expects a sequential array,
+    ! but it is distribution-blind
+    ! Note that we do not need to specify a center
+    ! Since we *just* need the saw-tooth to be located
+    ! in the vacuum region (beyond orbitals)
+    call add_potential_from_field( field, cell, nua, isa, xa, ntm, ntml, nsm, Vaux )
 
-      endif
+  endif
 
+  ! Transiesta: add the potential corresponding to the (possible) voltage-drop.
+  !             note that ts_voltage is not sharing the reord wih efield since
+  !             we should not encounter both at the same time.
+  ! This routine expects a sequential array, in whatever distribution
+  if (TSmode .and. IsVolt .and. TSrun) call ts_voltage(cell, ntm, ntml, Vaux )
 
-      !     Transiesta:
-      !     add the potential corresponding to the (possible) voltage-drop.
-      !     note that ts_voltage is not sharing the reord wih efield since
-      !     we should not encounter both at the same time.
-      if (TSmode .and. IsVolt .and. TSrun) then
-        ! This routine expects a sequential array, in whatever distribution
-        call ts_voltage(cell, ntm, ntml, Vaux)
-      endif
+  ! Add potential from user defined geometries (if present)
+  call hartree_add( cell, ntpl, Vaux )
 
-
-      ! Add potential from user defined geometries (if present)
-      call hartree_add( cell, ntpl, Vaux )
-
-      ! Get back spin density from sum and difference
-      if (nsd == 2) then
+  ! Get back spin density from sum and difference
+  if (nsd == 2) then
 !$OMP parallel do default(shared), private(ip,rhotot)
-        do ip = 1, ntpl
-          rhotot     = DRho(ip,1)
-          DRho(ip,1) = 0.5_dp * (rhotot - DRho(ip,2))
-          DRho(ip,2) = 0.5_dp * (rhotot + DRho(ip,2))
-        enddo
+    do ip = 1, ntpl
+      rhotot     = DRho(ip,1)
+      DRho(ip,1) = 0.5_dp * (rhotot - DRho(ip,2))
+      DRho(ip,2) = 0.5_dp * (rhotot + DRho(ip,2))
+    enddo
 !$OMP end parallel do
-      endif
+  endif
 
-      ! Exchange-correlation energy
-      call re_alloc( Vscf, 1, ntpl, 1, nspin, 'Vscf', 'dhscf' )
+  ! Exchange-correlation energy
+  call re_alloc( Vscf, 1, ntpl, 1, nspin, 'Vscf', 'dhscf_primit' )
 
-      if (npcc == 1) then
-
+  if (npcc == 1) then
 !$OMP parallel default(shared), private(ip,ispin)
-        do ispin = 1,nsd
+    do ispin = 1, nsd
 !$OMP do
-          do ip= 1, ntpl
-             DRho(ip,ispin) = DRho(ip,ispin) +
-     &            (rhopcc(ip)+rhoatm(ip)) * rnsd
-          enddo
+      do ip = 1 , ntpl
+        DRho(ip,ispin) = DRho(ip,ispin) + (rhopcc(ip) + rhoatm(ip)) * rnsd
+      enddo
 !$OMP end do nowait
-        enddo
+    enddo
 !$OMP end parallel
-
-      else
+  else
 !$OMP parallel default(shared), private(ip,ispin)
-        do ispin = 1,nsd
+    do ispin = 1, nsd
 !$OMP do
-          do ip= 1, ntpl
-            DRho(ip,ispin) = DRho(ip,ispin) +
-     &                      rhoatm(ip) * rnsd
-          enddo
+      do ip = 1, ntpl
+        DRho(ip,ispin) = DRho(ip,ispin) + rhoatm(ip) * rnsd
+      enddo
 !$OMP end do nowait
-        enddo
+    enddo
 !$OMP end parallel
-      endif
+  endif
 
-      ! Everything now is in UNIFORM, sequential form
-      call timer("XC",1)
+  ! Everything now is in UNIFORM, sequential form
+  call timer( "XC", 1 )
 
-      ! Switch to "zero/not-zero rho" distribution (miscalled 'LINEAR')
-      if (nodes > 1) then
-        call setMeshDistr( LINEAR, nml, nmpl, ntml, ntpl )
-      endif
+  ! Switch to "zero/not-zero rho" distribution (miscalled 'LINEAR')
+  if ( nodes > 1 ) then
+    call setMeshDistr( LINEAR, nml, nmpl, ntml, ntpl )
+  endif
 
-      call re_alloc( Vscf_gga, 1, ntpl, 1, nspin, 'Vscf_gga','dhscf')
-      call re_alloc( DRho_gga, 1, ntpl, 1, nspin, 'DRho_gga','dhscf')
+  call re_alloc( Vscf_gga, 1, ntpl, 1, nspin, 'Vscf_gga', 'dhscf_primit' )
+  call re_alloc( DRho_gga, 1, ntpl, 1, nspin, 'DRho_gga', 'dhscf_primit' )
 
-      ! Redistribute all spin densities
-      do ispin = 1, nspin
-        fsrc => DRho(:,ispin)
-        fdst => DRho_gga(:,ispin)
-        call distMeshData( UNIFORM, fsrc, LINEAR, fdst, KEEP )
-      enddo
+  ! Redistribute all spin densities
+  do ispin = 1, nspin
+    fsrc => DRho(:,ispin)
+    fdst => DRho_gga(:,ispin)
+    call distMeshData( UNIFORM, fsrc, LINEAR, fdst, KEEP )
+  enddo
 
-      if (use_bsc_cellxc) then
-        call timer("BSC-CellXC",1)
-        call bsc_cellxc( 0, 0, cell, ntml, ntml, ntpl, 0, aux3, nspin,
-     &                   DRho_gga, Ex, Ec, DEx, DEc, Vscf_gga,
-     &                   dummy_DVxcdn, stress_dumm )
-        call timer("BSC-CellXC",2)
-      else
-         call timer("GXC-CellXC",1)
+  if (use_bsc_cellxc) then
+    call timer( "BSC-CellXC", 1 )
+    call bsc_cellxc( 0, 0, cell, ntml, ntml, ntpl, 0, aux3, nspin, DRho_gga, &
+                     Ex, Ec, DEx, DEc, Vscf_gga, dummy_DVxcdn, stress_dumm )
+    call timer( "BSC-CellXC", 2 )
+  else
+    call timer( "GXC-CellXC", 1 )
 
-         ! Note that RG's meshLim is in blocks of nsm points, and 1-based
-         myBox(1,:) = (meshLim(1,:)-1)*nsm + 1
-         myBox(2,:) = (meshLim(2,:)-1)*nsm + nsm
+    ! Note that RG's meshLim is in blocks of nsm points, and 1-based
+    myBox(1,:) = (meshLim(1,:) - 1) * nsm + 1
+    myBox(2,:) = (meshLim(2,:) - 1) * nsm + nsm
 
-         call cellXC( 0, cell, ntm, myBox(1,1), myBox(2,1),
-     &                myBox(1,2), myBox(2,2),
-     &                myBox(1,3), myBox(2,3), nspin,
-     &                DRho_gga, Ex, Ec, DEx, DEc, stress_dumm,Vscf_gga,
-     &                keep_input_distribution = .true. )
-         ! Vscf is still sequential after the call to JMS's cellxc
-         call timer("GXC-CellXC",2)
-      endif  ! use_bsc_cellxc
+    call cellXC( 0, cell, ntm, myBox(1,1), myBox(2,1), myBox(1,2), myBox(2,2),&
+                 myBox(1,3), myBox(2,3), nspin, DRho_gga, Ex, Ec, DEx, DEc,   &
+                 stress_dumm, Vscf_gga, keep_input_distribution = .true. )
+    ! Vscf is still sequential after the call to JMS's cellxc
+    call timer( "GXC-CellXC", 2 )
+  endif  ! use_bsc_cellxc
 
-      ! Go back to uniform distribution
-      if (nodes > 1) then
-        call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl)
-      endif
+  ! Go back to uniform distribution
+  if (nodes > 1) call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
 
-      ! Redistribute to the Vxc array
-      do ispin = 1,nspin
-        fsrc => Vscf_gga(:,ispin)
-        fdst => Vscf(:,ispin)
-        call distMeshData( LINEAR, fsrc, UNIFORM, fdst, KEEP )
-      enddo
+  ! Redistribute to the Vxc array
+  do ispin = 1, nspin
+    fsrc => Vscf_gga(:,ispin)
+    fdst => Vscf(:,ispin)
+    call distMeshData( LINEAR, fsrc, UNIFORM, fdst, KEEP )
+  enddo
 
-      call de_alloc( DRho_gga, 'DRho_gga', 'dhscf' )
-      call de_alloc( Vscf_gga, 'Vscf_gga', 'dhscf' )
-      call timer("XC",2)
+  call de_alloc( DRho_gga, 'DRho_gga', 'dhscf_primit' )
+  call de_alloc( Vscf_gga, 'Vscf_gga', 'dhscf_primit' )
+  call timer( "XC", 2 )
 
-      !     Vscf contains only Vxc, and is UNIFORM and sequential
-      !     Now we add up the other contributions to it, at
-      !     the same time that we get DRho back to true DeltaRho form
+  ! Vscf contains only Vxc, and is UNIFORM and sequential. Now we add up the other
+  ! contributions to it, at the same time that we get DRho back to true DeltaRho form
 !$OMP parallel default(shared), private(ip,ispin)
-
-      ! Hartree potential only has diagonal components
-      do ispin = 1, nsd
-        if (npcc == 1) then
+  ! Hartree potential only has diagonal components
+  do ispin = 1, nsd
+    if ( npcc == 1 ) then
 !$OMP do
-          do ip = 1, ntpl
-            Vscf(ip,ispin) = Vscf(ip,ispin) + Vaux(ip)
-          enddo
-!$OMP end do
-        else
-!$OMP do
-          do ip = 1, ntpl
-            Vscf(ip,ispin) = Vscf(ip,ispin) + Vaux(ip)
-          enddo
-!$OMP end do
-        endif
+      do ip = 1, ntpl
+        Vscf(ip,ispin) = Vscf(ip,ispin) + Vaux(ip)
       enddo
+!$OMP end do
+    else
+!$OMP do
+      do ip = 1, ntpl
+        Vscf(ip,ispin) = Vscf(ip,ispin) + Vaux(ip)
+      enddo
+!$OMP end do
+    endif
+  enddo
 !$OMP end parallel
 
+  ! Find SCF contribution to hamiltonian matrix elements
+  if ( nodes > 1 ) then
+    call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
+  endif
 
-      ! Find SCF contribution to hamiltonian matrix elements
-      if (nodes > 1) then
-        call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
-      endif
+  ! This is a work array, to which we copy Vscf
+  call re_alloc( Vscf_par, 1, ntpl, 1, nspin, 'Vscf_par', 'dhscf_primit' )
 
-      ! This is a work array, to which we copy Vscf
-      call re_alloc( Vscf_par, 1, ntpl, 1, nspin, 'Vscf_par', 'dhscf' )
+  do ispin = 1, nspin
+    fsrc => Vscf(:,ispin)
+    fdst => Vscf_par(:,ispin)
+    call distMeshData( UNIFORM, fsrc, QUADRATIC, fdst, TO_CLUSTER )
+  enddo
 
-      do ispin = 1, nspin
-        fsrc => Vscf(:,ispin)
-        fdst => Vscf_par(:,ispin)
-        call distMeshData( UNIFORM, fsrc, QUADRATIC, fdst, TO_CLUSTER )
-      enddo
+  if (Spiral) then
+    call vmatsp( norb, nml, nmpl, dvol, nspin, Vscf_par, maxnd, numd, &
+                 listdptr, listd, Hmat, nuo, nuotot, iaorb, iphorb,   &
+                 isa, qspiral )
+  else
+    call vmat( norb, nmpl, dvol, spin, Vscf_par, maxnd, numd, listdptr, &
+               listd, Hmat, nuo, nuotot, iaorb, iphorb, isa )
+  endif
 
-      if (Spiral) then
-        call vmatsp( norb, nml, nmpl, dvol, nspin, Vscf_par, maxnd,
-     &               numd, listdptr, listd, Hmat, nuo,
-     &               nuotot, iaorb, iphorb, isa, qspiral )
-      else
-        call vmat( norb, nmpl, dvol, spin, Vscf_par, maxnd,
-     &             numd, listdptr, listd, Hmat, nuo,
-     &             nuotot, iaorb, iphorb, isa )
-      endif
+  call de_alloc( Vscf_par,  'Vscf_par', 'dhscf_primit' )
 
-      call de_alloc( Vscf_par,  'Vscf_par', 'dhscf' )
+  ! Everything back to UNIFORM, sequential
+  if ( nodes > 1 ) call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
 
-      ! Everything back to UNIFORM, sequential
-      if (nodes > 1) then
-     &      call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
+  call timer( 'DHSCF', 2 )
 
-      call timer( 'DHSCF', 2 )
+  call de_alloc( Vaux, 'Vaux', 'dhscf_primit' )
+  call de_alloc( Vscf, 'Vscf', 'dhscf_primit' )
+  call de_alloc( DRho, 'DRho', 'dhscf_primit' )
 
-      call de_alloc( Vaux, 'Vaux', 'dhscf' )
-      call de_alloc( Vscf, 'Vscf', 'dhscf' )
-      call de_alloc( DRho, 'DRho', 'dhscf' )
+end subroutine dhscf_primit
 
-      end subroutine dhscf
-
-      end module m_dhscf
+end module m_dhscf_primit
