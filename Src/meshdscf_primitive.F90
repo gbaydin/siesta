@@ -13,43 +13,51 @@ module meshdscf_prim
   use precision, only: dp
   implicit none
 
-  ! Dscf related variables for parallel distributed form.
-  ! Originally form meshdscf:
-  ! int listdl(sum(numdl))       : List of non-zero elements in a row of DscfL
-  ! int listdlptr(nrowsDscfL)    : Pointer to row in listdl
-  ! int NeedDscfL(nuotot)        : Pointer as to whether a row of Dscf is
-  !                                needed in DscfL
-  ! int nrowsDscfL               : Number of rows of DscfL
-  ! int numdl(nrowsDscfL)        : Number of non-zero elements in a row of
-  !                                DscfL
-  ! real DscfL(maxndl,nrowsDscfL): Local copy of Dscf elements needed for the
-  !                                local mesh
+! -----------------------------------------------------------------------------
+! Dscf related variables for parallel distributed form.
+! Originally form meshdscf:
+!   int listdl(sum(numdl))       : List of non-zero elements in a row of DscfL.
+!   int listdlptr(nrowsDscfL)    : Pointer to row in listdl.
+!   int NeedDscfL(nuotot)        : Pointer as to whether a row of Dscf is
+!                                  needed in DscfL.
+!   int nrowsDscfL               : Number of rows of DscfL.
+!   int numdl(nrowsDscfL)        : Number of non-zero elements in a row of
+!                                  DscfL.
+!   real DscfL(maxndl,nrowsDscfL): Local copy of Dscf elements needed for the
+!                                  local mesh.
   integer,  public, save          :: nrowsDscfL
   integer,  public, save, pointer :: listdl(:), listdlptr(:), NeedDscfL(:), &
                                      numdl(:)
   real(dp), public, save, pointer :: DscfL(:,:)
 
-  public :: matrixOtoM, matrixMtoO, matrixMtoOC
+  public :: matrixOtoM, matrixMtoO
   public :: CreateLocalDscfPointers, resetDscfPointers
 
-  ! Originally from m_dscfcomm:
-  ! integer DCsize         : Number of communications
-  ! integer DCself         : Number of orbitals that the current process keeps.
-  ! integer DCtotal        : Total Number of orbitals of the local matrix
-  ! integer DCmax          : Maximum number of orbitals that we should send
-  !                          or receive from/to another process
-  ! integer DCmaxnd        : Maximum size of matrix that we should send/receive
-  !                          from/to another process
-  ! integer DCBuffer(:)    : Buffer that contains all the data
-  ! integer DCsrc(DCsize)  : Process ID of the source.
-  ! integer DCdst(DCsize)  : Process ID of the destiny.
-  ! integer DCsic(DCsize)  : Number of orbitals to send/receive
-  ! integer DCinvp(DCtotal): Permutation vector used to transform the received
-  !                          data to the local ordering
+  interface matrixMtoO
+    module procedure matrixMtoOR
+    module procedure matrixMtoOC
+  end interface matrixMtoO
+
+! -----------------------------------------------------------------------------
+! Variables for parallel communication management.
+! Originally from m_dscfcomm:
+!   integer DCsize         : Number of communications.
+!   integer DCself         : Number of orbitals that the current process keeps.
+!   integer DCtotal        : Total Number of orbitals of the local matrix.
+!   integer DCmax          : Maximum number of orbitals that we should send or
+!                            receive from/to another process.
+!   integer DCmaxnd        : Maximum size of matrix that we should send/receive
+!                            from/to another process.
+!   integer DCBuffer(:)    : Buffer that contains all the data.
+!   integer DCsrc(DCsize)  : Process ID of the source.
+!   integer DCdst(DCsize)  : Process ID of the destiny.
+!   integer DCsic(DCsize)  : Number of orbitals to send/receive.
+!   integer DCinvp(DCtotal): Permutation vector used to transform the received
+!                            data to the local ordering.
   integer, public, save          :: DCsize, DCself, DCtotal, DCmax, DCmaxnd
   integer, public, save, pointer :: DCsrc(:), DCdst(:), DCsic(:), DCinvp(:)
 
-  public :: dscfComm
+  private :: dscfComm
 
   ! Auxiliary variables.
   private
@@ -70,58 +78,53 @@ subroutine resetDscfPointers( )
 end subroutine resetDscfPointers
 
 subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
+!------------------------------------------------------------------------------
 ! Calculates the values of the orbitals at the mesh points. It also computes
-! the communications needed to move data ordered by orbitals to data ordered
-! by mesh (function dscfComm). All-to-all communications has been substituted
-! by point-to-point communications.
-! ----------------------------------------------------------------------
+! the communications needed to move data ordered by orbitals to data ordered by
+! mesh (function dscfComm). All-to-all communications has been substituted by
+! point-to-point communications.
+!
 ! Input :
-! integer nmpl          : Number of mesh points in unit cell locally
-! integer nuotot        : Total number of basis orbitals in unit cell
-! integer numd(nuo)     : Number of nonzero density-matrix
-!                       : elements for each matrix row
-! integer listdptr(nuo) : Pointer to start of rows of density-matrix
-! integer listd(maxnh)  : Nonzero-density-matrix-element column
-!                       : indexes for each matrix row
-! ----------------------------------------------------------------------
+!   integer nmpl          : Number of mesh points in unit cell locally
+!   integer nuotot        : Total number of basis orbitals in unit cell
+!   integer numd(nuo)     : Number of nonzero Hamiltonian matrix elements for
+!                           matrix row
+!   integer listdptr(nuo) : Pointer to start of rows of Hamiltonian
+!   integer listd(maxnh)  : Nonzero-H-matrix element column indexes for each
+!                           matrix row
+!
 ! Output :
-! All output quantities are in the module meshdscf
-! ----------------------------------------------------------------------
-
-  use atomlist,     only : indxuo
+!   All output quantities are in the module meshdscf
+!------------------------------------------------------------------------------
+  use atomlist,     only : indxupr
   use meshphi,      only : endpht, lstpht
   use parallel,     only : Node, Nodes
-  use parallelsubs, only : GlobalToLocalOrb, WhichNodeOrb
-  use precision
-  use alloc
-  use m_dscfComm,   only : dscfcomm
-  use m_dscfComm,   only : DCsize, DCself, DCtotal, DCmax
-  use m_dscfComm,   only : DCmaxnd
-  use m_dscfComm,   only : DCsrc, DCdst, DCsic, DCinvp
-
+  use parallelsubs, only : GlobalToLocalPrim
+  use alloc       , only : re_alloc, de_alloc
 #ifdef MPI
-  use mpi_siesta
+  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
 #endif
-  implicit none
 
+  implicit none
   integer, intent(in) :: nmpl
   integer, intent(in) :: nuotot
   integer, intent(in) :: numd(*)
   integer, intent(in) :: listdptr(*)
   integer, intent(in) :: listd(*)
 
-  integer :: i, ii, io, iio, ip, imp, iu, numdele, maxndmax, nsize, nn, mm
+  integer          :: ii, io, iio, ip, imp, iu, numdele, maxndmax, nsize, &
+                      nn, mm
   integer, pointer :: ibuffer(:)
 
 #ifdef MPI
-  integer :: MPIerror, Status(MPI_Status_Size)
+  integer :: MPIerror, Status(MPI_STATUS_SIZE)
 #endif
 
 #ifdef DEBUG
   call write_debug( '      PRE CreateLocalDscfPointers' )
 #endif
 
-  if (first_time) then
+  if ( first_time ) then
     first_time = .false.
   else
     call resetDscfPointers( )
@@ -135,17 +138,17 @@ subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
   NeedDscfL(:) = 0
   do ip = 1, nmpl
     do imp = 1+endpht(ip-1), endpht(ip)
-      i = lstpht(imp)
-      iu = indxuo(i)
+      io = lstpht(imp)
+      iu = indxupr(io)
       NeedDscfL(iu) = 1
     enddo
   enddo
   nrowsDscfL = 0
 
-  do i = 1, nuotot
-    if (NeedDscfL(i) == 1) then
-      nrowsDscfL = nrowsDscfL + 1
-      NeedDscfL(i) = nrowsDscfL
+  do io = 1, nuotot
+    if ( NeedDscfL(io) == 1 ) then
+      nrowsDscfL    = nrowsDscfL + 1
+      NeedDscfL(io) = nrowsDscfL
     endif
   enddo
 
@@ -165,7 +168,7 @@ subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
   ! This data is in the current process. No communications needed
   do ii = 1, DCself
     io = DCinvp(ii)
-    call GlobalToLocalOrb(io,Node,Nodes,iio)
+    call GlobalToLocalPrim( io, Node, Nodes, iio )
     numdele              = numd(iio)
     numdl(NeedDscfL(io)) = numdele
   enddo
@@ -173,31 +176,32 @@ subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
   nn       = DCself + 1
   maxndmax = 0
 #ifdef MPI
-  do i = 1, DCsize ! For all the needed communications
+  do ip = 1, DCsize ! For all the needed communications
     numdele = 0
-    if (DCsrc(i) == Node) then
-      ! If this is the source node, copy data into a buffer and send it to the receiver.
-      do ii = 1, DCsic(i)
+    if ( DCsrc(ip) == Node ) then
+      ! If this is the source node, copy data into a buffer and send it to
+      ! the receiver.
+      do ii = 1, DCsic(ip)
         io = DCinvp(nn)
-        call GlobalToLocalOrb(io,Node,Nodes,iio)
+        call GlobalToLocalPrim( io, Node, Nodes, iio )
         ibuffer(ii) = numd(iio)
         numdele = numdele + ibuffer(ii)
         nn = nn + 1
       enddo
-      call MPI_Send( ibuffer, DCsic(i), MPI_integer,  DCdst(i), 1, &
-                     MPI_Comm_World, MPIerror )
+      call MPI_SEND( ibuffer, DCsic(ip), MPI_INTEGER,  DCdst(ip), 1, &
+                     MPI_COMM_WORLD, MPIerror )
     else
       ! If this is the destination node, receive data from source node.
-      call mpi_recv( ibuffer, DCsic(i), MPI_integer, DCsrc(i),  1, &
-                     MPI_Comm_world, Status, MPIerror )
-      do ii= 1, DCsic(i)
+      call MPI_RECV( ibuffer, DCsic(ip), MPI_INTEGER, DCsrc(ip),  1, &
+                     MPI_COMM_WORLD, Status, MPIerror )
+      do ii = 1, DCsic(ip)
         io                   = DCinvp(nn)
         numdl(NeedDscfL(io)) = ibuffer(ii)
         numdele              = numdele + ibuffer(ii)
         nn                   = nn + 1
       enddo
     endif
-    if (numdele > maxndmax) maxndmax = numdele
+    if ( numdele > maxndmax ) maxndmax = numdele
   enddo
 #endif
   call de_alloc( ibuffer, 'ibuffer', 'meshdscf' )
@@ -211,7 +215,7 @@ subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
 
   ! Allocate/reallocate listdl
   nsize = 1
-  if (nrowsDscfL > 0) nsize = listdlptr(nrowsDscfL)+numdl(nrowsDscfL)
+  if ( nrowsDscfL > 0 ) nsize = listdlptr(nrowsDscfL)+numdl(nrowsDscfL)
   call re_alloc( listdl, 1, nsize, 'listdl', 'meshdscf' )
 
   ! Distribute information about listd globally
@@ -222,42 +226,42 @@ subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
   ! This data is in the current process. No communications needed
   do ii = 1, DCself
     io = DCinvp(ii)
-    call GlobalToLocalOrb(io,Node,Nodes,iio)
+    call GlobalToLocalPrim( io, Node, Nodes, iio )
     iu = NeedDscfL(io)
-    do i = 1,numd(iio)
-      listdl(listdlptr(iu)+i) = listd(listdptr(iio)+i)
+    do ip = 1, numd(iio)
+      listdl(listdlptr(iu)+ip) = listd(listdptr(iio)+ip)
     enddo
   enddo
 
   nn = DCself + 1
 #ifdef MPI
-  do i= 1, DCsize
+  do ip = 1, DCsize
     ! For all the needed communications
-    if (DCsrc(i) == Node) then
-      ! If this is the source node, copy data into a buffer
-      ! and send it to the receiver.
+    if ( DCsrc(ip) == Node ) then
+      ! If this is the source node, copy data into a buffer and send it to the
+      ! receiver.
       mm = 0
-      do ii = 1, DCsic(i)
+      do ii = 1, DCsic(ip)
         io = DCinvp(nn)
-        call GlobalToLocalOrb(io,Node,Nodes,iio)
+        call GlobalToLocalPrim( io, Node, Nodes, iio )
         ibuffer(mm+1:mm+numd(iio)) = &
             listd(listdptr(iio)+1: listdptr(iio)+numd(iio))
         mm = mm + numd(iio)
         nn = nn + 1
       enddo
-      call MPI_Send( ibuffer, mm, MPI_integer, DCdst(i), 1, MPI_Comm_World, &
+      call MPI_SEND( ibuffer, mm, MPI_INTEGER, DCdst(ip), 1, MPI_COMM_WORLD, &
                      MPIerror )
     else
       ! If this is the destination node, receive data from source node.
       mm = 0
-      do ii = 0, DCsic(i)-1
+      do ii = 0, DCsic(ip)-1
         io = DCinvp(nn+ii)
         mm = mm + numdl(NeedDscfL(io))
       enddo
-      call mpi_recv( ibuffer, mm, MPI_integer, DCsrc(i), 1, MPI_Comm_world, &
+      call MPI_RECV( ibuffer, mm, MPI_INTEGER, DCsrc(ip), 1, MPI_COMM_WORLD, &
                      Status, MPIerror )
       mm = 0
-      do ii = 1, DCsic(i)
+      do ii = 1, DCsic(ip)
         io = DCinvp(nn)
         iu = NeedDscfL(io)
         listdl(listdlptr(iu)+1:listdlptr(iu)+numdl(iu)) = &
@@ -276,46 +280,44 @@ subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
 end subroutine CreateLocalDscfPointers
 
 subroutine matrixOtoM( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL )
-! ********************************************************************
-! Transforms a matrix which is distributed by block cyclic
-! distribution of orbitals to a matrix that contains all
-! the orbital rows needed for a mesh point distribution
-! over the nodes.
+!------------------------------------------------------------------------------
+! Transforms a matrix which is distributed by block cyclic distribution of
+! orbitals to a matrix that contains all the orbital rows needed for a mesh
+! point distribution over the nodes.
 !
 ! Input:
-!   integer maxnd             : First dimension of Dscf
-!   integer numd(nuo)         : Number of non-zero elements in row of Dscf
-!   integer listdptr(nuo)     : Pointer to start of rows in Dscf
-!   integer maxndl            : First dimension of DscfL
-!   integer nuo               : Local no. of orbitals in unit cell
-!   integer nspin             : Number of spin components
-!   real*8  Dscf(maxnd,nspin) : Matrix in orbital distributed form
+!   integer maxnd             : First dimension of Dscf.
+!   integer numd(nuo)         : Number of non-zero elements in row of Dscf.
+!   integer listdptr(nuo)     : Pointer to start of rows in Dscf.
+!   integer maxndl            : First dimension of DscfL.
+!   integer nuo               : Local no. of orbitals in unit cell.
+!   integer nspin             : Number of spin components.
+!   real*8  Dscf(maxnd,nspin) : Matrix in orbital distributed form.
 !
 ! Output:
-!   real*8  DscfL(maxndl,nspin) : Matrix in mesh distributed form
-! ********************************************************************
-
-  use precision
+!   real*8  DscfL(maxndl,nspin) : Matrix in mesh distributed form.
+!------------------------------------------------------------------------------
+  use precision,    only : dp
   use alloc,        only : re_alloc, de_alloc
 #ifdef MPI
-  use mpi_siesta
+  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
   use parallel,     only : Node, Nodes
-  use parallelsubs, only : WhichNodeOrb, GlobalToLocalOrb
-  use m_dscfComm
+  use parallelsubs, only : GlobalToLocalPrim
 #endif
-  implicit none
 
-  integer, intent(in)  :: maxnd, maxndl, nspin, nuo, numd(nuo), listdptr(nuo)
+  implicit none
+  integer, intent(in)  :: maxnd
+  integer, intent(in)  :: maxndl
+  integer, intent(in)  :: nspin
+  integer, intent(in)  :: nuo
+  integer, intent(in)  :: numd(nuo)
+  integer, intent(in)  :: listdptr(nuo)
   real(dp),intent(in)  :: Dscf(maxnd,nspin)
   real(dp),intent(out) :: DscfL(maxndl,nspin)
 
-
-  external :: memory
-
-  ! Internal variables and arrays
   integer           :: io, ispin, ii
 #ifdef MPI
-  integer           :: i, iu, mm, nn, iio, MPIerror, Status(MPI_Status_Size)
+  integer           :: i, iu, mm, nn, iio, MPIerror, Status(MPI_STATUS_SIZE)
   real(dp), pointer :: buffer(:)
 #endif
 
@@ -327,7 +329,7 @@ subroutine matrixOtoM( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL )
   ! Copy the data that is in the current process
   do ii = 1, DCself
     io = DCinvp(ii)
-    call GlobalToLocalOrb(io,Node,Nodes,iio)
+    call GlobalToLocalPrim( io, Node, Nodes, iio )
     iu = NeedDscfL(io)
     do ispin = 1,nspin
       DscfL(listdlptr(iu)+1:listdlptr(iu)+numdl(iu),ispin) = &
@@ -338,19 +340,19 @@ subroutine matrixOtoM( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL )
 
   ! Send or receive the data from/to other processes
   do i = 1, DCsize
-    if (DCsrc(i) == Node) then
+    if ( DCsrc(i) == Node ) then
       mm = 0
       do ispin = 1,nspin
         do ii = 1, DCsic(i)
           io = DCinvp(nn+ii)
-          call GlobalToLocalOrb(io,Node,Nodes,iio)
+          call GlobalToLocalPrim( io, Node, Nodes, iio )
           buffer(mm+1:mm+numd(iio)) = &
                       Dscf(listdptr(iio)+1: listdptr(iio)+numd(iio),ispin)
           mm = mm + numd(iio)
         enddo
       enddo
-      call MPI_Send( buffer, mm, MPI_double_precision, DCdst(i), 1, &
-                     MPI_Comm_World, MPIerror )
+      call MPI_SEND( buffer, mm, MPI_double_precision, DCdst(i), 1, &
+                     MPI_COMM_WORLD, MPIerror )
     else
       mm = 0
       do ii = 1, DCsic(i)
@@ -359,8 +361,8 @@ subroutine matrixOtoM( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL )
         mm = mm + numdl(iu)
       enddo
       mm = mm * nspin
-      call mpi_recv( buffer, mm, MPI_double_precision, DCsrc(i), 1, &
-                     MPI_Comm_world, Status, MPIerror )
+      call MPI_RECV( buffer, mm, MPI_double_precision, DCsrc(i), 1, &
+                     MPI_COMM_WORLD, Status, MPIerror )
       mm = 0
       do ispin = 1,nspin
         do ii = 1, DCsic(i)
@@ -381,55 +383,56 @@ subroutine matrixOtoM( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL )
     do io = 1,nuo
       ! Get pointer for this row of Dscf and see if it is needed for DscfL
       ii = NeedDscfL(io)
-      if (ii >  0) then
+      if ( ii >  0 ) &
         DscfL(listdlptr(ii)+1:listdlptr(ii)+numdl(ii),ispin) = &
               Dscf(listdptr(io)+1:listdptr(io)+numdl(ii),ispin)
-      endif
     enddo
   enddo
 #endif
 end subroutine matrixOtoM
 
-subroutine matrixMtoO( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
+subroutine matrixMtoOR( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
+!------------------------------------------------------------------------------
 ! Transforms a matrix which is distributed by mesh points to a matrix
 ! that is distributed by a block cyclic distribution over the orbitals
 ! and adds it to an existing array of this form.
-! Created by J.D.Gale, February 2000
 !
-!*********************** INPUT **************************************
-! integer maxnvl          : First dimension of VsL and maximum number
-!                           of nonzero elements in VsL
-! integer maxnv           : First dimension of Vs and maximum number
-!                           of nonzero elements in Vs
-! integer numVs(nuo)      : Number of non-zero elements in row of Vs
-! integer listVsptr(nuo)  : Pointer to start of rows in Vs
-! integer nuo             : Local no. of orbitals in unit cell
-! integer nspin           : Number of spin components
-! real*8  VsL(maxnvl,nspin) : Mesh contribution to be added to Vs
-!******************** INPUT AND OUTPUT *******************************
-! real*8  Vs(maxnv,nspin) : Value of nonzero elements in each row of Vs
-!                           to which the potential matrix elements are
-!                           summed up
-!*********************************************************************
-  use precision
-  use alloc, only: re_alloc, de_alloc
+! Input:
+!   integer maxnvl           : First dimension of VsL and maximum number of
+!                              nonzero elements in VsL.
+!   integer maxnv            : First dimension of Vs and maximum number of
+!                              nonzero elements in Vs.
+!   integer numVs(nuo)       : Number of non-zero elements in row of Vs.
+!   integer listVsptr(nuo)   : Pointer to start of rows in Vs.
+!   integer nuo              : Local no. of orbitals in unit cell.
+!   integer nspin            : Number of spin components.
+!   real*8  VsL(maxnvl,nspin): Mesh contribution to be added to Vs.
+!
+! Input/Output:
+!   real*8  Vs(maxnv,nspin)  : Value of nonzero elements in each row of Vs to
+!                              which the matrix elements are added up.
+!------------------------------------------------------------------------------
+  use precision,    only : dp
+  use alloc,        only : re_alloc, de_alloc
 #ifdef MPI
-  use mpi_siesta
+  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
   use parallel,     only : Node, Nodes
-  use parallelsubs, only : WhichNodeOrb, GlobalToLocalOrb, LocalToGlobalOrb
-  use m_dscfComm
+  use parallelsubs, only : GlobalToLocalPrim
 #endif
 
   implicit none
-
-  integer , intent(in)    :: maxnv, maxnvl, nspin, nuo, numVs(nuo), &
-                             listVsptr(nuo)
+  integer , intent(in)    :: maxnv
+  integer , intent(in)    :: maxnvl
+  integer , intent(in)    :: nspin
+  integer , intent(in)    :: nuo
+  integer , intent(in)    :: numVs(nuo)
+  integer , intent(in)    :: listVsptr(nuo)
   real(dp), intent(in)    :: VsL(maxnvl,nspin)
   real(dp), intent(inout) :: Vs(maxnv,nspin)
 
   integer :: i, iu, ispin
 #ifdef MPI
-  integer           :: ii, MPIerror, Status(MPI_Status_Size), nn, mm, io, iio
+  integer           :: ii, MPIerror, Status(MPI_STATUS_SIZE), nn, mm, io, iio
   real(dp), pointer :: buffer(:)
 #endif
 
@@ -438,9 +441,9 @@ subroutine matrixMtoO( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
   call re_alloc( buffer, 1, DCmaxnd*nspin, 'buffer', 'meshdscf' )
 
   ! Copy the data that is in the current process from VsL to Vs
-  do ii= 1, DCself
+  do ii = 1, DCself
     io = DCinvp(ii)
-    call GlobalToLocalOrb(io,Node,Nodes,iio)
+    call GlobalToLocalPrim( io, Node, Nodes, iio )
     iu = NeedDscfL(io)
     do ispin = 1,nspin
       Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio),ispin) =       &
@@ -453,21 +456,21 @@ subroutine matrixMtoO( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
   ! Send or receive the data from/to other processes
   do i = 1, DCsize
     ! The communication is from dst to src
-    if (DCsrc(i) == Node) then
+    if ( DCsrc(i) == Node ) then
       mm = 0
       do ii = 1, DCsic(i)
         io = DCinvp(nn+ii)
-        call GlobalToLocalOrb(io,Node,Nodes,iio)
+        call GlobalToLocalPrim( io, Node, Nodes, iio )
         mm = mm + numVs(iio)
       enddo
       mm = mm * nspin
-      call mpi_recv( buffer, mm, MPI_double_precision, DCdst(i), 1, &
-                     MPI_Comm_world, Status, MPIerror )
+      call MPI_RECV( buffer, mm, MPI_double_precision, DCdst(i), 1, &
+                     MPI_COMM_WORLD, Status, MPIerror )
       mm = 0
       do ispin = 1, nspin
         do ii = 1, DCsic(i)
           io = DCinvp(nn+ii)
-          call GlobalToLocalOrb(io,Node,Nodes,iio)
+          call GlobalToLocalPrim( io, Node, Nodes, iio )
           Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio),ispin) =    &
              Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio),ispin) + &
              buffer(mm+1:mm+numVs(iio))
@@ -485,8 +488,8 @@ subroutine matrixMtoO( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
           mm = mm + numdl(iio)
         enddo
       enddo
-      call MPI_Send( buffer, mm, MPI_double_precision, DCsrc(i), 1, &
-                     MPI_Comm_World, MPIerror )
+      call MPI_SEND( buffer, mm, MPI_double_precision, DCsrc(i), 1, &
+                     MPI_COMM_WORLD, MPIerror )
     endif
     nn = nn + DCsic(i)
   enddo
@@ -506,56 +509,58 @@ subroutine matrixMtoO( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
     enddo
   enddo
 #endif
-end subroutine matrixMtoO
+end subroutine matrixMtoOR
 
 subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
-!********************************************************************
-! Transforms a matrix which is distributed by mesh points to a matrix
-! that is distributed by a block cyclic distribution over the orbitals
-! and adds it to an existing array of this form.
-! Maybe just overload MtoO?
-!*********************** INPUT **************************************
-! integer maxnvl          : First dimension of VsL and maximum number
-!                           of nonzero elements in VsL
-! integer maxnv           : First dimension of Vs and maximum number
-!                           of nonzero elements in Vs
-! integer numVs(nuo)      : Number of non-zero elements in row of Vs
-! integer listVsptr(nuo)  : Pointer to start of rows in Vs
-! integer nuo             : Local no. of orbitals in unit cell
-! real*8  VsL(maxnvl,2)   : Mesh contribution to be added to Vs
-! ******************** INPUT AND OUTPUT *******************************
-! complex*8  Vs(maxnv)    : Value of nonzero elements in each row of Vs
-!                           to which the matrix elements are
-!                           summed up
-!*********************************************************************
-  use precision
-  use alloc, only: re_alloc, de_alloc
+!------------------------------------------------------------------------------
+! Transforms a matrix which is distributed by mesh points to a matrix that is
+! distributed by a block cyclic distribution over the orbitals and adds it to
+! an existing array of this form.
+!
+! Input:
+!   integer maxnvl          : First dimension of VsL and maximum number of
+!                             nonzero elements in VsL.
+!   integer maxnv           : First dimension of Vs and maximum number of
+!                             nonzero elements in Vs.
+!   integer numVs(nuo)      : Number of non-zero elements in row of Vs.
+!   integer listVsptr(nuo)  : Pointer to start of rows in Vs.
+!   integer nuo             : Local no. of orbitals in unit cell.
+!   real*8  VsL(maxnvl,2)   : Mesh contribution to be added to Vs.
+!
+! Input/Output:
+!   complex*8  Vs(maxnv)    : Value of nonzero elements in each row of Vs to
+!                             which the matrix elements are added up.
+!------------------------------------------------------------------------------
+  use precision,    only : dp
+  use alloc,        only : re_alloc, de_alloc
 #ifdef MPI
-  use mpi_siesta
+  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
   use parallel,     only : Node, Nodes
-  use parallelsubs, only : WhichNodeOrb, GlobalToLocalOrb, LocalToGlobalOrb
-  use m_dscfComm
+  use parallelsubs, only : GlobalToLocalPrim
 #endif
 
   implicit none
-
-  integer    , intent(in) :: maxnv, maxnvl, nuo, numVs(nuo), listVsptr(nuo)
-  real(dp)   , intent(in) :: VsL(maxnvl,2)
+  integer    , intent(in)    :: maxnv
+  integer    , intent(in)    :: maxnvl
+  integer    , intent(in)    :: nuo
+  integer    , intent(in)    :: numVs(nuo)
+  integer    , intent(in)    :: listVsptr(nuo)
+  real(dp)   , intent(in)    :: VsL(maxnvl,2)
   complex(dp), intent(inout) :: Vs(maxnv)
 
   integer :: i, iu, irelim
 #ifdef MPI
-  integer           :: ii, MPIerror, Status(MPI_Status_Size), nn, mm, io, iio
+  integer           :: ii, MPIerror, Status(MPI_STATUS_SIZE), nn, mm, io, iio
   real(dp), pointer :: buffer(:)
 
-  ! Parallel execution  1
+  ! Parallel execution
   nullify(buffer) ! Allocate a buffer to Send/Receive data
   call re_alloc( buffer, 1, DCmaxnd*2, 'buffer', 'meshdscf' )
 
   ! Copy the data that is in the current process from VsL to Vs
   do ii = 1, DCself
     io = DCinvp(ii)
-    call GlobalToLocalOrb(io,Node,Nodes,iio)
+    call GlobalToLocalPrim( io, Node, Nodes, iio )
     iu = NeedDscfL(io)
     Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio)) = &
        Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio)) + &
@@ -567,26 +572,26 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
     ! Send or receive the data from/to other processes
     do i = 1, DCsize
       ! The communication is from dst to src
-      if (DCsrc(i) == Node) then
+      if ( DCsrc(i) == Node ) then
         mm = 0
-        do ii= 1, DCsic(i)
+        do ii = 1, DCsic(i)
         io = DCinvp(nn+ii)
-        call GlobalToLocalOrb(io,Node,Nodes,iio)
+        call GlobalToLocalPrim( io, Node, Nodes, iio )
         mm = mm + numVs(iio)
       enddo
       mm = mm*2
-      call mpi_recv( buffer, mm, MPI_double_precision, DCdst(i), 1, &
-                     MPI_Comm_world, Status, MPIerror )
+      call MPI_RECV( buffer, mm, MPI_double_precision, DCdst(i), 1, &
+                     MPI_COMM_WORLD, Status, MPIerror )
       mm = 0
       do irelim = 1, 2
-        do ii= 1, DCsic(i)
+        do ii = 1, DCsic(i)
           io = DCinvp(nn+ii)
-          call GlobalToLocalOrb(io,Node,Nodes,iio)
-          if( irelim .eq. 1) then
+          call GlobalToLocalPrim( io, Node, Nodes, iio )
+          if ( irelim == 1 ) then
             Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio)) = &
                Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio)) + &
                buffer(mm+1:mm+numVs(iio)) * cmplx(1.0,0.0,kind=dp)
-          elseif( irelim .eq. 2) then
+          else if ( irelim == 2 ) then
             Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio)) = &
                Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio)) + &
                buffer(mm+1:mm+numVs(iio)) * cmplx(0.0,1.0,kind=dp)
@@ -597,7 +602,7 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
     else
       mm = 0
       do irelim = 1, 2
-        do ii= 1, DCsic(i)
+        do ii = 1, DCsic(i)
           io = DCinvp(nn+ii)
           iio = NeedDscfL(io)
           buffer(mm+1:mm+numdl(iio)) = &
@@ -605,8 +610,8 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
           mm = mm + numdl(iio)
         enddo
       enddo
-      call MPI_Send( buffer, mm, MPI_double_precision, DCsrc(i), 1, &
-                     MPI_Comm_World, MPIerror )
+      call MPI_SEND( buffer, mm, MPI_double_precision, DCsrc(i), 1, &
+                     MPI_COMM_WORLD, MPIerror )
     endif
     nn = nn + DCsic(i)
   enddo
@@ -617,7 +622,7 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
 ! stored in the orbital oriented array
   do i = 1,nuo
     iu = NeedDscfL(i)
-    if (iu.gt.0) then
+    if ( iu > 0 ) then
       Vs(listVsptr(i)+1:listVsptr(i)+numVs(i)) = &
         Vs(listVsptr(i)+1:listVsptr(i)+numVs(i)) + &
         cmplx(VsL(listdlptr(iu)+1:listdlptr(iu)+numVs(i),1), &
@@ -628,14 +633,14 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
 end subroutine matrixMtoOC
 
 subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
-! Precomputes the needed communications to transform a matrix
-! that is distributed by orbitals to one distributed by mesh
-! ==================================================================
+!------------------------------------------------------------------------------
+! Precomputes the needed communications to transform a matrix that is
+! distributed by orbitals to one distributed by mesh.
 !
 ! INPUT:
-!   integer nuotot            : Total number of basis orbitals in unit cell
-!   integer nrowsDscfL        : Local number of rows of matrix DSCF
-!   integer NeedDscfL(nuotot) : Permutation vector of orbitals from global to local.
+!   integer nuotot            : Total number of basis orbitals in unit cell.
+!   integer nrowsDscfL        : Local number of rows of matrix DSCF.
+!   integer NeedDscfL(nuotot) : Permutation vector of orbitals, global to local.
 !
 ! OUTPUT:
 !   The output values are in the module.
@@ -646,23 +651,27 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
 !   receives all of the communications and calls scheduleComm to planify the
 !   communication schedule. The rest of processes receive the schedule from
 !   from process 0.
+!------------------------------------------------------------------------------
   use precision,    only : dp
   use parallel,     only : NODE, NODES
-  use parallelsubs, only : GlobalToLocalOrb, WhichNodeOrb
+  use parallelsubs, only : WhichNodePrim
   use alloc,        only : re_alloc, de_alloc
-  use scheComm
+  use scheComm,     only : COMM_T, scheduleComm
 #ifdef MPI
-  use mpi_siesta
+  use mpi_siesta,   only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
+                           MPI_COMM_WORLD, MPI_STATUS_SIZE
 #endif
   implicit none
-  integer, intent(in) :: nuotot, nrowsDscfL, NeedDscfL(nuotot)
+  integer, intent(in) :: nuotot
+  integer, intent(in) :: nrowsDscfL
+  integer, intent(in) :: NeedDscfL(nuotot)
 
-  integer          :: ii, io, ANode, BNode, PP, ncom, com, pos, nn
-  integer, pointer :: neights(:), Gneights(:,:), src(:), dst(:), sereBUF(:), &
-                      procSrc(:), invpTmp(:), invp(:), xneights(:)
-  type(COMM_T)     :: comm
+  integer             :: ii, io, ANode, BNode, PP, ncom, com, pos, nn
+  integer, pointer    :: neights(:), Gneights(:,:), src(:), dst(:), sereBUF(:),&
+                         procSrc(:), invpTmp(:), invp(:), xneights(:)
+  type(COMM_T)        :: comm
 #ifdef MPI
-  integer          :: MPIerror, Status(MPI_Status_Size)
+  integer             :: MPIerror, Status(MPI_STATUS_SIZE)
 #endif
 
   nullify( neights, xneights, invpTmp, invp, procSrc )
@@ -674,13 +683,13 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
   neights = 0
   ii      = 0
 
-  ! Count the number of rows of DSCFL that belongs to each domain
-  ! Create a permutation vector in order to recover the original
+  ! Count the number of rows of DSCFL that belongs to each domain.
+  ! Create a permutation vector in order to recover the original.
   ! ID of every orbital. Associated to every orbital there is a PID.
   do io = 1, nuotot
-    if (NeedDscfL(io) == 0) cycle
+    if ( NeedDscfL(io) == 0 ) cycle
 
-    call WhichNodeOrb(io,Nodes,BNode)
+    call WhichNodePrim(io,Nodes,BNode)
     neights(BNode) = neights(BNode) + 1
     ii             = ii + 1
     invpTmp(ii)    = io
@@ -716,19 +725,19 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
   endif
 
 #ifdef MPI
-  call MPI_Gather( neights, Nodes, MPI_INTEGER, Gneights(0,0), Nodes, &
+  call MPI_GATHER( neights, Nodes, MPI_INTEGER, Gneights(0,0), Nodes, &
                    MPI_INTEGER, 0, MPI_COMM_WORLD, MPIerror )
 #else
   Gneights(0,0) = neights(0)
 #endif
   call de_alloc( neights, 'neights', 'dscfComm' )
 
-  if (Node == 0) then
+  if ( Node == 0 ) then
     ! Count the number of communications
     ncom = 0
     do ANode = 0, Nodes-1
     do BNode = 0, Nodes-1
-      if ((Anode /= BNode) .and. (Gneights(BNode,ANode) /= 0) ) ncom = ncom + 1
+      if ( (Anode /= BNode) .and. (Gneights(BNode,ANode) /= 0) ) ncom = ncom +1
     enddo
     enddo
 
@@ -759,14 +768,14 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
     do PP = 2, Nodes
       com = 0
       do io = 1, comm%Ncol
-        if ( comm%ind(io,PP) /= 0) com = com + 1
+        if ( comm%ind(io,PP) /= 0 ) com = com + 1
       enddo
       Ncom = com
 
       com = 0
       do io = 1, comm%Ncol
         pos = comm%ind(io,PP)
-        if (pos /= 0) then
+        if ( pos /= 0 ) then
           com = com + 1
           ANode = src(pos)-1
           BNode = dst(pos)-1
@@ -776,9 +785,9 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
         endif
       enddo
 #ifdef MPI
-      call MPI_Send( Ncom,         1, MPI_integer, PP-1, 1, MPI_Comm_World, &
+      call MPI_SEND( Ncom,         1, MPI_INTEGER, PP-1, 1, MPI_COMM_WORLD, &
                      MPIerror )
-      call MPI_Send( sereBUF, Ncom*3, MPI_integer, PP-1, 1, MPI_Comm_World, &
+      call MPI_SEND( sereBUF, Ncom*3, MPI_INTEGER, PP-1, 1, MPI_COMM_WORLD, &
                      MPIerror )
 #endif
     enddo
@@ -787,8 +796,8 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
     ! Compute the master communication scheduling
     PP  = 1
     com = 0
-    do io= 1, comm%Ncol
-      if (comm%ind(io,PP).ne.0) com = com + 1
+    do io = 1, comm%Ncol
+      if ( comm%ind(io,PP) /= 0 ) com = com + 1
     enddo
     DCsize = com
 
@@ -800,9 +809,9 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
     DCsic => DCBuffer(2*DCsize+1:3*DCsize)
 
     com = 0
-    do io= 1, comm%Ncol
+    do io = 1, comm%Ncol
       pos = comm%ind(io,PP)
-      if (pos.ne.0) then
+      if ( pos /= 0 ) then
         com = com + 1
         ANode = src(pos)-1
         BNode = dst(pos)-1
@@ -817,14 +826,14 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
     call de_alloc( dst, 'dst', 'dscfComm' )
   else ! Others: receive the communication scheduling computed by the master
 #ifdef MPI
-    call mpi_recv( DCsize  ,        1, MPI_integer, 0,  1, MPI_Comm_world, &
+    call MPI_RECV( DCsize  ,        1, MPI_INTEGER, 0,  1, MPI_COMM_WORLD, &
                    Status, MPIerror )
 #endif
     nullify( DCBuffer )
     call re_alloc( DCBuffer, 1, DCsize*3, 'DCBuffer', 'dscfComm' )
 
 #ifdef MPI
-    call mpi_recv( DCBuffer, DCsize*3, MPI_integer, 0,  1, MPI_Comm_world, &
+    call MPI_RECV( DCBuffer, DCsize*3, MPI_INTEGER, 0,  1, MPI_COMM_WORLD, &
                    Status, MPIerror )
 #endif
     DCsrc => DCBuffer(         1:  DCsize)
@@ -833,10 +842,9 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
   endif
 
   call de_alloc( Gneights, 'Gneights', 'dscfComm' )
-  ! Compute the number of elements that we should copy from DSCF to
-  ! DSCFL, including the data that is in the current process, the data
-  ! that we should send to other processes and the data that we should
-  ! recieve from other processes.
+  ! Compute the number of elements that we should copy from DSCF to DSCFL,
+  ! including the data that is in the current process, the data that we should
+  ! send to other processes and the data that we should recieve from others.
   DCself  = xneights(Node+1) - xneights(Node)
   DCtotal = DCself
   do ii = 1, DCsize
@@ -852,15 +860,15 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
   nn               = DCself+1
 
 #ifdef MPI
-  do ii= 1, DCsize
-    if (DCsrc(ii).eq.Node) then
-      call mpi_recv( DCinvp(nn), DCsic(ii), MPI_integer, DCdst(ii), 1, &
-                     MPI_Comm_world, Status, MPIerror )
+  do ii = 1, DCsize
+    if ( DCsrc(ii) == Node ) then
+      call MPI_RECV( DCinvp(nn), DCsic(ii), MPI_INTEGER, DCdst(ii), 1, &
+                     MPI_COMM_WORLD, Status, MPIerror )
     else
       io = xneights(DCsrc(ii))
       DCinvp(nn:nn+DCsic(ii)-1) = invp(io:io+DCsic(ii)-1)
-      call MPI_Send( invp(io)  , DCsic(ii), MPI_integer, DCsrc(ii), 1, &
-                     MPI_Comm_World, MPIerror )
+      call MPI_SEND( invp(io)  , DCsic(ii), MPI_INTEGER, DCsrc(ii), 1, &
+                     MPI_COMM_WORLD, MPIerror )
     endif
     nn = nn + DCsic(ii)
   enddo
@@ -874,8 +882,6 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
     DCmax = max(DCmax, DCsic(ii))
   enddo
 end subroutine dscfComm
-
-
 
 end module meshdscf_prim
 
