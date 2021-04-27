@@ -41,19 +41,27 @@ module m_dhscf_primit
 
  CONTAINS
 
-subroutine dhscf_primit_init(nprims, iaprim, iprimit, isa)
-
+subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
+                              listhptrpr, listhpr)
   use precision,      only : dp
   use parallel,       only : Nodes
   use atmfuncs,       only : rcut
   use alloc,          only : re_alloc, de_alloc
   use meshsubs,       only : PhiOnMesh, distriPhiOnMesh
   use mesh,           only : nmuc
+  use meshdscf_prim,  only : CreateLocalDscfPointers_pr
   use moreMeshSubs,   only : distMeshData, UNIFORM, QUADRATIC, KEEP
   use m_dhscf,        only : nmpl, xc_setup
 
   implicit none
-  integer, intent(in) :: nprims, iaprim(nprims), iprimit(nprims), isa(na)
+  integer, intent(in) :: nprims
+  integer, intent(in) :: iaprim(nprims)
+  integer, intent(in) :: iprimit(nprims)
+  integer, intent(in) :: isa(na)
+  integer, intent(in) :: nprimtot
+  integer, intent(in) :: numhpr(*)
+  integer, intent(in) :: listhptrpr(*)
+  integer, intent(in) :: listhpr(*)
 
   integer          :: io, ia, iphi, is
   integer, pointer :: numphi(:), numphi_par(:)
@@ -94,6 +102,9 @@ subroutine dhscf_primit_init(nprims, iaprim, iprimit, isa)
   call PhiOnMesh( nmpl, nprims, iaprim, iprimit, isa, numphi_par )
 
   if (nodes > 1) then
+    call CreateLocalDscfPointers_pr( nmpl, nprimtot, numhpr, listhptrpr, &
+                                     listhpr )
+
     call de_alloc( numphi_par, 'numphi_par', 'dhscf_primit_init' )
   endif
   call de_alloc( numphi, 'numphi', 'dhscf_primit_init' )

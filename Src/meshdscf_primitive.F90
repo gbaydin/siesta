@@ -26,17 +26,19 @@ module meshdscf_prim
 !   real DscfL(maxndl,nrowsDscfL): Local copy of Dscf elements needed for the
 !                                  local mesh.
   integer,  public, save          :: nrowsDscfL
-  integer,  public, save, pointer :: listdl(:), listdlptr(:), NeedDscfL(:), &
-                                     numdl(:)
+  integer,  public, save, pointer :: listdl(:)
+  integer,  public, save, pointer :: listdlptr(:)
+  integer,  public, save, pointer :: NeedDscfL(:)
+  integer,  public, save, pointer :: numdl(:)
   real(dp), public, save, pointer :: DscfL(:,:)
 
-  public :: matrixOtoM, matrixMtoO
-  public :: CreateLocalDscfPointers, resetDscfPointers
+  public :: matrixOtoM_pr, matrixMtoO_pr
+  public :: CreateLocalDscfPointers_pr, resetDscfPointers_pr
 
-  interface matrixMtoO
+  interface matrixMtoO_pr
     module procedure matrixMtoOR
     module procedure matrixMtoOC
-  end interface matrixMtoO
+  end interface matrixMtoO_pr
 
 ! -----------------------------------------------------------------------------
 ! Variables for parallel communication management.
@@ -54,8 +56,8 @@ module meshdscf_prim
 !   integer DCsic(DCsize)  : Number of orbitals to send/receive.
 !   integer DCinvp(DCtotal): Permutation vector used to transform the received
 !                            data to the local ordering.
-  integer, public, save          :: DCsize, DCself, DCtotal, DCmax, DCmaxnd
-  integer, public, save, pointer :: DCsrc(:), DCdst(:), DCsic(:), DCinvp(:)
+  integer, save          :: DCsize, DCself, DCtotal, DCmax, DCmaxnd
+  integer, save, pointer :: DCsrc(:), DCdst(:), DCsic(:), DCinvp(:)
 
   private :: dscfComm
 
@@ -65,7 +67,7 @@ module meshdscf_prim
   integer, save, pointer :: DCBuffer(:)
 CONTAINS
 
-subroutine resetDscfPointers( )
+subroutine resetDscfPointers_pr( )
   use alloc, only : de_alloc
   implicit none
   call de_alloc( DCBuffer,  'DCBuffer',  'dscfComm' )
@@ -75,9 +77,9 @@ subroutine resetDscfPointers( )
   call de_alloc( NeedDscfL, 'NeedDscfL', 'meshdscf' )
   call de_alloc( numdl,     'numdl',     'meshdscf' )
   call de_alloc( DscfL,     'DscfL',     'meshdscf' )
-end subroutine resetDscfPointers
+end subroutine resetDscfPointers_pr
 
-subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
+subroutine CreateLocalDscfPointers_pr( nmpl, nuotot, numd, listdptr, listd )
 !------------------------------------------------------------------------------
 ! Calculates the values of the orbitals at the mesh points. It also computes
 ! the communications needed to move data ordered by orbitals to data ordered by
@@ -277,9 +279,9 @@ subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
 #ifdef DEBUG
   call write_debug( '      POS CreateLocalDscfPointers' )
 #endif
-end subroutine CreateLocalDscfPointers
+end subroutine CreateLocalDscfPointers_pr
 
-subroutine matrixOtoM( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL )
+subroutine matrixOtoM_pr( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL )
 !------------------------------------------------------------------------------
 ! Transforms a matrix which is distributed by block cyclic distribution of
 ! orbitals to a matrix that contains all the orbital rows needed for a mesh
@@ -389,7 +391,7 @@ subroutine matrixOtoM( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL )
     enddo
   enddo
 #endif
-end subroutine matrixOtoM
+end subroutine matrixOtoM_pr
 
 subroutine matrixMtoOR( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
 !------------------------------------------------------------------------------
