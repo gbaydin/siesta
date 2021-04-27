@@ -91,6 +91,8 @@ C real*8 qa(na)             : Neutral atom charge of each atom
 
       integer, pointer, save, public :: indxuo(:) => null()
                    !        Index of equivalent orbital in "u" cell
+      integer, pointer, save, public :: indxupr(:) => null()
+                   !        Index of equivalent primitive in "u" cell
 
       integer, pointer, save, public :: iakb(:) => null()
 !         Atomic index of each KB projector
@@ -145,8 +147,9 @@ C
           nopr_u = nopr_u + species(is)%norbs
         enddo
         call re_alloc( iprimit, 1, nopr_u, 'iprimit', 'atomlist' )
-        call re_alloc( iaprim, 1, nopr_u, 'iaprim', 'atomlist' )
-        call re_alloc( lastpr, 0, na_u, 'lastpr', 'atomlist' )
+        call re_alloc( iaprim , 1, nopr_u, 'iaprim' , 'atomlist' )
+        call re_alloc( indxupr, 1, nopr_u, 'indxupr', 'atomlist' )
+        call re_alloc( lastpr , 0, na_u  , 'lastpr' , 'atomlist' )
         lastpr(0) = 0
       endif
 
@@ -273,6 +276,7 @@ c Initialize atomic lists
 
       call de_alloc( iaprim, 'iaprim', 'superc' )
       call de_alloc( iprimit, 'iprimit', 'superc' )
+      call de_alloc( indxupr, 'indxupr', 'superc' )
 
       end subroutine reset_atomlists
 
@@ -394,15 +398,22 @@ C Expand iakb and iphKB and rckb
         if (npr > nopr_s) then
           call re_alloc(iprimit, 1, npr, routine='superc', copy=.true.)
           call re_alloc(iaprim , 1, npr, routine='superc', copy=.true.)
-
-          do ia = 1, na_s
-            do io = lasto(ia-1)+1, lasto(ia)
-              iaprim(io)   = ia
-              iprimit(io) = iprimit(iuo)
-            enddo
-          enddo
-
+          call re_alloc(indxupr, 1, npr, routine='superc', copy=.true.)
         endif
+
+        nopr_s = npr
+
+        ! Find indxpr.
+        do io = 1, nopr_s
+          indxupr(io) = mod(io-1,nopr_u) + 1
+        enddo
+        do ia = 1, na_s
+          do io = lastpr(ia-1)+1, lastpr(ia)
+            iuo = indxupr(io)
+            iaprim(io)  = ia
+            iprimit(io) = iprimit(iuo)
+          enddo
+        enddo
       endif
 
 
