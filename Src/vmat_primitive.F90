@@ -14,47 +14,43 @@ module m_vmat_primit
 
 contains
 
-  subroutine vmat_primit( no, np, dvol, spin, V, nvmax, &
-       numVs, listVsptr, listVs, Vs, &
-       nuo, nuotot, iaorb, iphorb, isa )
-
-! ********************************************************************
+  subroutine vmat_primit( no, np, dvol, spin, V, nvmax, numVs, listVsptr, &
+                          listVs, Vs, nuo, nuotot, iaorb, iphorb, isa )
 ! Copied from Vmat
-! *********************** INPUT **************************************
-! integer no              : Number of basis orbitals
-! integer np              : Number of columns in C (local)
-! real*8  dvol            : Volume per mesh point
-! type(tSpin) spin        : Spin configuration
-! real*4  V(np,spin%Grid) : Value of the potential at the mesh points
-! integer nvmax           : First dimension of listV and Vs, and maxim.
-!                           number of nonzero elements in any row of Vs
-! integer numVs(nuo)      : Number of non-zero elements in a row of Vs
-! integer listVsptr(nuo)  : Pointer to the start of rows in listVs
-! integer listVs(nvmax)   : List of non-zero elements of Vs
-! integer iaorb(*)        : Pointer to atom to which orbital belongs
-! integer iphorb(*)       : Orbital index within each atom
-! integer isa(*)          : Species index of all atoms
-! ******************** INPUT AND OUTPUT *******************************
-! real*8  Vs(nvmax,spin%H): Value of nonzero elements in each row
-!                           of Vs to which the potential matrix
-!                           elements are summed up
-! *********************************************************************
+!------------------------------------------------------------------------------
+! Input:
+!   integer no              : Number of basis orbitals
+!   integer np              : Number of columns in C (local)
+!   real*8  dvol            : Volume per mesh point
+!   type(tSpin) spin        : Spin configuration
+!   real*4  V(np,spin%Grid) : Value of the potential at the mesh points
+!   integer nvmax           : First dimension of listV and Vs, and maximum
+!                             number of nonzero elements in any row of Vs
+!   integer numVs(nuo)      : Number of non-zero elements in a row of Vs
+!   integer listVsptr(nuo)  : Pointer to the start of rows in listVs
+!   integer listVs(nvmax)   : List of non-zero elements of Vs
+!   integer iaorb(*)        : Pointer to atom to which orbital belongs
+!   integer iphorb(*)       : Orbital index within each atom
+!   integer isa(*)          : Species index of all atoms
+!
+! Input/Output:
+!   real*8  Vs(nvmax,spin%H): Value of nonzero elements in each row
+!                             of Vs to which the potential matrix
+!                             elements are summed up
 
-!  Modules
     use precision,     only: dp, grid_p
     use atmfuncs,      only: rcut, all_phi
-    use contract_basis,only: contract_all_phi
     use atm_types,     only: nsmax=>nspecies
-    use atomlist,      only: indxuo
+    use atomlist,      only: indxupr
     use t_spin,        only: tSpin
-    use listsc_module, only: LISTSC
+    use listsc_module, only: LISTSC_PR
     use mesh,          only: dxa, nsp, xdop, xdsp, meshLim
-    use meshdscf,      only: matrixMtoO, needdscfl, listdl, numdl, nrowsdscfl,&
-                             listdlptr
-    use meshphi,       only: directphi, endpht, lstpht, listp2, phi
+    use meshdscf_prim, only: matrixMtoO_pr, needdscfl, listdl, numdl, &
+                             nrowsdscfl, listdlptr
+    use meshphi,       only: directphi, endphtpr, lstphtpr, listp2pr, prim
     use parallel,      only: Nodes, Node
     use alloc,         only: re_alloc, de_alloc
-    use parallelsubs,  only: GlobalToLocalOrb
+    use parallelsubs,  only: GlobalToLocalPrim
 #ifdef MPI
     use mpi_siesta
 #endif
@@ -123,7 +119,7 @@ contains
     lenxy = lenx*leny
 
 !   Find value of maxloc
-    maxloc2 = maxval(endpht(1:np)-endpht(0:np-1))
+    maxloc2 = maxval(endphtpr(1:np)-endphtpr(0:np-1))
     maxloc  = maxloc2 + minloc
     maxloc  = min( maxloc, no )
     triang  = (maxloc+1)*(maxloc+2)/2
@@ -209,12 +205,12 @@ contains
 !$OMP do
     do ip = 1,np
 !      Find number of nonzero orbitals at this point
-       nc = endpht(ip) - endpht(ip-1)
+       nc = endphtpr(ip) - endphtpr(ip-1)
 !      Find new required size of Vlocal
        nlocal = last
        do ic = 1,nc
-          imp = endpht(ip-1) + ic
-          i = lstpht(imp)
+          imp = endphtpr(ip-1) + ic
+          i = lstphtpr(imp)
           if (ilocal(i) == 0) nlocal = nlocal + 1
        end do
 
@@ -223,7 +219,7 @@ contains
           if ( ParallelLocal ) then
              do il = 1,last
                 i   = iorb(il)
-                iu  = indxuo(i)
+                iu  = indxupr(i)
                 iul = NeedDscfL(iu)
                 if ( i == iu ) then
                    do ii = 1, numdl(iul)
@@ -240,7 +236,7 @@ contains
                 else
                    do ii = 1, numdl(iul)
                       ind = listdlptr(iul) + ii
-                      j   = LISTSC( i, iu, listdl(ind) )
+                      j   = LISTSC_PR( i, iu, listdl(ind) )
                       ijl = idx_ijl(il,ilocal(j))
                       do ispin = 1, spin%Grid
                          DscfL(ind,ispin) = DscfL(ind,ispin) + Vlocal(ijl,ispin) * dVol
@@ -254,8 +250,8 @@ contains
           else
              do il = 1,last
                 i  = iorb(il)
-                iu = indxuo(i)
-                call GlobalToLocalOrb( iu, Node, Nodes, iul )
+                iu = indxupr(i)
+                call GlobalToLocalPrim( iu, Node, Nodes, iul )
                 if ( i == iu ) then
                    do ii = 1, numVs(iul)
                       ind = listVsptr(iul) + ii
@@ -271,7 +267,7 @@ contains
                 else
                    do ii = 1, numVs(iul)
                       ind = listVsptr(iul) + ii
-                      j   = LISTSC( i, iu, listVs(ind) )
+                      j   = LISTSC_PR( i, iu, listVs(ind) )
                       ijl = idx_ijl(il,ilocal(j))
                       do ispin = 1, spin%Grid
                          Vss(ind,ispin) = Vss(ind,ispin) + Vlocal(ijl,ispin) * dVol
@@ -300,8 +296,8 @@ contains
 !      Look for required orbitals not yet in Vlocal
        if ( nlocal > last ) then
           do ic = 1,nc
-             imp = endpht(ip-1) + ic
-             i   = lstpht(imp)
+             imp = endphtpr(ip-1) + ic
+             i   = lstphtpr(imp)
              if ( ilocal(i) == 0 ) then
                 last = last + 1
                 ilocal(i) = last
@@ -315,11 +311,11 @@ contains
           lasta = 0
           lastop = 0
           do ic = 1 , nc
-             imp = endpht(ip-1) + ic
-             i   = lstpht(imp)
+             imp = endphtpr(ip-1) + ic
+             i   = lstphtpr(imp)
              il  = ilocal(i)
              ia  = iaorb(i)
-             iop = listp2(imp)
+             iop = listp2pr(imp)
              ilc(ic) = il
 
 !            Generate or retrieve phi values
@@ -382,11 +378,11 @@ contains
        else
 
           do ic = 1 , nc
-             imp = endpht(ip-1) + ic
-             il  = ilocal(lstpht(imp))
+             imp = endphtpr(ip-1) + ic
+             il  = ilocal(lstphtpr(imp))
              ilc(ic) = il
 
-             Clocal(:,ic) = phi(:,imp)
+             Clocal(:,ic) = prim(:,imp)
 
              do ispin = 1 , spin%Grid
 
@@ -436,7 +432,7 @@ contains
     if ( ParallelLocal .and. last > 0 ) then
        do il = 1 , last
           i   = iorb(il)
-          iu  = indxuo(i)
+          iu  = indxupr(i)
           iul = NeedDscfL(iu)
           if ( i == iu ) then
              do ii = 1, numdl(iul)
@@ -453,7 +449,7 @@ contains
           else
              do ii = 1, numdl(iul)
                 ind = listdlptr(iul) + ii
-                j   = LISTSC( i, iu, listdl(ind) )
+                j   = LISTSC_PR( i, iu, listdl(ind) )
                 ijl = idx_ijl(il,ilocal(j))
                 do ispin = 1, spin%Grid
                    DscfL(ind,ispin) = DscfL(ind,ispin) + Vlocal(ijl,ispin) * dVol
@@ -467,7 +463,7 @@ contains
     else if ( last > 0 ) then
        do il = 1 , last
           i  = iorb(il)
-          iu = indxuo(i)
+          iu = indxupr(i)
           if ( i == iu ) then
              do ii = 1, numVs(iu)
                 ind = listVsptr(iu)+ii
@@ -483,7 +479,7 @@ contains
           else
              do ii = 1, numVs(iu)
                 ind = listVsptr(iu)+ii
-                j   = LISTSC( i, iu, listVs(ind) )
+                j   = LISTSC_PR( i, iu, listVs(ind) )
                 ijl = idx_ijl(il,ilocal(j))
                 do ispin = 1, spin%Grid
                    Vss(ind,ispin) = Vss(ind,ispin) + Vlocal(ijl,ispin) * dVol
@@ -531,8 +527,8 @@ contains
     if ( ParallelLocal ) then
 !      Redistribute Hamiltonian from mesh to orbital based distribution
        DscfL => t_DscfL(1:nvmaxl,1:spin%H,1)
-       call matrixMtoO( nvmaxl, nvmax, numVs, listVsptr, nuo, &
-            spin%H, DscfL, Vs )
+       call matrixMtoO_pr( nvmaxl, nvmax, numVs, listVsptr, nuo, &
+                           spin%H, DscfL, Vs )
        call de_alloc( t_DscfL, 'DscfL', 'vmat' )
     else if ( NTH > 1 ) then
        call de_alloc( t_Vss, 'Vss', 'vmat' )
