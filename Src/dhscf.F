@@ -30,26 +30,30 @@
 !     have been made into module variables
 
 !     Some others are scratch, such as nmpl, ntpl, etc
-
       use precision,      only : dp, grid_p
       use m_dfscf,        only : dfscf
       implicit none
 
-      real(grid_p),   pointer :: rhopcc(:), rhoatm(:), Vna(:)
       real(dp)                :: Uharrs     ! Harris energy
       logical                 :: IsDiag
-      integer                 :: nml(3), ntml(3), npcc, nmpl, ntpl
       integer                 :: nbcell
-      real(dp)                :: bcell(3,3), cell(3,3),
-     &                           dvol, field(3), rmax, scell(3,3)
+      real(dp)                :: bcell(3,3), field(3), rmax, scell(3,3)
       real(dp)                :: G2mesh =  0.0_dp
       logical :: debug_dhscf = .false.
-      logical :: use_bsc_cellxc
 
       character(len=*), parameter :: debug_fmt =
      &     '('' -- dhscf : Node '',i3,tr1,a,4(tr1,e20.7))'
 
-      public :: dhscf_init, dhscf
+      ! The following variables are public since they are also used
+      ! by dhscf_primitive module. Maybe instead of doing this
+      ! dirty thing we could use a subroutine to copy them and
+      ! preserve encapsulation.
+      real(grid_p), public, pointer :: rhopcc(:), rhoatm(:), Vna(:)
+      integer     , public          :: nmpl, ntpl, npcc, nml(3), ntml(3)
+      real(dp)    , public          :: dvol, cell(3,3)
+      logical     , public          :: use_bsc_cellxc
+
+      public :: dhscf_init, dhscf, xc_setup
 
       CONTAINS
 

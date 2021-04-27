@@ -113,47 +113,52 @@ subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
 
 end subroutine dhscf_primit_init
 
-subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, &
-                        nuotot, nua, na, isa, xa, ntm, &
-                        maxnd, numd,&
-                        listdptr, listd, Dscf, maxnh, Hmat,&
-                        use_rhog)
+subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
+                         iaprim, iprimit, nupr, nuprtot, nua, na, isa, xa, &
+                         ntm, maxnd, numd, listdptr, listd, Dscf, maxnh,   &
+                         numh, listhptr, listh, Hmat, use_rhog )
 
-! Calculates the self-consistent field contributions to Hamiltonian
-! matrix elements, total energy and atomic forces.
-! Coded by J.M. Soler, August 1996. July 1997.
-! Modified by J.D. Gale, February 2000.
+! Calculates the self-consistent field contributions to Hamiltonian matrix.
+! Based on dhscf.
 !
-! ----------------------------------------------------------------------
 ! Input :
-! ----------------------------------------------------------------------
-! integer nspin         : Number of different spin polarisations
-!                         nspin=1 => Unpolarized, nspin=2 => polarized
-!                         nspin=4 => Noncollinear spin or spin-orbit
-! integer norb          : Total number of basis orbitals in supercell
-! integer iaorb(norb)   : Atom to which each orbital belongs
-! integer iphorb(norb)  : Orbital index (within atom) of each orbital
-! integer nuo           : Number of orbitals in a unit cell in this node
-! integer nuotot        : Number of orbitals in a unit cell
-! integer nua           : Number of atoms in unit cell
-! integer na            : Number of atoms in supercell
-! integer isa(na)       : Species index of all atoms in supercell
-! real*8  xa(3,na)      : Atomic positions of all atoms in supercell
-! integer maxnd             : First dimension of listd and Dscf
-! integer numd(nuo)         : Number of nonzero density-matrix
-!                             elements for each matrix row
-! integer listdptr(nuo)     : Pointer to start of rows of density-matrix
-! integer listd(maxnd)      : Nonzero-density-matrix-element column
-!                             indexes for each matrix row
-! real*8  Dscf(maxnd,h_spin_dim): SCF density-matrix elements
-! integer maxnh             : First dimension of listh and Hmat
-! real*8  Hmat(maxnh,h_spin_dim) : Hamiltonian matrix in sparse form,
-!                             to which are added the matrix elements
-!                                 <ORB_I | DeltaV | ORB_J>, where
-!                             DeltaV = Vna + Vxc(SCF) +
-!                                      Vhartree(RhoSCF-RhoHarris)
-! integer ntm(3) : Number of mesh divisions of each cell
-!                  vector, including subgrid.
+!  integer nspin           : Number of different spin polarisations, namely:
+!                            nspin=1 => Unpolarized, nspin=2 => polarized
+!                            nspin=4 => Noncollinear spin or spin-orbit.
+!  integer norb            : Total number of basis orbitals in supercell.
+!  integer iaorb(norb)     : Atom to which each orbital belongs.
+!  integer iphorb(norb)    : Orbital index (within atom) of each orbital.
+!  integer nuo             : Number of orbitals in a unit cell in this node.
+!  integer nuotot          : Number of orbitals in a unit cell.
+!  integer nprim           : Total number of primitive orbitals in supercell.
+!  integer iaprim(prim)    : Atom to which each primitive orbital belongs.
+!  integer iprimit(prim)   : Primitive index (within atom) of each primitive.
+!  integer nupr            : Number of primitives in a unit cell in this node.
+!  integer nuprtot         : Number of primitives in a unit cell.
+!  integer nua             : Number of atoms in unit cell.
+!  integer na              : Number of atoms in supercell.
+!  integer isa(na)         : Species index of all atoms in supercell.
+!  real*8  xa(3,na)        : Atomic positions of all atoms in supercell.
+!  integer ntm(3)          : Number of mesh divisions of each cell vector,
+!                            including subgrid.
+!  integer maxnd           : First dimension of listd and Dscf.
+!  integer numd(nuo)       : Number of nonzero density-matrix elements for
+!                            each matrix row.
+!  integer listdptr(nuo)   : Pointer to start of rows of density-matrix.
+!  integer listd(maxnd)    : Nonzero-density-matrix-element column indexes for
+!                            each matrix row.
+!  real*8  Dscf(maxnd,spin): SCF density-matrix elements.
+!  integer maxnh           : First dimension of listh and Hmat.
+!  integer numh(nupr)      : Number of nonzero density-matrix elements for
+!                            each matrix row.
+!  integer listhptr(nupr)  : Pointer to start of rows of density-matrix
+!  integer listh(maxnh)    : Nonzero-density-matrix-element column index for
+!                            each matrix row.
+!  real*8  Hmat(maxnh,spin): Hamiltonian matrix in sparse form, to which are
+!                            added the matrix elements <ORB_I | DV | ORB_J>,
+!                            where:
+!                             DV = Vna + Vxc(SCF) + Vhartree(RhoSCF-RhoHarris)
+
   use precision,       only : dp, grid_p
   use alloc,           only : re_alloc, de_alloc
   use sys,             only : die
@@ -165,7 +170,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, &
   use moreMeshSubs,    only : setMeshDistr, distMeshData, UNIFORM, LINEAR, &
                               QUADRATIC, TO_SEQUENTIAL, TO_CLUSTER, KEEP
 
-  use siestaXC,        only : cellXC ! Finds xc energy and potential
+  use siestaXC,        only : cellXC
   use m_vmat,          only : vmat
   use m_vmatsp,        only : vmatsp
   use m_rhoofd,        only : rhoofd
@@ -196,56 +201,74 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, &
 
   implicit none
 
-  integer , intent(in)    :: maxnd, maxnh, nua, na, norb, nspin, nuo,    &
-                             nuotot, iaorb(norb), iphorb(norb), isa(na), &
-                             listd(*), listdptr(nuo), ntm(3), numd(nuo)
+  integer , intent(in)    :: nspin
+  integer , intent(in)    :: norb
+  integer , intent(in)    :: iaorb(norb)
+  integer , intent(in)    :: iphorb(norb)
+  integer , intent(in)    :: nuo
+  integer , intent(in)    :: nuotot
+  integer , intent(in)    :: nprim
+  integer , intent(in)    :: iaprim(nprim)
+  integer , intent(in)    :: iprimit(nprim)
+  integer , intent(in)    :: nupr
+  integer , intent(in)    :: nuprtot
+  integer , intent(in)    :: nua
+  integer , intent(in)    :: na
+  integer , intent(in)    :: isa(na)
+  integer , intent(in)    :: ntm(3)
+  integer , intent(in)    :: maxnd
+  integer , intent(in)    :: numd(nuo)
+  integer , intent(in)    :: listdptr(nuo)
+  integer , intent(in)    :: listd(maxnd)
+  integer , intent(in)    :: maxnh
+  integer , intent(in)    :: numh(nupr)
+  integer , intent(in)    :: listhptr(nupr)
+  integer , intent(in)    :: listh(maxnh)
 
   logical , intent(in)    :: use_rhog
-  real(dp), intent(in)    :: Dscf(:,:), xa(3,na)
+  real(dp), intent(in)    :: Dscf(:,:)
+  real(dp), intent(in)    :: xa(3,na)
   real(dp), intent(inout) :: Hmat(:,:)
 
 !----------------------------------------------------------------------
 ! Routines called internally:
-!----------------------------------------------------------------------
-!        cellxc(...)    : Finds total exch-corr energy and potential
-!        doping(...)    : Adds a background charge for doped systems
-!        poison(...)    : Solves Poisson equation
-!        rhoofd(...)    : Finds SCF electron density in the mesh
-!        rhoofdsp(...)  : Finds SCF electron density in the mesh for
-!                         spiral arrangement of spins
-!        timer(...)     : Finds CPU times
-!        vmat(...)      : Finds matrix elements of SCF potential
-!        vmatsp(...)    : Finds matrix elements of SCF potential for
-!                         spiral arrangement of spins
-!----------------------------------------------------------------------
+!   cellxc(...)  : Finds total exch-corr energy and potential.
+!   doping(...)  : Adds a background charge for doped systems.
+!   poison(...)  : Solves Poisson equation.
+!   rhoofd(...)  : Calculates SCF electron density in the mesh.
+!   rhoofdsp(...): Calculates SCF electron density in the mesh for a spiral
+!                  arrangement of spins.
+!   timer(...)   : Calculates CPU times.
+!   vmat(...)    : Adds matrix elements of SCF potential
+!   vmatsp(...)  : Adds matrix elements of SCF potential for a spiral
+!                  arrangement of spins
+!
 ! Internal variables and arrays:
-!----------------------------------------------------------------------
-! real*8  cell(3,3)     : Auxiliary lattice vectors (same as ucell)
-! real*8  const         : Auxiliary variable (constant within a loop)
-! real*8  DEc           : Auxiliary variable to call cellxc
-! real*8  DEx           : Auxiliary variable to call cellxc
-! real*8  dvol          : Mesh-cell volume
-! real*8  field(3)      : External electric field
-! integer i             : General-purpose index
-! integer ia            : Atom index
-! integer io            : Orbital index
-! integer ip            : Point index
-! integer is            : Species index
-! logical IsDiag        : Is supercell diagonal?
-! integer ispin         : Spin index
-! integer j             : General-purpose index
-! integer myBox(2,3)    : My processor's mesh box
-! integer npcc          : Partial core corrections? (0=no, 1=yes)
-! integer nsd           : Number of diagonal spin values (1 or 2)
-! integer ntpl          : Number of mesh Total Points in unit cell
-!                         (including subpoints) locally
-! real*4  rhoatm(ntpl)  : Harris electron density
-! real*4  rhopcc(ntpl)  : Partial-core-correction density for xc
-! real*4  DRho(ntpl)    : Selfconsistent electron density difference
-! real*8  rhotot        : Total density at one point
-! real*4  Vaux(ntpl)    : Auxiliary potential array
-! real*4  Vna(ntpl)     : Sum of neutral-atom potentials
-! real*4  Vscf(ntpl)    : Hartree potential of selfconsistent density
+!   real*8  cell(3,3)   : Auxiliary lattice vectors (same as ucell).
+!   real*8  const       : Auxiliary variable (constant within a loop).
+!   real*8  DEc         : Auxiliary variable to call cellxc.
+!   real*8  DEx         : Auxiliary variable to call cellxc.
+!   real*8  dvol        : Mesh-cell volume.
+!   real*8  field(3)    : External electric field.
+!   integer i           : General-purpose index.
+!   integer ia          : Atom index.
+!   integer io          : Orbital index.
+!   integer ip          : Point index.
+!   integer is          : Species index.
+!   logical IsDiag      : Is supercell diagonal?
+!   integer ispin       : Spin index.
+!   integer j           : General-purpose index.
+!   integer myBox(2,3)  : My processor's mesh box.
+!   integer npcc        : Partial core corrections? (0=no, 1=yes)
+!   integer nsd         : Number of diagonal spin values (1 or 2).
+!   integer ntpl        : Number of mesh Total Points in unit cell locally.
+!   real*4  rhoatm(ntpl): Harris electron density.
+!   real*4  rhopcc(ntpl): Partial-core-correction density for xc.
+!   real*4  DRho(ntpl)  : Selfconsistent electron density difference.
+!   real*8  rhotot      : Total density at one point.
+!   real*4  Vaux(ntpl)  : Auxiliary potential array.
+!   real*4  Vna(ntpl)   : Sum of neutral-atom potentials.
+!   real*4  Vscf(ntpl)  : Hartree potential of selfconsistent density.
 
   integer      :: i, ia, ip, ispin, nsd
   real(dp)     :: const, DEc, DEx, rhotot, Ex, Ec
@@ -293,7 +316,6 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, &
   ! Find SCF electron density at mesh points. Store it in array DRho
   ! The reading routine works in the uniform distribution, in
   ! sequential form.
-
   if (use_rhog) then ! fourier transform back into drho
     call rhofft( cell, ntml(1), ntml(2), ntml(3), ntm, nspin, DRho, rhog_in, &
                  BACKWARD )
@@ -563,12 +585,12 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, &
   enddo
 
   if (Spiral) then
-    call vmatsp( norb, nml, nmpl, dvol, nspin, Vscf_par, maxnd, numd, &
-                 listdptr, listd, Hmat, nuo, nuotot, iaorb, iphorb,   &
+    call vmatsp( norb, nml, nmpl, dvol, nspin, Vscf_par, maxnh, numh,   &
+                 listhptr, listh, Hmat, nupr, nuprtot, iaprim, iprimit, &
                  isa, qspiral )
   else
-    call vmat( norb, nmpl, dvol, spin, Vscf_par, maxnd, numd, listdptr, &
-               listd, Hmat, nuo, nuotot, iaorb, iphorb, isa )
+    call vmat( norb, nmpl, dvol, spin, Vscf_par, maxnh, numh, listhptr, &
+               listh, Hmat, nupr, nuprtot, iaprim, iprimit, isa )
   endif
 
   call de_alloc( Vscf_par,  'Vscf_par', 'dhscf_primit' )
