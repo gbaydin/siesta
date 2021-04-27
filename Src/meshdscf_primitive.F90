@@ -129,7 +129,7 @@ subroutine CreateLocalDscfPointers_pr( nmpl, nuotot, numd, listdptr, listd )
   if ( first_time ) then
     first_time = .false.
   else
-    call resetDscfPointers( )
+    call resetDscfPointers_pr( )
   endif
   nullify( NeedDscfL, listdl, listdlptr, numdl )
 

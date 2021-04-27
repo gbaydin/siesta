@@ -58,7 +58,7 @@
      $     call de_alloc( listp2, 'listp2',  'PhiOnMesh' )
       if (associated(phi))
      $     call de_alloc( phi, 'phi',  'PhiOnMesh' )
-     if (associated(endphtpr))
+      if (associated(endphtpr))
      $     call de_alloc( endphtpr, 'endphtpr',  'PhiOnMesh' )
       if (associated(lstphtpr))
      $     call de_alloc( lstphtpr, 'lstphtpr',  'PhiOnMesh' )

@@ -37,7 +37,7 @@
       use moreMeshSubs,  only : initMeshDistr, setMeshDistr
       use moreMeshSubs,  only : UNIFORM
       use alloc,         only : re_alloc, de_alloc
-      use mesh,          only : ne, mop, nmeshg, nmsc, nsm, nsp, nm_bak
+      use mesh,          only : ne, mop, nmeshg, nmsc, nsm, nsp
       use mesh,          only : cmesh, rcmesh, xdsp, nmuc, nusc
       use siesta_cml
       use cellsubs,      only : reclat  ! Finds reciprocal unit cell
@@ -132,7 +132,6 @@ C     Functions
 ! Save some numbers
 !     nmeshg in module array
       nm(:) = ntm(:) / nsm
-      nm_bak(:) = nm(:)
       nmsc(:) = nm(:) * nsc(:)
       nmeshg(:) = ntm(:) ! Total number of mesh points, incl. subpoints
       nmuc(:) = nm(:)    ! Mesh points in each unit cell vector
@@ -1604,15 +1603,16 @@ C       It does nothing if we use synchronous communications.
 #endif
       end subroutine distriPrimOnMesh
 
-      subroutine PrimOnMesh( nmpl, nprim, iaprim, iphorb, isa, numprim )
+      subroutine PrimOnMesh( nmpl, nprims, iaprim, iprimit, isa,
+     &                       numprim )
 ! Calculates the values of the primitive orbitals at the mesh points.
 ! Based on PhiOnMesh.
 !
 ! Input :
 !   integer nmpl          : Number of mesh points in unit cell locally
-!   integer nprim         : Total number of basis orbitals in supercell
-!   integer iaprim(nprim) : Atom to which each orbital belongs
-!   integer iprimit(nprim): Orbital index (within atom)
+!   integer nprims         : Total number of basis orbitals in supercell
+!   integer iaprim(nprims) : Atom to which each orbital belongs
+!   integer iprimit(nprims): Orbital index (within atom)
 !   integer isa(na)       : Species index of all atoms in supercell
 !
 ! Output :
@@ -1628,8 +1628,8 @@ C       It does nothing if we use synchronous communications.
       use alloc,     only : re_alloc
 
       implicit none
-      integer, intent(in)    :: nmpl, nprim, iaprim(nprim),
-     &                          iprimit(norb), isa(*)
+      integer, intent(in)    :: nmpl, nprims, iaprim(nprims),
+     &                          iprimit(nprims), isa(*)
       ! This array was set in distriPhiOnMesh
       integer, intent(inout) :: numprim(nmpl)
 
@@ -1639,7 +1639,7 @@ C       It does nothing if we use synchronous communications.
       logical  :: within
       integer  :: ia, io, iop, ip, ip0, iphi, is, isp, n, nlist,
      &            nliste, nmax
-      real(dp) :: dxsp(3,nsp), grphi(3), r2o, r2sp(nsp)
+      real(dp) :: dxsp(3,nsp), grphi(3), r2o, r2sp(nsp), phip
 
 #ifdef DEBUG
       call write_debug( '      PRE PrimOnMesh' )
@@ -1704,7 +1704,7 @@ C       It does nothing if we use synchronous communications.
 
       ! Find indexes and values of atomic orbitals at mesh points
       numprim = 0
-      do io = 1, nprim
+      do io = 1, nprims
         ia = iaprim(io)
         if (ipa(ia) == 0) cycle ! Atomic sphere does not intersect my Box
 
@@ -1734,8 +1734,10 @@ C       It does nothing if we use synchronous communications.
 
             do isp = 1, nsp
               prim(isp,n) = 0.0_grid_p
-              if (r2sp(isp) < r2o)
-     &          call phiatm( is, iphi, dxsp(1,isp), prim(isp,n), grphi)
+              if (r2sp(isp) < r2o) then
+                call phiatm( is, iphi, dxsp(1,isp), phip, grphi)
+                prim(isp,n) = phip
+              endif
             enddo
           endif
         enddo

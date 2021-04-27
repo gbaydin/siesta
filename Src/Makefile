@@ -260,7 +260,7 @@ OBJS += m_cite.o
 # Contractions
 OBJS += contract_basis.o hsparse_contracted.o overlap_contracted.o
 OBJS += overfsm_contracted.o kinefsm_contracted.o nlefsm_contracted.o
-OBJS += nlefsm_primitive.o
+OBJS += nlefsm_primitive.o meshdscf_primitive.o vmat_primitive.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -1163,6 +1163,8 @@ mesh.o: precision.o
 meshcomm.o: mesh.o precision.o
 meshdscf.o: alloc.o atomlist.o m_dscfcomm.o meshphi.o parallel.o parallelsubs.o
 meshdscf.o: precision.o
+meshdscf_primitive.o: alloc.o atomlist.o meshphi.o parallel.o 
+meshdscf_primitive.o: parallelsubs.o precision.o
 meshphi.o: alloc.o precision.o
 meshsubs.o: alloc.o atm_types.o atmfuncs.o cellsubs.o chkgmx.o fft1d.o mesh.o
 meshsubs.o: meshphi.o moremeshsubs.o parallel.o parallelsubs.o precision.o
@@ -1431,6 +1433,9 @@ units.o: precision.o
 vacuum_level.o: moreParallelSubs.o precision.o
 vmat.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o m_spin.o mesh.o
 vmat.o: meshdscf.o meshphi.o parallel.o parallelsubs.o precision.o contract_basis.o
+vmat_primitive.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o 
+vmat_primitive.o: m_spin.o mesh.o meshdscf_primitive.o meshphi.o
+vmat_primitive.o: parallel.o parallelsubs.o precision.o
 vmatsp.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o mesh.o meshdscf.o
 vmatsp.o: meshphi.o parallel.o precision.o contract_basis.o
 vmb.o: m_fixed.o parallel.o precision.o sys.o
@@ -1525,7 +1530,7 @@ m_cgwf.o: cgwf.o
 m_chempot.o: chempot.o
 m_chkgmx.o: chkgmx.o
 m_compute_dm.o: compute_dm.o
-m_compute_ebs_shift.o: compute_ebs_shift.o
+m_compute_ebs_shmeshdscf_primitive.oift.o: compute_ebs_shift.o
 m_compute_energies.o: compute_energies.o
 m_compute_max_diff.o: compute_max_diff.o
 m_conjgr.o: conjgr.o
