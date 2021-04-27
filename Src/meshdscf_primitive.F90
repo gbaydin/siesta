@@ -97,10 +97,10 @@ subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
 !   All output quantities are in the module meshdscf
 !------------------------------------------------------------------------------
   use atomlist,     only : indxupr
-  use meshphi,      only : endpht, lstpht
+  use meshphi,      only : endphtpr, lstphtpr
   use parallel,     only : Node, Nodes
   use parallelsubs, only : GlobalToLocalPrim
-  use alloc       , only : re_alloc, de_alloc
+  use alloc,        only : re_alloc, de_alloc
 #ifdef MPI
   use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
 #endif
@@ -137,8 +137,8 @@ subroutine CreateLocalDscfPointers( nmpl, nuotot, numd, listdptr, listd )
 
   NeedDscfL(:) = 0
   do ip = 1, nmpl
-    do imp = 1+endpht(ip-1), endpht(ip)
-      io = lstpht(imp)
+    do imp = 1+endphtpr(ip-1), endphtpr(ip)
+      io = lstphtpr(imp)
       iu = indxupr(io)
       NeedDscfL(iu) = 1
     enddo

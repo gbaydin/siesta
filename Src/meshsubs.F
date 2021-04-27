@@ -1621,8 +1621,8 @@ C       It does nothing if we use synchronous communications.
       use atmfuncs,  only : rcut, phiatm
       use mesh,      only : dxa, idop, indexp, ipa, mop, nsp, xdop,
      &                      xdsp, meshLim
-      use meshphi,   only : directphi, nprim, prim, lstpht, listp2,
-     &                      endpht, resetMeshPhi
+      use meshphi,   only : directphi, nprim, prim, lstphtpr, listp2pr,
+     &                      endphtpr, resetMeshPhi
       use fdf,       only : fdf_get
       use parallel,  only : IONode
       use alloc,     only : re_alloc
@@ -1650,17 +1650,17 @@ C       It does nothing if we use synchronous communications.
       call resetMeshPhi()
 
       ! Allocate memory related to nmpl
-      nullify( endpht, prim, lstpht, listp2 )
-      call re_alloc( endpht, 0, nmpl, 'endpht', 'PrimOnMesh' )
+      nullify( endphtpr, prim, lstphtpr, listp2pr )
+      call re_alloc( endphtpr, 0, nmpl, 'endphtpr', 'PrimOnMesh' )
 
       ! Initialise pointer array
-      endpht(0) = 0
+      endphtpr(0) = 0
       do ip = 1, nmpl
-        endpht(ip) = endpht(ip-1) + numprim(ip)
+        endphtpr(ip) = endphtpr(ip-1) + numprim(ip)
       enddo
 
       ! Allocate phi if this is not a direct calculation
-      nlist = endpht(nmpl)
+      nlist = endphtpr(nmpl)
       if (DirectPhi) then
         nprim = 1
       else
@@ -1694,12 +1694,12 @@ C       It does nothing if we use synchronous communications.
 
       ! Adjust dimensions of list arrays if necessary
       nmax = 0
-      if (associated(lstpht) .and. associated(listp2))
-     &   nmax = min( size(lstpht), size(listp2) )
+      if (associated(lstphtpr) .and. associated(listp2pr))
+     &   nmax = min( size(lstphtpr), size(listp2pr) )
 
       if (nlist > nmax) then
-        call re_alloc( lstpht, 1, nliste, 'lstpht', 'PrimOnMesh' )
-        call re_alloc( listp2, 1, nliste, 'listp2', 'PrimOnMesh' )
+        call re_alloc( lstphtpr, 1, nliste, 'lstphtpr', 'PrimOnMesh' )
+        call re_alloc( listp2pr, 1, nliste, 'listp2pr', 'PrimOnMesh' )
       endif
 
       ! Find indexes and values of atomic orbitals at mesh points
@@ -1726,9 +1726,9 @@ C       It does nothing if we use synchronous communications.
 
           if (within) then
             numprim(ip0) = numprim(ip0) + 1
-            n = endpht(ip0-1) + numprim(ip0)
-            lstpht(n) = io
-            listp2(n) = iop
+            n = endphtpr(ip0-1) + numprim(ip0)
+            lstphtpr(n) = io
+            listp2pr(n) = iop
 
             if (DirectPhi) cycle
 

@@ -24,6 +24,9 @@
 ! real    phi(nsp,ntopl): Basis orbitals at mesh points (sparse)
 ! integer nprim          : Length of prim array second dimension
 ! real    prim(nsp,nprim): Primitive orbitals at mesh points (sparse)
+! integer endphtpr(0:nmpl): Last position occupied by points in lstphtpr
+! integer lstphtpr(ntopl) : List of non-zero primitive orbitals at point
+! integer listp2pr(ntopl) : Maps primitive orbital-mesh point to iop
 ! ----------------------------------------------------------------------
       logical,                   save :: DirectPhi
       integer,                   save :: nphi
@@ -31,6 +34,9 @@
       integer,          pointer, save :: endpht(:)
       integer,          pointer, save :: lstpht(:)
       integer,          pointer, save :: listp2(:)
+      integer,          pointer, save :: endphtpr(:)
+      integer,          pointer, save :: lstphtpr(:)
+      integer,          pointer, save :: listp2pr(:)
       real(phi_grid_p), pointer, save :: phi(:,:)
       real(phi_grid_p), pointer, save :: prim(:,:)
 
@@ -52,6 +58,12 @@
      $     call de_alloc( listp2, 'listp2',  'PhiOnMesh' )
       if (associated(phi))
      $     call de_alloc( phi, 'phi',  'PhiOnMesh' )
+     if (associated(endphtpr))
+     $     call de_alloc( endphtpr, 'endphtpr',  'PhiOnMesh' )
+      if (associated(lstphtpr))
+     $     call de_alloc( lstphtpr, 'lstphtpr',  'PhiOnMesh' )
+      if (associated(listp2pr))
+     $     call de_alloc( listp2pr, 'listp2pr',  'PhiOnMesh' )
       if (associated(prim))
      $     call de_alloc( prim, 'prim',  'PhiOnMesh' )
 
