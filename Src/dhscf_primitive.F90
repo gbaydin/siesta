@@ -47,7 +47,7 @@ subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
   use parallel,       only : Nodes
   use atmfuncs,       only : rcut
   use alloc,          only : re_alloc, de_alloc
-  use meshsubs,       only : PhiOnMesh, distriPhiOnMesh
+  use meshsubs,       only : PrimOnMesh, distriPrimOnMesh
   use mesh,           only : nmuc
   use meshdscf_prim,  only : CreateLocalDscfPointers_pr
   use moreMeshSubs,   only : distMeshData, UNIFORM, QUADRATIC, KEEP
@@ -57,7 +57,7 @@ subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
   integer, intent(in) :: nprims
   integer, intent(in) :: iaprim(nprims)
   integer, intent(in) :: iprimit(nprims)
-  integer, intent(in) :: isa(na)
+  integer, intent(in) :: isa(*)
   integer, intent(in) :: nprimtot
   integer, intent(in) :: numhpr(*)
   integer, intent(in) :: listhptrpr(*)
@@ -85,8 +85,8 @@ subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
   enddo
 !$OMP end parallel do
 
-  call distriPhiOnMesh( nmuc, nmpl, nprims, iaprim, iprimit, &
-                        isa, numphi, need_gradients_in_xc )
+  call distriPrimOnMesh( nmuc, nmpl, nprims, iaprim, iprimit, &
+                         isa, numphi, need_gradients_in_xc )
 
   ! Calculate orbital values on mesh
   ! numphi has already been computed in distriPhiOnMesh
@@ -99,7 +99,7 @@ subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
     call distMeshData( UNIFORM, numphi, QUADRATIC, numphi_par, KEEP )
   endif
 
-  call PhiOnMesh( nmpl, nprims, iaprim, iprimit, isa, numphi_par )
+  call PrimOnMesh( nmpl, nprims, iaprim, iprimit, isa, numphi_par )
 
   if (nodes > 1) then
     call CreateLocalDscfPointers_pr( nmpl, nprimtot, numhpr, listhptrpr, &

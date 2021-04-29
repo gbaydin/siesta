@@ -21,6 +21,8 @@
       public :: PhiOnMesh     ! Orbital values on the mesh
       public :: setupExtMesh  ! Sets up extended mesh
       public :: distriPhiOnMesh  ! Sets up data distribution
+      public :: PrimOnMesh       ! Primitive values on the mesh
+      public :: distriPrimOnMesh ! Sets up primitive data distribution
 
       private
 
