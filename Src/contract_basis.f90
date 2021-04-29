@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2021	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -21,15 +21,21 @@ module contract_basis
   public :: rcut_contracted
   public :: contract_all_phi
   public :: cont_coef
+  !public :: update_contractions
 
   ! If we are using a contraction scheme...
   logical, public :: do_contraction = .false.
 
   ! The contraction coefficients are two-dimensional: (j_orbital, k_primitive)
   ! Should be careful on how this is parallelized.
+  type :: contraction_coefficient
+    real(dp) :: a     = 0.0_dp ! Value of the coefficient
+    real(dp) :: dEda  = 0.0_dp ! Value of the energy derivative with respect to
+                               ! that coefficient.
+  end type contraction_coefficient
 
   type :: atom_contraction_base
-    real(dp), dimension(:,:), pointer :: coeffs
+    type(contraction_coefficient), dimension(:,:), pointer :: coeffs
   end type atom_contraction_base
 
   ! A list of contractions for each atom.
@@ -44,12 +50,11 @@ module contract_basis
   integer, public, pointer :: prim_numh(:) => null()
 
   real(dp), public, pointer :: prim_S(:) => null()
+  real(dp), public, pointer :: prim_H(:,:) => null()
   type(dSpData1D), public :: prim_S_1D
   type(dSpData2D), public :: prim_H_2D
 
-
-CONTAINS
-! SUBROUTINES
+contains
 
 subroutine contract_orb_size(atom_type)
   use atm_types, only: species_info
@@ -60,17 +65,16 @@ subroutine contract_orb_size(atom_type)
   atom_type%contracted = .true.
 end subroutine contract_orb_size
 
-! Allocates the contractions array according to the
-! atomic species present.
-subroutine setup_contractions(atm_species, species) 
+! Allocates the contractions array according to the atomic species present.
+subroutine setup_contractions(atm_species, species)
   use atm_types, only: species_info
 
   implicit none
   integer           , intent(in) :: atm_species(:)
   type(species_info), intent(in) :: species(:)
-  
-  integer :: n_atoms
-  integer :: iatom
+
+  integer            :: n_atoms
+  integer            :: iatom
   type(species_info) :: ispec
 
   n_atoms = size(atm_species,1)
@@ -78,9 +82,7 @@ subroutine setup_contractions(atm_species, species)
 
   do iatom = 1, n_atoms
     ispec = species(atm_species(iatom))
-    allocate(atom_contractions(iatom)%coeffs(ispec%n_cont_orbs, &
-                                              ispec%norbs))
-    atom_contractions(iatom)%coeffs = 0.0_dp
+    allocate(atom_contractions(iatom)%coeffs(ispec%n_cont_orbs, ispec%norbs))
   enddo
 end subroutine setup_contractions
 
@@ -101,8 +103,8 @@ subroutine destroy_contractions()
 end subroutine destroy_contractions
 
 ! Indicates the number of (contracted) orbitals for a given atom.
-! This value is somewhat arbitrary for now, chosen so that we have
-! at least some excited state participation in the SCF.
+! This value is somewhat arbitrary for now, chosen so that we have at least
+! some excited state participation in the SCF.
 function num_orbs(atom_z) result(n_cont_orbs)
   implicit none
   integer, intent(in)  :: atom_z
@@ -131,6 +133,53 @@ function doing_contractions() result(contout)
   contout = do_contraction
 end function doing_contractions
 
+!  This is basically a getter function. Move along.
+function cont_coef(i_at, i_orb, i_pr) result(thecoef)
+  implicit none
+  integer, intent(in) :: i_at, i_orb, i_pr
+  real(dp)            :: thecoef
+
+  thecoef = atom_contractions(i_at)%coeffs(i_orb,i_pr)%a
+end function cont_coef
+
+! And this is a setter. Keep going.
+subroutine set_coef(i_at, i_orb, i_pr, thecoef)
+  implicit none
+  integer,  intent(in) :: i_at, i_orb, i_pr
+  real(dp), intent(in) :: thecoef
+
+  atom_contractions(i_at)%coeffs(i_orb,i_pr)%a = thecoef
+end subroutine set_coef
+
+! Another getter... who would've thougt?
+function cont_deriv(i_at, i_orb, i_pr) result(thederiv)
+  implicit none
+  integer, intent(in) :: i_at, i_orb, i_pr
+  real(dp)            :: thederiv
+
+  thederiv = atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda
+end function cont_deriv
+
+! And the corresponding setter...
+subroutine set_deriv(i_at, i_orb, i_pr, thederiv)
+  implicit none
+  integer,  intent(in) :: i_at, i_orb, i_pr
+  real(dp), intent(in) :: thederiv
+
+  atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda = thederiv
+end subroutine set_deriv
+
+! Finally something new! Oh wait, nothing new...
+subroutine add_deriv(i_at, i_orb, i_pr, thederiv)
+  implicit none
+  integer,  intent(in) :: i_at, i_orb, i_pr
+  real(dp), intent(in) :: thederiv
+
+  atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda = &
+       atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda + thederiv
+end subroutine add_deriv
+
+subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
 ! Applies the contraction to all basis sets of a given atom.
 ! This is done separately form allphi for two reasons:
 !   1) you may want to get all primitives separately.
@@ -141,7 +190,6 @@ end function doing_contractions
 ! This subroutine REPLACES the input phi/ phi gradients.
 ! Inputs: atom id, atom species id
 ! In-outs: number of functions, functions, gradients.
-subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
   use atmfuncs, only: nofis, noprims
   implicit none
   integer , intent(in)    :: iatom, ispec
@@ -154,8 +202,8 @@ subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
   real(dp), allocatable :: phi_old(:)
   real(dp), allocatable :: grphi_old(:,:)
 
-  if (.not. do_contraction) return 
-  
+  if (.not. do_contraction) return
+
   nphi_old = nphi
   allocate(phi_old(nphi))
   phi_old = phi(1:nphi)
@@ -169,18 +217,18 @@ subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
 
   do iphi = 1, nofis(ispec)
   do jprim = 1, noprims(ispec)
-    coef = atom_contractions(iatom)%coeffs(iphi,jprim)
-    
+    coef = cont_coef(iatom,iphi,jprim)
+
     if (abs(coef) > 1.D-20 ) then
       phi(iphi) = phi(iphi) + coef * phi_old(jprim)
 
       if (present(grphi)) &
             grphi(:,iphi) = grphi(:,iphi) + coef * grphi_old(:,jprim)
     endif
-       
+
   enddo
   enddo
-  
+
   nphi = nofis(ispec)
   deallocate(phi_old)
   if (present(grphi)) deallocate(grphi_old)
@@ -198,22 +246,15 @@ function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
   integer  :: iprim
   real(dp) :: the_rcut
 
-  
+
   the_rcut = 0._dp
   do iprim = 1, noprims(i_spec)
-    if (abs(atom_contractions(i_atom)%coeffs(i_orb,iprim)) > 1D-20) then
+    if (abs(cont_coeff(i_atom,i_orb,iprim)) > 1D-20) then
       the_rcut = max(the_rcut,rcut(i_spec, iprim))
     endif
   enddo
 end function rcut_contracted
 
-function cont_coef(i_at, i_orb, i_pr) result(thecoef)
-  implicit none
-  integer, intent(in) :: i_at, i_orb, i_pr
-  real(dp)            :: thecoef
-
-  thecoef = atom_contractions(i_at)%coeffs(i_orb,i_pr)
-end function cont_coef
 
 ! Calculates the contracted function phiatm.
 subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
@@ -231,13 +272,72 @@ subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
   grphi = 0._dp
 
   do iprim = 1, noprims(i_spec)
-    if (abs(atom_contractions(i_atom)%coeffs(i_orb,iprim)) > 1D-20) then
+    if (abs(cont_coeff(i_atom,i_orb,iprim)) > 1D-20) then
       call phiatm(i_spec, i_orb, r, phi_t, grphi_t)
       phi = phi + phi_t
       grphi(:) = grphi(:) + grphi_t(:)
     endif
   enddo
 end subroutine phiatm_contracted
+
+! Primitive versions of H and S are already in this module.
+! subroutine update_contractions()
+  ! implicit none
+  ! intent(in)
+!
+!
+! end subroutine update_contractions
+
+! This function calculates the energy derivative with respect to contraction
+! coefficients a_iq.
+! This is done as:
+!
+! dE/da_iq = 2 * SUM_j ( Dij < prim_q | H | orb_j >  - Eij < prim_q | orb_j >)
+!
+! Where Dij is the density matrix in the contracted orbital basis, and Eij is
+! the energy density matrix in that same basis.  We obtain the other terms
+! from H in the primitive basis and S in the primitive basis, respectively.
+! We also abuse the fact that Dij and Eij are symmetrical.
+
+! subroutine calc_dEda(Dmat, Emat, iprim, iatm, dEda)
+!   implicit none
+!   intent(in)  :: Dmat(:) ! Density matrix elements
+!   intent(in)  :: Emat(:) ! Energy density matrix elements
+!   intent(out) :: dEda
+
+!   integer :: io, iio
+
+!   real(dp) :: Etmp, Dtmp
+
+!   ! First we calculate
+!   do is = spin%DM
+!     do io = 1, lasto(iat-1)+1, lasto(iat)
+!       call GlobalToLocalOrb(io, Node, Nodes, iio)
+!       if (iio <= 0) cycle ! Valid orbital in this node.
+
+!       do jo = 1, numh(iio)
+!         matind = listhptr(iio) + jo
+!         Dtmp = Dmat(matind,is)
+!         Etmp = Emat(matind,is)
+
+!         do ipr = 1, nprims
+
+
+!       !    prim_numh(iio)
+
+!           prim_S()
+!           prim_H()
+!         enddo
+!       enddo
+
+
+
+
+
+!     enddo
+!   enddo
+
+! end subroutine calc_dEda
 
 
 end module contract_basis
