@@ -1,0 +1,460 @@
+module m_contract_comm
+
+  implicit none
+
+  public :: setup_primitive_comm
+
+  private
+  type primitive_comm
+    integer :: comms    = 0  ! Number of communications.
+    integer :: self_prs = 0  ! Number of primitives in this node.
+    integer :: cmax_prs = 0  ! Max. number of primitives to send/receive.
+    integer :: tot_prs  = 0  ! Total number of primitives, including those
+                             ! received.
+    integer :: maxmsize = 0  ! Max. size of matrix to send/receive.
+
+    ! Buffer to contain data (size ?).
+    integer, pointer, dimension(:) :: buf
+    ! ID of source nodes (size comms).
+    integer, pointer, dimension(:) :: src
+    ! ID of destination nodes (size comms).
+    integer, pointer, dimension(:) :: dst
+    ! Primitives to send/receive from each communication (size comms).
+    integer, pointer, dimension(:) :: npr
+    ! Converts received data to the local order (size matprims).
+    integer, pointer, dimension(:) :: loc_ind
+  end type primitive_comm
+
+  type(primitive_comm) :: PRC
+
+contains
+
+  ! Sets up the information to pass between nodes. Heavily based on
+  ! dscfcomm.
+  subroutine setup_primitive_comm()
+    use alloc         , only : de_alloc, re_alloc
+    use parallel      , only : node, nodes
+    use contract_basis, only : cont_coef
+    use scheComm      , only : COMM_T, scheduleComm
+    use parallel_subs , only : GetNodeOrbs, GetNodePrims, &
+                               WhichNodeOrb, WhichNodePrim
+#ifdef MPI
+    use mpi_siesta,   only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
+                             MPI_COMM_WORLD, MPI_STATUS_SIZE
+#endif
+    implicit none
+    integer, intent(in) :: natoms, nprims, norbs
+
+    integer      :: ia, io, ii, prims_needed, ncoms
+    integer      :: node_orbs, node_prims
+    integer      :: orbnode, prnode
+    type(COMM_T) :: comm
+
+#ifdef MPI
+    integer :: MPIerror, Status(MPI_STATUS_SIZE)
+#endif
+
+    integer, pointer, dimension(:)   :: has_prims, gprims_id, gprims_tmp, &
+                                        nprims_from_node, node_start
+    integer, pointer, dimension(:)   :: src, dst
+    integer, pointer, dimension(:,:) :: nprims_exchanged
+
+    call GetNodeOrbs(  norbs , node, nodes, node_orbs  )
+    call GetNodePrims( nprims, node, nodes, node_prims )
+
+    nullify( has_prims, gprims_id, nprims_from_node )
+    call re_alloc( has_prims , 1, nprims, 'has_prims' , 'setup_primitive_comm')
+    call re_alloc( gprims_tmp, 1, nprims, 'gprims_tmp', 'setup_primitive_comm')
+    call re_alloc( nprims_from_node, 0, nodes-1, 'nprims_from_node', &
+                   'setup_primitive_comm' )
+
+    ! For each orbital, we look if a primitive is needed, and if so,
+    ! we look for the node containing that primitive. If it is in a
+    ! different node, we store that node and the global primitive id.
+    ii = 0
+    nprims_from_node(:) = 0
+    do io = 1, norbs
+      call WhichNodeOrb( io, nodes, orbnode )
+      if (orbnode /= node) cycle
+
+      ia = iaorb(io)
+      do ipr = lastpr(ia-1)+1, lastpr(ia)
+        if ( abs(cont_coef(ia,io,ipr)) > 1D-10 ) then
+          call WhichNodePrim( ipr, nodes, prnode )
+          nprims_from_node(prnode) = nprims_from_node(prnode) +1
+
+          ii = ii +1
+          has_prims(ii)  = prnode
+          gprims_tmp(ii) = ipr
+        endif
+      enddo
+    enddo
+
+    ! Given that we look only for those primitives needed, this
+    ! number is much smaller then 'all of the other primitives'.
+    prims_needed = ii
+
+    ! We now sort the primitive ids according to the node of procedence.
+    nullify( gprims_id, node_start )
+    call re_alloc( gprims_id, 1, prims_needed, 'gprims_id', &
+                   'setup_primitive_comm' )
+    call re_alloc( node_start, 0, nodes -1, 'node_start', &
+                   'setup_primitive_comm' )
+
+    node_start(0) = 1
+    do inode = 1, nodes-1
+      node_start(inode) = node_start(inode-1) + nprims_from_node(inode-1)
+    enddo
+
+    do ii = 1, prims_needed
+      prnode                        = has_prims(ii)
+      gprims_id(node_start(prnode)) = gprims_tmp(ii)
+      node_start(prnode)            = node_start(prnode) +1
+    enddo
+
+    ! We reset node_start for later usage.
+    do inode = 1, nodes-1
+      node_start(inode) = node_start(inode-1) + nprims_from_node(inode-1)
+    enddo
+    call de_alloc( gprims_tmp, 'gprims_tmp', 'setup_primitive_comm' )
+    call de_alloc( has_prims , 'has_prims' , 'setup_primitive_comm' )
+
+    ! We send all the primitives needed to node 0, which acts as master
+    ! node in order to schedule communications later.
+    nullify(nprims_exchanged)
+    ii = 0
+    if (node == 0) ii = nodes-1
+    call re_alloc( nprims_exchanged, 0, ii, 0, ii, 'nprims_exchanged', &
+                   'setup_primitive_comm' )
+
+#ifdef MPI
+    call MPI_GATHER( nprims_from_node, nodes, MPI_INTEGER, &
+                     nprims_exchanged(0,0), nodes, MPI_INTEGER, 0, &
+                     MPI_COMM_WORLD, MPIerror )
+#else
+    nprims_exchanged(0,0) =  nprims_from_node(0)
+#endif
+    call de_alloc( nprims_from_node,'nprims_from_node','setup_primitive_comm' )
+
+    ! Now we use node 0 to schedule the communication between nodes.
+    if (node == 0) then
+      ! We count the number of communications needed
+      ncoms = 0
+      do nodeA = 0, nodes -1
+      do nodeB = 0, nodes -1
+        if ( (nodeA /= nodeB) .and. (nprims_exchanged(nodeA, nodeB) > 0) ) &
+           ncoms = ncoms +1
+      enddo
+      enddo
+
+      nullify( src, dst )
+      call re_alloc( src, 1, ncoms, 'src', 'setup_primitive_comm' )
+      call re_alloc( dst, 1, ncoms, 'dst', 'setup_primitive_comm' )
+
+      ! Compute the communications, separating them between
+      ! source (src) and destination (dst) for each communication.
+      ncoms = 0
+      do nodeA = 0, Nodes-1
+      do nodeB = 0, Nodes-1
+        if ( (Anode /= nodeB).and.(nprims_exchanged(nodeB, nodeA) /= 0) ) then
+          ncoms      = ncoms +1
+          src(ncoms) = nodeB +1
+          dst(ncoms) = nodeA +1
+        endif
+      enddo
+      enddo
+
+      ! Call communication scheduler to optimize communications.
+      comm%np = Nodes
+      call scheduleComm( ncoms, src, dst, comm )
+
+#ifdef MPI
+      nullify(sndrcv_buffer)
+      call re_alloc( sndrcv_buffer, 1, comm%ncol*3, 'sndrcv_buffer', &
+                     'setup_primitive_comm' )
+
+      ! We send the communication schedule to other nodes. We start from
+      ! 2 instead of 1 since COMM ind array is allocated from 1 to N, and
+      ! we will deal with this node later.
+      ! Here io and ipr do not refer to orbitals or primitives, they are
+      ! just iterators.
+      do inode = 2, nodes
+        ncoms = 0
+        do io = 1, comm%Ncol
+          if (comm%Ind(io, inode) /= 0) ncoms = ncoms +1
+        enddo
+
+        ii = 0
+        do io = 1, comm%Ncol
+          ipr = comm%Ind(io, inode)
+          if (ipr /= 0) then
+            ii    = ii +1
+            nodeA = src(ipr)
+            nodeB = dst(ipr)
+
+            sndrcv_buffer( ii           ) = nodeA
+            sndrcv_buffer( ii +   ncoms ) = nodeB
+            sndrcv_buffer( ii + 2*ncoms ) = nprims_exchanged(nodeA, nodeB)
+          endif
+        enddo
+
+        ! We first send the amount of communications, then the buffer.
+        call MPI_SEND( ncoms       ,        1, MPI_INTEGER, inode-1, 1, &
+                       MPI_COMM_WORLD, MPIerror )
+        call MPI_SEND( sndrcv_buffer, ncoms*3, MPI_INTEGER, inode-1, 1, &
+                       MPI_COMM_WORLD, MPIerror )
+      enddo
+
+      call de_alloc( sndrcv_buffer, 'sndrcv_buffer', 'setup_primitive_comm' )
+#endif
+      ! Here we deal with master node's comm scheduling.
+      ncoms = 0
+      do io = 1, comm%Ncol
+        if (comm%Ind(io, 1) /= 0) ncoms = ncoms +1
+      enddo
+      PRC%comms = ncoms
+
+      nullify(PRC%buf)
+      call re_alloc(PRC%buf, 1, PRC%comms*3, 'PRC%buf', 'setup_primitive_comm')
+
+      PRC%src => PRC%buf(            1:  PRC%comms)
+      PRC%dst => PRC%buf(  PRC%comms+1:2*PRC%comms)
+      PRC%npr => PRC%buf(2*PRC%comms+1:3*PRC%comms)
+
+      ii = 0
+      do io = 1, comm%Ncol
+        ipr = comm%ind(io,1)
+        if ( ipr /= 0 ) then
+          ii = ii + 1
+          nodeA = src(ipr)-1
+          nodeB = dst(ipr)-1
+          PRC%src(ii) = nodeA
+          PRC%dst(ii) = nodeB
+          PRC%npr(ii) = nprims_exchanged(nodeA,nodeB)
+        endif
+      enddo
+
+      call de_alloc( comm%ind, 'comm%ind', 'setup_primitive_comm' )
+      call de_alloc( src     , 'src'     , 'setup_primitive_comm' )
+      call de_alloc( dst     , 'dst'     , 'setup_primitive_comm' )
+    else
+      ! We deal with the rest of the nodes in a similar fashion.
+#ifdef MPI
+      call MPI_RECV( PRC%comms, 1, MPI_INTEGER, 0, 1, MPI_COMM_WORLD, Status, &
+                     MPIerror )
+#endif
+      nullify( PRC%buf )
+      call re_alloc(PRC%buf, 1, PRC%comms*3, 'PRC%buf', 'setup_primitive_comm')
+
+#ifdef MPI
+      call MPI_RECV( PRC%buf, PRC%comms*3, MPI_INTEGER, 0, 1, MPI_COMM_WORLD, &
+                     Status, MPIerror )
+#endif
+      PRC%src => PRC%buf(            1:  PRC%comms)
+      PRC%dst => PRC%buf(  PRC%comms+1:2*PRC%comms)
+      PRC%npr => PRC%buf(2*PRC%comms+1:3*PRC%comms)
+    endif
+    call de_alloc(nprims_exchanged, 'nprims_exchanged', 'setup_primitive_comm')
+
+    ! For now, we have set the main communication variables: number of
+    ! number of communications, sender and receiver for each communication,
+    ! and the amount of primitives transfered in each communication.
+
+    ! We now proceed to compute the number of elements that should be transfered
+    ! between each sender and receiver, given that each primitive implies an
+    ! entire row of a given matrix (S, H, etc.)
+
+    ! First, set the total number of primitives involved.
+    PRC%self_prs = node_start(node +1) - node_start(node)
+    PRC%tot_prs  = PRC%self_prs
+    do ii = 1, PRC%comms
+      PRC%tot_prs = PRC%tot_prs + PRC%npr(ii)
+    enddo
+
+    ! Store the local ID of every primitive, either received
+    ! or stored here.
+    nullify( PRC%loc_ind )
+    call re_alloc( PRC%loc_ind, 1, PRC%tot_prs, 'PRC%loc_ind', &
+                   'setup_primitive_comm' )
+    ipr = node_start(Node)
+    PRC%loc_ind( 1 : PRC%self_prs ) = gprims_id( ipr : ipr + PRC%self_prs -1 )
+
+#ifdef MPI
+    io  = PRC%self_prs +1
+    do ii = 1, PRC%comms
+      if ( PRC%src(ii) == Node ) then
+        call MPI_RECV( PRC%loc_ind(io), PRC%npr(ii), MPI_INTEGER, PRC%dst(ii),&
+                       1, MPI_COMM_WORLD, Status, MPIerror )
+      else
+        ipr = node_start( PRC%src(ii) )
+        PRC%loc_ind(io : io+PRC%npr(ii)-1) = gprims_id(ipr : ipr+PRC%npr(ii)-1)
+
+        call MPI_SEND( gprims_id(ipr), PRC%npr(ii), MPI_INTEGER, PRC%src(ii), &
+                       1, MPI_COMM_WORLD, MPIerror )
+      endif
+      io = io + PRC%npr(ii)
+    enddo
+#endif
+
+  call de_alloc( node_start, 'node_start', 'setup_primitive_comm' )
+  call de_alloc( gprims_id , 'gprims_id' , 'setup_primitive_comm' )
+
+  PRC%cmax_prs = 0
+  do ii = 1, PRC%comms
+    PRC%cmax_prs = max(PRC%cmax_prs, PRC%npr(ii))
+  enddo
+
+  end subroutine setup_primitive_comm
+
+  subroutine contract_matrix( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, &
+                              prMat, oMat )
+  ! Contract a primitive-based matrix into an orbital-based matrix.
+  !
+  ! Input:
+  !   integer maxnhpr             : First dimension of prMat, indicates the
+  !                                 maximum number of nonzero elements in prMat.
+  !   integer maxnh               : First dimension of oMat, indicates the
+  !                                 maximum number of nonzero elements in oMat.
+  !   integer numh(nuo)           : Number of non-zero elements in row of oMat.
+  !   integer listhptr(nuo)       : Pointer to start of rows in oMat.
+  !   integer nuo                 : Local no. of orbitals in unit cell.
+  !   integer nspin               : Number of spin components.
+  !   real*8  prMat(maxnhpr,nspin): Matrix in the primitive-basis space.
+  !
+  ! Output:
+  !   real*8  oMat(maxnh,nspin)   : Matrix in the orbital-basis space.
+    use precision,    only : dp
+    use alloc,        only : re_alloc, de_alloc
+#ifdef MPI
+    use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
+    use parallel,     only : Node, Nodes
+    use parallelsubs, only : GlobalToLocalPrim, GlobalToLocalOrb
+#endif
+
+    implicit none
+    integer , intent(in)  :: maxnhpr
+    integer , intent(in)  :: maxnh
+    integer , intent(in)  :: nspin
+    integer , intent(in)  :: nuo
+    integer , intent(in)  :: numh(nuo)
+    integer , intent(in)  :: listhptr(nuo)
+    real(dp), intent(in)  :: prMat(maxnvl,nspin)
+    real(dp), intent(out) :: oMat(maxnv,nspin)
+
+    integer :: i, iu, ispin
+#ifdef MPI
+    integer           :: ii, MPIerror, Status(MPI_STATUS_SIZE), nn, mm, io, iio
+    real(dp), pointer :: buffer(:)
+#endif
+
+#ifdef MPI
+    nullify(buffer) ! Buffer for send-receive.
+    call re_alloc(buffer, 1, PRC%maxmsize * nspin, 'buffer', 'contract_matrix')
+
+    ! Copy the data that is in the current process from VsL to Vs
+    do ii = 1, DCself
+      io = DCinvp(ii)
+      call GlobalToLocalPrim( io, Node, Nodes, iio )
+      iu = NeedDscfL(io)
+      do ispin = 1, nspin
+        Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio),ispin) =       &
+              Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio),ispin) + &
+              VsL(listdlptr(iu)+1:listdptr(iu)+numdl(iu),ispin)
+      enddo
+    enddo
+    nn = DCself
+
+    ! Send or receive the data from/to other processes
+    do i = 1, DCsize
+      ! The communication is from dst to src
+      if ( DCsrc(i) == Node ) then
+        mm = 0
+        do ii = 1, DCsic(i)
+          io = DCinvp(nn+ii)
+          call GlobalToLocalPrim( io, Node, Nodes, iio )
+          mm = mm + numVs(iio)
+        enddo
+        mm = mm * nspin
+        call MPI_RECV( buffer, mm, MPI_double_precision, DCdst(i), 1, &
+                       MPI_COMM_WORLD, Status, MPIerror )
+        mm = 0
+        do ispin = 1, nspin
+          do ii = 1, DCsic(i)
+            io = DCinvp(nn+ii)
+            call GlobalToLocalPrim( io, Node, Nodes, iio )
+            Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio),ispin) =    &
+               Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio),ispin) + &
+               buffer(mm+1:mm+numVs(iio))
+            mm = mm + numVs(iio)
+          enddo
+        enddo
+      else
+        mm = 0
+        do ispin = 1, nspin
+          do ii = 1, DCsic(i)
+            io  = DCinvp(nn+ii)
+            iio = NeedDscfL(io)
+            buffer(mm+1:mm+numdl(iio)) = &
+                  VsL(listdlptr(iio)+1:listdlptr(iio)+numdl(iio),ispin)
+            mm = mm + numdl(iio)
+          enddo
+        enddo
+        call MPI_SEND( buffer, mm, MPI_double_precision, DCsrc(i), 1, &
+                       MPI_COMM_WORLD, MPIerror )
+      endif
+      nn = nn + DCsic(i)
+    enddo
+    call de_alloc( buffer, 'buffer', 'meshdscf' )
+#else
+    ! Serial execution
+    do ispin = 1, nspin
+      ! Loop over all of the orbitals.
+      do io = 1, nuo
+        ia  = iaorb(io)
+        ioa = iphorb(io)
+
+        ! We then loop over all non-zero elements
+        ! corresponding to a given orbital. Also, we
+        ! need to recover the original atom and orbital
+        ! identities.
+        do jc = 1, numh(io)
+          jo  = listh(jc)
+          ja  = iaorb(jo)
+          joa = iphorb(jo)
+
+          accum = 0.0_dp
+          ! We loop over all primitives for the given atom.
+          do ipr = lastpr(ia-1)+1, lastpr(ia)
+            ipra = iprimit(ipr)
+            ccoef_i = cont_coef(ia,ioa,ipra)
+            if (abs(ccoef_i) < 1d-10) cycle
+
+            ! Same as before.
+            do jpc = 1, prim_numh(ipr)
+              jpr   = prim_listh(jpc)
+              jprat = iaprim(jpr)
+
+              ! We advance until we find the proper
+              ! primitives we need.
+              if (jprat /= ja) cycle
+
+              jpra    = jprimit(jpr)
+              ccoef_j = cont_coef(ja,joa,jpra)
+              if (abs(ccoef_j) < 1d-10) cycle
+
+              accum = accum + ccoef_j * ccoef_i * &
+                      prMat(prim_listhptr(ipr) + ?)
+
+            enddo
+          enddo
+
+          oMat( listhptr(io) + jc, ispin ) = &
+              oMat( listhptr(io) + jc, ispin ) + accum
+        enddo
+      enddo
+
+    enddo
+#endif
+  end subroutine contract_matrix
+
+end module m_contract_comm

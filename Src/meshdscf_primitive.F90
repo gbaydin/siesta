@@ -686,7 +686,7 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
   ii      = 0
 
   ! Count the number of rows of DSCFL that belongs to each domain.
-  ! Create a permutation vector in order to recover the original.
+  ! Create a permutation vector in order to recover the original
   ! ID of every orbital. Associated to every orbital there is a PID.
   do io = 1, nuotot
     if ( NeedDscfL(io) == 0 ) cycle
@@ -698,7 +698,11 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
     procSrc(ii)    = BNode
   enddo
 
-  ! Reorder the permutation vector giving its PID
+  ! Reorder the permutation vector given its PID
+  ! Now invp contains the io needed sorted by the node
+  ! index which contains that io. (i.e. first come all
+  ! orbital indexes from node 0, then those from node 1,
+  ! then node 2, etc.)
   xneights(0) = 1
   do BNode = 1, NODES
     xneights(BNode) = xneights(BNode-1) + neights(BNode-1)
@@ -735,7 +739,8 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
   call de_alloc( neights, 'neights', 'dscfComm' )
 
   if ( Node == 0 ) then
-    ! Count the number of communications
+    ! Count the number of communications, avoiding the diagonal terms
+    ! which refer to the same node.
     ncom = 0
     do ANode = 0, Nodes-1
     do BNode = 0, Nodes-1
@@ -747,7 +752,8 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
     call re_alloc( src, 1, ncom, 'src', 'dscfComm' )
     call re_alloc( dst, 1, ncom, 'dst', 'dscfComm' )
 
-    ! Compute the communications
+    ! Compute the communications, separating them between
+    ! source (src) and destination (dst) for each communication.
     ncom = 0
     do ANode = 0, Nodes-1
     do BNode = 0, Nodes-1
