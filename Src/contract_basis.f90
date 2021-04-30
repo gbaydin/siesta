@@ -41,6 +41,7 @@ module contract_basis
   ! A list of contractions for each atom.
   type(atom_contraction_base), dimension(:), pointer, public :: atom_contractions
 
+  ! Analogs of sparse matrices
   integer, public :: prim_maxnh
   !> Column indices in the CSR matrix (local to MPI Node)
   integer, public, pointer :: prim_listh(:) => null()

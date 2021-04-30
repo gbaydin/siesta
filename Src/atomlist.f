@@ -49,7 +49,6 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       integer, pointer, save, public  :: iza(:) => null()
       integer, pointer, save, public  :: lasto(:) => null()
       integer, pointer, save, public  :: lastkb(:) => null()
-      integer, pointer, save, public  :: lastpr(:) => null()
       real(dp), pointer, save, public :: amass(:) => null()
       real(dp), pointer, save, public :: qa(:) => null()
       integer, pointer, save, public  :: indxua(:) => null()
@@ -77,12 +76,8 @@ C real*8 qa(na)             : Neutral atom charge of each atom
 
       integer, pointer, save, public  :: iaorb(:) => null()
                                 ! Atomic index of each orbital
-      integer, pointer, save, public  :: iaprim(:) => null()
-                                ! Atomic index of each primitive orbital
       integer, pointer, save, public  :: iphorb(:)  => null()
                          ! Orbital index of each  orbital in its atom
-      integer, pointer, save, public  :: iprimit(:)  => null()
-                         ! PRIMITIVE orbital index of each  orbital in its atom
       real(dp), pointer, save, public :: Datm(:) => null()
                          !  Neutral atom charge
                          !  of each orbital
@@ -91,8 +86,6 @@ C real*8 qa(na)             : Neutral atom charge of each atom
 
       integer, pointer, save, public :: indxuo(:) => null()
                    !        Index of equivalent orbital in "u" cell
-      integer, pointer, save, public :: indxupr(:) => null()
-                   !        Index of equivalent primitive in "u" cell
 
       integer, pointer, save, public :: iakb(:) => null()
 !         Atomic index of each KB projector
@@ -101,6 +94,14 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       real(dp), pointer, save, public :: rckb(:) => null()
 !         Cutoff radius of each KB projector
 !
+      ! Position of last primitive of each atom
+      integer, pointer, save, public :: lastpr(:) => null()
+      ! Atomic index of each primitive orbital
+      integer, pointer, save, public :: iaprim(:) => null()
+      ! PRIMITIVE orbital index of each  orbital in its atom
+      integer, pointer, save, public :: iprimit(:)  => null()
+      ! Index of equivalent primitive in "u" cell
+      integer, pointer, save, public :: indxupr(:) => null()
 
       CONTAINS
 
