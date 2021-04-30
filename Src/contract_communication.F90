@@ -418,7 +418,7 @@ contains
         ! need to recover the original atom and orbital
         ! identities.
         do jc = 1, numh(io)
-          jo  = listh(jc)
+          jo  = listh(listhptr(io) + jc)
           ja  = iaorb(jo)
           joa = iphorb(jo)
 
@@ -429,9 +429,11 @@ contains
             ccoef_i = cont_coef(ia,ioa,ipra)
             if (abs(ccoef_i) < 1d-10) cycle
 
-            ! Same as before.
+            ! Same as before, but we must now check that the
+            ! atom id for both the primitive and the orbital
+            ! coincide.
             do jpc = 1, prim_numh(ipr)
-              jpr   = prim_listh(jpc)
+              jpr   = prim_listh(prim_listhptr(ipr) + jpc)
               jprat = iaprim(jpr)
 
               ! We advance until we find the proper
@@ -443,7 +445,7 @@ contains
               if (abs(ccoef_j) < 1d-10) cycle
 
               accum = accum + ccoef_j * ccoef_i * &
-                      prMat(prim_listhptr(ipr) + ?)
+                      prMat(prim_listhptr(ipr) + jpc)
 
             enddo
           enddo
