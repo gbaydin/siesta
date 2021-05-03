@@ -514,7 +514,6 @@ contains
 
           oMat( mInd, ispin ) = oMat( mInd, ispin ) + accum
         enddo
-
       enddo
     enddo
 
@@ -537,7 +536,7 @@ contains
             ipr  = PRC%loc_ind(indStart + ii)
             ia   = iaprim(ipr)
             ipra = iprimit(ipr)
-            call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
+            iipr = ii + mm
 
             do io = lasto(ia-1) +1, lasto(ia)
               call GlobalToLocalOrb( io, Node, Nodes, iio )
@@ -582,7 +581,6 @@ contains
       else
         ! Here we just send the data needed by other processes.
         mm = 0
-        nn = 1
         do ispin = 1, nspin
           do ii = 1, PRC%npr(iCom)
             ipr  = PRC%loc_ind(indStart + ii)
@@ -590,16 +588,6 @@ contains
 
             rowSize  = numMp(iipr)
             rowStart = listMptrp(iipr)
-
-            ! We only do these assignments for the first spin,
-            ! since
-            if (ispin == 1) then
-              num_buf(nn) = rowSize
-              ptr_buf(nn) = rowStart
-              lst_buf(mm+1:mm+rowSize)  = &
-                  listMptrp(rowStart+1 : rowStart+rowSize)
-              nn = nn+1
-            endif
 
             buffer(mm+1 : mm+rowSize) = &
                   pMat(rowStart+1 : rowStart+rowSize, ispin)
