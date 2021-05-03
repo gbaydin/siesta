@@ -250,7 +250,7 @@ function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
 
   the_rcut = 0._dp
   do iprim = 1, noprims(i_spec)
-    if (abs(cont_coeff(i_atom,i_orb,iprim)) > 1D-20) then
+    if (abs(cont_coef(i_atom,i_orb,iprim)) > 1D-20) then
       the_rcut = max(the_rcut,rcut(i_spec, iprim))
     endif
   enddo
@@ -273,7 +273,7 @@ subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
   grphi = 0._dp
 
   do iprim = 1, noprims(i_spec)
-    if (abs(cont_coeff(i_atom,i_orb,iprim)) > 1D-20) then
+    if (abs(cont_coef(i_atom,i_orb,iprim)) > 1D-20) then
       call phiatm(i_spec, i_orb, r, phi_t, grphi_t)
       phi = phi + phi_t
       grphi(:) = grphi(:) + grphi_t(:)

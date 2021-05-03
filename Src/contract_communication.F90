@@ -43,23 +43,31 @@ contains
 
   ! Sets up the information to pass between nodes. Heavily based on
   ! dscfcomm.
-  subroutine setup_primitive_comm()
+  subroutine setup_primitive_comm( natoms, nprims, norbs, iaorb, lastpr, numMp, &
+                                   listMp, listMptrp)
     use alloc         , only : de_alloc, re_alloc
     use parallel      , only : node, nodes
-    use contract_basis, only : cont_coef
     use scheComm      , only : COMM_T, scheduleComm
-    use parallel_subs , only : GetNodeOrbs, GetNodePrims, &
+    use parallelsubs  , only : GetNodeOrbs, GetNodePrims, &
                                WhichNodeOrb, WhichNodePrim
 #ifdef MPI
     use mpi_siesta,   only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
                              MPI_COMM_WORLD, MPI_STATUS_SIZE
 #endif
     implicit none
-    integer, intent(in) :: natoms, nprims, norbs, natoms
+    integer, intent(in) :: natoms
+    integer, intent(in) :: nprims
+    integer, intent(in) :: norbs
+    integer, intent(in) :: iaorb(norbs)
+    integer, intent(in) :: lastpr(natoms)
+    integer, intent(in) :: numMp(*)
+    integer, intent(in) :: listMp(*)
+    integer, intent(in) :: listMptrp(*)
+
 
     integer      :: ia, io, ii, prims_needed, ncoms, num_elems
-    integer      :: node_orbs, node_prims
-    integer      :: orbnode, prnode
+    integer      :: node_orbs, node_prims, nodeA, nodeB, inode
+    integer      :: orbnode, prnode, lipr, gipr, ipr
     type(COMM_T) :: comm
 
 #ifdef MPI
@@ -69,7 +77,7 @@ contains
     integer, pointer, dimension(:)   :: has_prims, gprims_id, gprims_tmp, &
                                         nprims_from_node, node_start
     integer, pointer, dimension(:)   :: src, dst
-    integer, pointer, dimension(:)   :: prim_added
+    logical, pointer, dimension(:)   :: prim_added
     integer, pointer, dimension(:,:) :: nprims_exchanged
 
     call GetNodeOrbs(  norbs , node, nodes, node_orbs  )
@@ -99,13 +107,13 @@ contains
       if (prim_added(ia)) cycle
       prim_added(ia) = .true.
 
-      do ipr = lastpr(ia-1)+1, lastpr(ia)
-        call WhichNodePrim( ipr, nodes, prnode )
+      do gipr = lastpr(ia-1)+1, lastpr(ia)
+        call WhichNodePrim( gipr, nodes, prnode )
         nprims_from_node(prnode) = nprims_from_node(prnode) +1
 
         ii = ii +1
         has_prims(ii)  = prnode
-        gprims_tmp(ii) = ipr
+        gprims_tmp(ii) = gipr
       enddo
     enddo
 
@@ -176,7 +184,7 @@ contains
       ncoms = 0
       do nodeA = 0, Nodes-1
       do nodeB = 0, Nodes-1
-        if ( (Anode /= nodeB).and.(nprims_exchanged(nodeB, nodeA) /= 0) ) then
+        if ( (nodeA /= nodeB).and.(nprims_exchanged(nodeB, nodeA) /= 0) ) then
           ncoms      = ncoms +1
           src(ncoms) = nodeB +1
           dst(ncoms) = nodeA +1
@@ -420,26 +428,28 @@ contains
 
   end subroutine setup_primitive_comm
 
-  subroutine contract_matrix( maxnM,  numM,  listMptr,  listM, &
+  subroutine contract_matrix( maxnM,  numM,  listMptr,  listM,  &
                               maxnMp, numMp, listMptrp, listMp, &
-                              nuo, nupr, nspin, pMat, oMat )
+                              iaorb, iphorb, iaprim, iprimit,   &
+                              lasto, nuo, nupr, nspin, pMat, oMat )
   ! Contract a primitive-based matrix into an orbital-based matrix.
   !
   ! Input:
-  !   integer maxnMpr             : First dimension of pMat, indicates the
-  !                                 maximum number of nonzero elements in pMat.
-  !   integer maxnM               : First dimension of oMat, indicates the
-  !                                 maximum number of nonzero elements in oMat.
-  !   integer numM(nuo)           : Number of non-zero elements in row of oMat.
-  !   integer listMptr(nuo)       : Pointer to start of rows in oMat.
-  !   integer nuo                 : Local no. of orbitals in unit cell.
-  !   integer nspin               : Number of spin components.
-  !   real*8  pMat(maxnMpr,nspin): Matrix in the primitive-basis space.
+  !   integer maxnMp             : First dimension of pMat, indicates the
+  !                                maximum number of nonzero elements in pMat.
+  !   integer maxnM              : First dimension of oMat, indicates the
+  !                                maximum number of nonzero elements in oMat.
+  !   integer numM(nuo)          : Number of non-zero elements in row of oMat.
+  !   integer listMptr(nuo)      : Pointer to start of rows in oMat.
+  !   integer nuo                : Local no. of orbitals in unit cell.
+  !   integer nspin              : Number of spin components.
+  !   real*8  pMat(maxnMp,nspin) : Matrix in the primitive-basis space.
   !
   ! Output:
   !   real*8  oMat(maxnM,nspin)   : Matrix in the orbital-basis space.
     use precision,    only : dp
     use alloc,        only : re_alloc, de_alloc
+    use contract_basis, only : cont_coef
 #ifdef MPI
     use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
     use parallel,     only : Node, Nodes
@@ -447,16 +457,28 @@ contains
 #endif
 
     implicit none
-    integer , intent(in)  :: maxnMpr
+    integer , intent(in)  :: maxnMp
     integer , intent(in)  :: maxnM
     integer , intent(in)  :: nspin
     integer , intent(in)  :: nuo
-    integer , intent(in)  :: numM(nuo)
-    integer , intent(in)  :: listMptr(nuo)
-    real(dp), intent(in)  :: pMat(maxnvl,nspin)
-    real(dp), intent(out) :: oMat(maxnv,nspin)
+    integer , intent(in)  :: nupr
+    integer , intent(in)  :: iaorb(*)
+    integer , intent(in)  :: iphorb(*)
+    integer , intent(in)  :: iaprim(*)
+    integer , intent(in)  :: iprimit(*)
+    integer , intent(in)  :: lasto(*)
+    integer , intent(in)  :: numM(*)
+    integer , intent(in)  :: listM(*)
+    integer , intent(in)  :: listMptr(*)
+    integer , intent(in)  :: numMp(*)
+    integer , intent(in)  :: listMp(*)
+    integer , intent(in)  :: listMptrp(*)
+    real(dp), intent(in)  :: pMat(maxnMp,nspin)
+    real(dp), intent(out) :: oMat(maxnM,nspin)
 
-    integer :: i, iu, ispin, ipr, gipr
+    integer  :: ia, io, ioa, ispin, ipr, gipr, ipra, &
+                ja, jc, jo, joa, jpc, jpr, jpra, jprat
+    real(dp) :: accum, ccoef_i, ccoef_j
 #ifdef MPI
     integer           :: ii, MPIerror, Status(MPI_STATUS_SIZE), mm, io, iio, indStart
     integer           :: rowSize, rowStart
@@ -489,7 +511,7 @@ contains
 
         do jc = 1, numM(iio)
           mInd= listMptr(iio) + jc
-          jo  = listh(mInd)
+          jo  = listM(mInd)
           ja  = iaorb(jo)
           joa = iphorb(jo)
 
@@ -612,26 +634,26 @@ contains
     ! Serial execution
     do ispin = 1, nspin
       ! Loop over all of the orbitals.
-      do io = 1, nuo
-        ia  = iaorb(io)
-        ioa = iphorb(io)
+      do ipr = 1, nupr
+        ipra = iprimit(ipr)
+        ia   = iaprim(ipr)
 
-        ! We then loop over all non-zero elements
-        ! corresponding to a given orbital. Also, we
-        ! need to recover the original atom and orbital
-        ! identities.
-        do jc = 1, numM(io)
-          jo  = listh(listMptr(io) + jc)
-          ja  = iaorb(jo)
-          joa = iphorb(jo)
+        do io = lasto(ia-1)+1, lasto(ia)
+          ia  = iaorb(io)
+          ioa = iphorb(io)
+          ccoef_i = cont_coef(ia,ioa,ipra)
+          if (abs(ccoef_i) < 1d-10) cycle
 
-          accum = 0.0_dp
-          ! We loop over all primitives for the given atom.
-          do ipr = lastpr(ia-1)+1, lastpr(ia)
-            ipra = iprimit(ipr)
-            ccoef_i = cont_coef(ia,ioa,ipra)
-            if (abs(ccoef_i) < 1d-10) cycle
+          ! We then loop over all non-zero elements
+          ! corresponding to a given orbital. Also, we
+          ! need to recover the original atom and orbital
+          ! identities.
+          do jc = 1, numM(io)
+            jo  = listM(listMptr(io) + jc)
+            ja  = iaorb(jo)
+            joa = iphorb(jo)
 
+            accum = 0.0_dp
             ! Same as before, but we must now check that the
             ! atom id for both the primitive and the orbital
             ! coincide.
@@ -643,12 +665,12 @@ contains
               ! primitives we need.
               if (jprat /= ja) cycle
 
-              jpra    = jprimit(jpr)
+              jpra    = iprimit(jpr)
               ccoef_j = cont_coef(ja,joa,jpra)
               if (abs(ccoef_j) < 1d-10) cycle
 
               accum = accum + ccoef_j * ccoef_i * &
-                      pMat(listMptrp(ipr) + jpc)
+                      pMat(listMptrp(ipr) + jpc, ispin)
 
             enddo
           enddo
