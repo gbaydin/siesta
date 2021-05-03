@@ -48,7 +48,7 @@ contains
     use alloc         , only : de_alloc, re_alloc
     use parallel      , only : node, nodes
     use scheComm      , only : COMM_T, scheduleComm
-    use parallelsubs  , only : GetNodeOrbs, GetNodePrims, &
+    use parallelsubs  , only : GetNodeOrbs, GetNodePrims, GlobalToLocalPrim, &
                                WhichNodeOrb, WhichNodePrim
 #ifdef MPI
     use mpi_siesta,   only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
@@ -65,13 +65,15 @@ contains
     integer, intent(in) :: listMptrp(*)
 
 
-    integer      :: ia, io, ii, prims_needed, ncoms, num_elems
+    integer      :: ia, io, ii, prims_needed, ncoms, num_elems, mm
     integer      :: node_orbs, node_prims, nodeA, nodeB, inode
     integer      :: orbnode, prnode, lipr, gipr, ipr
     type(COMM_T) :: comm
 
 #ifdef MPI
     integer :: MPIerror, Status(MPI_STATUS_SIZE)
+    integer, pointer, dimension(:)   :: sndrcv_buffer
+    integer :: icom, mn, ircv
 #endif
 
     integer, pointer, dimension(:)   :: has_prims, gprims_id, gprims_tmp, &
@@ -394,7 +396,7 @@ contains
 
   io   = PRC%self_prs + 1
   iRcv = 0
-  do ii = 1, DCsize
+  do ii = 1, PRC%comms
     if ( PRC%src(ii) == Node ) then
       ! If this is the source node, copy data into a buffer and send it to the
       ! receiver.
@@ -407,16 +409,16 @@ contains
         mm = mm + numMp(lipr)
       enddo
 
-      call MPI_SEND( sndrcv_buffer, mm, MPI_INTEGER, DCdst(ii), 1, MPI_COMM_WORLD, &
-                     MPIerror )
+      call MPI_SEND( sndrcv_buffer, mm, MPI_INTEGER, PRC%dst(ii), 1, &
+                     MPI_COMM_WORLD, MPIerror )
     else
       ! If this is the destination node, receive data from source node.
       mm = 0
       do ipr = 1, PRC%npr(ii)
         mm = mm + extern_pr%num(iRcv)
       enddo
-      call MPI_RECV( sndrcv_buffer, mm, MPI_INTEGER, PRC%src(ii), 1, MPI_COMM_WORLD, &
-                     Status, MPIerror )
+      call MPI_RECV( sndrcv_buffer, mm, MPI_INTEGER, PRC%src(ii), 1, &
+                     MPI_COMM_WORLD, Status, MPIerror )
 
       extern_pr%lst(iRcv+1 : iRcv+mm) = sndrcv_buffer(1:mm)
 
@@ -451,7 +453,9 @@ contains
     use alloc,        only : re_alloc, de_alloc
     use contract_basis, only : cont_coef
 #ifdef MPI
-    use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
+    use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
+                             MPI_COMM_WORLD, MPI_INTEGER, &
+                             MPI_double_precision
     use parallel,     only : Node, Nodes
     use parallelsubs, only : GlobalToLocalPrim, GlobalToLocalOrb
 #endif
@@ -480,8 +484,9 @@ contains
                 ja, jc, jo, joa, jpc, jpr, jpra, jprat
     real(dp) :: accum, ccoef_i, ccoef_j
 #ifdef MPI
-    integer           :: ii, MPIerror, Status(MPI_STATUS_SIZE), mm, io, iio, indStart
-    integer           :: rowSize, rowStart
+    integer           :: ii, MPIerror, Status(MPI_STATUS_SIZE), mm, iio
+    integer           :: rowSize, rowStart, indStart, lipr, icom, iipr
+    integer           :: mind, mindp
     real(dp), pointer :: buffer(:)
     integer , pointer :: num_buf(:), ptr_buf(:), lst_buf(:)
 #endif
@@ -527,11 +532,11 @@ contains
             ! primitives we need.
             if (jprat /= ja) cycle
 
-            jpra    = jprimit(jpr)
+            jpra    = iprimit(jpr)
             ccoef_j = cont_coef(ja, joa, jpra)
             if (abs(ccoef_j) < 1d-10) cycle
 
-            accum = accum + ccoef_j * ccoef_i * pMat(mIndp)
+            accum = accum + ccoef_j * ccoef_i * pMat(mIndp, ispin)
           enddo
 
           oMat( mInd, ispin ) = oMat( mInd, ispin ) + accum
@@ -569,7 +574,7 @@ contains
 
               do jc = 1, numM(iio)
                 mInd= listMptr(iio) + jc
-                jo  = listh(mInd)
+                jo  = listM(mInd)
                 ja  = iaorb(jo)
                 joa = iphorb(jo)
 
@@ -585,7 +590,7 @@ contains
                   ! primitives we need.
                   if (jprat /= ja) cycle
 
-                  jpra    = jprimit(jpr)
+                  jpra    = iprimit(jpr)
                   ccoef_j = cont_coef(ja, joa, jpra)
                   if (abs(ccoef_j) < 1d-10) cycle
 

@@ -104,7 +104,8 @@ subroutine CreateLocalDscfPointers_pr( nmpl, nuotot, numd, listdptr, listd )
   use parallelsubs, only : GlobalToLocalPrim
   use alloc,        only : re_alloc, de_alloc
 #ifdef MPI
-  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
+  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
+                           MPI_COMM_WORLD, MPI_INTEGER
 #endif
 
   implicit none
@@ -302,7 +303,8 @@ subroutine matrixOtoM_pr( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL
   use precision,    only : dp
   use alloc,        only : re_alloc, de_alloc
 #ifdef MPI
-  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
+  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
+                           MPI_COMM_WORLD, MPI_double_precision
   use parallel,     only : Node, Nodes
   use parallelsubs, only : GlobalToLocalPrim
 #endif
@@ -417,7 +419,8 @@ subroutine matrixMtoOR( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
   use precision,    only : dp
   use alloc,        only : re_alloc, de_alloc
 #ifdef MPI
-  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
+  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE,  &
+                           MPI_COMM_WORLD, MPI_double_precision
   use parallel,     only : Node, Nodes
   use parallelsubs, only : GlobalToLocalPrim
 #endif
@@ -450,7 +453,7 @@ subroutine matrixMtoOR( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
     do ispin = 1,nspin
       Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio),ispin) =       &
             Vs(listVsptr(iio)+1:listVsptr(iio)+numVs(iio),ispin) + &
-            VsL(listdlptr(iu)+1:listdptr(iu)+numdl(iu),ispin)
+            VsL(listdlptr(iu)+1:listdlptr(iu)+numdl(iu),ispin)
     enddo
   enddo
   nn = DCself
@@ -536,7 +539,8 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
   use precision,    only : dp
   use alloc,        only : re_alloc, de_alloc
 #ifdef MPI
-  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, MPI_COMM_WORLD
+  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE,  &
+                           MPI_COMM_WORLD, MPI_double_precision
   use parallel,     only : Node, Nodes
   use parallelsubs, only : GlobalToLocalPrim
 #endif
