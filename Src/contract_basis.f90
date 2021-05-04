@@ -21,7 +21,7 @@ module contract_basis
   public :: rcut_contracted
   public :: contract_all_phi
   public :: cont_coef
-  !public :: update_contractions
+  public :: add_deriv
 
   ! If we are using a contraction scheme...
   logical, public :: do_contraction = .false.

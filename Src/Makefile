@@ -261,7 +261,7 @@ OBJS += m_cite.o
 OBJS += contract_basis.o hsparse_contracted.o overlap_contracted.o
 OBJS += overfsm_contracted.o kinefsm_contracted.o nlefsm_contracted.o
 OBJS += nlefsm_primitive.o meshdscf_primitive.o vmat_primitive.o
-OBJS += dhscf_primitive.o contract_communication.o
+OBJS += dhscf_primitive.o contract_communication.o contract_orb_communication.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -682,6 +682,9 @@ conjgr_old.o: precision.o
 contract_basis.o: precision.o atmfuncs.o atm_types.o class_SpData1D.o class_SpData2D.o
 contract_communication.o: alloc.o atomlist.o schecomm.o parallel.o parallelsubs.o
 contract_communication.o: precision.o contract_basis.o
+contract_orb_communication.o: alloc.o atomlist.o schecomm.o parallel.o
+contract_orb_communication.o: parallelsubs.o precision.o contract_basis.o
+contract_orb_communication.o: contract_communication.o
 coor.o: alloc.o atmfuncs.o parallel.o precision.o siesta_geom.o sys.o units.o
 coor.o: zmatrix.o
 coxmol.o: files.o periodic_table.o precision.o units.o

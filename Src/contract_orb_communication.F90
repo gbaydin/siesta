@@ -2,6 +2,7 @@ module m_contract_comm_orb
 
   implicit none
   public :: setup_orbital_comm
+  public :: add_dEda
 
   private
   type orbital_comm
@@ -63,7 +64,7 @@ contains
     use alloc         , only : de_alloc, re_alloc
     use parallel      , only : Node, Nodes
     use scheComm      , only : COMM_T, scheduleComm
-    use parallelsubs  , only : GetNodeOrbs, GetNodePrims, GlobalToLocalPrim, &
+    use parallelsubs  , only : GetNodeOrbs, GetNodePrims, GlobalToLocalOrb, &
                                WhichNodeOrb, WhichNodePrim
 #ifdef MPI
     use mpi_siesta    , only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
@@ -94,7 +95,7 @@ contains
     logical, pointer, dimension(:)   :: orbAdded
     integer, pointer, dimension(:,:) :: nOrbsExchanged
 
-    nullify( hasOrbs, orbsGtmp, orbsAdded, orbsFromNode )
+    nullify( hasOrbs, orbsGtmp, orbAdded, orbsFromNode )
     call re_alloc( hasOrbs , 1, nOrbs , 'hasOrbs' , 'setup_orbital_comm' )
     call re_alloc( orbsGtmp, 1, nOrbs , 'orbsGtmp', 'setup_orbital_comm' )
     call re_alloc( orbAdded, 1, nAtoms, 'orbAdded', 'setup_orbital_comm' )
@@ -443,8 +444,8 @@ contains
   ! Add a term to dEda
   subroutine add_dEda(maxnM,  numM,  listMptr,  listM,       &
                       maxnMp, numMp, listMptrp, listMp,      &
-                      lasto, iaorb, iphorb, iaprim, iprimit, &
-                      nupr, nSpin, pMat, oMat, pMat, oMat, subtrac)
+                      lastpr, iaorb, iphorb, iaprim, iprimit, &
+                      nupr, nSpin, pMat, oMat, subtract)
   ! Adds terms to the derivative of the energy with respect to
   ! contraction coefficients.
   !
@@ -459,7 +460,7 @@ contains
   !   integer numMp(*)           : Number of non-zero elements in row of pMat.
   !   integer listMptrp(*)       : Pointer to start of rows in pMat.
   !   integer listMp(*)          : Column index of pMat.
-  !   integer lasto(*)           : Index of the last orbital corresponding to
+  !   integer lastpr(*)          : Index of the last orbital corresponding to
   !                                a given atom.
   !   integer iaorb(*)           : Atom index corresponding to a given orbital.
   !   integer iphorb(*)          : Orbital index corresponding to a given
@@ -476,11 +477,11 @@ contains
   !                                matrix instead of just converting from
   !                                primitive-based to orbital-based.
   ! Output:
-  !   The output is stored in the contract_basis module via the add_dEda
+  !   The output is stored in the contract_basis module via the add_deriv
   !   method.
     use precision     , only : dp
     use alloc         , only : re_alloc, de_alloc
-    use contract_basis, only : cont_coef, add_dEda
+    use contract_basis, only : cont_coef, add_deriv
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
                                MPI_COMM_WORLD, MPI_INTEGER, &
@@ -512,7 +513,7 @@ contains
 
     integer  :: ia, io, ioa, ipr, ipra, jc , iSpin, sgn, &
                 ja, jo, joa, jpr, jpra, jpc, jprat
-    real(dp) :: accum, acummpr, cCoef_j
+    real(dp) :: accum, accumpr, cCoef_j
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,  &
                          ioL, iCom, mInd, mIndp, rowSize, rowStart, indStart
@@ -575,7 +576,7 @@ contains
     enddo
 
     ! Send/receive the data from/to other processes.
-    indStart = ORBC%self_prs
+    indStart = ORBC%self_orbs
     do iCom = 1, ORBC%comms
       ! The communication is from dst to src
       if ( ORBC%src(iCom) == Node ) then
@@ -664,12 +665,12 @@ contains
     ! Serial execution
     do iSpin = 1, nSpin
       ! Loop over all of the orbitals.
-      do ipr = 1, nupr
-        ipra = iprimit(ipr)
-        ia   = iaprim(ipr)
+      do io = 1, nuo
+        ioa = iphorb(io)
+        ia  = iaorb(ipr)
 
-        do io = lasto(ia-1)+1, lasto(ia)
-          ioa = iphorb(io)
+        do ipr = lastpr(ia-1) +1, lastpr(ia)
+          ipra = iprimit(ipr)
           if (abs(cont_coef(ia, ioa, ipra)) < 1d-10) cycle
 
           ! We then loop over all non-zero elements
