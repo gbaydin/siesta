@@ -111,7 +111,7 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       use atm_types, only: species_info
       use radial, only: rad_func
       use dftu_specs, only: switch_dftu
-      use contract_basis, only: doing_contractions
+      use contract_basis, only: doing_contractions, setup_contractions
 
 C Routine to initialize the atomic lists.
 C
@@ -141,6 +141,7 @@ C
 
       nopr_u = 0
       if (doing_contractions()) then
+        call setup_contractions(isa, na_u)
         no_u = 0
         do ia = 1,na_u
           is = isa(ia)

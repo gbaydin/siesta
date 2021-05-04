@@ -814,7 +814,7 @@ idiag.o: parallel.o sys.o
 init_output.o: files.o reinit_m.o
 initatom.o: atm_types.o atmparams.o atom.o atom_options.o basis_io.o
 initatom.o: basis_specs.o basis_types.o chemical.o dftu_specs.o electrostatic.o
-initatom.o: m_spin.o precision.o pseudopotential.o
+initatom.o: m_spin.o precision.o pseudopotential.o contract_basis.o
 initparallel.o: alloc.o class_OrbitalDistribution.o domain_decom.o parallel.o
 initparallel.o: parallelsubs.o precision.o siesta_options.o sparse_matrices.o
 initparallel.o: spatial.o sys.o

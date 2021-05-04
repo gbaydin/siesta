@@ -60,30 +60,31 @@ contains
 subroutine contract_orb_size(atom_type)
   use atm_types, only: species_info
   implicit none
-  type(species_info) :: atom_type
+  type(species_info), intent(inout) :: atom_type
+
+  if (.not. doing_contractions()) return
 
   atom_type%n_cont_orbs = num_orbs(atom_type%z)
   atom_type%contracted = .true.
 end subroutine contract_orb_size
 
 ! Allocates the contractions array according to the atomic species present.
-subroutine setup_contractions(atm_species, species)
-  use atm_types, only: species_info
+subroutine setup_contractions(atm_species, n_atoms)
+  use atmfuncs, only: nofis, noprims
 
   implicit none
-  integer           , intent(in) :: atm_species(:)
-  type(species_info), intent(in) :: species(:)
+  integer, intent(in) :: atm_species(:)
 
-  integer            :: n_atoms
-  integer            :: iatom
-  type(species_info) :: ispec
+  integer :: n_atoms, iatom, ispec
+
+  if (.not. doing_contractions()) return
 
   n_atoms = size(atm_species,1)
   allocate(atom_contractions(n_atoms))
 
   do iatom = 1, n_atoms
-    ispec = species(atm_species(iatom))
-    allocate(atom_contractions(iatom)%coeffs(ispec%n_cont_orbs, ispec%norbs))
+    ispec = atm_species(iatom)
+    allocate( atom_contractions(iatom)%coeffs(nofis(ispec), noprims(ispec)) )
   enddo
 end subroutine setup_contractions
 
