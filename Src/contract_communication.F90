@@ -533,45 +533,47 @@ contains
     nullify( buffer ) ! Buffer for send-receive.
     call re_alloc(buffer, 1, PRC%maxmsize * nSpin, 'buffer', 'contract_matrix')
 
-    do iprL = 1, PRC%self_prs
-      ipr  = PRC%loc_ind(iprL)
-      ia   = iaprim(ipr)
-      ipra = iprimit(ipr)
-      call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
+    do iSpin = 1, nSpin
+      do iprL = 1, PRC%self_prs
+        ipr  = PRC%loc_ind(iprL)
+        ia   = iaprim(ipr)
+        ipra = iprimit(ipr)
+        call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
 
-      do io = lasto(ia-1) +1, lasto(ia)
-        call GlobalToLocalOrb( io, Node, Nodes, iio )
-        if (iio < 1) cycle
-        ioa = iphorb(io)
-        cCoef_i = cont_coef(ia, ioa, ipra)
-        if (abs(cCoef_i) < 1d-10) cycle
+        do io = lasto(ia-1) +1, lasto(ia)
+          call GlobalToLocalOrb( io, Node, Nodes, iio )
+          if (iio < 1) cycle
+          ioa = iphorb(io)
+          cCoef_i = cont_coef(ia, ioa, ipra)
+          if (abs(cCoef_i) < 1d-10) cycle
 
-        do jc = 1, numM(iio)
-          mInd= listMptr(iio) + jc
-          jo  = listM(mInd)
-          ja  = iaorb(jo)
-          joa = iphorb(jo)
+          do jc = 1, numM(iio)
+            mInd= listMptr(iio) + jc
+            jo  = listM(mInd)
+            ja  = iaorb(jo)
+            joa = iphorb(jo)
 
-          accum = 0.0_dp
-          ! Here we cannot loop over lastpr(ja), since the matrices
-          ! only contain certain combinations (non-zero) of primitives.
-          do jpc = 1, numMp(iipr)
-            mIndp = listMptrp(iipr) + jpc
-            jpr   = listMp(mIndp)
-            jprat = iaprim(jpr)
+            accum = 0.0_dp
+            ! Here we cannot loop over lastpr(ja), since the matrices
+            ! only contain certain combinations (non-zero) of primitives.
+            do jpc = 1, numMp(iipr)
+              mIndp = listMptrp(iipr) + jpc
+              jpr   = listMp(mIndp)
+              jprat = iaprim(jpr)
 
-            ! We advance until we find the proper
-            ! primitives we need.
-            if (jprat /= ja) cycle
+              ! We advance until we find the proper
+              ! primitives we need.
+              if (jprat /= ja) cycle
 
-            jpra    = iprimit(jpr)
-            cCoef_j = cont_coef(ja, joa, jpra)
-            if (abs(cCoef_j) < 1d-10) cycle
+              jpra    = iprimit(jpr)
+              cCoef_j = cont_coef(ja, joa, jpra)
+              if (abs(cCoef_j) < 1d-10) cycle
 
-            accum = accum + cCoef_j * cCoef_i * pMat(mIndp, iSpin)
+              accum = accum + cCoef_j * cCoef_i * pMat(mIndp, iSpin)
+            enddo
+
+            oMat( mInd, iSpin ) = oMat( mInd, iSpin ) + accum
           enddo
-
-          oMat( mInd, iSpin ) = oMat( mInd, iSpin ) + accum
         enddo
       enddo
     enddo
@@ -613,9 +615,9 @@ contains
                 accum = 0.0_dp
                 ! Here we cannot loop over lastpr(ja), since the matrices
                 ! only contain certain combinations (non-zero) of primitives.
-                do jpc = 1, numMp(iipr)
-                  mIndp = listMptrp(iipr) + jpc
-                  jpr   = listMp(mIndp)
+                do jpc = 1, extern_pr%num(iipr)
+                  mIndp = extern_pr%ptr(iipr) + jpc
+                  jpr   = extern_pr%lst(mIndp)
                   jprat = iaprim(jpr)
 
                   ! We advance until we find the proper
@@ -707,10 +709,10 @@ contains
                       pMat(listMptrp(ipr) + jpc, iSpin)
 
             enddo
-          enddo
 
-          oMat( listMptr(io) + jc, iSpin ) = &
+            oMat( listMptr(io) + jc, iSpin ) = &
               oMat( listMptr(io) + jc, iSpin ) + accum
+          enddo
         enddo
       enddo
 
