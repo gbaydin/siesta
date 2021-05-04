@@ -1,4 +1,4 @@
-module m_contract_comm
+module m_contract_comm_orb
 
   implicit none
   public :: setup_orbital_comm
@@ -19,7 +19,7 @@ module m_contract_comm
     ! ID of destination Nodes (size comms).
     integer, pointer, dimension(:) :: dst
     ! Orbitals to send/receive from each communication (size comms).
-    integer, pointer, dimension(:) :: norb
+    integer, pointer, dimension(:) :: npr
     ! Converts received data to the local order (size matprims).
     integer, pointer, dimension(:) :: loc_ind
   end type orbital_comm
@@ -257,9 +257,9 @@ contains
       nullify(ORBC%buf)
       call re_alloc(ORBC%buf, 1, ORBC%comms*3, 'ORBC%buf', 'setup_orbital_comm')
 
-      ORBC%src  => ORBC%buf(             1:  ORBC%comms)
-      ORBC%dst  => ORBC%buf(  ORBC%comms+1:2*ORBC%comms)
-      ORBC%norb => ORBC%buf(2*ORBC%comms+1:3*ORBC%comms)
+      ORBC%src => ORBC%buf(             1:  ORBC%comms)
+      ORBC%dst => ORBC%buf(  ORBC%comms+1:2*ORBC%comms)
+      ORBC%npr => ORBC%buf(2*ORBC%comms+1:3*ORBC%comms)
 
       ii = 0
       do io = 1, comm%Ncol
@@ -268,9 +268,9 @@ contains
           ii = ii + 1
           NodeA = src(ipr)-1
           NodeB = dst(ipr)-1
-          ORBC%src(ii)  = NodeA
-          ORBC%dst(ii)  = NodeB
-          ORBC%norb(ii) = nOrbsExchanged(NodeA,NodeB)
+          ORBC%src(ii) = NodeA
+          ORBC%dst(ii) = NodeB
+          ORBC%npr(ii) = nOrbsExchanged(NodeA,NodeB)
         endif
       enddo
 
@@ -292,7 +292,7 @@ contains
 #endif
       ORBC%src  => ORBC%buf(             1:  ORBC%comms)
       ORBC%dst  => ORBC%buf(  ORBC%comms+1:2*ORBC%comms)
-      ORBC%norb => ORBC%buf(2*ORBC%comms+1:3*ORBC%comms)
+      ORBC%npr => ORBC%buf(2*ORBC%comms+1:3*ORBC%comms)
     endif
     call de_alloc(nOrbsExchanged, 'nOrbsExchanged', 'setup_orbital_comm')
 
@@ -308,7 +308,7 @@ contains
     ORBC%self_orbs = NodeStart(Node +1) - NodeStart(Node)
     ORBC%tot_orbs  = ORBC%self_orbs
     do ii = 1, ORBC%comms
-      ORBC%tot_orbs = ORBC%tot_orbs + ORBC%norb(ii)
+      ORBC%tot_orbs = ORBC%tot_orbs + ORBC%npr(ii)
     enddo
 
     ! Store the local ID of every orbital, either received
@@ -325,16 +325,16 @@ contains
     io  = ORBC%self_orbs +1
     do ii = 1, ORBC%comms
       if ( ORBC%src(ii) == Node ) then
-        call MPI_RECV( ORBC%loc_ind(io), ORBC%norb(ii), MPI_INTEGER, ORBC%dst(ii),&
+        call MPI_RECV( ORBC%loc_ind(io), ORBC%npr(ii), MPI_INTEGER, ORBC%dst(ii),&
                        1, MPI_COMM_WORLD, Status, MPIerror )
       else
         ipr = NodeStart( ORBC%src(ii) )
-        ORBC%loc_ind(io : io+ORBC%norb(ii)-1) = orbsGID(ipr : ipr+ORBC%norb(ii)-1)
+        ORBC%loc_ind(io : io+ORBC%npr(ii)-1) = orbsGID(ipr : ipr+ORBC%npr(ii)-1)
 
-        call MPI_SEND( orbsGID(ipr), ORBC%norb(ii), MPI_INTEGER, ORBC%src(ii), &
+        call MPI_SEND( orbsGID(ipr), ORBC%npr(ii), MPI_INTEGER, ORBC%src(ii), &
                        1, MPI_COMM_WORLD, MPIerror )
       endif
-      io = io + ORBC%norb(ii)
+      io = io + ORBC%npr(ii)
     enddo
 #endif
 
@@ -343,7 +343,7 @@ contains
 
   ORBC%cmax_orbs = 0
   do ii = 1, ORBC%comms
-    ORBC%cmax_orbs = max(ORBC%cmax_orbs, ORBC%norb(ii))
+    ORBC%cmax_orbs = max(ORBC%cmax_orbs, ORBC%npr(ii))
   enddo
 
   ! Now that we have all of the communication set-up, we exchange the
@@ -364,27 +364,27 @@ contains
     if ( ORBC%src(ii) == Node ) then
       ! We build the buffer to send.
       numElems = 0
-      do ipr = 1, ORBC%norb(ii)
+      do ipr = 1, ORBC%npr(ii)
         ioG = ORBC%loc_ind(ipr + io)
         call GlobalToLocalOrb( ioG, Node, Nodes, ioL )
         sndRcvBuffer(ipr) = numM(ioL)
         numElems = numElems + numM(ioL)
       enddo
 
-      call MPI_SEND( sndRcvBuffer, ORBC%norb(ii), MPI_INTEGER, ORBC%dst(ii), &
+      call MPI_SEND( sndRcvBuffer, ORBC%npr(ii), MPI_INTEGER, ORBC%dst(ii), &
                      1, MPI_COMM_WORLD, MPIerror )
     else
-      call MPI_RECV( sndRcvBuffer, ORBC%norb(ii), MPI_INTEGER, ORBC%src(ii), &
+      call MPI_RECV( sndRcvBuffer, ORBC%npr(ii), MPI_INTEGER, ORBC%src(ii), &
                      1, MPI_COMM_WORLD, Status, MPIerror )
 
-      do ipr = 1, ORBC%norb(ii)
+      do ipr = 1, ORBC%npr(ii)
         extern_orb%num(iRcv+ipr) = sndRcvBuffer(ipr)
         numElems = numElems + numM(ioL)
       enddo
-      iRcv = iRcv + ORBC%norb(ii)
+      iRcv = iRcv + ORBC%npr(ii)
     endif
     if ( numElems > ORBC%maxmsize ) ORBC%maxmsize = numElems
-    io = io + ORBC%norb(ii)
+    io = io + ORBC%npr(ii)
   enddo
 #endif
 
@@ -411,7 +411,7 @@ contains
       ! If this is the source Node, copy data into a buffer and send it to the
       ! receiver.
       numElems = 0
-      do ipr = 1, ORBC%norb(ii)
+      do ipr = 1, ORBC%npr(ii)
         ioG = ORBC%loc_ind(io)
         call GlobalToLocalOrb( ioG, Node, Nodes, ioL )
         sndRcvBuffer(numElems+1 : numElems+numM(ioL)) = &
@@ -424,7 +424,7 @@ contains
     else
       ! If this is the destination Node, receive data from source Node.
       numElems = 0
-      do ipr = 1, ORBC%norb(ii)
+      do ipr = 1, ORBC%npr(ii)
         numElems = numElems + extern_orb%num(iRcv)
       enddo
       call MPI_RECV( sndRcvBuffer, numElems, MPI_INTEGER, ORBC%src(ii), 1, &
@@ -432,19 +432,21 @@ contains
 
       extern_orb%lst(iRcv+1 : iRcv+numElems) = sndRcvBuffer(1:numElems)
 
-      iRcv = iRcv + ORBC%norb(ii)
+      iRcv = iRcv + ORBC%npr(ii)
     endif
-    io = io + ORBC%norb(ii)
+    io = io + ORBC%npr(ii)
   enddo
 #endif
 
   end subroutine setup_orbital_comm
 
-  subroutine contract_matrix( maxnM,  numM,  listMptr,  listM,       &
-                              maxnMp, numMp, listMptrp, listMp,      &
-                              lasto, iaorb, iphorb, iaprim, iprimit, &
-                              nupr, nSpin, pMat, oMat, addToMat )
-  ! Contract a primitive-based matrix into an orbital-based matrix.
+  ! Add a term to dEda
+  subroutine add_dEda(maxnM,  numM,  listMptr,  listM,       &
+                      maxnMp, numMp, listMptrp, listMp,      &
+                      lasto, iaorb, iphorb, iaprim, iprimit, &
+                      nupr, nSpin, pMat, oMat, pMat, oMat, subtrac)
+  ! Adds terms to the derivative of the energy with respect to
+  ! contraction coefficients.
   !
   ! Input:
   !   integer maxnM              : First dimension of oMat, indicates the
@@ -466,18 +468,19 @@ contains
   !                                primitive orbital.
   !   integer iprimit(*)         : Primitive index corresponding to a given
   !                                primitive orbital within its atom.
-  !   integer nupr               : Local number of orbitals in unit cell.
+  !   integer nupr               : Local number of primitives in unit cell.
   !   integer nSpin              : Number of spin components.
   !   real*8  pMat(maxnMp,nSpin) : Matrix in the primitive-basis space.
+  !   real*8  oMat(maxnM,nSpin)  : Matrix in the orbital-basis space.
   !   logical addToMat           : Add components to an existing orbital-basis
   !                                matrix instead of just converting from
   !                                primitive-based to orbital-based.
-  !
   ! Output:
-  !   real*8  oMat(maxnM,nSpin)   : Matrix in the orbital-basis space.
+  !   The output is stored in the contract_basis module via the add_dEda
+  !   method.
     use precision     , only : dp
     use alloc         , only : re_alloc, de_alloc
-    use contract_basis, only : cont_coef
+    use contract_basis, only : cont_coef, add_dEda
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
                                MPI_COMM_WORLD, MPI_INTEGER, &
@@ -487,90 +490,92 @@ contains
 #endif
 
     implicit none
-    integer , intent(in)  :: maxnMp
-    integer , intent(in)  :: maxnM
-    integer , intent(in)  :: nSpin
-    integer , intent(in)  :: nupr
-    integer , intent(in)  :: iaorb(*)
-    integer , intent(in)  :: iphorb(*)
-    integer , intent(in)  :: iaprim(*)
-    integer , intent(in)  :: iprimit(*)
-    integer , intent(in)  :: lasto(*)
-    integer , intent(in)  :: numM(*)
-    integer , intent(in)  :: listM(*)
-    integer , intent(in)  :: listMptr(*)
-    integer , intent(in)  :: numMp(*)
-    integer , intent(in)  :: listMp(*)
-    integer , intent(in)  :: listMptrp(*)
-    real(dp), intent(in)  :: pMat(maxnMp,nSpin)
-    real(dp), intent(out) :: oMat(maxnM ,nSpin)
+    integer , intent(in) :: maxnMp
+    integer , intent(in) :: maxnM
+    integer , intent(in) :: nSpin
+    integer , intent(in) :: nupr
+    integer , intent(in) :: iaorb(*)
+    integer , intent(in) :: iphorb(*)
+    integer , intent(in) :: iaprim(*)
+    integer , intent(in) :: iprimit(*)
+    integer , intent(in) :: lastpr(*)
+    integer , intent(in) :: numM(*)
+    integer , intent(in) :: listM(*)
+    integer , intent(in) :: listMptr(*)
+    integer , intent(in) :: numMp(*)
+    integer , intent(in) :: listMp(*)
+    integer , intent(in) :: listMptrp(*)
+    logical , intent(in) :: subtract
+    real(dp), intent(in) :: pMat(maxnMp,nSpin)
+    real(dp), intent(in) :: oMat(maxnM ,nSpin)
 
-    logical , intent(in), optional :: addToMat
 
-    integer  :: ia, io, ioa, ipr, ipra, jc , iSpin, &
+    integer  :: ia, io, ioa, ipr, ipra, jc , iSpin, sgn, &
                 ja, jo, joa, jpr, jpra, jpc, jprat
-    real(dp) :: accum, cCoef_i, cCoef_j
+    real(dp) :: accum, acummpr, cCoef_j
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,  &
                          ioL, iCom, mInd, mIndp, rowSize, rowStart, indStart
     real(dp), pointer :: buffer(:)
 #endif
 
-    if (present(addToMat)) then
-      if (addToMat .eqv. .false.) oMat = 0.0_dp
-    else
-      oMat = 0.0_dp
-    endif
+    sgn = 2
+    if (subtract) sgn = -2
 
 #ifdef MPI
     nullify( buffer ) ! Buffer for send-receive.
     call re_alloc(buffer, 1, ORBC%maxmsize * nSpin, 'buffer', 'contract_matrix')
 
-    do ioL = 1, ORBC%self_orbs
-      ipr  = ORBC%loc_ind(ioL)
-      ia   = iaprim(ipr)
-      ipra = iprimit(ipr)
-      call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
-
-      do io = lasto(ia-1) +1, lasto(ia)
-        call GlobalToLocalOrb( io, Node, Nodes, iio )
-        if (iio < 1) cycle
+    do iSpin = 1, nSpin
+      do ioL = 1, ORBC%self_orbs
+        io  = ORBC%loc_ind(ioL)
+        ia  = iaorb(io)
         ioa = iphorb(io)
-        cCoef_i = cont_coef(ia, ioa, ipra)
-        if (abs(cCoef_i) < 1d-10) cycle
+        call GlobalToLocalOrb( io, Node, Nodes, iio )
 
-        do jc = 1, numM(iio)
-          mInd= listMptr(iio) + jc
-          jo  = listM(mInd)
-          ja  = iaorb(jo)
-          joa = iphorb(jo)
+        do ipr = lastpr(ia-1)+1, lastpr(ia)
+          call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
+          if (iipr < 1) cycle
+
+          ipra = iprimit(ipr)
+          if (abs(cont_coef(ia, ioa, ipra)) < 1d-10) cycle
 
           accum = 0.0_dp
-          ! Here we cannot loop over lastpr(ja), since the matrices
-          ! only contain certain combinations (non-zero) of orbitals.
-          do jpc = 1, numMp(iipr)
-            mIndp = listMptrp(iipr) + jpc
-            jpr   = listMp(mIndp)
-            jprat = iaprim(jpr)
+          do jc = 1, numM(iio)
+            mInd= listMptr(iio) + jc
+            jo  = listM(mInd)
+            ja  = iaorb(jo)
+            joa = iphorb(jo)
 
-            ! We advance until we find the proper
-            ! orbitals we need.
-            if (jprat /= ja) cycle
 
-            jpra    = iprimit(jpr)
-            cCoef_j = cont_coef(ja, joa, jpra)
-            if (abs(cCoef_j) < 1d-10) cycle
+            ! Here we cannot loop over lastpr(ja), since the matrices
+            ! only contain certain combinations (non-zero) of primitives.
+            do jpc = 1, numMp(iipr)
+              mIndp = listMptrp(iipr) + jpc
+              jpr   = listMp(mIndp)
+              jprat = iaprim(jpr)
 
-            accum = accum + cCoef_j * cCoef_i * pMat(mIndp, iSpin)
+              ! We advance until we find the proper
+              ! primitives we need.
+              if (jprat /= ja) cycle
+
+              jpra    = iprimit(jpr)
+              cCoef_j = cont_coef(ja, joa, jpra)
+              if (abs(cCoef_j) < 1d-10) cycle
+
+              accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
+            enddo
+            accum = accum + accumpr * oMat(mInd, iSpin)
           enddo
+          accum = sgn * accum
 
-          oMat( mInd, iSpin ) = oMat( mInd, iSpin ) + accum
+          call add_deriv(ia, ioa, ipra, accum)
         enddo
       enddo
     enddo
 
     ! Send/receive the data from/to other processes.
-    indStart = ORBC%self_orbs
+    indStart = ORBC%self_prs
     do iCom = 1, ORBC%comms
       ! The communication is from dst to src
       if ( ORBC%src(iCom) == Node ) then
@@ -584,65 +589,64 @@ contains
         ! And we now add the primitive components to the orbital matrix.
         ioL = 0
         do iSpin = 1, nSpin
-          do ii = 1, ORBC%norb(iCom)
-            ipr  = ORBC%loc_ind(indStart + ii)
-            ia   = iaprim(ipr)
-            ipra = iprimit(ipr)
-            iipr = ii + ioL
+          do ii = 1, ORBC%npr(iCom)
+            io  = ORBC%loc_ind(indStart + ii)
+            ia  = iaorb(ipr)
+            ioa = iphorb(ipr)
+            iio = ii + ioL
 
-            do io = lasto(ia-1) +1, lasto(ia)
-              call GlobalToLocalOrb( io, Node, Nodes, iio )
-              if (iio < 1) cycle
-              ioa = iphorb(io)
-              cCoef_i = cont_coef(ia, ioa, ipra)
-              if (abs(cCoef_i) < 1d-10) cycle
+            do ipr = lastpr(ia-1) +1, lastpr(ia)
+              call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
+              if (iipr < 1) cycle
+              ipra    = iprimit(ipr)
+              if (abs(cont_coef(ia, ioa, ipra)) < 1d-10) cycle
 
-              do jc = 1, numM(iio)
-                mInd= listMptr(iio) + jc
-                jo  = listM(mInd)
+              accum = 0.0_dp
+              do jc = 1, extern_orb%num(iio)
+                mInd= extern_orb%ptr(iio) + jc
+                jo  = extern_orb%lst(mInd)
                 ja  = iaorb(jo)
                 joa = iphorb(jo)
 
-                accum = 0.0_dp
                 ! Here we cannot loop over lastpr(ja), since the matrices
-                ! only contain certain combinations (non-zero) of orbitals.
+                ! only contain certain combinations (non-zero) of primitives.
                 do jpc = 1, numMp(iipr)
                   mIndp = listMptrp(iipr) + jpc
                   jpr   = listMp(mIndp)
                   jprat = iaprim(jpr)
 
                   ! We advance until we find the proper
-                  ! orbitals we need.
+                  ! primitives we need.
                   if (jprat /= ja) cycle
 
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
                   if (abs(cCoef_j) < 1d-10) cycle
 
-                  accum = accum + cCoef_j * cCoef_i * buffer(ioL + jpc)
+                  accumpr = accumpr + cCoef_j * pMat( mIndp, iSpin )
                 enddo
-
-                oMat( mInd, iSpin ) = oMat( mInd, iSpin ) + accum
+                accum = accum + accumpr * buffer(ioL + jc)
               enddo
-            enddo
+              accum = sgn * accum
 
-            ioL = ioL + numMp(iipr)
+              call add_deriv(ia, ioa, ipra, accum)
+            enddo
+            ioL = ioL + extern_orb%num(iio)
           enddo
         enddo
-
       else
         ! Here we just send the data needed by other processes.
         ioL = 0
         do iSpin = 1, nSpin
-          do ii = 1, ORBC%norb(iCom)
-            ipr  = ORBC%loc_ind(indStart + ii)
-            call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
+          do ii = 1, ORBC%npr(iCom)
+            io  = ORBC%loc_ind(indStart + ii)
+            call GlobalToLocalOrb( io, Node, Nodes, iio )
 
-            rowSize  = numMp(iipr)
-            rowStart = listMptrp(iipr)
+            rowSize  = numM(iio)
+            rowStart = listMptr(iio)
 
             buffer(ioL+1 : ioL+rowSize) = &
-                  pMat(rowStart+1 : rowStart+rowSize, iSpin)
+                  oMat(rowStart+1 : rowStart+rowSize, iSpin)
             ioL = ioL + rowSize
           enddo
         enddo
@@ -653,10 +657,9 @@ contains
                        MPI_COMM_WORLD, MPIerror )
       endif
 
-      indStart = indStart + ORBC%norb(iCom)
+      indStart = indStart + ORBC%npr(iCom)
     enddo
     call de_alloc( buffer , 'buffer' , 'contract_matrix' )
-
 #else
     ! Serial execution
     do iSpin = 1, nSpin
@@ -666,21 +669,19 @@ contains
         ia   = iaprim(ipr)
 
         do io = lasto(ia-1)+1, lasto(ia)
-          ia  = iaorb(io)
           ioa = iphorb(io)
-          cCoef_i = cont_coef(ia,ioa,ipra)
-          if (abs(cCoef_i) < 1d-10) cycle
+          if (abs(cont_coef(ia, ioa, ipra)) < 1d-10) cycle
 
           ! We then loop over all non-zero elements
           ! corresponding to a given orbital. Also, we
           ! need to recover the original atom and orbital
           ! identities.
+          accum = 0.0_dp
           do jc = 1, numM(io)
             jo  = listM(listMptr(io) + jc)
             ja  = iaorb(jo)
             joa = iphorb(jo)
 
-            accum = 0.0_dp
             ! Same as before, but we must now check that the
             ! atom id for both the primitive and the orbital
             ! coincide.
@@ -689,26 +690,22 @@ contains
               jprat = iaprim(jpr)
 
               ! We advance until we find the proper
-              ! orbitals we need.
+              ! primitives we need.
               if (jprat /= ja) cycle
 
               jpra    = iprimit(jpr)
-              cCoef_j = cont_coef(ja,joa,jpra)
+              cCoef_j = cont_coef(ja, joa, jpra)
               if (abs(cCoef_j) < 1d-10) cycle
 
-              accum = accum + cCoef_j * cCoef_i * &
-                      pMat(listMptrp(ipr) + jpc, iSpin)
-
+              accumpr = accumpr + cCoef_j * pMat(listMptrp(ipr) + jpc, iSpin)
             enddo
+            accum = accum + accumpr * oMat( listMptr(io) + jc, iSpin )
           enddo
 
-          oMat( listMptr(io) + jc, iSpin ) = &
-              oMat( listMptr(io) + jc, iSpin ) + accum
+          call add_deriv(ia, ioa, ipra, accum)
         enddo
       enddo
-
     enddo
 #endif
-  end subroutine contract_matrix
-
-end module m_contract_comm
+  end subroutine add_dEda
+end module m_contract_comm_orb

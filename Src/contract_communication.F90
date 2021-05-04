@@ -494,23 +494,23 @@ contains
 #endif
 
     implicit none
-    integer , intent(in)  :: maxnMp
-    integer , intent(in)  :: maxnM
-    integer , intent(in)  :: nSpin
-    integer , intent(in)  :: nupr
-    integer , intent(in)  :: iaorb(*)
-    integer , intent(in)  :: iphorb(*)
-    integer , intent(in)  :: iaprim(*)
-    integer , intent(in)  :: iprimit(*)
-    integer , intent(in)  :: lasto(*)
-    integer , intent(in)  :: numM(*)
-    integer , intent(in)  :: listM(*)
-    integer , intent(in)  :: listMptr(*)
-    integer , intent(in)  :: numMp(*)
-    integer , intent(in)  :: listMp(*)
-    integer , intent(in)  :: listMptrp(*)
-    real(dp), intent(in)  :: pMat(maxnMp,nSpin)
-    real(dp), intent(out) :: oMat(maxnM ,nSpin)
+    integer , intent(in)    :: maxnMp
+    integer , intent(in)    :: maxnM
+    integer , intent(in)    :: nSpin
+    integer , intent(in)    :: nupr
+    integer , intent(in)    :: iaorb(*)
+    integer , intent(in)    :: iphorb(*)
+    integer , intent(in)    :: iaprim(*)
+    integer , intent(in)    :: iprimit(*)
+    integer , intent(in)    :: lasto(*)
+    integer , intent(in)    :: numM(*)
+    integer , intent(in)    :: listM(*)
+    integer , intent(in)    :: listMptr(*)
+    integer , intent(in)    :: numMp(*)
+    integer , intent(in)    :: listMp(*)
+    integer , intent(in)    :: listMptrp(*)
+    real(dp), intent(in)    :: pMat(maxnMp,nSpin)
+    real(dp), intent(inout) :: oMat(maxnM ,nSpin)
 
     logical , intent(in), optional :: addToMat
 
@@ -675,7 +675,6 @@ contains
         ia   = iaprim(ipr)
 
         do io = lasto(ia-1)+1, lasto(ia)
-          ia  = iaorb(io)
           ioa = iphorb(io)
           cCoef_i = cont_coef(ia,ioa,ipra)
           if (abs(cCoef_i) < 1d-10) cycle
