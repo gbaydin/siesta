@@ -44,16 +44,16 @@ module contract_basis
   ! Analogs of sparse matrices
   integer, public :: prim_maxnh
   !> Column indices in the CSR matrix (local to MPI Node)
-  integer, public, pointer :: prim_listh(:) => null()
+  integer, public, pointer :: prim_listh(:)    => null()
   !> Index pointer to `listh` for each row in the CSR matrix, 0-based (local to MPI Node)
   integer, public, pointer :: prim_listhptr(:) => null()
   !> Number of non-zero elements per row in the CSR matrix (local to MPI Node)
-  integer, public, pointer :: prim_numh(:) => null()
+  integer, public, pointer :: prim_numh(:)     => null()
 
-  real(dp), public, pointer :: prim_S(:) => null()
+  real(dp), public, pointer :: prim_S(:)   => null()
   real(dp), public, pointer :: prim_H(:,:) => null()
-  type(dSpData1D), public :: prim_S_1D
-  type(dSpData2D), public :: prim_H_2D
+  type(dSpData1D), public   :: prim_S_1D
+  type(dSpData2D), public   :: prim_H_2D
 
 contains
 
@@ -280,65 +280,5 @@ subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
     endif
   enddo
 end subroutine phiatm_contracted
-
-! Primitive versions of H and S are already in this module.
-! subroutine update_contractions()
-  ! implicit none
-  ! intent(in)
-!
-!
-! end subroutine update_contractions
-
-! This function calculates the energy derivative with respect to contraction
-! coefficients a_iq.
-! This is done as:
-!
-! dE/da_iq = 2 * SUM_j ( Dij < prim_q | H | orb_j >  - Eij < prim_q | orb_j >)
-!
-! Where Dij is the density matrix in the contracted orbital basis, and Eij is
-! the energy density matrix in that same basis.  We obtain the other terms
-! from H in the primitive basis and S in the primitive basis, respectively.
-! We also abuse the fact that Dij and Eij are symmetrical.
-
-! subroutine calc_dEda(Dmat, Emat, iprim, iatm, dEda)
-!   implicit none
-!   intent(in)  :: Dmat(:) ! Density matrix elements
-!   intent(in)  :: Emat(:) ! Energy density matrix elements
-!   intent(out) :: dEda
-
-!   integer :: io, iio
-
-!   real(dp) :: Etmp, Dtmp
-
-!   ! First we calculate
-!   do is = spin%DM
-!     do io = 1, lasto(iat-1)+1, lasto(iat)
-!       call GlobalToLocalOrb(io, Node, Nodes, iio)
-!       if (iio <= 0) cycle ! Valid orbital in this node.
-
-!       do jo = 1, numh(iio)
-!         matind = listhptr(iio) + jo
-!         Dtmp = Dmat(matind,is)
-!         Etmp = Emat(matind,is)
-
-!         do ipr = 1, nprims
-
-
-!       !    prim_numh(iio)
-
-!           prim_S()
-!           prim_H()
-!         enddo
-!       enddo
-
-
-
-
-
-!     enddo
-!   enddo
-
-! end subroutine calc_dEda
-
 
 end module contract_basis

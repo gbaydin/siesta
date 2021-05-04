@@ -3,9 +3,10 @@ module m_contract_comm
   implicit none
 
   public :: setup_primitive_comm
+  public :: contract_matrix
 
   private
-  type primitive_comm
+  type matrix_comm
     integer :: comms    = 0  ! Number of communications.
     integer :: self_prs = 0  ! Number of primitives in this Node.
     integer :: cmax_prs = 0  ! Max. number of primitives to send/receive.
@@ -23,21 +24,21 @@ module m_contract_comm
     integer, pointer, dimension(:) :: npr
     ! Converts received data to the local order (size matprims).
     integer, pointer, dimension(:) :: loc_ind
-  end type primitive_comm
+  end type matrix_comm
 
   ! Structure used to store the primitive data needed
   ! from other Nodes.
-  type :: ext_primitive_data
+  type :: external_data
     ! The number of primitives needed from an external source.
     integer :: npr = 0
 
     integer, pointer, dimension(:) :: num
     integer, pointer, dimension(:) :: ptr
     integer, pointer, dimension(:) :: lst
-  end type ext_primitive_data
+  end type external_data
 
-  type(primitive_comm)     :: PRC
-  type(ext_primitive_data) :: extern_pr
+  type(matrix_comm)   :: PRC
+  type(external_data) :: extern_pr
 
 contains
 
@@ -64,14 +65,14 @@ contains
   !   the attributes of PRC (containing all of the node-communication related
   !   data) and extern_pr (containing all of the data needed from other nodes).
 
-    use alloc         , only : de_alloc, re_alloc
-    use parallel      , only : Node, Nodes
-    use scheComm      , only : COMM_T, scheduleComm
-    use parallelsubs  , only : GetNodeOrbs, GetNodePrims, GlobalToLocalPrim, &
-                               WhichNodeOrb, WhichNodePrim
+    use alloc       , only : de_alloc, re_alloc
+    use parallel    , only : Node, Nodes
+    use scheComm    , only : COMM_T, scheduleComm
+    use parallelsubs, only : GetNodeOrbs, GetNodePrims, GlobalToLocalPrim, &
+                             WhichNodeOrb, WhichNodePrim
 #ifdef MPI
-    use mpi_siesta    , only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
-                               MPI_COMM_WORLD, MPI_STATUS_SIZE
+    use mpi_siesta  , only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
+                             MPI_COMM_WORLD, MPI_STATUS_SIZE
 #endif
     implicit none
     integer, intent(in) :: nAtoms
@@ -99,7 +100,7 @@ contains
     logical, pointer, dimension(:)   :: primAdded
     integer, pointer, dimension(:,:) :: nPrimsExchanged
 
-    nullify( hasPrims, primsGID, primsFromNode )
+    nullify( hasPrims, primsGtmp, primAdded, primsFromNode )
     call re_alloc( hasPrims , 1, nPrims, 'hasPrims' , 'setup_primitive_comm' )
     call re_alloc( primsGtmp, 1, nPrims, 'primsGtmp', 'setup_primitive_comm' )
     call re_alloc( primAdded, 1, nAtoms, 'primAdded', 'setup_primitive_comm' )
