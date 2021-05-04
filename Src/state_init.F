@@ -49,7 +49,8 @@
      &                             rmaxo, rmaxkb, rmaxv, rmaxdftu,
      &                             lastkb, lasto, superc, indxuo,
      &                             no_u, no_s, no_l, iza, qtots,
-     &                             nopr_s, nopr_u, lastpr, iprimit
+     &                             nopr_s, nopr_u, lastpr, iprimit,
+     &                             nopr_l
       use alloc,             only: re_alloc, de_alloc, alloc_report
       use m_hsparse,         only: hsparse
       use m_overlap,         only: overlap
@@ -380,6 +381,11 @@
       allocate(numh(no_l),listhptr(no_l))
       ! We do not need to allocate listh
       ! that will be allocated in hsparse
+
+      if (doing_contractions()) then
+          nullify(prim_numh, prim_listh, prim_listhptr)
+          allocate(prim_numh(nopr_l), prim_listhptr(nopr_l))
+      endif
 
 #ifdef SIESTA__CHESS
       if (isolve == SOLVE_CHESS) then
