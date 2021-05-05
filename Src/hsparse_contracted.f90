@@ -85,7 +85,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
                             ! overlap another atom's orbitals.
   integer :: ia, iio, ikb, ind, inkb, io, ioa, is, isel, j, ja, jnat, jo, joa,&
              js, ka, kna, ko, koa, ks, ncells, nlh, nna, nnkb, no, nua, nuo,  &
-             nuotot, jb, nprims, nprimtot, nuprim, iiprim, ipra, iprim, jpra, &
+             nuotot, jb, npr, nuprtot, nuprim, iiprim, ipra, iprim, jpra, &
              jprim
 
   real(dp) :: rci, rcj, rck, rij, rik, rjk, rmax, rmaxkb, rmaxo, rmaxdftu, &
@@ -97,7 +97,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
   integer,  dimension(:), pointer :: knakb
   integer,  dimension(:), pointer :: listhtmp
 
-  integer,  dimension(:), pointer :: prim_listhtmp
+  integer,  dimension(:), pointer :: listhptmp
   logical,  dimension(:), pointer :: conec_prim
 
   logical :: connected, prim_connected
@@ -107,37 +107,34 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
   type(rad_func),     pointer :: pp
   logical :: debug
 
-
   call timer( 'hsparse_contracted', 1 )
 
   debug = .false.
-  if (present(debug_folding)) debug = debug_folding
+  if ( present(debug_folding) ) debug = debug_folding
 
   ! Check size of internal arrays
-  ncells = nsc(1) * nsc(2) * nsc(3)
-  nua = na / ncells
-  nuotot = lasto(nua)
-  no = nuotot * ncells
-  nprimtot = lastpr(nua)
-  nprims = nprimtot * ncells
+  ncells  = nsc(1) * nsc(2) * nsc(3)
+  nua     = na / ncells
+  nuotot  = lasto(nua)
+  nuprtot = lastpr(nua)
+  no      = nuotot  * ncells
+  npr     = nuprtot * ncells
 
   ! Number of orbitals in local node
-  call GetNodeOrbs(nuotot,Node,Nodes,nuo)
-  call GetNodePrims(nprimtot,Node,Nodes,nuprim)
+  call GetNodeOrbs(  nuotot , Node, Nodes, nuo )
+  call GetNodePrims( nuprtot, Node, Nodes, nuprim )
 
   ! Allocate local arrays
-  nullify(conect, listhtmp, conec_prim, prim_listhtmp)
-  call re_alloc( listhtmp, 1, no, 'listhtmp', 'hsparse_contracted' )
-  call re_alloc( conec_prim   , 1, nprims, 'conec_prim'   , &
-                 'hsparse_contracted' )
-  call re_alloc( conect  , 1, no, 'conect'  , 'hsparse_contracted' )
-  call re_alloc( prim_listhtmp, 1, nprims, 'prim_listhtmp', &
-                 'hsparse_contracted' )
+  nullify( conect, listhtmp, conec_prim, listhptmp )
+  call re_alloc( listhtmp  , 1, no , 'listhtmp'  , 'hsparse_contracted' )
+  call re_alloc( listhptmp , 1, npr, 'listhptmp' , 'hsparse_contracted' )
+  call re_alloc( conect    , 1, no , 'conect'    , 'hsparse_contracted' )
+  call re_alloc( conec_prim, 1, npr, 'conec_prim', 'hsparse_contracted' )
 
   nullify( knakb, rckb, index )
   call re_alloc( knakb, 1, maxnkb, 'knakb', 'hsparse_contracted' )
-  call re_alloc( rckb, 1, maxnkb, 'rckb', 'hsparse_contracted' )
-  call re_alloc( index, 1, maxna, 'index', 'hsparse_contracted' )
+  call re_alloc( rckb , 1, maxnkb, 'rckb' , 'hsparse_contracted' )
+  call re_alloc( index, 1, maxna , 'index', 'hsparse_contracted' )
 
   ! Buffer is an additional buffer value to be added to the extent of
   ! the orbitals.
@@ -146,25 +143,26 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
 
   ! Find maximum radius of the KB and LDA+U projectors of each species (and total)
   ! Also for orbitals (for possible future extra optimizations)
-  allocate(rkbmax(nspecies),rorbmax(nspecies),rdftumax(nspecies))
-  allocate(rmax_projectors(nspecies))
+  allocate( rkbmax(nspecies), rorbmax(nspecies), rdftumax(nspecies) )
+  allocate( rmax_projectors(nspecies) )
   rmaxo    = 0.0_dp
   rmaxkb   = 0.0_dp
   rmaxdftu = 0.0_dp
+
   do is = 1, nspecies
     ! Species orbital range
     rorbmax(is) = 0.0_dp
     do io = 1, nofis(is)
-      rorbmax(is) = max(rorbmax(is),rcut(is,io)+buffer_)
+      rorbmax(is) = max( rorbmax(is), rcut(is,io) + buffer_ )
     enddo
-    rmaxo = max(rmaxo, rorbmax(is))
+    rmaxo = max( rmaxo, rorbmax(is) )
 
     ! Species KB range
     rkbmax(is) = 0.0_dp
     do ikb = 1, nkbfis(is)
-      rkbmax(is) = max(rkbmax(is),rcut(is,-ikb)+buffer_)
+      rkbmax(is) = max( rkbmax(is), rcut(is,-ikb) + buffer_ )
     enddo
-    rmaxkb = max(rmaxkb, rkbmax(is))
+    rmaxkb = max( rmaxkb, rkbmax(is) )
 
     ! Species DFTU range
     rdftumax(is) = 0.0_dp
@@ -172,10 +170,10 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
       spp => species(is)
       do io = 1, spp%n_pjdftunl
         pp => spp%pjdftu(io)
-        rdftumax(is) = max( rdftumax(is), pp%cutoff+buffer_)
+        rdftumax(is) = max( rdftumax(is), pp%cutoff + buffer_ )
       enddo
     endif
-    rmaxdftu = max(rmaxdftu, rdftumax(is))
+    rmaxdftu = max( rmaxdftu, rdftumax(is) )
   enddo
 
   ! Now calculate an approximate range for the neighbor search
@@ -183,14 +181,12 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
     ! If we neglect the KB projectors in the interaction scheme
     ! we might still have to worry about the DFTU projectors
     rmax = rmaxo + rmaxdftu
-    do is = 1, nspecies
-      rmax_projectors(is) = rdftumax(is)
-    enddo
     third_centers = switch_dftu
+    rmax_projectors(1:nspecies) = rdftumax(1:nspecies)
   else
     rmax = rmaxo + max(rmaxkb, rmaxdftu)
     do is = 1, nspecies
-      rmax_projectors(is) = max(rdftumax(is),rkbmax(is))
+      rmax_projectors(is) = max(rdftumax(is), rkbmax(is))
     enddo
     third_centers = .true.
   endif
@@ -200,17 +196,13 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
   isel = 0
   call mneighb( cell, rmax, na, xa, 0, isel, nna )
 
-  ! Initialize number of neighbour orbitals
-  numh = 0
+  numh      = 0
   prim_numh = 0
-
-  ! Initialize all other arrays
-  conect(1:no)         = .false.
-  conec_prim(1:nprims) = .false.
-
-  listhtmp(1:no)          = 0
-  prim_listhtmp(1:nprims) = 0
+  conect(1:no)      = .false.
+  conec_prim(1:npr) = .false.
   in_kb_orb_u_range = .false.
+  listhtmp(1:no)    = 0
+  listhptmp(1:npr)  = 0
 
   folding = .false.
   diagonal_folding = .false.
@@ -223,110 +215,105 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
     call re_alloc( index, 1, maxna, 'index', 'hsparse_contracted' )
 
     ! Order neighbours in a well defined way
-    call ordvec( tol, 3, nna, xij, index )
-    call iorder( jna, 1, nna, index )
+    call ordvec( tol,  3, nna, xij, index )
+    call iorder( jna,  1, nna, index )
     call order ( r2ij, 1, nna, index )
 
     is = isa(ia)
     do iprim = lastpr(ia-1)+1, lastpr(ia) ! Loop over primitives
-      call GlobalToLocalPrim(iprim,Node,Nodes,iiprim)
-      if (iiprim > 0) then
-        ipra = iprimit(iprim)
-        rci  = rcut(is,ipra) + buffer_
+      call GlobalToLocalPrim( iprim, Node, Nodes, iiprim)
+      if (iiprim < 1) cycle
 
-        ! To be used in nlefsm. Mark atoms whose KB
-        ! projectors overlap this process's base orbitals
+      ipra = iprimit(iprim)
+      rci  = rcut(is,ipra) + buffer_
+
+      ! To be used in nlefsm. Mark atoms whose KB
+      ! projectors overlap this process's base orbitals
+      do kna = 1, nna
+        ka  = jna(kna)
+        rik = sqrt( r2ij(kna) )
+        ks  = isa(ka)
+        if ( rik < (rkbmax(ks) + rci) ) in_kb_orb_u_range(ka) = .true.
+      enddo
+
+      ! Create a list of mediating projectors
+      nnkb = 0
+      if ( third_centers ) then
         do kna = 1, nna
-          ka = jna(kna)
+          ka  = jna(kna)
           rik = sqrt( r2ij(kna) )
-          ks = isa(ka)
-          if ( rik < (rkbmax(ks) + rci)) then
-            in_kb_orb_u_range(ka) = .true.
+          ks  = isa(ka)
+          rck = rmax_projectors(ks)
+          if ( rci + rck > rik ) then ! Extend projectors
+            if ( nnkb == maxnkb ) then
+              maxnkb = maxnkb + 10
+              call re_alloc( knakb, 1,maxnkb, 'knakb', &
+                            'hsparse_contracted', .true. )
+              call re_alloc( knakb, 1,maxnkb, 'knakb', &
+                            'hsparse_contracted', .true. )
+            endif
+            nnkb        = nnkb + 1
+            knakb(nnkb) = kna
+            rckb(nnkb)  = rck
           endif
         enddo
-
-        ! Create a list of mediating projectors
-        nnkb = 0
-        if ( third_centers ) then
-          do kna = 1, nna
-            ka = jna(kna)
-            rik = sqrt( r2ij(kna) )
-            ks = isa(ka)
-            rck = rmax_projectors(ks)
-            if ( rci + rck > rik ) then ! Extend projectors
-              if ( nnkb ==  maxnkb ) then
-                maxnkb = maxnkb + 10
-                call re_alloc( knakb, 1,maxnkb, 'knakb', &
-                              'set_contracted_sizes', .true. )
-                call re_alloc( knakb, 1,maxnkb, 'knakb', &
-                              'set_contracted_sizes', .true. )
-              endif
-
-              nnkb        = nnkb + 1
-              knakb(nnkb) = kna
-              rckb(nnkb)  = rck
-            endif
-          enddo
-        endif
-
-        ! Find orbitals connected by direct overlap or
-        ! through a KB or LDA+U projector
-        do jnat = 1, nna
-          ja = jna(jnat)
-          js = isa(ja)
-          rij = sqrt( r2ij(jnat) )
-
-          do jprim = lastpr(ja-1)+1, lastpr(ja)
-            if ( conec_prim(jprim) ) cycle
-
-            jpra = iprimit(jprim)
-            rcj = rcut(js,jpra) + buffer_
-
-            ! Find if there is direct overlap
-            if ( rci + rcj > rij ) then
-              conec_prim(jprim) = .true.
-            else
-
-            ! Find if jo overlaps with a KB/DFTU projector
-              do inkb = 1,nnkb
-                rck = rckb(inkb)
-                kna = knakb(inkb)
-                rjk = sqrt( (xij(1,kna) - xij(1,jnat))**2 + &
-                            (xij(2,kna) - xij(2,jnat))**2 + &
-                            (xij(3,kna) - xij(3,jnat))**2 )
-                if ( rcj + rck > rjk ) then
-                  conec_prim(jprim) = .true.
-                  exit
-                endif
-              enddo
-            endif
-
-            if ( conec_prim(jprim) ) then
-              prim_numh(iiprim) = prim_numh(iiprim) +1
-              prim_listhtmp(prim_numh(iiprim)) = jprim
-            endif
-          enddo ! End second primitive loop
-
-          ! Restore conect array for primitives
-          do jb = 1, prim_numh(iiprim)
-            jprim = prim_listhtmp(jb)
-            conec_prim(jprim) = .false.
-          enddo
-
-        enddo
       endif
+
+      ! Find orbitals connected by direct overlap or
+      ! through a KB or LDA+U projector
+      do jnat = 1, nna
+        ja  = jna(jnat)
+        js  = isa(ja)
+        rij = sqrt( r2ij(jnat) )
+
+        do jprim = lastpr(ja-1)+1, lastpr(ja)
+          if ( conec_prim(jprim) ) cycle
+
+          jpra = iprimit(jprim)
+          rcj  = rcut(js,jpra) + buffer_
+
+          ! Find if there is direct overlap
+          if ( rci + rcj > rij ) then
+            conec_prim(jprim) = .true.
+          else
+            ! Find if jo overlaps with a KB/DFTU projector
+            do inkb = 1,nnkb
+              rck = rckb(inkb)
+              kna = knakb(inkb)
+              rjk = sqrt( (xij(1,kna) - xij(1,jnat))**2 + &
+                          (xij(2,kna) - xij(2,jnat))**2 + &
+                          (xij(3,kna) - xij(3,jnat))**2 )
+              if ( rcj + rck > rjk ) then
+                conec_prim(jprim) = .true.
+                exit
+              endif
+            enddo
+          endif
+
+          if ( conec_prim(jprim) ) then
+            prim_numh(iiprim) = prim_numh(iiprim) +1
+            listhptmp(prim_numh(iiprim)) = jprim
+          endif
+        enddo ! End second primitive loop
+
+        ! Restore conect array for primitives
+        do jb = 1, prim_numh(iiprim)
+          jprim = listhptmp(jb)
+          conec_prim(jprim) = .false.
+        enddo
+      enddo ! jnat
     enddo ! End primitive loop
 
     do io = lasto(ia-1)+1, lasto(ia) ! Loop over orbitals
-      call GlobalToLocalOrb(io,Node,Nodes,iio)
+      call GlobalToLocalOrb( io, Node, Nodes, iio)
       if (iio < 1) cycle
       ioa = iphorb(io)
 
       ! Find orbitals connected by direct overlap or
       ! through a KB or LDA+U projector
       do jnat = 1, nna
-        ja = jna(jnat)
-        js = isa(ja)
+        ja  = jna(jnat)
+        js  = isa(ja)
         rij = sqrt( r2ij(jnat) )
 
         do jo = lasto(ja-1) +1, lasto(ja)
@@ -337,38 +324,28 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
             ipra = iprimit(iprim)
 
             ! If this primitive does not contribute to atom io, we skip it.
-            if (abs(cont_coef(ia, ioa,ipra)) < 1D-10) cycle
-
-            rci  = rcut(is,ipra) + buffer_
+            if ( abs(cont_coef(ia, ioa,ipra)) < 1D-10 ) cycle
+            rci = rcut(is,ipra) + buffer_
 
             ! To be used in nlefsm. Mark atoms whose KB
             ! projectors overlap this process's base orbitals
             do kna = 1, nna
-              ka = jna(kna)
+              ka  = jna(kna)
               rik = sqrt( r2ij(kna) )
-              ks = isa(ka)
-              if ( rik < (rkbmax(ks) + rci)) then
-                in_kb_orb_u_range(ka) = .true.
-              endif
+              ks  = isa(ka)
+              if ( rik < (rkbmax(ks) + rci) ) in_kb_orb_u_range(ka) = .true.
             enddo
 
             ! Create a list of mediating projectors
             nnkb = 0
             if ( third_centers ) then
               do kna = 1, nna
-                ka = jna(kna)
+                ka  = jna(kna)
                 rik = sqrt( r2ij(kna) )
-                ks = isa(ka)
+                ks  = isa(ka)
                 rck = rmax_projectors(ks)
-                if ( rci + rck > rik ) then ! Extend projectors
-                  if ( nnkb ==  maxnkb ) then
-                    maxnkb = maxnkb + 10
-                    call re_alloc( knakb, 1,maxnkb, 'knakb', &
-                                  'set_contracted_sizes', .true. )
-                    call re_alloc( knakb, 1,maxnkb, 'knakb', &
-                                  'set_contracted_sizes', .true. )
-                  end if
 
+                if ( rci + rck > rik ) then
                   nnkb        = nnkb + 1
                   knakb(nnkb) = kna
                   rckb(nnkb)  = rck
@@ -377,9 +354,9 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
             endif
 
             do jprim = lastpr(ja-1)+1, lastpr(ja)
-              joa = iphorb(jo)
+              joa  = iphorb(jo)
               jpra = iprimit(jprim)
-              if (abs(cont_coef(ja, joa,jpra)) < 1D-10) cycle
+              if ( abs(cont_coef(ja, joa,jpra)) < 1D-10 ) cycle
 
               rcj = rcut(js,jpra) + buffer_
 
@@ -400,9 +377,9 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
                   endif
                 enddo
               endif
-              if (conect(jo)) exit
+              if ( conect(jo) ) exit
             enddo ! End second primitive loop
-            if (conect(jo)) exit
+            if ( conect(jo) ) exit
           enddo ! End primitive loop
 
           if ( conect(jo) ) then
@@ -437,19 +414,18 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
   endif
   prim_maxnh = nlh
 
-  ! I suspect that having nlhmax == 1 will result in errors
-  ! It would be much better to not allow this "oversubscription".
-  if ( nlhmax < 1 ) then
-      call die('Sparse pattern is oversubscribed with nodes, please reduce number of nodes.')
-  endif
+  if ( nlhmax < 1 ) &
+    call die('Sparse pattern oversubscribed with nodes, reduce number of nodes.')
 
-  call re_alloc( listh, 1, max(1,nlhmax), 'listh', 'sparseMat', SHRINK = .true. )
+  call re_alloc( listh     , 1, max(1,nlhmax)    , 'listh'     , 'sparseMat', &
+                 SHRINK = .true. )
   call re_alloc( prim_listh, 1, max(1,prim_maxnh), 'prim_listh', 'sparseMat', &
                  SHRINK = .true. )
+
   if (set_xijo) then
       call re_alloc( xijo, 1, 3, 1, max(1,nlhmax), 'xijo', 'sparseMat' )
   else
-      call re_alloc( xijo, 1, 3, 1, 1, 'xijo', 'sparseMat' )
+      call re_alloc( xijo, 1, 3, 1,             1, 'xijo', 'sparseMat' )
   endif
 
   ! Now we fill in the arrays, including xijo if using k-points
@@ -469,197 +445,188 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
     call re_alloc( index, 1, maxna, 'index', 'hsparse_contracted' )
 
     ! Order neighbours in a well defined way
-    call ordvec( tol, 3, nna, xij, index )
-    call iorder( jna, 1, nna, index )
+    call ordvec( tol,  3, nna, xij, index )
+    call iorder( jna,  1, nna, index )
     call order(  r2ij, 1, nna, index )
 
     is = isa(ia)
     ! Loop over primitives
     do iprim = lastpr(ia-1)+1, lastpr(ia)
-      call GlobalToLocalPrim(iprim,Node,Nodes,iiprim)
-      if (iiprim > 0) then
-        prim_numh(iiprim) = 0
-        ipra = iprimit(iprim)
+      call GlobalToLocalPrim( iprim, Node, Nodes, iiprim)
+      if ( iiprim < 1 ) cycle
 
-        rci = rcut(is,ipra) + buffer_
+      prim_numh(iiprim) = 0
+      ipra = iprimit(iprim)
+      rci  = rcut(is,ipra) + buffer_
 
-        ! Find overlaping KB and LDA+U projectors
-        nnkb = 0
-        if ( third_centers ) then
-          do kna = 1, nna
-            ka = jna(kna)
-            rik = sqrt( r2ij(kna) )
-            ks = isa(ka)
-            rck = rmax_projectors(ks)
-            if ( rci + rck > rik ) then ! Adds projector
-              nnkb        = nnkb + 1
-              knakb(nnkb) = kna !ESTA
-              rckb(nnkb)  = rck !ESTA
-            endif
-          enddo
-        endif
+      ! Find overlaping KB and LDA+U projectors
+      nnkb = 0
+      if ( third_centers ) then
+        do kna = 1, nna
+          ka  = jna(kna)
+          rik = sqrt( r2ij(kna) )
+          ks  = isa(ka)
+          rck = rmax_projectors(ks)
+          if ( rci + rck > rik ) then ! Adds projector
+            nnkb        = nnkb + 1
+            knakb(nnkb) = kna !ESTA
+            rckb(nnkb)  = rck !ESTA
+          endif
+        enddo
+      endif
 
-        ! Find orbitals connected by direct overlap or
-        ! through a KB or LDA+U projector
-        do jnat = 1,nna
-          ja = jna(jnat)
-          js = isa(ja)
-          rij = sqrt( r2ij(jnat) )
+      ! Find orbitals connected by direct overlap or
+      ! through a KB or LDA+U projector
+      do jnat = 1,nna
+        ja  = jna(jnat)
+        js  = isa(ja)
+        rij = sqrt( r2ij(jnat) )
 
-          do jprim = lastpr(ja-1)+1, lastpr(ja)
-            jpra = iprimit(jprim)
-            rcj = rcut(js,jpra) + buffer_
+        do jprim = lastpr(ja-1)+1, lastpr(ja)
+          jpra = iprimit(jprim)
+          rcj  = rcut(js,jpra) + buffer_
 
-            ! Check connectivity
-            prim_connected = (rci + rcj > rij)
+          ! Check connectivity
+          prim_connected = (rci + rcj > rij)
 
-            if ( .not. prim_connected ) then
-              ! Find if jo overlaps with a projector
-              ! nnkb is zero if no KB/DFTU projector exists
-              do inkb = 1, nnkb
-                rck = rckb(inkb)
-                kna = knakb(inkb)
-                rjk = sqrt( (xij(1,kna) - xij(1,jnat))**2 + &
-                            (xij(2,kna) - xij(2,jnat))**2 + &
-                            (xij(3,kna) - xij(3,jnat))**2 )
-                if ( rcj + rck > rjk ) then
-                  prim_connected = .true.
-                  exit
-                endif
-              enddo
-            endif ! .not. connected
+          if ( .not. prim_connected ) then
+            ! Find if jo overlaps with a projector
+            ! nnkb is zero if no KB/DFTU projector exists
+            do inkb = 1, nnkb
+              rck = rckb(inkb)
+              kna = knakb(inkb)
+              rjk = sqrt( (xij(1,kna) - xij(1,jnat))**2 + &
+                          (xij(2,kna) - xij(2,jnat))**2 + &
+                          (xij(3,kna) - xij(3,jnat))**2 )
+              if ( rcj + rck > rjk ) then
+                prim_connected = .true.
+                exit
+              endif
+            enddo
+          endif ! .not. connected
 
-            if ((prim_connected) .and. ( .not. conec_prim(jprim))) then
-                conec_prim(jprim) = .true.
-                prim_numh(iiprim) = prim_numh(iiprim) +1
-                ind = prim_listhptr(iiprim) + prim_numh(iiprim)
-                prim_listh(ind) = jprim
-            endif
-          enddo ! j primitive
+          if ((prim_connected) .and. ( .not. conec_prim(jprim))) then
+              conec_prim(jprim) = .true.
+              prim_numh(iiprim) = prim_numh(iiprim) +1
+              ind = prim_listhptr(iiprim) + prim_numh(iiprim)
+              prim_listh(ind) = jprim
+          endif
+        enddo ! j primitive
 
-          ! Restore conec array for primitives.
-          do jb = 1, prim_numh(iiprim)
-            jprim = prim_listh(prim_listhptr(iiprim) + jb)
-            conec_prim(jprim) = .false.
-          enddo
-        enddo ! j atom
-      endif ! iiprim > 0
+        ! Restore conec array for primitives.
+        do jb = 1, prim_numh(iiprim)
+          jprim = prim_listh(prim_listhptr(iiprim) + jb)
+          conec_prim(jprim) = .false.
+        enddo
+      enddo ! j atom
     enddo ! primitives iprim
 
     ! Loop over orbitals
     do io = lasto(ia-1)+1, lasto(ia)
-      call GlobalToLocalOrb(io,Node,Nodes,iio)
-      if (iio > 0) then
-        numh(iio) = 0
-        ioa = iphorb(io)
+      call GlobalToLocalOrb( io, Node, Nodes, iio)
+      if (iio < 1) cycle
+      numh(iio) = 0
+      ioa = iphorb(io)
 
-        do jnat = 1,nna
-          ja = jna(jnat)
-          js = isa(ja)
-          rij = sqrt( r2ij(jnat) )
+      do jnat = 1,nna
+        ja  = jna(jnat)
+        js  = isa(ja)
+        rij = sqrt( r2ij(jnat) )
 
-          do jo = lasto(ja-1)+1,lasto(ja)
-            joa = iphorb(jo)
+        do jo = lasto(ja-1)+1,lasto(ja)
+          joa = iphorb(jo)
 
-            do iprim = lastpr(ia-1)+1, lastpr(ia)
-              ipra = iprimit(iprim)
-              if (abs(cont_coef(ia, ioa,ipra)) < 1D-10) cycle
+          do iprim = lastpr(ia-1)+1, lastpr(ia)
+            ipra = iprimit(iprim)
+            if ( abs(cont_coef(ia, ioa,ipra)) < 1D-10 ) cycle
 
-              rci = rcut(is,ipra) + buffer_
+            rci = rcut(is,ipra) + buffer_
 
-              ! Find overlaping KB and LDA+U projectors
-              nnkb = 0
-              if ( third_centers ) then
-                do kna = 1, nna
-                  ka = jna(kna)
-                  rik = sqrt( r2ij(kna) )
-                  ks = isa(ka)
-                  rck = rmax_projectors(ks)
-                  if ( rci + rck > rik ) then ! Adds projector
-                    nnkb        = nnkb + 1
-                    knakb(nnkb) = kna !ESTA
-                    rckb(nnkb)  = rck !ESTA
+            ! Find overlaping KB and LDA+U projectors
+            nnkb = 0
+            if ( third_centers ) then
+              do kna = 1, nna
+                ka  = jna(kna)
+                rik = sqrt( r2ij(kna) )
+                ks  = isa(ka)
+                rck = rmax_projectors(ks)
+                if ( rci + rck > rik ) then ! Adds projector
+                  nnkb        = nnkb + 1
+                  knakb(nnkb) = kna
+                  rckb(nnkb)  = rck
+                endif
+              enddo
+            endif
+
+            ! Find orbitals connected by direct overlap or
+            ! through a KB or LDA+U projector
+            do jprim = lastpr(ja-1)+1, lastpr(ja)
+              jpra = iprimit(jprim)
+              if ( abs(cont_coef(ja, joa,jpra) ) < 1D-10) cycle
+
+              rcj = rcut(js,jpra) + buffer_
+
+              prim_connected = (rci + rcj > rij)
+              if ( .not. prim_connected ) then
+                ! Find if jo overlaps with a projector
+                ! nnkb is zero if no KB/DFTU projector exists
+                do inkb = 1, nnkb
+                  rck = rckb(inkb)
+                  kna = knakb(inkb)
+                  rjk = sqrt( (xij(1,kna) - xij(1,jnat))**2 + &
+                              (xij(2,kna) - xij(2,jnat))**2 + &
+                              (xij(3,kna) - xij(3,jnat))**2 )
+                  if ( rcj + rck > rjk ) then
+                    prim_connected = .true.
+                    exit
                   endif
                 enddo
-              endif
+              endif ! .not. connected
 
-              ! Find orbitals connected by direct overlap or
-              ! through a KB or LDA+U projector
-              do jprim = lastpr(ja-1)+1, lastpr(ja)
-                jpra = iprimit(jprim)
-                if (abs(cont_coef(ja, joa,jpra)) < 1D-10) cycle
+              if (prim_connected) connected = .true.
+            enddo ! j primitive
+          enddo ! i primitive
 
-                rcj = rcut(js,jpra) + buffer_
-                ! Check connectivity
-                prim_connected = (rci + rcj > rij)
+          if (.not. connected) cycle
+          if (conect(jo)) then
+            folding = .true.
+            if (io == indxuo(jo)) diagonal_folding = .true.
 
-                if ( .not. prim_connected ) then
-                  ! Find if jo overlaps with a projector
-                  ! nnkb is zero if no KB/DFTU projector exists
-                  do inkb = 1, nnkb
-                    rck = rckb(inkb)
-                    kna = knakb(inkb)
-                    rjk = sqrt( (xij(1,kna) - xij(1,jnat))**2 + &
-                                (xij(2,kna) - xij(2,jnat))**2 + &
-                                (xij(3,kna) - xij(3,jnat))**2 )
-                    if ( rcj + rck > rjk ) then
-                      prim_connected = .true.
-                      exit
-                    endif
-                  enddo
-                endif ! .not. connected
+          else
+            conect(jo) = .true.
+            numh(iio) = numh(iio) +1
+            ind = listhptr(iio) + numh(iio)
+            listh(ind) = jo
 
-                if (prim_connected) connected = .true.
-              enddo ! j primitive
-            enddo ! i primitive
+            ! We do not need to keep a separate xijo for contractions, since it
+            ! is truly atom-based.
+            if (set_xijo) xijo(1:3,ind) = xij(1:3,jnat)
+          endif
+        enddo ! jo
+      enddo ! j atom
 
-            if (connected) then
-              if (conect(jo)) then
-                folding = .true.
-                if (io == indxuo(jo)) diagonal_folding = .true.
-                  ! If already connected and using supercell, the
-                  ! latter might not be big enough...  We defer
-                  ! the decision on whether to kill the program
-                  ! to the caller.  Here keep the first instance
-              else
-                  conect(jo) = .true.
-                  numh(iio) = numh(iio) +1
-                  ind = listhptr(iio) + numh(iio)
-                  listh(ind) = jo
-                  ! We do not need to keep a separate xijo for contractions, since it
-                  ! is really atom-based.
-                  if (set_xijo) xijo(1:3,ind) = xij(1:3,jnat)
-              endif
-            endif
-          enddo ! jo
-
-
-        enddo ! j atom
-
-        ! Restore conect array for next orbital io
-        do jb = 1, numh(iio)
-          jo = listh(listhptr(iio) + jb)
-          conect(jo) = .false.
-        enddo
-      endif ! iio > 0
+      ! Restore conect array for next orbital io
+      do jb = 1, numh(iio)
+        jo = listh(listhptr(iio) + jb)
+        conect(jo) = .false.
+      enddo
     enddo ! io
   enddo ! ia
 
   !     Initialize listsc
-  call listsc_init( nsc, nuotot )
-  call listsc_init_pr( nsc, nprimtot )
+  call listsc_init(    nsc, nuotot   )
+  call listsc_init_pr( nsc, nuprtot )
 
   ! Deallocate local arrays
-  call reset_neighbour_arrays( )
+  call reset_neighbour_arrays()
 
-  call de_alloc( listhtmp, 'listhtmp', 'hsparse_contracted' )
-  call de_alloc( conect, 'conect', 'hsparse_contracted' )
-  call de_alloc( index, 'index', 'hsparse_contracted' )
-  call de_alloc( knakb, 'knakb', 'hsparse_contracted' )
-  call de_alloc( rckb, 'rckb', 'hsparse_contracted' )
-
-  call de_alloc( prim_listhtmp, 'prim_listhtmp', 'hsparse_contracted' )
+  call de_alloc( listhtmp  , 'listhtmp'  , 'hsparse_contracted' )
+  call de_alloc( conect    , 'conect'    , 'hsparse_contracted' )
+  call de_alloc( listhptmp , 'listhptmp' , 'hsparse_contracted' )
   call de_alloc( conec_prim, 'conec_prim', 'hsparse_contracted' )
+  call de_alloc( index     , 'index'     , 'hsparse_contracted' )
+  call de_alloc( knakb     , 'knakb'     , 'hsparse_contracted' )
+  call de_alloc( rckb      , 'rckb'      , 'hsparse_contracted' )
 
   call timer( 'hsparse_contracted', 2 )
 end subroutine hsparse_contracted
