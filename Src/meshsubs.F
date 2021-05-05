@@ -1153,7 +1153,7 @@ C     Find indexes and values of atomic orbitals at mesh points
         iphi = iphorb(io)
         is = isa(ia)
         if (doing_contractions()) then
-          r2o = rcut_contracted(is, ia, iphi)
+          r2o = rcut_contracted(is, ia, iphi)**2
         else
           r2o = rcut(is,iphi)**2
         endif
@@ -1433,7 +1433,7 @@ C     Find number of atomic orbitals at mesh points
         iphi = iphorb(io)
         is   = isa(ia)
         if (doing_contractions()) then
-          r2o = rcut_contracted(is, ia, iphi)
+          r2o = rcut_contracted(is, ia, iphi)**2
         else
           r2o = rcut(is,iphi)**2
         endif

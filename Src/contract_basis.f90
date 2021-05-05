@@ -233,7 +233,7 @@ subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
   do jprim = 1, noprims(ispec)
     coef = cont_coef(iatom,iphi,jprim)
 
-    if (abs(coef) > 1.D-20 ) then
+    if (abs(coef) > 1.D-10 ) then
       phi(iphi) = phi(iphi) + coef * phi_old(jprim)
 
       if (present(grphi)) &
@@ -278,7 +278,7 @@ subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
   real(dp), intent(in)  :: r(3)
   real(dp), intent(out) :: phi, grphi(3)
 
-  real(dp) :: phi_t
+  real(dp) :: ccoef, phi_t
   real(dp) :: grphi_t(3)
   integer  :: iprim
 
@@ -286,10 +286,11 @@ subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
   grphi = 0._dp
 
   do iprim = 1, noprims(i_spec)
-    if (abs(cont_coef(i_atom,i_orb,iprim)) > 1D-20) then
-      call phiatm(i_spec, i_orb, r, phi_t, grphi_t)
-      phi = phi + phi_t
-      grphi(:) = grphi(:) + grphi_t(:)
+    ccoef = cont_coef(i_atom, i_orb, iprim)
+    if ( abs( ccoef ) > 1D-10 ) then
+      call phiatm( i_spec, i_orb, r, phi_t, grphi_t )
+      phi = phi + phi_t * ccoef
+      grphi(1:3) = grphi(1:3) + grphi_t(1:3) * ccoef
     endif
   enddo
 end subroutine phiatm_contracted
