@@ -63,7 +63,7 @@ CONTAINS
     real(dp), intent(in)  :: rmaxo
     integer,  intent(in)  :: no
     integer,  intent(in)  :: iphorb(no)
-    integer,  intent(in)  :: lasto(na)
+    integer,  intent(in)  :: lasto(0:na)
     integer,  intent(in)  :: iprimit(*)
     integer,  intent(in)  :: lastpr(0:na)
     integer,  intent(in)  :: maxnM
