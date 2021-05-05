@@ -59,8 +59,11 @@ contains
 
 subroutine contract_orb_size(atom_type)
   use atm_types, only: species_info
+  use fdf      , only: fdf_get
   implicit none
   type(species_info), intent(inout) :: atom_type
+
+  do_contraction = fdf_get('Basis.contraction',.false.)
 
   if (.not. doing_contractions()) return
 
@@ -71,12 +74,14 @@ end subroutine contract_orb_size
 ! Allocates the contractions array according to the atomic species present.
 subroutine setup_contractions(atm_species, n_atoms)
   use atmfuncs, only: nofis, noprims
+  use fdf     , only: fdf_get
 
   implicit none
   integer, intent(in) :: atm_species(:)
 
   integer :: n_atoms, iatom, ispec
 
+  do_contraction = fdf_get('Basis.contraction',.false.)
   if (.not. doing_contractions()) return
 
   n_atoms = size(atm_species,1)
@@ -85,6 +90,13 @@ subroutine setup_contractions(atm_species, n_atoms)
   do iatom = 1, n_atoms
     ispec = atm_species(iatom)
     allocate( atom_contractions(iatom)%coeffs(nofis(ispec), noprims(ispec)) )
+  enddo
+
+  do iatom = 1, n_atoms
+    call set_coef(iatom, 1, 1, 1.0_dp/sqrt(2.0_dp))
+    call set_coef(iatom, 2, 2, 1.0_dp/sqrt(2.0_dp))
+    call set_coef(iatom, 1, 3, 1.0_dp/sqrt(2.0_dp))
+    call set_coef(iatom, 2, 4, 1.0_dp/sqrt(2.0_dp))
   enddo
 end subroutine setup_contractions
 

@@ -689,26 +689,25 @@
         gradS => val(gradS_2D)
 
 
-        if (doing_contractions()) then
-          call overlap_contracted( na_u, na_s, no_s, nopr_s, scell,
-     &                            xa, rmaxo, maxnh, lasto, iphorb,
-     &                            lastpr, iprimit, isa, numh,
-     &                            listhptr, listh, S, gradS)
+        if ( doing_contractions() ) then
+          call overlap_contracted( na_u, na_s, isa, scell, xa, rmaxo,
+     &                             no_s, iphorb, lasto, iprimit, lastpr,
+     &                             maxnh, numh, listhptr, listh, S,
+     &                             gradS )
         else
           call overlap( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &                 maxnh, lasto, iphorb, isa, numh, listhptr,
      &                 listh, S, gradS )
         endif
       else
-        if (doing_contractions()) then
-            call overlap_contracted( na_u, na_s, no_s, nopr_s, scell,
-     &                               xa, rmaxo, maxnh, lasto, iphorb,
-     &                               lastpr, iprimit, isa, numh,
-     &                               listhptr, listh, S, gradS)
+        if ( doing_contractions() ) then
+          call overlap_contracted( na_u, na_s, isa, scell, xa, rmaxo,
+     &                             no_s, iphorb, lasto, iprimit, lastpr,
+     &                             maxnh, numh, listhptr, listh, S )
         else
           call overlap( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &                  maxnh, lasto, iphorb, isa, numh, listhptr,
-     &                  listh, S)
+     &                  listh, S )
         endif
       end if
 

@@ -140,8 +140,9 @@ C
       enddo
 
       nopr_u = 0
+      ! Does nothing if no contractions are asked for.
+      call setup_contractions(isa, na_u)
       if (doing_contractions()) then
-        call setup_contractions(isa, na_u)
         no_u = 0
         do ia = 1,na_u
           is = isa(ia)
