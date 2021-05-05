@@ -70,11 +70,11 @@ contains
     use parallelsubs,   only : GetNodeOrbs, LocalToGlobalOrb, GlobalToLocalOrb
     use atm_types,      only : nspecies
     use atomlist,       only : in_kb_orb_u_range
-    use atmfuncs,       only : rcut, epskb, orb_gindex, kbproj_gindex, nofis,&
-                              nkbfis, noprims
+    use atmfuncs,       only : rcut, epskb, orb_gindex, kbproj_gindex, &
+                               nkbfis, noprims
     use chemical,       only : is_floating
     use neighbour,      only : iana=>jan, r2ki=>r2ij, xki=>xij, mneighb, &
-                              reset_neighbour_arrays
+                               reset_neighbour_arrays
     use alloc,          only : re_alloc, de_alloc
     use m_new_matel,    only : new_matel
     use contract_basis, only : rcut_contracted, cont_coef
@@ -289,6 +289,8 @@ contains
             ikb = ikb + 1
             kg  = kbproj_gindex(ks,koa)
 
+            Ski(ikb,nno)       = 0.0_dp
+            grSki(1:3,ikb,nno) = 0.0_dp
             do ipr = lastpr(ia-1) +1, lastpr(ia)
               ipra    = iprimit(ipr)
               ccoef_i = cont_coef(ia, ioa, ipra)
@@ -659,7 +661,7 @@ contains
 
           ! Find overlap between neighbour orbitals and KB projectors
           if (.not. within) cycle
-          if (nno == maxno) then
+          if ( nno == maxno ) then
             maxno = maxno + 100
             call re_alloc( iano, 1, maxno, 'iano', 'nlefsm_cont_SO_off', &
                             .true. )
@@ -684,6 +686,8 @@ contains
             koa = iphKB(ko)
             kg  = kbproj_gindex(ks,koa)
 
+            Ski(ikb,nno)       = 0.0_dp
+            grSki(1:3,ikb,nno) = 0.0_dp
             do ipr = lastpr(ia-1) +1, lastpr(ia)
               ipra    = iprimit(ipr)
               ccoef_i = cont_coef(ia, ioa, ipra)
@@ -858,7 +862,7 @@ contains
     enddo       ! atoms with KB projectors loop
 
     if ( .not. matrix_elements_only ) then
-      Enl_offsiteSO = sum( real(E_offsiteSO(1:4), kind=dp) )
+      Enl_offsiteSO = sum( real(E_offsiteSO(1:4), kind = dp) )
       call de_alloc( Di, 'Di', 'nlefsm_cont_SO_off' )
       deallocate( Ds )
     endif
