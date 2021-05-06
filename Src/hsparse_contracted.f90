@@ -51,8 +51,8 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
   use atomlist,        only : no_l, indxuo, lastpr, iprimit
   use atomlist,        only : in_kb_orb_u_range
   use sparse_matrices, only : listhptr, numh, listh, xijo
-  use contract_basis,  only : prim_numh, prim_listh, prim_listhptr, &
-                              prim_maxnh, cont_coef
+  use contract_basis,  only : numMp, listMp, listMptrp, &
+                              maxnMp, cont_coef
   use radial,          only : rad_func
   use dftu_specs,      only : switch_dftu
 
@@ -197,7 +197,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
   call mneighb( cell, rmax, na, xa, 0, isel, nna )
 
   numh      = 0
-  prim_numh = 0
+  numMp = 0
   conect(1:no)      = .false.
   conec_prim(1:npr) = .false.
   in_kb_orb_u_range = .false.
@@ -291,13 +291,13 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
           endif
 
           if ( conec_prim(jprim) ) then
-            prim_numh(iiprim) = prim_numh(iiprim) +1
-            listhptmp(prim_numh(iiprim)) = jprim
+            numMp(iiprim) = numMp(iiprim) +1
+            listhptmp(numMp(iiprim)) = jprim
           endif
         enddo ! End second primitive loop
 
         ! Restore conect array for primitives
-        do jb = 1, prim_numh(iiprim)
+        do jb = 1, numMp(iiprim)
           jprim = listhptmp(jb)
           conec_prim(jprim) = .false.
         enddo
@@ -409,17 +409,17 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
   nlh = 0
   if (nuprim > 0) then
     do io = 1, nuprim
-      nlh = nlh + prim_numh(io)
+      nlh = nlh + numMp(io)
     enddo
   endif
-  prim_maxnh = nlh
+  maxnMp = nlh
 
   if ( nlhmax < 1 ) &
     call die('Sparse pattern oversubscribed with nodes, reduce number of nodes.')
 
-  call re_alloc( listh     , 1, max(1,nlhmax)    , 'listh'     , 'sparseMat', &
+  call re_alloc( listh , 1, max(1,nlhmax), 'listh' , 'sparseMat', &
                  SHRINK = .true. )
-  call re_alloc( prim_listh, 1, max(1,prim_maxnh), 'prim_listh', 'sparseMat', &
+  call re_alloc( listMp, 1, max(1,maxnMp), 'listMp', 'sparseMat', &
                  SHRINK = .true. )
 
   if (set_xijo) then
@@ -433,9 +433,9 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
   do io = 2, nuo
     listhptr(io) = listhptr(io-1) + numh(io-1)
   enddo
-  prim_listhptr(1) = 0
+  listMptrp(1) = 0
   do io = 2, nuprim
-    prim_listhptr(io) = prim_listhptr(io-1) + prim_numh(io-1)
+    listMptrp(io) = listMptrp(io-1) + numMp(io-1)
   enddo
 
   ! Find full H sparsity pattern
@@ -455,7 +455,7 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
       call GlobalToLocalPrim( iprim, Node, Nodes, iiprim)
       if ( iiprim < 1 ) cycle
 
-      prim_numh(iiprim) = 0
+      numMp(iiprim) = 0
       ipra = iprimit(iprim)
       rci  = rcut(is,ipra) + buffer_
 
@@ -507,15 +507,15 @@ subroutine hsparse_contracted(negl, cell, nsc, na, isa, xa, lasto, lastkb, &
 
           if ((prim_connected) .and. ( .not. conec_prim(jprim))) then
               conec_prim(jprim) = .true.
-              prim_numh(iiprim) = prim_numh(iiprim) +1
-              ind = prim_listhptr(iiprim) + prim_numh(iiprim)
-              prim_listh(ind) = jprim
+              numMp(iiprim) = numMp(iiprim) +1
+              ind = listMptrp(iiprim) + numMp(iiprim)
+              listMp(ind) = jprim
           endif
         enddo ! j primitive
 
         ! Restore conec array for primitives.
-        do jb = 1, prim_numh(iiprim)
-          jprim = prim_listh(prim_listhptr(iiprim) + jb)
+        do jb = 1, numMp(iiprim)
+          jprim = listMp(listMptrp(iiprim) + jb)
           conec_prim(jprim) = .false.
         enddo
       enddo ! j atom

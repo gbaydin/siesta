@@ -162,8 +162,7 @@ CONTAINS
   end subroutine overlap_contracted
 
   subroutine overlap_primitive( nua, na, isa, scell, xa, rmaxo, npr, iprimit, &
-                                lastpr, maxnM, numMp, listMptrp, listMp, S,   &
-                                gradS )
+                                lastpr, maxnM, numMp, listMptrp, listMp, S )
 
   ! Computes the overlap matrix in the primitive basis space.
   !
@@ -186,7 +185,6 @@ CONTAINS
   !                               of each row of the primitive overlap matrix
   ! Output:
   !   real*8  S(maxnM)           : Sparse overlap matrix in primitive basis
-  !   real*8  gradS(3,maxnM)     : Gradient of overlap matrix (optional)
     use precision,     only: dp
     use parallel,      only: Node, Nodes
     use parallelsubs,  only: GlobalToLocalPrim
@@ -215,7 +213,6 @@ CONTAINS
     integer,  intent(in)  :: listMptrp(*)
     integer,  intent(in)  :: listMp(maxnM)
     real(dp), intent(out) :: S(maxnM)
-    real(dp), intent(out), optional :: gradS(3,maxnM)
 
     external :: timer
     integer  :: ia, io, ioa, is, ig, iio, ind, nnia, &
@@ -230,12 +227,7 @@ CONTAINS
     call mneighb( scell, 2.d0*rmaxo, na, xa, 0, 0, nnia )
 
     ! Allocate local memory
-    has_grad = present(gradS)
-    if ( has_grad ) then
-      call re_alloc( Si, 0, 3, 1, npr, 'Si', 'overlap_primitive' )
-    else
-      call re_alloc( Si, 0, 0, 1, npr, 'Si', 'overlap_primitive' )
-    endif
+    call re_alloc( Si, 0, 0, 1, npr, 'Si', 'overlap_primitive' )
 
     ! Loop over atoms frist, and set neighbours.
     do ia = 1, nua
@@ -264,7 +256,6 @@ CONTAINS
 
             call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij )
             Si(0,jo) = Si(0,jo) + Sij
-            if ( has_grad ) Si(1:3,jo) = Si(1:3,jo) + grSij
           enddo
         enddo
 
@@ -273,7 +264,6 @@ CONTAINS
           jo     = listMp(ind)
           S(ind) = Si(0,jo)
 
-          if ( has_grad ) gradS(:,ind) = Si(1:3,jo)
           Si(:,jo) = 0.0d0
         enddo
       enddo

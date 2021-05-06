@@ -10,6 +10,7 @@ module contract_basis
   use precision, only: dp
   use class_dSpData1D
   use class_dSpData2D
+  use class_Sparsity
   implicit none
   private
   ! This module's subs
@@ -42,14 +43,17 @@ module contract_basis
   ! A list of contractions for each atom.
   type(atom_contraction_base), dimension(:), pointer, public :: atom_contractions
 
+
+  ! Here are other things needed.
+  type(Sparsity), public :: prim_sparse_pattern
   ! Analogs of sparse matrices
-  integer, public :: prim_maxnh
+  integer, public :: maxnMp
   !> Column indices in the CSR matrix (local to MPI Node)
-  integer, public, pointer :: prim_listh(:)    => null()
+  integer, public, pointer :: listMp(:)    => null()
   !> Index pointer to `listh` for each row in the CSR matrix, 0-based (local to MPI Node)
-  integer, public, pointer :: prim_listhptr(:) => null()
+  integer, public, pointer :: listMptrp(:) => null()
   !> Number of non-zero elements per row in the CSR matrix (local to MPI Node)
-  integer, public, pointer :: prim_numh(:)     => null()
+  integer, public, pointer :: numMp(:)     => null()
 
   real(dp), public, pointer :: prim_S(:)   => null()
   real(dp), public, pointer :: prim_H(:,:) => null()

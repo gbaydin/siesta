@@ -94,10 +94,10 @@
       use m_ts_sparse, only : ts_sparse_init
       use m_ts_tri_init, only : ts_tri_init, ts_tri_analyze
       use files, only: slabel, label_length
-      use contract_basis, only: doing_contractions, prim_maxnh,
-     &                          prim_listhptr, prim_listh, prim_S,
-     &                          prim_S_1D, prim_numh
-      use m_overlap_cont, only: overlap_contracted
+      use contract_basis, only: doing_contractions, maxnMp, numMp,
+     &                          listMptrp, listMp, prim_S, prim_S_1D,
+     &                          prim_sparse_pattern
+      use m_overlap_cont, only: overlap_contracted, overlap_primitive
 #ifdef SIESTA__CHESS
       use m_chess, only: CheSS_init, get_CheSS_parameter
 #endif
@@ -168,6 +168,7 @@
 #endif
       real(dp), pointer :: gradS(:,:)
       character(len=256)            :: oname
+      integer :: ior, ibas
 
       type(dData2D) :: tmp_2D
 
@@ -383,8 +384,8 @@
       ! that will be allocated in hsparse
 
       if (doing_contractions()) then
-          nullify(prim_numh, prim_listh, prim_listhptr)
-          allocate(prim_numh(nopr_l), prim_listhptr(nopr_l))
+        nullify(numMp, listMp, listMptrp)
+        allocate(numMp(nopr_l), listMptrp(nopr_l))
       endif
 
 #ifdef SIESTA__CHESS
@@ -651,9 +652,17 @@
       S => val(S_1D)
 
       if (doing_contractions()) then
-        call newdSpData1D(sparse_pattern, block_dist, prim_S_1D,
-     &                    name = oname)
-        prim_S => val(prim_S_1D)
+        write(oname,"(a,i0)") "Primitive sparsity at step ", istep
+        call newSparsity( prim_sparse_pattern, nopr_l, nopr_u, maxnMp,
+     &                    numMp, listMptrp, listMp, name = oname )
+        deallocate( numMp, listMptrp, listMp )
+        call attach( prim_sparse_pattern, n_col = numMp,
+     &               list_ptr = listMptrp, list_col = listMp )
+
+        write(oname,"(a,i0)") "S primitive at step ", istep
+        call newdSpData1D( prim_sparse_pattern, block_dist, prim_S_1D,
+     &                     name = oname )
+        prim_S => val( prim_S_1D )
       endif
 
 !>    Before proceeding we need to "fix" a few things before we can
@@ -690,6 +699,9 @@
 
 
         if ( doing_contractions() ) then
+          call overlap_primitive( na_u, na_s, isa, scell, xa, rmaxo,
+     &                            nopr_s, iprimit, lastpr, maxnMp,
+     &                            numMp, listMptrp, listMp, prim_S )
           call overlap_contracted( na_u, na_s, isa, scell, xa, rmaxo,
      &                             no_s, iphorb, lasto, iprimit, lastpr,
      &                             maxnh, numh, listhptr, listh, S,
@@ -701,6 +713,9 @@
         endif
       else
         if ( doing_contractions() ) then
+         call overlap_primitive( na_u, na_s, isa, scell, xa, rmaxo,
+     &                           nopr_s, iprimit, lastpr, maxnMp,
+     &                           numMp, listMptrp, listMp, prim_S )
           call overlap_contracted( na_u, na_s, isa, scell, xa, rmaxo,
      &                             no_s, iphorb, lasto, iprimit, lastpr,
      &                             maxnh, numh, listhptr, listh, S )
