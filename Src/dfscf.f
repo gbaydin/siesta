@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -6,9 +6,9 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
       module m_dfscf
-   
+
       public :: dfscf
-    
+
       contains
 
       subroutine dfscf( ifa, istr, na, no, nuo, nuotot, np, nspin,
@@ -57,7 +57,8 @@ C    6  10        20        30        40        50        60        7072
 C  Modules
       use precision,     only: dp, grid_p
       use atmfuncs,      only: rcut, all_phi
-      use contract_basis,only: contract_all_phi
+      use contract_basis,only: contract_all_phi, doing_contractions,
+     $                         rcut_contracted
       use atm_types,     only: nsmax=>nspecies
       use atomlist,      only: indxuo
       use listsc_module, only: listsc
@@ -74,12 +75,12 @@ C  Modules
 
       implicit none
 
-C  Passed arguments  
+C  Passed arguments
 
       integer, intent(in) ::
-     .   ifa, istr, na, no, nuo, nuotot, np, 
+     .   ifa, istr, na, no, nuo, nuotot, np,
      .   nspin,
-     .   indxua(na), isa(na), iaorb(no), iphorb(no), 
+     .   indxua(na), isa(na), iaorb(no), iphorb(no),
      .   maxnd, numd(nuo), listdptr(nuo), listd(maxnd)
 
       real(grid_p), intent(in) ::
@@ -100,7 +101,7 @@ C Internal variables
      .   j, jb, jc, last, lasta, lastop, maxb, maxc, maxndl,
      .   nc, nphiloc
       real(dp)
-     .   CD(nsp), CDV(nsp), DF(12), Dji, dxsp(3,nsp),  
+     .   CD(nsp), CDV(nsp), DF(12), Dji, dxsp(3,nsp),
      .   gCi(12,nsp), grada(3,maxoa,nsp),
      .     phia(maxoa,nsp), rvol, r2sp, r2cut(nsmax)
 
@@ -113,7 +114,7 @@ C Internal variables
      .                           gC(:,:,:), xgC(:,:,:)
       logical ::           Parallel_Run, nullified=.false.
       type(allocDefaults) oldDefaults
-  
+
 
 C  Start time counter
       call timer('dfscf',1)
@@ -135,7 +136,7 @@ C  Get old allocation defaults and set new ones
          !     We could re-use similar work in rhoofd
          !     This is the relevant part of the DM in view of the structure
          !     of the potential Vscf.
-         call re_alloc(DM_spbherm,1,size(Dscf,1),1,4,"DM_spbherm")   
+         call re_alloc(DM_spbherm,1,size(Dscf,1),1,4,"DM_spbherm")
          DM_spbherm(:,1) = Dscf(:,1)
          DM_spbherm(:,2) = Dscf(:,2)
          DM_spbherm(:,3) = 0.5_dp * (Dscf(:,3)+Dscf(:,7))
@@ -180,7 +181,7 @@ C Redistribute Dscf to DscfL form
 !     unroll the relevant loops below for more efficiency.
 !     Also, it might be worth unrolling some of the nsp loops below
 !     if nsp is always 8.
-      
+
 C  Find range of a single array to hold force and stress derivatives
 C  Range 1-3 for forces
       if (ifa.eq.1) then
@@ -203,12 +204,21 @@ C  Initialise variables
 
 C  Find atomic cutoff radii
       r2cut(:) = 0.0_dp
-      do i = 1,nuotot
-        ia = iaorb(i)
-        is = isa(ia)
-        io = iphorb(i)
-        r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
-      enddo
+      if (.not. doing_contractions()) then
+        do i = 1, nuotot
+          ia = iaorb(i)
+          is = isa(ia)
+          io = iphorb(i)
+          r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
+        end do
+      else
+        do i = 1, nuotot
+          ia = iaorb(i)
+          is = isa(ia)
+          io = iphorb(i)
+          r2cut(is) = max( r2cut(is), rcut_contracted(is,ia,io)**2 )
+        end do
+      endif
 
 C  Evaluate constants
       rvol = 1.0_dp / VolCel
@@ -221,7 +231,7 @@ C  Find number of nonzero orbitals at this point
 
 C  iob(ib)>0 means that row ib of D must not be overwritten
 C  iob(ib)=0 means that row ib of D is empty
-C  iob(ib)<0 means that row ib of D contains a valid row of 
+C  iob(ib)<0 means that row ib of D contains a valid row of
 C             Dscf, but which is not required at this point
         do imp = 1+endpht(ip-1), endpht(ip)
           i = lstpht(imp)
@@ -377,7 +387,7 @@ C  Loop on second orbital of mesh point
             end do
           enddo
           do isp = 1,nsp
-            CDV(isp) = CDV(isp) - 
+            CDV(isp) = CDV(isp) -
      .                 C(isp,ic) * Datm(iu) * Vatm(isp,ip)
             CDV(isp) = 2.0_dp * dVol * CDV(isp)
           end do
@@ -403,7 +413,7 @@ C  End of first orbital loop
 
 C  End of mesh point loop
       enddo
-  
+
 C  Deallocate local memory
       call de_alloc( xgC, 'xgC', 'dfscf' )
       call de_alloc( iob, 'iob', 'dfscf' )
@@ -423,7 +433,7 @@ C  Restore old allocation defaults
       call alloc_default( restore=oldDefaults )
 
       call timer('dfscf',2)
- 
+
       end subroutine dfscf
 
       end module m_dfscf

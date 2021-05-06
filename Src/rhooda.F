@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -30,7 +30,7 @@ C
       use atomlist, only: indxuo
       use mesh,     only: nsp, dxa, xdop, xdsp
       use meshphi
-      use contract_basis, only: doing_contractions, rcut_contracted, 
+      use contract_basis, only: doing_contractions, rcut_contracted,
      &                          phiatm_contracted
 C
       implicit none
@@ -43,7 +43,7 @@ C
       real(dp)     :: phip
 
       integer      ::  i, ip, isp, iu, kn, iop, is, iphi, ia, ix
-      real(dp)     ::  Ci, gradCi(3), r2o, r2sp, dxsp(3) 
+      real(dp)     ::  Ci, gradCi(3), r2o, r2sp, dxsp(3)
 
 #ifdef DEBUG
       call write_debug( '      Pre rhooda' )
@@ -69,11 +69,11 @@ C  Generate phi value and loop on subpoints
             iop = listp2(kn)
 
             if (doing_contractions()) then
-              r2o = rcut_contracted(is, ia, iphi)
+              r2o = rcut_contracted(is, ia, iphi)**2
             else
               r2o = rcut(is,iphi)**2
             endif
-            
+
             do isp = 1,nsp
               do ix = 1,3
                 dxsp(ix) = xdop(ix,iop) + xdsp(ix,isp) - dxa(ix,ia)

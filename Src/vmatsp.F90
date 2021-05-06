@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -54,7 +54,8 @@ contains
     use precision, only: dp, grid_p
     use parallel, only: Nodes
     use atmfuncs,  only: rcut, all_phi
-    use contract_basis,only: contract_all_phi
+    use contract_basis,only: contract_all_phi, doing_contractions, &
+                             rcut_contracted
     use atm_types, only: nsmax=>nspecies
     use atomlist,  only: indxuo
     use listsc_module, only: listsc
@@ -97,12 +98,21 @@ contains
 
     ! Find atomic cutoff radiae
     r2cut(:) = 0.0_dp
-    do i = 1,nuotot
-      ia = iaorb(i)
-      is = isa(ia)
-      io = iphorb(i)
-      r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
-    end do
+    if (.not. doing_contractions()) then
+      do i = 1, nuotot
+        ia = iaorb(i)
+        is = isa(ia)
+        io = iphorb(i)
+        r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
+      end do
+    else
+      do i = 1, nuotot
+        ia = iaorb(i)
+        is = isa(ia)
+        io = iphorb(i)
+        r2cut(is) = max( r2cut(is), rcut_contracted(is,ia,io)**2 )
+      end do
+    endif
 
     ! Set algorithm logical
     ParallelLocal = (Nodes > 1)

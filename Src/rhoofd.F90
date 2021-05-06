@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -22,7 +22,7 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
 ! Written by P.Ordejon and J.M.Soler. May'95.
 ! Re-ordered so that mesh is the outer loop and the orbitals are
 ! handled as lower-half triangular. J.D.Gale and J.M.Soler, Feb'99
-! Version of rhoofd that optionally uses a direct algorithm to save 
+! Version of rhoofd that optionally uses a direct algorithm to save
 ! memory. Modified by J.D.Gale, November'99
 ! *********************** InpUT **************************************
 ! integer no              : Number of basis orbitals
@@ -34,7 +34,7 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
 ! integer listdptr(nuo)   : Pointer to start of rows in listd
 ! integer listd(maxnd)    : List of nonzero elements in each row of Dscf
 ! integer nspin           : Number of spin components
-! real*8  Dscf(maxnd)     : Rows of Dscf that are non-zero 
+! real*8  Dscf(maxnd)     : Rows of Dscf that are non-zero
 ! integer nuo             : Number of orbitals in unit cell locally
 ! integer nuotot          : Number of orbitals in unit cell in total
 ! integer iaorb(*)        : Pointer to atom to which orbital belongs
@@ -48,7 +48,8 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
 
   use precision,     only: dp, grid_p
   use atmfuncs,      only: rcut, all_phi
-  use contract_basis,only: contract_all_phi
+  use contract_basis,only: contract_all_phi, doing_contractions, &
+                           rcut_contracted
   use atm_types,     only: nsmax=>nspecies
   use atomlist,      only: indxuo
   use m_spin,        only: SpOrb
@@ -86,7 +87,7 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
 
   ! Total hamiltonian size
   integer :: h_spin_dim
-  
+
   real(dp) :: r2sp, dxsp(3)
   integer, pointer :: ilc(:), ilocal(:), iorb(:)
   real(dp), pointer :: r2cut(:), Clocal(:,:), Dlocal(:,:), phia(:,:)
@@ -127,12 +128,22 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
   nullify(r2cut)
   call re_alloc( r2cut, 1, nsmax, 'r2cut', 'rhoofd' )
   r2cut = 0.0_dp
-  do i = 1,nuotot
-     ia = iaorb(i)
-     is = isa(ia)
-     io = iphorb(i)
-     r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
-  end do
+
+  if (.not. doing_contractions()) then
+    do i = 1,nuotot
+      ia = iaorb(i)
+      is = isa(ia)
+      io = iphorb(i)
+      r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
+    enddo
+  else
+    do i = 1,nuotot
+      ia = iaorb(i)
+      is = isa(ia)
+      io = iphorb(i)
+      r2cut(is) = max( r2cut(is), rcut_contracted(is,ia,io)**2 )
+   enddo
+  endif
 
 ! Find size of buffers to store partial copies of Dscf and C
   maxloc2 = maxval(endpht(1:np)-endpht(0:np-1))
@@ -177,7 +188,7 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
      nc = endpht(ip) - endpht(ip-1)
 !       iorb(il)>0 means that row il of Dlocal must not be overwritten
 !       iorb(il)=0 means that row il of Dlocal is empty
-!       iorb(il)<0 means that row il of Dlocal contains a valid row of 
+!       iorb(il)<0 means that row il of Dlocal contains a valid row of
 !             Dscf, but which is not required at this point
      do ic = 1,nc
         imp = endpht(ip-1) + ic
@@ -284,7 +295,7 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
            ia  = iaorb(i)
            iop = listp2(imp)
            ilc(ic) = il
-           
+
 !          Generate or retrieve phi values
            if ( ia /= lasta .or. iop /= lastop ) then
               lasta  = ia
@@ -311,7 +322,7 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
 !          Loop on second orbital of mesh point
            do jc = 1, ic - 1
               ijl = idx_ijl(il,ilc(jc))
-              
+
               do ispin = 1,nspin
 !                Loop over sub-points
                  do isp = 1,nsp
@@ -324,16 +335,16 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
 
 !          ilc(ic) == il
            ijl = idx_ijl(il,ilc(ic))
-           
+
            do ispin = 1,nspin
 !             Loop over sub-points
               do isp = 1,nsp
                  rhoscf(isp,ip,ispin) = rhoscf(isp,ip,ispin) + &
                       Dlocal(ijl,ispin) * 0.5_dp * Clocal(isp,ic) ** 2
               end do
-              
+
            end do
-           
+
         end do
 
      else
@@ -346,11 +357,11 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
 
 !          Retrieve phi values
            Clocal(:,ic) = dsqrt(2._dp) * phi(:,imp)
-           
+
 !          Loop on second orbital of mesh point
            do jc = 1, ic - 1
               ijl = idx_ijl(il,ilc(jc))
-              
+
               do ispin = 1,nspin
 !                Loop over sub-points
                  do isp = 1,nsp
@@ -363,20 +374,20 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
 
 !          ilc(ic) == il
            ijl = idx_ijl(il,ilc(ic))
-           
+
            do ispin = 1,nspin
 !             Loop over sub-points
               do isp = 1,nsp
                  rhoscf(isp,ip,ispin) = rhoscf(isp,ip,ispin) + &
                       Dlocal(ijl,ispin) * 0.5_dp * Clocal(isp,ic) ** 2
               end do
-              
+
            end do
-           
+
         end do
 
      end if
-     
+
 !    Restore iorb for next point
      do imp = 1+endpht(ip-1), endpht(ip)
         i  = lstpht(imp)
@@ -423,7 +434,7 @@ contains
        ij = j * (j + 1)/2 + i + 1
     end if
   end function idx_ijl
-  
+
 end subroutine rhoofd
 
 end module m_rhoofd

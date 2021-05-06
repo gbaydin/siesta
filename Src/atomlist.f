@@ -111,7 +111,9 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       use atm_types, only: species_info
       use radial, only: rad_func
       use dftu_specs, only: switch_dftu
-      use contract_basis, only: doing_contractions, setup_contractions
+      use contract_basis, only: doing_contractions, setup_contractions,
+     &                          atmpopfio_contracted,
+     &                          rcut_contracted
 
 C Routine to initialize the atomic lists.
 C
@@ -195,16 +197,26 @@ c Initialize atomic lists
         iza(ia) = izofis(is)
         amass(ia) = massfis(is)
         qa(ia) = 0.0_dp
-        do io = 1,noa
-          nol = nol + 1
-          rmaxo = max( rmaxo, rcut(is,io) )
-          iaorb(nol) = ia
-          iphorb(nol) = io
-          Datm(nol) = atmpopfio(is,io)
-          qa(ia) = qa(ia) + Datm(nol)
-          qtot = qtot + Datm(nol)
-        enddo
-        if (doing_contractions()) then
+        if (.not. doing_contractions()) then
+          do io = 1,noa
+            nol = nol + 1
+            rmaxo = max( rmaxo, rcut(is,io) )
+            iaorb(nol) = ia
+            iphorb(nol) = io
+            Datm(nol) = atmpopfio(is,io)
+            qa(ia) = qa(ia) + Datm(nol)
+            qtot = qtot + Datm(nol)
+          enddo
+        else
+          do io = 1,noa
+            nol = nol + 1
+            iaorb(nol)  = ia
+            iphorb(nol) = io
+            Datm(nol)   = atmpopfio_contracted(is,ia,io)
+            qa(ia)      = qa(ia) + Datm(nol)
+            qtot        = qtot + Datm(nol)
+          enddo
+
           lastpr(ia) = lastpr(ia-1) + noprims(is)
           do io = 1, noprims(is)
             nopr = nopr + 1

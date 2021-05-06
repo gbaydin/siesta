@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -23,7 +23,7 @@ contains
 ! Finds the matrix elements of a plane wave
 ! < \phi_{\mu} | exp^( iexpikr * i * \vec{k} \cdot \vec{r} ) | \phi_{\nu} >
 ! First version written by J. Junquera in Feb. 2008
-! Adapted from an existing version of vmat after the parallelization 
+! Adapted from an existing version of vmat after the parallelization
 ! designed by BSC in July 2011.
 ! *********************** INPUT **************************************
 ! integer iexpikr         : Prefactor of the dot product between the
@@ -50,7 +50,8 @@ contains
 !  Modules
     use precision,     only: dp, grid_p
     use atmfuncs,      only: rcut, all_phi
-    use contract_basis,only: contract_all_phi
+    use contract_basis,only: contract_all_phi, doing_contractions, &
+                             rcut_contracted
     use atm_types,     only: nsmax=>nspecies
     use atomlist,      only: indxuo, indxua
     use siesta_geom,   only: xa
@@ -129,12 +130,21 @@ contains
     nullify(r2cut)
     call re_alloc( r2cut, 1, nsmax, 'r2cut', 'delk' )
     r2cut = 0.0_dp
-    do i = 1,nuotot
-       ia = iaorb(i)
-       is = isa(ia)
-       io = iphorb(i)
-       r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
-    end do
+    if (.not. doing_contractions()) then
+      do i = 1, nuotot
+        ia = iaorb(i)
+        is = isa(ia)
+        io = iphorb(i)
+        r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
+      end do
+    else
+      do i = 1, nuotot
+        ia = iaorb(i)
+        is = isa(ia)
+        io = iphorb(i)
+        r2cut(is) = max( r2cut(is), rcut_contracted(is,ia,io)**2 )
+      end do
+    endif
 
 !   Set algorithm logical
     ParallelLocal = (Nodes > 1)
@@ -279,8 +289,8 @@ contains
                    end do
                 end if
              end do
-          else 
-             
+          else
+
              do il = 1,last
                 i = iorb(il)
                 iu = indxuo(i)
@@ -360,21 +370,21 @@ contains
              ia      = iaorb(i)
              iop     = listp2(imp)
              ilc(ic) = il
-             
+
 !            Localize the position of the mesh point
              irel = idop(iop) + ipa(ia)
              call ipack( -1, 3, nem, inmp, irel )
              inmp(:) = inmp(:) + (meshLim(1,:) - 1)
              inmp(:) = inmp(:) - 2 * ne(:)
-             
+
              dxp(:) = cmesh(:,1) * inmp(1) + &
                   cmesh(:,2) * inmp(2) + &
                   cmesh(:,3) * inmp(3)
-             
+
              do isp = 1, nsp
                 dxpgrid(:,isp) = dxp(:) + xdsp(:,isp)
              end do
-             
+
 !            Generate phi values
              if ( ia /= lasta .or. iop /= lastop ) then
                 lasta = ia
@@ -406,32 +416,32 @@ contains
                 VClocal(2,isp) = dsin(kxij) * Clocal(isp,ic)
                 Vij(:) = Vij(:) + VClocal(:,isp) * Clocal(isp,ic)
              end do
-             
+
 !            ic == jc, hence we simply do
              ijl = idx_ijl(il,ilc(ic))
              Vlocal(ijl,:) = Vlocal(ijl,:) + Vij(:)
-             
+
 !            Loop on second orbital of mesh point
              do jc = 1 , ic - 1
                 jl = ilc(jc)
-                
+
 !               Loop over sub-points
                 Vij(:) = 0.0_dp
                 do isp = 1 , nsp
                    Vij(:) = Vij(:) + VClocal(:,isp) * Clocal(isp,jc)
                 end do
-                
+
                 ijl = idx_ijl(il,jl)
                 if ( il == jl ) then
                    Vlocal(ijl,:) = Vlocal(ijl,:) + Vij(:) * 2._dp
                 else
                    Vlocal(ijl,:) = Vlocal(ijl,:) + Vij(:)
                 end if
-                
+
              end do
-             
+
           end do
-          
+
        else
 
 !         Loop on first orbital of mesh point
@@ -501,7 +511,7 @@ contains
 !$OMP end do nowait
 
 !$OMP barrier
-    
+
 !   Add final Vlocal to delkmat
     if ( ParallelLocal .and. last > 0 ) then
 

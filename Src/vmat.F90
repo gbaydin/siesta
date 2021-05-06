@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -41,15 +41,16 @@ contains
 ! integer iphorb(*)       : Orbital index within each atom
 ! integer isa(*)          : Species index of all atoms
 ! ******************** INPUT AND OUTPUT *******************************
-! real*8  Vs(nvmax,spin%H): Value of nonzero elements in each row 
-!                           of Vs to which the potential matrix 
+! real*8  Vs(nvmax,spin%H): Value of nonzero elements in each row
+!                           of Vs to which the potential matrix
 !                           elements are summed up
 ! *********************************************************************
 
 !  Modules
     use precision,     only: dp, grid_p
     use atmfuncs,      only: rcut, all_phi
-    use contract_basis,only: contract_all_phi
+    use contract_basis,only: contract_all_phi, doing_contractions, &
+                             rcut_contracted
     use atm_types,     only: nsmax=>nspecies
     use atomlist,      only: indxuo
     use t_spin,        only: tSpin
@@ -101,7 +102,7 @@ contains
 #ifdef DEBUG
     call write_debug( '    PRE vmat' )
 #endif
-    
+
 #ifdef _TRACE_
     call MPI_Barrier( MPI_Comm_World, MPIerror )
     call MPItrace_event( 1000, 4 )
@@ -114,12 +115,21 @@ contains
     nullify(r2cut)
     call re_alloc( r2cut, 1, nsmax, 'r2cut', 'vmat' )
     r2cut = 0.0_dp
-    do i = 1,nuotot
-       ia = iaorb(i)
-       is = isa(ia)
-       io = iphorb(i)
-       r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
-    end do
+    if (.not. doing_contractions()) then
+      do i = 1,nuotot
+        ia = iaorb(i)
+        is = isa(ia)
+        io = iphorb(i)
+        r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
+      enddo
+    else
+      do i = 1,nuotot
+        ia = iaorb(i)
+        is = isa(ia)
+        io = iphorb(i)
+        r2cut(is) = max( r2cut(is), rcut_contracted(is,ia,io)**2 )
+     enddo
+    endif
 
 !   Set algorithm logical
     ParallelLocal = (Nodes > 1)
@@ -188,7 +198,7 @@ contains
        end if
     end if
 !$OMP end single ! implicit barrier
-    
+
     if ( ParallelLocal ) then
        DscfL => t_DscfL(1:nvmaxl,:,TID)
        DscfL(1:nvmaxl,:) = 0._dp
@@ -223,7 +233,7 @@ contains
           i = lstpht(imp)
           if (ilocal(i) == 0) nlocal = nlocal + 1
        end do
-       
+
 !      If overflooded, add Vlocal to Vs and reinitialize it
        if (nlocal > maxloc .and. last > 0 ) then
           if ( ParallelLocal ) then
@@ -329,7 +339,7 @@ contains
              ia  = iaorb(i)
              iop = listp2(imp)
              ilc(ic) = il
-             
+
 !            Generate or retrieve phi values
              if ( ia /= lasta .or. iop /= lastop ) then
                 lasta  = ia
@@ -351,9 +361,9 @@ contains
                 end do
              end if
              iphi = iphorb(i)
-             
+
              Clocal(:,ic) = phia(iphi,:)
-          
+
              do ispin = 1 , spin%Grid
 
 !               Create VClocal for the first orbital of mesh point
@@ -363,7 +373,7 @@ contains
 !                  This is the jc == ic value
                    Vij = Vij + VClocal(isp) * Clocal(isp,ic)
                 end do
-                
+
 !               ic == jc, hence we simply do
                 ijl = idx_ijl(il,ilc(ic))
                 Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij
@@ -384,12 +394,12 @@ contains
                    else
                       Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij
                    end if
-                   
+
                 end do
              end do
 
           end do
-          
+
        else
 
           do ic = 1 , nc
@@ -408,7 +418,7 @@ contains
 !                  This is the jc == ic value
                    Vij = Vij + VClocal(isp) * Clocal(isp,ic)
                 end do
-                
+
 !               ic == jc, hence we simply do
                 ijl = idx_ijl(il,ilc(ic))
                 Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij
@@ -429,19 +439,19 @@ contains
                    else
                       Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij
                    end if
-                   
+
                 end do
              end do
 
           end do
 
        end if
-       
+
     end do
 !$OMP end do nowait
 
 !$OMP barrier
-    
+
 ! Note that this is already performed in parallel!
 !   Add final Vlocal to Vs
     if ( ParallelLocal .and. last > 0 ) then

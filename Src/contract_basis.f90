@@ -19,6 +19,7 @@ module contract_basis
   public :: doing_contractions
   public :: phiatm_contracted
   public :: rcut_contracted
+  public :: atmpopfio_contracted
   public :: contract_all_phi
   public :: cont_coef
   public :: add_deriv
@@ -97,6 +98,11 @@ subroutine setup_contractions(atm_species, n_atoms)
     call set_coef(iatom, 2, 2, 1.0_dp/sqrt(2.0_dp))
     call set_coef(iatom, 1, 3, 1.0_dp/sqrt(2.0_dp))
     call set_coef(iatom, 2, 4, 1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 1, 1, 1.0_dp)
+    ! call set_coef(iatom, 2, 2, 1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 2, 3, 1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 3, 4, 1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 3, 5, 1.0_dp/sqrt(2.0_dp))
   enddo
 end subroutine setup_contractions
 
@@ -260,15 +266,43 @@ function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
   integer  :: iprim
   real(dp) :: the_rcut
 
-
   the_rcut = 0._dp
   do iprim = 1, noprims(i_spec)
     if (abs(cont_coef(i_atom,i_orb,iprim)) > 1D-20) then
-      the_rcut = max(the_rcut,rcut(i_spec, iprim))
+      the_rcut = max(the_rcut, rcut(i_spec, iprim))
     endif
   enddo
 end function rcut_contracted
 
+
+function atmpopfio_contracted(i_spec, i_atom, i_orb) result(thePop)
+  use atmfuncs, only: atmpopfio, noprims, nofis
+  implicit none
+
+  integer, intent(in) :: i_spec, i_atom, i_orb
+  integer  :: iprim, intpot
+  logical  :: fractional
+  real(dp) :: thePop, totPop
+
+  ! We first calculate the total population for a given atom.
+  ! Then we assing that population to orbitals one by one.
+  totPop  = 0._dp
+  do iprim = 1, noprims(i_spec)
+    totPop = totPop + atmpopfio( i_spec, iprim )
+  enddo
+
+  ! For now we assign one by one, but maybe this
+  ! should be handled in a better way.
+  thePop = 0._dp
+  fractional = ( ceiling(totPop) - floor(totPop) /= 0 )
+  if ( i_orb > floor(totPop) +1 ) return
+  if ( i_orb > floor(totPop) .and. .not. fractional) return
+
+  thePop = 1.0_dp
+  ! Fractional occupation
+  if ( i_orb == floor(totPop) +1 ) thePop = totPop - floor(totPop)
+
+end function atmpopfio_contracted
 
 ! Calculates the contracted function phiatm.
 subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
@@ -288,7 +322,7 @@ subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
   do iprim = 1, noprims(i_spec)
     ccoef = cont_coef(i_atom, i_orb, iprim)
     if ( abs( ccoef ) > 1D-10 ) then
-      call phiatm( i_spec, i_orb, r, phi_t, grphi_t )
+      call phiatm( i_spec, iprim, r, phi_t, grphi_t )
       phi = phi + phi_t * ccoef
       grphi(1:3) = grphi(1:3) + grphi_t(1:3) * ccoef
     endif
