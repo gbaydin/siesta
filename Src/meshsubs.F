@@ -1624,7 +1624,7 @@ C       It does nothing if we use synchronous communications.
       use mesh,      only : dxa, idop, indexp, ipa, mop, nsp, xdop,
      &                      xdsp, meshLim
       use meshphi,   only : directphi, nprim, prim, lstphtpr, listp2pr,
-     &                      endphtpr, resetMeshPhi
+     &                      endphtpr, resetMeshPr
       use fdf,       only : fdf_get
       use parallel,  only : IONode
       use alloc,     only : re_alloc
@@ -1646,10 +1646,10 @@ C       It does nothing if we use synchronous communications.
 #ifdef DEBUG
       call write_debug( '      PRE PrimOnMesh' )
 #endif
-      call timer( 'PHION', 1 )
+      call timer( 'PHIPR', 1 )
 
       ! reset the data structures in module meshphi
-      call resetMeshPhi()
+      call resetMeshPr()
 
       ! Allocate memory related to nmpl
       nullify( endphtpr, prim, lstphtpr, listp2pr )
@@ -1726,18 +1726,17 @@ C       It does nothing if we use synchronous communications.
             if (r2sp(isp) < r2o) within = .true.
           enddo
 
-          if (within) then
+          if ( within ) then
             numprim(ip0) = numprim(ip0) + 1
             n = endphtpr(ip0-1) + numprim(ip0)
             lstphtpr(n) = io
             listp2pr(n) = iop
 
-            if (DirectPhi) cycle
-
+            if ( DirectPhi ) cycle
             do isp = 1, nsp
               prim(isp,n) = 0.0_grid_p
-              if (r2sp(isp) < r2o) then
-                call phiatm( is, iphi, dxsp(1,isp), phip, grphi)
+              if ( r2sp(isp) < r2o ) then
+                call phiatm( is, iphi, dxsp(1,isp), phip, grphi )
                 prim(isp,n) = phip
               endif
             enddo
@@ -1745,7 +1744,7 @@ C       It does nothing if we use synchronous communications.
         enddo
       enddo
 
-      call timer( 'PHION', 2 )
+      call timer( 'PHIPR', 2 )
 #ifdef DEBUG
       call write_debug( '      POS PrimOnMesh' )
 #endif

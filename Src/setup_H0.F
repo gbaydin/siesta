@@ -63,7 +63,7 @@ C     and initializes data structures on the grid.
       integer  :: ia, is
 
       real(dp)    :: dummy_Eso
-      integer     :: ispin, i, j
+      integer     :: i, j
       complex(dp) :: Dc
 #ifdef MPI
       real(dp) :: buffer1
@@ -170,7 +170,7 @@ C     Add on force field contribution to energy
           prim_H_so_off = cmplx(0._dp, 0._dp, dp)
           call nlefsm_prim_SO_off( scell, na_u, na_s, isa, xa, maxnMp,
      &                      lastkb, lastpr, iphKB, iprimit, numMp,
-     &                      listMptrp, listMp, prim_H0, prim_H_so_offm
+     &                      listMptrp, listMp, prim_H0, prim_H_so_off,
      &                      ill_defined_sr_so_split )
           call nlefsm_cont_SO_off(scell, na_u, na_s, isa, xa, indxua,
      &                 maxnh, maxnh, lasto, lastkb, lastpr, iphorb,

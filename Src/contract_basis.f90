@@ -25,6 +25,7 @@ module contract_basis
   public :: contract_all_phi
   public :: cont_coef
   public :: add_deriv
+  public :: atom_rmax
 
   ! If we are using a contraction scheme...
   logical, public :: do_contraction = .false.
@@ -264,7 +265,7 @@ subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
 end subroutine contract_all_phi
 
 
-! This stablishes the rcut value for a given orbital as the maximum rcut
+! This establishes the rcut value for a given orbital as the maximum rcut
 ! for one of its primitives.
 ! Inputs: atom index, species,
 function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
@@ -277,12 +278,24 @@ function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
 
   the_rcut = 0._dp
   do iprim = 1, noprims(i_spec)
-    if (abs(cont_coef(i_atom,i_orb,iprim)) > 1D-20) then
+    if (abs(cont_coef(i_atom,i_orb,iprim)) > 1.D-10) then
       the_rcut = max(the_rcut, rcut(i_spec, iprim))
     endif
   enddo
 end function rcut_contracted
 
+function atom_rmax( i_spec ) result(the_rcut)
+  use atmfuncs, only: rcut, noprims
+  implicit none
+  integer, intent(in) :: i_spec
+  integer  :: iprim
+  real(dp) :: the_rcut
+
+  the_rcut = 0._dp
+  do iprim = 1, noprims(i_spec)
+    the_rcut = max(the_rcut, rcut(i_spec, iprim))
+  enddo
+end function atom_rmax
 
 function atmpopfio_contracted(i_spec, i_atom, i_orb) result(thePop)
   use atmfuncs, only: atmpopfio, noprims, nofis
@@ -330,11 +343,12 @@ subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
 
   do iprim = 1, noprims(i_spec)
     ccoef = cont_coef(i_atom, i_orb, iprim)
-    if ( abs( ccoef ) > 1D-10 ) then
-      call phiatm( i_spec, iprim, r, phi_t, grphi_t )
-      phi = phi + phi_t * ccoef
-      grphi(1:3) = grphi(1:3) + grphi_t(1:3) * ccoef
-    endif
+
+    if ( abs( ccoef ) < 1.D-10 ) cycle
+
+    call phiatm( i_spec, iprim, r, phi_t, grphi_t )
+    phi = phi + phi_t * ccoef
+    grphi(1:3) = grphi(1:3) + grphi_t(1:3) * ccoef
   enddo
 end subroutine phiatm_contracted
 

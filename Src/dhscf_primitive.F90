@@ -42,7 +42,7 @@ module m_dhscf_primit
  CONTAINS
 
 subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
-                              listhptrpr, listhpr)
+                              listhptrpr, listhpr )
   use precision,      only : dp
   use parallel,       only : Nodes
   use atmfuncs,       only : rcut
@@ -158,7 +158,6 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
 !                            added the matrix elements <ORB_I | DV | ORB_J>,
 !                            where:
 !                             DV = Vna + Vxc(SCF) + Vhartree(RhoSCF-RhoHarris)
-
   use precision,       only : dp, grid_p
   use alloc,           only : re_alloc, de_alloc
   use sys,             only : die
@@ -171,7 +170,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
                               QUADRATIC, TO_SEQUENTIAL, TO_CLUSTER, KEEP
 
   use siestaXC,        only : cellXC
-  use m_vmat,          only : vmat
+  use m_vmat_primit,   only : vmat_primit
   use m_vmatsp,        only : vmatsp
   use m_rhoofd,        only : rhoofd
   use m_rhoofdsp,      only : rhoofdsp
@@ -275,7 +274,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
   external     :: poison, timer, bsc_cellxc
   real(grid_p) :: rnsd
 
-  real(grid_p), pointer :: Vscf(:,:), Vscf_par(:,:), Vaux(:), &
+  real(grid_p), pointer :: Vscf(:,:), Vaux(:), Vscf_par(:,:), &
                            DRho(:,:), DRho_par(:,:), fsrc(:), fdst(:)
   ! Dummy arrays for bsc_cellxc call
   real(grid_p)          :: aux3(3,1), dummy_DVxcdn(1,1,1)
@@ -304,6 +303,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
   call timer( 'DHSCF_Primit', 1 )
 
   nullify( Vscf, Vscf_par, DRho, DRho_par, Vaux )
+  nullify( Vscf, DRho, DRho_par, Vaux )
   nullify( Vscf_gga, DRho_gga )
 
   ! Allocate memory for DRho using the UNIFORM data distribution
@@ -571,9 +571,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
 !$OMP end parallel
 
   ! Find SCF contribution to hamiltonian matrix elements
-  if ( nodes > 1 ) then
-    call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
-  endif
+  if ( nodes > 1 ) call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
 
   ! This is a work array, to which we copy Vscf
   call re_alloc( Vscf_par, 1, ntpl, 1, nspin, 'Vscf_par', 'dhscf_primit' )
@@ -589,8 +587,9 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
                  listhptr, listh, Hmat, nupr, nuprtot, iaprim, iprimit, &
                  isa, qspiral )
   else
-    call vmat( norb, nmpl, dvol, spin, Vscf_par, maxnh, numh, listhptr, &
-               listh, Hmat, nupr, nuprtot, iaprim, iprimit, isa )
+    call vmat_primit( nprim, nmpl, dvol, spin, Vscf_par, maxnh, numh, &
+                      listhptr, listh, Hmat, nupr, nuprtot, iaprim,   &
+                      iprimit, isa )
   endif
 
   call de_alloc( Vscf_par,  'Vscf_par', 'dhscf_primit' )
@@ -598,7 +597,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
   ! Everything back to UNIFORM, sequential
   if ( nodes > 1 ) call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
 
-  call timer( 'DHSCF', 2 )
+  call timer( 'DHSCF_Primit', 2 )
 
   call de_alloc( Vaux, 'Vaux', 'dhscf_primit' )
   call de_alloc( Vscf, 'Vscf', 'dhscf_primit' )

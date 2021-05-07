@@ -11,7 +11,7 @@
 
       implicit none
 
-      public :: resetMeshPhi
+      public :: resetMeshPhi, resetMeshPr
 
 ! ----------------------------------------------------------------------
 ! Stores variables and arrays related to basis orbitals on the mesh
@@ -58,6 +58,17 @@
      $     call de_alloc( listp2, 'listp2',  'PhiOnMesh' )
       if (associated(phi))
      $     call de_alloc( phi, 'phi',  'PhiOnMesh' )
+
+      end subroutine resetMeshPhi
+
+      subroutine resetMeshPr( )
+!
+! Deallocate primitive-related arrays of module meshphi if necessary
+!
+      use alloc,         only : de_alloc
+
+      implicit none
+
       if (associated(endphtpr))
      $     call de_alloc( endphtpr, 'endphtpr',  'PhiOnMesh' )
       if (associated(lstphtpr))
@@ -67,8 +78,7 @@
       if (associated(prim))
      $     call de_alloc( prim, 'prim',  'PhiOnMesh' )
 
-      end subroutine resetMeshPhi
-
+      end subroutine resetMeshPr
       end module meshphi
 
 !

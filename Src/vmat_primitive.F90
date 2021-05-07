@@ -14,8 +14,8 @@ module m_vmat_primit
 
 contains
 
-  subroutine vmat_primit( no, np, dvol, spin, V, nvmax, numVs, listVsptr, &
-                          listVs, Vs, nuo, nuotot, iaorb, iphorb, isa )
+subroutine vmat_primit( no, np, dvol, spin, Vmesh, nvmax, numVs, listVsptr, &
+                        listVs, Vmat, nuo, nuotot, iaprim, iprimit, isa )
 ! Copied from Vmat
 !------------------------------------------------------------------------------
 ! Input:
@@ -23,18 +23,18 @@ contains
 !   integer np              : Number of columns in C (local)
 !   real*8  dvol            : Volume per mesh point
 !   type(tSpin) spin        : Spin configuration
-!   real*4  V(np,spin%Grid) : Value of the potential at the mesh points
+!   real*4  Vmesh(np,spin%Grid) : Value of the potential at the mesh points
 !   integer nvmax           : First dimension of listV and Vs, and maximum
 !                             number of nonzero elements in any row of Vs
 !   integer numVs(nuo)      : Number of non-zero elements in a row of Vs
 !   integer listVsptr(nuo)  : Pointer to the start of rows in listVs
 !   integer listVs(nvmax)   : List of non-zero elements of Vs
-!   integer iaorb(*)        : Pointer to atom to which orbital belongs
-!   integer iphorb(*)       : Orbital index within each atom
+!   integer iaprim(*)        : Pointer to atom to which orbital belongs
+!   integer iprimit(*)       : Orbital index within each atom
 !   integer isa(*)          : Species index of all atoms
 !
 ! Input/Output:
-!   real*8  Vs(nvmax,spin%H): Value of nonzero elements in each row
+!   real*8  Vmat(nvmax,spin%H): Value of nonzero elements in each row
 !                             of Vs to which the potential matrix
 !                             elements are summed up
 
@@ -59,13 +59,13 @@ contains
 #endif
 
 ! Argument types and dimensions
-    integer                  :: no, np, nvmax, nuo, nuotot, iaorb(*)
+    integer                  :: no, np, nvmax, nuo, nuotot, iaprim(*)
     type(tSpin), intent(in)  :: spin
-    integer                  :: iphorb(*), isa(*), numVs(nuo)
+    integer                  :: iprimit(*), isa(*), numVs(nuo)
     integer                  :: listVsptr(nuo), listVs(nvmax)
-    real(grid_p), intent(in) :: V(nsp,np,spin%Grid)
+    real(grid_p), intent(in) :: Vmesh(nsp,np,spin%Grid)
     real(dp)                 :: dvol
-    real(dp),         target :: Vs(nvmax,spin%H)
+    real(dp),         target :: Vmat(nvmax,spin%H)
 ! Internal variables and arrays
     integer, parameter :: minloc = 1000 ! Min buffer size
     integer, parameter :: maxoa  = 100  ! Max # of orb/atom
@@ -105,10 +105,10 @@ contains
     call re_alloc( r2cut, 1, nsmax, 'r2cut', 'vmat' )
     r2cut = 0.0_dp
     do i = 1,nuotot
-       ia = iaorb(i)
-       is = isa(ia)
-       io = iphorb(i)
-       r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
+      ia = iaprim(i)
+      is = isa(ia)
+      io = iprimit(i)
+      r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
     end do
 
 !   Set algorithm logical
@@ -124,11 +124,11 @@ contains
     maxloc  = min( maxloc, no )
     triang  = (maxloc+1)*(maxloc+2)/2
     if ( ParallelLocal ) then
-       if ( nrowsDscfL > 0 ) then
-          nvmaxl = listdlptr(nrowsDscfL) + numdl(nrowsDscfL)
-       else
-          nvmaxl = 1
-       end if
+      if ( nrowsDscfL > 0 ) then
+        nvmaxl = listdlptr(nrowsDscfL) + numdl(nrowsDscfL)
+      else
+        nvmaxl = 1
+      end if
     end if
 
 !   Allocate local memory
@@ -167,371 +167,360 @@ contains
 
 !$OMP single
     if ( ParallelLocal ) then
-       nullify( t_DscfL )
-       call re_alloc( t_DscfL, 1, nvmaxl, 1, spin%H, 1, NTH, &
-            'DscfL',  'vmat' )
+      nullify( t_DscfL )
+      call re_alloc( t_DscfL, 1, nvmaxl, 1, spin%H, 1, NTH, &
+                     'DscfL',  'vmat' )
     else
-       if ( NTH > 1 ) then
-          nullify( t_Vss )
-          call re_alloc( t_Vss, 1, nvmax, 1, spin%H, 2, NTH, &
-               'Vss',  'vmat' )
-       end if
+      if ( NTH > 1 ) then
+        nullify( t_Vss )
+        call re_alloc( t_Vss, 1, nvmax, 1, spin%H, 2, NTH, &
+                       'Vss',  'vmat' )
+      end if
     end if
 !$OMP end single ! implicit barrier
 
     if ( ParallelLocal ) then
-       DscfL => t_DscfL(1:nvmaxl,:,TID)
-       DscfL(1:nvmaxl,:) = 0._dp
+      DscfL => t_DscfL(1:nvmaxl,:,TID)
+      DscfL(1:nvmaxl,:) = 0._dp
     else
-       if ( NTH > 1 ) then
-          if ( TID == 1 ) then
-             Vss => Vs
-          else
-             Vss => t_Vss(1:nvmax,:,TID)
-             Vss(1:nvmax,:) = 0._dp
-          end if
-       else
-          Vss => Vs
-       end if
+      if ( NTH > 1 ) then
+        if ( TID == 1 ) then
+          Vss => Vmat
+        else
+          Vss => t_Vss(1:nvmax,:,TID)
+          Vss(1:nvmax,:) = 0._dp
+        end if
+      else
+        Vss => Vmat
+      end if
     end if
 
 !   Full initializations done only once
-    ilocal(1:no)             = 0
-    iorb(1:maxloc)           = 0
+    ilocal(1:no)       = 0
+    iorb(1:maxloc)     = 0
     Vlocal(1:triang,:) = 0._dp
     last = 0
 
 !   Loop over grid points
 !$OMP do
-    do ip = 1,np
-!      Find number of nonzero orbitals at this point
-       nc = endphtpr(ip) - endphtpr(ip-1)
-!      Find new required size of Vlocal
-       nlocal = last
-       do ic = 1,nc
+    do ip = 1, np
+      ! Find number of nonzero orbitals at this point
+      nc = endphtpr(ip) - endphtpr(ip-1)
+
+      ! Find new required size of Vlocal
+      nlocal = last
+      do ic = 1, nc
+        imp = endphtpr(ip-1) + ic
+        i   = lstphtpr(imp)
+        if ( ilocal(i) == 0 ) nlocal = nlocal + 1
+      end do
+
+      ! If overflooded, add Vlocal to Vs and reinitialize it
+      if ( (nlocal > maxloc) .and. (last > 0) ) then
+        if ( ParallelLocal ) then
+          do il = 1, last
+            i   = iorb(il)
+            iu  = indxupr(i)
+            iul = NeedDscfL(iu)
+            if ( i == iu ) then
+              do ii = 1, numdl(iul)
+                ind = listdlptr(iul) + ii
+                j   = listdl(ind)
+                ijl = idx_ijl(il,ilocal(j))
+                do ispin = 1, spin%Grid
+                  DscfL(ind,ispin) = DscfL(ind,ispin) + Vlocal(ijl,ispin) * dVol
+                end do
+                if ( spin%SO ) then
+                  DscfL(ind,7:8) = DscfL(ind,7:8) + Vlocal(ijl,3:4) * dVol
+                end if
+              end do
+            else
+              do ii = 1, numdl(iul)
+                ind = listdlptr(iul) + ii
+                j   = LISTSC_PR( i, iu, listdl(ind) )
+                ijl = idx_ijl(il,ilocal(j))
+                do ispin = 1, spin%Grid
+                  DscfL(ind,ispin) = DscfL(ind,ispin) + Vlocal(ijl,ispin) * dVol
+                end do
+                if ( spin%SO ) then
+                  DscfL(ind,7:8) = DscfL(ind,7:8) + Vlocal(ijl,3:4) * dVol
+                end if
+              end do
+            end if
+          end do
+        else
+          do il = 1, last
+            i  = iorb(il)
+            iu = indxupr(i)
+            call GlobalToLocalPrim( iu, Node, Nodes, iul )
+            if ( i == iu ) then
+              do ii = 1, numVs(iul)
+                ind = listVsptr(iul) + ii
+                j   = listVs(ind)
+                ijl = idx_ijl(il,ilocal(j))
+                do ispin = 1, spin%Grid
+                  Vss(ind,ispin) = Vss(ind,ispin) + Vlocal(ijl,ispin) * dVol
+                end do
+                if ( spin%SO ) then
+                  Vss(ind,7:8) = Vss(ind,7:8) + Vlocal(ijl,3:4) * dVol
+                end if
+              end do
+            else
+              do ii = 1, numVs(iul)
+                ind = listVsptr(iul) + ii
+                j   = LISTSC_PR( i, iu, listVs(ind) )
+                ijl = idx_ijl(il,ilocal(j))
+                do ispin = 1, spin%Grid
+                  Vss(ind,ispin) = Vss(ind,ispin) + Vlocal(ijl,ispin) * dVol
+                end do
+                if ( spin%SO ) then
+                  Vss(ind,7:8) = Vss(ind,7:8) + Vlocal(ijl,3:4) * dVol
+                end if
+              end do
+            end if
+          end do
+        end if
+        ! Reset local arrays
+        do i = 1, last
+          ilocal(iorb(i)) = 0
+        end do
+        iorb(1:last) = 0
+        ijl = (last+1)*(last+2)/2
+        do ispin = 1, spin%Grid
+          do i = 1, ijl
+            Vlocal(i,ispin) = 0._dp
+          end do
+        end do
+        last = 0
+      end if
+
+      ! Look for required orbitals not yet in Vlocal
+      if ( nlocal > last ) then
+        do ic = 1,nc
           imp = endphtpr(ip-1) + ic
-          i = lstphtpr(imp)
-          if (ilocal(i) == 0) nlocal = nlocal + 1
-       end do
+          i   = lstphtpr(imp)
+          if ( ilocal(i) /= 0 ) cycle
 
-!      If overflooded, add Vlocal to Vs and reinitialize it
-       if (nlocal > maxloc .and. last > 0 ) then
-          if ( ParallelLocal ) then
-             do il = 1,last
-                i   = iorb(il)
-                iu  = indxupr(i)
-                iul = NeedDscfL(iu)
-                if ( i == iu ) then
-                   do ii = 1, numdl(iul)
-                      ind = listdlptr(iul) + ii
-                      j   = listdl(ind)
-                      ijl = idx_ijl(il,ilocal(j))
-                      do ispin = 1, spin%Grid
-                         DscfL(ind,ispin) = DscfL(ind,ispin) + Vlocal(ijl,ispin) * dVol
-                      end do
-                      if ( spin%SO ) then
-                         DscfL(ind,7:8) = DscfL(ind,7:8) + Vlocal(ijl,3:4) * dVol
-                      end if
-                   end do
-                else
-                   do ii = 1, numdl(iul)
-                      ind = listdlptr(iul) + ii
-                      j   = LISTSC_PR( i, iu, listdl(ind) )
-                      ijl = idx_ijl(il,ilocal(j))
-                      do ispin = 1, spin%Grid
-                         DscfL(ind,ispin) = DscfL(ind,ispin) + Vlocal(ijl,ispin) * dVol
-                      end do
-                      if ( spin%SO ) then
-                         DscfL(ind,7:8) = DscfL(ind,7:8) + Vlocal(ijl,3:4) * dVol
-                      end if
-                   end do
-                end if
-             end do
-          else
-             do il = 1,last
-                i  = iorb(il)
-                iu = indxupr(i)
-                call GlobalToLocalPrim( iu, Node, Nodes, iul )
-                if ( i == iu ) then
-                   do ii = 1, numVs(iul)
-                      ind = listVsptr(iul) + ii
-                      j   = listVs(ind)
-                      ijl = idx_ijl(il,ilocal(j))
-                      do ispin = 1, spin%Grid
-                         Vss(ind,ispin) = Vss(ind,ispin) + Vlocal(ijl,ispin) * dVol
-                      end do
-                      if ( spin%SO ) then
-                         Vss(ind,7:8) = Vss(ind,7:8) + Vlocal(ijl,3:4) * dVol
-                      end if
-                   end do
-                else
-                   do ii = 1, numVs(iul)
-                      ind = listVsptr(iul) + ii
-                      j   = LISTSC_PR( i, iu, listVs(ind) )
-                      ijl = idx_ijl(il,ilocal(j))
-                      do ispin = 1, spin%Grid
-                         Vss(ind,ispin) = Vss(ind,ispin) + Vlocal(ijl,ispin) * dVol
-                      end do
-                      if ( spin%SO ) then
-                         Vss(ind,7:8) = Vss(ind,7:8) + Vlocal(ijl,3:4) * dVol
-                      end if
-                   end do
-                end if
-             end do
-          end if
-!         Reset local arrays
-          do i = 1, last
-             ilocal(iorb(i)) = 0
-          end do
-          iorb(1:last) = 0
-          ijl = (last+1)*(last+2)/2
-          do ispin = 1 , spin%Grid
-             do i = 1 , ijl
-                Vlocal(i,ispin) = 0._dp
-             end do
-          end do
-          last = 0
-       end if
+          last = last + 1
+          ilocal(i) = last
+          iorb(last) = i
+        end do
+      end if
 
-!      Look for required orbitals not yet in Vlocal
-       if ( nlocal > last ) then
-          do ic = 1,nc
-             imp = endphtpr(ip-1) + ic
-             i   = lstphtpr(imp)
-             if ( ilocal(i) == 0 ) then
-                last = last + 1
-                ilocal(i) = last
-                iorb(last) = i
-             end if
-          end do
-       end if
+      ! Check algorithm
+      if ( DirectPhi ) then
+        lasta = 0
+        lastop = 0
+        do ic = 1 , nc
+          imp = endphtpr(ip-1) + ic
+          i   = lstphtpr(imp)
+          il  = ilocal(i)
+          ia  = iaprim(i)
+          iop = listp2pr(imp)
+          ilc(ic) = il
 
-!      Check algorithm
-       if ( DirectPhi ) then
-          lasta = 0
-          lastop = 0
-          do ic = 1 , nc
-             imp = endphtpr(ip-1) + ic
-             i   = lstphtpr(imp)
-             il  = ilocal(i)
-             ia  = iaorb(i)
-             iop = listp2pr(imp)
-             ilc(ic) = il
-
-!            Generate or retrieve phi values
-             if ( ia /= lasta .or. iop /= lastop ) then
-                lasta  = ia
-                lastop = iop
-                is = isa(ia)
-                do isp = 1,nsp
-                   dxsp(:) = xdsp(:,isp) + xdop(:,iop) - dxa(:,ia)
-                   r2sp = sum(dxsp**2)
-                   if ( r2sp < r2cut(is) ) then
+          ! Generate or retrieve phi values
+          if ( ia /= lasta .or. iop /= lastop ) then
+            lasta  = ia
+            lastop = iop
+            is = isa(ia)
+            do isp = 1,nsp
+              dxsp(:) = xdsp(:,isp) + xdop(:,iop) - dxa(:,ia)
+              r2sp = sum(dxsp**2)
+              if ( r2sp < r2cut(is) ) then
 !$OMP critical
-                      call all_phi( is, +1, dxsp, maxoa, nphiloc, phia(:,isp) )
+                call all_phi( is, +1, dxsp, maxoa, nphiloc, phia(:,isp) )
 !$OMP end critical
-                   else
-                      phia(:,isp) = 0.0_dp
-                   end if
-                end do
-             end if
-             iphi = iphorb(i)
+              else
+                phia(:,isp) = 0.0_dp
+              end if
+            end do
+          end if
+          iphi = iprimit(i)
+          Clocal(:,ic) = phia(iphi,:)
 
-             Clocal(:,ic) = phia(iphi,:)
+          do ispin = 1 , spin%Grid
+            ! Create VClocal for the first orbital of mesh point
+            Vij = 0._dp
+            do isp = 1, nsp
+              VClocal(isp) = Vmesh(isp,ip,ispin) * Clocal(isp,ic)
+              ! This is the jc == ic value
+              Vij = Vij + VClocal(isp) * Clocal(isp,ic)
+            end do
 
-             do ispin = 1 , spin%Grid
+            ! ic == jc, hence we simply do
+            ijl = idx_ijl(il,ilc(ic))
+            Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij
 
-!               Create VClocal for the first orbital of mesh point
-                Vij = 0._dp
-                do isp = 1,nsp
-                   VClocal(isp) = V(isp,ip,ispin) * Clocal(isp,ic)
-!                  This is the jc == ic value
-                   Vij = Vij + VClocal(isp) * Clocal(isp,ic)
-                end do
+            ! Loop on second orbital of mesh point
+            do jc = 1 , ic - 1
+              jl = ilc(jc)
 
-!               ic == jc, hence we simply do
-                ijl = idx_ijl(il,ilc(ic))
+              ! Calculate ic * jc
+              Vij = 0._dp
+              do isp = 1,nsp
+                Vij = Vij + VClocal(isp) * Clocal(isp,jc)
+              end do
+
+              ijl = idx_ijl(il,jl)
+              if ( il == jl ) then
+                Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij * 2._dp
+              else
                 Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij
-
-!               Loop on second orbital of mesh point
-                do jc = 1 , ic - 1
-                   jl = ilc(jc)
-
-!                  Calculate ic * jc
-                   Vij = 0._dp
-                   do isp = 1,nsp
-                      Vij = Vij + VClocal(isp) * Clocal(isp,jc)
-                   end do
-
-                   ijl = idx_ijl(il,jl)
-                   if ( il == jl ) then
-                      Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij * 2._dp
-                   else
-                      Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij
-                   end if
-
-                end do
-             end do
-
+              end if
+            end do
           end do
+        end do
+      else
+        do ic = 1 , nc
+          imp = endphtpr(ip-1) + ic
+          il  = ilocal(lstphtpr(imp))
+          ilc(ic) = il
+          Clocal(:,ic) = prim(:,imp)
 
-       else
+          do ispin = 1 , spin%Grid
+            ! Create VClocal for the first orbital of mesh point
+            Vij = 0._dp
 
-          do ic = 1 , nc
-             imp = endphtpr(ip-1) + ic
-             il  = ilocal(lstphtpr(imp))
-             ilc(ic) = il
+            do isp = 1, nsp
+              VClocal(isp) = Vmesh(isp,ip,ispin) * Clocal(isp,ic)
+              ! This is the jc == ic value
+              Vij = Vij + VClocal(isp) * Clocal(isp,ic)
+            end do
 
-             Clocal(:,ic) = prim(:,imp)
+            ! ic == jc, hence we simply do
+            ijl = idx_ijl(il,ilc(ic))
+            Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij
 
-             do ispin = 1 , spin%Grid
+            ! Loop on second orbital of mesh point
+            do jc = 1 , ic - 1
+              jl = ilc(jc)
 
-!               Create VClocal for the first orbital of mesh point
-                Vij = 0._dp
-                do isp = 1 , nsp
-                   VClocal(isp) = V(isp,ip,ispin) * Clocal(isp,ic)
-!                  This is the jc == ic value
-                   Vij = Vij + VClocal(isp) * Clocal(isp,ic)
-                end do
+              ! Calculate ic * jc
+              Vij = 0._dp
+              do isp = 1 , nsp
+                Vij = Vij + VClocal(isp) * Clocal(isp,jc)
+              end do
 
-!               ic == jc, hence we simply do
-                ijl = idx_ijl(il,ilc(ic))
+              ijl = idx_ijl(il,jl)
+              if ( il == jl ) then
+                Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij * 2._dp
+              else
                 Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij
-
-!               Loop on second orbital of mesh point
-                do jc = 1 , ic - 1
-                   jl = ilc(jc)
-
-!                  Calculate ic * jc
-                   Vij = 0._dp
-                   do isp = 1 , nsp
-                      Vij = Vij + VClocal(isp) * Clocal(isp,jc)
-                   end do
-
-                   ijl = idx_ijl(il,jl)
-                   if ( il == jl ) then
-                      Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij * 2._dp
-                   else
-                      Vlocal(ijl,ispin) = Vlocal(ijl,ispin) + Vij
-                   end if
-
-                end do
-             end do
-
+              end if
+            end do
           end do
-
-       end if
-
+        end do
+      end if
     end do
 !$OMP end do nowait
 
 !$OMP barrier
 
-! Note that this is already performed in parallel!
-!   Add final Vlocal to Vs
+    ! Note that this is already performed in parallel!
+    ! Add final Vlocal to Vs
     if ( ParallelLocal .and. last > 0 ) then
-       do il = 1 , last
-          i   = iorb(il)
-          iu  = indxupr(i)
-          iul = NeedDscfL(iu)
-          if ( i == iu ) then
-             do ii = 1, numdl(iul)
-                ind = listdlptr(iul) + ii
-                j   = listdl(ind)
-                ijl = idx_ijl(il,ilocal(j))
-                do ispin = 1, spin%Grid
-                   DscfL(ind,ispin) = DscfL(ind,ispin) + Vlocal(ijl,ispin) * dVol
-                end do
-                if ( spin%SO ) then
-                   DscfL(ind,7:8) = DscfL(ind,7:8) + Vlocal(ijl,3:4) * dVol
-                end if
-             end do
-          else
-             do ii = 1, numdl(iul)
-                ind = listdlptr(iul) + ii
-                j   = LISTSC_PR( i, iu, listdl(ind) )
-                ijl = idx_ijl(il,ilocal(j))
-                do ispin = 1, spin%Grid
-                   DscfL(ind,ispin) = DscfL(ind,ispin) + Vlocal(ijl,ispin) * dVol
-                end do
-                if ( spin%SO ) then
-                   DscfL(ind,7:8) = DscfL(ind,7:8) + Vlocal(ijl,3:4) * dVol
-                end if
-             end do
-          end if
-       end do
+      do il = 1 , last
+        i   = iorb(il)
+        iu  = indxupr(i)
+        iul = NeedDscfL(iu)
+        if ( i == iu ) then
+          do ii = 1, numdl(iul)
+            ind = listdlptr(iul) + ii
+            j   = listdl(ind)
+            ijl = idx_ijl(il,ilocal(j))
+            do ispin = 1, spin%Grid
+              DscfL(ind,ispin) = DscfL(ind,ispin) + Vlocal(ijl,ispin) * dVol
+            end do
+            if ( spin%SO ) then
+              DscfL(ind,7:8) = DscfL(ind,7:8) + Vlocal(ijl,3:4) * dVol
+            end if
+          end do
+        else
+          do ii = 1, numdl(iul)
+            ind = listdlptr(iul) + ii
+            j   = LISTSC_PR( i, iu, listdl(ind) )
+            ijl = idx_ijl(il,ilocal(j))
+            do ispin = 1, spin%Grid
+              DscfL(ind,ispin) = DscfL(ind,ispin) + Vlocal(ijl,ispin) * dVol
+            end do
+            if ( spin%SO ) then
+              DscfL(ind,7:8) = DscfL(ind,7:8) + Vlocal(ijl,3:4) * dVol
+            end if
+          end do
+        end if
+      end do
     else if ( last > 0 ) then
-       do il = 1 , last
-          i  = iorb(il)
-          iu = indxupr(i)
-          if ( i == iu ) then
-             do ii = 1, numVs(iu)
-                ind = listVsptr(iu)+ii
-                j   = listVs(ind)
-                ijl = idx_ijl(il,ilocal(j))
-                do ispin = 1, spin%Grid
-                   Vss(ind,ispin) = Vss(ind,ispin) + Vlocal(ijl,ispin) * dVol
-                end do
-                if ( spin%SO ) then
-                   Vss(ind,7:8) = Vss(ind,7:8) + Vlocal(ijl,3:4) * dVol
-                end if
-             end do
-          else
-             do ii = 1, numVs(iu)
-                ind = listVsptr(iu)+ii
-                j   = LISTSC_PR( i, iu, listVs(ind) )
-                ijl = idx_ijl(il,ilocal(j))
-                do ispin = 1, spin%Grid
-                   Vss(ind,ispin) = Vss(ind,ispin) + Vlocal(ijl,ispin) * dVol
-                end do
-                if ( spin%SO ) then
-                   Vss(ind,7:8) = Vss(ind,7:8) + Vlocal(ijl,3:4) * dVol
-                end if
-             end do
-          end if
-       end do
+      do il = 1 , last
+        i  = iorb(il)
+        iu = indxupr(i)
+        if ( i == iu ) then
+          do ii = 1, numVs(iu)
+            ind = listVsptr(iu)+ii
+            j   = listVs(ind)
+            ijl = idx_ijl(il,ilocal(j))
+            do ispin = 1, spin%Grid
+              Vss(ind,ispin) = Vss(ind,ispin) + Vlocal(ijl,ispin) * dVol
+            end do
+            if ( spin%SO ) then
+              Vss(ind,7:8) = Vss(ind,7:8) + Vlocal(ijl,3:4) * dVol
+            end if
+          end do
+        else
+          do ii = 1, numVs(iu)
+            ind = listVsptr(iu)+ii
+            j   = LISTSC_PR( i, iu, listVs(ind) )
+            ijl = idx_ijl(il,ilocal(j))
+            do ispin = 1, spin%Grid
+              Vss(ind,ispin) = Vss(ind,ispin) + Vlocal(ijl,ispin) * dVol
+            end do
+            if ( spin%SO ) then
+              Vss(ind,7:8) = Vss(ind,7:8) + Vlocal(ijl,3:4) * dVol
+            end if
+          end do
+        end if
+      end do
     end if
-
 !$OMP barrier
 
     if ( ParallelLocal .and. NTH > 1 ) then
-       do ispin = 1 , spin%H
+      do ispin = 1 , spin%H
 !$OMP do
-          do ind = 1, nvmaxl
-             do ii = 2, NTH
-                t_DscfL(ind,ispin,1) = t_DscfL(ind,ispin,1) + &
-                     t_DscfL(ind,ispin,ii)
-             end do
+        do ind = 1, nvmaxl
+          do ii = 2, NTH
+            t_DscfL(ind,ispin,1) = t_DscfL(ind,ispin,1) + &
+                                   t_DscfL(ind,ispin,ii)
           end do
+        end do
 !$OMP end do nowait
-       end do
+      end do
 !$OMP barrier
     else if ( NTH > 1 ) then
-       do ispin = 1 , spin%H
+      do ispin = 1 , spin%H
 !$OMP do
-          do ind = 1, nvmax
-             do ii = 2, NTH
-                Vs(ind,ispin) = Vs(ind,ispin) + t_Vss(ind,ispin,ii)
-             end do
+        do ind = 1, nvmax
+          do ii = 2, NTH
+            Vmat(ind,ispin) = Vmat(ind,ispin) + t_Vss(ind,ispin,ii)
           end do
+        end do
 !$OMP end do nowait
-       end do
+      end do
 !$OMP barrier
     end if
 
-!   Free memory
+    ! Free memory
     deallocate(Clocal,ilocal,ilc,iorb,Vlocal)
     if ( DirectPhi ) deallocate( phia )
 
 !$OMP master
     if ( ParallelLocal ) then
-!      Redistribute Hamiltonian from mesh to orbital based distribution
-       DscfL => t_DscfL(1:nvmaxl,1:spin%H,1)
-       call matrixMtoO_pr( nvmaxl, nvmax, numVs, listVsptr, nuo, &
-                           spin%H, DscfL, Vs )
-       call de_alloc( t_DscfL, 'DscfL', 'vmat' )
+      ! Redistribute Hamiltonian from mesh to orbital based distribution
+      DscfL => t_DscfL(1:nvmaxl,1:spin%H,1)
+      call matrixMtoO_pr( nvmaxl, nvmax, numVs, listVsptr, nuo, &
+                          spin%H, DscfL, Vmat )
+      call de_alloc( t_DscfL, 'DscfL', 'vmat' )
     else if ( NTH > 1 ) then
-       call de_alloc( t_Vss, 'Vss', 'vmat' )
+      call de_alloc( t_Vss, 'Vss', 'vmat' )
     end if
 !$OMP end master
 
@@ -558,9 +547,9 @@ contains
       integer, intent(in) :: i,j
       integer :: ij
       if ( i > j ) then
-         ij = i * (i + 1)/2 + j + 1
+        ij = i * (i + 1)/2 + j + 1
       else
-         ij = j * (j + 1)/2 + i + 1
+        ij = j * (j + 1)/2 + i + 1
       end if
     end function idx_ijl
 
