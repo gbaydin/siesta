@@ -28,7 +28,7 @@ C     and initializes data structures on the grid.
       use atmfuncs, only: uion
       use atomlist, only: no_u, iaorb, iphkb, indxuo, datm,
      &                    lastkb, no_s, rmaxv, indxua, iphorb, lasto,
-     &                    rmaxo, no_l, lastpr, iprimit
+     &                    rmaxo, no_l, lastpr, iprimit, nopr_s
       use metaforce, only: lMetaForce, meta
       use molecularmechanics, only : twobody
       use m_nlefsm,     only: nlefsm
@@ -44,9 +44,12 @@ C     and initializes data structures on the grid.
       use class_dSpData1D, only: val
       use class_dSpData2D, only: val
       use class_zSpData2D, only: val
-      use contract_basis , only: doing_contractions
-      use m_kinefsm_cont , only: kinefsm_contracted
+      use contract_basis , only: doing_contractions, maxnMp, numMp,
+     &                           listMptrp, listMp, prim_H0_1D, prim_H0,
+     &                           prim_H_so_off_2D, prim_H_so_off
+      use m_kinefsm_cont , only: kinefsm_contracted, kinefsm_primitive
       use m_nlefsm_cont  , only: nlefsm_cont, nlefsm_cont_SO_off
+      use m_nlefsm_prim  , only: nlefsm_prim, nlefsm_prim_SO_off
 
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum
@@ -117,6 +120,11 @@ C     Add on force field contribution to energy
       H_val(:) = 0.0_dp
 
       if (doing_contractions()) then
+        prim_H0 => val(prim_H0_1D)
+        prim_H0(:) = 0.0_dp
+        call kinefsm_primitive( na_u, na_s, nopr_s, scell, xa, rmaxo,
+     &                          maxnMp, lastpr, iprimit, isa, numMp,
+     &                          listMptrp, listMp, prim_H0 )
         call kinefsm_contracted(na_u, na_s, no_s, scell, xa, indxua,
      &                          rmaxo, maxnh, maxnh, lasto, iphorb,
      &                          lastpr, iprimit, isa, numh, listhptr,
@@ -139,6 +147,9 @@ C     Add on force field contribution to energy
 
       if ( .not.spin%SO_offsite ) then
         if (doing_contractions()) then
+          call nlefsm_prim( scell, na_u, na_s, isa, xa, maxnMp, lastkb,
+     &                      lastpr, iphKB, iprimit, numMp, listMptrp,
+     &                      listMp, prim_H0 )
           call nlefsm_cont(scell, na_u, na_s, isa, xa, indxua, maxnh,
      &                maxnh, lasto, lastkb, lastpr, iphorb, iphKB,
      &                iprimit, numh, listhptr, listh, numh, listhptr,
@@ -155,6 +166,12 @@ C     Add on force field contribution to energy
         H_so_off => val(H_so_off_2D)
         H_so_off = cmplx(0._dp, 0._dp, dp)
         if (doing_contractions()) then
+          prim_H_so_off => val(prim_H_so_off_2D)
+          prim_H_so_off = cmplx(0._dp, 0._dp, dp)
+          call nlefsm_prim_SO_off( scell, na_u, na_s, isa, xa, maxnMp,
+     &                      lastkb, lastpr, iphKB, iprimit, numMp,
+     &                      listMptrp, listMp, prim_H0, prim_H_so_offm
+     &                      ill_defined_sr_so_split )
           call nlefsm_cont_SO_off(scell, na_u, na_s, isa, xa, indxua,
      &                 maxnh, maxnh, lasto, lastkb, lastpr, iphorb,
      &                 iphKB, iprimit, numh, listhptr, listh, numh,
@@ -213,8 +230,6 @@ C     Add on force field contribution to energy
 #endif
       endif
 ! ..................
-
-
 ! If in the future the spin-orbit routine is able to compute
 ! forces and stresses, then "last" will be needed. If we are not
 ! computing forces and stresses, calling it in the first iteration

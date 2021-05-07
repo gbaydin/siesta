@@ -10,6 +10,7 @@ module contract_basis
   use precision, only: dp
   use class_dSpData1D
   use class_dSpData2D
+  use class_zSpData2D
   use class_Sparsity
   implicit none
   private
@@ -55,10 +56,14 @@ module contract_basis
   !> Number of non-zero elements per row in the CSR matrix (local to MPI Node)
   integer, public, pointer :: numMp(:)     => null()
 
-  real(dp), public, pointer :: prim_S(:)   => null()
-  real(dp), public, pointer :: prim_H(:,:) => null()
+  real(dp)   , public, pointer :: prim_S(:)          => null()
+  real(dp)   , public, pointer :: prim_H0(:)         => null()
+  real(dp)   , public, pointer :: prim_H(:,:)        => null()
+  complex(dp), public, pointer :: prim_H_so_off(:,:) => null()
   type(dSpData1D), public   :: prim_S_1D
+  type(dSpData1D), public   :: prim_H0_1D
   type(dSpData2D), public   :: prim_H_2D
+  type(zSpData2D), public   :: prim_H_so_off_2D
 
 contains
 

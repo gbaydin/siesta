@@ -96,7 +96,8 @@
       use files, only: slabel, label_length
       use contract_basis, only: doing_contractions, maxnMp, numMp,
      &                          listMptrp, listMp, prim_S, prim_S_1D,
-     &                          prim_sparse_pattern
+     &                          prim_sparse_pattern, prim_H0_1D,
+     &                          prim_H_2D, prim_H_so_off_2D
       use m_overlap_cont, only: overlap_contracted, overlap_primitive
 #ifdef SIESTA__CHESS
       use m_chess, only: CheSS_init, get_CheSS_parameter
@@ -663,6 +664,17 @@
         call newdSpData1D( prim_sparse_pattern, block_dist, prim_S_1D,
      &                     name = oname )
         prim_S => val( prim_S_1D )
+
+        write(oname,"(a,i0)") "H0 primitive at step ", istep
+        call newdSpData1D( prim_sparse_pattern, block_dist, prim_H0_1D,
+     &                     name = oname )
+
+        write(oname,"(a,i0)") "H primitive at step ", istep
+        call newdSpData2D( prim_sparse_pattern, spin%H, block_dist,
+     &                     prim_H_2D, name = oname )
+        write(oname,"(a,i0)") "H_SO_off primitive at step ", istep
+        call newzSpData2D( prim_sparse_pattern,      4, block_dist,
+     &                     prim_H_so_off_2D, name = oname )
       endif
 
 !>    Before proceeding we need to "fix" a few things before we can
