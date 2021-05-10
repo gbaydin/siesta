@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_overlap_cont
+module m_overlap_primit
   implicit none
 
   public :: overlap_contracted
@@ -287,4 +287,4 @@ CONTAINS
     call timer( 'overlap_primitive', 2 ) ! Ends timer
   end subroutine overlap_primitive
 
-end module m_overlap_cont
+end module m_overlap_primit

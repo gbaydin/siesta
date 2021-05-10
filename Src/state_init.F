@@ -49,8 +49,7 @@
      &                             rmaxo, rmaxkb, rmaxv, rmaxdftu,
      &                             lastkb, lasto, superc, indxuo,
      &                             no_u, no_s, no_l, iza, qtots,
-     &                             nopr_s, nopr_u, lastpr, iprimit,
-     &                             nopr_l
+     &                             lastpr, iprimit
       use alloc,             only: re_alloc, de_alloc, alloc_report
       use m_hsparse,         only: hsparse
       use m_overlap,         only: overlap
@@ -94,11 +93,8 @@
       use m_ts_sparse, only : ts_sparse_init
       use m_ts_tri_init, only : ts_tri_init, ts_tri_analyze
       use files, only: slabel, label_length
-      use contract_basis, only: doing_contractions, maxnMp, numMp,
-     &                          listMptrp, listMp, prim_S, prim_S_1D,
-     &                          prim_sparse_pattern, prim_H0_1D,
-     &                          prim_H_2D, prim_H_so_off_2D
-      use m_overlap_cont, only: overlap_contracted, overlap_primitive
+      use contract_basis  , only: doing_contractions
+      use m_overlap_primit, only: overlap_contracted
 #ifdef SIESTA__CHESS
       use m_chess, only: CheSS_init, get_CheSS_parameter
 #endif
@@ -384,11 +380,6 @@
       ! We do not need to allocate listh
       ! that will be allocated in hsparse
 
-      if (doing_contractions()) then
-        nullify(numMp, listMp, listMptrp)
-        allocate(numMp(nopr_l), listMptrp(nopr_l))
-      endif
-
 #ifdef SIESTA__CHESS
       if (isolve == SOLVE_CHESS) then
 !         Calculate a sparsity pattern with some buffers... Only required
@@ -652,31 +643,6 @@
       if (ionode) call print_type(S_1D)
       S => val(S_1D)
 
-      if (doing_contractions()) then
-        write(oname,"(a,i0)") "Primitive sparsity at step ", istep
-        call newSparsity( prim_sparse_pattern, nopr_l, nopr_u, maxnMp,
-     &                    numMp, listMptrp, listMp, name = oname )
-        deallocate( numMp, listMptrp, listMp )
-        call attach( prim_sparse_pattern, n_col = numMp,
-     &               list_ptr = listMptrp, list_col = listMp )
-
-        write(oname,"(a,i0)") "S primitive at step ", istep
-        call newdSpData1D( prim_sparse_pattern, block_dist, prim_S_1D,
-     &                     name = oname )
-        prim_S => val( prim_S_1D )
-
-        write(oname,"(a,i0)") "H0 primitive at step ", istep
-        call newdSpData1D( prim_sparse_pattern, block_dist, prim_H0_1D,
-     &                     name = oname )
-
-        write(oname,"(a,i0)") "H primitive at step ", istep
-        call newdSpData2D( prim_sparse_pattern, spin%H, block_dist,
-     &                     prim_H_2D, name = oname )
-        write(oname,"(a,i0)") "H_SO_off primitive at step ", istep
-        call newzSpData2D( prim_sparse_pattern,      4, block_dist,
-     &                     prim_H_so_off_2D, name = oname )
-      endif
-
 !>    Before proceeding we need to "fix" a few things before we can
 !>    successfully read the new DM.
 !>    1. Cases where the atomic displacements yields a new sparse
@@ -709,11 +675,7 @@
      &      name=oname, sparsity_dim=2)
         gradS => val(gradS_2D)
 
-
         if ( doing_contractions() ) then
-          call overlap_primitive( na_u, na_s, isa, scell, xa, rmaxo,
-     &                            nopr_s, iprimit, lastpr, maxnMp,
-     &                            numMp, listMptrp, listMp, prim_S )
           call overlap_contracted( na_u, na_s, isa, scell, xa, rmaxo,
      &                             no_s, iphorb, lasto, iprimit, lastpr,
      &                             maxnh, numh, listhptr, listh, S,
@@ -725,9 +687,6 @@
         endif
       else
         if ( doing_contractions() ) then
-         call overlap_primitive( na_u, na_s, isa, scell, xa, rmaxo,
-     &                           nopr_s, iprimit, lastpr, maxnMp,
-     &                           numMp, listMptrp, listMp, prim_S )
           call overlap_contracted( na_u, na_s, isa, scell, xa, rmaxo,
      &                             no_s, iphorb, lasto, iprimit, lastpr,
      &                             maxnh, numh, listhptr, listh, S )
