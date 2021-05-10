@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_kinefsm_cont
+module m_kinefsm_primit
   ! This module contains the subroutines needed to calculate both the
   ! primitive and contracted basis contributions to the kinetic energy matrix.
   public :: kinefsm_contracted
@@ -317,4 +317,4 @@ CONTAINS
 
     call timer( 'kinefsm_primitive', 2 )
   end subroutine kinefsm_primitive
-end module m_kinefsm_cont
+end module m_kinefsm_primit

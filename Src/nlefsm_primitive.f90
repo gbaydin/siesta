@@ -5,8 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-
-module m_nlefsm_prim
+module m_nlefsm_primit
 
   use precision, only : dp
 
@@ -827,4 +826,4 @@ CONTAINS
     endif
   end subroutine calc_Vj_offsiteSO
 
-end module m_nlefsm_prim
+end module m_nlefsm_primit

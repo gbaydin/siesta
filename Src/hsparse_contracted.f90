@@ -121,7 +121,7 @@ contains
     call GetNodeOrbs(  nuotot , Node, Nodes, nuo )
 
     ! Allocate local arrays
-    nullify( conect, listhtmp, listhptmp )
+    nullify( conect, listhtmp )
     call re_alloc( listhtmp, 1, no , 'listhtmp'  , 'hsparse_contracted' )
     call re_alloc( conect  , 1, no , 'conect'    , 'hsparse_contracted' )
 
@@ -494,9 +494,9 @@ contains
 
     integer :: maxnkb  = 500  ! max no. of atoms with KB projectors which
                               ! overlap another atom's orbitals.
-    integer  :: ia, is, ipra, iprim, ind, inkb, isel, iiprim,     &
+    integer  :: ia, is, ipra, iprim, ind, inkb, isel, iiprim, ikb,&
                 ja, js, jpra, jprim, j, jnat, jb, nna, nnkb, nua, &
-                ka, ks, kna, ks, ncells, npr, nuprtot, nuprim
+                ka, ks, kna, ncells, npr, nuprtot, nuprim
 
     real(dp) :: rci, rcj, rck, rij, rik, rjk, rmax, rmaxkb, rmaxo,&
                 rmaxdftu

@@ -38,7 +38,7 @@ subroutine siesta_forces_contracted(istep)
   iter  = 0
   converged = .false.
 
-  call setup_primitive_data()
+  call setup_primitive_data(istep)
   do while (iter < niter)
     iter = iter +1
 
@@ -54,26 +54,33 @@ end subroutine siesta_forces_contracted
 
 subroutine setup_primitive_data(istep)
   use atomlist        , only : nopr_u, nopr_s, iprimit, lastpr, lastkb, &
-                               ihpkb, rmaxo
-  use contract_basis  , only : maxnMp, numMp, listMptrp, listMp, prim_S,   &
-                               prim_S_1D, prim_sparse_pattern, prim_H0_1D, &
-                               prim_H_2D, prim_H_so_off_2D
+                               iphkb, rmaxo
+  use contract_basis  , only : maxnMp, numMp, listMptrp, listMp, prim_S_1D,&
+                               prim_H0_1D, prim_H_2D, prim_H_so_off_2D,    &
+                               prim_S, prim_H0, prim_H_so_off, &
+                               prim_sparse_pattern
   use siesta_geom     , only : scell, nsc, na_s, na_u, xa, isa
-  use siesta_options  , only : negl
+  use siesta_options  , only : negl, split_sr_so
   use sparse_matrices , only : block_dist
   use m_hsparse_primit, only : hsparse_primitive
   use m_overlap_primit, only : overlap_primitive
+  use m_kinefsm_cont  , only : kinefsm_primitive
+  use m_nlefsm_prim   , only : nlefsm_prim, nlefsm_prim_SO_off
 
   implicit none
   integer, intent(in) :: istep
 
   character(len=256) :: oname
+  logical            :: ill_defined
 
-  nullify(numMp, listMp, listMptrp)
-  allocate(numMp(nopr_l), listMptrp(nopr_l))
+  ! Here we set up the main matrix indices arrays.
+  nullify( numMp, listMp, listMptrp )
+  allocate( numMp(nopr_l), listMptrp(nopr_l) )
   call hsparse_primitive( negl, scell, nsc, na_s, isa, xa, &
                           lastkb, iphkb )
 
+  ! Create a primitive sparsity pattern and allocate
+  ! all of the necessary matrices.
   write(oname,"(a,i0)") "Primitive sparsity at step ", istep
   call newSparsity( prim_sparse_pattern, nopr_l, nopr_u, maxnMp,
                     numMp, listMptrp, listMp, name = oname )
@@ -84,8 +91,6 @@ subroutine setup_primitive_data(istep)
   write(oname,"(a,i0)") "S primitive at step ", istep
   call newdSpData1D( prim_sparse_pattern, block_dist, prim_S_1D,
                      name = oname )
-  prim_S => val( prim_S_1D )
-
   write(oname,"(a,i0)") "H0 primitive at step ", istep
   call newdSpData1D( prim_sparse_pattern, block_dist, prim_H0_1D,
                      name = oname )
@@ -96,22 +101,43 @@ subroutine setup_primitive_data(istep)
 
   if ( spin%SO_onsite ) then
     ! COMPLETE
-  else if ( spin%SO_offsite ) then
-    write(oname,"(a,i0)") "H_SO_off primitive at step ", istep
-    call newzSpData2D( prim_sparse_pattern,      4, block_dist,
-                       prim_H_so_off_2D, name = oname )
   endif
 
-  call overlap_primitive( na_u, na_s, isa, scell, xa, rmaxo, nopr_s, iprimit,&
+  ! We calculate first the overlap and then H0.
+  prim_S    => val( prim_S_1D )
+  prim_S(:) = 0.0_dp
+  call overlap_primitive( na_u, na_s, isa, scell, xa, rmaxo, nopr_s, iprimit, &
                           lastpr, maxnMp, numMp, listMptrp, listMp, prim_S )
 
+  prim_H0    => val( prim_H0_1D )
+  prim_H0(:) = 0.0_dp
+  call kinefsm_primitive( na_u, na_s, nopr_s, scell, xa, rmaxo, maxnMp, lastpr,&
+                          iprimit, isa, numMp, listMptrp, listMp, prim_H0 )
 
+  if ( .not. spin%SO_offsite ) then
+    call nlefsm_prim( scell, na_u, na_s, isa, xa, maxnMp, lastkb, lastpr, &
+                      iphKB, iprimit, numMp, listMptrp, listMp, prim_H0 )
+  else
+    write(oname,"(a,i0)") "H_SO_off primitive at step ", istep
+    call newzSpData2D( prim_sparse_pattern, 4, block_dist,
+                       prim_H_so_off_2D, name = oname )
 
-  ! Here we need to call:
-   ! Hsparse
-   ! prim overlap
-  ! primH0
+    prim_H_so_off => val(prim_H_so_off_2D)
+    prim_H_so_off = cmplx(0._dp, 0._dp, dp)
+    call nlefsm_prim_SO_off( scell, na_u, na_s, isa, xa, maxnMp, lastkb, &
+                             lastpr, iphKB, iprimit, numMp, listMptrp,   &
+                             listMp, prim_H0, prim_H_so_off, ill_defined )
 
+    if ( ill_defined ) then
+      if ( split_sr_so ) then
+        call message("WARNING", &
+             "The Enl-Eso split in energies might not be accurate")
+      else
+        call message("INFO", &
+            "The Enl-Eso split in energies would not have been accurate")
+      endif
+    endif
+  endif
 end subroutine setup_primitive_data
 
 end module m_siesta_forces_cont
