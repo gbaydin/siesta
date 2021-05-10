@@ -170,8 +170,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
                               QUADRATIC, TO_SEQUENTIAL, TO_CLUSTER, KEEP
 
   use siestaXC,        only : cellXC
-  use m_vmat_primit,   only : vmat_primit
-  use m_vmatsp,        only : vmatsp
+  use m_vmat_primit,   only : vmat_primit, vmatsp_primit
   use m_rhoofd,        only : rhoofd
   use m_rhoofdsp,      only : rhoofdsp
   use m_spin,          only : spin, Spiral, qSpiral
@@ -583,9 +582,9 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
   enddo
 
   if (Spiral) then
-    call vmatsp( norb, nml, nmpl, dvol, nspin, Vscf_par, maxnh, numh,   &
-                 listhptr, listh, Hmat, nupr, nuprtot, iaprim, iprimit, &
-                 isa, qspiral )
+    call vmatsp_primit( nprim, nml, nmpl, dvol, nspin, Vscf_par, maxnh, numh, &
+                        listhptr, listh, Hmat, nupr, nuprtot, iaprim, iprimit,&
+                        isa, qspiral )
   else
     call vmat_primit( nprim, nmpl, dvol, spin, Vscf_par, maxnh, numh, &
                       listhptr, listh, Hmat, nupr, nuprtot, iaprim,   &
