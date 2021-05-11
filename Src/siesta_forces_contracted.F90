@@ -154,7 +154,7 @@ subroutine advance_contractions( istep )
   ! This subroutine adds SCF terms to the primitive Hamiltonian
   ! and then advances atom coefficients.
   use atomlist       , only : iaprim, iprimit, iaorb, iphorb, nopr_s, &
-                              nopr_u, nopr_l, no_u, no_l, no_s
+                              nopr_u, nopr_l, no_u, no_l, no_s, lastpr, lasto
   use class_dSpData1D, only : val
   use class_dSpData2D, only : val
   use contract_basis , only : numMp, listMptrp, listMp, maxnMp, &
@@ -165,6 +165,7 @@ subroutine advance_contractions( istep )
   use siesta_options , only : mix_charge
   use sparse_matrices, only : listh, listhptr, numh, maxnh, Dscf, H
   use m_dhscf_primit , only : dhscf_primit_init, dhscf_primit
+  use m_contract_comm, only : setup_primitive_comm, contract_matrix
   implicit none
   integer, intent(in) :: istep
 
@@ -207,6 +208,18 @@ subroutine advance_contractions( istep )
   ! We have now constructed the entire primitive Hamiltonian. We can now use
   ! both this, the overlap matrix, the density matrix and the energy density
   ! matrix to construct the coefficient derivatives.
+
+  call setup_primitive_comm( na_u, nopr_u, no_u, iaorb, lastpr, numMp, &
+                             listMp, listMptrp )
+  call contract_matrix( maxnh, numh, listhptr, listh, maxnMp, numMp,     &
+                        listMptrp, listMp, lasto, iaorb, iphorb, iaprim, &
+                        iprimit, nopr_u, na_s, 1, prim_H(:,1), Dscf(:,1))
+  print*, "H CONT2"
+  ispin = 0
+  do io = 1, no_l
+    print*, dscf(ispin+1:ispin+numh(io),1)
+    ispin = ispin + numh(io)
+  enddo
 end subroutine advance_contractions
 
 

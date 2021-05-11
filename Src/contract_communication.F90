@@ -79,7 +79,7 @@ contains
     integer, intent(in) :: nPrims
     integer, intent(in) :: nOrbs
     integer, intent(in) :: iaorb(nOrbs)
-    integer, intent(in) :: lastpr(nAtoms)
+    integer, intent(in) :: lastpr(0:nAtoms)
     integer, intent(in) :: numMp(*)
     integer, intent(in) :: listMp(*)
     integer, intent(in) :: listMptrp(*)
@@ -100,6 +100,7 @@ contains
     logical, pointer, dimension(:)   :: primAdded
     integer, pointer, dimension(:,:) :: nPrimsExchanged
 
+    if ( nodes == 1 ) return
     nullify( hasPrims, primsGtmp, primAdded, primsFromNode )
     call re_alloc( hasPrims , 1, nPrims, 'hasPrims' , 'setup_primitive_comm' )
     call re_alloc( primsGtmp, 1, nPrims, 'primsGtmp', 'setup_primitive_comm' )
@@ -110,9 +111,9 @@ contains
     ! For each orbital, we look if a primitive is needed, and if so,
     ! we look for the Node containing that primitive. If it is in a
     ! different Node, we store that Node and the global primitive id.
-    primsNeeded        = 0
+    primsNeeded      = 0
     primsFromNode(:) = 0
-    primAdded(:)       = .false.
+    primAdded(:)     = .false.
     do io = 1, nOrbs
       call WhichNodeOrb( io, Nodes, ii )
       if ( ii /= Node ) cycle
@@ -450,7 +451,7 @@ contains
   subroutine contract_matrix( maxnM,  numM,  listMptr,  listM,       &
                               maxnMp, numMp, listMptrp, listMp,      &
                               lasto, iaorb, iphorb, iaprim, iprimit, &
-                              nupr, nSpin, pMat, oMat, addToMat )
+                              nupr, nAtm, nSpin, pMat, oMat, addToMat )
   ! Contract a primitive-based matrix into an orbital-based matrix.
   !
   ! Input:
@@ -498,11 +499,12 @@ contains
     integer , intent(in)    :: maxnM
     integer , intent(in)    :: nSpin
     integer , intent(in)    :: nupr
+    integer , intent(in)    :: nAtm
     integer , intent(in)    :: iaorb(*)
     integer , intent(in)    :: iphorb(*)
     integer , intent(in)    :: iaprim(*)
     integer , intent(in)    :: iprimit(*)
-    integer , intent(in)    :: lasto(*)
+    integer , intent(in)    :: lasto(0:nAtm)
     integer , intent(in)    :: numM(*)
     integer , intent(in)    :: listM(*)
     integer , intent(in)    :: listMptr(*)
@@ -528,7 +530,60 @@ contains
     else
       oMat = 0.0_dp
     endif
+    print*, omat
 
+    if ( nodes == 1) then
+      ! Serial execution
+      do iSpin = 1, nSpin
+        ! Loop over all of the orbitals.
+        do ipr = 1, nupr
+          ipra = iprimit(ipr)
+          ia   = iaprim(ipr)
+
+          do io = lasto(ia-1)+1, lasto(ia)
+            ioa = iphorb(io)
+            cCoef_i = cont_coef(ia, ioa, ipra)
+            if ( abs(cCoef_i) < 1d-10 ) cycle
+
+            ! We then loop over all non-zero elements
+            ! corresponding to a given orbital. Also, we
+            ! need to recover the original atom and orbital
+            ! identities.
+            do jc = 1, numM(io)
+              jo  = listM(listMptr(io) + jc)
+              ja  = iaorb(jo)
+              joa = iphorb(jo)
+
+              accum = 0.0_dp
+              ! Same as before, but we must now check that the
+              ! atom id for both the primitive and the orbital
+              ! coincide.
+              do jpc = 1, numMp(ipr)
+                jpr   = listMp(listMptrp(ipr) + jpc)
+                jprat = iaprim(jpr)
+
+                ! We advance until we find the proper
+                ! primitives we need.
+                if ( jprat /= ja ) cycle
+
+                jpra    = iprimit(jpr)
+                cCoef_j = cont_coef(ja, joa, jpra)
+                if ( abs(cCoef_j) < 1d-10 ) cycle
+
+                accum = accum + cCoef_j * cCoef_i * &
+                        pMat(listMptrp(ipr) + jpc, iSpin)
+              enddo
+
+              oMat( listMptr(io) + jc, iSpin ) = &
+                oMat( listMptr(io) + jc, iSpin ) + accum
+            enddo
+          enddo
+        enddo
+      enddo
+      return
+    endif
+
+    ! We only do the following if we have MPI and more than one node.
 #ifdef MPI
     nullify( buffer ) ! Buffer for send-receive.
     call re_alloc(buffer, 1, PRC%maxmsize * nSpin, 'buffer', 'contract_matrix')
@@ -665,57 +720,6 @@ contains
       indStart = indStart + PRC%npr(iCom)
     enddo
     call de_alloc( buffer , 'buffer' , 'contract_matrix' )
-
-#else
-    ! Serial execution
-    do iSpin = 1, nSpin
-      ! Loop over all of the orbitals.
-      do ipr = 1, nupr
-        ipra = iprimit(ipr)
-        ia   = iaprim(ipr)
-
-        do io = lasto(ia-1)+1, lasto(ia)
-          ioa = iphorb(io)
-          cCoef_i = cont_coef(ia,ioa,ipra)
-          if (abs(cCoef_i) < 1d-10) cycle
-
-          ! We then loop over all non-zero elements
-          ! corresponding to a given orbital. Also, we
-          ! need to recover the original atom and orbital
-          ! identities.
-          do jc = 1, numM(io)
-            jo  = listM(listMptr(io) + jc)
-            ja  = iaorb(jo)
-            joa = iphorb(jo)
-
-            accum = 0.0_dp
-            ! Same as before, but we must now check that the
-            ! atom id for both the primitive and the orbital
-            ! coincide.
-            do jpc = 1, numMp(ipr)
-              jpr   = listMp(listMptrp(ipr) + jpc)
-              jprat = iaprim(jpr)
-
-              ! We advance until we find the proper
-              ! primitives we need.
-              if (jprat /= ja) cycle
-
-              jpra    = iprimit(jpr)
-              cCoef_j = cont_coef(ja,joa,jpra)
-              if (abs(cCoef_j) < 1d-10) cycle
-
-              accum = accum + cCoef_j * cCoef_i * &
-                      pMat(listMptrp(ipr) + jpc, iSpin)
-
-            enddo
-
-            oMat( listMptr(io) + jc, iSpin ) = &
-              oMat( listMptr(io) + jc, iSpin ) + accum
-          enddo
-        enddo
-      enddo
-
-    enddo
 #endif
   end subroutine contract_matrix
 
