@@ -40,7 +40,7 @@ contains
     use precision,       only : dp
     use parallel,        only : Node, Nodes
     use parallelsubs,    only : GetNodeOrbs, GlobalToLocalOrb
-    use atmfuncs,        only : rcut, nofis, nkbfis
+    use atmfuncs,        only : rcut, noprims, nkbfis
     use atm_types,       only : nspecies, species_info, species
     use listsc_module,   only : listsc_init
     use sorting
@@ -146,7 +146,7 @@ contains
     do is = 1, nspecies
       ! Species orbital range
       rorbmax(is) = 0.0_dp
-      do io = 1, nofis(is)
+      do io = 1, noprims(is)
         rorbmax(is) = max( rorbmax(is), rcut(is,io) + buffer_ )
       enddo
       rmaxo = max( rmaxo, rorbmax(is) )
@@ -461,7 +461,7 @@ contains
     use precision,       only : dp
     use parallel,        only : Node, Nodes
     use parallelsubs,    only : GetNodePrims, GlobalToLocalPrim
-    use atmfuncs,        only : rcut, nofis, nkbfis
+    use atmfuncs,        only : rcut, noprims, nkbfis
     use atm_types,       only : nspecies, species_info, species
     use listsc_module,   only : listsc_init_pr
     use sorting
@@ -543,7 +543,7 @@ contains
     do is = 1, nspecies
       ! Species orbital range
       rorbmax(is) = 0.0_dp
-      do iprim = 1, nofis(is)
+      do iprim = 1, noprims(is)
         rorbmax(is) = max( rorbmax(is), rcut(is,iprim) )
       enddo
       rmaxo = max( rmaxo, rorbmax(is) )

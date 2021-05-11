@@ -50,8 +50,9 @@ subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
   use meshsubs,       only : PrimOnMesh, distriPrimOnMesh
   use mesh,           only : nmuc
   use meshdscf_prim,  only : CreateLocalDscfPointers_pr
-  use moreMeshSubs,   only : distMeshData, UNIFORM, QUADRATIC, KEEP
-  use m_dhscf,        only : nmpl, xc_setup
+  use moreMeshSubs,   only : distMeshData, UNIFORM, QUADRATIC, KEEP, &
+                             setMeshDistr
+  use m_dhscf,        only : nml, nmpl, ntml, ntpl, xc_setup
 
   implicit none
   integer, intent(in) :: nprims
@@ -63,7 +64,7 @@ subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
   integer, intent(in) :: listhptrpr(*)
   integer, intent(in) :: listhpr(*)
 
-  integer          :: io, ia, iphi, is
+  integer          :: io
   integer, pointer :: numphi(:), numphi_par(:)
   logical          :: need_gradients_in_xc, is_vdw
 
@@ -85,15 +86,17 @@ subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
   enddo
 !$OMP end parallel do
 
+  if ( nodes > 1 ) call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
   call distriPrimOnMesh( nmuc, nmpl, nprims, iaprim, iprimit, &
                          isa, numphi, need_gradients_in_xc )
 
   ! Calculate orbital values on mesh
   ! numphi has already been computed in distriPhiOnMesh
   ! in the UNIFORM distribution
-  if (nodes == 1) then
+  if ( nodes == 1 ) then
     numphi_par => numphi
   else
+    call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
     nullify(numphi_par)
     call re_alloc( numphi_par, 1, nmpl, 'numphi_par', 'dhscf_primit_init' )
     call distMeshData( UNIFORM, numphi, QUADRATIC, numphi_par, KEEP )
@@ -101,11 +104,12 @@ subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
 
   call PrimOnMesh( nmpl, nprims, iaprim, iprimit, isa, numphi_par )
 
-  if (nodes > 1) then
+  if ( nodes > 1 ) then
     call CreateLocalDscfPointers_pr( nmpl, nprimtot, numhpr, listhptrpr, &
                                      listhpr )
 
     call de_alloc( numphi_par, 'numphi_par', 'dhscf_primit_init' )
+    call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
   endif
   call de_alloc( numphi, 'numphi', 'dhscf_primit_init' )
 
@@ -165,7 +169,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
   use mpi_siesta
 #endif
   use parallel,        only : Nodes
-  use mesh,            only : nsm, nsp, meshLim
+  use mesh,            only : nsm, meshLim
   use moreMeshSubs,    only : setMeshDistr, distMeshData, UNIFORM, LINEAR, &
                               QUADRATIC, TO_SEQUENTIAL, TO_CLUSTER, KEEP
 
@@ -178,7 +182,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
                               ntml, nml, use_bsc_cellxc, cell
 
   use m_rhofft,        only : rhofft, FORWARD, BACKWARD
-  use m_rhog,          only : rhog_in, rhog
+  use m_rhog,          only : rhog_in
   use iogrid_netcdf,   only : read_grid_netcdf
   use siesta_options,  only : read_charge_cdf, read_deformation_charge_cdf
 
@@ -268,8 +272,8 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
 !   real*4  Vna(ntpl)   : Sum of neutral-atom potentials.
 !   real*4  Vscf(ntpl)  : Hartree potential of selfconsistent density.
 
-  integer      :: i, ia, ip, ispin, nsd
-  real(dp)     :: const, DEc, DEx, rhotot, Ex, Ec
+  integer      :: ip, ispin, nsd
+  real(dp)     :: DEc, DEx, rhotot, Ex, Ec
   external     :: poison, timer, bsc_cellxc
   real(grid_p) :: rnsd
 
@@ -282,10 +286,6 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
   ! Interface to JMS's SiestaXC and dummies
   integer  :: myBox(2,3)
   real(dp) :: stress_dumm(3,3), dummy_e, field(3)
-
-#ifdef MPI
-  integer  :: MPIerror
-#endif
 
   if ( spin%H /= size(Dscf,dim=2) ) &
      call die('Spin components is not equal to options.')

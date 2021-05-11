@@ -1495,7 +1495,6 @@ C       It does nothing if we use synchronous communications.
       subroutine distriPrimOnMesh( nm, nmpl, nprim, iaprim,
      &                             iprimit, isa, numprim,
      &                             need_gradients_in_xc )
-
 ! Computes the number of primitive orbitals that intersects every mesh
 ! point and calls initMeshDistr in order to compute a new data distribution
 ! based in the number of orbital intersections. Based on distriPhiOnMesh,
@@ -1558,47 +1557,21 @@ C       It does nothing if we use synchronous communications.
         ! Loop over mesh points inside rmax
         do iop = 1, mop
           ip0 = indexp( ipa(ia) + idop(iop) )
-          if (ip0 > 0) then
-            ! Loop over sub-points to find if point is within range
-            within = .false.
-            do isp = 1, nsp
-              dxsp(1:3,isp) = xdop(1:3,iop) +xdsp(1:3,isp) -dxa(1:3,ia)
-              r2sp(isp)     = sum( dxsp(1:3,isp)**2 )
-              if (r2sp(isp) < r2o) within = .true.
-            enddo
+          if ( .not. ( ip0 > 0 ) ) cycle
 
-            ! If within range, add one to number of point orbitals
-            if (within) numprim(ip0) = numprim(ip0) + 1
-          endif
+          ! Loop over sub-points to find if point is within range
+          within = .false.
+          do isp = 1, nsp
+            dxsp(1:3,isp) = xdop(1:3,iop) +xdsp(1:3,isp) -dxa(1:3,ia)
+            r2sp(isp)     = sum( dxsp(1:3,isp)**2 )
+            if ( r2sp(isp) < r2o ) within = .true.
+          enddo
+
+          ! If within range, add one to number of point orbitals
+          if (within) numprim(ip0) = numprim(ip0) + 1
         enddo
       enddo
 
-#ifdef MPI
-      if (nodes > 1) then
-        nullify( wload )
-        call re_alloc( wload, 1, nmpl, 'wload', 'distriPrimOnMesh' )
-        do ip0= 1, nmpl
-          wload(ip0) = numprim(ip0)*(numprim(ip0)+1) + 1
-        enddo
-        call initMeshDistr( UNIFORM, QUADRATIC, nm, nsm, wload)
-
-        do ip0 = 1, nmpl
-          ! The computational work of a mesh point in cellxc is almost 0 when
-          ! when the charge density is zero. We use a proportion of 400/1.
-          wload(ip0) = 1
-          if (numprim(ip0) /= 0) wload(ip0) = 400
-        enddo
-        call initMeshDistr( UNIFORM, LINEAR, nm, nsm, wload )
-        if (need_gradients_in_xc) call initMeshExtencil( LINEAR, nm )
-
-        call de_alloc( wload, 'wload', 'distriPrimOnMesh' )
-
-        ! Allocate memory for asynchronous communications.
-        ! It does nothing if we use synchronous communications.
-        call allocASynBuffer( LINEAR )
-      endif
-
-#endif
       call timer( 'REMESH', 2 )
 #ifdef DEBUG
       call write_debug( '      POS distriPrimOnMesh' )
