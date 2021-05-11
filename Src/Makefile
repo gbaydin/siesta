@@ -262,6 +262,7 @@ OBJS += contract_basis.o hsparse_contracted.o overlap_contracted.o
 OBJS += overfsm_contracted.o kinefsm_contracted.o nlefsm_contracted.o
 OBJS += nlefsm_primitive.o meshdscf_primitive.o vmat_primitive.o
 OBJS += dhscf_primitive.o contract_communication.o contract_orb_communication.o
+OBJS += siesta_forces_contracted.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -1317,6 +1318,7 @@ show_distribution.o: atomlist.o parallel.o parallelsubs.o siesta_geom.o sys.o
 siesta.o: alloc.o extrae_module.o m_mpi_utils.o m_steps.o m_ts_global_vars.o
 siesta.o: parallel.o siesta_analysis.o siesta_end.o siesta_forces.o
 siesta.o: siesta_init.o siesta_move.o siesta_options.o siesta_tddft.o sys.o
+siesta.o: m_io_yaml.o siesta_forces_contracted.o
 siesta2wannier90.o: files.o m_digest_nnkp.o m_spin.o m_trialorbitalclass.o
 siesta2wannier90.o: parallel.o precision.o siesta_options.o sys.o
 siesta_analysis.o: alloc.o atomlist.o bands.o basis_enthalpy.o dhscf.o files.o
@@ -1354,6 +1356,11 @@ siesta_forces.o: setup_hamiltonian.o siesta_cml.o siesta_dicts.o siesta_geom.o
 siesta_forces.o: siesta_master.o siesta_options.o sparse_matrices.o
 siesta_forces.o: state_analysis.o state_init.o sys.o timer.o ts_dq.o units.o
 siesta_forces.o: write_subs.o
+siesta_forces_contracted.o: atomlist.o contract_basis.o dhscf_primitive.o
+siesta_forces_contracted.o: hsparse_contracted.o kinefsm_contracted.o m_ntm.o
+siesta_forces_contracted.o: m_spin.o nlefsm_primitive.o overlap_contracted.o
+siesta_forces_contracted.o: siesta_forces.o siesta_geom.o siesta_options.o
+siesta_forces_contracted.o: sparse_matrices.o
 siesta_geom.o: precision.o
 siesta_init.o: alloc.o atomlist.o bands.o class_Fstack_Pair_Geometry_SpData2D.o
 siesta_init.o: diag_option.o files.o flook_siesta.o ioxv.o kpoint_ldos.o

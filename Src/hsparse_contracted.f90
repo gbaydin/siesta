@@ -190,7 +190,7 @@ contains
     isel = 0
     call mneighb( cell, rmax, na, xa, 0, isel, nna )
 
-    numh(1:no)        = 0
+    numh(1:nuo)        = 0
     conect(1:no)      = .false.
     in_kb_orb_u_range = .false.
     listhtmp(1:no)    = 0

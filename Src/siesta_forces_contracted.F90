@@ -13,24 +13,25 @@ module m_siesta_forces_cont
 
 contains
 
-subroutine siesta_forces_contracted(istep)
-  use m_siesta_forces, only: siesta_forces
+subroutine siesta_forces_contracted( istep )
+  use m_siesta_forces, only : siesta_forces
+  use parallel       , only : SIESTA_worker
 
   implicit none
-  integer, intent(in) :: istep
+  integer, intent(inout) :: istep
 
 
   logical :: adjust_contractions, converged
   integer :: niter, iter
 
-  adjust_contractions = .false.
+  adjust_contractions = .true.
   ! Add a verification for istep and set the above
   ! variable accordingly.
 
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
-  if (.not. adjust_contractions) then
-    call siesta_forces(istep)
+  if ( .not. adjust_contractions ) then
+    call siesta_forces( istep )
     return
   endif
 
@@ -38,34 +39,42 @@ subroutine siesta_forces_contracted(istep)
   iter  = 0
   converged = .false.
 
-  call setup_primitive_data(istep)
-  do while (iter < niter)
+  if (SIESTA_worker) call setup_primitive_data( istep )
+  do while ( iter < niter )
     iter = iter +1
 
-    call siesta_forces(istep)
-    ! call setup_primitive_data()                  ! Calculate S and H
-    ! call advance_coefficients(H, S, Dmat, EDmat) ! Advances coefficients, and checks convergence.
+    call siesta_forces( istep )
+    if (SIESTA_worker) call advance_contractions( istep )
 
-    if (converged) exit
+    converged = .true.
+    if ( converged ) exit
   enddo
 
 end subroutine siesta_forces_contracted
 
 
-subroutine setup_primitive_data(istep)
-  use atomlist        , only : nopr_u, nopr_s, iprimit, lastpr, lastkb, &
-                               iphkb, rmaxo
+subroutine setup_primitive_data( istep )
+  ! This subroutine sets up the primitive sizes, sparsity arrays, the
+  ! overlap matrix and H0 contribution to the Hamiltonian.
+  use atomlist        , only : nopr_u, nopr_s, nopr_l, iprimit, lastpr, &
+                               lastkb, iphkb, rmaxo
+  use class_Sparsity  , only : attach, newSparsity
+  use class_dSpData1D , only : val, newdSpData1D
+  use class_dSpData2D , only : val, newdSpData2D
+  use class_zSpData2D , only : val, newzSpData2D
   use contract_basis  , only : maxnMp, numMp, listMptrp, listMp, prim_S_1D,&
                                prim_H0_1D, prim_H_2D, prim_H_so_off_2D,    &
                                prim_S, prim_H0, prim_H_so_off, &
                                prim_sparse_pattern
+  use m_spin          , only : spin
+  use precision       , only : dp
   use siesta_geom     , only : scell, nsc, na_s, na_u, xa, isa
   use siesta_options  , only : negl, split_sr_so
   use sparse_matrices , only : block_dist
   use m_hsparse_primit, only : hsparse_primitive
   use m_overlap_primit, only : overlap_primitive
-  use m_kinefsm_cont  , only : kinefsm_primitive
-  use m_nlefsm_prim   , only : nlefsm_prim, nlefsm_prim_SO_off
+  use m_kinefsm_primit, only : kinefsm_primitive
+  use m_nlefsm_primit , only : nlefsm_prim, nlefsm_prim_SO_off
 
   implicit none
   integer, intent(in) :: istep
@@ -82,21 +91,21 @@ subroutine setup_primitive_data(istep)
   ! Create a primitive sparsity pattern and allocate
   ! all of the necessary matrices.
   write(oname,"(a,i0)") "Primitive sparsity at step ", istep
-  call newSparsity( prim_sparse_pattern, nopr_l, nopr_u, maxnMp,
+  call newSparsity( prim_sparse_pattern, nopr_l, nopr_u, maxnMp, &
                     numMp, listMptrp, listMp, name = oname )
   deallocate( numMp, listMptrp, listMp )
-  call attach( prim_sparse_pattern , n_col = numMp,
+  call attach( prim_sparse_pattern , n_col = numMp, &
                list_ptr = listMptrp, list_col = listMp )
 
   write(oname,"(a,i0)") "S primitive at step ", istep
-  call newdSpData1D( prim_sparse_pattern, block_dist, prim_S_1D,
+  call newdSpData1D( prim_sparse_pattern, block_dist, prim_S_1D, &
                      name = oname )
   write(oname,"(a,i0)") "H0 primitive at step ", istep
-  call newdSpData1D( prim_sparse_pattern, block_dist, prim_H0_1D,
+  call newdSpData1D( prim_sparse_pattern, block_dist, prim_H0_1D, &
                      name = oname )
 
   write(oname,"(a,i0)") "H primitive at step ", istep
-  call newdSpData2D( prim_sparse_pattern, spin%H, block_dist,
+  call newdSpData2D( prim_sparse_pattern, spin%H, block_dist, &
                      prim_H_2D, name = oname )
 
   if ( spin%SO_onsite ) then
@@ -119,7 +128,7 @@ subroutine setup_primitive_data(istep)
                       iphKB, iprimit, numMp, listMptrp, listMp, prim_H0 )
   else
     write(oname,"(a,i0)") "H_SO_off primitive at step ", istep
-    call newzSpData2D( prim_sparse_pattern, 4, block_dist,
+    call newzSpData2D( prim_sparse_pattern, 4, block_dist, &
                        prim_H_so_off_2D, name = oname )
 
     prim_H_so_off => val(prim_H_so_off_2D)
@@ -139,5 +148,66 @@ subroutine setup_primitive_data(istep)
     endif
   endif
 end subroutine setup_primitive_data
+
+
+subroutine advance_contractions( istep )
+  ! This subroutine adds SCF terms to the primitive Hamiltonian
+  ! and then advances atom coefficients.
+  use atomlist       , only : iaprim, iprimit, iaorb, iphorb, nopr_s, &
+                              nopr_u, nopr_l, no_u, no_l, no_s
+  use class_dSpData1D, only : val
+  use class_dSpData2D, only : val
+  use contract_basis , only : numMp, listMptrp, listMp, maxnMp, &
+                              prim_H_2D, prim_H, prim_H0_1D, prim_H0
+  use m_ntm          , only : ntm
+  use m_spin         , only : spin
+  use siesta_geom    , only : isa, na_s, na_u, xa
+  use siesta_options , only : mix_charge
+  use sparse_matrices, only : listh, listhptr, numh, maxnh, Dscf, H
+  use m_dhscf_primit , only : dhscf_primit_init, dhscf_primit
+  implicit none
+  integer, intent(in) :: istep
+
+  integer :: io, ispin
+  logical :: use_rhog
+
+  call dhscf_primit_init( nopr_s, iaprim, iprimit, isa, nopr_u, numMp, &
+                          listMptrp, listMp )
+
+  use_rhog = ( (istep > 1) .and. mix_charge )
+  prim_H  => val( prim_H_2D  )
+  prim_H0 => val( prim_H0_1D )
+  do ispin = 1, spin%spinor
+!$OMP do
+    do io = 1, maxnMp
+      prim_H(io, ispin) = prim_H0(io)
+    end do
+!$OMP end do nowait
+  end do
+
+  call dhscf_primit( spin%Grid, no_s, iaorb, iphorb, no_l, no_u, nopr_s,     &
+                     iaprim, iprimit, nopr_l, nopr_u, na_u, na_s, isa, xa,   &
+                     ntm, maxnh, numh, listhptr, listh, Dscf, maxnMp, numMp, &
+                     listMptrp, listMp, prim_H, use_rhog )
+
+
+  print*, "H PRIMIT"
+  ispin = 0
+  do io = 1, nopr_l
+    print*, prim_H(ispin+1:ispin+numMp(io),1)
+    ispin = ispin + numMp(io)
+  enddo
+
+  print*, "H CONT"
+  ispin = 0
+  do io = 1, no_l
+    print*, H(ispin+1:ispin+numh(io),1)
+    ispin = ispin + numh(io)
+  enddo
+  ! We have now constructed the entire primitive Hamiltonian. We can now use
+  ! both this, the overlap matrix, the density matrix and the energy density
+  ! matrix to construct the coefficient derivatives.
+end subroutine advance_contractions
+
 
 end module m_siesta_forces_cont
