@@ -44,7 +44,7 @@ contains
   ! Sets up the information to pass between Nodes. Heavily based on
   ! dscfcomm.
   subroutine setup_orbital_comm( nAtoms, nPrims, nOrbs, iaprim, lasto, numM, &
-                                 listM, listMptr)
+                                 listM, listMptr )
   ! Input:
   !   integer nAtoms     : Total number of atoms in unit cell.
   !   integer nPrims     : Total number of orbitals in unit cell.
@@ -75,7 +75,7 @@ contains
     integer, intent(in) :: nPrims
     integer, intent(in) :: nOrbs
     integer, intent(in) :: iaprim(nPrims)
-    integer, intent(in) :: lasto(nAtoms)
+    integer, intent(in) :: lasto(0:nAtoms)
     integer, intent(in) :: numM(*)
     integer, intent(in) :: listM(*)
     integer, intent(in) :: listMptr(*)
@@ -85,7 +85,7 @@ contains
     type(COMM_T) :: comm
 
 #ifdef MPI
-    integer      :: iRcv, numElems, MPIerror, Status(MPI_STATUS_SIZE)
+    integer      :: iRcv, numElems, nEle, MPIerror, Status(MPI_STATUS_SIZE)
     integer, pointer, dimension(:)   :: sndRcvBuffer
 #endif
 
@@ -95,6 +95,7 @@ contains
     logical, pointer, dimension(:)   :: orbAdded
     integer, pointer, dimension(:,:) :: nOrbsExchanged
 
+    if ( nodes == 1 ) return
     nullify( hasOrbs, orbsGtmp, orbAdded, orbsFromNode )
     call re_alloc( hasOrbs , 1, nOrbs , 'hasOrbs' , 'setup_orbital_comm' )
     call re_alloc( orbsGtmp, 1, nOrbs , 'orbsGtmp', 'setup_orbital_comm' )
@@ -136,13 +137,13 @@ contains
 
     ! We now sort the primitive ids according to the Node of procedence.
     nullify( orbsGID, NodeStart )
-    call re_alloc( orbsGID, 1, orbsNeeded, 'orbsGID', &
+    call re_alloc( orbsGID  , 1, orbsNeeded, 'orbsGID'  , &
                    'setup_orbital_comm' )
-    call re_alloc( NodeStart, 0, Nodes -1, 'NodeStart', &
+    call re_alloc( NodeStart, 0, Nodes     , 'NodeStart', &
                    'setup_orbital_comm' )
 
     NodeStart(0) = 1
-    do iNode = 1, Nodes-1
+    do iNode = 1, Nodes
       NodeStart(iNode) = NodeStart(iNode-1) + orbsFromNode(iNode-1)
     enddo
 
@@ -153,7 +154,8 @@ contains
     enddo
 
     ! We reset NodeStart for later usage.
-    do iNode = 1, Nodes-1
+    NodeStart(0) = 1
+    do iNode = 1, Nodes
       NodeStart(iNode) = NodeStart(iNode-1) + orbsFromNode(iNode-1)
     enddo
     call de_alloc( orbsGtmp, 'orbsGtmp', 'setup_orbital_comm' )
@@ -182,7 +184,7 @@ contains
       nComm = 0
       do NodeA = 0, Nodes -1
       do NodeB = 0, Nodes -1
-        if ( (NodeA /= NodeB) .and. (nOrbsExchanged(NodeA, NodeB) > 0) ) &
+        if ( (NodeA /= NodeB) .and. (nOrbsExchanged(NodeB, NodeA) > 0) ) &
            nComm = nComm +1
       enddo
       enddo
@@ -230,8 +232,8 @@ contains
           ipr = comm%Ind(io, iNode)
           if ( ipr /= 0 ) then
             ii    = ii +1
-            NodeA = src(ipr)
-            NodeB = dst(ipr)
+            NodeA = src(ipr) -1
+            NodeB = dst(ipr) -1
 
             sndRcvBuffer( ii           ) = NodeA
             sndRcvBuffer( ii +   nComm ) = NodeB
@@ -338,7 +340,6 @@ contains
       io = io + ORBC%npr(ii)
     enddo
 #endif
-
   call de_alloc( NodeStart, 'NodeStart', 'setup_orbital_comm' )
   call de_alloc( orbsGID , 'orbsGID' , 'setup_orbital_comm' )
 
@@ -356,10 +357,10 @@ contains
 
 #ifdef MPI
   nullify( sndRcvBuffer )
-  call re_alloc( sndRcvBuffer, 1, max(1,extern_orb%norb), 'sndRcvBuffer2', &
+  call re_alloc( sndRcvBuffer, 1, max(1,ORBC%cmax_orbs), 'sndRcvBuffer2', &
                  'setup_orbital_comm' )
 
-  io   = ORBC%self_orbs +1
+  io   = ORBC%self_orbs
   iRcv = 0
   do ii = 1, ORBC%comms
     if ( ORBC%src(ii) == Node ) then
@@ -375,6 +376,7 @@ contains
       call MPI_SEND( sndRcvBuffer, ORBC%npr(ii), MPI_INTEGER, ORBC%dst(ii), &
                      1, MPI_COMM_WORLD, MPIerror )
     else
+      numElems = 0
       call MPI_RECV( sndRcvBuffer, ORBC%npr(ii), MPI_INTEGER, ORBC%src(ii), &
                      1, MPI_COMM_WORLD, Status, MPIerror )
 
@@ -405,15 +407,16 @@ contains
   call re_alloc( sndRcvBuffer, 1, max(1,ORBC%maxmsize), 'sndRcvBuffer3', &
                  'setup_orbital_comm' )
 
-  io   = ORBC%self_orbs + 1
+  io   = ORBC%self_orbs
   iRcv = 0
+  nEle = 0
   do ii = 1, ORBC%comms
     if ( ORBC%src(ii) == Node ) then
       ! If this is the source Node, copy data into a buffer and send it to the
       ! receiver.
       numElems = 0
       do ipr = 1, ORBC%npr(ii)
-        ioG = ORBC%loc_ind(io)
+        ioG = ORBC%loc_ind(io+ipr)
         call GlobalToLocalOrb( ioG, Node, Nodes, ioL )
         sndRcvBuffer(numElems+1 : numElems+numM(ioL)) = &
                     listM(listMptr(ioL)+1: listMptr(ioL) + numM(ioL))
@@ -426,14 +429,15 @@ contains
       ! If this is the destination Node, receive data from source Node.
       numElems = 0
       do ipr = 1, ORBC%npr(ii)
-        numElems = numElems + extern_orb%num(iRcv)
+        numElems = numElems + extern_orb%num(iRcv+ipr)
       enddo
       call MPI_RECV( sndRcvBuffer, numElems, MPI_INTEGER, ORBC%src(ii), 1, &
                      MPI_COMM_WORLD, Status, MPIerror )
 
-      extern_orb%lst(iRcv+1 : iRcv+numElems) = sndRcvBuffer(1:numElems)
+      extern_orb%lst(nEle+1 : nEle+numElems) = sndRcvBuffer(1:numElems)
 
       iRcv = iRcv + ORBC%npr(ii)
+      nEle = nEle + numElems
     endif
     io = io + ORBC%npr(ii)
   enddo
@@ -445,7 +449,7 @@ contains
   subroutine add_dEda(maxnM,  numM,  listMptr,  listM,       &
                       maxnMp, numMp, listMptrp, listMp,      &
                       lastpr, iaorb, iphorb, iaprim, iprimit, &
-                      nupr, nSpin, pMat, oMat, subtract)
+                      nupr, nuo, nAtm, nSpin, pMat, oMat, subtract)
   ! Adds terms to the derivative of the energy with respect to
   ! contraction coefficients.
   !
@@ -495,11 +499,13 @@ contains
     integer , intent(in) :: maxnM
     integer , intent(in) :: nSpin
     integer , intent(in) :: nupr
+    integer , intent(in) :: nuo
+    integer , intent(in) :: nAtm
     integer , intent(in) :: iaorb(*)
     integer , intent(in) :: iphorb(*)
     integer , intent(in) :: iaprim(*)
     integer , intent(in) :: iprimit(*)
-    integer , intent(in) :: lastpr(*)
+    integer , intent(in) :: lastpr(0:nAtm)
     integer , intent(in) :: numM(*)
     integer , intent(in) :: listM(*)
     integer , intent(in) :: listMptr(*)
@@ -515,13 +521,65 @@ contains
                 ja, jo, joa, jpr, jpra, jpc, jprat
     real(dp) :: accum, accumpr, cCoef_j
 #ifdef MPI
-    integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,  &
-                         ioL, iCom, mInd, mIndp, rowSize, rowStart, indStart
+    integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,   &
+                         ioL, iCom, mInd, mIndp, rowSize, rowStart, indStart, &
+                         iRcv
     real(dp), pointer :: buffer(:)
 #endif
 
     sgn = 2
     if (subtract) sgn = -2
+
+    if (nodes == 1) then
+      ! Serial execution
+      do iSpin = 1, nSpin
+        ! Loop over all of the orbitals.
+        do io = 1, nuo
+          ioa = iphorb(io)
+          ia  = iaorb(io)
+
+          do ipr = lastpr(ia-1) +1, lastpr(ia)
+            ipra = iprimit(ipr)
+            if (abs(cont_coef(ia, ioa, ipra)) < 1d-10) cycle
+
+            ! We then loop over all non-zero elements
+            ! corresponding to a given orbital. Also, we
+            ! need to recover the original atom and orbital
+            ! identities.
+            accum = 0.0_dp
+            do jc = 1, numM(io)
+              jo  = listM(listMptr(io) + jc)
+              ja  = iaorb(jo)
+              joa = iphorb(jo)
+
+              ! Same as before, but we must now check that the
+              ! atom id for both the primitive and the orbital
+              ! coincide.
+              accumpr = 0.0_dp
+              do jpc = 1, numMp(ipr)
+                jpr   = listMp(listMptrp(ipr) + jpc)
+                jprat = iaprim(jpr)
+
+                ! We advance until we find the proper
+                ! primitives we need.
+                if (jprat /= ja) cycle
+
+                jpra    = iprimit(jpr)
+                cCoef_j = cont_coef(ja, joa, jpra)
+                if (abs(cCoef_j) < 1d-10) cycle
+
+                accumpr = accumpr + cCoef_j * pMat(listMptrp(ipr) + jpc, iSpin)
+              enddo
+              accum = accum + accumpr * oMat( listMptr(io) + jc, iSpin )
+            enddo
+
+            accum = sgn * accum
+            call add_deriv(ia, ioa, ipra, accum)
+          enddo
+        enddo
+      enddo
+      return
+    endif
 
 #ifdef MPI
     nullify( buffer ) ! Buffer for send-receive.
@@ -551,6 +609,7 @@ contains
 
             ! Here we cannot loop over lastpr(ja), since the matrices
             ! only contain certain combinations (non-zero) of primitives.
+            accumpr = 0.0_dp
             do jpc = 1, numMp(iipr)
               mIndp = listMptrp(iipr) + jpc
               jpr   = listMp(mIndp)
@@ -577,14 +636,14 @@ contains
 
     ! Send/receive the data from/to other processes.
     indStart = ORBC%self_orbs
+    iRcv     = 0
     do iCom = 1, ORBC%comms
-      ! The communication is from dst to src
-      if ( ORBC%src(iCom) == Node ) then
+      if ( ORBC%dst(iCom) == Node ) then
         ! We receive the primitive-basis data from other processes.
         ! Receive first mm as the buffer size.
-        call MPI_RECV( ioL, 1, MPI_INTEGER, ORBC%dst(iCom), 1, MPI_COMM_WORLD, &
+        call MPI_RECV( ioL, 1, MPI_INTEGER, ORBC%src(iCom), 1, MPI_COMM_WORLD, &
                        Status, MPIerror )
-        call MPI_RECV( buffer, ioL, MPI_double_precision, ORBC%dst(iCom), 1, &
+        call MPI_RECV( buffer, ioL, MPI_double_precision, ORBC%src(iCom), 1, &
                        MPI_COMM_WORLD, Status, MPIerror )
 
         ! And we now add the primitive components to the orbital matrix.
@@ -592,14 +651,14 @@ contains
         do iSpin = 1, nSpin
           do ii = 1, ORBC%npr(iCom)
             io  = ORBC%loc_ind(indStart + ii)
-            ia  = iaorb(ipr)
-            ioa = iphorb(ipr)
-            iio = ii + ioL
+            ia  = iaorb(io)
+            ioa = iphorb(io)
+            iio = ii + iRcv
 
             do ipr = lastpr(ia-1) +1, lastpr(ia)
               call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
               if (iipr < 1) cycle
-              ipra    = iprimit(ipr)
+              ipra = iprimit(ipr)
               if (abs(cont_coef(ia, ioa, ipra)) < 1d-10) cycle
 
               accum = 0.0_dp
@@ -611,6 +670,7 @@ contains
 
                 ! Here we cannot loop over lastpr(ja), since the matrices
                 ! only contain certain combinations (non-zero) of primitives.
+                accumpr = 0.0_dp
                 do jpc = 1, numMp(iipr)
                   mIndp = listMptrp(iipr) + jpc
                   jpr   = listMp(mIndp)
@@ -635,6 +695,7 @@ contains
             ioL = ioL + extern_orb%num(iio)
           enddo
         enddo
+        iRcv = iRcv + ORBC%npr(iCom)
       else
         ! Here we just send the data needed by other processes.
         ioL = 0
@@ -652,61 +713,15 @@ contains
           enddo
         enddo
         ! We first send the buffer size, then the buffer itself.
-        call MPI_SEND( ioL, 1, MPI_INTEGER, ORBC%src(iCom), 1, MPI_COMM_WORLD, &
+        call MPI_SEND( ioL, 1, MPI_INTEGER, ORBC%dst(iCom), 1, MPI_COMM_WORLD, &
                        MPIerror )
-        call MPI_SEND( buffer, ioL, MPI_double_precision, ORBC%src(iCom), 1, &
+        call MPI_SEND( buffer, ioL, MPI_double_precision, ORBC%dst(iCom), 1, &
                        MPI_COMM_WORLD, MPIerror )
       endif
 
       indStart = indStart + ORBC%npr(iCom)
     enddo
     call de_alloc( buffer , 'buffer' , 'contract_matrix' )
-#else
-    ! Serial execution
-    do iSpin = 1, nSpin
-      ! Loop over all of the orbitals.
-      do io = 1, nuo
-        ioa = iphorb(io)
-        ia  = iaorb(ipr)
-
-        do ipr = lastpr(ia-1) +1, lastpr(ia)
-          ipra = iprimit(ipr)
-          if (abs(cont_coef(ia, ioa, ipra)) < 1d-10) cycle
-
-          ! We then loop over all non-zero elements
-          ! corresponding to a given orbital. Also, we
-          ! need to recover the original atom and orbital
-          ! identities.
-          accum = 0.0_dp
-          do jc = 1, numM(io)
-            jo  = listM(listMptr(io) + jc)
-            ja  = iaorb(jo)
-            joa = iphorb(jo)
-
-            ! Same as before, but we must now check that the
-            ! atom id for both the primitive and the orbital
-            ! coincide.
-            do jpc = 1, numMp(ipr)
-              jpr   = listMp(listMptrp(ipr) + jpc)
-              jprat = iaprim(jpr)
-
-              ! We advance until we find the proper
-              ! primitives we need.
-              if (jprat /= ja) cycle
-
-              jpra    = iprimit(jpr)
-              cCoef_j = cont_coef(ja, joa, jpra)
-              if (abs(cCoef_j) < 1d-10) cycle
-
-              accumpr = accumpr + cCoef_j * pMat(listMptrp(ipr) + jpc, iSpin)
-            enddo
-            accum = accum + accumpr * oMat( listMptr(io) + jc, iSpin )
-          enddo
-
-          call add_deriv(ia, ioa, ipra, accum)
-        enddo
-      enddo
-    enddo
 #endif
   end subroutine add_dEda
 end module m_contract_comm_orb

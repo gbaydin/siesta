@@ -24,6 +24,7 @@ module contract_basis
   public :: atmpopfio_contracted
   public :: contract_all_phi
   public :: cont_coef
+  public :: cont_deriv
   public :: add_deriv
   public :: atom_rmax
 

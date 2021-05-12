@@ -382,6 +382,7 @@ contains
       call MPI_SEND( sndRcvBuffer, PRC%npr(ii), MPI_INTEGER, PRC%dst(ii), &
                      1, MPI_COMM_WORLD, MPIerror )
     else
+      numElems = 0
       call MPI_RECV( sndRcvBuffer, PRC%npr(ii), MPI_INTEGER, PRC%src(ii), &
                      1, MPI_COMM_WORLD, Status, MPIerror )
 
@@ -639,7 +640,6 @@ contains
     indStart = PRC%self_prs
     iRcv     = 0
     do iCom = 1, PRC%comms
-      ! The communication is from dst to src
       if ( PRC%dst(iCom) == Node ) then
         ! We receive the primitive-basis data from other processes.
         ! Receive first mm as the buffer size.
