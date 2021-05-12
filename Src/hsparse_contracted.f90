@@ -48,7 +48,6 @@ contains
                                 mneighb, reset_neighbour_arrays
     use alloc,           only : re_alloc, de_alloc
     use atomlist,        only : no_l, indxuo, lastpr, iprimit
-    use atomlist,        only : in_kb_orb_u_range
     use sparse_matrices, only : listhptr, numh, listh, xijo
     use contract_basis,  only : cont_coef
     use radial,          only : rad_func
@@ -190,14 +189,12 @@ contains
     isel = 0
     call mneighb( cell, rmax, na, xa, 0, isel, nna )
 
-    numh(1:nuo)        = 0
-    conect(1:no)      = .false.
-    in_kb_orb_u_range = .false.
-    listhtmp(1:no)    = 0
+    numh(1:nuo)    = 0
+    conect(1:no)   = .false.
+    listhtmp(1:no) = 0
 
-    folding = .false.
+    folding          = .false.
     diagonal_folding = .false.
-
 
     ! Find number of non-zeros in H
     do ia = 1, nua ! atoms in unit cell
