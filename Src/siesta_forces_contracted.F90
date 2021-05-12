@@ -166,10 +166,14 @@ subroutine advance_contractions( istep )
   use sparse_matrices, only : listh, listhptr, numh, maxnh, Dscf, H
   use m_dhscf_primit , only : dhscf_primit_init, dhscf_primit
   use m_contract_comm, only : setup_primitive_comm, contract_matrix
+#ifdef MPI
+  use mpi_siesta    , only : MPI_Comm_World, MPI_Barrier
+  use parallel      , only : Node
+#endif
   implicit none
   integer, intent(in) :: istep
 
-  integer :: io, ispin
+  integer :: io, ispin, mpierror
   logical :: use_rhog
 
   call dhscf_primit_init( nopr_s, iaprim, iprimit, isa, nopr_u, numMp, &
@@ -192,19 +196,23 @@ subroutine advance_contractions( istep )
                      listMptrp, listMp, prim_H, use_rhog )
 
 
-  print*, "H PRIMIT"
-  ispin = 0
-  do io = 1, nopr_l
-    print*, prim_H(ispin+1:ispin+numMp(io),1)
-    ispin = ispin + numMp(io)
-  enddo
+  ! if (node == 0) print*, "H PRIMIT"
+  ! call MPI_Barrier(MPI_COMM_WORLD, mpierror)
+  ! ispin = 0
+  ! do io = 1, nopr_l
+  !   print*, prim_H(ispin+1:ispin+numMp(io),1)
+  !   ispin = ispin + numMp(io)
+  ! enddo
+  ! call MPI_Barrier(MPI_COMM_WORLD, mpierror)
 
-  print*, "H CONT"
+  if (node == 0) print*, "H CONT"
+  call MPI_Barrier(MPI_Comm_World, mpierror)
   ispin = 0
   do io = 1, no_l
-    print*, H(ispin+1:ispin+numh(io),1)
+    print*, "H", node, io, numh(io), H(ispin+1:ispin+numh(io),1)
     ispin = ispin + numh(io)
   enddo
+  call MPI_Barrier(MPI_Comm_World, mpierror)
   ! We have now constructed the entire primitive Hamiltonian. We can now use
   ! both this, the overlap matrix, the density matrix and the energy density
   ! matrix to construct the coefficient derivatives.
@@ -213,13 +221,17 @@ subroutine advance_contractions( istep )
                              listMp, listMptrp )
   call contract_matrix( maxnh, numh, listhptr, listh, maxnMp, numMp,     &
                         listMptrp, listMp, lasto, iaorb, iphorb, iaprim, &
-                        iprimit, nopr_u, na_s, 1, prim_H(:,1), Dscf(:,1))
-  print*, "H CONT2"
+                        iprimit, nopr_u, na_s, 1, prim_H(:,1), Dscf(:,1) )
+
+  call MPI_Barrier(MPI_Comm_World, mpierror)
+  if (node == 0) print*, "H CONT2"
+  call MPI_Barrier(MPI_Comm_World, mpierror)
   ispin = 0
   do io = 1, no_l
-    print*, dscf(ispin+1:ispin+numh(io),1)
+    print*, "DSCF", node, io, numh(io), dscf(ispin+1:ispin+numh(io),1)
     ispin = ispin + numh(io)
   enddo
+  call MPI_Barrier(MPI_Comm_World, mpierror)
 end subroutine advance_contractions
 
 

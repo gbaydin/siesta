@@ -138,29 +138,30 @@ contains
 
     ! Given that we look only for those primitives needed, this
     ! number is much smaller then 'all of the other primitives'.
-    primsNeeded  = primsNeeded
     extern_pr%npr = primsNeeded - primsFromNode(Node)
 
     ! We now sort the primitive ids according to the Node of procedence.
+    ! The last value of NodeStart is the total number of primitives.
     nullify( primsGID, NodeStart )
     call re_alloc( primsGID, 1, primsNeeded, 'primsGID', &
                    'setup_primitive_comm' )
-    call re_alloc( NodeStart, 0, Nodes -1, 'NodeStart', &
+    call re_alloc( NodeStart, 0, Nodes     , 'NodeStart', &
                    'setup_primitive_comm' )
 
     NodeStart(0) = 1
-    do iNode = 1, Nodes-1
+    do iNode = 1, Nodes
       NodeStart(iNode) = NodeStart(iNode-1) + primsFromNode(iNode-1)
     enddo
 
     do ii = 1, primsNeeded
-      prNode                        = hasPrims(ii)
+      prNode                      = hasPrims(ii)
       primsGID(NodeStart(prNode)) = primsGtmp(ii)
-      NodeStart(prNode)            = NodeStart(prNode) +1
+      NodeStart(prNode)           = NodeStart(prNode) +1
     enddo
 
     ! We reset NodeStart for later usage.
-    do iNode = 1, Nodes-1
+    NodeStart(0) = 1
+    do iNode = 1, Nodes
       NodeStart(iNode) = NodeStart(iNode-1) + primsFromNode(iNode-1)
     enddo
     call de_alloc( primsGtmp, 'primsGtmp', 'setup_primitive_comm' )
@@ -189,7 +190,7 @@ contains
       nComm = 0
       do NodeA = 0, Nodes -1
       do NodeB = 0, Nodes -1
-        if ( (NodeA /= NodeB) .and. (nPrimsExchanged(NodeA, NodeB) > 0) ) &
+        if ( (NodeA /= NodeB) .and. (nPrimsExchanged(NodeB, NodeA) > 0) ) &
            nComm = nComm +1
       enddo
       enddo
@@ -204,7 +205,7 @@ contains
       do NodeA = 0, Nodes-1
       do NodeB = 0, Nodes-1
         if ( (NodeA /= NodeB) .and. &
-           ( nPrimsExchanged(NodeB, NodeA) /= 0 ) ) then
+           ( nPrimsExchanged(NodeB, NodeA) > 0 ) ) then
           nComm      = nComm +1
           src(nComm) = NodeB +1
           dst(nComm) = NodeA +1
@@ -237,8 +238,8 @@ contains
           ipr = comm%Ind(io, iNode)
           if ( ipr /= 0 ) then
             ii    = ii +1
-            NodeA = src(ipr)
-            NodeB = dst(ipr)
+            NodeA = src(ipr) -1
+            NodeB = dst(ipr) -1
 
             sndRcvBuffer( ii           ) = NodeA
             sndRcvBuffer( ii +   nComm ) = NodeB
@@ -345,7 +346,6 @@ contains
       io = io + PRC%npr(ii)
     enddo
 #endif
-
   call de_alloc( NodeStart, 'NodeStart', 'setup_primitive_comm' )
   call de_alloc( primsGID , 'primsGID' , 'setup_primitive_comm' )
 
@@ -363,10 +363,10 @@ contains
 
 #ifdef MPI
   nullify( sndRcvBuffer )
-  call re_alloc( sndRcvBuffer, 1, max(1,extern_pr%npr), 'sndRcvBuffer2', &
+  call re_alloc( sndRcvBuffer, 1, max(1,PRC%cmax_prs), 'sndRcvBuffer2',&
                  'setup_primitive_comm' )
 
-  io   = PRC%self_prs +1
+  io   = PRC%self_prs
   iRcv = 0
   do ii = 1, PRC%comms
     if ( PRC%src(ii) == Node ) then
@@ -387,7 +387,7 @@ contains
 
       do ipr = 1, PRC%npr(ii)
         extern_pr%num(iRcv+ipr) = sndRcvBuffer(ipr)
-        numElems = numElems + numMp(iprL)
+        numElems = numElems + sndRcvBuffer(ipr)
       enddo
       iRcv = iRcv + PRC%npr(ii)
     endif
@@ -395,7 +395,6 @@ contains
     io = io + PRC%npr(ii)
   enddo
 #endif
-
   ! Setting up the pointer list is relatively easy.
   extern_pr%ptr(1) = 0
   do ipr = 2, extern_pr%npr
@@ -412,15 +411,17 @@ contains
   call re_alloc( sndRcvBuffer, 1, max(1,PRC%maxmsize), 'sndRcvBuffer3', &
                  'setup_primitive_comm' )
 
-  io   = PRC%self_prs + 1
+  io   = PRC%self_prs
   iRcv = 0
+  nodeA = 0 ! We just use nodeA as a counter of the total elements
+            ! received so far, nothing else.
   do ii = 1, PRC%comms
     if ( PRC%src(ii) == Node ) then
       ! If this is the source Node, copy data into a buffer and send it to the
       ! receiver.
       numElems = 0
       do ipr = 1, PRC%npr(ii)
-        iprG = PRC%loc_ind(io)
+        iprG = PRC%loc_ind(io+ipr)
         call GlobalToLocalPrim( iprG, Node, Nodes, iprL )
         sndRcvBuffer(numElems+1 : numElems+numMp(iprL)) = &
                     listMp(listMptrp(iprL)+1: listMptrp(iprL) + numMp(iprL))
@@ -433,14 +434,15 @@ contains
       ! If this is the destination Node, receive data from source Node.
       numElems = 0
       do ipr = 1, PRC%npr(ii)
-        numElems = numElems + extern_pr%num(iRcv)
+        numElems = numElems + extern_pr%num(iRcv+ipr)
       enddo
       call MPI_RECV( sndRcvBuffer, numElems, MPI_INTEGER, PRC%src(ii), 1, &
                      MPI_COMM_WORLD, Status, MPIerror )
 
-      extern_pr%lst(iRcv+1 : iRcv+numElems) = sndRcvBuffer(1:numElems)
+      extern_pr%lst(nodeA+1 : nodeA+numElems) = sndRcvBuffer(1:numElems)
 
-      iRcv = iRcv + PRC%npr(ii)
+      nodeA = nodeA + numElems
+      iRcv  = iRcv + PRC%npr(ii)
     endif
     io = io + PRC%npr(ii)
   enddo
@@ -520,8 +522,9 @@ contains
                 ja, jo, joa, jpr, jpra, jpc, jprat
     real(dp) :: accum, cCoef_i, cCoef_j
 #ifdef MPI
-    integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,  &
-                         iprL, iCom, mInd, mIndp, rowSize, rowStart, indStart
+    integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr, &
+                         iprL, iCom, mInd, mIndp, rowSize, rowStart, iRcv,  &
+                         indStart, bufSize
     real(dp), pointer :: buffer(:)
 #endif
 
@@ -530,7 +533,6 @@ contains
     else
       oMat = 0.0_dp
     endif
-    print*, omat
 
     if ( nodes == 1) then
       ! Serial execution
@@ -635,14 +637,15 @@ contains
 
     ! Send/receive the data from/to other processes.
     indStart = PRC%self_prs
+    iRcv     = 0
     do iCom = 1, PRC%comms
       ! The communication is from dst to src
-      if ( PRC%src(iCom) == Node ) then
+      if ( PRC%dst(iCom) == Node ) then
         ! We receive the primitive-basis data from other processes.
         ! Receive first mm as the buffer size.
-        call MPI_RECV( iprL, 1, MPI_INTEGER, PRC%dst(iCom), 1, MPI_COMM_WORLD, &
+        call MPI_RECV( bufSize, 1, MPI_INTEGER, PRC%src(iCom), 1, MPI_COMM_WORLD, &
                        Status, MPIerror )
-        call MPI_RECV( buffer, iprL, MPI_double_precision, PRC%dst(iCom), 1, &
+        call MPI_RECV( buffer, bufSize, MPI_double_precision, PRC%src(iCom), 1, &
                        MPI_COMM_WORLD, Status, MPIerror )
 
         ! And we now add the primitive components to the orbital matrix.
@@ -652,7 +655,7 @@ contains
             ipr  = PRC%loc_ind(indStart + ii)
             ia   = iaprim(ipr)
             ipra = iprimit(ipr)
-            iipr = ii + iprL
+            iipr = ii + iRcv
 
             do io = lasto(ia-1) +1, lasto(ia)
               call GlobalToLocalOrb( io, Node, Nodes, iio )
@@ -681,19 +684,22 @@ contains
 
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
-                  if (abs(cCoef_j) < 1d-10) cycle
 
+                  if (abs(cCoef_j) < 1d-10) cycle
+                  ! The buffer is comprised of nSpin blocks, but
+                  ! iprL has that already taken into account due
+                  ! to the way the loop is performed.
                   accum = accum + cCoef_j * cCoef_i * buffer(iprL + jpc)
                 enddo
 
                 oMat( mInd, iSpin ) = oMat( mInd, iSpin ) + accum
               enddo
             enddo
-
-            iprL = iprL + numMp(iipr)
+            iprL = iprL + extern_pr%num(iipr)
           enddo
         enddo
 
+        iRcv = iRcv + PRC%npr(iCom)
       else
         ! Here we just send the data needed by other processes.
         iprL = 0
@@ -711,9 +717,9 @@ contains
           enddo
         enddo
         ! We first send the buffer size, then the buffer itself.
-        call MPI_SEND( iprL, 1, MPI_INTEGER, PRC%src(iCom), 1, MPI_COMM_WORLD, &
+        call MPI_SEND( iprL, 1, MPI_INTEGER, PRC%dst(iCom), 1, MPI_COMM_WORLD, &
                        MPIerror )
-        call MPI_SEND( buffer, iprL, MPI_double_precision, PRC%src(iCom), 1, &
+        call MPI_SEND( buffer, iprL, MPI_double_precision, PRC%dst(iCom), 1, &
                        MPI_COMM_WORLD, MPIerror )
       endif
 
