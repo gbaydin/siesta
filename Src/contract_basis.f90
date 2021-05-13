@@ -26,7 +26,9 @@ module contract_basis
   public :: cont_coef
   public :: cont_deriv
   public :: add_deriv
+  public :: set_deriv
   public :: atom_rmax
+  public :: bcast_derivs
 
   ! If we are using a contraction scheme...
   logical, public :: do_contraction = .false.
@@ -40,17 +42,19 @@ module contract_basis
   end type contraction_coefficient
 
   type :: atom_contraction_base
-    type(contraction_coefficient), dimension(:,:), pointer :: coeffs
+    type(contraction_coefficient), allocatable :: coeffs(:,:)
   end type atom_contraction_base
 
+  ! Total orbital-primitives relations.
+  integer :: total_coefficients = 0
   ! A list of contractions for each atom.
-  type(atom_contraction_base), dimension(:), pointer, public :: atom_contractions
+  type(atom_contraction_base), allocatable, public :: atom_contractions(:)
 
 
   ! Here are other things needed.
   type(Sparsity), public :: prim_sparse_pattern
   ! Analogs of sparse matrices
-  integer, public :: maxnMp
+  integer, public :: maxnMp  = 0
   !> Column indices in the CSR matrix (local to MPI Node)
   integer, public, pointer :: listMp(:)    => null()
   !> Index pointer to `listh` for each row in the CSR matrix, 0-based (local to MPI Node)
@@ -58,111 +62,30 @@ module contract_basis
   !> Number of non-zero elements per row in the CSR matrix (local to MPI Node)
   integer, public, pointer :: numMp(:)     => null()
 
-  real(dp)   , public, pointer :: prim_S(:)          => null()
-  real(dp)   , public, pointer :: prim_H0(:)         => null()
-  real(dp)   , public, pointer :: prim_H(:,:)        => null()
-  complex(dp), public, pointer :: prim_H_so_off(:,:) => null()
-  type(dSpData1D), public   :: prim_S_1D
-  type(dSpData1D), public   :: prim_H0_1D
-  type(dSpData2D), public   :: prim_H_2D
-  type(zSpData2D), public   :: prim_H_so_off_2D
+  real(dp)       , public, pointer :: prim_S(:)          => null()
+  real(dp)       , public, pointer :: prim_H0(:)         => null()
+  real(dp)       , public, pointer :: prim_H(:,:)        => null()
+  complex(dp)    , public, pointer :: prim_H_so_off(:,:) => null()
+  type(dSpData1D), public :: prim_S_1D
+  type(dSpData1D), public :: prim_H0_1D
+  type(dSpData2D), public :: prim_H_2D
+  type(zSpData2D), public :: prim_H_so_off_2D
 
 contains
 
-subroutine contract_orb_size(atom_type)
-  use atm_types, only: species_info
-  use fdf      , only: fdf_get
-  implicit none
-  type(species_info), intent(inout) :: atom_type
-
-  do_contraction = fdf_get('Basis.contraction',.false.)
-
-  if (.not. doing_contractions()) return
-
-  atom_type%n_cont_orbs = num_orbs(atom_type%z)
-  atom_type%contracted = .true.
-end subroutine contract_orb_size
-
-! Allocates the contractions array according to the atomic species present.
-subroutine setup_contractions(atm_species, n_atoms)
-  use atmfuncs, only: nofis, noprims
-  use fdf     , only: fdf_get
-
-  implicit none
-  integer, intent(in) :: atm_species(:)
-
-  integer :: n_atoms, iatom, ispec
-
-  do_contraction = fdf_get('Basis.contraction',.false.)
-  if (.not. doing_contractions()) return
-
-  n_atoms = size(atm_species,1)
-  allocate(atom_contractions(n_atoms))
-
-  do iatom = 1, n_atoms
-    ispec = atm_species(iatom)
-    allocate( atom_contractions(iatom)%coeffs(nofis(ispec), noprims(ispec)) )
-  enddo
-
-  do iatom = 1, n_atoms
-    call set_coef(iatom, 1, 1, 1.0_dp/sqrt(2.0_dp))
-    call set_coef(iatom, 2, 2, 1.0_dp/sqrt(2.0_dp))
-    call set_coef(iatom, 1, 3, 1.0_dp/sqrt(2.0_dp))
-    call set_coef(iatom, 2, 4, 1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 1, 1, 1.0_dp)
-    ! call set_coef(iatom, 2, 2, 1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 2, 3, 1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 3, 4, 1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 3, 5, 1.0_dp/sqrt(2.0_dp))
-  enddo
-end subroutine setup_contractions
-
-! Deallocates the contraction coefficients.
-subroutine destroy_contractions()
-  implicit none
-  integer :: iatom
-
-  if (associated(atom_contractions)) then
-    do iatom = 1, size(atom_contractions,1)
-      if (associated(atom_contractions(iatom)%coeffs)) &
-        deallocate(atom_contractions(iatom)%coeffs)
-    enddo
-    deallocate(atom_contractions)
-  endif
-
-  do_contraction = .false.
-end subroutine destroy_contractions
-
-! Indicates the number of (contracted) orbitals for a given atom.
-! This value is somewhat arbitrary for now, chosen so that we have at least
-! some excited state participation in the SCF.
-function num_orbs(atom_z) result(n_cont_orbs)
-  implicit none
-  integer, intent(in)  :: atom_z
-  integer :: n_cont_orbs
-
-  n_cont_orbs = 0
-  select case(atom_z)
-  case (1,2)
-    ! H-He, valence (s) + 1
-    n_cont_orbs = 2
-  case (3:20, 31:38, 49:56, 81:88, 113:118)
-    ! s and p blocks, valence (s+p) + 2
-    n_cont_orbs = 6
-  case (21:30, 39:48, 71:80, 103:112)
-    ! transition metals, valence (s+d) + 2
-    n_cont_orbs = 8
-  case (57:70,89:102)
-    ! f-block, valence (s+d+f)
-    n_cont_orbs = 13
-  end select
-end function num_orbs
-
+! GETTERS/SETTERS
 function doing_contractions() result(contout)
   implicit none
   logical :: contout
   contout = do_contraction
 end function doing_contractions
+
+subroutine set_do_contraction()
+  implicit none
+  logical, intent(in) :: doWeDoIt
+
+  do_contraction = doWeDoIt
+end subroutine set_do_contraction
 
 !  This is basically a getter function. Move along.
 function cont_coef(i_at, i_orb, i_pr) result(thecoef)
@@ -209,6 +132,164 @@ subroutine add_deriv(i_at, i_orb, i_pr, thederiv)
   atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda = &
        atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda + thederiv
 end subroutine add_deriv
+
+subroutine set_total_coefs(the_number)
+  implicit none
+  integer, intent(in) :: the_number
+  total_coefficients = the_number
+end subroutine set_total_coefs
+
+function get_total_coefs() result(the_number)
+  implicit none
+  integer :: the_number
+  the_number = total_coefficients
+end function get_total_coefs
+
+! Now the useful stuff.
+subroutine contract_orb_size(atom_type)
+  use atm_types, only: species_info
+  use fdf      , only: fdf_get
+  implicit none
+  type(species_info), intent(inout) :: atom_type
+
+  call set_do_contraction( fdf_get('Basis.contraction',.false.) )
+  if (.not. doing_contractions()) return
+
+  atom_type%n_cont_orbs = num_orbs(atom_type%z)
+  atom_type%contracted = .true.
+end subroutine contract_orb_size
+
+! Allocates the contractions array according to the atomic species present.
+subroutine setup_contractions(atm_species, n_atoms)
+  use atmfuncs, only: nofis, noprims
+  use fdf     , only: fdf_get
+
+  implicit none
+  integer, intent(in) :: atm_species(:)
+
+  integer :: n_atoms, iatom, ispec, tot_conts
+
+  ! We repeat this here to avoid broadcasting.
+  call set_do_contraction( fdf_get('Basis.contraction',.false.) )
+  if (.not. doing_contractions()) return
+
+  n_atoms = size(atm_species,1)
+  allocate(atom_contractions(n_atoms))
+
+  tot_conts = 0
+  do iatom = 1, n_atoms
+    ispec = atm_species(iatom)
+    allocate( atom_contractions(iatom)%coeffs(nofis(ispec), noprims(ispec)) )
+    tot_conts = tot_conts + nofis(ispec) * noprims(ispec)
+  enddo
+  call set_total_coefs(tot_conts)
+
+  do iatom = 1, n_atoms
+    call set_coef(iatom, 1, 1, 1.0_dp/sqrt(2.0_dp))
+    call set_coef(iatom, 2, 2, 1.0_dp/sqrt(2.0_dp))
+    call set_coef(iatom, 1, 3, 1.0_dp/sqrt(2.0_dp))
+    call set_coef(iatom, 2, 4, 1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 1, 1, 1.0_dp)
+    ! call set_coef(iatom, 2, 2, 1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 2, 3, 1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 3, 4, 1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 3, 5, 1.0_dp/sqrt(2.0_dp))
+  enddo
+end subroutine setup_contractions
+
+! Deallocates the contraction coefficients.
+subroutine destroy_contractions()
+  implicit none
+  integer :: iatom
+
+  if (allocated(atom_contractions)) then
+    do iatom = 1, size(atom_contractions,1)
+      if (allocated(atom_contractions(iatom)%coeffs)) &
+        deallocate(atom_contractions(iatom)%coeffs)
+    enddo
+    deallocate(atom_contractions)
+  endif
+
+  do_contraction = .false.
+end subroutine destroy_contractions
+
+subroutine bcast_derivs()
+#ifdef MPI
+  use alloc     , only : re_alloc, de_alloc
+  use mpi_siesta, only : MPI_COMM_WORLD, MPI_ALLREDUCE, MPI_double_precision, &
+                         MPI_sum
+  use parallel  , only : nodes
+  use precision , only : dp
+#endif
+  implicit none
+#ifdef MPI
+  integer           :: MPI_error, iatom, iorb, iprim, buf_size, ibuf
+  real(dp), pointer :: buffer(:), rcvbuffer(:)
+
+  if (nodes == 1) return
+
+  buf_size = get_total_coefs()
+  nullify(buffer, rcvbuffer)
+  call re_alloc(buffer, 1, buf_size, 'buffer', 'bcast_derivs')
+  ! We pack everything in the buffer.
+  ibuf = 1
+  do iatom = 1, size(atom_contractions,1)
+  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
+  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
+    buffer(ibuf) = cont_deriv(iatom, iorb, iprim)
+    ibuf = ibuf +1
+  enddo
+  enddo
+  enddo
+
+  call re_alloc(rcvbuffer, 1, buf_size, 'rcvbuffer', 'bcast_derivs')
+  call MPI_ALLREDUCE( buffer, rcvbuffer, buf_size, MPI_double_precision, &
+                      MPI_sum, MPI_COMM_WORLD, MPI_error )
+  call de_alloc(buffer, 'buffer', 'bcast_derivs')
+
+  ! And now we unpack the buffer.
+  ibuf = 1
+  do iatom = 1, size(atom_contractions,1)
+  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
+  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
+    call set_deriv(iatom, iorb, iprim, rcvbuffer(ibuf))
+    ibuf = ibuf +1
+  enddo
+  enddo
+  enddo
+
+  call de_alloc(rcvbuffer, 'rcvbuffer', 'bcast_derivs')
+#endif
+
+  return
+end subroutine bcast_derivs
+
+
+! Indicates the number of (contracted) orbitals for a given atom.
+! This value is somewhat arbitrary for now, chosen so that we have at least
+! some excited state participation in the SCF.
+function num_orbs(atom_z) result(n_cont_orbs)
+  implicit none
+  integer, intent(in)  :: atom_z
+  integer :: n_cont_orbs
+
+  n_cont_orbs = 0
+  select case(atom_z)
+  case (1,2)
+    ! H-He, valence (s) + 1
+    n_cont_orbs = 2
+  case (3:20, 31:38, 49:56, 81:88, 113:118)
+    ! s and p blocks, valence (s+p) + 2
+    n_cont_orbs = 6
+  case (21:30, 39:48, 71:80, 103:112)
+    ! transition metals, valence (s+d) + 2
+    n_cont_orbs = 8
+  case (57:70,89:102)
+    ! f-block, valence (s+d+f)
+    n_cont_orbs = 13
+  end select
+end function num_orbs
+
 
 subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
 ! Applies the contraction to all basis sets of a given atom.

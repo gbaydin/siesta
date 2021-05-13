@@ -3,6 +3,7 @@ module m_contract_comm_orb
   implicit none
   public :: setup_orbital_comm
   public :: add_dEda
+  public :: reset_dEda
 
   private
   type orbital_comm
@@ -540,7 +541,6 @@ contains
 
           do ipr = lastpr(ia-1) +1, lastpr(ia)
             ipra = iprimit(ipr)
-            if (abs(cont_coef(ia, ioa, ipra)) < 1d-10) cycle
 
             ! We then loop over all non-zero elements
             ! corresponding to a given orbital. Also, we
@@ -595,9 +595,7 @@ contains
         do ipr = lastpr(ia-1)+1, lastpr(ia)
           call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
           if (iipr < 1) cycle
-
           ipra = iprimit(ipr)
-          if (abs(cont_coef(ia, ioa, ipra)) < 1d-10) cycle
 
           accum = 0.0_dp
           do jc = 1, numM(iio)
@@ -659,7 +657,6 @@ contains
               call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
               if (iipr < 1) cycle
               ipra = iprimit(ipr)
-              if (abs(cont_coef(ia, ioa, ipra)) < 1d-10) cycle
 
               accum = 0.0_dp
               do jc = 1, extern_orb%num(iio)
@@ -724,4 +721,27 @@ contains
     call de_alloc( buffer , 'buffer' , 'contract_matrix' )
 #endif
   end subroutine add_dEda
+
+  subroutine reset_dEda(n_atoms, isa)
+    use atmfuncs      , only : noprims, nofis
+    use contract_basis, only : set_deriv
+    use precision     , only : dp
+
+    implicit none
+    integer, intent(in) :: n_atoms
+    integer, intent(in) :: isa(*)
+
+    integer :: is, iatom, iorb, iprim
+
+    do iatom = 1, n_atoms
+      is = isa(iatom)
+
+      do iorb = 1, nofis(is)
+      do iprim = 1, noprims(is)
+        call set_deriv(iatom, iorb, iprim, 0.0_dp)
+      enddo
+      enddo
+    enddo
+  end subroutine reset_dEda
+
 end module m_contract_comm_orb
