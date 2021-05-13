@@ -14,6 +14,8 @@ module m_siesta_forces_cont
 contains
 
 subroutine siesta_forces_contracted( istep )
+  use contract_basis , only : adjust_contractions, &
+                              iter => cont_optimization_iter
   use m_siesta_forces, only : siesta_forces
   use parallel       , only : SIESTA_worker
 
@@ -21,8 +23,8 @@ subroutine siesta_forces_contracted( istep )
   integer, intent(inout) :: istep
 
 
-  logical :: adjust_contractions, converged
-  integer :: niter, iter
+  logical :: converged
+  integer :: niter
 
   adjust_contractions = .true.
   ! Add a verification for istep and set the above
@@ -30,30 +32,34 @@ subroutine siesta_forces_contracted( istep )
 
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
+  iter  = 0
   if ( .not. adjust_contractions ) then
     call siesta_forces( istep )
     return
   endif
 
   niter = 50
-  iter  = 0
   converged = .false.
 
-  if (SIESTA_worker) call setup_primitive_data( istep )
+  if (SIESTA_worker) call setup_primitive_data( istep, adjust_contractions )
   do while ( iter < niter )
     iter = iter +1
 
     call siesta_forces( istep )
-    if (SIESTA_worker) call advance_contractions( istep )
+    if (SIESTA_worker .and. adjust_contractions ) &
+        call advance_contractions( istep, converged )
 
-    converged = .true.
     if ( converged ) exit
   enddo
+
+  ! One last step to accomodate H and D, and to calculate forces.
+  iter  = 0
+  if ( converged ) call siesta_forces( istep )
 
 end subroutine siesta_forces_contracted
 
 
-subroutine setup_primitive_data( istep )
+subroutine setup_primitive_data( istep, adjust_contractions )
   ! This subroutine sets up the primitive sizes, sparsity arrays, the
   ! overlap matrix and H0 contribution to the Hamiltonian.
   use atomlist        , only : nopr_u, nopr_s, nopr_l, iprimit, lastpr, &
@@ -62,9 +68,9 @@ subroutine setup_primitive_data( istep )
   use class_dSpData1D , only : val, newdSpData1D
   use class_dSpData2D , only : val, newdSpData2D
   use class_zSpData2D , only : val, newzSpData2D
-  use contract_basis  , only : maxnMp, numMp, listMptrp, listMp, prim_S_1D,&
-                               prim_H0_1D, prim_H_2D, prim_H_so_off_2D,    &
-                               prim_S, prim_H0, prim_H_so_off, &
+  use contract_basis  , only : maxnMp, numMp, listMptrp, listMp, prim_S_1D,  &
+                               prim_H0_1D, prim_H_2D, prim_H_so_off_2D,      &
+                               prim_S, prim_H0, prim_H_so_off, prim_Dmat_1D, &
                                prim_sparse_pattern
   use m_spin          , only : spin
   use precision       , only : dp
@@ -78,6 +84,7 @@ subroutine setup_primitive_data( istep )
 
   implicit none
   integer, intent(in) :: istep
+  logical, intent(in) :: adjust_contractions
 
   character(len=256) :: oname
   logical            :: ill_defined
@@ -107,6 +114,12 @@ subroutine setup_primitive_data( istep )
   write(oname,"(a,i0)") "H primitive at step ", istep
   call newdSpData2D( prim_sparse_pattern, spin%H, block_dist, &
                      prim_H_2D, name = oname )
+
+  if ( adjust_contractions ) then
+    write(oname,"(a,i0)") "Dmat primitive at step ", istep
+    call newdSpData1D( prim_sparse_pattern, block_dist, prim_Dmat_1D, &
+                       name = oname )
+  endif
 
   if ( spin%SO_onsite ) then
     ! COMPLETE
@@ -150,30 +163,32 @@ subroutine setup_primitive_data( istep )
 end subroutine setup_primitive_data
 
 
-subroutine advance_contractions( istep )
+subroutine advance_contractions( istep, isConverged )
   ! This subroutine adds SCF terms to the primitive Hamiltonian
   ! and then advances atom coefficients.
-  use atomlist       , only : iaprim, iprimit, iaorb, iphorb, nopr_s, &
-                              nopr_u, nopr_l, no_u, no_l, no_s, lastpr, lasto
-  use class_dSpData1D, only : val
-  use class_dSpData2D, only : val
-  use contract_basis , only : numMp, listMptrp, listMp, maxnMp, cont_deriv, &
-                              prim_H_2D, prim_H, prim_H0_1D, prim_H0
-  use m_ntm          , only : ntm
-  use m_spin         , only : spin
-  use siesta_geom    , only : isa, na_s, na_u, xa
-  use siesta_options , only : mix_charge
-  use sparse_matrices, only : listh, listhptr, numh, maxnh, Dscf, H
-  use m_dhscf_primit , only : dhscf_primit_init, dhscf_primit
-  !use m_contract_comm, only : setup_primitive_comm, contract_matrix
-  use m_contract_comm_orb, only : setup_orbital_comm, add_dEda
-  use atmfuncs, only: nofis, noprims
+  use atomlist            , only : iaprim, iprimit, iaorb, iphorb, nopr_s, &
+                                   nopr_u, nopr_l, no_u, no_l, no_s, lastpr, lasto
+  use class_dSpData1D     , only : val
+  use class_dSpData2D     , only : val
+  use contract_basis      , only : numMp, listMptrp, listMp, maxnMp, cont_deriv,   &
+                                   prim_H_2D, prim_H, prim_H0_1D, prim_H0, prim_S, &
+                                   prim_Dmat_1D, prim_D, bcast_derivs, cont_coef
+  use m_ntm               , only : ntm
+  use m_spin              , only : spin
+  use precision           , only : dp
+  use siesta_geom         , only : isa, na_s, na_u, xa
+  use siesta_options      , only : mix_charge
+  use sparse_matrices     , only : listh, listhptr, numh, maxnh, Dscf, Escf
+  use m_dhscf_primit      , only : dhscf_primit_init, dhscf_primit
+  use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda, &
+                                   advance_coefficients
 #ifdef MPI
-  use mpi_siesta    , only : MPI_Comm_World, MPI_Barrier
-  use parallel      , only : Node
+  use mpi_siesta          , only : MPI_Comm_World, MPI_Barrier
+  use parallel            , only : Node
 #endif
   implicit none
-  integer, intent(in) :: istep
+  integer, intent(in)    :: istep
+  logical, intent(inout) :: isConverged
 
   integer :: io, ispin, mpierror
   logical :: use_rhog
@@ -200,39 +215,54 @@ subroutine advance_contractions( istep )
   ! We have now constructed the entire primitive Hamiltonian. We can now use
   ! both this, the overlap matrix, the density matrix and the energy density
   ! matrix to construct the coefficient derivatives.
+  call reset_dEda(na_u, isa)
+  prim_D => val(prim_Dmat_1D)
+  prim_D = 0.0_dp
   call setup_orbital_comm( na_u, nopr_u, no_u, iaprim, lasto, numh, listh, &
                            listhptr )
+
+  print*, "HMAT"
+  ispin = 0
+  do io = 1, nopr_l
+    print*, prim_H(ispin+1:ispin+nummp(io),1)
+    ispin = ispin + nummp(io)
+  enddo
+
+  print*, "DMAT"
+  ispin = 0
+  do io = 1, no_l
+    print*, Dscf(ispin+1:ispin+numh(io),1)
+    ispin = ispin + numh(io)
+  enddo
 
   ! We add the first term: rho * H
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
-                 no_u, na_s, 1, prim_H, Dscf, .false.)
+                 no_u, na_s, 1, prim_H, Dscf, .false., prim_D)
 
 
-  print*, "HPRIM"
+  print*, "SMAT"
   ispin = 0
   do io = 1, nopr_l
-    print*, prim_H(ispin+1:ispin+numMp(io),1)
-    ispin = ispin + +numMp(io)
+    print*, prim_S(ispin+1:ispin+nummp(io))
+    ispin = ispin + nummp(io)
   enddo
 
-  print*, "RHO"
+  print*, "DEMAT"
   ispin = 0
   do io = 1, no_l
-    print*, Dscf(ispin+1:ispin+numh(io),1)
-    ispin = ispin + +numh(io)
+    print*, Escf(ispin+1:ispin+numh(io),1)
+    ispin = ispin + numh(io)
   enddo
+  ! Second term: - Erho * S
+  call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
+                 listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
+                 no_u, na_s, 1, prim_S, Escf, .true., prim_D)
 
-  print*, "DERIVS"
-  do ispin = 1, na_u
-    do io = 1, nofis(isa(na_u))
-      do mpierror = 1, noprims(isa(na_u))
-        print*, "DER", node, ispin, io, mpierror, cont_deriv(ispin, io, mpierror)
-      enddo
-    enddo
-  enddo
-  ! Then the second: - Erho * S
-
+  call bcast_derivs()
+  call advance_coefficients( nopr_u, na_u, iaprim, iprimit, isa, numMp, &
+                             listMptrp, listMp, prim_D, isConverged )
+  !use m_contract_comm, only : setup_primitive_comm, contract_matrix
   ! Kept here for future reference.
   !call setup_primitive_comm( na_u, nopr_u, no_u, iaorb, lastpr, numMp, &
   !                           listMp, listMptrp )

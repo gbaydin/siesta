@@ -93,7 +93,8 @@
       use m_ts_sparse, only : ts_sparse_init
       use m_ts_tri_init, only : ts_tri_init, ts_tri_analyze
       use files, only: slabel, label_length
-      use contract_basis  , only: doing_contractions
+      use contract_basis  , only: doing_contractions,
+     &                            cIter => cont_optimization_iter
       use m_overlap_primit, only: overlap_contracted
 #ifdef SIESTA__CHESS
       use m_chess, only: CheSS_init, get_CheSS_parameter
@@ -738,7 +739,9 @@
 !
 !     Initialize density matrix
 !     The resizing of Dscf is done inside new_dm
-      call new_DM(auxchanged, DM_history, DM_2D, EDM_2D)
+      ! We avoid this if we are within contraction optimization cycles,
+      ! although we need it in the first iteration.
+      if (cIter < 2) call new_DM(auxchanged, DM_history, DM_2D, EDM_2D)
 
       Dscf => val(DM_2D)
       Escf => val(EDM_2D)

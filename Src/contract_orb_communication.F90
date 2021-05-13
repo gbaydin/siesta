@@ -4,6 +4,7 @@ module m_contract_comm_orb
   public :: setup_orbital_comm
   public :: add_dEda
   public :: reset_dEda
+  public :: advance_coefficients
 
   private
   type orbital_comm
@@ -447,10 +448,10 @@ contains
   end subroutine setup_orbital_comm
 
   ! Add a term to dEda
-  subroutine add_dEda(maxnM,  numM,  listMptr,  listM,       &
-                      maxnMp, numMp, listMptrp, listMp,      &
+  subroutine add_dEda(maxnM,  numM,  listMptr,  listM,        &
+                      maxnMp, numMp, listMptrp, listMp,       &
                       lastpr, iaorb, iphorb, iaprim, iprimit, &
-                      nupr, nuo, nAtm, nSpin, pMat, oMat, subtract)
+                      nupr, nuo, nAtm, nSpin, pMat, oMat, subtract, pDmat)
   ! Adds terms to the derivative of the energy with respect to
   ! contraction coefficients.
   !
@@ -481,9 +482,13 @@ contains
   !   logical addToMat           : Add components to an existing orbital-basis
   !                                matrix instead of just converting from
   !                                primitive-based to orbital-based.
-  ! Output:
-  !   The output is stored in the contract_basis module via the add_deriv
-  !   method.
+  ! Input / Output:
+  !   pDmat(maxnMp)              : A matrix in the primitive basis that
+  !                                stores contributions to derivatives in the
+  !                                primitive space. It will be needed later
+  !                                in order to advance the coefficients.
+  !   The rest of the output is stored in the contract_basis module via the
+  !   add_deriv method (i.e. we ADD to the existing derivatives.)
     use precision     , only : dp
     use alloc         , only : re_alloc, de_alloc
     use contract_basis, only : cont_coef, add_deriv
@@ -496,27 +501,27 @@ contains
 #endif
 
     implicit none
-    integer , intent(in) :: maxnMp
-    integer , intent(in) :: maxnM
-    integer , intent(in) :: nSpin
-    integer , intent(in) :: nupr
-    integer , intent(in) :: nuo
-    integer , intent(in) :: nAtm
-    integer , intent(in) :: iaorb(*)
-    integer , intent(in) :: iphorb(*)
-    integer , intent(in) :: iaprim(*)
-    integer , intent(in) :: iprimit(*)
-    integer , intent(in) :: lastpr(0:nAtm)
-    integer , intent(in) :: numM(*)
-    integer , intent(in) :: listM(*)
-    integer , intent(in) :: listMptr(*)
-    integer , intent(in) :: numMp(*)
-    integer , intent(in) :: listMp(*)
-    integer , intent(in) :: listMptrp(*)
-    logical , intent(in) :: subtract
-    real(dp), intent(in) :: pMat(maxnMp,nSpin)
-    real(dp), intent(in) :: oMat(maxnM ,nSpin)
-
+    integer , intent(in)    :: maxnMp
+    integer , intent(in)    :: maxnM
+    integer , intent(in)    :: nSpin
+    integer , intent(in)    :: nupr
+    integer , intent(in)    :: nuo
+    integer , intent(in)    :: nAtm
+    integer , intent(in)    :: iaorb(*)
+    integer , intent(in)    :: iphorb(*)
+    integer , intent(in)    :: iaprim(*)
+    integer , intent(in)    :: iprimit(*)
+    integer , intent(in)    :: lastpr(0:nAtm)
+    integer , intent(in)    :: numM(*)
+    integer , intent(in)    :: listM(*)
+    integer , intent(in)    :: listMptr(*)
+    integer , intent(in)    :: numMp(*)
+    integer , intent(in)    :: listMp(*)
+    integer , intent(in)    :: listMptrp(*)
+    logical , intent(in)    :: subtract
+    real(dp), intent(in)    :: pMat(maxnMp,nSpin)
+    real(dp), intent(in)    :: oMat(maxnM ,nSpin)
+    real(dp), intent(inout) :: pDmat(maxnMp)
 
     integer  :: ia, io, ioa, ipr, ipra, jc , iSpin, sgn, &
                 ja, jo, joa, jpr, jpra, jpc, jprat
@@ -529,9 +534,9 @@ contains
 #endif
 
     sgn = 2
-    if (subtract) sgn = -2
+    if ( subtract ) sgn = -2
 
-    if (nodes == 1) then
+    if ( nodes == 1 ) then
       ! Serial execution
       do iSpin = 1, nSpin
         ! Loop over all of the orbitals.
@@ -542,39 +547,45 @@ contains
           do ipr = lastpr(ia-1) +1, lastpr(ia)
             ipra = iprimit(ipr)
 
+            if ( abs(cont_coef(ia, ioa, ipra)) < 1d-10 ) cycle
             ! We then loop over all non-zero elements
             ! corresponding to a given orbital. Also, we
             ! need to recover the original atom and orbital
             ! identities.
             accum = 0.0_dp
+
             do jc = 1, numM(io)
-              jo  = listM(listMptr(io) + jc)
-              ja  = iaorb(jo)
-              joa = iphorb(jo)
+              mInd = listMptr(io) + jc
+              jo   = listM(mInd)
+              ja   = iaorb(jo)
+              joa  = iphorb(jo)
 
               ! Same as before, but we must now check that the
               ! atom id for both the primitive and the orbital
               ! coincide.
               accumpr = 0.0_dp
               do jpc = 1, numMp(ipr)
-                jpr   = listMp(listMptrp(ipr) + jpc)
+                mIndp = listMptrp(ipr) + jpc
+                jpr   = listMp(mIndp)
                 jprat = iaprim(jpr)
 
                 ! We advance until we find the proper
                 ! primitives we need.
-                if (jprat /= ja) cycle
+                if ( jprat /= ja ) cycle
 
                 jpra    = iprimit(jpr)
                 cCoef_j = cont_coef(ja, joa, jpra)
-                if (abs(cCoef_j) < 1d-10) cycle
 
-                accumpr = accumpr + cCoef_j * pMat(listMptrp(ipr) + jpc, iSpin)
+                pDmat(mIndp) = pDmat(mIndp) &
+                             + pMat(mIndp, iSpin) * oMat(mInd, iSpin)
+                if ( abs(cCoef_j) < 1d-10 ) cycle
+                accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
               enddo
-              accum = accum + accumpr * oMat( listMptr(io) + jc, iSpin )
+              accum = accum + accumpr * oMat(mInd, iSpin)
             enddo
 
             accum = sgn * accum
-            call add_deriv(ia, ioa, ipra, accum)
+            call add_deriv( ia, ioa, ipra, accum )
           enddo
         enddo
       enddo
@@ -594,8 +605,9 @@ contains
 
         do ipr = lastpr(ia-1)+1, lastpr(ia)
           call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
-          if (iipr < 1) cycle
+          if ( iipr < 1 ) cycle
           ipra = iprimit(ipr)
+          if ( abs(cont_coef(ia, ioa, ipra)) < 1d-10 ) cycle
 
           accum = 0.0_dp
           do jc = 1, numM(iio)
@@ -615,19 +627,22 @@ contains
 
               ! We advance until we find the proper
               ! primitives we need.
-              if (jprat /= ja) cycle
+              if ( jprat /= ja ) cycle
 
               jpra    = iprimit(jpr)
               cCoef_j = cont_coef(ja, joa, jpra)
-              if (abs(cCoef_j) < 1d-10) cycle
 
+              pDmat(mIndp) = pDmat(mIndp) &
+                           + pMat(mIndp, iSpin) * oMat(mInd, iSpin)
+
+              if ( abs(cCoef_j) < 1d-10 ) cycle
               accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
             enddo
             accum = accum + accumpr * oMat(mInd, iSpin)
           enddo
           accum = sgn * accum
 
-          call add_deriv(ia, ioa, ipra, accum)
+          call add_deriv( ia, ioa, ipra, accum )
         enddo
       enddo
     enddo
@@ -655,8 +670,9 @@ contains
 
             do ipr = lastpr(ia-1) +1, lastpr(ia)
               call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
-              if (iipr < 1) cycle
+              if ( iipr < 1 ) cycle
               ipra = iprimit(ipr)
+              if ( abs(cont_coef(ia, ioa, ipra)) < 1d-10 ) cycle
 
               accum = 0.0_dp
               do jc = 1, extern_orb%num(iio)
@@ -675,19 +691,22 @@ contains
 
                   ! We advance until we find the proper
                   ! primitives we need.
-                  if (jprat /= ja) cycle
+                  if ( jprat /= ja ) cycle
 
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
-                  if (abs(cCoef_j) < 1d-10) cycle
 
+                  pDmat(mIndp) = pDmat(mIndp) &
+                               + pMat(mIndp, iSpin) * buffer(ioL + jc)
+
+                  if ( abs(cCoef_j) < 1d-10 ) cycle
                   accumpr = accumpr + cCoef_j * pMat( mIndp, iSpin )
                 enddo
                 accum = accum + accumpr * buffer(ioL + jc)
               enddo
               accum = sgn * accum
 
-              call add_deriv(ia, ioa, ipra, accum)
+              call add_deriv( ia, ioa, ipra, accum )
             enddo
             ioL = ioL + extern_orb%num(iio)
           enddo
@@ -744,4 +763,163 @@ contains
     enddo
   end subroutine reset_dEda
 
+  subroutine advance_coefficients( nupr, nuat, iaprim, iprimit, isa, &
+                                   numMp, listMptrp, listMp, pDmat , &
+                                   is_converged )
+    use atmfuncs      , only : nofis, noprims
+    use atm_types     , only : nspecies
+    use contract_basis, only : cont_deriv, cont_coef, set_coef, &
+                               get_total_coefs
+    use parallel      , only : Node, Nodes
+    use parallelsubs  , only : GlobalToLocalPrim
+    use precision     , only : dp
+#ifdef MPI
+    use mpi_siesta    , only : MPI_COMM_WORLD, MPI_ALLREDUCE, &
+                               MPI_double_precision, MPI_sum
+#endif
+    implicit none
+    integer , intent(in)  :: nupr
+    integer , intent(in)  :: nuat
+    integer , intent(in)  :: iaprim(*)
+    integer , intent(in)  :: iprimit(*)
+    integer , intent(in)  :: isa(*)
+    integer , intent(in)  :: numMp(*)
+    integer , intent(in)  :: listMptrp(*)
+    integer , intent(in)  :: listMp(*)
+    real(dp), intent(in)  :: pDmat(*)
+    logical , intent(out) :: is_converged
+
+    integer  :: ipr, ipra, ioa, is, ia, iipr, mIndp, &
+                jpr, jpra, joa, js, ja, jpc
+    real(dp) :: termA, termB, lambda_step, accum_a, accum_b
+    real(dp), allocatable :: old_coef(:)
+#ifdef MPI
+    integer  :: MPIerror
+    real(dp) :: buffer(2), rcvbuffer(2)
+#endif
+
+
+    ! We first calculate our local values for A and B.
+    termA = 0.0_dp
+    termB = 0.0_dp
+    do ipr = 1, nupr
+      call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
+      if ( iipr < 1 ) cycle
+      ia   = iaprim(ipr)
+      is   = isa(ia)
+      ipra = iprimit(ipr)
+
+      accum_a = 0.0_dp
+      do jpc = 1, numMp(iipr)
+        mIndp = listMptrp(iipr) + jpc
+        jpr   = listMp(mIndp)
+        jpra  = iprimit(jpr)
+        ja    = iaprim(jpr)
+        js    = isa(ja)
+
+        do joa = 1, nofis(js)
+          accum_a = accum_a + pDmat(mIndp) * cont_deriv(ja, joa, jpra)
+
+          accum_b = 0.0_dp
+          do ioa = 1, nofis(is)
+            accum_b = accum_b + cont_deriv(ia, ioa, ipra)
+          enddo
+          termB = termB + accum_b * pDmat(mIndp) * cont_deriv(ja, joa, jpra)
+        enddo
+      enddo
+
+      ! Since every primitive is involved in every orbital, we need
+      ! to add this term a number of times equal to said orbital.
+      termA = termA + accum_a * accum_a * nofis(is)
+    enddo
+
+
+    ! We now collect all and add the values of A and B, then
+    ! we calculate the move step lambda
+#ifdef MPI
+    buffer(1) = termA
+    buffer(2) = termB
+    rcvbuffer = 0.0_dp
+
+    call MPI_ALLREDUCE( buffer, rcvbuffer, 2, MPI_double_precision, &
+                        MPI_sum, MPI_COMM_WORLD, MPIerror )
+
+    termA = rcvbuffer(1)
+    termB = rcvbuffer(2)
+#endif
+    lambda_step = termB / termA
+
+    ! We now move coefficients by  - lambda * deriv.
+    ! We must also renormalize them to guarantee a proper wavefunction.
+    ! Here accum_b stores the quadratic difference beween current and
+    ! previous coefficients to check for convergence.
+
+    ! This creates an array to temporarily store previous coefficients.
+    jpra = 0
+    do is = 1, nspecies
+      jpra = max( jpra, noprims(is) )
+    enddo
+    allocate( old_coef(jpra) )
+
+    accum_b  = 0.0_dp
+    do ia = 1, nuat
+      is = isa(ia)
+
+      do ioa = 1, nofis(is)
+        accum_a  = 0.0_dp
+        old_coef = 0.0_dp
+
+        ! We add the -lamda * deriv term, accumulating
+        ! the quadratic difference for convergence and
+        ! afwerwards accumulating the quadratic value of
+        ! coefficients to account for renormalization.
+        do ipra = 1, noprims(is)
+          termA = cont_coef(ia, ioa, ipra)
+          old_coef(ipra) = termA
+
+          termA = termA - lambda_step * cont_deriv(ia, ioa, ipra)
+          call set_coef(ia, ioa, ipra, termA)
+          accum_a = accum_a + termA * termA
+        enddo
+
+        ! Renormalization
+        accum_a = 1 / sqrt(accum_a)
+        do ipra = 1, noprims(is)
+          termA = cont_coef(ia, ioa, ipra) * accum_a
+          call set_coef(ia, ioa, ipra, termA)
+
+          termB   = old_coef(ipra)
+          accum_b = accum_b + (termA - termB) ** 2
+        enddo
+      enddo
+    enddo
+    deallocate( old_coef )
+
+    is_converged = .false.
+    accum_b = sqrt( accum_b / get_total_coefs() )
+    if ( accum_b < 1d-6) is_converged = .true.
+
+    if ( node == 0 ) then
+      print*, "CONVERGED?", is_converged, accum_b
+
+      print*, "Current contraction coefficients:"
+      do ia = 1, nuat
+        is = isa(ia)
+        do ioa = 1, nofis(is)
+          do ipra = 1, noprims(is)
+            print*, "CCOEF", ia, ioa, ipra, cont_coef(ia, ioa, ipra)
+          enddo
+        enddo
+      enddo
+      do ia = 1, nuat
+        is = isa(ia)
+        do ioa = 1, nofis(is)
+          do ipra = 1, noprims(is)
+            print*, "DERIV", ia, ioa, ipra, cont_deriv(ia, ioa, ipra)
+          enddo
+        enddo
+      enddo
+    endif
+
+  end subroutine advance_coefficients
 end module m_contract_comm_orb

@@ -13,7 +13,6 @@ module contract_basis
   use class_zSpData2D
   use class_Sparsity
   implicit none
-  private
   ! This module's subs
   public :: contract_orb_size
   public :: setup_contractions
@@ -27,11 +26,17 @@ module contract_basis
   public :: cont_deriv
   public :: add_deriv
   public :: set_deriv
+  public :: add_coef
+  public :: set_coef
   public :: atom_rmax
+  public :: get_total_coefs
   public :: bcast_derivs
 
+  private
   ! If we are using a contraction scheme...
-  logical, public :: do_contraction = .false.
+  logical         :: do_contraction          = .false.
+  logical, public :: adjust_contractions     = .false.
+  integer, public :: cont_optimization_iter  = 0
 
   ! The contraction coefficients are two-dimensional: (j_orbital, k_primitive)
   ! Should be careful on how this is parallelized.
@@ -64,9 +69,11 @@ module contract_basis
 
   real(dp)       , public, pointer :: prim_S(:)          => null()
   real(dp)       , public, pointer :: prim_H0(:)         => null()
+  real(dp)       , public, pointer :: prim_D(:)          => null()
   real(dp)       , public, pointer :: prim_H(:,:)        => null()
   complex(dp)    , public, pointer :: prim_H_so_off(:,:) => null()
   type(dSpData1D), public :: prim_S_1D
+  type(dSpData1D), public :: prim_Dmat_1D
   type(dSpData1D), public :: prim_H0_1D
   type(dSpData2D), public :: prim_H_2D
   type(zSpData2D), public :: prim_H_so_off_2D
@@ -74,16 +81,15 @@ module contract_basis
 contains
 
 ! GETTERS/SETTERS
-function doing_contractions() result(contout)
+function doing_contractions() result(doWeDoIt)
   implicit none
-  logical :: contout
-  contout = do_contraction
+  logical :: doWeDoIt
+  doWeDoIt = do_contraction
 end function doing_contractions
 
-subroutine set_do_contraction()
+subroutine set_do_contraction(doWeDoIt)
   implicit none
   logical, intent(in) :: doWeDoIt
-
   do_contraction = doWeDoIt
 end subroutine set_do_contraction
 
@@ -104,6 +110,15 @@ subroutine set_coef(i_at, i_orb, i_pr, thecoef)
 
   atom_contractions(i_at)%coeffs(i_orb,i_pr)%a = thecoef
 end subroutine set_coef
+
+subroutine add_coef(i_at, i_orb, i_pr, thecoef)
+  implicit none
+  integer,  intent(in) :: i_at, i_orb, i_pr
+  real(dp), intent(in) :: thecoef
+
+  atom_contractions(i_at)%coeffs(i_orb,i_pr)%a = &
+      atom_contractions(i_at)%coeffs(i_orb,i_pr)%a + thecoef
+end subroutine add_coef
 
 ! Another getter... who would've thougt?
 function cont_deriv(i_at, i_orb, i_pr) result(thederiv)
@@ -185,15 +200,16 @@ subroutine setup_contractions(atm_species, n_atoms)
   call set_total_coefs(tot_conts)
 
   do iatom = 1, n_atoms
-    call set_coef(iatom, 1, 1, 1.0_dp/sqrt(2.0_dp))
-    call set_coef(iatom, 2, 2, 1.0_dp/sqrt(2.0_dp))
-    call set_coef(iatom, 1, 3, 1.0_dp/sqrt(2.0_dp))
-    call set_coef(iatom, 2, 4, 1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 1, 1, 1.0_dp)
-    ! call set_coef(iatom, 2, 2, 1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 2, 3, 1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 3, 4, 1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 3, 5, 1.0_dp/sqrt(2.0_dp))
+    call set_coef(iatom, 1, 1,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 1, 2,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 1, 3,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 1, 4,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 1, 5,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 1,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 2,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 3,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 4, -1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 5, -1.0_dp/sqrt(5.0_dp))
   enddo
 end subroutine setup_contractions
 
