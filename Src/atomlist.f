@@ -212,7 +212,7 @@ c Initialize atomic lists
             nol = nol + 1
             iaorb(nol)  = ia
             iphorb(nol) = io
-            Datm(nol)   = atmpopfio_contracted(is,ia,io)
+            Datm(nol)   = atmpopfio_contracted(is,io)
             qa(ia)      = qa(ia) + Datm(nol)
             qtot        = qtot + Datm(nol)
           enddo

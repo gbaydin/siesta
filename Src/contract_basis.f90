@@ -200,16 +200,16 @@ subroutine setup_contractions(atm_species, n_atoms)
   call set_total_coefs(tot_conts)
 
   do iatom = 1, n_atoms
-    call set_coef(iatom, 1, 1,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 1, 2,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 1, 3,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 1, 4,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 1, 5,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 2, 1,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 2, 2,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 2, 3,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 2, 4, -1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 2, 5, -1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 1, 1,  1.0_dp/sqrt(4.0_dp))
+    !call set_coef(iatom, 1, 2,  1.0_dp/sqrt(4.0_dp))
+    call set_coef(iatom, 1, 3,  1.0_dp/sqrt(4.0_dp))
+    call set_coef(iatom, 1, 4,  1.0_dp/sqrt(4.0_dp))
+    call set_coef(iatom, 1, 5,  1.0_dp/sqrt(4.0_dp))
+    !call set_coef(iatom, 2, 1,  1.0_dp/sqrt(4.0_dp))
+    call set_coef(iatom, 2, 2,  1.0_dp/sqrt(4.0_dp))
+    call set_coef(iatom, 2, 3, -1.0_dp/sqrt(4.0_dp))
+    call set_coef(iatom, 2, 4, -1.0_dp/sqrt(4.0_dp))
+    call set_coef(iatom, 2, 5, -1.0_dp/sqrt(4.0_dp))
   enddo
 end subroutine setup_contractions
 
@@ -395,11 +395,11 @@ function atom_rmax( i_spec ) result(the_rcut)
   enddo
 end function atom_rmax
 
-function atmpopfio_contracted(i_spec, i_atom, i_orb) result(thePop)
+function atmpopfio_contracted(i_spec, i_orb) result(thePop)
   use atmfuncs, only: atmpopfio, noprims, nofis
   implicit none
 
-  integer, intent(in) :: i_spec, i_atom, i_orb
+  integer, intent(in) :: i_spec, i_orb
   integer  :: iprim, intpot
   logical  :: fractional
   real(dp) :: thePop, totPop
@@ -421,7 +421,6 @@ function atmpopfio_contracted(i_spec, i_atom, i_orb) result(thePop)
   thePop = 1.0_dp
   ! Fractional occupation
   if ( i_orb == floor(totPop) +1 ) thePop = totPop - floor(totPop)
-
 end function atmpopfio_contracted
 
 ! Calculates the contracted function phiatm.
