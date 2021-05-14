@@ -31,6 +31,7 @@ module contract_basis
   public :: atom_rmax
   public :: get_total_coefs
   public :: bcast_derivs
+  public :: normalize_contraction
 
   private
   ! If we are using a contraction scheme...
@@ -200,16 +201,16 @@ subroutine setup_contractions(atm_species, n_atoms)
   call set_total_coefs(tot_conts)
 
   do iatom = 1, n_atoms
-    call set_coef(iatom, 1, 1,  1.0_dp/sqrt(4.0_dp))
-    !call set_coef(iatom, 1, 2,  1.0_dp/sqrt(4.0_dp))
-    call set_coef(iatom, 1, 3,  1.0_dp/sqrt(4.0_dp))
-    call set_coef(iatom, 1, 4,  1.0_dp/sqrt(4.0_dp))
-    call set_coef(iatom, 1, 5,  1.0_dp/sqrt(4.0_dp))
-    !call set_coef(iatom, 2, 1,  1.0_dp/sqrt(4.0_dp))
-    call set_coef(iatom, 2, 2,  1.0_dp/sqrt(4.0_dp))
-    call set_coef(iatom, 2, 3, -1.0_dp/sqrt(4.0_dp))
-    call set_coef(iatom, 2, 4, -1.0_dp/sqrt(4.0_dp))
-    call set_coef(iatom, 2, 5, -1.0_dp/sqrt(4.0_dp))
+    call set_coef(iatom, 1, 1,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 1, 2,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 1, 3,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 1, 4,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 1, 5,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 1,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 2,  1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 3, -1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 4, -1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 5, -1.0_dp/sqrt(5.0_dp))
   enddo
 end subroutine setup_contractions
 
@@ -228,6 +229,21 @@ subroutine destroy_contractions()
 
   do_contraction = .false.
 end subroutine destroy_contractions
+
+subroutine normalize_contraction(i_atom, i_spec, i_orb, n_term)
+  use atmfuncs, only: noprims
+  implicit none
+  integer , intent(in) :: i_spec, i_atom, i_orb
+  real(dp), intent(in) :: n_term
+
+  integer  :: iprim
+  real(dp) :: coef
+
+  do iprim = 1, noprims(i_spec)
+    coef = cont_coef(i_atom, i_orb, iprim) * n_term
+    call set_coef(i_atom, i_orb, iprim, coef)
+  enddo
+end subroutine normalize_contraction
 
 subroutine bcast_derivs()
 #ifdef MPI

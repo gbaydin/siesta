@@ -5,6 +5,7 @@ module m_contract_comm_orb
   public :: add_dEda
   public :: reset_dEda
   public :: advance_coefficients
+  public :: renormalize_coefficients
 
   private
   type orbital_comm
@@ -899,6 +900,7 @@ contains
     accum_b = sqrt( accum_b / get_total_coefs() )
     if ( accum_b < 1d-6) is_converged = .true.
 
+    call renormalize_coefficients( nuat, isa )
     if ( node == 0 ) then
       print*, "CONVERGED?", is_converged, accum_b
 
@@ -922,4 +924,58 @@ contains
     endif
 
   end subroutine advance_coefficients
+
+
+  subroutine renormalize_coefficients( n_atoms, isa )
+    use m_new_matel   , only: new_matel
+    use atmfuncs      , only: orb_gindex, nofis, noprims
+    use precision     , only: dp
+    use contract_basis, only: cont_coef, normalize_contraction
+
+    implicit none
+    integer, intent(in) :: n_atoms
+    integer, intent(in) :: isa(*)
+
+    real(dp) :: norm, dummy(3), zeroDst(3), ccoef, ccoefb
+    integer  :: is, ia, ipr, jpr, io, jo, tripr
+    real(dp), allocatable :: prims(:)
+
+    allocate(prims(100))
+    zeroDst = 0.0_dp
+
+    do ia = 1, n_atoms
+      is    = isa(ia)
+      prims = 0.0_dp
+
+      tripr = 0
+      do ipr = 1, noprims(is)
+        io = orb_gindex(is, ipr)
+        do jpr = ipr, noprims(is)
+          jo = orb_gindex(is, jpr)
+          tripr = tripr +1
+          call new_MATEL( 'S', io, jo, zeroDst, prims(tripr), dummy )
+        enddo
+      enddo
+
+      do io = 1, nofis(is)
+        norm  = 0.0_dp
+        tripr = 0
+        do ipr = 1, noprims(is)
+          ccoef = cont_coef(ia, io, ipr)
+
+          do jpr = ipr, noprims(is)
+            tripr = tripr +1
+            ccoefb = ccoef * cont_coef(ia, io, jpr)
+            if ( abs(ccoefb) < 1.0d-10 ) cycle
+            if (jpr /= ipr) ccoefb = ccoefb + ccoefb
+            norm = norm + prims(tripr) * ccoefb
+          enddo
+        enddo
+        norm = 1.0_dp / sqrt(norm)
+
+        call normalize_contraction( ia, is, io, norm )
+      enddo
+    enddo
+    deallocate(prims)
+  end subroutine renormalize_coefficients
 end module m_contract_comm_orb

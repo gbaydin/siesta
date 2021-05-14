@@ -81,6 +81,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   use m_overlap_primit, only : overlap_primitive
   use m_kinefsm_primit, only : kinefsm_primitive
   use m_nlefsm_primit , only : nlefsm_prim, nlefsm_prim_SO_off
+  use m_contract_comm_orb, only : renormalize_coefficients
 
   implicit none
   integer, intent(in) :: istep
@@ -160,6 +161,10 @@ subroutine setup_primitive_data( istep, adjust_contractions )
       endif
     endif
   endif
+
+  ! We could now have the following situation: the basis orbitals may not
+  ! be orthogonal; as such we need to renormalize the contraction coefficients
+  call renormalize_coefficients( na_u, isa )
 end subroutine setup_primitive_data
 
 
@@ -207,11 +212,23 @@ subroutine advance_contractions( istep, isConverged )
 !$OMP end do nowait
   end do
 
+  print*, "HMAT0"
+  ispin = 0
+  do io = 1, nopr_l
+    print*, prim_H(ispin+1:ispin+nummp(io),1)
+    ispin = ispin + nummp(io)
+  enddo
   call dhscf_primit( spin%Grid, no_s, iaorb, iphorb, no_l, no_u, nopr_s,     &
                      iaprim, iprimit, nopr_l, nopr_u, na_u, na_s, isa, xa,   &
                      ntm, maxnh, numh, listhptr, listh, Dscf, maxnMp, numMp, &
                      listMptrp, listMp, prim_H, use_rhog )
 
+  print*, "HMAT"
+  ispin = 0
+  do io = 1, nopr_l
+    print*, prim_H(ispin+1:ispin+nummp(io),1)
+    ispin = ispin + nummp(io)
+  enddo
   ! We have now constructed the entire primitive Hamiltonian. We can now use
   ! both this, the overlap matrix, the density matrix and the energy density
   ! matrix to construct the coefficient derivatives.
@@ -220,13 +237,6 @@ subroutine advance_contractions( istep, isConverged )
   prim_D = 0.0_dp
   call setup_orbital_comm( na_u, nopr_u, no_u, iaprim, lasto, numh, listh, &
                            listhptr )
-
-  print*, "HMAT"
-  ispin = 0
-  do io = 1, nopr_l
-    print*, prim_H(ispin+1:ispin+nummp(io),1)
-    ispin = ispin + nummp(io)
-  enddo
 
   print*, "DMAT"
   ispin = 0
