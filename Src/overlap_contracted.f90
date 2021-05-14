@@ -77,7 +77,7 @@ CONTAINS
     integer  :: ia, io, ioa, is, ig, ipr, ipra,  iio, ind, nnia, &
                 ja, jo, joa, js, jg, jpr, jpra, jn
     logical  :: has_grad
-    real(dp) :: rij, rci, rcj, coef, Sij, grSij(3)
+    real(dp) :: ccoef_i, ccoef_j, rij, rci, rcj, coef, Sij, grSij(3)
     real(dp), pointer :: Si(:,:) => null()
 
     call timer( 'overlap_contracted', 1 )
@@ -112,19 +112,21 @@ CONTAINS
             joa = iphorb(jo)
 
             do ipr = lastpr(ia-1) +1, lastpr(ia)
-              ipra = iprimit(ipr)
-              ig = orb_gindex(is,ipra)
-              if ( abs(cont_coef(ia, ioa, ipra)) < 1D-10 ) cycle
+              ipra    = iprimit(ipr)
+              ig      = orb_gindex(is,ipra)
+              ccoef_i = cont_coef(ia, ioa, ipra)
+              if ( abs(ccoef_i) < 1D-10 ) cycle
 
               do jpr = lastpr(ja-1) +1, lastpr(ja)
-                jpra = iprimit(jpr)
-                jg = orb_gindex(js,jpra)
-                if ( abs(cont_coef(ja, joa, jpra)) < 1D-10 ) cycle
+                jpra    = iprimit(jpr)
+                jg      = orb_gindex(js,jpra)
+                ccoef_j = cont_coef(ja, joa, jpra)
+                if ( abs(ccoef_j) < 1D-10 ) cycle
                 if ( (rcut(is,ipra) + rcut(js,jpra)) < rij ) cycle
 
                 call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij )
 
-                coef = cont_coef(ia, ioa, ipra) * cont_coef(ia, joa, jpra)
+                coef = ccoef_i * ccoef_j
                 Si(0,jo) = Si(0,jo) + Sij * coef
                 if ( has_grad ) Si(1:3,jo) = Si(1:3,jo) + grSij * coef
               enddo
