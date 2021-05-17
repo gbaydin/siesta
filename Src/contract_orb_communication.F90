@@ -793,7 +793,6 @@ contains
     integer  :: ipr, ipra, ioa, is, ia, iipr, mIndp, &
                 jpr, jpra, joa, js, ja, jpc
     real(dp) :: termA, termB, lambda_step, accum_a, accum_b
-    real(dp), allocatable :: old_coef(:)
 #ifdef MPI
     integer  :: MPIerror
     real(dp) :: buffer(2), rcvbuffer(2)
@@ -831,7 +830,7 @@ contains
 
       ! Since every primitive is involved in every orbital, we need
       ! to add this term a number of times equal to said orbital.
-      termA = termA + accum_a * accum_a * nofis(is)
+      termA = termA + accum_a * accum_a !* nofis(is)
     enddo
 
 
@@ -848,7 +847,9 @@ contains
     termA = rcvbuffer(1)
     termB = rcvbuffer(2)
 #endif
-    lambda_step = termB / termA
+    !lambda_step = termB / termA
+    lambda_step = 1.0_dp
+    if ( lambda_step < 0.05_dp ) lambda_step = 0.05_dp
 
     ! We now move coefficients by  - lambda * deriv.
     ! We must also renormalize them to guarantee a proper wavefunction.
@@ -860,45 +861,29 @@ contains
     do is = 1, nspecies
       jpra = max( jpra, noprims(is) )
     enddo
-    allocate( old_coef(jpra) )
 
     accum_b  = 0.0_dp
     do ia = 1, nuat
       is = isa(ia)
 
       do ioa = 1, nofis(is)
-        accum_a  = 0.0_dp
-        old_coef = 0.0_dp
-
         ! We add the -lamda * deriv term, accumulating
-        ! the quadratic difference for convergence and
-        ! afwerwards accumulating the quadratic value of
-        ! coefficients to account for renormalization.
+        ! the quadratic difference for convergence.
         do ipra = 1, noprims(is)
-          termA = cont_coef(ia, ioa, ipra)
-          old_coef(ipra) = termA
+          termA   = lambda_step * cont_deriv(ia, ioa, ipra)
+          accum_b = accum_b + termA * termA
 
-          termA = termA - lambda_step * cont_deriv(ia, ioa, ipra)
-          call set_coef(ia, ioa, ipra, termA)
-          accum_a = accum_a + termA * termA
-        enddo
-
-        ! Renormalization
-        accum_a = 1 / sqrt(accum_a)
-        do ipra = 1, noprims(is)
-          termA = cont_coef(ia, ioa, ipra) * accum_a
+          termA = cont_coef(ia, ioa, ipra) - termA
           call set_coef(ia, ioa, ipra, termA)
 
-          termB   = old_coef(ipra)
-          accum_b = accum_b + (termA - termB) ** 2
         enddo
+
       enddo
     enddo
-    deallocate( old_coef )
 
     is_converged = .false.
     accum_b = sqrt( accum_b / get_total_coefs() )
-    if ( accum_b < 1d-6) is_converged = .true.
+    if ( accum_b < 1d-6 ) is_converged = .true.
 
     call renormalize_coefficients( nuat, isa )
     if ( node == 0 ) then

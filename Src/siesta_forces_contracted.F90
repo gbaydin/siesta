@@ -38,7 +38,7 @@ subroutine siesta_forces_contracted( istep )
     return
   endif
 
-  niter = 50
+  niter = 100
   converged = .false.
 
   if (SIESTA_worker) call setup_primitive_data( istep, adjust_contractions )
@@ -212,23 +212,11 @@ subroutine advance_contractions( istep, isConverged )
 !$OMP end do nowait
   end do
 
-  print*, "HMAT0"
-  ispin = 0
-  do io = 1, nopr_l
-    print*, prim_H(ispin+1:ispin+nummp(io),1)
-    ispin = ispin + nummp(io)
-  enddo
   call dhscf_primit( spin%Grid, no_s, iaorb, iphorb, no_l, no_u, nopr_s,     &
                      iaprim, iprimit, nopr_l, nopr_u, na_u, na_s, isa, xa,   &
                      ntm, maxnh, numh, listhptr, listh, Dscf, maxnMp, numMp, &
                      listMptrp, listMp, prim_H, use_rhog )
 
-  print*, "HMAT"
-  ispin = 0
-  do io = 1, nopr_l
-    print*, prim_H(ispin+1:ispin+nummp(io),1)
-    ispin = ispin + nummp(io)
-  enddo
   ! We have now constructed the entire primitive Hamiltonian. We can now use
   ! both this, the overlap matrix, the density matrix and the energy density
   ! matrix to construct the coefficient derivatives.
@@ -237,33 +225,11 @@ subroutine advance_contractions( istep, isConverged )
   prim_D = 0.0_dp
   call setup_orbital_comm( na_u, nopr_u, no_u, iaprim, lasto, numh, listh, &
                            listhptr )
-
-  print*, "DMAT"
-  ispin = 0
-  do io = 1, no_l
-    print*, Dscf(ispin+1:ispin+numh(io),1)
-    ispin = ispin + numh(io)
-  enddo
-
   ! We add the first term: rho * H
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
                  no_u, na_s, 1, prim_H, Dscf, .false., prim_D)
 
-
-  print*, "SMAT"
-  ispin = 0
-  do io = 1, nopr_l
-    print*, prim_S(ispin+1:ispin+nummp(io))
-    ispin = ispin + nummp(io)
-  enddo
-
-  print*, "DEMAT"
-  ispin = 0
-  do io = 1, no_l
-    print*, Escf(ispin+1:ispin+numh(io),1)
-    ispin = ispin + numh(io)
-  enddo
   ! Second term: - Erho * S
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &

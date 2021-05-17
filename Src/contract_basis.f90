@@ -201,16 +201,36 @@ subroutine setup_contractions(atm_species, n_atoms)
   call set_total_coefs(tot_conts)
 
   do iatom = 1, n_atoms
-    call set_coef(iatom, 1, 1,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 1, 2,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 1, 3,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 1, 4,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 1, 5,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 2, 1,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 2, 2,  1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 2, 3, -1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 2, 4, -1.0_dp/sqrt(5.0_dp))
-    call set_coef(iatom, 2, 5, -1.0_dp/sqrt(5.0_dp))
+    ! call set_coef(iatom, 1, 1,  1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 1, 3,  1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 2, 2,  1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 2, 4,  1.0_dp/sqrt(2.0_dp))
+    ! call set_coef(iatom, 3, 5,  1.0_dp)
+
+
+     call set_coef(iatom, 1, 1,  0.5_dp)
+     call set_coef(iatom, 1, 2,  0.0_dp)
+     call set_coef(iatom, 1, 3,  0.3_dp)
+     call set_coef(iatom, 1, 4,  0.3_dp)
+     call set_coef(iatom, 1, 5,  0.0_dp)
+
+     call set_coef(iatom, 2, 1, 0.0_dp)
+     call set_coef(iatom, 2, 2, 0.5_dp)
+     call set_coef(iatom, 2, 3, 0.0_dp)
+     call set_coef(iatom, 2, 4, 0.0_dp)
+     call set_coef(iatom, 2, 5, 0.3_dp)
+
+
+    ! call set_coef(iatom, 1, 1,  1.0_dp/sqrt(5.0_dp))
+    ! call set_coef(iatom, 1, 2,  1.0_dp/sqrt(5.0_dp))
+    ! call set_coef(iatom, 1, 3,  1.0_dp/sqrt(5.0_dp))
+    ! call set_coef(iatom, 1, 4,  1.0_dp/sqrt(5.0_dp))
+    ! call set_coef(iatom, 1, 5,  1.0_dp/sqrt(5.0_dp))
+    ! call set_coef(iatom, 2, 1,  1.0_dp/sqrt(5.0_dp))
+    ! call set_coef(iatom, 2, 2,  1.0_dp/sqrt(5.0_dp))
+    ! call set_coef(iatom, 2, 3, -1.0_dp/sqrt(5.0_dp))
+    ! call set_coef(iatom, 2, 4, -1.0_dp/sqrt(5.0_dp))
+    ! call set_coef(iatom, 2, 5, -1.0_dp/sqrt(5.0_dp))
   enddo
 end subroutine setup_contractions
 
