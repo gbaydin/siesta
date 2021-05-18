@@ -69,13 +69,15 @@ module contract_basis
   integer, public, pointer :: numMp(:)     => null()
 
   real(dp)       , public, pointer :: prim_S(:)          => null()
-  real(dp)       , public, pointer :: prim_H0(:)         => null()
+  real(dp)       , public, pointer :: prim_Hvkb(:)       => null()
+  real(dp)       , public, pointer :: prim_Hkin(:)       => null()
   real(dp)       , public, pointer :: prim_D(:)          => null()
   real(dp)       , public, pointer :: prim_H(:,:)        => null()
   complex(dp)    , public, pointer :: prim_H_so_off(:,:) => null()
   type(dSpData1D), public :: prim_S_1D
   type(dSpData1D), public :: prim_Dmat_1D
-  type(dSpData1D), public :: prim_H0_1D
+  type(dSpData1D), public :: prim_Hvkb_1D
+  type(dSpData1D), public :: prim_Hkin_1D
   type(dSpData2D), public :: prim_H_2D
   type(zSpData2D), public :: prim_H_so_off_2D
 
@@ -201,24 +203,24 @@ subroutine setup_contractions(atm_species, n_atoms)
   call set_total_coefs(tot_conts)
 
   do iatom = 1, n_atoms
-    ! call set_coef(iatom, 1, 1,  1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 1, 3,  1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 2, 2,  1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 2, 4,  1.0_dp/sqrt(2.0_dp))
-    ! call set_coef(iatom, 3, 5,  1.0_dp)
+    call set_coef(iatom, 1, 1,  0.999_dp)
+    call set_coef(iatom, 1, 3,  0.1_dp)
+    call set_coef(iatom, 2, 2,  0.999_dp)
+    call set_coef(iatom, 2, 4,  0.1_dp)
+    call set_coef(iatom, 3, 5,  1.0_dp)
 
 
-     call set_coef(iatom, 1, 1,  0.5_dp)
-     call set_coef(iatom, 1, 2,  0.0_dp)
-     call set_coef(iatom, 1, 3,  0.3_dp)
-     call set_coef(iatom, 1, 4,  0.3_dp)
-     call set_coef(iatom, 1, 5,  0.0_dp)
+    !  call set_coef(iatom, 1, 1,  0.99_dp)
+    !  call set_coef(iatom, 1, 2,  0.0_dp)
+    !  call set_coef(iatom, 1, 3,  0.01_dp)
+    !  call set_coef(iatom, 1, 4,  0.01_dp)
+    !  call set_coef(iatom, 1, 5,  0.0_dp)
 
-     call set_coef(iatom, 2, 1, 0.0_dp)
-     call set_coef(iatom, 2, 2, 0.5_dp)
-     call set_coef(iatom, 2, 3, 0.0_dp)
-     call set_coef(iatom, 2, 4, 0.0_dp)
-     call set_coef(iatom, 2, 5, 0.3_dp)
+    !  call set_coef(iatom, 2, 1, 0.0_dp)
+    !  call set_coef(iatom, 2, 2, 0.99_dp)
+    !  call set_coef(iatom, 2, 3, 0.0_dp)
+    !  call set_coef(iatom, 2, 4, 0.0_dp)
+    !  call set_coef(iatom, 2, 5, -0.15_dp)
 
 
     ! call set_coef(iatom, 1, 1,  1.0_dp/sqrt(5.0_dp))
@@ -284,7 +286,8 @@ subroutine bcast_derivs()
   nullify(buffer, rcvbuffer)
   call re_alloc(buffer, 1, buf_size, 'buffer', 'bcast_derivs')
   ! We pack everything in the buffer.
-  ibuf = 1
+  ibuf   = 1
+  buffer = 0.0_dp
   do iatom = 1, size(atom_contractions,1)
   do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
   do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
@@ -329,7 +332,7 @@ function num_orbs(atom_z) result(n_cont_orbs)
   select case(atom_z)
   case (1,2)
     ! H-He, valence (s) + 1
-    n_cont_orbs = 2
+    n_cont_orbs = 3
   case (3:20, 31:38, 49:56, 81:88, 113:118)
     ! s and p blocks, valence (s+p) + 2
     n_cont_orbs = 6

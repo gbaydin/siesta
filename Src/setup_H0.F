@@ -28,7 +28,8 @@ C     and initializes data structures on the grid.
       use atmfuncs, only: uion
       use atomlist, only: no_u, iaorb, iphkb, indxuo, datm,
      &                    lastkb, no_s, rmaxv, indxua, iphorb, lasto,
-     &                    rmaxo, no_l, lastpr, iprimit, nopr_s
+     &                    rmaxo, no_l, lastpr, iprimit, nopr_s, nopr_u,
+     &                    iaprim
       use metaforce, only: lMetaForce, meta
       use molecularmechanics, only : twobody
       use m_nlefsm,     only: nlefsm
@@ -44,9 +45,11 @@ C     and initializes data structures on the grid.
       use class_dSpData1D, only: val
       use class_dSpData2D, only: val
       use class_zSpData2D, only: val
-      use contract_basis  , only: doing_contractions
-      use m_kinefsm_primit, only: kinefsm_contracted
-      use m_nlefsm_cont   , only: nlefsm_cont, nlefsm_cont_SO_off
+      use contract_basis  , only: doing_contractions, maxnMp,
+     &                            numMp, listMptrp, listMp,
+     &                            prim_Hkin, prim_Hvkb
+      use m_contract_comm , only: contract_matrix
+      use m_nlefsm_cont   , only: nlefsm_cont_SO_off
 
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum
@@ -117,13 +120,10 @@ C     Add on force field contribution to energy
       H_val(:) = 0.0_dp
 
       if (doing_contractions()) then
-        call kinefsm_contracted(na_u, na_s, no_s, scell, xa, indxua,
-     &                          rmaxo, maxnh, maxnh, lasto, iphorb,
-     &                          lastpr, iprimit, isa, numh, listhptr,
-     &                          listh, numh, listhptr, listh, 1,
-     &                          dummy_dm, dummy_E, dummy_fa,
-     &                          dummy_stress, H_val,
-     &                          matrix_elements_only=.true.)
+      call contract_matrix( maxnh, numh, listhptr, listh, maxnMp,
+     &                      numMp, listMptrp, listMp, lasto, iaorb,
+     &                      iphorb, iaprim, iprimit, nopr_u, na_s,
+     &                      1, prim_Hkin, H_val )
       else
         call kinefsm(na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &               maxnh, maxnh, lasto, iphorb, isa, numh,
@@ -139,11 +139,10 @@ C     Add on force field contribution to energy
 
       if ( .not.spin%SO_offsite ) then
         if (doing_contractions()) then
-          call nlefsm_cont(scell, na_u, na_s, isa, xa, indxua, maxnh,
-     &                maxnh, lasto, lastkb, lastpr, iphorb, iphKB,
-     &                iprimit, numh, listhptr, listh, numh, listhptr,
-     &                listh, 1, dummy_dm, dummy_E, dummy_fa,
-     &                dummy_stress, H_val, matrix_elements_only=.true.)
+          call contract_matrix( maxnh, numh, listhptr, listh, maxnMp,
+     &                          numMp, listMptrp, listMp, lasto, iaorb,
+     &                          iphorb, iaprim, iprimit, nopr_u, na_s,
+     &                          1, prim_Hvkb, H_val )
         else
           call nlefsm(scell, na_u, na_s, isa, xa, indxua, maxnh, maxnh,
      &                lasto, lastkb, iphorb, iphKB, numh, listhptr,

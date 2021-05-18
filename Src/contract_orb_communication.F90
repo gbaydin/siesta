@@ -766,7 +766,7 @@ contains
 
   subroutine advance_coefficients( nupr, nuat, iaprim, iprimit, isa, &
                                    numMp, listMptrp, listMp, pDmat , &
-                                   is_converged )
+                                   deriv_sum )
     use atmfuncs      , only : nofis, noprims
     use atm_types     , only : nspecies
     use contract_basis, only : cont_deriv, cont_coef, set_coef, &
@@ -788,7 +788,7 @@ contains
     integer , intent(in)  :: listMptrp(*)
     integer , intent(in)  :: listMp(*)
     real(dp), intent(in)  :: pDmat(*)
-    logical , intent(out) :: is_converged
+    real(dp), intent(out) :: deriv_sum
 
     integer  :: ipr, ipra, ioa, is, ia, iipr, mIndp, &
                 jpr, jpra, joa, js, ja, jpc
@@ -881,86 +881,82 @@ contains
       enddo
     enddo
 
-    is_converged = .false.
-    accum_b = sqrt( accum_b / get_total_coefs() )
-    if ( accum_b < 1d-6 ) is_converged = .true.
-
-    call renormalize_coefficients( nuat, isa )
-    if ( node == 0 ) then
-      print*, "CONVERGED?", is_converged, accum_b
-
-      print*, "Current contraction coefficients:"
-      do ia = 1, nuat
-        is = isa(ia)
-        do ioa = 1, nofis(is)
-          do ipra = 1, noprims(is)
-            print*, "CCOEF", ia, ioa, ipra, cont_coef(ia, ioa, ipra)
-          enddo
-        enddo
-      enddo
-      do ia = 1, nuat
-        is = isa(ia)
-        do ioa = 1, nofis(is)
-          do ipra = 1, noprims(is)
-            print*, "DERIV", ia, ioa, ipra, cont_deriv(ia, ioa, ipra)
-          enddo
-        enddo
-      enddo
-    endif
-
+    deriv_sum = sqrt( accum_b / get_total_coefs() )
   end subroutine advance_coefficients
 
-
-  subroutine renormalize_coefficients( n_atoms, isa )
-    use m_new_matel   , only: new_matel
-    use atmfuncs      , only: orb_gindex, nofis, noprims
+  subroutine renormalize_coefficients( n_atoms, isa, n_orb, lasto, iphorb, &
+                                       numM, listMptr, listM, Smat )
+    use alloc         , only: re_alloc, de_alloc
     use precision     , only: dp
-    use contract_basis, only: cont_coef, normalize_contraction
+    use contract_basis, only: normalize_contraction
+    use parallel      , only: Node, Nodes
+    use parallelsubs  , only: GlobalToLocalOrb
+#ifdef MPI
+    use mpi_siesta    , only: MPI_ALLREDUCE, MPI_double_precision, MPI_sum, &
+                              MPI_COMM_WORLD
+#endif
 
     implicit none
-    integer, intent(in) :: n_atoms
-    integer, intent(in) :: isa(*)
+    integer , intent(in) :: n_atoms
+    integer , intent(in) :: isa(*)
+    integer , intent(in) :: n_orb
+    integer , intent(in) :: lasto(0:n_atoms)
+    integer , intent(in) :: iphorb(*)
+    integer , intent(in) :: numM(*)
+    integer , intent(in) :: listMptr(*)
+    integer , intent(in) :: listM(*)
+    real(dp), intent(in) :: Smat(*)
 
-    real(dp) :: norm, dummy(3), zeroDst(3), ccoef, ccoefb
-    integer  :: is, ia, ipr, jpr, io, jo, tripr
-    real(dp), allocatable :: prims(:)
+    integer :: is, ia, io, jo, jc, mInd, iio
+    real(dp), pointer :: norm_coef(:)
 
-    allocate(prims(100))
-    zeroDst = 0.0_dp
+#ifdef MPI
+    real(dp), pointer :: rcvbuffer(:)
+    integer :: MPI_error
+#endif
 
-    do ia = 1, n_atoms
-      is    = isa(ia)
-      prims = 0.0_dp
+    nullify( norm_coef )
+    call re_alloc( norm_coef, 1, n_orb, 'norm_coef', &
+                   'renormalize_coefficients' )
+    norm_coef = 0.0d0
 
-      tripr = 0
-      do ipr = 1, noprims(is)
-        io = orb_gindex(is, ipr)
-        do jpr = ipr, noprims(is)
-          jo = orb_gindex(is, jpr)
-          tripr = tripr +1
-          call new_MATEL( 'S', io, jo, zeroDst, prims(tripr), dummy )
-        enddo
-      enddo
+    do io = 1, n_orb
+      call GlobalToLocalOrb( io, Node, Nodes, iio )
+      if ( iio < 1 ) cycle
 
-      do io = 1, nofis(is)
-        norm  = 0.0_dp
-        tripr = 0
-        do ipr = 1, noprims(is)
-          ccoef = cont_coef(ia, io, ipr)
+      do jc = 1, numM(iio)
+        mInd = listMptr(iio) + jc
+        jo   = listM(mInd)
 
-          do jpr = ipr, noprims(is)
-            tripr = tripr +1
-            ccoefb = ccoef * cont_coef(ia, io, jpr)
-            if ( abs(ccoefb) < 1.0d-10 ) cycle
-            if (jpr /= ipr) ccoefb = ccoefb + ccoefb
-            norm = norm + prims(tripr) * ccoefb
-          enddo
-        enddo
-        norm = 1.0_dp / sqrt(norm)
+        ! We only need diagonal terms.
+        if ( jo /= io) cycle
 
-        call normalize_contraction( ia, is, io, norm )
+        norm_coef(io) = 1.0_dp / sqrt( Smat(mInd) )
       enddo
     enddo
-    deallocate(prims)
+
+#ifdef MPI
+    if ( nodes > 1) then
+      nullify( rcvbuffer )
+      call re_alloc( rcvbuffer, 1, n_orb, 'rcvbuffer', &
+                     'renormalize_coefficients' )
+      call MPI_ALLREDUCE( norm_coef, rcvbuffer, n_orb, MPI_double_precision, &
+                          MPI_sum, MPI_COMM_WORLD, MPI_error )
+
+      norm_coef(1:n_orb) = rcvbuffer(1:n_orb)
+      call de_alloc( rcvbuffer, 'rcvbuffer', 'renormalize_coefficients' )
+    endif
+#endif
+
+    do ia = 1, n_atoms
+      is = isa(ia)
+
+      do io = lasto(ia-1) +1, lasto(ia)
+        mInd = iphorb(io)
+        call normalize_contraction( ia, is, mInd, norm_coef(io) )
+      enddo
+    enddo
+
+    call de_alloc( norm_coef, 'norm_coef', 'renormalize_coefficients' )
   end subroutine renormalize_coefficients
 end module m_contract_comm_orb

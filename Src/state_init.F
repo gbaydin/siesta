@@ -49,7 +49,7 @@
      &                             rmaxo, rmaxkb, rmaxv, rmaxdftu,
      &                             lastkb, lasto, superc, indxuo,
      &                             no_u, no_s, no_l, iza, qtots,
-     &                             lastpr, iprimit
+     &                             lastpr, iprimit, iaprim, nopr_u
       use alloc,             only: re_alloc, de_alloc, alloc_report
       use m_hsparse,         only: hsparse
       use m_overlap,         only: overlap
@@ -93,8 +93,10 @@
       use m_ts_sparse, only : ts_sparse_init
       use m_ts_tri_init, only : ts_tri_init, ts_tri_analyze
       use files, only: slabel, label_length
-      use contract_basis  , only: doing_contractions,
-     &                            cIter => cont_optimization_iter
+      use contract_basis  , only: doing_contractions, maxnMp, numMp,
+     &                            listMptrp, listMp, prim_s,
+     &                            cont_optimization_iter
+      use m_contract_comm , only: contract_matrix
       use m_overlap_primit, only: overlap_contracted
 #ifdef SIESTA__CHESS
       use m_chess, only: CheSS_init, get_CheSS_parameter
@@ -688,9 +690,10 @@
         endif
       else
         if ( doing_contractions() ) then
-          call overlap_contracted( na_u, na_s, isa, scell, xa, rmaxo,
-     &                             no_s, iphorb, lasto, iprimit, lastpr,
-     &                             maxnh, numh, listhptr, listh, S )
+          call contract_matrix( maxnh, numh, listhptr, listh, maxnMp,
+     &                          numMp, listMptrp, listMp, lasto, iaorb,
+     &                          iphorb, iaprim, iprimit, nopr_u, na_s,
+     &                          1, prim_S, S )
         else
           call overlap( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &                  maxnh, lasto, iphorb, isa, numh, listhptr,
@@ -741,7 +744,8 @@
 !     The resizing of Dscf is done inside new_dm
       ! We avoid this if we are within contraction optimization cycles,
       ! although we need it in the first iteration.
-      if (cIter < 2) call new_DM(auxchanged, DM_history, DM_2D, EDM_2D)
+      if (cont_optimization_iter < 2)
+     &    call new_DM(auxchanged, DM_history, DM_2D, EDM_2D)
 
       Dscf => val(DM_2D)
       Escf => val(EDM_2D)

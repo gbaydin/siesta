@@ -1304,6 +1304,7 @@ setup_H0.o: class_SpData2D.o dhscf.o dnaefs.o kinefsm.o m_energies.o
 setup_H0.o: m_mpi_utils.o m_ntm.o m_spin.o metaforce.o molecularmechanics.o
 setup_H0.o: naefs.o nlefsm.o siesta_geom.o siesta_options.o sparse_matrices.o
 setup_H0.o: spinorbit.o kinefsm_contracted.o contract_basis.o nlefsm_contracted.o
+setup_H0.o: contract_communication.o
 setup_hamiltonian.o: alloc.o atmfuncs.o atomlist.o class_SpData1D.o
 setup_hamiltonian.o: class_SpData2D.o class_SpData2D.o dftu.o dftu_specs.o
 setup_hamiltonian.o: dhscf.o files.o m_dipol.o m_energies.o m_hsx.o
@@ -1360,7 +1361,8 @@ siesta_forces_contracted.o: atomlist.o contract_basis.o dhscf_primitive.o
 siesta_forces_contracted.o: hsparse_contracted.o kinefsm_contracted.o m_ntm.o
 siesta_forces_contracted.o: m_spin.o nlefsm_primitive.o overlap_contracted.o
 siesta_forces_contracted.o: siesta_forces.o siesta_geom.o siesta_options.o
-siesta_forces_contracted.o: sparse_matrices.o
+siesta_forces_contracted.o: sparse_matrices.o contract_communication.o
+siesta_forces_contracted.o: contract_orb_communication.o
 siesta_geom.o: precision.o
 siesta_init.o: alloc.o atomlist.o bands.o class_Fstack_Pair_Geometry_SpData2D.o
 siesta_init.o: diag_option.o files.o flook_siesta.o ioxv.o kpoint_ldos.o
@@ -1416,7 +1418,7 @@ state_init.o: m_ts_io.o m_ts_options.o m_ts_sparse.o m_ts_tri_init.o
 state_init.o: normalize_dm.o overlap.o parallel.o proximity_check.o
 state_init.o: restructSpData2D.o siesta_cml.o siesta_dicts.o siesta_geom.o
 state_init.o: siesta_options.o sparse_matrices.o sys.o ts_dq.o ts_kpoint_scf.o
-state_init.o: units.o write_subs.o zmatrix.o overlap_contracted.o
+state_init.o: units.o write_subs.o zmatrix.o overlap_contracted.o contract_communication.o
 struct_init.o: alloc.o atmfuncs.o atomlist.o files.o iotdxv.o ioxv.o
 struct_init.o: m_exp_coord.o m_iostruct.o m_mpi_utils.o m_steps.o parallel.o
 struct_init.o: periodic_table.o siesta_cml.o siesta_geom.o siesta_master.o
