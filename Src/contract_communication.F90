@@ -1,5 +1,7 @@
 module m_contract_comm
-
+  ! This module is mainly adapted from meshdscf. The idea here is to
+  ! set up communication for matrix size reduction from the primitive
+  ! space to the contracted basis space.
   implicit none
 
   public :: setup_primitive_comm

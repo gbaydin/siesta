@@ -1,11 +1,17 @@
 module m_contract_comm_orb
-
+  use precision, only: dp
+  ! This module loans heavily from contract communication, even though the
+  ! purpose is entirely different.
+  ! In this case, we need to transfer data FROM the contracted space TO
+  ! the primitive in order to calculate energy derivatives of the energy
+  ! with respect to the contracction coefficients, to then calculate
+  ! the new coefficients after an outer SCF cycle.
   implicit none
-  public :: setup_orbital_comm
-  public :: add_dEda
-  public :: reset_dEda
-  public :: advance_coefficients
-  public :: renormalize_coefficients
+  public :: setup_orbital_comm        ! Sets up communication arrays.
+  public :: add_dEda                  ! Adds energy derivative terms.
+  public :: reset_dEda                ! Resets energy derivatives to 0.
+  public :: advance_coefficients      ! Performs a coefficient move step.
+  public :: renormalize_coefficients  ! Renormalizes coefficients if needed.
 
   private
   type orbital_comm
@@ -42,6 +48,12 @@ module m_contract_comm_orb
   type(orbital_comm)     :: ORBC
   type(ext_orbital_data) :: extern_orb
 
+  ! For convergence in coefficients.
+  type convg_data
+    real(dp) :: last = 0.0D0
+    real(dp) :: step = 1.0D0
+  end type convg_data
+  type(convg_data) :: convergence
 contains
 
   ! Sets up the information to pass between Nodes. Heavily based on
@@ -522,11 +534,12 @@ contains
     logical , intent(in)    :: subtract
     real(dp), intent(in)    :: pMat(maxnMp,nSpin)
     real(dp), intent(in)    :: oMat(maxnM ,nSpin)
-    real(dp), intent(inout) :: pDmat(maxnMp)
+    real(dp), intent(inout), optional :: pDmat(maxnMp)
 
     integer  :: ia, io, ioa, ipr, ipra, jc , iSpin, sgn, &
                 ja, jo, joa, jpr, jpra, jpc, jprat
     real(dp) :: accum, accumpr, cCoef_j
+    logical  :: calc_dmatrix
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,   &
                          ioL, iCom, mInd, mIndp, rowSize, rowStart, indStart, &
@@ -536,6 +549,8 @@ contains
 
     sgn = 2
     if ( subtract ) sgn = -2
+    calc_dmatrix = .false.
+    if ( present(pDmat) ) calc_dmatrix = .true.
 
     if ( nodes == 1 ) then
       ! Serial execution
@@ -577,8 +592,8 @@ contains
                 jpra    = iprimit(jpr)
                 cCoef_j = cont_coef(ja, joa, jpra)
 
-                pDmat(mIndp) = pDmat(mIndp) &
-                             + pMat(mIndp, iSpin) * oMat(mInd, iSpin)
+                if ( calc_dmatrix ) pDmat(mIndp) = pDmat(mIndp) &
+                                    + pMat(mIndp, iSpin) * oMat(mInd, iSpin)
                 if ( abs(cCoef_j) < 1d-10 ) cycle
                 accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
               enddo
@@ -633,8 +648,8 @@ contains
               jpra    = iprimit(jpr)
               cCoef_j = cont_coef(ja, joa, jpra)
 
-              pDmat(mIndp) = pDmat(mIndp) &
-                           + pMat(mIndp, iSpin) * oMat(mInd, iSpin)
+              if ( calc_dmatrix ) pDmat(mIndp) = pDmat(mIndp) &
+                                  + pMat(mIndp, iSpin) * oMat(mInd, iSpin)
 
               if ( abs(cCoef_j) < 1d-10 ) cycle
               accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
@@ -697,8 +712,8 @@ contains
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
 
-                  pDmat(mIndp) = pDmat(mIndp) &
-                               + pMat(mIndp, iSpin) * buffer(ioL + jc)
+                  if ( calc_dmatrix ) pDmat(mIndp) = pDmat(mIndp) &
+                                      + pMat(mIndp, iSpin) * buffer(ioL + jc)
 
                   if ( abs(cCoef_j) < 1d-10 ) cycle
                   accumpr = accumpr + cCoef_j * pMat( mIndp, iSpin )
@@ -766,9 +781,8 @@ contains
 
   subroutine advance_coefficients( nupr, nuat, iaprim, iprimit, isa, &
                                    numMp, listMptrp, listMp, pDmat , &
-                                   deriv_sum )
+                                   deriv_sum, cont_iter )
     use atmfuncs      , only : nofis, noprims
-    use atm_types     , only : nspecies
     use contract_basis, only : cont_deriv, cont_coef, set_coef, &
                                get_total_coefs
     use parallel      , only : Node, Nodes
@@ -781,6 +795,7 @@ contains
     implicit none
     integer , intent(in)  :: nupr
     integer , intent(in)  :: nuat
+    integer , intent(in)  :: cont_iter
     integer , intent(in)  :: iaprim(*)
     integer , intent(in)  :: iprimit(*)
     integer , intent(in)  :: isa(*)
@@ -798,7 +813,7 @@ contains
     real(dp) :: buffer(2), rcvbuffer(2)
 #endif
 
-
+#ifdef NOTNOW
     ! We first calculate our local values for A and B.
     termA = 0.0_dp
     termB = 0.0_dp
@@ -847,21 +862,11 @@ contains
     termA = rcvbuffer(1)
     termB = rcvbuffer(2)
 #endif
-    !lambda_step = termB / termA
-    lambda_step = 1.0_dp
-    if ( lambda_step < 0.05_dp ) lambda_step = 0.05_dp
-
+#endif
     ! We now move coefficients by  - lambda * deriv.
     ! We must also renormalize them to guarantee a proper wavefunction.
     ! Here accum_b stores the quadratic difference beween current and
     ! previous coefficients to check for convergence.
-
-    ! This creates an array to temporarily store previous coefficients.
-    jpra = 0
-    do is = 1, nspecies
-      jpra = max( jpra, noprims(is) )
-    enddo
-
     accum_b  = 0.0_dp
     do ia = 1, nuat
       is = isa(ia)
@@ -870,18 +875,40 @@ contains
         ! We add the -lamda * deriv term, accumulating
         ! the quadratic difference for convergence.
         do ipra = 1, noprims(is)
-          termA   = lambda_step * cont_deriv(ia, ioa, ipra)
+          termA   = cont_deriv(ia, ioa, ipra)
           accum_b = accum_b + termA * termA
-
-          termA = cont_coef(ia, ioa, ipra) - termA
-          call set_coef(ia, ioa, ipra, termA)
-
         enddo
-
       enddo
     enddo
 
     deriv_sum = sqrt( accum_b / get_total_coefs() )
+    termA = 2.0_dp * ( deriv_sum - convergence%last ) / &
+                     ( deriv_sum + convergence%last )
+
+    convergence%step = 1.0_dp
+
+
+    print*, "STEP", convergence%step, convergence%last, deriv_sum, termA
+    convergence%last = deriv_sum
+
+    ! Getting the step, we now move things.
+    lambda_step = convergence%step
+
+    ! We reset the step size in case the module of the derivative has increased.
+
+    do ia = 1, nuat
+      is = isa(ia)
+      do ioa = 1, nofis(is)
+        ! We add the -lamda * deriv term, accumulating
+        ! the quadratic difference for convergence.
+        do ipra = 1, noprims(is)
+          termA = cont_deriv(ia, ioa, ipra)
+          termA = cont_coef(ia, ioa, ipra) - lambda_step * termA
+          call set_coef(ia, ioa, ipra, termA)
+        enddo
+      enddo
+    enddo
+
   end subroutine advance_coefficients
 
   subroutine renormalize_coefficients( n_atoms, isa, n_orb, lasto, iphorb, &

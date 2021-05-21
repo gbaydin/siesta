@@ -68,6 +68,7 @@
       use atomlist,        only : reset_atomlists
       use m_new_matel,     only : new_MATEL
       use listsc_module,   only : LISTSC_RESET
+      use contract_basis,  only : destroy_contractions
 
       implicit none
 
@@ -120,13 +121,14 @@
 
       ! Clean diagonalization
       call diag_exit()
+      call destroy_contractions()
 
 #ifdef SIESTA__CHESS
       if (isolve == SOLVE_CHESS) then
           call CheSS_finalize()
       end if
 #endif
-      
+
 !     Output memory use up to the end of the program
 !!      call printmemory( 6, 1 )
 
@@ -163,7 +165,7 @@
       if (cml_p) then
         call cmlEndModule(mainXML)
         call siesta_cml_exit()
-      endif      
+      endif
       endif  ! SIESTA_worker
 
 ! Finalize MPI, unless siesta is running as a subroutine

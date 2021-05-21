@@ -18,13 +18,14 @@ subroutine siesta_forces_contracted( istep )
                               iter => cont_optimization_iter
   use m_siesta_forces, only : siesta_forces
   use parallel       , only : SIESTA_worker
+  use precision      , only : dp
 
   implicit none
   integer, intent(inout) :: istep
 
 
-  logical :: converged
-  integer :: niter
+  logical  :: converged
+  integer  :: niter
 
   adjust_contractions = .true.
   ! Add a verification for istep and set the above
@@ -32,22 +33,22 @@ subroutine siesta_forces_contracted( istep )
 
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
-  iter  = 0
+  if (SIESTA_worker) call setup_primitive_data( istep, adjust_contractions )
   if ( .not. adjust_contractions ) then
     call siesta_forces( istep )
     return
   endif
 
-  niter = 100
-  converged = .false.
-
-  if (SIESTA_worker) call setup_primitive_data( istep, adjust_contractions )
+  niter = 1000
+  converged     = .false.
+  iter  = 0
   do while ( iter < niter )
     iter = iter +1
 
-    call siesta_forces( istep )
-    if (SIESTA_worker .and. adjust_contractions ) &
-        call advance_contractions( istep, converged )
+    if ( SIESTA_worker) then
+      call siesta_forces( istep )
+      call advance_contractions( istep, iter, converged )
+    endif
 
     if ( converged ) exit
   enddo
@@ -183,7 +184,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
 end subroutine setup_primitive_data
 
 
-subroutine advance_contractions( istep, isConverged )
+subroutine advance_contractions( istep, cont_iter, isConverged )
   ! This subroutine adds SCF terms to the primitive Hamiltonian
   ! and then advances atom coefficients.
   use alloc               , only : re_alloc, de_alloc
@@ -195,7 +196,8 @@ subroutine advance_contractions( istep, isConverged )
   use contract_basis      , only : numMp, listMptrp, listMp, maxnMp,         &
                                    cont_deriv, prim_H_2D, prim_H, prim_Hkin, &
                                    prim_Hvkb, prim_S, prim_D, prim_Dmat_1D,  &
-                                   bcast_derivs, cont_coef, get_total_coefs
+                                   bcast_derivs, cont_coef, get_total_coefs, &
+                                   rms_derivs
   use m_ntm               , only : ntm
   use m_spin              , only : spin
   use parallel            , only : Node
@@ -207,15 +209,17 @@ subroutine advance_contractions( istep, isConverged )
   use m_contract_comm     , only : contract_matrix
   use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda, &
                                    advance_coefficients, renormalize_coefficients
+  use m_contract_diis     , only : coef_diis_advance
   use atmfuncs, only: nofis, noprims
 
   implicit none
   integer, intent(in)    :: istep
+  integer, intent(in)    :: cont_iter
   logical, intent(inout) :: isConverged
 
   integer  :: io, is, ia, ipr
-  logical  :: use_rhog
-  real(dp) :: deriv_sum
+  logical  :: use_rhog, weMove
+  real(dp) :: deriv_sum, max_deriv
 
 
   call dhscf_primit_init( nopr_s, iaprim, iprimit, isa, nopr_u, numMp, &
@@ -247,27 +251,27 @@ subroutine advance_contractions( istep, isConverged )
   ! We add the first term: rho * H
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
-                 no_u, na_s, 1, prim_H, Dscf, .false., prim_D)
+                 no_u, na_s, 1, prim_H, Dscf, .false. )!, prim_D)
 
   ! Second term: - Erho * S
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
-                 no_u, na_s, 1, prim_S, Escf, .true., prim_D)
+                 no_u, na_s, 1, prim_S, Escf, .true. )!, prim_D)
 
   call bcast_derivs()
-  call advance_coefficients( nopr_u, na_u, iaprim, iprimit, isa, numMp, &
-                             listMptrp, listMp, prim_D, deriv_sum )
+  call rms_derivs(deriv_sum, max_deriv)
+  call coef_diis_advance( deriv_sum )
   call contract_matrix( maxnh, numh, listhptr, listh, maxnMp, numMp,     &
                         listMptrp, listMp, lasto, iaorb, iphorb, iaprim, &
                         iprimit, nopr_u, na_s, 1, prim_S, S )
   call renormalize_coefficients( na_u, isa, no_u, lasto, iphorb, numh, &
-                                 listhptr, listh, S )
+                                listhptr, listh, S )
 
   isConverged = .false.
   if ( deriv_sum < 1d-6 ) isConverged = .true.
-  print*, "CONVERGED?", isConverged, deriv_sum
 
   if ( node == 0 ) then
+    print*, "CONVERGED?", isConverged, cont_iter, deriv_sum, max_deriv
     print*, "Current contraction coefficients:"
     do ia = 1, na_u
       is = isa(ia)
@@ -288,6 +292,5 @@ subroutine advance_contractions( istep, isConverged )
     enddo
   endif
 end subroutine advance_contractions
-
 
 end module m_siesta_forces_cont
