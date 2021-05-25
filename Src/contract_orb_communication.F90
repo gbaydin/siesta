@@ -784,7 +784,7 @@ contains
                                    deriv_sum, cont_iter )
     use atmfuncs      , only : nofis, noprims
     use contract_basis, only : cont_deriv, cont_coef, set_coef, &
-                               get_total_coefs
+                               get_total_coefs, move_coefs
     use parallel      , only : Node, Nodes
     use parallelsubs  , only : GlobalToLocalPrim
     use precision     , only : dp
@@ -803,7 +803,7 @@ contains
     integer , intent(in)  :: listMptrp(*)
     integer , intent(in)  :: listMp(*)
     real(dp), intent(in)  :: pDmat(*)
-    real(dp), intent(out) :: deriv_sum
+    real(dp), intent(in)  :: deriv_sum
 
     integer  :: ipr, ipra, ioa, is, ia, iipr, mIndp, &
                 jpr, jpra, joa, js, ja, jpc
@@ -813,7 +813,6 @@ contains
     real(dp) :: buffer(2), rcvbuffer(2)
 #endif
 
-#ifdef NOTNOW
     ! We first calculate our local values for A and B.
     termA = 0.0_dp
     termB = 0.0_dp
@@ -824,7 +823,6 @@ contains
       is   = isa(ia)
       ipra = iprimit(ipr)
 
-      accum_a = 0.0_dp
       do jpc = 1, numMp(iipr)
         mIndp = listMptrp(iipr) + jpc
         jpr   = listMp(mIndp)
@@ -832,82 +830,39 @@ contains
         ja    = iaprim(jpr)
         js    = isa(ja)
 
-        do joa = 1, nofis(js)
-          accum_a = accum_a + pDmat(mIndp) * cont_deriv(ja, joa, jpra)
-
-          accum_b = 0.0_dp
-          do ioa = 1, nofis(is)
-            accum_b = accum_b + cont_deriv(ia, ioa, ipra)
-          enddo
-          termB = termB + accum_b * pDmat(mIndp) * cont_deriv(ja, joa, jpra)
+        accum_a = 0.0_dp
+        accum_b = 0.0_dp
+        do ioa = 1, nofis(is)
+          accum_a = accum_a + cont_deriv(ia, ioa, ipra)
         enddo
+        do joa = 1, nofis(js)
+          accum_b = accum_b + cont_deriv(ja, joa, jpra)
+        enddo
+        termB = termB + accum_b * pDmat(mIndp) * accum_a
       enddo
-
-      ! Since every primitive is involved in every orbital, we need
-      ! to add this term a number of times equal to said orbital.
-      termA = termA + accum_a * accum_a !* nofis(is)
     enddo
 
 
     ! We now collect all and add the values of A and B, then
-    ! we calculate the move step lambda
+    ! we calculate the move step lambda. Here termA is just an
+    ! intermediate for reduction.
 #ifdef MPI
-    buffer(1) = termA
-    buffer(2) = termB
-    rcvbuffer = 0.0_dp
 
-    call MPI_ALLREDUCE( buffer, rcvbuffer, 2, MPI_double_precision, &
+    termA = 0.0_dp
+    call MPI_ALLREDUCE( termB, termA, 2, MPI_double_precision, &
                         MPI_sum, MPI_COMM_WORLD, MPIerror )
 
-    termA = rcvbuffer(1)
-    termB = rcvbuffer(2)
+    termB = termA
 #endif
-#endif
-    ! We now move coefficients by  - lambda * deriv.
-    ! We must also renormalize them to guarantee a proper wavefunction.
-    ! Here accum_b stores the quadratic difference beween current and
-    ! previous coefficients to check for convergence.
-    accum_b  = 0.0_dp
-    do ia = 1, nuat
-      is = isa(ia)
+    ! deriv_sum is technically the rmsd.
+    termA = deriv_sum * deriv_sum * get_total_coefs()
 
-      do ioa = 1, nofis(is)
-        ! We add the -lamda * deriv term, accumulating
-        ! the quadratic difference for convergence.
-        do ipra = 1, noprims(is)
-          termA   = cont_deriv(ia, ioa, ipra)
-          accum_b = accum_b + termA * termA
-        enddo
-      enddo
-    enddo
-
-    deriv_sum = sqrt( accum_b / get_total_coefs() )
-    termA = 2.0_dp * ( deriv_sum - convergence%last ) / &
-                     ( deriv_sum + convergence%last )
-
-    convergence%step = 1.0_dp
-
-
-    print*, "STEP", convergence%step, convergence%last, deriv_sum, termA
-    convergence%last = deriv_sum
-
-    ! Getting the step, we now move things.
-    lambda_step = convergence%step
+    lambda_step = termA / abs(termB)
+    !if ( lambda_step > 100.0_dp ) lambda_step = 100.0_dp
+    print*, "STEP", lambda_step, termA, termB
 
     ! We reset the step size in case the module of the derivative has increased.
-
-    do ia = 1, nuat
-      is = isa(ia)
-      do ioa = 1, nofis(is)
-        ! We add the -lamda * deriv term, accumulating
-        ! the quadratic difference for convergence.
-        do ipra = 1, noprims(is)
-          termA = cont_deriv(ia, ioa, ipra)
-          termA = cont_coef(ia, ioa, ipra) - lambda_step * termA
-          call set_coef(ia, ioa, ipra, termA)
-        enddo
-      enddo
-    enddo
+    call move_coefs( lambda_step )
 
   end subroutine advance_coefficients
 

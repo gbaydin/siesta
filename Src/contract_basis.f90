@@ -201,8 +201,8 @@ function num_orbs(atom_z) result(n_cont_orbs)
   n_cont_orbs = 0
   select case(atom_z)
   case (1,2)
-    ! H-He, valence (s) + 1
-    n_cont_orbs = 2
+    ! H-He, valence (s) + 2
+    n_cont_orbs = 5
   case (3:20, 31:38, 49:56, 81:88, 113:118)
     ! s and p blocks, valence (s+p) + 2
     n_cont_orbs = 6
@@ -243,37 +243,29 @@ subroutine setup_contractions(atm_species, n_atoms)
   enddo
   call set_total_coefs(tot_conts)
 
-  do iatom = 1, n_atoms
+  do iatom = 1, 2
     call set_coef(iatom, 1, 1,  0.5_dp)
-    call set_coef(iatom, 1, 2,  0.5_dp)
-    call set_coef(iatom, 2, 3,  0.3_dp)
-    call set_coef(iatom, 2, 4,  0.3_dp)
-    call set_coef(iatom, 2, 5,  0.3_dp)
-
-    !  call set_coef(iatom, 1, 1,  0.99_dp)
-    !  call set_coef(iatom, 1, 2,  0.0_dp)
-    !  call set_coef(iatom, 1, 3,  0.01_dp)
-    !  call set_coef(iatom, 1, 4,  0.01_dp)
-    !  call set_coef(iatom, 1, 5,  0.0_dp)
-
-    !  call set_coef(iatom, 2, 1, 0.0_dp)
-    !  call set_coef(iatom, 2, 2, 0.99_dp)
-    !  call set_coef(iatom, 2, 3, 0.0_dp)
-    !  call set_coef(iatom, 2, 4, 0.0_dp)
-    !  call set_coef(iatom, 2, 5, -0.15_dp)
-
-
-    ! call set_coef(iatom, 1, 1,  1.0_dp/sqrt(5.0_dp))
-    ! call set_coef(iatom, 1, 2,  1.0_dp/sqrt(5.0_dp))
-    ! call set_coef(iatom, 1, 3,  1.0_dp/sqrt(5.0_dp))
-    ! call set_coef(iatom, 1, 4,  1.0_dp/sqrt(5.0_dp))
-    ! call set_coef(iatom, 1, 5,  1.0_dp/sqrt(5.0_dp))
-    ! call set_coef(iatom, 2, 1,  1.0_dp/sqrt(5.0_dp))
-    ! call set_coef(iatom, 2, 2,  1.0_dp/sqrt(5.0_dp))
-    ! call set_coef(iatom, 2, 3, -1.0_dp/sqrt(5.0_dp))
-    ! call set_coef(iatom, 2, 4, -1.0_dp/sqrt(5.0_dp))
-    ! call set_coef(iatom, 2, 5, -1.0_dp/sqrt(5.0_dp))
+    call set_coef(iatom, 2, 2,  0.5_dp)
+    call set_coef(iatom, 3, 3,  0.1_dp)
+    call set_coef(iatom, 4, 4,  0.1_dp)
+    call set_coef(iatom, 5, 5,  0.1_dp)
   enddo
+
+  if (n_atoms > 2) then
+    call set_coef(3, 1, 1,  0.5_dp)
+    call set_coef(3, 2, 2,  0.5_dp)
+    call set_coef(3, 3, 3,  0.5_dp)
+    call set_coef(3, 3, 6,  0.5_dp)
+    call set_coef(3, 4, 4,  0.5_dp)
+    call set_coef(3, 4, 7,  0.5_dp)
+    call set_coef(3, 5, 5,  0.5_dp)
+    call set_coef(3, 5, 8,  0.5_dp)
+    call set_coef(3, 6, 9,  0.2_dp)
+    call set_coef(3, 6, 10,  0.2_dp)
+    call set_coef(3, 6, 11,  0.2_dp)
+    call set_coef(3, 6, 12,  0.2_dp)
+    call set_coef(3, 6, 13,  0.2_dp)
+  endif
 end subroutine setup_contractions
 
 subroutine destroy_contractions()
@@ -300,10 +292,6 @@ subroutine destroy_contractions()
   call delete( prim_H_2D )
   call delete( prim_H_so_off_2D )
   call delete( prim_sparse_pattern )
-
-  call de_alloc( numMp    , "numMp"    , "destroy_contractions" )
-  call de_alloc( listMp   , "listMp"   , "destroy_contractions" )
-  call de_alloc( listMptrp, "listMptrp", "destroy_contractions" )
 
   nullify( prim_S, prim_D, prim_H, prim_Hvkb, prim_Hkin, prim_H_so_off )
 end subroutine destroy_contractions

@@ -251,16 +251,18 @@ subroutine advance_contractions( istep, cont_iter, isConverged )
   ! We add the first term: rho * H
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
-                 no_u, na_s, 1, prim_H, Dscf, .false. )!, prim_D)
+                 no_u, na_s, 1, prim_H, Dscf, .false., prim_D)
 
   ! Second term: - Erho * S
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
-                 no_u, na_s, 1, prim_S, Escf, .true. )!, prim_D)
+                 no_u, na_s, 1, prim_S, Escf, .true., prim_D)
 
   call bcast_derivs()
-  call rms_derivs(deriv_sum, max_deriv)
-  call coef_diis_advance( deriv_sum )
+  call rms_derivs( deriv_sum, max_deriv )
+  call advance_coefficients( nopr_u, na_u, iaprim, iprimit, isa, numMp, &
+                             listMptrp, listMp, prim_D, deriv_sum, cont_iter )
+  !call coef_diis_advance( max_deriv )
   call contract_matrix( maxnh, numh, listhptr, listh, maxnMp, numMp,     &
                         listMptrp, listMp, lasto, iaorb, iphorb, iaprim, &
                         iprimit, nopr_u, na_s, 1, prim_S, S )
