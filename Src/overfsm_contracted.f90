@@ -25,10 +25,10 @@ module m_overfsm_cont
 
 contains
 
-  subroutine overfsm_contracted(na_u, na_s, no_l, no_s, scell, xa, indxua, &
-                                rmaxo, lasto, iphorb, lastpr, iprimit, isa,&
-                                maxnd, numd, listdptr, listd, spin, Escf,  &
-                                fa, stress)
+  subroutine overfsm_contracted( na_u, na_s, no_l, no_s, scell, xa, indxua, &
+                                 rmaxo, lasto, iphorb, lastpr, iprimit, isa,&
+                                 maxnd, numd, listdptr, listd, spin, Escf,  &
+                                 fa, stress )
     ! *********************************************************************
     ! Overlap matrix and orthonormalization contribution to forces and stress.
     ! Energies in Ry. Lengths in Bohr.
@@ -75,7 +75,8 @@ contains
     integer :: ja, jn, jo, joa, js, jua, jx, nnia
     integer :: ipr, ipra, jpr, jpra
 
-    real(dp) :: fij(3), grSij(3), rij, Sij, volcel, volume, coef
+    real(dp) :: fij(3), grSij(3), grSij_t(3), rij, Sij, volcel, volume
+    real(dp) :: ccoef_j, ccoef_i
 
     real(dp), dimension(:), pointer ::  Di => null()
 
@@ -101,64 +102,62 @@ contains
 
         ! Is this orbital on this Node?
         call GlobalToLocalOrb(io,Node,Nodes,iio)
-        if ( iio > 0 ) then
+        if ( iio < 1 ) cycle
 
-          ! Valid orbital
-          ioa = iphorb(io)
-          ig = orb_gindex(is,ioa)
-          do jg = 1, numd(iio)
-            ind = listdptr(iio) + jg
-            jo = listd(ind)
-            do ispin = 1, spin%spinor
-              Di(jo) = Di(jo) + Escf(ind,ispin)
-            enddo
+        ! Valid orbital
+        ioa = iphorb(io)
+        do jg = 1, numd(iio)
+          ind = listdptr(iio) + jg
+          jo = listd(ind)
+          do ispin = 1, spin%spinor
+            Di(jo) = Di(jo) + Escf(ind,ispin)
           enddo
+        enddo
 
-          do jn = 1, nnia
-            ja = jna(jn)
-            jua = indxua(ja)
-            rij = sqrt( r2ij(jn) )
-            do jo = lasto(ja-1) +1 , lasto(ja)
-              joa = iphorb(jo)
-              js = isa(ja)
+        do jn = 1, nnia
+          ja = jna(jn)
+          jua = indxua(ja)
+          rij = sqrt( r2ij(jn) )
+          do jo = lasto(ja-1) +1 , lasto(ja)
+            joa = iphorb(jo)
+            js = isa(ja)
 
-              do ipr = 1, lastpr(ia-1) +1, lastpr(ia)
-                ipra = iprimit(ipr)
-                if (abs(cont_coef(ia, ioa, ipra)) > 1.0D-20) then
+            grSij(1:3) = 0.0_dp
+            do ipr = lastpr(ia-1) +1, lastpr(ia)
+              ipra = iprimit(ipr)
+              ccoef_i = cont_coef(ia, ioa, ipra)
+              if ( abs(ccoef_i) < 1.0D-10 ) cycle
+              ig = orb_gindex(is,ipra)
 
-                  do jpr = 1, lastpr(ja-1) +1, lastpr(ja)
-                    jpra = iprimit(jpr)
-                    if (abs(cont_coef(ja, joa, jpra)) > 1.0D-20) then
+              do jpr = lastpr(ja-1) +1, lastpr(ja)
+                jpra = iprimit(jpr)
+                ccoef_j = cont_coef(jua, joa, jpra)
+                if ( abs(ccoef_j) < 1.0D-10 ) cycle
+                if ( rcut(is,ipra) + rcut(js,jpra) < rij ) cycle
 
-                      if ( rcut(is,ioa) + rcut(js,joa) > rij ) then
-                        jg = orb_gindex(js,joa)
-                        call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij )
+                jg = orb_gindex(js,jpra)
+                call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij_t )
 
-                        coef = cont_coef(ja, joa, jpra) * cont_coef(ia, ioa, ipra)
-                        do ix = 1,3
-                          fij(ix) = - Di(jo) * grSij(ix) * coef
-                          fa(ix,ia)  = fa(ix,ia)  + fij(ix)
-                          fa(ix,jua) = fa(ix,jua) - fij(ix)
-                          do jx = 1,3
-                            stress(jx,ix) = stress(jx,ix) + xij(jx,jn) * fij(ix) / volume
-                          end do
-                        end do
-                      endif
+                grSij(1:3) = grSij(1:3) + ccoef_j * ccoef_i * grSij_t(1:3)
+              enddo
+            enddo
 
-                    endif
-                  enddo
-                endif
+            do ix = 1,3
+              fij(ix) = - Di(jo) * grSij(ix)
+              fa(ix,ia)  = fa(ix,ia)  + fij(ix)
+              fa(ix,jua) = fa(ix,jua) - fij(ix)
+              do jx = 1,3
+                stress(jx,ix) = stress(jx,ix) + xij(jx,jn) * fij(ix) / volume
               enddo
             enddo
           enddo
+        enddo
 
-          ! Reset arrays for next orbital interaction
-          do jg = 1, numd(iio)
-            jo = listd(listdptr(iio)+jg)
-            Di(jo) = 0._dp
-          enddo
-
-        endif
+        ! Reset arrays for next orbital interaction
+        do jg = 1, numd(iio)
+          jo = listd(listdptr(iio)+jg)
+          Di(jo) = 0._dp
+        enddo
 
       enddo
     enddo

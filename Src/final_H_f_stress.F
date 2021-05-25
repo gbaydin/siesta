@@ -74,8 +74,10 @@
       use ts_kpoint_scf_m, only: ts_kpoint_scf, ts_gamma_scf
       use m_ts_io,      only : ts_write_TSHS,fname_TSHS, FC_index
 
-      use contract_basis, only: doing_contractions
-      use m_overfsm_cont, only: overfsm_contracted
+      use contract_basis  , only : doing_contractions
+      use m_overfsm_cont  , only : overfsm_contracted
+      use m_kinefsm_primit, only : kinefsm_contracted
+      use m_nlefsm_cont   , only : nlefsm_cont, nlefsm_cont_SO_off
 
 #ifdef FINAL_CHECK_HS
       use m_compute_max_diff, only: compute_max_diff
@@ -114,7 +116,6 @@
 #endif
 #endif
 
-
 !------------------------------------------------------------------------- BEGIN
 
       not_using_auxcell = (no_s == no_u)
@@ -143,11 +144,20 @@
       Ena = Ena + DEna
 
 !     Kinetic: energy, forces, stress and matrix elements .................
-      call kinefsm( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
-     &              maxnh, maxnh, lasto, iphorb, isa,
-     &              numh, listhptr, listh, numh, listhptr, listh,
-     &              spin%spinor, Dscf, Ekin, fal, stressl, H_tmp,
-     &              matrix_elements_only=.false. )
+      if ( doing_contractions() ) then
+        call kinefsm_contracted( na_u, na_s, no_s, scell, xa, indxua,
+     &                           rmaxo, maxnh, maxnh, lasto, iphorb,
+     &                           lastpr, iprimit, isa, numh, listhptr,
+     &                           listh, numh, listhptr, listh,
+     &                           spin%spinor, Dscf, Ekin, fal, stressl,
+     &                           H_tmp, .false. )
+      else
+        call kinefsm( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
+     &                maxnh, maxnh, lasto, iphorb, isa,
+     &                numh, listhptr, listh, numh, listhptr, listh,
+     &                spin%spinor, Dscf, Ekin, fal, stressl, H_tmp,
+     &                matrix_elements_only=.false. )
+      endif
 #ifdef MPI
 ! Global reduction of energy terms
       call globalize_sum(Ekin,buffer1)
@@ -160,12 +170,19 @@
       Eso = 0.0_dp
 
       if ( .not.spin%SO_offsite ) then
-       call nlefsm( scell, na_u, na_s, isa, xa, indxua,
-     &              maxnh, maxnh, lasto, lastkb, iphorb, iphKB,
-     &              numh, listhptr, listh, numh, listhptr, listh,
-     &              spin%spinor, Dscf, Enl, fal, stressl, H_tmp,
-     &              matrix_elements_only=.false. )
-
+        if ( doing_contractions() ) then
+          call nlefsm_cont( scell, na_u, na_s, isa, xa, indxua, maxnh,
+     &                      maxnh, lasto,  lastkb, lastpr, iphorb,
+     &                      iphKB, iprimit, numh, listhptr, listh,
+     &                      numh, listhptr, listh, spin%spinor, Dscf,
+     &                      Enl, fal, stressl, H_tmp , .false. )
+        else
+          call nlefsm( scell, na_u, na_s, isa, xa, indxua,
+     &                 maxnh, maxnh, lasto, lastkb, iphorb, iphKB,
+     &                 numh, listhptr, listh, numh, listhptr, listh,
+     &                 spin%spinor, Dscf, Enl, fal, stressl, H_tmp,
+     &                 matrix_elements_only=.false. )
+      endif
 #ifdef MPI
 ! Global reduction of energy terms
        call globalize_sum(Enl,buffer1)
@@ -173,14 +190,25 @@
 #endif
       else
         H_so_off => val(H_so_off_2D)
-       call nlefsm_SO_off(scell, na_u, na_s, isa, xa, indxua,
-     &                maxnh, maxnh, lasto, lastkb, iphorb, iphKB,
-     &                numh, listhptr, listh, numh, listhptr, listh,
-     &                spin%Grid,
-     &                Enl, Eso, fal,
-     &                stressl, H_tmp, H_so_off,
-     &                matrix_elements_only=.false.,
-     $                ill_defined_sr_so_split=dummy_logical)
+
+        if ( doing_contractions() ) then
+          call nlefsm_cont_SO_off( scell, na_u, na_s, isa, xa, indxua,
+     &                             maxnh, maxnh, lasto, lastkb, lastpr,
+     &                             iphorb, iphKB, iprimit, numh,
+     &                             listhptr, listh, numh, listhptr,
+     &                             listh, spin%Grid, Enl, Eso, fal,
+     &                             stressl, H_tmp, H_so_off,
+     &                             matrix_elements_only = .false.,
+     &                        ill_defined_sr_so_split = dummy_logical )
+        else
+          call nlefsm_SO_off(scell, na_u, na_s, isa, xa, indxua,
+     &                       maxnh, maxnh, lasto, lastkb, iphorb,
+     &                       iphKB, numh, listhptr, listh, numh,
+     &                       listhptr, listh, spin%Grid, Enl, Eso,
+     &                       fal, stressl, H_tmp, H_so_off,
+     &                       matrix_elements_only = .false.,
+     &                       ill_defined_sr_so_split = dummy_logical)
+        endif
 #ifdef MPI
 ! Global reduction of energy terms
        call globalize_sum(Enl,buffer1)
