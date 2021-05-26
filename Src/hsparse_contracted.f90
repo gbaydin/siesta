@@ -34,7 +34,7 @@ contains
 !                         of basis orbitals interacting, either directly
 !                         or through a KB projector, with any orbital
   subroutine hsparse_contracted( negl, cell, nsc, na, isa, xa, lasto, lastkb, &
-                                 iphorb, iphkb, nlhmax, gamma, set_xijo,      &
+                                 iphorb, iphkb, nlhmax, set_xijo,      &
                                  folding, diagonal_folding, debug_folding,    &
                                  buffer )
     use precision,       only : dp
@@ -65,7 +65,6 @@ contains
     real(dp),intent(in)           :: xa(3,na)
     logical, intent(in)           :: negl
 
-    logical, intent(in)           :: gamma
     logical, intent(in)           :: set_xijo
     integer, intent(out)          :: nlhmax
     logical, intent(out)          :: folding
@@ -362,6 +361,7 @@ contains
           do jo = lasto(ja-1)+1,lasto(ja)
             joa = iphorb(jo)
 
+            connected = .false.
             do iprim = lastpr(ia-1)+1, lastpr(ia)
               ipra = iprimit(iprim)
               if ( abs(cont_coef(ia, ioa,ipra)) < 1D-10 ) cycle
@@ -388,7 +388,7 @@ contains
               ! through a KB or LDA+U projector
               do jprim = lastpr(ja-1)+1, lastpr(ja)
                 jpra = iprimit(jprim)
-                if ( abs(cont_coef(ja, joa,jpra) ) < 1D-10) cycle
+                if ( abs(cont_coef(ja, joa, jpra) ) < 1D-10) cycle
 
                 rcj = rcut(js,jpra) + buffer_
 
@@ -409,7 +409,11 @@ contains
                   enddo
                 endif ! .not. connected
 
-                if (prim_connected) connected = .true.
+                if ( prim_connected ) then
+                  connected = .true.
+                  exit
+                  exit
+                endif
               enddo ! j primitive
             enddo ! i primitive
 

@@ -132,7 +132,7 @@ C -------------------------------------
       ! version of this subroutine.
       if (doing_contractions()) then
         call hsparse_contracted (negl, cell, nsc, na, isa, xa, lasto,
-     &                           lastkb, iphorb, iphkb, nlhmax, gamma,
+     &                           lastkb, iphorb, iphkb, nlhmax,
      &                           set_xijo, folding, diagonal_folding,
      &                           debug_folding, buffer)
         return

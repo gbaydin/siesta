@@ -103,7 +103,8 @@ CONTAINS
     external :: volcel, timer
     integer  :: ia, io, ioa, ipr, ipra, is, ix, ig, iio, ind, ispin, nnia, &
                 ja, jo, joa, jpr, jpra, js, jx, jg, jua, j, jn
-    real(dp) :: rij, volcel, volume, ccoef_i, ccoef_j, Tij, fij(3), grTij(3)
+    real(dp) :: rij, volcel, volume, ccoef_i, ccoef_j, Tij, fij(3), grTij(3), &
+                grT_t(3)
     real(dp), dimension(:), pointer :: Di, Ti
 
     call timer( 'kinefsm_contracted', 1 )
@@ -150,39 +151,41 @@ CONTAINS
             joa = iphorb(jo)
             js  = isa(ja)
 
+            grTij = 0.0_dp
             do ipr = lastpr(ia-1)+1, lastpr(ia)
               ipra    = iprimit(ipr)
-              ccoef_i = cont_coef( is, ioa, ipra )
+              ccoef_i = cont_coef( ia, ioa, ipra )
 
               if ( abs(ccoef_i) < 1.0D-10 ) cycle
               ig = orb_gindex(is, ipra)
 
               do jpr = lastpr(ja-1)+1, lastpr(ja)
                 jpra    = iprimit(jpr)
-                ccoef_j = cont_coef( js, joa, jpra )
+                ccoef_j = cont_coef( jua, joa, jpra )
 
                 if ( abs(ccoef_j) < 1.0D-10 ) cycle
                 if ( rcut(is,ipra) + rcut(js,jpra) < rij ) cycle
 
                 jg = orb_gindex(js,jpra)
-                call new_MATEL( 'T', ig, jg, xij(1:3,jn), Tij, grTij )
+                call new_MATEL( 'T', ig, jg, xij(1:3,jn), Tij, grT_t )
+
                 Ti(jo) = Ti(jo) + Tij * ccoef_i * ccoef_j
-
-                if ( matrix_elements_only ) cycle
-                Ekin = Ekin + Di(jo) * Tij
-                do ix = 1,3
-                  fij(ix) = Di(jo) * grTij(ix)
-                  fa(ix,ia)  = fa(ix,ia)  + fij(ix)
-                  fa(ix,jua) = fa(ix,jua) - fij(ix)
-
-                  do jx = 1,3
-                    stress(jx,ix) = stress(jx,ix) &
-                                  + xij(jx,jn) * fij(ix) / volume
-                  enddo
-                enddo
-
+                grTij(1:3) = grTij(1:3) + grT_t(1:3) * ccoef_i * ccoef_j
               enddo ! primitives j
             enddo ! primitives i
+
+            if ( matrix_elements_only ) cycle
+            Ekin = Ekin + Di(jo) * Tij
+            do ix = 1,3
+              fij(ix) = Di(jo) * grTij(ix)
+              fa(ix,ia)  = fa(ix,ia)  + fij(ix)
+              fa(ix,jua) = fa(ix,jua) - fij(ix)
+
+              do jx = 1,3
+                stress(jx,ix) = stress(jx,ix) &
+                              + xij(jx,jn) * fij(ix) / volume
+              enddo
+            enddo
           enddo ! orbitals j
         enddo ! atoms j
 
