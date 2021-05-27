@@ -262,7 +262,7 @@ OBJS += contract_basis.o hsparse_contracted.o overlap_contracted.o
 OBJS += overfsm_contracted.o kinefsm_contracted.o nlefsm_contracted.o
 OBJS += nlefsm_primitive.o meshdscf_primitive.o vmat_primitive.o
 OBJS += dhscf_primitive.o contract_communication.o contract_orb_communication.o
-OBJS += siesta_forces_contracted.o contract_advance_diis.o
+OBJS += siesta_forces_contracted.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -686,7 +686,6 @@ contract_communication.o: precision.o contract_basis.o
 contract_orb_communication.o: alloc.o atomlist.o schecomm.o parallel.o
 contract_orb_communication.o: parallelsubs.o precision.o contract_basis.o
 contract_orb_communication.o: contract_communication.o
-contract_advance_diis.o: alloc.o contract_basis.o precision.o m_svd.o
 coor.o: alloc.o atmfuncs.o parallel.o precision.o siesta_geom.o sys.o units.o
 coor.o: zmatrix.o
 coxmol.o: files.o periodic_table.o precision.o units.o
@@ -1363,7 +1362,7 @@ siesta_forces_contracted.o: hsparse_contracted.o kinefsm_contracted.o m_ntm.o
 siesta_forces_contracted.o: m_spin.o nlefsm_primitive.o overlap_contracted.o
 siesta_forces_contracted.o: siesta_forces.o siesta_geom.o siesta_options.o
 siesta_forces_contracted.o: sparse_matrices.o contract_communication.o
-siesta_forces_contracted.o: contract_orb_communication.o contract_advance_diis.o
+siesta_forces_contracted.o: contract_orb_communication.o
 siesta_geom.o: precision.o
 siesta_init.o: alloc.o atomlist.o bands.o class_Fstack_Pair_Geometry_SpData2D.o
 siesta_init.o: diag_option.o files.o flook_siesta.o ioxv.o kpoint_ldos.o

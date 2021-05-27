@@ -200,16 +200,16 @@ function num_orbs(atom_z) result(n_cont_orbs)
 
   n_cont_orbs = 0
   select case(atom_z)
-  case (1,2)
-    ! H-He, valence (s) + 2
-    n_cont_orbs = 5
-  case (3:20, 31:38, 49:56, 81:88, 113:118)
+  case ( 1,2 )
+    ! H-He, valence (s) + 1
+    n_cont_orbs = 2
+  case ( 3:20, 31:38, 49:56, 81:88, 113:118 )
     ! s and p blocks, valence (s+p) + 2
     n_cont_orbs = 6
-  case (21:30, 39:48, 71:80, 103:112)
+  case ( 21:30, 39:48, 71:80, 103:112 )
     ! transition metals, valence (s+d) + 2
     n_cont_orbs = 8
-  case (57:70,89:102)
+  case ( 57:70,89:102 )
     ! f-block, valence (s+d+f)
     n_cont_orbs = 13
   end select
@@ -220,7 +220,7 @@ subroutine setup_contractions(atm_species, n_atoms)
   ! present. All nodes allocate this array in full for now, although
   ! that should be changed for better memory management.
   ! This is called when setting up atom lists.
-  use atmfuncs, only: nofis, noprims
+  use atmfuncs, only: nofis, noprims, izofis, zetafio, lofio, mofio
   use fdf     , only: fdf_get
 
   implicit none
@@ -243,29 +243,34 @@ subroutine setup_contractions(atm_species, n_atoms)
   enddo
   call set_total_coefs(tot_conts)
 
-  do iatom = 1, 2
-    call set_coef(iatom, 1, 1,  0.5_dp)
-    call set_coef(iatom, 2, 2,  0.5_dp)
-    call set_coef(iatom, 3, 3,  0.1_dp)
-    call set_coef(iatom, 4, 4,  0.1_dp)
-    call set_coef(iatom, 5, 5,  0.1_dp)
-  enddo
+  do iatom = 1, n_atoms
+    ispec = atm_species(iatom)
 
-  if (n_atoms > 2) then
-    call set_coef(3, 1, 1,  0.5_dp)
-    call set_coef(3, 2, 2,  0.5_dp)
-    call set_coef(3, 3, 3,  0.5_dp)
-    call set_coef(3, 3, 6,  0.5_dp)
-    call set_coef(3, 4, 4,  0.5_dp)
-    call set_coef(3, 4, 7,  0.5_dp)
-    call set_coef(3, 5, 5,  0.5_dp)
-    call set_coef(3, 5, 8,  0.5_dp)
-    call set_coef(3, 6, 9,  0.2_dp)
-    call set_coef(3, 6, 10,  0.2_dp)
-    call set_coef(3, 6, 11,  0.2_dp)
-    call set_coef(3, 6, 12,  0.2_dp)
-    call set_coef(3, 6, 13,  0.2_dp)
-  endif
+    select case( izofis( ispec ) )
+    case ( 1, 2 )
+      call set_coef(iatom, 1, 1,  0.9_dp)
+      call set_coef(iatom, 1, 2,  0.9_dp)
+      call set_coef(iatom, 2, 3,  0.1_dp)
+      call set_coef(iatom, 2, 4,  0.1_dp)
+      call set_coef(iatom, 2, 5,  0.1_dp)
+    case ( 3:20, 31:38, 49:56, 81:88, 113:118 )
+      call set_coef(iatom, 1, 1,  0.5_dp)
+      call set_coef(iatom, 5, 2,  0.5_dp)
+      call set_coef(iatom, 2, 3,  0.5_dp)
+      call set_coef(iatom, 3, 4,  0.5_dp)
+      call set_coef(iatom, 4, 5,  0.5_dp)
+      call set_coef(iatom, 2, 6,  0.5_dp)
+      call set_coef(iatom, 3, 7,  0.5_dp)
+      call set_coef(iatom, 4, 8,  0.5_dp)
+      call set_coef(iatom, 6, 9,  0.2_dp)
+      call set_coef(iatom, 6, 10,  0.2_dp)
+      call set_coef(iatom, 6, 11,  0.2_dp)
+      call set_coef(iatom, 6, 12,  0.2_dp)
+      call set_coef(iatom, 6, 13,  0.2_dp)
+    case default
+      print*, "WRONG IZ"
+    end select
+  enddo
 end subroutine setup_contractions
 
 subroutine destroy_contractions()
@@ -581,7 +586,7 @@ function atmpopfio_contracted(i_spec, i_orb) result(thePop)
   integer, intent(in) :: i_spec, i_orb
   integer  :: iprim, intpot
   logical  :: fractional
-  real(dp) :: thePop, totPop
+  real(dp) :: thePop, totPop, currPop
 
   ! We first calculate the total population for a given atom.
   ! Then we assing that population to orbitals one by one.
@@ -589,17 +594,19 @@ function atmpopfio_contracted(i_spec, i_orb) result(thePop)
   do iprim = 1, noprims(i_spec)
     totPop = totPop + atmpopfio( i_spec, iprim )
   enddo
+  currPop = totPop - 2.0_dp * ( i_orb -1 )
 
-  ! For now we assign one by one, but maybe this
-  ! should be handled in a better way.
   thePop = 0._dp
-  fractional = ( ceiling(totPop) - floor(totPop) /= 0 )
-  if ( i_orb > floor(totPop) +1 ) return
-  if ( i_orb > floor(totPop) .and. .not. fractional) return
+  if ( currPop < 1D-6 ) then
+    thePop = 0._dp
+  else if ( ( abs( currPop - 2.0_dp ) < 1D-6 ) .or. ( currPop > 2.0_dp) ) then
+    thePop = 2.0_dp
+  else if ( abs( currPop - 1.0_dp ) < 1D-6 ) then
+    thePop = 1.0_dp
+  else if ( currPop < 1.0_dp) then
+    thePop = currPop
+  endif
 
-  thePop = 1.0_dp
-  ! Fractional occupation
-  if ( i_orb == floor(totPop) +1 ) thePop = totPop - floor(totPop)
 end function atmpopfio_contracted
 
 ! Calculates the contracted function phiatm.

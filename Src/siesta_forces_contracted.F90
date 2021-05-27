@@ -39,7 +39,7 @@ subroutine siesta_forces_contracted( istep )
     return
   endif
 
-  niter = 1000
+  niter = 2000
   converged     = .false.
   iter  = 0
   do while ( iter < niter )
@@ -209,7 +209,6 @@ subroutine advance_contractions( istep, cont_iter, isConverged )
   use m_contract_comm     , only : contract_matrix
   use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda, &
                                    advance_coefficients, renormalize_coefficients
-  use m_contract_diis     , only : coef_diis_advance
   use atmfuncs, only: nofis, noprims
 
   implicit none
@@ -262,7 +261,6 @@ subroutine advance_contractions( istep, cont_iter, isConverged )
   call rms_derivs( deriv_sum, max_deriv )
   call advance_coefficients( nopr_u, na_u, iaprim, iprimit, isa, numMp, &
                              listMptrp, listMp, prim_D, deriv_sum, cont_iter )
-  !call coef_diis_advance( max_deriv )
   call contract_matrix( maxnh, numh, listhptr, listh, maxnMp, numMp,     &
                         listMptrp, listMp, lasto, iaorb, iphorb, iaprim, &
                         iprimit, nopr_u, na_s, 1, prim_S, S )
