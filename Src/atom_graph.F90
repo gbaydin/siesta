@@ -69,7 +69,7 @@ contains
 #endif
     
     use intrinsic_missing, only : VNORM
-    use atmfuncs, only : rcut, nofis, nkbfis
+    use atmfuncs, only : rcut, noprims, nkbfis
     use atm_types, only : nspecies, species, species_info
     use radial, only: rad_func
     use sorting
@@ -166,7 +166,7 @@ contains
     allocate(rdftumax(nspecies), rmax_projectors(nspecies))
     do is = 1 , nspecies
        rorbmax(is) = 0.0_dp
-       do io = 1 , nofis(is)
+       do io = 1 , noprims(is)
           rorbmax(is) = max(rorbmax(is),rcut(is,io))
        end do
        rkbmax(is) = 0.0_dp

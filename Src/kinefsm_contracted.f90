@@ -104,7 +104,7 @@ CONTAINS
     integer  :: ia, io, ioa, ipr, ipra, is, ix, ig, iio, ind, ispin, nnia, &
                 ja, jo, joa, jpr, jpra, js, jx, jg, jua, j, jn
     real(dp) :: rij, volcel, volume, ccoef_i, ccoef_j, Tij, fij(3), grTij(3), &
-                grT_t(3)
+                grT_t(3), Tij_t
     real(dp), dimension(:), pointer :: Di, Ti
 
     call timer( 'kinefsm_contracted', 1 )
@@ -152,6 +152,7 @@ CONTAINS
             js  = isa(ja)
 
             grTij = 0.0_dp
+            Tij   = 0.0_dp
             do ipr = lastpr(ia-1)+1, lastpr(ia)
               ipra    = iprimit(ipr)
               ccoef_i = cont_coef( ia, ioa, ipra )
@@ -167,12 +168,13 @@ CONTAINS
                 if ( rcut(is,ipra) + rcut(js,jpra) < rij ) cycle
 
                 jg = orb_gindex(js,jpra)
-                call new_MATEL( 'T', ig, jg, xij(1:3,jn), Tij, grT_t )
+                call new_MATEL( 'T', ig, jg, xij(1:3,jn), Tij_t, grT_t )
 
-                Ti(jo) = Ti(jo) + Tij * ccoef_i * ccoef_j
+                Tij = Tij + Tij_t * ccoef_i * ccoef_j
                 grTij(1:3) = grTij(1:3) + grT_t(1:3) * ccoef_i * ccoef_j
               enddo ! primitives j
             enddo ! primitives i
+            Ti(jo) = Ti(jo) + Tij
 
             if ( matrix_elements_only ) cycle
             Ekin = Ekin + Di(jo) * Tij

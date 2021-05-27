@@ -270,7 +270,7 @@ subroutine advance_contractions( istep, cont_iter, isConverged )
                                 listhptr, listh, S )
 
   isConverged = .false.
-  if ( deriv_sum < 1d-6 ) isConverged = .true.
+  if ( max_deriv < 1d-6 ) isConverged = .true.
 
   if ( node == 0 ) then
     print*, "CONVERGED?", isConverged, cont_iter, deriv_sum, max_deriv

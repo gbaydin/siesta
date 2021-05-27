@@ -251,7 +251,7 @@ c Initialize atomic lists
         is = isa(ia)
         do io = lasto(ia-1)+1,lasto(ia)
           ioa = iphorb(io)
-          rco(io) = rcut(is,ioa)
+          rco(io) = rcut_contracted(is,ia,ioa)
         enddo
         do ikb = lastkb(ia-1)+1,lastkb(ia)
           ioa = iphKB(ikb)
