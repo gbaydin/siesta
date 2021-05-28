@@ -27,7 +27,7 @@ C
       use precision, only: dp, grid_p
 
       use atmfuncs, only: rcut, phiatm
-      use atomlist, only: indxuo
+      use atomlist, only: indxuo, indxupr, iaprim, iprimit
       use mesh,     only: nsp, dxa, xdop, xdsp
       use meshphi
       use contract_basis, only: doing_contractions, rcut_contracted,
@@ -38,7 +38,7 @@ C
       integer, intent(in)       ::    no, np
       integer, intent(in)       ::    iaorb(*), iphorb(*), isa(*)
       real(grid_p), intent(out) ::    rhoatm(nsp,np)
-      real(dp), intent(in)      ::    Datm(no)
+      real(dp), intent(in)      ::    Datm(*)
 
       real(dp)     :: phip
 
@@ -48,6 +48,7 @@ C
 #ifdef DEBUG
       call write_debug( '      Pre rhooda' )
 #endif
+      if ( .not. doing_contractions() ) then
 C  Loop on mesh points
       do ip = 1,np
 
@@ -67,12 +68,7 @@ C  Generate phi value and loop on subpoints
             ia = iaorb(i)
             is = isa(ia)
             iop = listp2(kn)
-
-            if (doing_contractions()) then
-              r2o = rcut_contracted(is, ia, iphi)**2
-            else
-              r2o = rcut(is,iphi)**2
-            endif
+            r2o = rcut(is,iphi)**2
 
             do isp = 1,nsp
               do ix = 1,3
@@ -80,12 +76,7 @@ C  Generate phi value and loop on subpoints
               enddo
               r2sp = dxsp(1)**2 + dxsp(2)**2 + dxsp(3)**2
               if (r2sp.lt.r2o) then
-                if (doing_contractions()) then
-                  call phiatm_contracted( is, iphi, ia, dxsp,
-     &                                    phip, gradCi )
-                else
-                  call phiatm( is, iphi, dxsp, phip, gradCi )
-                endif
+                call phiatm( is, iphi, dxsp, phip, gradCi )
                 Ci = phip
                 rhoatm(isp,ip) = rhoatm(isp,ip) + Datm(iu) * Ci * Ci
               endif
@@ -97,10 +88,51 @@ C  Loop on sub-points
               rhoatm(isp,ip) = rhoatm(isp,ip) + Datm(iu) * Ci * Ci
             enddo
           endif
-
         enddo
-
       enddo
+
+      else ! i.e., if we are doing contractions.
+        do ip = 1, np ! Loop over mesh points
+          do isp = 1, nsp
+            rhoatm(isp,ip) = 0.0_grid_p
+          enddo
+
+          ! Loop on orbitals of mesh point
+          do kn = endphtpr(ip-1) +1, endphtpr(ip)
+            i  = lstphtpr(kn)
+            iu = indxupr(i)
+
+            if ( DirectPhi ) then
+              ! Generate phi value and loop on subpoints
+              iphi = iprimit(i)
+              ia   = iaprim(i)
+              is   = isa(ia)
+              iop  = listp2pr(kn)
+              r2o  = rcut(is,iphi)**2
+
+              do isp = 1,nsp
+                do ix = 1,3
+                  dxsp(ix) = xdop(ix,iop) + xdsp(ix,isp) - dxa(ix,ia)
+                enddo
+                r2sp = dxsp(1)**2 + dxsp(2)**2 + dxsp(3)**2
+
+                if ( r2sp < r2o ) then
+                  call phiatm( is, iphi, dxsp, phip, gradCi )
+                  Ci = phip
+                  rhoatm(isp,ip) = rhoatm(isp,ip) + Datm(iu) * Ci * Ci
+                endif
+              enddo
+            else
+
+              ! Loop on sub-points
+              do isp = 1, nsp
+                Ci = prim(isp,kn)
+                rhoatm(isp,ip) = rhoatm(isp,ip) + Datm(iu) * Ci * Ci
+              enddo
+            endif
+          enddo
+        enddo
+      endif
 
 #ifdef DEBUG
       call write_debug( '      POS rhooda' )

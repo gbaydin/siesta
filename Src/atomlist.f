@@ -166,11 +166,16 @@ C
       call re_alloc( iaorb, 1, no_u, 'iaorb', 'atomlist' )
       call re_alloc( indxuo, 1, no_u, 'indxuo', 'atomlist' )
       call re_alloc( iphorb, 1, no_u, 'iphorb', 'atomlist' )
-      call re_alloc( Datm, 1, no_u, 'Datm', 'atomlist' )
       call re_alloc( rco, 1, no_u, 'rco', 'atomlist' )
       call re_alloc( iaKB, 1, nokb_u, 'iaKB', 'atomlist' )
       call re_alloc( iphKB, 1, nokb_u, 'iphKB', 'atomlist' )
       call re_alloc( rckb, 1, nokb_u, 'rckb', 'atomlist' )
+
+      if ( doing_contractions() ) then
+        call re_alloc( Datm, 1, nopr_u, 'Datm', 'atomlist' )
+      else
+        call re_alloc( Datm, 1, no_u, 'Datm', 'atomlist' )
+      endif
 
 c Initialize atomic lists
       nol = 0
@@ -212,9 +217,6 @@ c Initialize atomic lists
             nol = nol + 1
             iaorb(nol)  = ia
             iphorb(nol) = io
-            Datm(nol)   = atmpopfio_contracted(is,io)
-            qa(ia)      = qa(ia) + Datm(nol)
-            qtot        = qtot + Datm(nol)
           enddo
 
           lastpr(ia) = lastpr(ia-1) + noprims(is)
@@ -228,6 +230,9 @@ c Initialize atomic lists
             ! it is kept above for compatibility and we just
             ! overwrite it here.
             rmaxo = max( rmaxo, rcut(is,io) )
+            Datm(nol)   = atmpopfio(is,io)
+            qa(ia)      = qa(ia) + Datm(nol)
+            qtot        = qtot + Datm(nol)
           enddo
         endif
         do io = 1,nkba
@@ -294,6 +299,7 @@ c Initialize atomic lists
       call de_alloc( iaprim, 'iaprim', 'superc' )
       call de_alloc( iprimit, 'iprimit', 'superc' )
       call de_alloc( indxupr, 'indxupr', 'superc' )
+      call de_alloc( lastpr, 'lastpr', 'atomlist' )
 
       end subroutine reset_atomlists
 
@@ -359,8 +365,11 @@ C Find indxua and expand isa, iza, lasto and lastkb to supercell
         call re_alloc(iaorb, 1,no, routine='superc',copy=.true.)
         call re_alloc(indxuo, 1,no, routine='superc',copy=.true.)
         call re_alloc(iphorb, 1,no, routine='superc',copy=.true.)
-        call re_alloc(Datm, 1,no, routine='superc',copy=.true.)
         call re_alloc(rco, 1,no, routine='superc',copy=.true.)
+
+        if (.not. doing_contractions()) then
+          call re_alloc(Datm, 1,no, routine='superc',copy=.true.)
+        endif
       endif
 
       no_s = no
@@ -416,6 +425,7 @@ C Expand iakb and iphKB and rckb
           call re_alloc(iprimit, 1, npr, routine='superc', copy=.true.)
           call re_alloc(iaprim , 1, npr, routine='superc', copy=.true.)
           call re_alloc(indxupr, 1, npr, routine='superc', copy=.true.)
+          call re_alloc(Datm   , 1, npr, routine='superc', copy=.true.)
         endif
 
         nopr_s = npr

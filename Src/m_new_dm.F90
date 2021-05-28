@@ -5,7 +5,7 @@
 !>         2. Read from file
 !>         3. Re-used (with possible extrapolation) from previous geometry step(s).
 
-!>     In cases 2 and 3, the structure of the read or extrapolated DM 
+!>     In cases 2 and 3, the structure of the read or extrapolated DM
 !>     is automatically adapted to the current sparsity pattern.
 
 !>     Special cases:
@@ -39,7 +39,7 @@ module m_new_dm
   implicit none
 
   private
-  
+
   public :: new_dm
   public :: get_allowed_history_depth
 
@@ -49,10 +49,10 @@ contains
 
     use siesta_options
     use siesta_geom,      only: ucell, xa, na_u, isc_off
-    use siesta_geom,      only: nsc, nsc_old
+    use siesta_geom,      only: nsc, nsc_old, isa
 
     use sparse_matrices,  only: sparse_pattern, block_dist
-    use atomlist,         only: Datm, iaorb, lasto, no_u
+    use atomlist,         only: Datm, iaorb, lasto, no_u, no_s, iphorb
     use m_steps,          only: istp
     use m_spin,   only: spin
     use m_handle_sparse, only : bulk_expand
@@ -70,6 +70,7 @@ contains
     use m_ts_options, only : N_Elec, Elecs
     use m_ts_method
     use m_energies, only: Ef
+    use contract_basis, only: doing_contractions, atmpopfio_contracted
 
     logical, intent(in) :: SC_changed ! Has auxiliary supercell changed?
     type(Fstack_Pair_Geometry_dSpData2D), intent(inout) :: DM_history
@@ -91,7 +92,7 @@ contains
     ! first step, unless SCF.Mix.First.Force is true!
     integer :: init_method
 
-    real(dp), pointer :: DM(:,:), EDM(:,:)
+    real(dp), pointer :: DM(:,:), EDM(:,:), Datm_t(:)
     integer :: iElec
     integer :: na_a, na_dev
     integer, allocatable :: allowed_a(:)
@@ -107,14 +108,14 @@ contains
     !  1) read of DM
     !  2) atomic initialization of DM (possibly user-defined spin-configuration)
     DM_init = .false.
-    
+
     ! As per defaults
     read_DM = UseSaveDM
 
     ! Except if there are explicit instructions
     if ( .not. allow_DM_reuse ) then
        DM_init = .true.
-       
+
        ! Do not allow to re-use the dm
        if (IONode) then
           write(*,"(a)") "DM re-use not allowed. Resetting DM at every geometry step"
@@ -123,7 +124,7 @@ contains
           end if
        end if
        read_DM = .false.
-       
+
     end if
 
     ! or using Harris...
@@ -151,7 +152,7 @@ contains
     ! ... or if the auxiliary cell has changed
     ! (in this case we have to avoid reading back saved copy from file)
     if ( SC_changed ) then
-       
+
        if ( initDMaux ) then
           ! Reset DM history, thus we MUST
           ! also re-initialize DM
@@ -172,19 +173,31 @@ contains
 #endif
 
     if ( DM_init ) then
-       
+
        if ( IOnode ) then
           write(*,"(a)") "Initializing Density Matrix..."
        end if
 
+       nullify( Datm_t )
+       if ( .not. doing_contractions() ) then
+         Datm_t => Datm
+       else
+         call re_alloc( Datm_t, 1, no_u, "Datm_t", "new_dm" )
+         do iElec = 1, no_u
+           Datm_t(iElec) = &
+              atmpopfio_contracted( isa(iaorb(iElec)), iphorb(iElec) )
+         enddo
+       endif
+
        call init_DM(spin, na_u, no_u, nsc, lasto, iaorb, &
-            Datm, &
+            Datm_t, &
             block_dist, sparse_pattern, &
             DM_2D, EDM_2D, &
             read_DM, &
             init_anti_ferro, &
             init_method)
 
+      if ( doing_contractions() ) call de_alloc( Datm_t, "Datm_t", "new_dm" )
     else
 
        if (IOnode) then
@@ -211,7 +224,7 @@ contains
 
        ! In case we have initialized from atomic fillings
        ! we allow the user to supply different files for
-       ! starting the calculation in a state of bulk 
+       ! starting the calculation in a state of bulk
        ! calculations
        call bulk_expand(na_u,xa,lasto,ucell,nsc,isc_off,DM_2D)
 
@@ -231,7 +244,7 @@ contains
        if ( any(Elecs(:)%DM_init > 0) ) then
 
           set_Ef = abs(Ef) < 0.00001_dp .and. &
-               (.not. fdf_defined('TS.Fermi.Initial') ) 
+               (.not. fdf_defined('TS.Fermi.Initial') )
           if ( IONode ) then
             write(*,*) ! new line
             if ( set_Ef ) then
@@ -260,7 +273,7 @@ contains
               end if
             end do
             allocate(allowed_a(na_a))
-            na_a = 0 
+            na_a = 0
             do iElec = 1 , na_u
               if ( a_isElec(iElec) ) then
                 if ( Elecs(atom_type(iElec))%DM_init > 0 ) then
@@ -273,7 +286,7 @@ contains
 
           ! Initialize Ef
           if ( set_Ef ) Ef = 0._dp
-          
+
           do iElec = 1 , N_Elec
 
             ! We shift the mean by one fraction of the electrode
@@ -282,18 +295,18 @@ contains
             end if
 
             if ( Elecs(iElec)%DM_init == 0 ) cycle
-            
+
             if ( IONode ) then
               write(*,'(2a)') 'transiesta: Reading electrode TSDE for ', &
                   trim(Elecs(iElec)%Name)
             end if
-            
+
             ! Copy over the DM in the lead
             ! Notice that the EDM matrix that is copied over
             ! will be equivalent at Ef == 0
             call copy_DM(Elecs(iElec),na_u,xa,lasto,nsc,isc_off, &
                 ucell, DM_2D, EDM_2D, na_a, allowed_a)
-            
+
           end do
 
           if ( IONode ) write(*,*) !newline
@@ -302,7 +315,7 @@ contains
           deallocate(allowed_a)
 
        end if
-        
+
        if ( fdf_defined('TS.Fermi.Initial') ) then
           ! Write out some information regarding
           ! how the Ef is set
@@ -363,7 +376,7 @@ contains
        ! from another geometry.
        mix_scf_first = .false.
     end if
-    
+
   end subroutine new_DM
 
 
@@ -376,7 +389,7 @@ contains
        dit, sp, DM_2D, EDM_2D, &
        read_DM, &
        anti_ferro, init_method)
-    
+
     use t_spin, only : tSpin
 
     use class_OrbitalDistribution
@@ -403,7 +416,7 @@ contains
     ! real(dp) DM_atom(no_u)        : atomic density based on atomic configuration
     ! type(OrbitalDistribution) dit : the distribution used for the orbitals
     ! type(Sparsity) sp             : sparsity pattern of DM
-    ! type(dSpData2D) DM_2D         : the density matrix 
+    ! type(dSpData2D) DM_2D         : the density matrix
     ! logical read_DM               : true if init_DM should try and read the DM from disk
     ! logical anti_ferro            : whether the DM should be anti-ferro magnetic or not
     ! integer init_method           : returns method it has read the data with
@@ -451,7 +464,7 @@ contains
 
     ! Try to read DM from disk if wanted
     if ( read_DM ) then
-       
+
        ! Try and read the DM from the files
        call init_DM_file(spin, no_u, nsc, &
             dit, sp, DM_2D, EDM_2D, &
@@ -469,16 +482,16 @@ contains
             anti_ferro)
 
        ! The init_method now signals that it is atomic filling
-       
+
     end if
 
-    
+
     if ( TS_scf_mode == 1 .and. TSinit ) then
 
       ! if the user requests to start the transiesta SCF immediately.
       call ts_method_init( .true. )
 
-    else 
+    else
 
       ! Print-out whether transiesta is starting, or siesta is starting
       call ts_method_init( abs(init_method) == 2 )
@@ -517,7 +530,7 @@ contains
 
   end subroutine init_DM
 
-  !> Routine for reading the DM from a file.  
+  !> Routine for reading the DM from a file.
   !> This is a simple read-inset routine which reads
   !> a DM/TSDE file, and inserts the quantities
   !> into the the resulting DM (and/or EDM).
@@ -580,15 +593,15 @@ contains
     use m_handle_sparse, only: correct_supercell_SpD
     use m_handle_sparse, only: unfold_noauxiliary_supercell_SpD
     use m_handle_sparse, only: fold_auxiliary_supercell_SpD
-    
+
     ! ********* INPUT ***************************************************
     ! type(tSpin) spin              : spin configuration for this system
     ! integer no_u                  : number of orbitals in unit-cell
     ! integer nsc(3)                : number of supercells along each direction
     ! type(OrbitalDistribution) dit : the distribution used for the orbitals
     ! type(Sparsity) sp             : sparsity pattern of DM
-    ! type(dSpData2D) DM_2D         : the density matrix 
-    ! type(dSpData2D) DM_2D         : the energy density matrix 
+    ! type(dSpData2D) DM_2D         : the density matrix
+    ! type(dSpData2D) DM_2D         : the energy density matrix
     ! integer init_method           : returned value to determine the
     !                                 method used to read the DM/EDM
     !                                   0 == not read
@@ -613,7 +626,7 @@ contains
     !> To signal the method by which we have read DM/EDM
     integer, intent(out) :: init_method
 
-    
+
     ! *** Local variables:
     logical :: corrected_nsc
     logical :: DM_found
@@ -631,12 +644,12 @@ contains
 
     ! Signal the file has not been found.
     init_method = 0
-    
+
     if ( IONode ) write(*,*) ! New line
 
     DM_found = .false.
     TSDE_found = .false.
-    
+
     if ( TSmode ) then
        if ( IONode ) write(*,'(a)',advance='no') &
             'Attempting to read DM, EDM from TSDE file... '
@@ -671,9 +684,9 @@ contains
        if ( DM_found ) then
          ! Signal that the DM file has been found
          init_method = 1
-         
+
        end if
-       
+
     end if
 
     ! If DM is found, we check that it indeed is conformant with the number
@@ -688,17 +701,17 @@ contains
                   "WARNING: Expected number of orbitals in DM file: ",nrows_g(sp), &
                   "WARNING: Falling back to alternate initialization of DM."
           end if
-          
+
           DM_found = .false.
           TSDE_found = .false.
-          
+
        end if
 
     else if ( IONode ) then
-       
+
        ! The DM/TSDE was not found... Signal it has not been found
        write(*,'(a)') 'Failed...'
-       
+
     end if
 
 
@@ -727,8 +740,8 @@ contains
           !    offfset, since there are no k-points and thus no phases to worry about.
           !
           !    In very special circumstances the user may avoid this behavior by
-          !    by setting 'DM.Init.Unfold false' 
-          
+          !    by setting 'DM.Init.Unfold false'
+
           call unfold_noauxiliary_supercell_SpD(sp, DM_read)
           if ( TSDE_found ) then
             call unfold_noauxiliary_supercell_SpD(sp, EDM_read)
@@ -736,7 +749,7 @@ contains
 
         else if ( all(nsc == 1) ) then
 
-          ! 2. The read DM was created from a calculation with a non-trivial auxiliary cell, 
+          ! 2. The read DM was created from a calculation with a non-trivial auxiliary cell,
           !    and the current calculation is Gamma-only. In this case it is necessary to fold back
           !    all supercell DM entries.
 
@@ -744,19 +757,19 @@ contains
           if ( TSDE_found ) then
             call fold_auxiliary_supercell_SpD(sp, EDM_read)
           end if
-            
+
         else
 
           ! 3. The read DM has a different supercell size. In this case we only copy those
           !    elements that we know exists in the call below.
-         
+
           ! Correct the supercell information
           ! Even for EDM this will work because correct_supercell_SpD
           ! changes the sparse pattern in-place and EDM and DM have
           ! a shared sp
           call correct_supercell_SpD(nsc_read, DM_read, nsc)
           corrected_nsc = .true.
-          
+
         end if
 
       end if
@@ -772,7 +785,7 @@ contains
           write(*,'(a)') 'Succeeded by increasing the number of spin-components...'
         end if
       end if
-      
+
       if ( IONode ) then
         write(*,'(a)') "DM from file:"
         call print_type(DM_read)
@@ -802,28 +815,28 @@ contains
     !>
     !> Note that only the cases in which one of the spin dimensions is 1
     !> are treated.
-    
+
     subroutine restruct_Data(nspin, in_2D, out_2D, show_warning)
-      
+
       use m_restruct_SpData2D, only: restruct_dSpData2D
-      
+
       !> Current spin dimension in the program
       integer, intent(in) :: nspin
       !> Input (DM) bud, to be mined for info
       type(dSpData2D), intent(inout) :: in_2D
       !> Output (DM) bud, created
       type(dSpData2D), intent(inout) :: out_2D
-      !> Whether to show sanity-check warnings 
+      !> Whether to show sanity-check warnings
       logical, intent(in) :: show_warning
-      
+
       integer :: nspin_read, i
       real(dp), pointer :: A2(:,:)
 
       nspin_read = size(in_2D, 2)
-      
+
       if ( nspin == 1 .and. nspin /= nspin_read ) then
          ! This SCF has 1 spin-component.
-         
+
          ! The read DM has at least 2!
          ! Thus we sum the spinors to form the non-polarized version
          A2 => val(in_2D)
@@ -840,7 +853,7 @@ contains
       !> spin-components. It returns a new out_2D bud.
       !> @note
       !> The current sparsity pattern `sp` is known here by host association from
-      !> the parent routine, which is a bit confusing. 
+      !> the parent routine, which is a bit confusing.
       !> `out_2D` in the called routine. Here it is the `out` sparsity, corresponding
       !> to the current target sparsity in the program.
       !> @endnote
@@ -857,9 +870,9 @@ contains
             A2(i,2) = A2(i,1)
          end do
 !$OMP end parallel do
-         
+
       end if
-       
+
     end subroutine restruct_Data
 
   end subroutine init_DM_file
@@ -868,7 +881,7 @@ contains
        DM_atom, &
        dit, sp, DM_2D, &
        anti_ferro)
-    
+
     ! The DM is generated assuming atomic charging
     ! (filling up atomic orbitals). The DM originated that way is
     ! not a good DM due to overlaps, but the SCF cycling corrects
@@ -896,7 +909,7 @@ contains
     ! real(dp) DM_atom(no_u)        : atomic density based on atomic configuration
     ! type(OrbitalDistribution) dit : the distribution used for the orbitals
     ! type(Sparsity) sp             : sparsity pattern of DM
-    ! type(dSpData2D) DM_2D         : the density matrix 
+    ! type(dSpData2D) DM_2D         : the density matrix
     ! logical anti_ferro            : whether the DM should be anti-ferro magnetic or not
     ! *******************************************************************
 
@@ -956,7 +969,7 @@ contains
     else
       call die('m_new_dm: erroneous option: DM.Init [atomic]')
     end if
-    
+
     ! First we need to figure out the options
     if ( spin%DM > 1 ) then
       init_spin_block = fdf_block('DM.InitSpin', bfdf)
@@ -990,7 +1003,7 @@ contains
     ! simple atomic-orbital superposition works as intended.
 
     if ( init_spin_block .or. i_method == 1 ) then
-      
+
       do io = 1, no_l
         ! Retrieve global orbital index
         gio = index_local_to_global(dit, io)
@@ -1003,9 +1016,9 @@ contains
           endif
         end do
       end do
-     
+
     end if
-      
+
     ! Check if we should randomize some states
     ! The default is *no* states are randomized
     ! Also, this method does not obey anti-ferro!
@@ -1014,11 +1027,11 @@ contains
   contains
 
     subroutine init_atomic()
-      
+
       integer :: io, gio, i, ind, jo, i1, i2
       ! This subroutine initializes the DM based on
       ! the anti_ferro
-      
+
 !$OMP parallel default(shared), private(i1,i2)
 
       ! Initialize to 0
@@ -1029,51 +1042,51 @@ contains
          end do
 !$OMP end do nowait
       end do
-       
+
 !$OMP barrier
-      
+
       ! Automatic, for non magnetic (nspin=1) or for Ferro or Antiferro
 !$OMP single
       do io = 1, no_l
-         
+
          ! Retrieve global orbital index
          gio = index_local_to_global(dit, io)
-         
+
 !$OMP task firstprivate(io,gio), private(i,ind,jo,i1,i2)
          do i = 1 , ncol(io)
             ind = ptr(io) + i
             jo = col(ind)
             ! Check for diagonal element
             if ( gio /= jo ) cycle
-            
+
             if ( spin%DM == 1 ) then
-               
+
                ! No spin polarization
                DM(ind,1) = DM_atom(gio)
-               
+
             else
-               
+
                ! Spin polarization
                i1 = 1
                i2 = 2
-               
+
                ! Ferro or antiferro
                if ( anti_ferro .and. &
                     mod(iaorb(gio),2) == 0 ) then
                   i1 = 2
                   i2 = 1
                end if
-               
+
                DM(ind,i1) = min( DM_atom(gio), 1._dp )
                DM(ind,i2) = DM_atom(gio) - DM(ind,i1)
-               
+
             end if
 
          end do
 !$OMP end task
       end do
 !$OMP end single nowait
-      
+
 !$OMP end parallel
 
       if ( IONode ) then
@@ -1113,11 +1126,11 @@ contains
       ! Allocate options
       call re_alloc( atom_dat, 1, na_u, 'atom_dat', 'init_dm_user')
       call re_alloc( spin_dat, 1, na_u, 1, 3, 'spin_dat', 'init_dm_user' )
-      
+
       ! Read the data from the block and then we populate DM
       na = 0
       do while( fdf_bline(bfdf,pline) )
-         
+
          ! Read number of names, integers and reals on this line
          ni = fdf_bnintegers(pline)
          nn = fdf_bnnames(pline)
@@ -1139,14 +1152,14 @@ contains
          spin_val => spin_dat(na,1)
          phi      => spin_dat(na,2)
          theta    => spin_dat(na,3)
-         
+
          ! Default values for the not always supplied data
          phi   = 0._dp
          theta = 0._dp
 
          ! Read atom involved
          atom = fdf_bintegers(pline,1)
-         
+
          ! Check that the atom is correct
          ! Allow for negative indices...
          if ( atom < 0 ) atom = atom + na_u + 1
@@ -1161,7 +1174,7 @@ contains
          ! Now it depends on the type of input...
          if ( nn == 0 ) then
             ! There are no names in this one...
-            
+
             ! Read value of spin
             if ( nr == 3 ) then
                spin_val = fdf_breals(pline,1)
@@ -1174,7 +1187,7 @@ contains
                bad_syntax = .true.
                exit
             end if
-            
+
          else if ( nn == 1 ) then
             ! Read spin as + or - (maximun value)
             updo = fdf_bnames(pline,1)
@@ -1186,7 +1199,7 @@ contains
                bad_syntax = .true.
                exit
             end if
-            
+
             if ( nr == 2 ) then
                theta = fdf_breals(pline,1) * deg
                phi   = fdf_breals(pline,2) * deg
@@ -1197,12 +1210,12 @@ contains
          else
             ! Print bad-syntax error and stop
             bad_syntax = .TRUE.
-            exit 
+            exit
          end if
 
          if ( abs(theta) > 1.d-12 ) non_col = .true.
          if ( abs(phi) > 1.d-12 ) non_col = .true.
-         
+
       end do
 
       if ( bad_syntax ) then
@@ -1214,13 +1227,13 @@ contains
       if ( non_col .and. spin%DM < 4 ) then
          ! The user has requested non-collinear spin.
          ! This is not applicable to this simulation
-         
+
           if ( IONode ) then
              write(*,'(/,2a)') 'initDM: WARNING: noncollinear spins ',  &
                   'in DM.InitSpin not used because nspin < 4'
           end if
           non_col = .false.
-          
+
        end if
 
        ! Now we may fill DM
@@ -1237,7 +1250,7 @@ contains
        end do
 
 !$OMP barrier
-       
+
        ! Initialize the paramagnetic case
 !$OMP single
        do io = 1 , no_l
@@ -1246,7 +1259,7 @@ contains
 
           ! Get atomic index
           ia = iaorb(gio)
-          
+
 !$OMP task firstprivate(io,gio)
           do i = 1, ncol(io)
              ind = ptr(io) + i
@@ -1261,10 +1274,10 @@ contains
        end do
 !$OMP end single
 
-       ! Now correct for the user input 
+       ! Now correct for the user input
 !$OMP single
        do ia = 1, na
-          
+
           ! Get data
           atom     => atom_dat(ia)
           spin_val => spin_dat(ia,1)
@@ -1277,12 +1290,12 @@ contains
              spin_at = spin_at + min( DM_atom(gio), 2._dp - DM_atom(gio) )
           end do
 
-         
+
           if ( spin_at < epsilon ) then
              ! This is the simple case.
              ! The atom cannot be spin-polarized and thus
              ! we may easily set the contribution
-             
+
              if ( IONode ) then
                 write(*,'(a,i0,a)')  &
                      'initDM: WARNING: atom ', atom, &
@@ -1298,13 +1311,13 @@ contains
              if ( abs(spin_val) > spin_at .and. &
                   abs(spin_val) > epsilon ) &
                   spin_val = spin_at * spin_val / abs(spin_val)
-             
+
              ! Initialize orbitals with same rate as atom
              rate = spin_val / spin_at
              do gio = lasto(atom-1) + 1, lasto(atom)
                 io = index_global_to_local(dit, gio)
-             
-                ! Immediately skip if not on this node... 
+
+                ! Immediately skip if not on this node...
                 if ( io < 1 ) cycle
 
 !$OMP task firstprivate(gio,io,rate), &
@@ -1315,12 +1328,12 @@ contains
                 do i = 1 , ncol(io)
                    ind = ptr(io) + i
                    jo = col(ind)
-                   
+
                    ! Immediately skip if not diagonal term..
                    if ( gio /= jo ) cycle
 
                    if ( non_col ) then
-                      
+
                       ! Store non-collinear-spin density matrix as
                       !   ispin=1 => D11
                       !   ispin=2 => D22
@@ -1330,7 +1343,7 @@ contains
                       sinth = sin(theta)
                       cosph = cos(phi)
                       sinph = sin(phi)
-                      
+
                       DM(ind,1) = qio + spio * costh
                       DM(ind,2) = qio - spio * costh
                       DM(ind,3) =       spio * sinth * cosph
@@ -1341,24 +1354,24 @@ contains
                          DM(ind,7) = DM(ind,3)
                          DM(ind,8) = DM(ind,4)
                       end if
-                      
+
                    else
-                      
+
                       DM(ind,1) = qio + spio
                       DM(ind,2) = qio - spio
-                      
+
                    end if
-                   
+
                 end do
 !$OMP end task
              end do
-             
+
           end if
        enddo
 !$OMP end single nowait
 
 !$OMP end parallel
-       
+
       call de_alloc(atom_dat, 'atom_dat', 'init_dm_user')
       call de_alloc(spin_dat, 'spin_dat', 'init_dm_user')
 
@@ -1384,7 +1397,7 @@ contains
 #ifdef MPI
       integer :: ierr
 #endif
-      
+
       n_random = fdf_get('DM.Init.RandomStates', 0)
 
       ! If the user does not request any randomization, simply return
@@ -1416,7 +1429,7 @@ contains
           DM(i1,i2) = DM(i1,i2) * scale
         end do
       end do
-      
+
       ! Allocate for random states
       ! TODO allocate all states and make them orthogonal
       allocate(rs(no_u))
@@ -1473,7 +1486,7 @@ contains
       if ( IONode ) then
         write(*,'(a,i0,a)') 'DM randomized ', n_random, ' states'
       end if
-      
+
     end subroutine init_randomize
 
   end subroutine init_DM_atomic
@@ -1492,7 +1505,7 @@ contains
     use fdf, only: fdf_get
 
     type(Fstack_Pair_Geometry_dSpData2D), intent(in) :: DM_history
-    integer, intent(in)                             :: na_u 
+    integer, intent(in)                             :: na_u
     real(dp), intent(in)                            :: xa(:,:)
     type(Sparsity), intent(in)                      :: sparse_pattern
     type(dSpData2D), intent(inout)                   :: DMnew
@@ -1500,7 +1513,7 @@ contains
     integer :: n, i, nspin, nnzs_out
     real(dp), allocatable   :: c(:)
     real(dp), allocatable   :: xan(:,:,:), dummy_cell(:,:,:)
-    type(Geometry), pointer :: geom 
+    type(Geometry), pointer :: geom
     type(dSpData2D), pointer :: dm
     type(OrbitalDistribution), pointer    :: orb_dist
     type(Pair_Geometry_dSpData2D), pointer :: pair
@@ -1538,7 +1551,7 @@ contains
           call extrapolate_diis(na_u,n,dummy_cell, &
                xan,dummy_cell(:,:,1),xa,c)
        endif
-    else  
+    else
        ! Use Jose Soler's original method
        call extrapolate(na_u,n,dummy_cell,xan,dummy_cell(:,:,1),xa,c)
     endif
@@ -1583,7 +1596,7 @@ contains
   end subroutine extrapolate_dm_with_coords
 
   subroutine get_allowed_history_depth(n)
-    ! 
+    !
     ! Encapsulates the logic of DM extrapolation and re-use
     ! (work in progress)
     use fdf, only: fdf_get
@@ -1611,7 +1624,7 @@ contains
     else if (idyn .eq. 0)  then   ! Geometry relaxation
        if (fdf_get("DM.AllowExtrapolation",.false.)) then
           if (ionode) print "(a,i0)", "Requested Extrapolation for geometry relaxation. DM_history_depth: ", n
-       else     
+       else
           n = 1
           if (ionode) print "(a)", &
                "DM_history_depth set to one: no extrapolation allowed by default for geometry relaxation"
@@ -1631,7 +1644,7 @@ contains
   ! *******************************************************************
   ! Finds optimal coefficients for an approximate expasion of the form
   ! D_0 = sum_i c_i D_i, where D_i is the density matrix in the i'th
-  ! previous iteration, or any other function of the atomic positions. 
+  ! previous iteration, or any other function of the atomic positions.
   ! In practice, given points x_0 and x_i, i=1,...,n, it finds the
   ! coefficients c_i such that sum_i c_i*x_i, is closest to x_0, with
   ! sum_i c_i = 1. Unit cell vectors are included for completeness of
@@ -1653,7 +1666,7 @@ contains
   ! - Returns without any action if n<1 or na<1
   ! - Stops with an error message if matrix inversion fails
   ! ********* DEPENDENCIES ********************************************
-  ! Routines called: 
+  ! Routines called:
   !   inver     : Matrix inversion
   ! Modules used:
   !   precision : defines parameter 'dp' (double precision real kind)
@@ -1665,7 +1678,7 @@ contains
   ! (D(x0)-D(sum_i c_i*x_i))**2 = const * (x0-sum_i c_i*x_i)**2
   ! Therefore, given points x_0 and x_i, i=1,...,n, we look for the
   ! coefficients c_i such that sum_i c_i*x_i, is closest to x_0, with
-  ! sum_i c_i = 1. It is straighforward to show that this reduces to 
+  ! sum_i c_i = 1. It is straighforward to show that this reduces to
   ! solving S*c=s0, where S_ij=x_i*x_j and s0_i=x_i*x0, under the
   ! constraint sum(c)=1. To impose it, we rewrite the expansion as
   ! xmean + sum_i c_i*(x_i-xmean), where xmean=(1/n)*sum_i x_i.
@@ -1779,7 +1792,7 @@ contains
   ! *******************************************************************
   ! Finds optimal coefficients for an approximate expasion of the form
   ! D_0 = sum_i c_i D_i, where D_i is the density matrix in the i'th
-  ! previous iteration, or any other function of the atomic positions. 
+  ! previous iteration, or any other function of the atomic positions.
   ! In practice, given points x_0 and x_i, i=1,...,n, it finds the
   ! coefficients c_i such that sum_i c_i*x_i, is closest to x_0, with
   ! sum_i c_i = 1. Unit cell vectors are included for completeness of
@@ -1802,7 +1815,7 @@ contains
   ! - Returns without any action if n<1 or na<1
   ! - Stops with an error message if matrix inversion fails
   ! ********* DEPENDENCIES ********************************************
-  ! Routines called: 
+  ! Routines called:
   !   inver     : Matrix inversion
   ! Modules used:
   !   precision : defines parameter 'dp' (double precision real kind)
@@ -1840,7 +1853,7 @@ contains
        return
     end if
 
-    ! Find residuals with respect to x0 
+    ! Find residuals with respect to x0
     do i = 1, n
        do ia=1,na
           do ix=1,3
@@ -1936,7 +1949,7 @@ contains
        return
     end if
 
-    ! Find residuals with respect to x0 
+    ! Find residuals with respect to x0
     do i = 1, n
        do ia=1,na
           do ix=1,3
@@ -2029,7 +2042,7 @@ contains
        return
     end if
 
-    ! Find residual of Nth term with respect to x0 
+    ! Find residual of Nth term with respect to x0
     do ia=1,na
        do ix=1,3
           xa(ix,ia,n) = xa(ix,ia,n) - x0(ix,ia)

@@ -76,11 +76,11 @@
       use siesta_options, only : harrisfun
       use meshsubs,       only : PartialCoreOnMesh
       use meshsubs,       only : NeutralAtomOnMesh
-      use meshsubs,       only : PhiOnMesh
+      use meshsubs,       only : PhiOnMesh, PrimOnMesh
       use meshsubs,       only : InitMesh
       use meshsubs,       only : InitAtomMesh
       use meshsubs,       only : setupExtMesh
-      use meshsubs,       only : distriPhiOnMesh
+      use meshsubs,       only : distriPhiOnMesh, distriPrimOnMesh
 
       use moreMeshSubs,   only : setMeshDistr, distMeshData
       use moreMeshSubs,   only : UNIFORM, QUADRATIC, LINEAR
@@ -119,14 +119,16 @@
       use m_ts_options,   only : IsVolt, N_Elec, Elecs
       use m_ts_electype,  only : Elec_ortho2semi_inf
       use m_ts_voltage,   only : ts_init_voltage
-      use contract_basis, only : doing_contractions, atom_rmax
+      use contract_basis, only : doing_contractions, atom_rmax,
+     &                           cont_optimization_iter
+      use atomlist      , only : iaprim, iprimit, nopr_s
 
       implicit none
       integer, intent(in)     :: nspin, norb, iaorb(norb), iphorb(norb),
      &                           nuo, nuotot, nua, na, isa(na),
      &                           indxua(na), mscell(3,3), maxnd,
      &                           numd(nuo), listdptr(nuo), listd(maxnd)
-      real(dp), intent(in)    :: xa(3,na), ucell(3,3), datm(norb)
+      real(dp), intent(in)    :: xa(3,na), ucell(3,3), datm(*)
       real(dp), intent(inout) :: g2max
       integer, intent(inout)  :: ntm(3)
       real(dp), intent(inout) :: Fal(3,nua), stressl(3,3)
@@ -141,6 +143,7 @@
       logical, save           :: frstme = .true.   ! Keeps state
       real(grid_p),   pointer :: Vscf(:,:), rhoatm_par(:)
       integer,        pointer :: numphi(:), numphi_par(:)
+      integer,        pointer :: numprim(:), numprim_par(:)
       character(len=10)       :: shape
 
       integer                 :: nm(3)   ! For call to initMesh
@@ -298,6 +301,18 @@ C     in each of them.
       call distriPhiOnMesh( nm, nmpl, norb, iaorb, iphorb,
      &                      isa, numphi, need_gradients_in_xc )
 
+      if ( doing_contractions().and.(cont_optimization_iter < 2) ) then
+        nullify( numprim )
+        call re_alloc( numprim, 1, nmpl, 'numprim', 'dhscf_init' )
+!$OMP parallel do default(shared), private(i)
+        do i = 1, nmpl
+          numprim(i) = 0
+        enddo
+!$OMP end parallel do
+
+        call distriPrimOnMesh( nm, nmpl, nopr_s, iaprim, iprimit,
+     &                         isa, numprim, need_gradients_in_xc )
+      endif
 C     Find if there are partial-core-corrections for any atom
       npcc = 0
       do ia = 1,na
@@ -361,6 +376,24 @@ C     Calculate orbital values on mesh
       endif
       call de_alloc( numphi, 'numphi', 'dhscf_init' )
 
+      ! We do the same as above for primitives.
+      if ( doing_contractions().and.(cont_optimization_iter < 2) ) then
+        if (nodes == 1) then
+          numprim_par => numprim
+        else
+          nullify(numprim_par)
+          call re_alloc( numprim_par, 1, nmpl, 'numprim_par',
+     &                   'dhscf_init' )
+          call distMeshData( UNIFORM, numprim, QUADRATIC,
+     &                       numprim_par, KEEP )
+        endif
+        call PrimOnMesh( nmpl, nopr_s, iaprim, iprimit, isa,
+     &                   numprim_par )
+
+        if (nodes > 1)
+     &     call de_alloc( numprim_par, 'numprim_par', 'dhscf_init' )
+        call de_alloc( numprim, 'numprim', 'dhscf_init' )
+      endif
 C ----------------------------------------------------------------------
 C       Create sparse indexing for Dscf as needed for local mesh
 C       Note that this is done in the QUADRATIC distribution
@@ -701,7 +734,7 @@ C     Modules
      &  istr, listd(*), listdptr(nuo), ntm(3), numd(nuo)
 
       real(dp)
-     &  datm(norb), dipol(3), Dscf(:,:),
+     &  datm(*), dipol(3), Dscf(:,:),
      &  DUext, DUscf, Dxc, Enaatm, Enascf, Exc,
      &  Hmat(:,:), Uatm, Uscf, xa(3,na),
      &  stress(3,3), Fal(3,nua), stressl(3,3)
