@@ -230,9 +230,9 @@ c Initialize atomic lists
             ! it is kept above for compatibility and we just
             ! overwrite it here.
             rmaxo = max( rmaxo, rcut(is,io) )
-            Datm(nol)   = atmpopfio(is,io)
-            qa(ia)      = qa(ia) + Datm(nol)
-            qtot        = qtot + Datm(nol)
+            Datm(nopr) = atmpopfio(is,io)
+            qa(ia)     = qa(ia) + Datm(nopr)
+            qtot       = qtot + Datm(nopr)
           enddo
         endif
         do io = 1,nkba

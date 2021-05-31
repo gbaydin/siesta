@@ -858,7 +858,7 @@ contains
     termA = deriv_sum * deriv_sum * get_total_coefs()
 
     lambda_step = termA / abs(termB)
-    !if ( lambda_step > 100.0_dp ) lambda_step = 100.0_dp
+    if ( lambda_step > 20.0_dp ) lambda_step = 20.0_dp
     print*, "STEP", lambda_step, termA, termB
 
     ! We reset the step size in case the module of the derivative has increased.
