@@ -781,10 +781,11 @@ contains
 
   subroutine advance_coefficients( nupr, nuat, iaprim, iprimit, isa, &
                                    numMp, listMptrp, listMp, pDmat , &
-                                   deriv_sum, cont_iter )
+                                   deriv_sum, deriv_mx, cont_iter )
     use atmfuncs      , only : nofis, noprims
     use contract_basis, only : cont_deriv, cont_coef, set_coef, &
-                               get_total_coefs, move_coefs
+                               get_total_coefs, move_coefs, &
+                               backup_coefs, backup_derivs, gamma_BB
     use parallel      , only : Node, Nodes
     use parallelsubs  , only : GlobalToLocalPrim
     use precision     , only : dp
@@ -804,6 +805,7 @@ contains
     integer , intent(in)  :: listMp(*)
     real(dp), intent(in)  :: pDmat(*)
     real(dp), intent(in)  :: deriv_sum
+    real(dp), intent(in)  :: deriv_mx
 
     integer  :: ipr, ipra, ioa, is, ia, iipr, mIndp, &
                 jpr, jpra, joa, js, ja, jpc
@@ -857,11 +859,15 @@ contains
     ! deriv_sum is technically the rmsd.
     termA = deriv_sum * deriv_sum * get_total_coefs()
 
-    lambda_step = termA / abs(termB)
-    if ( lambda_step > 20.0_dp ) lambda_step = 20.0_dp
-    print*, "STEP", lambda_step, termA, termB
+    !lambda_step = termA / abs(termB)
+    !accum_a = gamma_BB( )
+    lambda_step = gamma_BB()
+    if ( lambda_step > 20_dp ) lambda_step = 20_dp
+    print*, "STEP", lambda_step, termA, termB, accum_a
 
     ! We reset the step size in case the module of the derivative has increased.
+    call backup_coefs()
+    call backup_derivs()
     call move_coefs( lambda_step )
 
   end subroutine advance_coefficients

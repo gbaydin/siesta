@@ -260,7 +260,8 @@ subroutine advance_contractions( istep, cont_iter, isConverged )
   call bcast_derivs()
   call rms_derivs( deriv_sum, max_deriv )
   call advance_coefficients( nopr_u, na_u, iaprim, iprimit, isa, numMp, &
-                             listMptrp, listMp, prim_D, deriv_sum, cont_iter )
+                             listMptrp, listMp, prim_D, deriv_sum, &
+                             max_deriv, cont_iter )
   call contract_matrix( maxnh, numh, listhptr, listh, maxnMp, numMp,     &
                         listMptrp, listMp, lasto, iaorb, iphorb, iaprim, &
                         iprimit, nopr_u, na_s, 1, prim_S, S )
@@ -268,7 +269,7 @@ subroutine advance_contractions( istep, cont_iter, isConverged )
                                 listhptr, listh, S )
 
   isConverged = .false.
-  if ( max_deriv < 1d-6 ) isConverged = .true.
+  if ( max_deriv < 1d-5 ) isConverged = .true.
 
   if ( node == 0 ) then
     print*, "CONVERGED?", isConverged, cont_iter, deriv_sum, max_deriv

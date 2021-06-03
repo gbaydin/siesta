@@ -37,6 +37,7 @@ module contract_basis
   public :: backup_derivs
   public :: backup_coefs
   public :: set_coef_by_array
+  public :: gamma_BB
 
   private
   ! If we are using a contraction scheme...
@@ -60,6 +61,7 @@ module contract_basis
   integer :: total_coefficients = 0
   ! A list of contractions for each atom.
   type(atom_contraction_base), allocatable, public :: atom_contractions(:)
+  type(atom_contraction_base), allocatable, public :: atom_cont_bk(:)
 
 
   ! Here are other things needed.
@@ -113,6 +115,14 @@ function cont_coef(i_at, i_orb, i_pr) result(thecoef)
   thecoef = atom_contractions(i_at)%coeffs(i_orb,i_pr)%a
 end function cont_coef
 
+function cont_coef_bk(i_at, i_orb, i_pr) result(thecoef)
+  implicit none
+  integer, intent(in) :: i_at, i_orb, i_pr
+  real(dp)            :: thecoef
+
+  thecoef = atom_cont_bk(i_at)%coeffs(i_orb,i_pr)%a
+end function cont_coef_bk
+
 subroutine set_coef(i_at, i_orb, i_pr, thecoef)
   implicit none
   integer,  intent(in) :: i_at, i_orb, i_pr
@@ -137,6 +147,14 @@ function cont_deriv(i_at, i_orb, i_pr) result(thederiv)
 
   thederiv = atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda
 end function cont_deriv
+
+function cont_deriv_bk(i_at, i_orb, i_pr) result(thederiv)
+  implicit none
+  integer, intent(in) :: i_at, i_orb, i_pr
+  real(dp)            :: thederiv
+
+  thederiv = atom_cont_bk(i_at)%coeffs(i_orb,i_pr)%dEda
+end function cont_deriv_bk
 
 subroutine set_deriv(i_at, i_orb, i_pr, thederiv)
   implicit none
@@ -205,7 +223,7 @@ function num_orbs(atom_z) result(n_cont_orbs)
     n_cont_orbs = 2
   case ( 3:20, 31:38, 49:56, 81:88, 113:118 )
     ! s and p blocks, valence (s+p) + 2
-    n_cont_orbs = 6
+    n_cont_orbs = 13
   case ( 21:30, 39:48, 71:80, 103:112 )
     ! transition metals, valence (s+d) + 2
     n_cont_orbs = 8
@@ -234,11 +252,13 @@ subroutine setup_contractions(atm_species, n_atoms)
 
   n_atoms = size(atm_species,1)
   allocate(atom_contractions(n_atoms))
+  allocate(atom_cont_bk(n_atoms))
 
   tot_conts = 0
   do iatom = 1, n_atoms
     ispec = atm_species(iatom)
     allocate( atom_contractions(iatom)%coeffs(nofis(ispec), noprims(ispec)) )
+    allocate( atom_cont_bk(iatom)%coeffs(nofis(ispec), noprims(ispec)) )
     tot_conts = tot_conts + nofis(ispec) * noprims(ispec)
   enddo
   call set_total_coefs(tot_conts)
@@ -248,25 +268,29 @@ subroutine setup_contractions(atm_species, n_atoms)
 
     select case( izofis( ispec ) )
     case ( 1, 2 )
-      call set_coef(iatom, 1, 1,  0.9_dp)
-      call set_coef(iatom, 1, 2,  0.9_dp)
+      call set_coef(iatom, 1, 1,  0.5_dp)
+      call set_coef(iatom, 1, 2,  0.5_dp)
       call set_coef(iatom, 2, 3,  0.1_dp)
       call set_coef(iatom, 2, 4,  0.1_dp)
       call set_coef(iatom, 2, 5,  0.1_dp)
     case ( 3:20, 31:38, 49:56, 81:88, 113:118 )
-      call set_coef(iatom, 1, 1,  0.5_dp)
-      call set_coef(iatom, 5, 2,  0.5_dp)
-      call set_coef(iatom, 2, 3,  0.5_dp)
-      call set_coef(iatom, 3, 4,  0.5_dp)
-      call set_coef(iatom, 4, 5,  0.5_dp)
-      call set_coef(iatom, 2, 6,  0.5_dp)
-      call set_coef(iatom, 3, 7,  0.5_dp)
-      call set_coef(iatom, 4, 8,  0.5_dp)
-      call set_coef(iatom, 6, 9,  0.2_dp)
-      call set_coef(iatom, 6, 10,  0.2_dp)
-      call set_coef(iatom, 6, 11,  0.2_dp)
-      call set_coef(iatom, 6, 12,  0.2_dp)
-      call set_coef(iatom, 6, 13,  0.2_dp)
+      call set_coef(iatom, 1, 1,  0.5_dp) ! s
+
+      call set_coef(iatom, 2, 3,  0.8_dp) ! py
+      call set_coef(iatom, 3, 4,  0.8_dp) ! pz
+      call set_coef(iatom, 4, 5,  0.8_dp) ! px
+
+      call set_coef(iatom, 5, 2,  0.5_dp) ! s
+
+      call set_coef(iatom, 6, 6,  0.2_dp) ! py
+      call set_coef(iatom, 7, 7,  0.2_dp) ! pz
+      call set_coef(iatom, 8, 8,  0.2_dp) ! px
+
+      call set_coef(iatom, 9, 9,  0.2_dp)   ! dxy
+      call set_coef(iatom, 10, 10,  0.2_dp)  ! dyz
+      call set_coef(iatom, 11, 11,  0.2_dp)  ! dz2
+      call set_coef(iatom, 12, 12,  0.2_dp)  ! dxz
+      call set_coef(iatom, 13, 13,  0.2_dp) ! dx2-y2
     case default
       print*, "WRONG IZ"
     end select
@@ -288,6 +312,13 @@ subroutine destroy_contractions()
         deallocate(atom_contractions(iatom)%coeffs)
     enddo
     deallocate(atom_contractions)
+  endif
+  if (allocated(atom_cont_bk)) then
+    do iatom = 1, size(atom_cont_bk,1)
+      if (allocated(atom_cont_bk(iatom)%coeffs)) &
+        deallocate(atom_cont_bk(iatom)%coeffs)
+    enddo
+    deallocate(atom_cont_bk)
   endif
 
   call delete( prim_S_1D )
@@ -370,8 +401,6 @@ subroutine bcast_derivs()
 
   call de_alloc(rcvbuffer, 'rcvbuffer', 'bcast_derivs')
 #endif
-
-  return
 end subroutine bcast_derivs
 
 subroutine rms_derivs( total_rms, max_der )
@@ -418,33 +447,29 @@ subroutine move_coefs( step )
   enddo
 end subroutine move_coefs
 
-subroutine backup_derivs( deriv_array )
+subroutine backup_derivs( )
   implicit none
-  real(dp), intent(out) :: deriv_array(*)
-  integer :: iatom, iorb, iprim, iarr
+  integer :: iatom, iorb, iprim
 
-  iarr = 0
   do iatom = 1, size(atom_contractions,1)
   do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
   do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    iarr = iarr +1
-    deriv_array(iarr) = cont_deriv(iatom, iorb, iprim)
+    atom_cont_bk(iatom)%coeffs(iorb,iprim)%dEda = &
+                        cont_deriv(iatom, iorb, iprim)
   enddo
   enddo
   enddo
 end subroutine backup_derivs
 
-subroutine backup_coefs( coef_array )
+subroutine backup_coefs( )
   implicit none
-  real(dp), intent(out) :: coef_array(*)
-  integer  :: iatom, iorb, iprim, iarr
+  integer  :: iatom, iorb, iprim
 
-  iarr = 0
   do iatom = 1, size(atom_contractions,1)
   do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
   do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    iarr = iarr +1
-    coef_array(iarr) = cont_coef(iatom, iorb, iprim)
+    atom_cont_bk(iatom)%coeffs(iorb,iprim)%a = &
+                      cont_coef(iatom, iorb, iprim)
   enddo
   enddo
   enddo
@@ -465,6 +490,28 @@ subroutine set_coef_by_array( coef_array )
   enddo
   enddo
 end subroutine set_coef_by_array
+
+function gamma_BB( ) result( theGamma )
+  implicit none
+  real(dp) :: theGamma, theBottom, tmp, tmpb
+  integer  :: iatom, iorb, iprim
+
+  ! Barzilai–Borwein
+  theGamma  = 0.0_dp
+  theBottom = 0.0_dp
+  do iatom = 1, size(atom_contractions,1)
+  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
+  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
+    tmp  = cont_deriv(iatom, iorb, iprim) - cont_deriv_bk(iatom, iorb, iprim)
+    tmpb = cont_coef(iatom, iorb, iprim)  - cont_coef_bk(iatom, iorb, iprim)
+    theGamma  = theGamma  + tmpb * tmpb
+    theBottom = theBottom + tmpb * tmp
+  enddo
+  enddo
+  enddo
+
+  theGamma = abs( theGamma / theBottom )
+end function gamma_BB
 !---------------------------------------------------------------!
 ! AtmFuncs wrappers                                             !
 !                                                               !
