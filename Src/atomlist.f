@@ -108,7 +108,7 @@ C real*8 qa(na)             : Neutral atom charge of each atom
 !=======================================================
       subroutine initatomlists()
 
-      use atm_types, only: species_info
+      use atm_types, only: species_info, nspecies
       use radial, only: rad_func
       use dftu_specs, only: switch_dftu
       use contract_basis, only: doing_contractions, setup_contractions,
@@ -143,7 +143,7 @@ C
 
       nopr_u = 0
       ! Does nothing if no contractions are asked for.
-      call setup_contractions(isa, na_u)
+      call setup_contractions( isa, na_u, nspecies )
       if (doing_contractions()) then
         no_u = 0
         do ia = 1,na_u

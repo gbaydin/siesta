@@ -37,7 +37,8 @@ module contract_basis
   public :: backup_derivs
   public :: backup_coefs
   public :: set_coef_by_array
-  public :: gamma_BB
+  public :: set_spec_overlap
+  public :: spec_S
 
   private
   ! If we are using a contraction scheme...
@@ -60,8 +61,8 @@ module contract_basis
   ! Total orbital-primitives relations.
   integer :: total_coefficients = 0
   ! A list of contractions for each atom.
-  type(atom_contraction_base), allocatable, public :: atom_contractions(:)
-  type(atom_contraction_base), allocatable, public :: atom_cont_bk(:)
+  type(atom_contraction_base), allocatable :: atom_contractions(:)
+  type(atom_contraction_base), allocatable :: atom_cont_bk(:)
 
 
   ! Here are other things needed.
@@ -87,6 +88,13 @@ module contract_basis
   type(dSpData1D), public :: prim_Hkin_1D
   type(dSpData2D), public :: prim_H_2D
   type(zSpData2D), public :: prim_H_so_off_2D
+
+  ! Atomic overlaps for a given species, i.e. between orbitals of
+  ! the same atom.
+  type spec_overlaps_base
+    real(dp), allocatable :: S(:,:)
+  end type spec_overlaps_base
+  type(spec_overlaps_base), allocatable :: species_overlaps(:)
 
 contains
 !---------------------------------------------------------------!
@@ -185,6 +193,24 @@ function get_total_coefs() result(the_number)
   the_number = total_coefficients
 end function get_total_coefs
 
+subroutine set_spec_overlap(ispec, ipr, jpr, Sij)
+  implicit none
+  integer , intent(in) :: ispec, ipr, jpr
+  real(dp), intent(in) :: Sij
+
+  species_overlaps(ispec)%S(ipr,jpr) = Sij
+  species_overlaps(ispec)%S(jpr,ipr) = Sij
+
+end subroutine set_spec_overlap
+
+function spec_S(ispec, ipr, jpr) result(Sij)
+  implicit none
+  integer , intent(in) :: ispec, ipr, jpr
+  real(dp) :: Sij
+
+  Sij = species_overlaps(ispec)%S(ipr,jpr)
+end function spec_S
+
 !---------------------------------------------------------------!
 ! Bureaucracy subroutines                                       !
 !                                                               !
@@ -220,10 +246,10 @@ function num_orbs(atom_z) result(n_cont_orbs)
   select case(atom_z)
   case ( 1,2 )
     ! H-He, valence (s) + 1
-    n_cont_orbs = 2
+    n_cont_orbs = 1
   case ( 3:20, 31:38, 49:56, 81:88, 113:118 )
     ! s and p blocks, valence (s+p) + 2
-    n_cont_orbs = 13
+    n_cont_orbs = 4
   case ( 21:30, 39:48, 71:80, 103:112 )
     ! transition metals, valence (s+d) + 2
     n_cont_orbs = 8
@@ -233,24 +259,25 @@ function num_orbs(atom_z) result(n_cont_orbs)
   end select
 end function num_orbs
 
-subroutine setup_contractions(atm_species, n_atoms)
+subroutine setup_contractions( atm_species, n_atoms, n_species )
   ! Allocates the contractions array according to the atomic species
   ! present. All nodes allocate this array in full for now, although
   ! that should be changed for better memory management.
   ! This is called when setting up atom lists.
-  use atmfuncs, only: nofis, noprims, izofis, zetafio, lofio, mofio
+  use atmfuncs, only: nofis, noprims, izofis
   use fdf     , only: fdf_get
 
   implicit none
   integer, intent(in) :: atm_species(:)
+  integer, intent(in) :: n_atoms
+  integer, intent(in) :: n_species
 
-  integer :: n_atoms, iatom, ispec, tot_conts
+  integer :: iatom, ispec, tot_conts, iprim, iorb
 
   ! We repeat this here to avoid broadcasting.
   call set_do_contraction( fdf_get('Basis.contraction',.false.) )
   if (.not. doing_contractions()) return
 
-  n_atoms = size(atm_species,1)
   allocate(atom_contractions(n_atoms))
   allocate(atom_cont_bk(n_atoms))
 
@@ -270,30 +297,52 @@ subroutine setup_contractions(atm_species, n_atoms)
     case ( 1, 2 )
       call set_coef(iatom, 1, 1,  0.5_dp)
       call set_coef(iatom, 1, 2,  0.5_dp)
-      call set_coef(iatom, 2, 3,  0.1_dp)
-      call set_coef(iatom, 2, 4,  0.1_dp)
-      call set_coef(iatom, 2, 5,  0.1_dp)
+      call set_coef(iatom, 1, 3,  0.1_dp)
+      call set_coef(iatom, 1, 4,  0.1_dp)
+      call set_coef(iatom, 1, 5,  0.1_dp)
     case ( 3:20, 31:38, 49:56, 81:88, 113:118 )
-      call set_coef(iatom, 1, 1,  0.5_dp) ! s
+      do iorb = 1, nofis(ispec)
+        do iprim = 1, noprims(ispec)
+          call set_coef(iatom, iorb, iprim,  1.0_dp)
+        enddo
+      enddo
+      !call set_coef(iatom, 1, 1, 2.0_dp)
+      call set_coef(iatom, 2, 1, 2.0_dp)
+      call set_coef(iatom, 3, 1, 2.0_dp)
+      call set_coef(iatom, 4, 1, 2.0_dp)
+      call set_coef(iatom, 2, 3, 2.0_dp)
+      call set_coef(iatom, 3, 4, 2.0_dp)
+      call set_coef(iatom, 4, 5, 2.0_dp)
 
-      call set_coef(iatom, 2, 3,  0.8_dp) ! py
-      call set_coef(iatom, 3, 4,  0.8_dp) ! pz
-      call set_coef(iatom, 4, 5,  0.8_dp) ! px
+      !call set_coef(iatom, 3,  9, 3.0_dp) ! dxy
+      !call set_coef(iatom, 4, 10, 3.0_dp) ! dyz
+      !call set_coef(iatom, 1, 11, 3.0_dp) ! dz2
+      !call set_coef(iatom, 2, 12, 3.0_dp) ! dxz
+      !call set_coef(iatom, 1, 13, 3.0_dp) ! dx2-y2
 
-      call set_coef(iatom, 5, 2,  0.5_dp) ! s
-
-      call set_coef(iatom, 6, 6,  0.2_dp) ! py
-      call set_coef(iatom, 7, 7,  0.2_dp) ! pz
-      call set_coef(iatom, 8, 8,  0.2_dp) ! px
-
-      call set_coef(iatom, 9, 9,  0.2_dp)   ! dxy
-      call set_coef(iatom, 10, 10,  0.2_dp)  ! dyz
-      call set_coef(iatom, 11, 11,  0.2_dp)  ! dz2
-      call set_coef(iatom, 12, 12,  0.2_dp)  ! dxz
-      call set_coef(iatom, 13, 13,  0.2_dp) ! dx2-y2
+      ! call set_coef(iatom, 1, 1,  0.5_dp) ! s
+      ! call set_coef(iatom, 2, 3,  0.8_dp) ! py
+      ! call set_coef(iatom, 3, 4,  0.8_dp) ! pz
+      ! call set_coef(iatom, 4, 5,  0.8_dp) ! px
+      ! call set_coef(iatom, 1, 2,  0.5_dp) ! s
+      ! call set_coef(iatom, 2, 6,  0.2_dp) ! py
+      ! call set_coef(iatom, 3, 7,  0.2_dp) ! pz
+      ! call set_coef(iatom, 4, 8,  0.2_dp) ! px
+      ! call set_coef(iatom, 3,  9,  0.2_dp) ! dxy
+      ! call set_coef(iatom, 4, 10,  0.2_dp) ! dyz
+      ! call set_coef(iatom, 1, 11,  0.2_dp) ! dz2
+      ! call set_coef(iatom, 2, 12,  0.2_dp) ! dxz
+      ! call set_coef(iatom, 1, 13,  0.2_dp) ! dx2-y2
     case default
       print*, "WRONG IZ"
     end select
+  enddo
+
+  ! We set up the atomic overlaps.
+  allocate( species_overlaps(n_species) )
+  do ispec = 1, n_species
+    allocate( species_overlaps(ispec)%S(noprims(ispec), noprims(ispec)) )
+    species_overlaps(ispec)%S = 0.0_dp
   enddo
 end subroutine setup_contractions
 
@@ -319,6 +368,13 @@ subroutine destroy_contractions()
         deallocate(atom_cont_bk(iatom)%coeffs)
     enddo
     deallocate(atom_cont_bk)
+  endif
+  if (allocated(species_overlaps)) then
+    do iatom = 1, size(species_overlaps,1)
+      if (allocated(species_overlaps(iatom)%S)) &
+        deallocate(species_overlaps(iatom)%S)
+    enddo
+    deallocate(species_overlaps)
   endif
 
   call delete( prim_S_1D )
@@ -490,28 +546,6 @@ subroutine set_coef_by_array( coef_array )
   enddo
   enddo
 end subroutine set_coef_by_array
-
-function gamma_BB( ) result( theGamma )
-  implicit none
-  real(dp) :: theGamma, theBottom, tmp, tmpb
-  integer  :: iatom, iorb, iprim
-
-  ! Barzilai–Borwein
-  theGamma  = 0.0_dp
-  theBottom = 0.0_dp
-  do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    tmp  = cont_deriv(iatom, iorb, iprim) - cont_deriv_bk(iatom, iorb, iprim)
-    tmpb = cont_coef(iatom, iorb, iprim)  - cont_coef_bk(iatom, iorb, iprim)
-    theGamma  = theGamma  + tmpb * tmpb
-    theBottom = theBottom + tmpb * tmp
-  enddo
-  enddo
-  enddo
-
-  theGamma = abs( theGamma / theBottom )
-end function gamma_BB
 !---------------------------------------------------------------!
 ! AtmFuncs wrappers                                             !
 !                                                               !

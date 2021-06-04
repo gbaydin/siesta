@@ -685,7 +685,7 @@ contract_communication.o: alloc.o atomlist.o schecomm.o parallel.o parallelsubs.
 contract_communication.o: precision.o contract_basis.o
 contract_orb_communication.o: alloc.o atomlist.o schecomm.o parallel.o
 contract_orb_communication.o: parallelsubs.o precision.o contract_basis.o
-contract_orb_communication.o: contract_communication.o
+contract_orb_communication.o: contract_communication.o conjgr_old.o
 coor.o: alloc.o atmfuncs.o parallel.o precision.o siesta_geom.o sys.o units.o
 coor.o: zmatrix.o
 coxmol.o: files.o periodic_table.o precision.o units.o

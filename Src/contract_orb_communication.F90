@@ -11,8 +11,7 @@ module m_contract_comm_orb
   public :: add_dEda                  ! Adds energy derivative terms.
   public :: reset_dEda                ! Resets energy derivatives to 0.
   public :: advance_coefficients      ! Performs a coefficient move step.
-  public :: renormalize_coefficients  ! Renormalizes coefficients if needed.
-
+  public :: orthogonalize_coefficients ! Renormalizes coefficients if needed.
   private
   type orbital_comm
     integer :: comms     = 0  ! Number of communications.
@@ -54,6 +53,11 @@ module m_contract_comm_orb
     real(dp) :: step = 1.0D0
   end type convg_data
   type(convg_data) :: convergence
+
+  real(dp), pointer, dimension(:)   :: CG_x
+  real(dp), pointer, dimension(:)   :: CG_g
+  real(dp), pointer, dimension(:,:) :: CG_direction
+  real(dp), pointer, dimension(:)   :: CG_control
 contains
 
   ! Sets up the information to pass between Nodes. Heavily based on
@@ -563,7 +567,7 @@ contains
           do ipr = lastpr(ia-1) +1, lastpr(ia)
             ipra = iprimit(ipr)
 
-            if ( abs(cont_coef(ia, ioa, ipra)) < 1d-10 ) cycle
+            !if ( abs(cont_coef(ia, ioa, ipra)) < 1d-10 ) cycle
             ! We then loop over all non-zero elements
             ! corresponding to a given orbital. Also, we
             ! need to recover the original atom and orbital
@@ -779,172 +783,167 @@ contains
     enddo
   end subroutine reset_dEda
 
-  subroutine advance_coefficients( nupr, nuat, iaprim, iprimit, isa, &
-                                   numMp, listMptrp, listMp, pDmat , &
-                                   deriv_sum, deriv_mx, cont_iter )
+  subroutine advance_coefficients( nuat, isa, cont_iter )
     use atmfuncs      , only : nofis, noprims
+    use alloc         , only : re_alloc
     use contract_basis, only : cont_deriv, cont_coef, set_coef, &
                                get_total_coefs, move_coefs, &
-                               backup_coefs, backup_derivs, gamma_BB
+                               backup_coefs, backup_derivs
     use parallel      , only : Node, Nodes
     use parallelsubs  , only : GlobalToLocalPrim
     use precision     , only : dp
-#ifdef MPI
-    use mpi_siesta    , only : MPI_COMM_WORLD, MPI_ALLREDUCE, &
-                               MPI_double_precision, MPI_sum
-#endif
+    use m_conjgr_old  , only : conjgr
+
     implicit none
-    integer , intent(in)  :: nupr
     integer , intent(in)  :: nuat
     integer , intent(in)  :: cont_iter
-    integer , intent(in)  :: iaprim(*)
-    integer , intent(in)  :: iprimit(*)
     integer , intent(in)  :: isa(*)
-    integer , intent(in)  :: numMp(*)
-    integer , intent(in)  :: listMptrp(*)
-    integer , intent(in)  :: listMp(*)
-    real(dp), intent(in)  :: pDmat(*)
-    real(dp), intent(in)  :: deriv_sum
-    real(dp), intent(in)  :: deriv_mx
 
-    integer  :: ipr, ipra, ioa, is, ia, iipr, mIndp, &
-                jpr, jpra, joa, js, ja, jpc
-    real(dp) :: termA, termB, lambda_step, accum_a, accum_b
-#ifdef MPI
-    integer  :: MPIerror
-    real(dp) :: buffer(2), rcvbuffer(2)
-#endif
+    integer  :: ipr, ioa, is, ia, jpc, ncoef
+    real(dp) :: termA, termB, lambda_step, gamma_step, accum_a, accum_b
 
-    ! We first calculate our local values for A and B.
-    termA = 0.0_dp
-    termB = 0.0_dp
-    do ipr = 1, nupr
-      call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
-      if ( iipr < 1 ) cycle
-      ia   = iaprim(ipr)
-      is   = isa(ia)
-      ipra = iprimit(ipr)
+    ncoef = get_total_coefs()
+    if ( cont_iter == 1 ) then
+      nullify( CG_direction, CG_x, CG_g, CG_control )
+      call re_alloc(CG_direction, 1, ncoef, 1, 2, 'CG_direction', &
+                    'advance_coefficients')
+      call re_alloc(CG_x, 1, ncoef, 'CG_x', 'advance_coefficients')
+      call re_alloc(CG_g, 1, ncoef, 'CG_g', 'advance_coefficients')
+      call re_alloc(CG_control, 0, 19, 'CG_control', 'advance_coefficients')
 
-      do jpc = 1, numMp(iipr)
-        mIndp = listMptrp(iipr) + jpc
-        jpr   = listMp(mIndp)
-        jpra  = iprimit(jpr)
-        ja    = iaprim(jpr)
-        js    = isa(ja)
+      CG_direction(1:ncoef, 1:2) = 0.0_dp
+      CG_control(0:19) = 0.0_dp
+    endif
 
-        accum_a = 0.0_dp
-        accum_b = 0.0_dp
-        do ioa = 1, nofis(is)
-          accum_a = accum_a + cont_deriv(ia, ioa, ipra)
-        enddo
-        do joa = 1, nofis(js)
-          accum_b = accum_b + cont_deriv(ja, joa, jpra)
-        enddo
-        termB = termB + accum_b * pDmat(mIndp) * accum_a
+    ! We set the CG coordinates and gradients.
+    jpc = 0
+    do ia = 1, nuat
+      is = isa(ia)
+
+      do ioa = 1, nofis(is)
+      do ipr = 1, noprims(is)
+        jpc = jpc +1
+        CG_x(jpc) =  cont_coef(ia, ioa, ipr)
+        CG_g(jpc) = -cont_deriv(ia, ioa, ipr)
+      enddo
       enddo
     enddo
 
+    call conjgr( ncoef, CG_x, CG_g, 1.0_dp, 1.0D-6, CG_control, CG_direction )
+    jpc = 0
+    do ia = 1, nuat
+      is = isa(ia)
 
-    ! We now collect all and add the values of A and B, then
-    ! we calculate the move step lambda. Here termA is just an
-    ! intermediate for reduction.
-#ifdef MPI
-
-    termA = 0.0_dp
-    call MPI_ALLREDUCE( termB, termA, 2, MPI_double_precision, &
-                        MPI_sum, MPI_COMM_WORLD, MPIerror )
-
-    termB = termA
-#endif
-    ! deriv_sum is technically the rmsd.
-    termA = deriv_sum * deriv_sum * get_total_coefs()
-
-    !lambda_step = termA / abs(termB)
-    !accum_a = gamma_BB( )
-    lambda_step = gamma_BB()
-    if ( lambda_step > 20_dp ) lambda_step = 20_dp
-    print*, "STEP", lambda_step, termA, termB, accum_a
-
-    ! We reset the step size in case the module of the derivative has increased.
-    call backup_coefs()
-    call backup_derivs()
-    call move_coefs( lambda_step )
+      do ioa = 1, nofis(is)
+      do ipr = 1, noprims(is)
+        jpc = jpc +1
+        call set_coef(ia, ioa, ipr, CG_x(jpc))
+      enddo
+      enddo
+    enddo
 
   end subroutine advance_coefficients
 
-  subroutine renormalize_coefficients( n_atoms, isa, n_orb, lasto, iphorb, &
-                                       numM, listMptr, listM, Smat )
+  subroutine orthogonalize_coefficients( n_atoms, isa )
     use alloc         , only: re_alloc, de_alloc
     use precision     , only: dp
-    use contract_basis, only: normalize_contraction
+    use contract_basis, only: cont_coef, spec_S, set_coef
     use parallel      , only: Node, Nodes
     use parallelsubs  , only: GlobalToLocalOrb
-#ifdef MPI
-    use mpi_siesta    , only: MPI_ALLREDUCE, MPI_double_precision, MPI_sum, &
-                              MPI_COMM_WORLD
-#endif
+    use atmfuncs      , only: nofis, noprims
 
     implicit none
     integer , intent(in) :: n_atoms
     integer , intent(in) :: isa(*)
-    integer , intent(in) :: n_orb
-    integer , intent(in) :: lasto(0:n_atoms)
-    integer , intent(in) :: iphorb(*)
-    integer , intent(in) :: numM(*)
-    integer , intent(in) :: listMptr(*)
-    integer , intent(in) :: listM(*)
-    real(dp), intent(in) :: Smat(*)
 
-    integer :: is, ia, io, jo, jc, mInd, iio
-    real(dp), pointer :: norm_coef(:)
+    integer  :: is, ia, ipr, jpr, ioa, joa
+    real(dp) :: Sterm, Unorm, tmp
+    real(dp), allocatable :: vectors(:,:), old_vectors(:,:)
 
-#ifdef MPI
-    real(dp), pointer :: rcvbuffer(:)
-    integer :: MPI_error
-#endif
 
-    nullify( norm_coef )
-    call re_alloc( norm_coef, 1, n_orb, 'norm_coef', &
-                   'renormalize_coefficients' )
-    norm_coef = 0.0d0
+    call get_species_overlaps()
+    if ( nodes == 1 ) then
+      do ia = 1, n_atoms
+        is = isa(ia)
 
-    do io = 1, n_orb
-      call GlobalToLocalOrb( io, Node, Nodes, iio )
-      if ( iio < 1 ) cycle
+        allocate( vectors(nofis(is), noprims(is)) )
+        allocate( old_vectors(nofis(is), noprims(is)) )
 
-      do jc = 1, numM(iio)
-        mInd = listMptr(iio) + jc
-        jo   = listM(mInd)
+        do ioa = 1, nofis(is)
+        do ipr = 1, noprims(is)
+          old_vectors(ioa,ipr) = cont_coef(ia, ioa, ipr)
+        enddo
+        enddo
 
-        ! We only need diagonal terms.
-        if ( jo /= io) cycle
+        do ioa = 1, nofis(is)
+          vectors(ioa,:) = old_vectors(ioa,:)
 
-        norm_coef(io) = 1.0_dp / sqrt( Smat(mInd) )
+          if ( ioa < 2 ) cycle
+          do joa = 1, ioa -1
+            Sterm = 0.0_dp
+            Unorm = 0.0_dp
+            do ipr = 1, noprims(is)
+              do jpr = 1, noprims(is)
+                tmp = vectors(joa,jpr) * spec_S(is, ipr, jpr)
+                Sterm = Sterm + old_vectors(ioa,ipr) * tmp
+
+                Unorm = Unorm + vectors(joa,ipr) * tmp
+              enddo
+            enddo
+            tmp = Sterm / Unorm
+            vectors(ioa,:) = vectors(ioa,:) - tmp * vectors(joa,:)
+          enddo
+        enddo
+
+        do ioa = 1, nofis(is)
+
+          Unorm = 0.0_dp
+          do ipr = 1, noprims(is)
+            do jpr = 1, noprims(is)
+              Unorm = Unorm + &
+                      vectors(ioa,ipr) * vectors(ioa,jpr) * spec_S(is, ipr,jpr)
+            enddo
+          enddo
+          Unorm = 1 / sqrt(Unorm)
+          vectors(ioa,:) = vectors(ioa,:) * Unorm
+
+          do ipr = 1, noprims(is)
+            call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
+          enddo
+        enddo
+
+        deallocate( vectors, old_vectors )
       enddo
-    enddo
-
-#ifdef MPI
-    if ( nodes > 1) then
-      nullify( rcvbuffer )
-      call re_alloc( rcvbuffer, 1, n_orb, 'rcvbuffer', &
-                     'renormalize_coefficients' )
-      call MPI_ALLREDUCE( norm_coef, rcvbuffer, n_orb, MPI_double_precision, &
-                          MPI_sum, MPI_COMM_WORLD, MPI_error )
-
-      norm_coef(1:n_orb) = rcvbuffer(1:n_orb)
-      call de_alloc( rcvbuffer, 'rcvbuffer', 'renormalize_coefficients' )
     endif
-#endif
+  end subroutine orthogonalize_coefficients
 
-    do ia = 1, n_atoms
-      is = isa(ia)
+  ! This is here to avoid circular dependencies between contrac_basis and
+  ! new_matel.
+  subroutine get_species_overlaps()
+    use m_new_matel, only: new_MATEL
+    use atm_types  , only: nspecies
+    use atmfuncs   , only: noprims, orb_gindex
+    use precision  , only: dp
+    use contract_basis, only: set_spec_overlap
+    implicit none
 
-      do io = lasto(ia-1) +1, lasto(ia)
-        mInd = iphorb(io)
-        call normalize_contraction( ia, is, mInd, norm_coef(io) )
+    integer  :: ispec, ig, jg, ipr, jpr
+    real(dp) :: dst(3), dummy(3), Sij
+
+    dst = 0.0_dp
+
+    do ispec = 1, nspecies
+      do ipr = 1, noprims(ispec)
+        ig = orb_gindex(ispec, ipr)
+        do jpr = 1, ipr
+          jg = orb_gindex(ispec, jpr)
+          call new_MATEL( 'S', ig, jg, dst, Sij, dummy )
+
+          ! This sets both Sij and Sji.
+          call set_spec_overlap(ispec, ipr, jpr, Sij)
+        enddo
       enddo
     enddo
 
-    call de_alloc( norm_coef, 'norm_coef', 'renormalize_coefficients' )
-  end subroutine renormalize_coefficients
+  end subroutine get_species_overlaps
 end module m_contract_comm_orb

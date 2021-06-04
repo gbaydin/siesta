@@ -84,8 +84,8 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   use m_overlap_primit, only : overlap_primitive
   use m_kinefsm_primit, only : kinefsm_primitive
   use m_nlefsm_primit , only : nlefsm_prim, nlefsm_prim_SO_off
-  use m_contract_comm , only : setup_primitive_comm, contract_matrix
-  use m_contract_comm_orb, only : renormalize_coefficients
+  use m_contract_comm , only : setup_primitive_comm
+  use m_contract_comm_orb, only : orthogonalize_coefficients
 
   implicit none
   integer, intent(in) :: istep
@@ -176,11 +176,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   call state_init( 0 )
   call setup_primitive_comm( na_u, nopr_u, no_u, iaorb, lastpr, numMp, &
                              listMp, listMptrp )
-  call contract_matrix( maxnh, numh, listhptr, listh, maxnMp, numMp,     &
-                        listMptrp, listMp, lasto, iaorb, iphorb, iaprim, &
-                        iprimit, nopr_u, na_s, 1, prim_S, S )
-  call renormalize_coefficients( na_u, isa, no_u, lasto, iphorb, numh, &
-                                 listhptr, listh, S )
+  call orthogonalize_coefficients( na_u, isa )
 end subroutine setup_primitive_data
 
 
@@ -206,9 +202,8 @@ subroutine advance_contractions( istep, cont_iter, isConverged )
   use siesta_options      , only : mix_charge
   use sparse_matrices     , only : listh, listhptr, numh, maxnh, Dscf, Escf, S
   use m_dhscf_primit      , only : dhscf_primit_init, dhscf_primit
-  use m_contract_comm     , only : contract_matrix
   use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda, &
-                                   advance_coefficients, renormalize_coefficients
+                                   advance_coefficients, orthogonalize_coefficients
   use atmfuncs, only: nofis, noprims
 
   implicit none
@@ -250,23 +245,17 @@ subroutine advance_contractions( istep, cont_iter, isConverged )
   ! We add the first term: rho * H
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
-                 no_u, na_s, 1, prim_H, Dscf, .false., prim_D)
+                 no_u, na_s, 1, prim_H, Dscf, .false.)
 
   ! Second term: - Erho * S
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
-                 no_u, na_s, 1, prim_S, Escf, .true., prim_D)
+                 no_u, na_s, 1, prim_S, Escf, .true.)
 
   call bcast_derivs()
   call rms_derivs( deriv_sum, max_deriv )
-  call advance_coefficients( nopr_u, na_u, iaprim, iprimit, isa, numMp, &
-                             listMptrp, listMp, prim_D, deriv_sum, &
-                             max_deriv, cont_iter )
-  call contract_matrix( maxnh, numh, listhptr, listh, maxnMp, numMp,     &
-                        listMptrp, listMp, lasto, iaorb, iphorb, iaprim, &
-                        iprimit, nopr_u, na_s, 1, prim_S, S )
-  call renormalize_coefficients( na_u, isa, no_u, lasto, iphorb, numh, &
-                                listhptr, listh, S )
+  call advance_coefficients( na_u, isa, cont_iter )
+  call orthogonalize_coefficients( na_u, isa )
 
   isConverged = .false.
   if ( max_deriv < 1d-5 ) isConverged = .true.
