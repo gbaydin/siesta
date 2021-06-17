@@ -10,7 +10,6 @@ module m_siesta_forces_cont
   private
   public :: siesta_forces_contracted
 
-
 contains
 
 subroutine siesta_forces_contracted( istep )
@@ -33,21 +32,24 @@ subroutine siesta_forces_contracted( istep )
 
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
-  if (SIESTA_worker) call setup_primitive_data( istep, adjust_contractions )
+  if (SIESTA_worker) then
+    call setup_primitive_data( istep, adjust_contractions )
+  endif
   if ( .not. adjust_contractions ) then
     call siesta_forces( istep )
     return
   endif
 
-  niter = 2000
-  converged     = .false.
+  niter = 5000
+  converged = .false.
   iter  = 0
   do while ( iter < niter )
     iter = iter +1
 
     if ( SIESTA_worker) then
       call siesta_forces( istep )
-      call advance_contractions( istep, iter, converged )
+      call calculate_dEda( istep, iter )
+      call advance_contractions( iter, converged )
     endif
 
     if ( converged ) exit
@@ -85,7 +87,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   use m_kinefsm_primit, only : kinefsm_primitive
   use m_nlefsm_primit , only : nlefsm_prim, nlefsm_prim_SO_off
   use m_contract_comm , only : setup_primitive_comm
-  use m_contract_comm_orb, only : orthogonalize_coefficients
+  use m_contract_opt  , only : orthogonalize_coefficients
 
   implicit none
   integer, intent(in) :: istep
@@ -173,53 +175,48 @@ subroutine setup_primitive_data( istep, adjust_contractions )
 
   ! We could now have the following situation: the basis orbitals may not
   ! be orthogonal; as such we need to renormalize the contraction coefficients
-  call state_init( 0 )
+
+  !call state_init( 0 )
   call setup_primitive_comm( na_u, nopr_u, no_u, iaorb, lastpr, numMp, &
                              listMp, listMptrp )
   call orthogonalize_coefficients( na_u, isa )
+
+  call print_coeffs( 1 )
 end subroutine setup_primitive_data
 
-
-subroutine advance_contractions( istep, cont_iter, isConverged )
-  ! This subroutine adds SCF terms to the primitive Hamiltonian
-  ! and then advances atom coefficients.
-  use alloc               , only : re_alloc, de_alloc
+subroutine calculate_dEda( istep, cont_iter )
+  ! This subroutine adds SCF terms to the primitive Hamiltonian and
+  ! calculates derivatives.
   use atomlist            , only : iaprim, iprimit, iaorb, iphorb, nopr_s,   &
                                    nopr_u, nopr_l, no_u, no_l, no_s, lastpr, &
                                    lasto
   use class_dSpData1D     , only : val
   use class_dSpData2D     , only : val
   use contract_basis      , only : numMp, listMptrp, listMp, maxnMp,         &
-                                   cont_deriv, prim_H_2D, prim_H, prim_Hkin, &
+                                   prim_H_2D, prim_H, prim_Hkin, &
                                    prim_Hvkb, prim_S, prim_D, prim_Dmat_1D,  &
-                                   bcast_derivs, cont_coef, get_total_coefs, &
-                                   rms_derivs
+                                   bcast_derivs
   use m_ntm               , only : ntm
   use m_spin              , only : spin
-  use parallel            , only : Node
   use precision           , only : dp
   use siesta_geom         , only : isa, na_s, na_u, xa
   use siesta_options      , only : mix_charge
   use sparse_matrices     , only : listh, listhptr, numh, maxnh, Dscf, Escf, S
   use m_dhscf_primit      , only : dhscf_primit_init, dhscf_primit
-  use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda, &
-                                   advance_coefficients, orthogonalize_coefficients
-  use atmfuncs, only: nofis, noprims
+  use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda
 
   implicit none
-  integer, intent(in)    :: istep
-  integer, intent(in)    :: cont_iter
-  logical, intent(inout) :: isConverged
+  integer, intent(in) :: istep
+  integer, intent(in) :: cont_iter
 
-  integer  :: io, is, ia, ipr
-  logical  :: use_rhog, weMove
-  real(dp) :: deriv_sum, max_deriv
-
+  logical :: use_rhog
+  integer :: io, ipr
 
   call dhscf_primit_init( nopr_s, iaprim, iprimit, isa, nopr_u, numMp, &
                           listMptrp, listMp )
 
   use_rhog = ( (istep > 1) .and. mix_charge )
+
   prim_H  => val( prim_H_2D  )
   do ipr = 1, spin%spinor
 !$OMP do
@@ -242,45 +239,100 @@ subroutine advance_contractions( istep, cont_iter, isConverged )
   prim_D = 0.0_dp
   call setup_orbital_comm( na_u, nopr_u, no_u, iaprim, lasto, numh, listh, &
                            listhptr )
+
+  !print*, "PMAT", cont_iter
+  io = 0
+  do ipr = 1, no_u
+    !print*, "PMAT", Dscf(io+1 : io+no_u,1)
+    io = io + no_u
+  enddo
+
   ! We add the first term: rho * H
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
-                 no_u, na_s, 1, prim_H, Dscf, .false.)
+                 no_u, na_s, 1, prim_H, Dscf, .false.)!, prim_D)
 
   ! Second term: - Erho * S
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, nopr_u,    &
-                 no_u, na_s, 1, prim_S, Escf, .true.)
+                 no_u, na_s, 1, prim_S, Escf, .true.)!, prim_D)
 
   call bcast_derivs()
+end subroutine calculate_dEda
+
+
+subroutine advance_contractions( cont_iter, isConverged )
+  ! This subroutine adds SCF terms to the primitive Hamiltonian
+  ! and then advances atom coefficients.
+  use contract_basis  , only : cont_deriv, cont_coef, rms_derivs
+  use parallel        , only : Node
+  use precision       , only : dp
+  use siesta_geom     , only : isa, na_u
+  use atmfuncs        , only : nofis, noprims
+  use units           , only : eV
+  use m_energies      , only : Etot
+  use m_contract_opt  , only : advance_coefficients, orthogonalize_coefficients, &
+                               normalize_coefficients
+
+  implicit none
+  integer, intent(in)    :: cont_iter
+  logical, intent(inout) :: isConverged
+
+  integer  :: io, is, ia, ipr
+  real(dp) :: deriv_sum, max_deriv
+  logical  :: not_linmin
+
   call rms_derivs( deriv_sum, max_deriv )
-  call advance_coefficients( na_u, isa, cont_iter )
-  call orthogonalize_coefficients( na_u, isa )
 
   isConverged = .false.
-  if ( max_deriv < 1d-5 ) isConverged = .true.
+  if ( max_deriv < 1d-4 ) then
+    isConverged = .true.
+  else
+    call advance_coefficients( na_u, isa, cont_iter, max_deriv, not_linmin )
+    !call orthogonalize_coefficients( na_u, isa )
+    !call normalize_coefficients( na_u, isa )
+  endif
 
-  if ( node == 0 ) then
-    print*, "CONVERGED?", isConverged, cont_iter, deriv_sum, max_deriv
-    print*, "Current contraction coefficients:"
-    do ia = 1, na_u
-      is = isa(ia)
-      do io = 1, nofis(is)
-        do ipr = 1, noprims(is)
-          print*, "CCOEF", ia, io, ipr, cont_coef( ia, io, ipr )
-        enddo
-      enddo
-    enddo
-
-    do ia = 1, na_u
-      is = isa(ia)
-      do io = 1, nofis(is)
-        do ipr = 1, noprims(is)
-          print*, "DERIV", ia, io, ipr, cont_deriv( ia, io, ipr )
-        enddo
-      enddo
-    enddo
+  if ( ( node == 0 ) .and. ( not_linmin .or. isConverged )  ) then
+    print*, "CONVERGED?", isConverged, cont_iter, deriv_sum, max_deriv, Etot / eV
+    call print_coeffs()
   endif
 end subroutine advance_contractions
+
+subroutine print_coeffs( header )
+  use siesta_geom   , only : isa, na_u
+  use atmfuncs      , only : nofis, noprims
+  use contract_basis, only : cont_deriv, cont_coef
+
+  implicit none
+  integer, intent(in), optional :: header
+  integer :: ia, is, io, ipr, ihead
+  character(len=30) :: wfmt
+
+  ihead = 0
+  if ( present(header) ) ihead = header
+  if ( ihead == 1 ) print*, "STARTING COEFS"
+
+  wfmt = '(A5,x,i5,x,i5,x,i5,x,F14.7)'
+  do ia = 1, na_u
+    is = isa(ia)
+    do io = 1, nofis(is)
+      do ipr = 1, noprims(is)
+        write(*,wfmt) "CCOEF", ia, io, ipr, cont_coef( ia, io, ipr )
+      enddo
+    enddo
+  enddo
+
+  if ( ihead == 1 ) return
+  do ia = 1, na_u
+    is = isa(ia)
+    do io = 1, nofis(is)
+      do ipr = 1, noprims(is)
+        write(*,wfmt) "DERIV", ia, io, ipr, cont_deriv( ia, io, ipr )
+      enddo
+    enddo
+  enddo
+
+end subroutine print_coeffs
 
 end module m_siesta_forces_cont
