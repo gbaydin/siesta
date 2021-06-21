@@ -302,7 +302,7 @@ contains
         !Restore conect array for next orbital io
         do jb = 1, numh(iio)
           jo = listhtmp(jb)
-          conect(jb) = .false.
+          conect(jo) = .false.
         enddo
       enddo
     enddo
