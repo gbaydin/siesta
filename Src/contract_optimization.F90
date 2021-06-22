@@ -11,6 +11,7 @@ module m_contract_opt
   public :: orthogonalize_coefficients ! Renormalizes coefficients if needed.
   public :: normalize_coefficients
   public :: add_constraints
+  public :: write_atom_matrix
 
   private
 
@@ -124,7 +125,7 @@ contains
         CG_direction  = CG_g
         CG_g_old      = CG_g
         minctrl%gMod  = ddot( minctrl%nelems, CG_g, 1, CG_g, 1 )
-        !call get_newton_dir( nuat, isa, minctrl%nelems, .true. )
+        !call get_BFGS_dir( nuat, isa, minctrl%nelems, .true. )
         !CG_x_old = CG_x
       endif
 
@@ -132,7 +133,7 @@ contains
       if ( minctrl%icontrol == 0 ) then
         not_lm = .true.
         call get_CG_dir()
-        !call get_newton_dir( nuat, isa, minctrl%nelems, .false. )
+        !call get_BFGS_dir( nuat, isa, minctrl%nelems, .false. )
         call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, 1.0_dp )
       endif
     endif
@@ -151,7 +152,7 @@ contains
     enddo
 
     !if ( not_lm )
-    call orthogonalize_coefficients( nuat, isa )
+    call orthogonalize_coefficients( nuat, isa, .true. )
   end subroutine advance_coefficients
 
   subroutine get_CG_dir( )
@@ -254,7 +255,7 @@ contains
     minctrl%x0 = xc
   end subroutine get_deltaX
 
-  subroutine get_newton_dir( nuat, isa, Nsize, only_start )
+  subroutine get_BFGS_dir( nuat, isa, Nsize, only_start )
     use atmfuncs      , only : nofis, noprims
     use alloc         , only : re_alloc
     use contract_basis, only : cont_deriv, cont_coef, get_total_coefs
@@ -274,11 +275,11 @@ contains
 
     if ( only_start ) then
       nullify( NEWT_H, NEWT_aux, NEWT_y, NEWT_s, CG_x_old )
-      call re_alloc( NEWT_H  , 1, Nsize, 1, Nsize, 'NEWT_H', 'get_newton_dir' )
-      call re_alloc( NEWT_aux, 1, Nsize, 1, Nsize, 'NEWT_a', 'get_newton_dir' )
-      call re_alloc( NEWT_y,   1, Nsize, 'NEWT_y', 'get_newton_dir' )
-      call re_alloc( NEWT_s,   1, Nsize, 'NEWT_s', 'get_newton_dir' )
-      call re_alloc( CG_x_old, 1, Nsize, 'CG_x_old', 'get_newton_dir' )
+      call re_alloc( NEWT_H  , 1, Nsize, 1, Nsize, 'NEWT_H', 'get_BFGS_dir' )
+      call re_alloc( NEWT_aux, 1, Nsize, 1, Nsize, 'NEWT_a', 'get_BFGS_dir' )
+      call re_alloc( NEWT_y,   1, Nsize, 'NEWT_y', 'get_BFGS_dir' )
+      call re_alloc( NEWT_s,   1, Nsize, 'NEWT_s', 'get_BFGS_dir' )
+      call re_alloc( CG_x_old, 1, Nsize, 'CG_x_old', 'get_BFGS_dir' )
 
       NEWT_H(:,:)   = 0.0_dp
       NEWT_aux(:,:) = 0.0_dp
@@ -349,9 +350,9 @@ contains
       CG_direction = matmul( NEWT_H, CG_g )
     endif
 
-  end subroutine get_newton_dir
+  end subroutine get_BFGS_dir
 
-  subroutine orthogonalize_coefficients( n_atoms, isa )
+  subroutine orthogonalize_coefficients( n_atoms, isa, normalize )
     use alloc         , only: re_alloc, de_alloc
     use precision     , only: dp
     use contract_basis, only: cont_coef, spec_S, set_coef
@@ -362,6 +363,7 @@ contains
     implicit none
     integer , intent(in) :: n_atoms
     integer , intent(in) :: isa(*)
+    logical , intent(in) :: normalize
 
     integer  :: is, ia, ipr, jpr, ioa, joa
     real(dp) :: Sterm, Unorm, tmp
@@ -404,15 +406,17 @@ contains
 
         do ioa = 1, nofis(is)
 
-          Unorm = 0.0_dp
-          do ipr = 1, noprims(is)
-            do jpr = 1, noprims(is)
-              Unorm = Unorm + &
-                      vectors(ioa,ipr) * vectors(ioa,jpr) * spec_S(is, ipr, jpr)
+          if ( normalize ) then
+            Unorm = 0.0_dp
+            do ipr = 1, noprims(is)
+              do jpr = 1, noprims(is)
+                Unorm = Unorm + &
+                        vectors(ioa,ipr) * vectors(ioa,jpr) * spec_S(is, ipr, jpr)
+              enddo
             enddo
-          enddo
-          Unorm = 1.0_dp / sqrt(Unorm)
-          vectors(ioa,:) = vectors(ioa,:) * Unorm
+            Unorm = 1.0_dp / sqrt(Unorm)
+            vectors(ioa,:) = vectors(ioa,:) * Unorm
+          endif
 
           do ipr = 1, noprims(is)
             call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
@@ -619,4 +623,57 @@ contains
     enddo
 
   end subroutine get_species_overlaps
+
+
+  subroutine write_atom_matrix( matrix, mat_name, nAtoms, isa, lasto, iaorb, &
+                                numM, listMptr, listM )
+    use parallelsubs, only : GlobalToLocalOrb
+    use parallel    , only : Node, Nodes
+    use atmfuncs    , only : nofis
+    use precision   , only : dp
+    implicit none
+
+    real(dp)         , intent(in) :: matrix(*)
+    character(len=*) , intent(in) :: mat_name
+    integer          , intent(in) :: nAtoms
+    integer          , intent(in) :: isa(*)
+    integer          , intent(in) :: lasto(0:nAtoms)
+    integer          , intent(in) :: iaorb(*)
+    integer          , intent(in) :: numM(*)
+    integer          , intent(in) :: listM(*)
+    integer          , intent(in) :: listMptr(*)
+
+    character(len=30) :: fname
+    integer :: iatom, jatom, io, iio, jo, jjo, mInd, is
+
+    do iatom = 1, nAtoms
+      is = isa(iatom)
+
+      write(fname,'(A10, I6.6,A4)') adjustr(mat_name), iatom, ".out"
+      fname = adjustl(fname)
+      open(unit=36155, file=fname)
+
+      do io = lasto(iatom-1)+1, lasto(iatom)
+        call GlobalToLocalOrb( io, node, nodes, iio )
+        if ( iio < 1 ) cycle
+
+        do jjo = 1, numM(iio)
+          mInd = listMptr(iio) + jjo
+          jo   = listM(mInd)
+
+          jatom = iaorb(jo)
+
+          if ( jatom /= iatom ) cycle
+
+          ! If we found the orbitals corresponding to the atom,
+          ! we print every term Mij for a given i, and exit.
+          write(36155,*) matrix(mInd : mInd + nofis(is) -1 )
+          exit
+        enddo
+      enddo
+
+      close(36155)
+    enddo
+
+  end subroutine write_atom_matrix
 end module m_contract_opt

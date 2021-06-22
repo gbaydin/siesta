@@ -87,7 +87,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   use m_kinefsm_primit, only : kinefsm_primitive
   use m_nlefsm_primit , only : nlefsm_prim, nlefsm_prim_SO_off
   use m_contract_comm , only : setup_primitive_comm
-  use m_contract_opt  , only : orthogonalize_coefficients
+  use m_contract_opt  , only : orthogonalize_coefficients, normalize_coefficients
 
   implicit none
   integer, intent(in) :: istep
@@ -179,7 +179,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   !call state_init( 0 )
   call setup_primitive_comm( na_u, nopr_u, no_u, iaorb, lastpr, numMp, &
                              listMp, listMptrp )
-  call orthogonalize_coefficients( na_u, isa )
+  call orthogonalize_coefficients( na_u, isa, .true. )
 
   call print_coeffs( 1 )
 end subroutine setup_primitive_data
@@ -271,8 +271,7 @@ subroutine advance_contractions( cont_iter, isConverged )
   use atmfuncs        , only : nofis, noprims
   use units           , only : eV
   use m_energies      , only : Etot
-  use m_contract_opt  , only : advance_coefficients, orthogonalize_coefficients, &
-                               normalize_coefficients
+  use m_contract_opt  , only : advance_coefficients
 
   implicit none
   integer, intent(in)    :: cont_iter
@@ -289,8 +288,6 @@ subroutine advance_contractions( cont_iter, isConverged )
     isConverged = .true.
   else
     call advance_coefficients( na_u, isa, cont_iter, max_deriv, not_linmin )
-    !call orthogonalize_coefficients( na_u, isa )
-    !call normalize_coefficients( na_u, isa )
   endif
 
   if ( ( node == 0 ) .and. ( not_linmin .or. isConverged )  ) then

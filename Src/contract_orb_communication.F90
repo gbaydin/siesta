@@ -613,7 +613,6 @@ contains
           call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
           if ( iipr < 1 ) cycle
           ipra = iprimit(ipr)
-          if ( abs(cont_coef(ia, ioa, ipra)) < 1d-10 ) cycle
 
           accum = 0.0_dp
           do jc = 1, numM(iio)
@@ -678,7 +677,6 @@ contains
               call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
               if ( iipr < 1 ) cycle
               ipra = iprimit(ipr)
-              if ( abs(cont_coef(ia, ioa, ipra)) < 1d-10 ) cycle
 
               accum = 0.0_dp
               do jc = 1, extern_orb%num(iio)
