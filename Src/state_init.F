@@ -183,7 +183,7 @@
 
       istp = istp + 1
 
-      if (IOnode) then
+      if (IOnode .and. (cont_optimization_iter < 1) ) then
       write(6,'(/,t22,a)') repeat('=',36)
       select case (idyn)
       case (0)

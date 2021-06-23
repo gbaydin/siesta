@@ -15,6 +15,7 @@ contains
 subroutine siesta_forces_contracted( istep )
   use contract_basis , only : adjust_contractions, &
                               iter => cont_optimization_iter
+  use m_contract_ig  , only : get_initial_guess
   use m_siesta_forces, only : siesta_forces
   use parallel       , only : SIESTA_worker
   use precision      , only : dp
@@ -33,6 +34,8 @@ subroutine siesta_forces_contracted( istep )
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
   if (SIESTA_worker) then
+    iter  = 1
+    call get_initial_guess( )
     call setup_primitive_data( istep, adjust_contractions )
   endif
   if ( .not. adjust_contractions ) then
@@ -40,7 +43,7 @@ subroutine siesta_forces_contracted( istep )
     return
   endif
 
-  niter = 5000
+  niter = 1000
   converged = .false.
   iter  = 0
   do while ( iter < niter )
@@ -50,6 +53,7 @@ subroutine siesta_forces_contracted( istep )
       call siesta_forces( istep )
       call calculate_dEda( istep, iter )
       call advance_contractions( iter, converged )
+
     endif
 
     if ( converged ) exit
@@ -57,7 +61,7 @@ subroutine siesta_forces_contracted( istep )
 
   ! One last step to accomodate H and D, and to calculate forces.
   iter  = 0
-  if ( converged ) call siesta_forces( istep )
+  call siesta_forces( istep )
 
 end subroutine siesta_forces_contracted
 
@@ -81,7 +85,6 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   use siesta_geom     , only : scell, nsc, na_s, na_u, xa, isa
   use siesta_options  , only : negl, split_sr_so
   use sparse_matrices , only : block_dist, listh, listhptr, numh, maxnh, S
-  use m_state_init    , only : state_init
   use m_hsparse_primit, only : hsparse_primitive
   use m_overlap_primit, only : overlap_primitive
   use m_kinefsm_primit, only : kinefsm_primitive
@@ -175,8 +178,6 @@ subroutine setup_primitive_data( istep, adjust_contractions )
 
   ! We could now have the following situation: the basis orbitals may not
   ! be orthogonal; as such we need to renormalize the contraction coefficients
-
-  !call state_init( 0 )
   call setup_primitive_comm( na_u, nopr_u, no_u, iaorb, lastpr, numMp, &
                              listMp, listMptrp )
   call orthogonalize_coefficients( na_u, isa, .true. )
@@ -239,13 +240,6 @@ subroutine calculate_dEda( istep, cont_iter )
   prim_D = 0.0_dp
   call setup_orbital_comm( na_u, nopr_u, no_u, iaprim, lasto, numh, listh, &
                            listhptr )
-
-  !print*, "PMAT", cont_iter
-  io = 0
-  do ipr = 1, no_u
-    !print*, "PMAT", Dscf(io+1 : io+no_u,1)
-    io = io + no_u
-  enddo
 
   ! We add the first term: rho * H
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &

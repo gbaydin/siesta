@@ -10,14 +10,8 @@ module m_contract_opt
   public :: advance_coefficients       ! Performs a coefficient move step.
   public :: orthogonalize_coefficients ! Renormalizes coefficients if needed.
   public :: normalize_coefficients
-  public :: add_constraints
-  public :: write_atom_matrix
 
   private
-
-  integer :: n_constraints = 0
-  real(dp), pointer, dimension(:) :: lagr_mults
-
   real(dp), pointer, dimension(:)   :: CG_x
   real(dp), pointer, dimension(:)   :: CG_x_old
   real(dp), pointer, dimension(:)   :: CG_g
@@ -34,9 +28,9 @@ module m_contract_opt
   type min_control_base
     logical  :: init     = .false.
     logical  :: first    = .true.
-    logical  :: extern   = .false.
     integer  :: icontrol = 0
     integer  :: nelems   = 0
+    integer  :: mintype  = 1 ! 1 = CG, 2 = BFGS
     real(dp) :: gmod = 0.0_dp
     real(dp) :: x1   = 0.0_dp
     real(dp) :: x2   = 0.0_dp
@@ -60,7 +54,6 @@ contains
     use parallel      , only : Node, Nodes
     use parallelsubs  , only : GlobalToLocalPrim
     use precision     , only : dp
-    use m_conjgr_old  , only : conjgr
 
     implicit none
     integer , intent(in)  :: nuat
@@ -78,27 +71,13 @@ contains
       minctrl%nelems = CG_size
       minctrl%init   = .true.
 
-      if ( minctrl%extern ) then
-        nullify( CG_x, CG_g, CG_control, CG_h )
-        call re_alloc(CG_h, 1, CG_size, 1, 2, 'CG_h', 'advance_coefficients')
-        call re_alloc(CG_x, 1, CG_size, 'CG_x', 'advance_coefficients')
-        call re_alloc(CG_g, 1, CG_size, 'CG_g', 'advance_coefficients')
-        call re_alloc(CG_control, 0, 19, 'CG_control', 'advance_coefficients')
-
-        CG_h(1:CG_size,1:2) = 0.0_dp
-        CG_control(0:19) = 0.0_dp
-      else
-        nullify( CG_direction, CG_x, CG_g, CG_g_old )
-        call re_alloc(CG_direction, 1, CG_size, 'CG_direction', &
+      nullify( CG_direction, CG_x, CG_g, CG_g_old )
+      call re_alloc(CG_direction, 1, CG_size, 'CG_direction', &
                       'advance_coefficients')
-        call re_alloc(CG_x, 1, CG_size, 'CG_x', 'advance_coefficients')
-        call re_alloc(CG_g, 1, CG_size, 'CG_g', 'advance_coefficients')
-        call re_alloc(CG_g_old, 1, CG_size, 'CG_g_old', 'advance_coefficients')
-
-      endif
+      call re_alloc(CG_x, 1, CG_size, 'CG_x', 'advance_coefficients')
+      call re_alloc(CG_g, 1, CG_size, 'CG_g', 'advance_coefficients')
+      call re_alloc(CG_g_old, 1, CG_size, 'CG_g_old', 'advance_coefficients')
     endif
-
-    !tmp = add_constraints( cont_iter, nuat, isa )
 
     ! We set the CG coordinates and gradients.
     jpc = 0
@@ -114,28 +93,30 @@ contains
       enddo
     enddo
 
-    if ( minctrl%extern ) then
-      not_lm = .true.
-      call conjgr( minctrl%nelems, CG_x, CG_g, 1.0_dp, 1.0D-7, CG_control, CG_h )
-    else
-      not_lm = .false.
-      if ( minctrl%first ) then
-        not_lm        = .true.
-        minctrl%first = .false.
-        CG_direction  = CG_g
-        CG_g_old      = CG_g
-        minctrl%gMod  = ddot( minctrl%nelems, CG_g, 1, CG_g, 1 )
-        !call get_BFGS_dir( nuat, isa, minctrl%nelems, .true. )
-        !CG_x_old = CG_x
-      endif
+    not_lm = .false.
+    if ( minctrl%first ) then
+      not_lm        = .true.
+      minctrl%first = .false.
+      CG_direction  = CG_g
+      CG_g_old      = CG_g
+      minctrl%gMod  = ddot( minctrl%nelems, CG_g, 1, CG_g, 1 )
 
-      call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, 1.0_dp )
-      if ( minctrl%icontrol == 0 ) then
-        not_lm = .true.
-        call get_CG_dir()
-        !call get_BFGS_dir( nuat, isa, minctrl%nelems, .false. )
-        call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, 1.0_dp )
+      if ( minctrl%mintype == 2 ) then
+        call get_BFGS_dir( nuat, isa, minctrl%nelems, .true. )
+        CG_x_old = CG_x
       endif
+    endif
+
+    call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, 1.0_dp )
+    if ( minctrl%icontrol == 0 ) then
+      not_lm = .true.
+      select case ( minctrl%mintype )
+      case (1)
+        call get_CG_dir()
+      case (2)
+        call get_BFGS_dir( nuat, isa, minctrl%nelems, .false. )
+      end select
+      call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, 1.0_dp )
     endif
 
     jpc = 0
@@ -151,7 +132,6 @@ contains
       enddo
     enddo
 
-    !if ( not_lm )
     call orthogonalize_coefficients( nuat, isa, .true. )
   end subroutine advance_coefficients
 
@@ -167,13 +147,9 @@ contains
     gamma_CG = ( tmp - ddot( minctrl%nelems, CG_g_old, 1, CG_g, 1 ) ) &
                 / minctrl%gMod
 
-    if ( gamma_CG < 0.0_dp ) then
-      print*, "Negative Gamma in CG"
-      gamma_CG = 0.0_dp
-    endif
+    if ( gamma_CG < 0.0_dp ) gamma_CG = 0.0_dp
 
     minctrl%gMod = tmp
-
     CG_direction(:) = CG_g(:) + gamma_CG * CG_direction(:)
     CG_g_old(:)     = CG_g(:)
 
@@ -480,120 +456,6 @@ contains
     endif
   end subroutine normalize_coefficients
 
-  function add_constraints( istep, nuat, isa, calc_derivs ) result(constr_tot)
-    use contract_basis, only : spec_S, cont_coef, add_deriv
-    use atmfuncs , only : nofis, noprims
-    use alloc    , only : re_alloc
-    use precision, only : dp
-    implicit none
-    integer, intent(in) :: istep
-    integer, intent(in) :: nuat
-    integer, intent(in) :: isa(*)
-    logical, intent(in), optional :: calc_derivs
-
-    integer  :: ia, is, io, jo, ipr, jpr, icont
-    logical  :: do_derivs
-    real(dp) :: S_orb, tmp, tmpder, tmpS, constr_tot, Qpen
-    real(dp) :: Q_accum, L_accum
-
-    do_derivs = .true.
-    if ( present(calc_derivs) ) do_derivs = calc_derivs
-    Qpen = 10000.0_dp
-    ! We calculate the number of orthogonalisation constraints.
-    ! We DO NOT enforce < Ai | Ai > = 1, rather only < Ai | Aj > = 0
-    ! within the same atom. As such, we have nOrbs * ( nOrbs -1 ) / 2
-    ! constraints per atom.
-    if ( istep == 1 ) then
-      do ia = 1, nuat
-        is = isa(ia)
-        io = nofis(is)
-        n_constraints = n_constraints + io * (io + 1) / 2
-      enddo
-
-      call re_alloc( lagr_mults, 1, n_constraints, 'lagr_mults', &
-                     'add_constraints' )
-      lagr_mults(:) = 100.0_dp
-    endif
-
-    icont      = 0
-    Q_accum    = 0.0_dp
-    L_accum    = 0.0_dp
-    do ia = 1, nuat
-      is = isa(ia)
-
-      do io = 1, nofis(is)
-        icont =  icont +1
-        S_orb = -1.0_dp
-
-        do ipr = 1, noprims(is)
-          tmp = 0.0_dp
-          do jpr = 1, noprims(is)
-            tmp = tmp + spec_S(is, ipr, jpr) * cont_coef(ia, io, jpr)
-          enddo
-
-          S_orb = S_orb + tmp * cont_coef(ia, io, ipr)
-        enddo
-
-        Q_accum = Q_accum + Qpen * S_orb * S_orb
-        L_accum = L_accum - lagr_mults(icont) * S_orb
-
-        if ( do_derivs ) then
-          tmpS = 2.0_dp * S_orb * Qpen - lagr_mults(icont)
-          tmpS = 2.0_dp * tmpS
-
-          do ipr = 1, noprims(is)
-            do jpr = 1, noprims(is)
-              tmp  = spec_S(is, ipr, jpr) * cont_coef(ia, io, jpr) * tmpS
-              call add_deriv(ia, io, ipr, tmp)
-            enddo
-          enddo
-        endif
-
-        ! Updates lagrange multipliers.
-        lagr_mults(icont) = lagr_mults(icont) - Qpen * S_orb
-
-        if ( io == nofis(is) ) exit
-
-        do jo = io +1, nofis(is)
-          icont = icont +1
-          S_orb = 0.0_dp
-
-          do ipr = 1, noprims(is)
-            tmp = 0.0_dp
-            do jpr = 1, noprims(is)
-              tmp = tmp + spec_S(is, ipr, jpr) * cont_coef(ia, jo, jpr)
-            enddo
-
-            S_orb = S_orb + tmp * cont_coef(ia, io, ipr)
-          enddo
-
-          Q_accum = Q_accum + Qpen * S_orb * S_orb
-          L_accum = L_accum - lagr_mults(icont) * S_orb
-
-          if ( do_derivs ) then
-            tmpS = 2.0_dp * S_orb * Qpen - lagr_mults(icont)
-
-            do ipr = 1, noprims(is)
-              do jpr = 1, noprims(is)
-                tmp  = spec_S(is, ipr, jpr) * cont_coef(ia, jo, jpr) * tmpS
-                call add_deriv(ia, io, ipr, tmp)
-                tmp  = spec_S(is, ipr, jpr) * cont_coef(ia, io, ipr) * tmpS
-                call add_deriv(ia, jo, jpr, tmp)
-              enddo
-            enddo
-          endif
-
-          ! We update the lagrange multiplier
-          lagr_mults(icont) = lagr_mults(icont) - Qpen * S_orb
-        enddo
-      enddo
-    enddo
-
-    constr_tot = L_accum + Q_accum
-    print*, "CONSTR", L_accum, Q_accum
-  end function add_constraints
-
-
   ! This is here to avoid circular dependencies between contrac_basis and
   ! new_matel.
   subroutine get_species_overlaps()
@@ -623,57 +485,4 @@ contains
     enddo
 
   end subroutine get_species_overlaps
-
-
-  subroutine write_atom_matrix( matrix, mat_name, nAtoms, isa, lasto, iaorb, &
-                                numM, listMptr, listM )
-    use parallelsubs, only : GlobalToLocalOrb
-    use parallel    , only : Node, Nodes
-    use atmfuncs    , only : nofis
-    use precision   , only : dp
-    implicit none
-
-    real(dp)         , intent(in) :: matrix(*)
-    character(len=*) , intent(in) :: mat_name
-    integer          , intent(in) :: nAtoms
-    integer          , intent(in) :: isa(*)
-    integer          , intent(in) :: lasto(0:nAtoms)
-    integer          , intent(in) :: iaorb(*)
-    integer          , intent(in) :: numM(*)
-    integer          , intent(in) :: listM(*)
-    integer          , intent(in) :: listMptr(*)
-
-    character(len=30) :: fname
-    integer :: iatom, jatom, io, iio, jo, jjo, mInd, is
-
-    do iatom = 1, nAtoms
-      is = isa(iatom)
-
-      write(fname,'(A10, I6.6,A4)') adjustr(mat_name), iatom, ".out"
-      fname = adjustl(fname)
-      open(unit=36155, file=fname)
-
-      do io = lasto(iatom-1)+1, lasto(iatom)
-        call GlobalToLocalOrb( io, node, nodes, iio )
-        if ( iio < 1 ) cycle
-
-        do jjo = 1, numM(iio)
-          mInd = listMptr(iio) + jjo
-          jo   = listM(mInd)
-
-          jatom = iaorb(jo)
-
-          if ( jatom /= iatom ) cycle
-
-          ! If we found the orbitals corresponding to the atom,
-          ! we print every term Mij for a given i, and exit.
-          write(36155,*) matrix(mInd : mInd + nofis(is) -1 )
-          exit
-        enddo
-      enddo
-
-      close(36155)
-    enddo
-
-  end subroutine write_atom_matrix
 end module m_contract_opt

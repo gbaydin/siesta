@@ -41,10 +41,14 @@ module contract_basis
   public :: get_deriv_array
   public :: set_spec_overlap
   public :: spec_S
+  public :: contractions_on
+  public :: contractions_off
+  public :: num_orbs
 
   private
   ! If we are using a contraction scheme...
   logical         :: do_contraction          = .false.
+  logical         :: arrays_allocated        = .false.
   logical, public :: adjust_contractions     = .false.
   integer, public :: cont_optimization_iter  = 0
 
@@ -213,6 +217,27 @@ function spec_S(ispec, ipr, jpr) result(Sij)
   Sij = species_overlaps(ispec)%S(ipr,jpr)
 end function spec_S
 
+subroutine contractions_on()
+  use atm_types, only: species, nspecies
+  implicit none
+  integer :: ispec
+
+  do_contraction = .true.
+  do ispec = 1, nspecies
+    species(ispec)%contracted = .true.
+  enddo
+end subroutine contractions_on
+
+subroutine contractions_off()
+  use atm_types, only: species, nspecies
+  implicit none
+  integer :: ispec
+
+  do_contraction = .false.
+  do ispec = 1, nspecies
+    species(ispec)%contracted = .false.
+  enddo
+end subroutine contractions_off
 !---------------------------------------------------------------!
 ! Bureaucracy subroutines                                       !
 !                                                               !
@@ -229,6 +254,7 @@ subroutine contract_orb_size(atom_type)
   implicit none
   type(species_info), intent(inout) :: atom_type
 
+  if ( arrays_allocated ) return
   call set_do_contraction( fdf_get('Basis.contraction',.false.) )
   if (.not. doing_contractions()) return
 
@@ -250,11 +276,11 @@ function num_orbs(atom_z) result(n_cont_orbs)
     ! H-He, valence (s) + 1
     n_cont_orbs = 1
   case ( 3:20, 31:38, 49:56, 81:88, 113:118 )
-    ! s and p blocks, valence (s+p) + 2
-    n_cont_orbs = 5
+    ! s and p blocks, valence (s+p)
+    n_cont_orbs = 4
   case ( 21:30, 39:48, 71:80, 103:112 )
-    ! transition metals, valence (s+d) + 2
-    n_cont_orbs = 8
+    ! transition metals, valence (s+d)
+    n_cont_orbs = 6
   case ( 57:70,89:102 )
     ! f-block, valence (s+d+f)
     n_cont_orbs = 13
@@ -276,6 +302,9 @@ subroutine setup_contractions( atm_species, n_atoms, n_species )
 
   integer :: iatom, ispec, tot_conts, iprim, iorb
 
+
+  if ( arrays_allocated ) return
+
   ! We repeat this here to avoid broadcasting.
   call set_do_contraction( fdf_get('Basis.contraction',.false.) )
   if (.not. doing_contractions()) return
@@ -292,208 +321,14 @@ subroutine setup_contractions( atm_species, n_atoms, n_species )
   enddo
   call set_total_coefs(tot_conts)
 
-  do iatom = 1, n_atoms
-    ispec = atm_species(iatom)
-
-    select case( izofis( ispec ) )
-    case ( 1, 2 )
-      ! do iorb = 1, nofis(ispec)
-      !   do iprim = 1, noprims(ispec)
-      !     call set_coef(iatom, iorb, iprim,  1.0_dp)
-      !   enddo
-      ! enddo
-      ! call set_coef( iatom, 1, 1, 0.2872053_dp )
-      ! call set_coef( iatom, 1, 2, 0.2601428_dp )
-      ! call set_coef( iatom, 1, 5, -0.0187997_dp )
-      ! call set_coef( 2, 1, 5, 0.0187997_dp )
-      call set_coef( iatom, 1, 1,  0.28720534_dp )
-      call set_coef( iatom, 1, 2,  0.26014275_dp )
-      call set_coef( iatom, 1, 5, -0.01879971_dp )
-      call set_coef( 2, 1, 5, 0.01879971_dp )
-    case ( 3:20, 31:38, 49:56, 81:88, 113:118 )
-      if ( iatom == 1 ) then
-        call set_coef( iatom,    1,    1,    -0.71693864_dp )
-        call set_coef( iatom,    1,    2,     0.18788431_dp )
-        call set_coef( iatom,    1,    3,    -0.00000000_dp )
-        call set_coef( iatom,    1,    4,    -0.00000000_dp )
-        call set_coef( iatom,    1,    5,    -0.45369754_dp )
-        call set_coef( iatom,    1,    6,    -0.00000000_dp )
-        call set_coef( iatom,    1,    7,    -0.00000000_dp )
-        call set_coef( iatom,    1,    8,    -0.06683421_dp )
-        call set_coef( iatom,    1,    9,     0.00000000_dp )
-        call set_coef( iatom,    1,   10,     0.00000000_dp )
-        call set_coef( iatom,    1,   11,    -0.01979383_dp )
-        call set_coef( iatom,    1,   12,     0.00000000_dp )
-        call set_coef( iatom,    1,   13,     0.03428391_dp )
-        call set_coef( iatom,    2,    1,     0.33308196_dp )
-        call set_coef( iatom,    2,    2,     0.18521551_dp )
-        call set_coef( iatom,    2,    3,    -0.00000000_dp )
-        call set_coef( iatom,    2,    4,    -0.00000000_dp )
-        call set_coef( iatom,    2,    5,     0.55028838_dp )
-        call set_coef( iatom,    2,    6,    -0.00000000_dp )
-        call set_coef( iatom,    2,    7,    -0.00000000_dp )
-        call set_coef( iatom,    2,    8,    -0.20146125_dp )
-        call set_coef( iatom,    2,    9,     0.00000000_dp )
-        call set_coef( iatom,    2,   10,     0.00000000_dp )
-        call set_coef( iatom,    2,   11,     0.01382078_dp )
-        call set_coef( iatom,    2,   12,     0.00000000_dp )
-        call set_coef( iatom,    2,   13,    -0.02393828_dp )
-        call set_coef( iatom,    3,    1,    -0.00000000_dp )
-        call set_coef( iatom,    3,    2,    -0.00000000_dp )
-        call set_coef( iatom,    3,    3,     0.24972051_dp )
-        call set_coef( iatom,    3,    4,    -0.24972056_dp )
-        call set_coef( iatom,    3,    5,     0.00000000_dp )
-        call set_coef( iatom,    3,    6,     0.05529565_dp )
-        call set_coef( iatom,    3,    7,    -0.05529566_dp )
-        call set_coef( iatom,    3,    8,     0.00000000_dp )
-        call set_coef( iatom,    3,    9,    -0.02257448_dp )
-        call set_coef( iatom,    3,   10,     0.00000000_dp )
-        call set_coef( iatom,    3,   11,     0.00000000_dp )
-        call set_coef( iatom,    3,   12,     0.02257449_dp )
-        call set_coef( iatom,    3,   13,    -0.00000000_dp )
-        call set_coef( iatom,    4,    1,     0.00000000_dp )
-        call set_coef( iatom,    4,    2,     0.00000000_dp )
-        call set_coef( iatom,    4,    3,     0.24972056_dp )
-        call set_coef( iatom,    4,    4,     0.24972051_dp )
-        call set_coef( iatom,    4,    5,     0.00000000_dp )
-        call set_coef( iatom,    4,    6,     0.05529566_dp )
-        call set_coef( iatom,    4,    7,     0.05529565_dp )
-        call set_coef( iatom,    4,    8,    -0.00000000_dp )
-        call set_coef( iatom,    4,    9,    -0.02257449_dp )
-        call set_coef( iatom,    4,   10,     0.00000000_dp )
-        call set_coef( iatom,    4,   11,    -0.00000000_dp )
-        call set_coef( iatom,    4,   12,    -0.02257448_dp )
-        call set_coef( iatom,    4,   13,     0.00000000_dp )
-        call set_coef( iatom,    5,    1,     0.18199788_dp )
-        call set_coef( iatom,    5,    2,     0.17490619_dp )
-        call set_coef( iatom,    5,    3,     0.00000000_dp )
-        call set_coef( iatom,    5,    4,    -0.00000000_dp )
-        call set_coef( iatom,    5,    5,    -0.17954240_dp )
-        call set_coef( iatom,    5,    6,     0.00000000_dp )
-        call set_coef( iatom,    5,    7,    -0.00000000_dp )
-        call set_coef( iatom,    5,    8,    -0.21863855_dp )
-        call set_coef( iatom,    5,    9,    -0.00000000_dp )
-        call set_coef( iatom,    5,   10,     0.00000000_dp )
-        call set_coef( iatom,    5,   11,    -0.01956050_dp )
-        call set_coef( iatom,    5,   12,     0.00000000_dp )
-        call set_coef( iatom,    5,   13,     0.03387977_dp )
-      else
-        call set_coef( iatom,    1,    1,    -0.71693864_dp )
-        call set_coef( iatom,    1,    2,     0.18788431_dp )
-        call set_coef( iatom,    1,    3,    -0.00000000_dp )
-        call set_coef( iatom,    1,    4,    -0.00000000_dp )
-        call set_coef( iatom,    1,    5,     0.45369754_dp )
-        call set_coef( iatom,    1,    6,    -0.00000000_dp )
-        call set_coef( iatom,    1,    7,    -0.00000000_dp )
-        call set_coef( iatom,    1,    8,     0.06683420_dp )
-        call set_coef( iatom,    1,    9,    -0.00000000_dp )
-        call set_coef( iatom,    1,   10,     0.00000000_dp )
-        call set_coef( iatom,    1,   11,    -0.01979383_dp )
-        call set_coef( iatom,    1,   12,    -0.00000000_dp )
-        call set_coef( iatom,    1,   13,     0.03428391_dp )
-        call set_coef( iatom,    2,    1,    -0.33308196_dp )
-        call set_coef( iatom,    2,    2,    -0.18521551_dp )
-        call set_coef( iatom,    2,    3,    -0.00000000_dp )
-        call set_coef( iatom,    2,    4,    -0.00000000_dp )
-        call set_coef( iatom,    2,    5,     0.55028838_dp )
-        call set_coef( iatom,    2,    6,    -0.00000000_dp )
-        call set_coef( iatom,    2,    7,    -0.00000000_dp )
-        call set_coef( iatom,    2,    8,    -0.20146124_dp )
-        call set_coef( iatom,    2,    9,    -0.00000000_dp )
-        call set_coef( iatom,    2,   10,     0.00000000_dp )
-        call set_coef( iatom,    2,   11,    -0.01382078_dp )
-        call set_coef( iatom,    2,   12,    -0.00000000_dp )
-        call set_coef( iatom,    2,   13,     0.02393828_dp )
-        call set_coef( iatom,    3,    1,    -0.00000000_dp )
-        call set_coef( iatom,    3,    2,    -0.00000000_dp )
-        call set_coef( iatom,    3,    3,     0.24972051_dp )
-        call set_coef( iatom,    3,    4,    -0.24972056_dp )
-        call set_coef( iatom,    3,    5,    -0.00000000_dp )
-        call set_coef( iatom,    3,    6,     0.05529565_dp )
-        call set_coef( iatom,    3,    7,    -0.05529566_dp )
-        call set_coef( iatom,    3,    8,    -0.00000000_dp )
-        call set_coef( iatom,    3,    9,     0.02257448_dp )
-        call set_coef( iatom,    3,   10,     0.00000000_dp )
-        call set_coef( iatom,    3,   11,     0.00000000_dp )
-        call set_coef( iatom,    3,   12,    -0.02257449_dp )
-        call set_coef( iatom,    3,   13,    -0.00000000_dp )
-        call set_coef( iatom,    4,    1,    -0.00000000_dp )
-        call set_coef( iatom,    4,    2,    -0.00000000_dp )
-        call set_coef( iatom,    4,    3,     0.24972056_dp )
-        call set_coef( iatom,    4,    4,     0.24972051_dp )
-        call set_coef( iatom,    4,    5,     0.00000000_dp )
-        call set_coef( iatom,    4,    6,     0.05529566_dp )
-        call set_coef( iatom,    4,    7,     0.05529565_dp )
-        call set_coef( iatom,    4,    8,     0.00000000_dp )
-        call set_coef( iatom,    4,    9,     0.02257449_dp )
-        call set_coef( iatom,    4,   10,     0.00000000_dp )
-        call set_coef( iatom,    4,   11,    -0.00000000_dp )
-        call set_coef( iatom,    4,   12,     0.02257448_dp )
-        call set_coef( iatom,    4,   13,     0.00000000_dp )
-        call set_coef( iatom,    5,    1,     0.18199789_dp )
-        call set_coef( iatom,    5,    2,     0.17490619_dp )
-        call set_coef( iatom,    5,    3,     0.00000000_dp )
-        call set_coef( iatom,    5,    4,    -0.00000000_dp )
-        call set_coef( iatom,    5,    5,     0.17954240_dp )
-        call set_coef( iatom,    5,    6,     0.00000000_dp )
-        call set_coef( iatom,    5,    7,    -0.00000000_dp )
-        call set_coef( iatom,    5,    8,     0.21863855_dp )
-        call set_coef( iatom,    5,    9,     0.00000000_dp )
-        call set_coef( iatom,    5,   10,     0.00000000_dp )
-        call set_coef( iatom,    5,   11,    -0.01956050_dp )
-        call set_coef( iatom,    5,   12,    -0.00000000_dp )
-        call set_coef( iatom,    5,   13,     0.03387977_dp )
-      endif
-
-
-
-
-      ! do iorb = 1, nofis(ispec)
-      !   do iprim = 1, noprims(ispec)
-      !     call set_coef(iatom, iorb, iprim,  1.0_dp)
-      !   enddo
-      ! enddo
-      ! call set_coef(iatom, 1, 1, 10.0_dp)
-      ! call set_coef(iatom, 1, 2, 10.0_dp)
-      ! call set_coef(iatom, 2, 1, 10.0_dp)
-      ! call set_coef(iatom, 3, 1, 10.0_dp)
-      ! call set_coef(iatom, 4, 1, 10.0_dp)
-      ! call set_coef(iatom, 2, 3, 10.0_dp)
-      ! call set_coef(iatom, 3, 4, 10.0_dp)
-      ! call set_coef(iatom, 4, 5, 10.0_dp)
-      ! call set_coef(iatom, 2, 6, 10.0_dp)
-      ! call set_coef(iatom, 3, 7, 10.0_dp)
-      ! call set_coef(iatom, 4, 8, 10.0_dp)
-      !call set_coef(iatom, 5,  9, 2.0_dp) ! dxy
-      !call set_coef(iatom, 5, 10, 2.0_dp) ! dyz
-      !call set_coef(iatom, 5, 11, 2.0_dp) ! dz2
-      !call set_coef(iatom, 5, 12, 2.0_dp) ! dxz
-      !call set_coef(iatom, 5, 13, 2.0_dp) ! dx2-y2
-
-      ! call set_coef(iatom, 1, 1,  0.5_dp) ! s
-      ! call set_coef(iatom, 2, 3,  0.8_dp) ! py
-      ! call set_coef(iatom, 3, 4,  0.8_dp) ! pz
-      ! call set_coef(iatom, 4, 5,  0.8_dp) ! px
-      ! call set_coef(iatom, 1, 2,  0.5_dp) ! s
-      ! call set_coef(iatom, 2, 6,  0.2_dp) ! py
-      ! call set_coef(iatom, 3, 7,  0.2_dp) ! pz
-      ! call set_coef(iatom, 4, 8,  0.2_dp) ! px
-      ! call set_coef(iatom, 3,  9,  0.2_dp) ! dxy
-      ! call set_coef(iatom, 4, 10,  0.2_dp) ! dyz
-      ! call set_coef(iatom, 1, 11,  0.2_dp) ! dz2
-      ! call set_coef(iatom, 2, 12,  0.2_dp) ! dxz
-      ! call set_coef(iatom, 1, 13,  0.2_dp) ! dx2-y2
-    case default
-      print*, "WRONG IZ"
-    end select
-  enddo
-
   ! We set up the atomic overlaps.
   allocate( species_overlaps(n_species) )
   do ispec = 1, n_species
     allocate( species_overlaps(ispec)%S(noprims(ispec), noprims(ispec)) )
     species_overlaps(ispec)%S = 0.0_dp
   enddo
+
+  arrays_allocated = .true.
 end subroutine setup_contractions
 
 subroutine destroy_contractions()
@@ -536,6 +371,7 @@ subroutine destroy_contractions()
   call delete( prim_sparse_pattern )
 
   nullify( prim_S, prim_D, prim_H, prim_Hvkb, prim_Hkin, prim_H_so_off )
+  arrays_allocated = .false.
 end subroutine destroy_contractions
 
 subroutine normalize_contraction(i_atom, i_spec, i_orb, n_term)
