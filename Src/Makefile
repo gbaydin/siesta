@@ -258,10 +258,10 @@ OBJS += flook_siesta.o siesta_dicts.o
 OBJS += m_cite.o
 
 # Contractions
-OBJS += contract_basis.o hsparse_contracted.o overlap_contracted.o
-OBJS += overfsm_contracted.o kinefsm_contracted.o nlefsm_contracted.o
-OBJS += nlefsm_primitive.o meshdscf_primitive.o vmat_primitive.o
-OBJS += dhscf_primitive.o contract_communication.o contract_orb_communication.o
+OBJS += contract_basis.o contract_hsparse.o contract_overlap.o
+OBJS += contract_overfsm.o contract_kinefsm.o contract_nlefsm.o
+OBJS += contract_nlefsm_prim.o contract_meshdscf_prim.o contract_vmat_prim.o
+OBJS += contract_dhscf_prim.o contract_communication.o contract_orb_communication.o
 OBJS += siesta_forces_contracted.o contract_optimization.o
 OBJS += contract_initial_guess.o
 
@@ -682,17 +682,40 @@ compute_pw_matrix.o: sparse_matrices.o
 conjgr.o: precision.o
 conjgr_old.o: precision.o
 contract_basis.o: atmfuncs.o atm_types.o class_SpData1D.o class_SpData2D.o precision.o
+contract_basis.o: class_Sparsity.o
 contract_communication.o: alloc.o atomlist.o contract_basis.o parallel.o parallelsubs.o
 contract_communication.o: precision.o schecomm.o
-contract_initial_guess.o: alloc.o atmfuncs.o atomlist.o contract_basis.o kpoint_scf.o
-contract_initial_guess.o: m_eo.o m_rmaxh.o m_spin.o parallel.o parallelsubs.o
-contract_initial_guess.o: precision.o siesta_forces.o siesta_geom.o
-contract_initial_guess.o: sparse_matrices.o struct_init.o
+contract_dhscf_prim.o: dhscf.o contract_vmat_prim.o
+contract_hsparse.o: alloc.o atm_types.o atmfuncs.o atomlist.o contract_basis.o
+contract_hsparse.o: dftu_specs.o listsc.o mneighb.o parallel.o parallelsubs.o
+contract_hsparse.o: precision.o radial.o sorting.o sparse_matrices.o
+contract_initial_guess.o: alloc.o atmfuncs.o atomlist.o contract_basis.o
+contract_initial_guess.o: kpoint_scf.o m_eo.o m_rmaxh.o m_spin.o parallel.o
+contract_initial_guess.o: parallelsubs.o precision.o siesta_forces.o
+contract_initial_guess.o: siesta_geom.o sparse_matrices.o struct_init.o
+contract_kinefsm.o: alloc.o atmfuncs.o contract_basis.o mneighb.o new_matel.o
+contract_kinefsm.o: parallel.o parallelsubs.o precision.o
+contract_meshdscf_prim.o: alloc.o atomlist.o meshphi.o parallel.o
+contract_meshdscf_prim.o: parallelsubs.o precision.o
+contract_nlefsm.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o mneighb.o
+contract_nlefsm.o: new_matel.o parallel.o parallelsubs.o precision.o
+contract_nlefsm.o: sparse_matrices.o siesta_options.o
+contract_nlefsm_prim.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o
+contract_nlefsm_prim.o: mneighb.o new_matel.o parallel.o parallelsubs.o
+contract_nlefsm_prim.o: precision.o sparse_matrices.o siesta_options.o
 contract_orb_communication.o: alloc.o atomlist.o contract_basis.o
 contract_orb_communication.o: contract_communication.o parallel.o parallelsubs.o
 contract_orb_communication.o: precision.o schecomm.o
 contract_optimization.o: alloc.o atomlist.o contract_basis.o
 contract_optimization.o: parallel.o parallelsubs.o precision.o
+contract_overfsm.o: alloc.o atmfuncs.o contract_basis.o m_spin.o mneighb.o
+contract_overfsm.o: new_matel.o parallelsubs.o precision.o parallel.o
+contract_overlap.o: alloc.o atmfuncs.o atomlist.o contract_basis.o
+contract_overlap.o: m_iodm_old.o m_matio.o mneighb.o new_matel.o
+contract_overlap.o: parallel.o parallelsubs.o precision.o
+contract_vmat_prim.o: alloc.o atm_types.o atmfuncs.o atomlist.o
+contract_vmat_prim.o: contract_meshdscf_prim.o listsc.o m_spin.o mesh.o
+contract_vmat_prim.o: meshphi.o parallel.o parallelsubs.o precision.o
 coor.o: alloc.o atmfuncs.o parallel.o precision.o siesta_geom.o sys.o units.o
 coor.o: zmatrix.o
 coxmol.o: files.o periodic_table.o precision.o units.o
@@ -730,7 +753,6 @@ dhscf.o: m_ts_global_vars.o m_ts_hartree.o m_ts_options.o m_ts_voltage.o mesh.o
 dhscf.o: meshdscf.o meshsubs.o moremeshsubs.o parallel.o parsing.o precision.o
 dhscf.o: rhofft.o rhoofd.o rhoofdsp.o siesta_options.o sys.o units.o vmat.o
 dhscf.o: vmatsp.o contract_basis.o
-dhscf_primitive.o: dhscf.o vmat_primitive.o
 diag.o: alloc.o diag_option.o parallel.o precision.o sys.o
 diag2g.o: fermid.o intrinsic_missing.o parallel.o parallelsubs.o precision.o
 diag2g.o: sys.o writewave.o
@@ -792,7 +814,7 @@ final_H_f_stress.o: m_spin.o m_stress.o m_ts_io.o m_ts_options.o metaforce.o
 final_H_f_stress.o: molecularmechanics.o naefs.o nlefsm.o overfsm.o parallel.o
 final_H_f_stress.o: siesta_geom.o siesta_options.o sparse_matrices.o
 final_H_f_stress.o: spinorbit.o sys.o ts_kpoint_scf.o units.o
-final_H_f_stress.o: overfsm_contracted.o nlefsm_contracted.o kinefsm_contracted.o
+final_H_f_stress.o: contract_overfsm.o contract_nlefsm.o contract_kinefsm.o
 find_kgrid.o: alloc.o minvec.o parallel.o precision.o units.o
 fire_optim.o: alloc.o m_fire.o m_mpi_utils.o parallel.o precision.o
 fire_optim.o: siesta_options.o units.o
@@ -814,10 +836,7 @@ grdsam.o: alloc.o dhscf.o files.o m_mpi_utils.o m_partial_charges.o m_spin.o
 grdsam.o: parallel.o precision.o siesta_geom.o siesta_options.o sys.o units.o
 hsparse.o: alloc.o atm_types.o atmfuncs.o atomlist.o dftu_specs.o listsc.o
 hsparse.o: mneighb.o parallel.o parallelsubs.o precision.o radial.o sorting.o
-hsparse.o: sparse_matrices.o hsparse_contracted.o contract_basis.o
-hsparse_contracted.o: alloc.o atm_types.o atmfuncs.o atomlist.o dftu_specs.o listsc.o
-hsparse_contracted.o: mneighb.o parallel.o parallelsubs.o precision.o radial.o sorting.o
-hsparse_contracted.o: sparse_matrices.o contract_basis.o
+hsparse.o: sparse_matrices.o contract_hsparse.o contract_basis.o
 idiag.o: parallel.o sys.o
 init_output.o: files.o reinit_m.o
 initatom.o: atm_types.o atmparams.o atom.o atom_options.o basis_io.o
@@ -848,8 +867,6 @@ kgrid.o: parallel.o precision.o units.o
 kgridinit.o: minvec.o parallel.o precision.o sys.o units.o
 kinefsm.o: alloc.o atmfuncs.o mneighb.o new_matel.o parallel.o parallelsubs.o
 kinefsm.o: precision.o
-kinefsm_contracted.o: alloc.o atmfuncs.o mneighb.o new_matel.o parallel.o
-kinefsm_contracted.o: parallelsubs.o precision.o contract_basis.o
 kpoint_convert.o: precision.o sys.o units.o
 kpoint_dos.o: kpoint_t.o m_spin.o parallel.o precision.o siesta_options.o
 kpoint_ldos.o: kpoint_dos.o kpoint_t.o m_spin.o parallel.o precision.o
@@ -1178,8 +1195,6 @@ mesh.o: precision.o
 meshcomm.o: mesh.o precision.o
 meshdscf.o: alloc.o atomlist.o m_dscfcomm.o meshphi.o parallel.o parallelsubs.o
 meshdscf.o: precision.o
-meshdscf_primitive.o: alloc.o atomlist.o meshphi.o parallel.o
-meshdscf_primitive.o: parallelsubs.o precision.o
 meshphi.o: alloc.o precision.o
 meshsubs.o: alloc.o atm_types.o atmfuncs.o cellsubs.o chkgmx.o fft1d.o mesh.o
 meshsubs.o: meshphi.o moremeshsubs.o parallel.o parallelsubs.o precision.o
@@ -1204,12 +1219,6 @@ new_matel.o: precision.o radfft.o spher_harm.o sys.o
 nlefsm.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o mneighb.o
 nlefsm.o: new_matel.o parallel.o parallelsubs.o precision.o siesta_options.o
 nlefsm.o: sparse_matrices.o
-nlefsm_contracted.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o
-nlefsm_contracted.o: new_matel.o parallel.o parallelsubs.o precision.o
-nlefsm_contracted.o: sparse_matrices.o siesta_options.o mneighb.o
-nlefsm_primitive.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o
-nlefsm_primitive.o: new_matel.o parallel.o parallelsubs.o precision.o
-nlefsm_primitive.o: sparse_matrices.o siesta_options.o mneighb.o
 normalize_dm.o: atomlist.o m_mpi_utils.o m_spin.o parallel.o precision.o
 normalize_dm.o: siesta_options.o sparse_matrices.o sys.o
 obc.o: alloc.o precision.o
@@ -1224,13 +1233,8 @@ outcell.o: precision.o siesta_cml.o units.o
 outcoor.o: alloc.o atmfuncs.o precision.o siesta_geom.o sys.o units.o
 overfsm.o: alloc.o atmfuncs.o m_spin.o mneighb.o new_matel.o parallel.o
 overfsm.o: parallelsubs.o precision.o
-overfsm_contracted.o: alloc.o atmfuncs.o m_spin.o mneighb.o new_matel.o
-overfsm_contracted.o: parallelsubs.o precision.o parallel.o contract_basis.o
 overlap.o: alloc.o atmfuncs.o atomlist.o m_iodm_old.o m_matio.o mneighb.o
 overlap.o: new_matel.o parallel.o parallelsubs.o precision.o
-overlap_contracted.o: alloc.o atmfuncs.o atomlist.o m_iodm_old.o
-overlap_contracted.o: mneighb.o new_matel.o parallel.o parallelsubs.o
-overlap_contracted.o: precision.o m_matio.o contract_basis.o
 parallelsubs.o: domain_decom.o parallel.o precision.o spatial.o sys.o
 pdos.o: alloc.o atmfuncs.o atomlist.o densematrix.o diag_option.o files.o
 pdos.o: m_energies.o m_spin.o parallel.o parallelsubs.o precision.o
@@ -1310,7 +1314,7 @@ setup_H0.o: alloc.o atmfuncs.o atomlist.o class_SpData1D.o class_SpData2D.o
 setup_H0.o: class_SpData2D.o dhscf.o dnaefs.o kinefsm.o m_energies.o
 setup_H0.o: m_mpi_utils.o m_ntm.o m_spin.o metaforce.o molecularmechanics.o
 setup_H0.o: naefs.o nlefsm.o siesta_geom.o siesta_options.o sparse_matrices.o
-setup_H0.o: spinorbit.o kinefsm_contracted.o contract_basis.o nlefsm_contracted.o
+setup_H0.o: spinorbit.o contract_kinefsm.o contract_basis.o contract_nlefsm.o
 setup_H0.o: contract_communication.o
 setup_hamiltonian.o: alloc.o atmfuncs.o atomlist.o class_SpData1D.o
 setup_hamiltonian.o: class_SpData2D.o class_SpData2D.o dftu.o dftu_specs.o
@@ -1319,7 +1323,7 @@ setup_hamiltonian.o: m_mpi_utils.o m_ntm.o m_partial_charges.o m_rhog.o
 setup_hamiltonian.o: m_spin.o m_steps.o m_stress.o metaforce.o
 setup_hamiltonian.o: molecularmechanics.o parallel.o siesta_geom.o
 setup_hamiltonian.o: siesta_options.o sparse_matrices.o sys.o
-setup_hamiltonian.o: dhscf_primitive.o
+setup_hamiltonian.o: contract_dhscf_prim.o
 setup_ordern_indexes.o: alloc.o domain_decom.o parallel.o spatial.o
 shaper.o: atmfuncs.o mneighb.o precision.o
 show_distribution.o: atomlist.o parallel.o parallelsubs.o siesta_geom.o sys.o
@@ -1364,9 +1368,9 @@ siesta_forces.o: setup_hamiltonian.o siesta_cml.o siesta_dicts.o siesta_geom.o
 siesta_forces.o: siesta_master.o siesta_options.o sparse_matrices.o
 siesta_forces.o: state_analysis.o state_init.o sys.o timer.o ts_dq.o units.o
 siesta_forces.o: write_subs.o
-siesta_forces_contracted.o: atomlist.o contract_basis.o dhscf_primitive.o
-siesta_forces_contracted.o: hsparse_contracted.o kinefsm_contracted.o m_ntm.o
-siesta_forces_contracted.o: m_spin.o nlefsm_primitive.o overlap_contracted.o
+siesta_forces_contracted.o: atomlist.o contract_basis.o contract_dhscf_prim.o
+siesta_forces_contracted.o: contract_hsparse.o contract_kinefsm.o m_ntm.o
+siesta_forces_contracted.o: m_spin.o contract_nlefsm_prim.o contract_overlap.o
 siesta_forces_contracted.o: siesta_forces.o siesta_geom.o siesta_options.o
 siesta_forces_contracted.o: sparse_matrices.o contract_communication.o
 siesta_forces_contracted.o: contract_orb_communication.o contract_optimization.o
@@ -1426,7 +1430,7 @@ state_init.o: m_ts_io.o m_ts_options.o m_ts_sparse.o m_ts_tri_init.o
 state_init.o: normalize_dm.o overlap.o parallel.o proximity_check.o
 state_init.o: restructSpData2D.o siesta_cml.o siesta_dicts.o siesta_geom.o
 state_init.o: siesta_options.o sparse_matrices.o sys.o ts_dq.o ts_kpoint_scf.o
-state_init.o: units.o write_subs.o zmatrix.o overlap_contracted.o contract_communication.o
+state_init.o: units.o write_subs.o zmatrix.o contract_overlap.o contract_communication.o
 struct_init.o: alloc.o atmfuncs.o atomlist.o files.o iotdxv.o ioxv.o
 struct_init.o: m_exp_coord.o m_iostruct.o m_mpi_utils.o m_steps.o parallel.o
 struct_init.o: periodic_table.o siesta_cml.o siesta_geom.o siesta_master.o
@@ -1458,9 +1462,6 @@ units.o: precision.o
 vacuum_level.o: moreParallelSubs.o precision.o
 vmat.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o m_spin.o mesh.o
 vmat.o: meshdscf.o meshphi.o parallel.o parallelsubs.o precision.o contract_basis.o
-vmat_primitive.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o
-vmat_primitive.o: m_spin.o mesh.o meshdscf_primitive.o meshphi.o
-vmat_primitive.o: parallel.o parallelsubs.o precision.o
 vmatsp.o: alloc.o atm_types.o atmfuncs.o atomlist.o listsc.o mesh.o meshdscf.o
 vmatsp.o: meshphi.o parallel.o precision.o contract_basis.o
 vmb.o: m_fixed.o parallel.o precision.o sys.o
@@ -1555,7 +1556,7 @@ m_cgwf.o: cgwf.o
 m_chempot.o: chempot.o
 m_chkgmx.o: chkgmx.o
 m_compute_dm.o: compute_dm.o
-m_compute_ebs_shmeshdscf_primitive.oift.o: compute_ebs_shift.o
+m_compute_ebs_shcontract_meshdscf_prim.oift.o: compute_ebs_shift.o
 m_compute_energies.o: compute_energies.o
 m_compute_max_diff.o: compute_max_diff.o
 m_conjgr.o: conjgr.o
