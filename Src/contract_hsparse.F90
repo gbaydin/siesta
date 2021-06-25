@@ -18,11 +18,8 @@ contains
 ! integer na           : Number of atoms in supercell
 ! real*8  xa(3,na)     : Atomic positions in cartesian coordinates
 ! integer lasto(0:na)  : Last orbital of each atom in array iphorb
-! integer lastkb(0:na) : Last KB proj. of each atom in array iphkb
 ! integer iphorb(no)   : Orbital index of each orbital in its atom,
 !                        where no=lasto(na)
-! integer iphkb(nkb)   : Index of each KB projector in its atom
-!                        (negative). Here nkb=lastkb(na)
 ! integer isa(na)      : Species index of each atom
 ! set_xijo             : logical
 ! **************************** OUTPUT *********************************
@@ -33,38 +30,34 @@ contains
 ! integer prim_nlhmax   : Maximum number of primitive
 !                         of basis orbitals interacting, either directly
 !                         or through a KB projector, with any orbital
-  subroutine hsparse_contracted( negl, cell, nsc, na, isa, xa, lasto, lastkb, &
-                                 iphorb, iphkb, nlhmax, set_xijo,      &
-                                 folding, diagonal_folding, debug_folding,    &
-                                 buffer )
-    use precision,       only : dp
-    use parallel,        only : Node, Nodes
-    use parallelsubs,    only : GetNodeOrbs, GlobalToLocalOrb
-    use atmfuncs,        only : rcut, noprims, nkbfis
-    use atm_types,       only : nspecies, species_info, species
-    use listsc_module,   only : listsc_init
-    use sorting
-    use neighbour,       only : jna=>jan, xij, r2ij, maxna=>maxnna, &
+  subroutine hsparse_contracted( negl, cell, nsc, na, isa, xa, lasto, &
+                                 iphorb, nlhmax, set_xijo, folding,   &
+                                 diagonal_folding, debug_folding, buffer )
+    use alloc          , only : re_alloc, de_alloc
+    use atomlist       , only : indxuo, lastpr, iprimit
+    use atmfuncs       , only : rcut, noprims, nkbfis
+    use atm_types      , only : nspecies, species_info, species
+    use contract_basis , only : cont_coef
+    use dftu_specs     , only : switch_dftu
+    use listsc_module  , only : listsc_init
+    use neighbour      , only : jna=>jan, xij, r2ij, maxna=>maxnna, &
                                 mneighb, reset_neighbour_arrays
-    use alloc,           only : re_alloc, de_alloc
-    use atomlist,        only : no_l, indxuo, lastpr, iprimit
+    use parallel       , only : Node, Nodes
+    use parallelsubs   , only : GetNodeOrbs, GlobalToLocalOrb
+    use precision      , only : dp
+    use radial         , only : rad_func
+    use sorting        , only : order, ordvec, iorder
     use sparse_matrices, only : listhptr, numh, listh, xijo
-    use contract_basis,  only : cont_coef
-    use radial,          only : rad_func
-    use dftu_specs,      only : switch_dftu
 
     implicit none
     integer, intent(in)           :: na
-    integer, intent(in)           :: iphkb(:)
     integer, intent(in)           :: iphorb(:)
     integer, intent(in)           :: isa(na)
-    integer, intent(in)           :: lastkb(0:na)
     integer, intent(in)           :: lasto(0:na)
     integer, intent(in)           :: nsc(3)
     real(dp),intent(in)           :: cell(3,3)
     real(dp),intent(in)           :: xa(3,na)
     logical, intent(in)           :: negl
-
     logical, intent(in)           :: set_xijo
     integer, intent(out)          :: nlhmax
     logical, intent(out)          :: folding
@@ -84,8 +77,8 @@ contains
     integer :: maxnkb  = 500  ! max no. of atoms with KB projectors which
                               ! overlap another atom's orbitals.
 
-    integer :: ia, iio, ikb, ind, inkb, io, ioa, is, isel, j, ja, jnat, jo, joa,&
-              js, ka, kna, ko, koa, ks, ncells, nlh, nna, nnkb, no, nua, nuo,  &
+    integer :: ia, iio, ikb, ind, inkb, io, ioa, is, isel, ja, jnat, jo, joa,&
+              js, ka, kna, ks, ncells, nlh, nna, nnkb, no, nua, nuo,  &
               nuotot, jb, ipra, iprim, jpra, jprim
 
     real(dp) :: rci, rcj, rck, rij, rik, rjk, rmax, rmaxkb, rmaxo, rmaxdftu, &
@@ -457,29 +450,25 @@ contains
     call timer( 'hsparse_contracted', 2 )
   end subroutine hsparse_contracted
 
-  subroutine hsparse_primitive( negl, cell, nsc, na, isa, xa, lastkb, &
-                                iphkb )
-    use precision,       only : dp
-    use parallel,        only : Node, Nodes
-    use parallelsubs,    only : GetNodePrims, GlobalToLocalPrim
-    use atmfuncs,        only : rcut, noprims, nkbfis
-    use atm_types,       only : nspecies, species_info, species
-    use listsc_module,   only : listsc_init_pr
-    use sorting
-    use neighbour,       only : jna=>jan, xij, r2ij, maxna=>maxnna, &
+  subroutine hsparse_primitive( negl, cell, nsc, na, isa, xa )
+    use alloc         , only : re_alloc, de_alloc
+    use atomlist      , only : lastpr, iprimit, in_kb_orb_u_range
+    use atmfuncs      , only : rcut, noprims, nkbfis
+    use atm_types     , only : nspecies, species_info, species
+    use contract_basis, only : numMp, listMp, listMptrp, maxnMp
+    use dftu_specs    , only : switch_dftu
+    use listsc_module , only : listsc_init_pr
+    use neighbour     , only : jna=>jan, xij, r2ij, maxna=>maxnna, &
                                 mneighb, reset_neighbour_arrays
-    use alloc,           only : re_alloc, de_alloc
-    use atomlist,        only : no_l, indxuo, lastpr, iprimit, &
-                                in_kb_orb_u_range
-    use contract_basis,  only : numMp, listMp, listMptrp, maxnMp
-    use radial,          only : rad_func
-    use dftu_specs,      only : switch_dftu
+    use parallel      , only : Node, Nodes
+    use parallelsubs  , only : GetNodePrims, GlobalToLocalPrim
+    use precision     , only : dp
+    use radial        , only : rad_func
+    use sorting       , only : order, ordvec, iorder
 
     implicit none
     integer, intent(in)           :: na
-    integer, intent(in)           :: iphkb(:)
     integer, intent(in)           :: isa(na)
-    integer, intent(in)           :: lastkb(0:na)
     integer, intent(in)           :: nsc(3)
     real(dp),intent(in)           :: cell(3,3)
     real(dp),intent(in)           :: xa(3,na)
@@ -496,7 +485,7 @@ contains
     integer :: maxnkb  = 500  ! max no. of atoms with KB projectors which
                               ! overlap another atom's orbitals.
     integer  :: ia, is, ipra, iprim, ind, inkb, isel, iiprim, ikb,&
-                ja, js, jpra, jprim, j, jnat, jb, nna, nnkb, nua, &
+                ja, js, jpra, jprim, jnat, jb, nna, nnkb, nua, &
                 ka, ks, kna, ncells, npr, nuprtot, nuprim
 
     real(dp) :: rci, rcj, rck, rij, rik, rjk, rmax, rmaxkb, rmaxo,&

@@ -100,8 +100,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   ! Here we set up the main matrix indices arrays.
   nullify( numMp, listMp, listMptrp )
   allocate( numMp(nopr_l), listMptrp(nopr_l) )
-  call hsparse_primitive( negl, scell, nsc, na_s, isa, xa, &
-                          lastkb, iphkb )
+  call hsparse_primitive( negl, scell, nsc, na_s, isa, xa )
 
   ! Create a primitive sparsity pattern and allocate
   ! all of the necessary matrices.
@@ -276,7 +275,7 @@ subroutine advance_contractions( cont_iter, isConverged )
   if ( max_deriv < 1D-4 ) then
     isConverged = .true.
   else
-    call advance_coefficients( na_u, isa, cont_iter, max_deriv, not_linmin )
+    call advance_coefficients( na_u, isa, not_linmin )
   endif
 
   if ( ( node == 0 ) .and. ( not_linmin .or. isConverged )  ) then

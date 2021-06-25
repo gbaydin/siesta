@@ -131,10 +131,10 @@ C -------------------------------------
       ! When using basis set contractions we just switch to an alternative
       ! version of this subroutine.
       if (doing_contractions()) then
-        call hsparse_contracted (negl, cell, nsc, na, isa, xa, lasto,
-     &                           lastkb, iphorb, iphkb, nlhmax,
-     &                           set_xijo, folding, diagonal_folding,
-     &                           debug_folding, buffer)
+        call hsparse_contracted ( negl, cell, nsc, na, isa, xa, lasto,
+     &                            iphorb, nlhmax, set_xijo, folding,
+     &                            diagonal_folding, debug_folding,
+     &                            buffer )
         return
       endif
 

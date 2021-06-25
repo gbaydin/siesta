@@ -40,19 +40,20 @@ CONTAINS
   ! Output:
   !   real*8  S(maxnM)        : Sparse overlap matrix.
   !   real*8  gradS(3,maxnM)  : Gradient of overlap matrix (optional).
-    use precision,     only: dp
-    use parallel,      only: Node, Nodes
-    use parallelsubs,  only: GlobalToLocalOrb
-    use atmfuncs,      only: rcut, orb_gindex
-    use neighbour,     only: jna=>jan, r2ij, xij, mneighb, &
-                            reset_neighbour_arrays
-    use alloc,         only: re_alloc, de_alloc
-    use m_new_matel,   only: new_matel
-    use m_iodm_old,    only: write_dm
-    use m_matio,       only: write_mat
-    use atomlist,      only: no_l
-    use contract_basis,only: cont_coef
-    use fdf
+
+    use alloc         , only : re_alloc, de_alloc
+    use atmfuncs      , only : rcut, orb_gindex
+    use atomlist      , only : no_l
+    use contract_basis, only : cont_coef
+    use fdf           , only : fdf_get
+    use m_iodm_old    , only : write_dm
+    use m_matio       , only : write_mat
+    use m_new_matel   , only : new_matel
+    use neighbour     , only : jna=>jan, r2ij, xij, mneighb, &
+                               reset_neighbour_arrays
+    use parallel      , only : Node, Nodes
+    use parallelsubs  , only : GlobalToLocalOrb
+    use precision     , only : dp
 
     implicit none
     integer,  intent(in)  :: nua
@@ -77,7 +78,7 @@ CONTAINS
     integer  :: ia, io, ioa, is, ig, ipr, ipra,  iio, ind, nnia, &
                 ja, jo, joa, js, jg, jpr, jpra, jn
     logical  :: has_grad
-    real(dp) :: ccoef_i, ccoef_j, rij, rci, rcj, coef, Sij, grSij(3)
+    real(dp) :: ccoef_i, ccoef_j, rij, coef, Sij, grSij(3)
     real(dp), pointer :: Si(:,:) => null()
 
     call timer( 'overlap_contracted', 1 )
@@ -187,18 +188,18 @@ CONTAINS
   !                               of each row of the primitive overlap matrix
   ! Output:
   !   real*8  S(maxnM)           : Sparse overlap matrix in primitive basis
-    use precision,     only: dp
-    use parallel,      only: Node, Nodes
-    use parallelsubs,  only: GlobalToLocalPrim
-    use atmfuncs,      only: rcut, orb_gindex
-    use neighbour,     only: jna=>jan, r2ij, xij, mneighb, &
-                            reset_neighbour_arrays
-    use alloc,         only: re_alloc, de_alloc
-    use m_new_matel,   only: new_matel
-    use m_iodm_old,    only: write_dm
-    use m_matio,       only: write_mat
-    use atomlist,      only: nopr_l
-    use fdf
+    use alloc       , only : re_alloc, de_alloc
+    use atomlist    , only : nopr_l
+    use atmfuncs    , only : rcut, orb_gindex
+    use fdf         , only : fdf_get
+    use m_iodm_old  , only : write_dm
+    use m_matio     , only : write_mat
+    use m_new_matel , only : new_matel
+    use neighbour   , only : jna=>jan, r2ij, xij, mneighb, &
+                             reset_neighbour_arrays
+    use parallel    , only : Node, Nodes
+    use parallelsubs, only : GlobalToLocalPrim
+    use precision   , only : dp
 
     implicit none
     integer,  intent(in)  :: na
@@ -219,8 +220,7 @@ CONTAINS
     external :: timer
     integer  :: ia, io, ioa, is, ig, iio, ind, nnia, &
                 ja, jo, joa, js, jg, jn
-    logical  :: has_grad
-    real(dp) :: rij, rci, coef, Sij, grSij(3)
+    real(dp) :: rij, rci, Sij, grSij(3)
     real(dp), pointer :: Si(:,:) => null()
 
     call timer( 'overlap_primitive', 1 )

@@ -61,15 +61,15 @@ CONTAINS
   !   real*8 fa(3,nua)         : Atomic forces (Kinetic part added to input).
   !   real*8 stress(3,3)       : Stress tensor (Kinetic part added to input).
   !   real*8 H(maxnh,nspin)    : Hamiltonian (Kinetic part added to input).
-    use precision,     only : dp
-    use parallel,      only : Node, Nodes
-    use parallelsubs,  only : GlobalToLocalOrb
-    use atmfuncs,      only : rcut, orb_gindex
-    use neighbour,     only : jna=>jan, r2ij, xij, mneighb, &
-                              reset_neighbour_arrays
-    use m_new_matel,   only : new_matel
-    use alloc,         only : re_alloc, de_alloc
-    use contract_basis,only : cont_coef
+    use alloc         , only : re_alloc, de_alloc
+    use atmfuncs      , only : rcut, orb_gindex
+    use contract_basis, only : cont_coef
+    use m_new_matel   , only : new_matel
+    use neighbour     , only : jna=>jan, r2ij, xij, mneighb, &
+                               reset_neighbour_arrays
+    use precision     , only : dp
+    use parallel      , only : Node, Nodes
+    use parallelsubs  , only : GlobalToLocalOrb
 
     implicit none
     integer , intent(in)    :: nua
@@ -242,17 +242,17 @@ CONTAINS
   !                           row of the hamiltonian matrix.
   ! Input/Output:
   !   real*8 H(maxnh,1)    : Hamiltonian (Kinetic part added to input)
-    use precision,     only : dp
-    use parallel,      only : Node, Nodes
-    use parallelsubs,  only : GlobalToLocalPrim
-    use atmfuncs,      only : rcut, orb_gindex
-    use neighbour,     only : jna=>jan, r2ij, xij, mneighb, &
-                              reset_neighbour_arrays
-    use m_new_matel,   only : new_matel
-    use alloc,         only : re_alloc, de_alloc
+    use alloc         , only : re_alloc, de_alloc
+    use atmfuncs      , only : rcut, orb_gindex
+    use contract_basis, only : cont_coef
+    use m_new_matel   , only : new_matel
+    use neighbour     , only : jna=>jan, r2ij, xij, mneighb, &
+                               reset_neighbour_arrays
+    use precision     , only : dp
+    use parallel      , only : Node, Nodes
+    use parallelsubs  , only : GlobalToLocalPrim
 
     implicit none
-
     integer , intent(in)    :: nua
     integer , intent(in)    :: na
     integer , intent(in)    :: npr

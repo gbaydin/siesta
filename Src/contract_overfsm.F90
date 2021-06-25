@@ -6,23 +6,10 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module m_overfsm_cont
-
-  use precision,      only : dp
-  use parallel,       only : Node, Nodes
-  use parallelsubs,   only : GlobalToLocalOrb
-  use atmfuncs,       only : rcut, orb_gindex
-  use neighbour,      only : jna=>jan, r2ij, xij, mneighb, &
-                             reset_neighbour_arrays
-  use alloc,          only : re_alloc, de_alloc
-  use m_new_matel,    only : new_matel
-  use contract_basis, only : cont_coef
-  use t_spin        , only : tSpin
-
   implicit none
 
   private
   public :: overfsm_contracted
-
 contains
 
   subroutine overfsm_contracted( na_u, na_s, no_l, no_s, scell, xa, indxua, &
@@ -57,8 +44,18 @@ contains
     ! real*8  fa(3,na_u)       : Atomic forces (Orthog. part added to input)
     ! real*8  stress(3,3)      : Stress tensor (Orthog. part added to input)
     ! *********************************************************************
+    use alloc         , only : re_alloc, de_alloc
+    use atmfuncs      , only : rcut, orb_gindex
+    use contract_basis, only : cont_coef
+    use m_new_matel   , only : new_matel
+    use neighbour     , only : jna=>jan, r2ij, xij, mneighb, &
+                               reset_neighbour_arrays
+    use parallel      , only : Node, Nodes
+    use parallelsubs  , only : GlobalToLocalOrb
+    use precision     , only : dp
+    use t_spin        , only : tSpin
 
-
+    implicit none
     integer    , intent(in)    :: na_u, na_s, no_l, no_s
     integer    , intent(in)    :: indxua(na_s), iphorb(no_s), isa(na_s), &
                                   lasto(0:na_s), lastpr(0:na_s), iprimit(:)

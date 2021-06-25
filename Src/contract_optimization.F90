@@ -43,7 +43,7 @@ module m_contract_opt
 
 contains
 
-  subroutine advance_coefficients( nuat, isa, cont_iter, max_deriv, not_lm )
+  subroutine advance_coefficients( nuat, isa, not_lm )
     use atmfuncs      , only : nofis, noprims
     use alloc         , only : re_alloc
     use contract_basis, only : cont_deriv, cont_coef, set_coef, &
@@ -54,9 +54,7 @@ contains
 
     implicit none
     integer , intent(in)  :: nuat
-    integer , intent(in)  :: cont_iter
     integer , intent(in)  :: isa(*)
-    real(dp), intent(in)  :: max_deriv
     logical , intent(out) :: not_lm
 
     real(dp), external :: ddot

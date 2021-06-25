@@ -14,9 +14,8 @@ contains
 
   subroutine nlefsm_cont( scell, nua, na, isa, xa, indxua, maxnh, maxnd, &
                           lasto,  lastkb, lastpr, iphorb, iphKB, iprimit,&
-                          numd, listdptr, listd, numh, listhptr, listh,  &
-                          nspin, Dscf, Enl, fa, stress, H ,              &
-                          matrix_elements_only )
+                          numh, listhptr, listh, nspin, Dscf, Enl, fa,   &
+                          stress, H , matrix_elements_only )
   ! Calculates non-local (NL) pseudopotential contribution to total
   ! energy, atomic forces, stress and hamiltonian matrix elements.
   ! Energies in Ry. Lengths in Bohr. Copied and adapted from nlefsm.
@@ -40,12 +39,6 @@ contains
   !                              nokb = lastkb(na).
   !   integer iprimit(npr)     : Primitive orbital index of each orbital in
   !                              its atom, where npr = lastpr(na).
-  !   integer numd(nuo)        : Number of nonzero elements of each row of the
-  !                              density matrix.
-  !   integer listdptr(nuo)    : Pointer to the start of each row (-1) of the
-  !                              density matrix.
-  !   integer listd(maxnd)     : Nonzero hamiltonian-matrix element column
-  !                              indexes for each matrix row.
   !   integer numh(nuo)        : Number of nonzero elements of each row of the
   !                              hamiltonian matrix.
   !   integer listhptr(nuo)    : Pointer to the start of each row (-1) of the
@@ -65,19 +58,19 @@ contains
   !
   ! Output:
   !   real*8 Enl               : NL energy.
-    use precision,      only : dp
-    use parallel,       only : Node, Nodes
-    use parallelsubs,   only : GetNodeOrbs, LocalToGlobalOrb, GlobalToLocalOrb
-    use atm_types,      only : nspecies
-    use atomlist,       only : in_kb_orb_u_range
-    use atmfuncs,       only : rcut, epskb, orb_gindex, kbproj_gindex, &
+    use alloc         , only : re_alloc, de_alloc
+    use atomlist      , only : in_kb_orb_u_range
+    use atmfuncs      , only : rcut, epskb, orb_gindex, kbproj_gindex, &
                                nkbfis, noprims
-    use chemical,       only : is_floating
-    use neighbour,      only : iana=>jan, r2ki=>r2ij, xki=>xij, mneighb, &
-                               reset_neighbour_arrays
-    use alloc,          only : re_alloc, de_alloc
-    use m_new_matel,    only : new_matel
+    use atm_types     , only : nspecies
+    use chemical      , only : is_floating
     use contract_basis, only : rcut_contracted, cont_coef
+    use m_new_matel   , only : new_matel
+    use neighbour     , only : iana=>jan, r2ki=>r2ij, xki=>xij, mneighb, &
+                               reset_neighbour_arrays
+    use parallel      , only : Node, Nodes
+    use parallelsubs  , only : GetNodeOrbs, LocalToGlobalOrb, GlobalToLocalOrb
+    use precision     , only : dp
 
     implicit none
     real(dp), intent(in)    :: scell(3,3)
@@ -93,9 +86,6 @@ contains
     integer,  intent(in)    :: iphKB(*)
     integer,  intent(in)    :: iprimit(*)
     integer,  intent(in)    :: maxnd
-    integer,  intent(in)    :: numd(*)
-    integer,  intent(in)    :: listdptr(*)
-    integer,  intent(in)    :: listd(maxnd)
     integer,  intent(in)    :: maxnh
     integer,  intent(in)    :: numh(*)
     integer,  intent(in)    :: listhptr(*)
@@ -116,9 +106,9 @@ contains
     ! or a "guard" region implemented for a single check at the end
     integer, save ::  maxno = 500
 
-    integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ispin, ix, ig, kg, &
-                j, jno, jo, jx, ka, ko, koa, ks, kua, nkb, nna, nno, no, nuo,&
-                nuotot, maxkba, ipr, ipra
+    integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ispin, ix, ig, &
+                kg, j, jno, jo, jx, ka, ko, koa, ks, kua, nna, nno, no,  &
+                nuo, nuotot, maxkba, ipr, ipra
     integer  :: natoms_k_over, max_nno_used
     logical  :: within
     real(dp) :: ccoef_i, Cijk, epsk, fik, rki, rmax, rmaxkb, rmaxo, volume, &
@@ -408,9 +398,8 @@ contains
 
   ! nlefsm_SO_off calculates the KB elements to the total Hamiltonian (including the
   ! SO contribution) when Off-Site Spin Orbit is included in the calculation
-  subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, maxnh,       &
-                                 maxnd, lasto, lastkb, lastpr, iphorb,  iphKB, &
-                                 iprimit, numd, listdptr, listd, numh,         &
+  subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, maxnh, lasto,&
+                                 lastkb, lastpr, iphorb,  iphKB, iprimit, numh,&
                                  listhptr, listh, nspin, Enl, Enl_offsiteSO,   &
                                  fa, stress, H0 , H0_off, matrix_elements_only,&
                                  ill_defined_sr_so_split )
@@ -426,8 +415,6 @@ contains
   !   real*8  xa(3,na)         : Atomic positions in cartesian coordinates.
   !   integer indxua(na)       : Index of equivalent atom in unit cell.
   !   integer maxnh            : First dimension of H and listh.
-  !   integer maxnd            : Maximum number of elements of the density
-  !                              matrix.
   !   integer lasto(0:na)      : Position of last orbital of each atom.
   !   integer lastkb(0:na)     : Position of last KB projector of each atom.
   !   integer lastpr(0:na)     : Position of last primitive of each atom.
@@ -437,12 +424,6 @@ contains
   !                              where nokb = lastkb(na).
   !   integer iprimit(npr)     : Index of each primitive in its atom,
   !                              where npr = lastpr(na).
-  !   integer numd(nuo)        : Number of nonzero elements of each row of the
-  !                              density matrix.
-  !   integer listdptr(nuo)    : Pointer to the start of each row (-1) of the
-  !                              density matrix.
-  !   integer listd(maxnd)     : Nonzero hamiltonian-matrix element column
-  !                              indexes for each matrix row.
   !   integer numh(nuo)        : Number of nonzero elements of each row of the
   !                              hamiltonian matrix.
   !   integer listhptr(nuo)    : Pointer to the start of each row (-1) of the
@@ -464,25 +445,22 @@ contains
   !
   ! Output:
   !   real*8 Enl : NL energy.
-    use precision,       only : dp
-    use parallel,        only : Node, Nodes
-    use parallelsubs,    only : GetNodeOrbs, LocalToGlobalOrb
-    use parallelsubs,    only : GlobalToLocalOrb
-    use atmfuncs,        only : rcut, orb_gindex, kbproj_gindex
-    use atmfuncs,        only : epskb
-    use neighbour,       only : iana=>jan, r2ki=>r2ij, xki=>xij
-    use neighbour,       only : mneighb, reset_neighbour_arrays
-    use alloc,           only : re_alloc, de_alloc
-    use m_new_matel,     only : new_matel
-    use atm_types,       only : species_info, species
-    use sparse_matrices, only : Dscf, xijo
-    use siesta_options,  only : split_sr_so
-    use chemical,        only : is_floating
-    use atomlist,        only : in_kb_orb_u_range
-    use contract_basis,  only : rcut_contracted, cont_coef
-    use fdf
+    use alloc          , only : re_alloc, de_alloc
+    use atomlist       , only : in_kb_orb_u_range
+    use atmfuncs       , only : rcut, orb_gindex, kbproj_gindex, epskb
+    use atm_types      , only : species_info, species
+    use chemical       , only : is_floating
+    use contract_basis , only : rcut_contracted, cont_coef
+    use m_new_matel    , only : new_matel
+    use neighbour      , only : iana=>jan, r2ki=>r2ij, xki=>xij, mneighb, &
+                                reset_neighbour_arrays
+    use parallel       , only : Node, Nodes
+    use parallelsubs   , only : GetNodeOrbs, LocalToGlobalOrb, GlobalToLocalOrb
+    use precision      , only : dp
+    use siesta_options , only : split_sr_so
+    use sparse_matrices, only : Dscf
 
-
+    implicit none
     real(dp)   , intent(in)    :: scell(3,3)
     integer    , intent(in)    :: nua
     integer    , intent(in)    :: na
@@ -495,10 +473,6 @@ contains
     integer    , intent(in)    :: iphKB(*)
     integer    , intent(in)    :: iphorb(*)
     integer    , intent(in)    :: iprimit(*)
-    integer    , intent(in)    :: maxnd
-    integer    , intent(in)    :: numd(*)
-    integer    , intent(in)    :: listdptr(*)
-    integer    , intent(in)    :: listd(maxnd)
     integer    , intent(in)    :: maxnh
     integer    , intent(in)    :: numh(*)
     integer    , intent(in)    :: listhptr(*)
@@ -520,14 +494,14 @@ contains
     ! maxno  = maximum number of basis orbitals overlapping a KB projector
     integer, save :: maxno = 2000
 
-    integer  :: ia, ikb, ina, ind, ino, indt, io, iio, ioa, is, ispin, ix, ig, &
+    integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ispin, ix, ig, &
                 kg, j, jno, jo, jx, ka, ko, koa, ks, kua, nkb, nna, nno, no,   &
-                nuo, nuotot, maxkba, nd, ndn, l, koa1, koa2, i, ipr, ipra
+                nuo, nuotot, maxkba, nd, ndn, l, koa1, koa2, ipr, ipra
     logical  :: within
     real(dp) :: ccoef_i, Cijk, Cvj, fik, rki, rmax, rmaxkb, rmaxo, volume, Vit,&
                 Vit_saved, Ski_t
 
-    real(dp)    :: epsk(2), r1(3), r2(3), grSki_t(3)
+    real(dp)    :: epsk(2), grSki_t(3)
     complex(dp) :: V_sot(2,2), F_so(3,2,2), E_offsiteSO(4)
     type(species_info), pointer :: spp
 
@@ -803,9 +777,9 @@ contains
               if ( epsk(1)*epsk(2) < 0 ) ill_defined_sr_so_split = .true.
 
               call calc_Vj_offsiteSO( l, epsk, Ski(koa1:koa2,ino), &
-                          Ski(koa1:koa2,jno), grSki(:,koa1:koa2,ino),&
-                          grSki(:,koa1:koa2,jno), Vit, V_sot, F_so,  &
-                          split_sr_so )
+                                      Ski(koa1:koa2,jno),          &
+                                      grSki(:,koa1:koa2,ino),      &
+                                      Vit, V_sot, F_so, split_sr_so )
               Vi(jo) = Vi(jo) + Vit
               V_so(1:2,1:2,jo) = V_so(1:2,1:2,jo) + V_sot(1:2,1:2)
 
@@ -881,7 +855,7 @@ contains
     call timer( 'nlefsm_cont_SO_off', 2 )
   end subroutine nlefsm_cont_SO_off
 
-  subroutine calc_Vj_offsiteSO( l, epskb, Ski, Skj, grSki, grSkj, V_ion, &
+  subroutine calc_Vj_offsiteSO( l, epskb, Ski, Skj, grSki, V_ion, &
                                 V_so, F_so, split_sr_so )
     ! Evaluates:
     !         <i|V_NL|j>, where V_NL= Sum_{j,mj} |V,j,mj><V,j,mj|
@@ -896,14 +870,12 @@ contains
     ! On output, V_so and V_sr (V_ion) are separated, unless split_sr_so is .false.
     ! The force contributions are not separated
     use precision,      only : dp
-
     implicit none
     integer    , intent(in)  :: l
     real(dp)   , intent(in)  :: epskb(2)
     real(dp)   , intent(in)  :: Ski(-l:l,2)
     real(dp)   , intent(in)  :: Skj(-l:l,2)
     real(dp)   , intent(in)  :: grSki(3,-l:l,2)
-    real(dp)   , intent(in)  :: grSkj(3,-l:l,2)
     logical    , intent(in)  :: split_sr_so
     real(dp)   , intent(out) :: V_ion
     complex(dp), intent(out) :: F_so(3,2,2)

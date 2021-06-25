@@ -98,13 +98,13 @@ subroutine CreateLocalDscfPointers_pr( nmpl, nuotot, numd, listdptr, listd )
 ! Output :
 !   All output quantities are in the module meshdscf
 !------------------------------------------------------------------------------
-  use atomlist,     only : indxupr
-  use meshphi,      only : endphtpr, lstphtpr
-  use parallel,     only : Node, Nodes
+  use alloc       , only : re_alloc, de_alloc
+  use atomlist    , only : indxupr
+  use meshphi     , only : endphtpr, lstphtpr
+  use parallel    , only : Node, Nodes
   use parallelsubs, only : GlobalToLocalPrim
-  use alloc,        only : re_alloc, de_alloc
 #ifdef MPI
-  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
+  use mpi_siesta  , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
                            MPI_COMM_WORLD, MPI_INTEGER
 #endif
 
@@ -300,12 +300,12 @@ subroutine matrixOtoM_pr( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL
 ! Output:
 !   real*8  DscfL(maxndl,nspin) : Matrix in mesh distributed form.
 !------------------------------------------------------------------------------
-  use precision,    only : dp
-  use alloc,        only : re_alloc, de_alloc
+  use alloc       , only : re_alloc, de_alloc
+  use precision   , only : dp
 #ifdef MPI
-  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
+  use mpi_siesta  , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
                            MPI_COMM_WORLD, MPI_double_precision
-  use parallel,     only : Node, Nodes
+  use parallel    , only : Node, Nodes
   use parallelsubs, only : GlobalToLocalPrim
 #endif
 
@@ -416,12 +416,13 @@ subroutine matrixMtoOR( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
 !   real*8  Vs(maxnv,nspin)  : Value of nonzero elements in each row of Vs to
 !                              which the matrix elements are added up.
 !------------------------------------------------------------------------------
-  use precision,    only : dp
-  use alloc,        only : re_alloc, de_alloc
+  use alloc       , only : re_alloc, de_alloc
+  use precision   , only : dp
+
 #ifdef MPI
-  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE,  &
+  use mpi_siesta  , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE,  &
                            MPI_COMM_WORLD, MPI_double_precision
-  use parallel,     only : Node, Nodes
+  use parallel    , only : Node, Nodes
   use parallelsubs, only : GlobalToLocalPrim
 #endif
 
@@ -536,12 +537,13 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
 !   complex*8  Vs(maxnv)    : Value of nonzero elements in each row of Vs to
 !                             which the matrix elements are added up.
 !------------------------------------------------------------------------------
-  use precision,    only : dp
-  use alloc,        only : re_alloc, de_alloc
+  use alloc       , only : re_alloc, de_alloc
+  use precision   , only : dp
+
 #ifdef MPI
-  use mpi_siesta,   only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE,  &
+  use mpi_siesta  , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE,  &
                            MPI_COMM_WORLD, MPI_double_precision
-  use parallel,     only : Node, Nodes
+  use parallel    , only : Node, Nodes
   use parallelsubs, only : GlobalToLocalPrim
 #endif
 
@@ -658,13 +660,13 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
 !   communication schedule. The rest of processes receive the schedule from
 !   from process 0.
 !------------------------------------------------------------------------------
-  use precision,    only : dp
-  use parallel,     only : NODE, NODES
+  use alloc       , only : re_alloc, de_alloc
+  use parallel    , only : NODE, NODES
   use parallelsubs, only : WhichNodePrim
-  use alloc,        only : re_alloc, de_alloc
-  use scheComm,     only : COMM_T, scheduleComm
+  use precision   , only : dp
+  use scheComm    , only : COMM_T, scheduleComm
 #ifdef MPI
-  use mpi_siesta,   only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
+  use mpi_siesta  , only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
                            MPI_COMM_WORLD, MPI_STATUS_SIZE
 #endif
   implicit none

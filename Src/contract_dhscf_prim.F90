@@ -37,22 +37,23 @@ module m_dhscf_primit
 
   implicit none
   private
-  public :: dhscf_primit_init, dhscf_primit
+  public :: dhscf_primit_init
+  public :: dhscf_primit
 
  CONTAINS
 
 subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
                               listhptrpr, listhpr )
-  use precision,      only : dp
-  use parallel,       only : Nodes
-  use atmfuncs,       only : rcut
-  use alloc,          only : re_alloc, de_alloc
-  use meshsubs,       only : PrimOnMesh, distriPrimOnMesh
-  use mesh,           only : nmuc
-  use meshdscf_prim,  only : CreateLocalDscfPointers_pr
-  use moreMeshSubs,   only : distMeshData, UNIFORM, QUADRATIC, KEEP, &
+  use alloc        , only : re_alloc, de_alloc
+  use atmfuncs     , only : rcut
+  use m_dhscf      , only : nml, nmpl, ntml, ntpl, xc_setup
+  use meshsubs     , only : PrimOnMesh, distriPrimOnMesh
+  use mesh         , only : nmuc
+  use meshdscf_prim, only : CreateLocalDscfPointers_pr
+  use moreMeshSubs , only : distMeshData, UNIFORM, QUADRATIC, KEEP, &
                              setMeshDistr
-  use m_dhscf,        only : nml, nmpl, ntml, ntpl, xc_setup
+  use parallel     , only : Nodes
+  use precision    , only : dp
 
   implicit none
   integer, intent(in) :: nprims
@@ -162,47 +163,41 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
 !                            added the matrix elements <ORB_I | DV | ORB_J>,
 !                            where:
 !                             DV = Vna + Vxc(SCF) + Vhartree(RhoSCF-RhoHarris)
-  use precision,       only : dp, grid_p
-  use alloc,           only : re_alloc, de_alloc
-  use sys,             only : die
+  use alloc           , only : re_alloc, de_alloc
+  use dipole_m        , only : get_field_from_dipole, SLABDIPOLECORR, &
+                               SLABDIPOLECORR_NONE
+  use iogrid_netcdf   , only : read_grid_netcdf
+  use m_charge_add    , only : charge_add
+  use m_dhscf         , only : rhopcc, rhoatm, Vna, npcc, nmpl, ntpl, dvol, &
+                               ntml, nml, use_bsc_cellxc, cell
+  use m_dipol         , only : dipol
+  use m_doping_uniform, only : doping_active, doping_uniform
+  use m_efield        , only : add_potential_from_field, acting_efield, &
+                               user_specified_field
+  use m_hartree_add   , only : hartree_add
+  use m_rhoofd        , only : rhoofd
+  use m_rhoofdsp      , only : rhoofdsp
+  use m_rhofft        , only : rhofft, FORWARD, BACKWARD
+  use m_rhog          , only : rhog_in
+  use m_spin          , only : spin, Spiral, qSpiral
+  use m_ts_global_vars, only : TSmode, TSrun
+  use m_ts_hartree    , only : ts_hartree_fix
+  use m_ts_options    , only : IsVolt
+  use m_ts_voltage    , only : ts_voltage
+  use m_vmat_primit   , only : vmat_primit, vmatsp_primit
+  use mesh            , only : nsm, meshLim
+  use moreMeshSubs    , only : setMeshDistr, distMeshData, UNIFORM, LINEAR, &
+                               QUADRATIC, TO_SEQUENTIAL, TO_CLUSTER, KEEP
+  use parallel        , only : Nodes
+  use precision       , only : dp, grid_p
+  use siesta_options  , only : read_charge_cdf, read_deformation_charge_cdf
+  use siestaXC        , only : cellXC
+  use sys             , only : die
 #ifdef MPI
   use mpi_siesta
 #endif
-  use parallel,        only : Nodes
-  use mesh,            only : nsm, meshLim
-  use moreMeshSubs,    only : setMeshDistr, distMeshData, UNIFORM, LINEAR, &
-                              QUADRATIC, TO_SEQUENTIAL, TO_CLUSTER, KEEP
-
-  use siestaXC,        only : cellXC
-  use m_vmat_primit,   only : vmat_primit, vmatsp_primit
-  use m_rhoofd,        only : rhoofd
-  use m_rhoofdsp,      only : rhoofdsp
-  use m_spin,          only : spin, Spiral, qSpiral
-  use m_dhscf,         only : rhopcc, rhoatm, Vna, npcc, nmpl, ntpl, dvol, &
-                              ntml, nml, use_bsc_cellxc, cell
-
-  use m_rhofft,        only : rhofft, FORWARD, BACKWARD
-  use m_rhog,          only : rhog_in
-  use iogrid_netcdf,   only : read_grid_netcdf
-  use siesta_options,  only : read_charge_cdf, read_deformation_charge_cdf
-
-  use m_efield,        only : add_potential_from_field, acting_efield, &
-                              user_specified_field
-  use m_dipol,         only : dipol
-  use dipole_m,        only : get_field_from_dipole, SLABDIPOLECORR, &
-                              SLABDIPOLECORR_NONE
-
-  use m_doping_uniform,only : doping_active, doping_uniform
-  use m_charge_add,    only : charge_add
-  use m_hartree_add,   only : hartree_add
-
-  use m_ts_global_vars,only : TSmode, TSrun
-  use m_ts_options,    only : IsVolt
-  use m_ts_voltage,    only : ts_voltage
-  use m_ts_hartree,    only : ts_hartree_fix
 
   implicit none
-
   integer , intent(in)    :: nspin
   integer , intent(in)    :: norb
   integer , intent(in)    :: iaorb(norb)

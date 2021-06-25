@@ -79,8 +79,8 @@ CONTAINS
     integer, save ::  maxno = 500
 
     external :: timer
-    integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ispin, ix, ig, &
-                j, jno, jo, ka, ko, koa, ks, nkb, nna, nno, no, nuo, kg, &
+    integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ix, ig, &
+                j, jno, jo, ka, ko, koa, ks, nna, nno, no, nuo, kg, &
                 nuotot, maxkba, natoms_k_over, max_nno_used
     logical  :: within
     real(dp) :: epsk, rki, rmax, rmaxkb, rmaxo, Sik, Sjk
@@ -390,9 +390,9 @@ CONTAINS
     ! maxno  = maximum number of basis orbitals overlapping a KB projector
     integer, save ::  maxno = 2000
 
-    integer  :: ia, ikb, ina, ind, ino, indt, io, iio, ioa, is, ispin, ix, ig,  &
+    integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ig,  &
                 kg, j, jno, jo, ka, ko, koa, ks, nkb, nna, nno, no, nuo, nuotot,&
-                maxkba, l, koa1, koa2, i
+                maxkba, l, koa1, koa2
     logical  :: within
     real(dp) :: rki, rmax, rmaxkb, rmaxo, epsk(2), Vit, Vit_saved
 
@@ -602,7 +602,7 @@ CONTAINS
 
               call calc_Vj_offsiteSO( l, epsk, Ski(koa1:koa2,ino),        &
                               Ski(koa1:koa2,jno), grSki(:,koa1:koa2,ino), &
-                              grSki(:,koa1:koa2,jno), Vit, V_sot, split_sr_so )
+                              Vit, V_sot, split_sr_so )
               Vi(jo) = Vi(jo) + Vit
               V_so(1:2,1:2,jo) = V_so(1:2,1:2,jo) + V_sot(1:2,1:2)
 
@@ -643,7 +643,7 @@ CONTAINS
     call timer( 'nlefsm_prim_SO_off', 2 )
   end subroutine nlefsm_prim_SO_off
 
-  subroutine calc_Vj_offsiteSO( l, epskb, Ski, Skj, grSki, grSkj, &
+  subroutine calc_Vj_offsiteSO( l, epskb, Ski, Skj, grSki, &
                                 V_ion, V_so, split_sr_so )
     ! Evaluates:
     !    <i|V_NL|j>, where V_NL= Sum_{j,mj} |V,j,mj><V,j,mj|
@@ -662,7 +662,6 @@ CONTAINS
     real(dp)    , intent(in)  :: Ski(-l:l,2)
     real(dp)    , intent(in)  :: Skj(-l:l,2)
     real(dp)    , intent(in)  :: grSki(3,-l:l,2)
-    real(dp)    , intent(in)  :: grSkj(3,-l:l,2)
     logical     , intent(in)  :: split_sr_so
     real(dp)    , intent(out) :: V_ion
     complex(dp) , intent(out) :: V_so(2,2)

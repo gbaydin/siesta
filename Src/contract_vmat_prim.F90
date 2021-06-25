@@ -10,7 +10,8 @@ module m_vmat_primit
   implicit none
 
   private
-  public :: vmat_primit, vmatsp_primit
+  public :: vmat_primit
+  public :: vmatsp_primit
 
 contains
 
@@ -37,19 +38,19 @@ contains
 !   real*8  Vmat(nvmax,nspin): Value of nonzero elements in each row
 !                             of Vs to which the potential matrix
 !                             elements are summed up
-    use precision,     only: dp, grid_p
-    use atmfuncs,      only: rcut, all_phi
-    use atm_types,     only: nsmax=>nspecies
-    use atomlist,      only: indxupr
-    use t_spin,        only: tSpin
+    use alloc        , only: re_alloc, de_alloc
+    use atomlist     , only: indxupr
+    use atmfuncs     , only: rcut, all_phi
+    use atm_types    , only: nsmax=>nspecies
     use listsc_module, only: LISTSC_PR
-    use mesh,          only: dxa, nsp, xdop, xdsp, meshLim
+    use mesh         , only: dxa, nsp, xdop, xdsp
     use meshdscf_prim, only: matrixMtoO_pr, needdscfl, listdl, numdl, &
                              nrowsdscfl, listdlptr
-    use meshphi,       only: directphi, endphtpr, lstphtpr, listp2pr, prim
-    use parallel,      only: Nodes, Node
-    use alloc,         only: re_alloc, de_alloc
-    use parallelsubs,  only: GlobalToLocalPrim
+    use meshphi      , only: directphi, endphtpr, lstphtpr, listp2pr, prim
+    use parallel     , only: Nodes, Node
+    use parallelsubs , only: GlobalToLocalPrim
+    use precision    , only: dp, grid_p
+    use t_spin       , only: tSpin
 #ifdef MPI
     use mpi_siesta
 #endif
@@ -566,17 +567,17 @@ contains
 !   real*8  Vmat(nvmax,spin%H): Value of nonzero elements in each row
 !                               of Vs to which the potential matrix
 !                               elements are summed up
-    use precision    , only : dp, grid_p
-    use parallel     , only : Nodes
+    use alloc        , only : re_alloc, de_alloc
+    use atomlist     , only : indxupr
     use atmfuncs     , only : rcut, all_phi
     use atm_types    , only : nsmax=>nspecies
-    use atomlist     , only : indxupr
     use listsc_module, only : LISTSC_PR
-    use mesh         , only : dxa, nsp, xdop, xdsp, cmesh, idop, nsm, meshLim
+    use mesh         , only : dxa, nsp, xdop, xdsp, cmesh, meshLim
     use meshdscf_prim, only : matrixMtoO_pr, needdscfl, listdl, numdl, &
                               nrowsdscfl, listdlptr
     use meshphi      , only : directphi, endphtpr, lstphtpr, listp2pr, prim
-    use alloc        , only : re_alloc, de_alloc
+    use parallel     , only : Nodes
+    use precision    , only : dp, grid_p
 
   ! Argument types and dimensions
     integer     , intent(in)    :: no
