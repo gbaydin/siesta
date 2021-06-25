@@ -1,5 +1,4 @@
 module m_contract_comm_orb
-  use precision, only: dp
   ! This module loans heavily from contract communication, even though the
   ! purpose is entirely different.
   ! In this case, we need to transfer data FROM the contracted space TO
@@ -68,9 +67,9 @@ contains
   !   data) and extern_orb (containing all of the data needed from other nodes).
     use alloc         , only : de_alloc, re_alloc
     use parallel      , only : Node, Nodes
-    use scheComm      , only : COMM_T, scheduleComm
     use parallelsubs  , only : GetNodeOrbs, GetNodePrims, GlobalToLocalOrb, &
                                WhichNodeOrb, WhichNodePrim
+    use scheComm      , only : COMM_T, scheduleComm
 #ifdef MPI
     use mpi_siesta    , only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
                                MPI_COMM_WORLD, MPI_STATUS_SIZE
@@ -451,10 +450,10 @@ contains
   end subroutine setup_orbital_comm
 
   ! Add a term to dEda
-  subroutine add_dEda(maxnM,  numM,  listMptr,  listM,        &
-                      maxnMp, numMp, listMptrp, listMp,       &
-                      lastpr, iaorb, iphorb, iaprim, iprimit, &
-                      nupr, nuo, nAtm, nSpin, pMat, oMat, subtract, pDmat)
+  subroutine add_dEda( maxnM,  numM,  listMptr,  listM,        &
+                       maxnMp, numMp, listMptrp, listMp,       &
+                       lastpr, iaorb, iphorb, iaprim, iprimit, &
+                       nuo, nAtm, nSpin, pMat, oMat, subtract )
   ! Adds terms to the derivative of the energy with respect to
   ! contraction coefficients.
   !
@@ -478,23 +477,18 @@ contains
   !                                primitive orbital.
   !   integer iprimit(*)         : Primitive index corresponding to a given
   !                                primitive orbital within its atom.
-  !   integer nupr               : Local number of primitives in unit cell.
   !   integer nSpin              : Number of spin components.
   !   real*8  pMat(maxnMp,nSpin) : Matrix in the primitive-basis space.
   !   real*8  oMat(maxnM,nSpin)  : Matrix in the orbital-basis space.
   !   logical addToMat           : Add components to an existing orbital-basis
   !                                matrix instead of just converting from
   !                                primitive-based to orbital-based.
-  ! Input / Output:
-  !   pDmat(maxnMp)              : A matrix in the primitive basis that
-  !                                stores contributions to derivatives in the
-  !                                primitive space. It will be needed later
-  !                                in order to advance the coefficients.
-  !   The rest of the output is stored in the contract_basis module via the
+  !
+  !   The output is stored in the contract_basis module via the
   !   add_deriv method (i.e. we ADD to the existing derivatives.)
-    use precision     , only : dp
     use alloc         , only : re_alloc, de_alloc
     use contract_basis, only : cont_coef, add_deriv
+    use precision     , only : dp
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
                                MPI_COMM_WORLD, MPI_INTEGER, &
@@ -507,7 +501,6 @@ contains
     integer , intent(in)    :: maxnMp
     integer , intent(in)    :: maxnM
     integer , intent(in)    :: nSpin
-    integer , intent(in)    :: nupr
     integer , intent(in)    :: nuo
     integer , intent(in)    :: nAtm
     integer , intent(in)    :: iaorb(*)
@@ -524,12 +517,10 @@ contains
     logical , intent(in)    :: subtract
     real(dp), intent(in)    :: pMat(maxnMp,nSpin)
     real(dp), intent(in)    :: oMat(maxnM ,nSpin)
-    real(dp), intent(inout), optional :: pDmat(maxnMp)
 
     integer  :: ia, io, ioa, ipr, ipra, jc , iSpin, sgn, &
                 ja, jo, joa, jpr, jpra, jpc, jprat
     real(dp) :: accum, accumpr, cCoef_j
-    logical  :: calc_dmatrix
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,   &
                          ioL, iCom, mInd, mIndp, rowSize, rowStart, indStart, &
@@ -539,8 +530,6 @@ contains
 
     sgn = 2
     if ( subtract ) sgn = -2
-    calc_dmatrix = .false.
-    if ( present(pDmat) ) calc_dmatrix = .true.
 
     if ( nodes == 1 ) then
       ! Serial execution
@@ -582,8 +571,6 @@ contains
                 jpra    = iprimit(jpr)
                 cCoef_j = cont_coef(ja, joa, jpra)
 
-                if ( calc_dmatrix ) pDmat(mIndp) = pDmat(mIndp) &
-                                    + pMat(mIndp, iSpin) * oMat(mInd, iSpin)
                 if ( abs(cCoef_j) < 1d-10 ) cycle
                 accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
               enddo
@@ -636,9 +623,6 @@ contains
 
               jpra    = iprimit(jpr)
               cCoef_j = cont_coef(ja, joa, jpra)
-
-              if ( calc_dmatrix ) pDmat(mIndp) = pDmat(mIndp) &
-                                  + pMat(mIndp, iSpin) * oMat(mInd, iSpin)
 
               if ( abs(cCoef_j) < 1d-10 ) cycle
               accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
@@ -699,9 +683,6 @@ contains
 
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
-
-                  if ( calc_dmatrix ) pDmat(mIndp) = pDmat(mIndp) &
-                                      + pMat(mIndp, iSpin) * buffer(ioL + jc)
 
                   if ( abs(cCoef_j) < 1d-10 ) cycle
                   accumpr = accumpr + cCoef_j * pMat( mIndp, iSpin )

@@ -69,9 +69,9 @@ contains
 
     use alloc       , only : de_alloc, re_alloc
     use parallel    , only : Node, Nodes
-    use scheComm    , only : COMM_T, scheduleComm
     use parallelsubs, only : GetNodeOrbs, GetNodePrims, GlobalToLocalPrim, &
                              WhichNodeOrb, WhichNodePrim
+    use scheComm    , only : COMM_T, scheduleComm
 #ifdef MPI
     use mpi_siesta  , only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
                              MPI_COMM_WORLD, MPI_STATUS_SIZE
@@ -488,9 +488,9 @@ contains
   !
   ! Output:
   !   real*8  oMat(maxnM,nSpin)   : Matrix in the orbital-basis space.
-    use precision     , only : dp
     use alloc         , only : re_alloc, de_alloc
     use contract_basis, only : cont_coef
+    use precision     , only : dp
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
                                MPI_COMM_WORLD, MPI_INTEGER, &

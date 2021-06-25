@@ -17,8 +17,6 @@ module m_contract_opt
   real(dp), pointer, dimension(:)   :: CG_g
   real(dp), pointer, dimension(:)   :: CG_g_old
   real(dp), pointer, dimension(:)   :: CG_direction
-  real(dp), pointer, dimension(:,:) :: CG_h
-  real(dp), pointer, dimension(:)   :: CG_control
 
   real(dp), pointer, dimension(:,:) :: NEWT_aux
   real(dp), pointer, dimension(:,:) :: NEWT_H
@@ -49,10 +47,9 @@ contains
     use atmfuncs      , only : nofis, noprims
     use alloc         , only : re_alloc
     use contract_basis, only : cont_deriv, cont_coef, set_coef, &
-                               get_total_coefs, move_coefs, &
-                               backup_coefs, backup_derivs
-    use parallel      , only : Node, Nodes
-    use parallelsubs  , only : GlobalToLocalPrim
+                               get_total_coefs, move_coefs
+    ! use parallel      , only : Node, Nodes
+    ! use parallelsubs  , only : GlobalToLocalPrim
     use precision     , only : dp
 
     implicit none
@@ -64,7 +61,6 @@ contains
 
     real(dp), external :: ddot
     integer  :: ipr, ioa, is, ia, jpc, CG_size
-    real(dp) :: tmp, step
 
     if ( .not. minctrl%init ) then
       CG_size        = get_total_coefs()
@@ -140,7 +136,6 @@ contains
 
     implicit none
     real(dp), external :: ddot
-    integer  :: ipr, ioa, is, ia, jpc
     real(dp) :: gamma_CG, tmp
 
     tmp      = ddot( minctrl%nelems, CG_g, 1, CG_g, 1 )
@@ -169,7 +164,7 @@ contains
     real(dp) :: ddot
     external :: ddot
 
-    integer  :: icount, tmp
+    integer  :: icount
     logical  :: get_x
     real(dp) :: xc, yc ! Current x, y
 
@@ -232,8 +227,8 @@ contains
   end subroutine get_deltaX
 
   subroutine get_BFGS_dir( nuat, isa, Nsize, only_start )
-    use atmfuncs      , only : nofis, noprims
     use alloc         , only : re_alloc
+    use atmfuncs      , only : nofis, noprims
     use contract_basis, only : cont_deriv, cont_coef, get_total_coefs
     use precision     , only : dp
 
@@ -245,7 +240,6 @@ contains
 
     external :: ddot
     integer  :: ipr, ioa, is, ia, jpc
-    logical  :: reset_CG
     real(dp) :: rho_N, tmp, ddot
 
 
@@ -329,12 +323,9 @@ contains
   end subroutine get_BFGS_dir
 
   subroutine orthogonalize_coefficients( n_atoms, isa, normalize )
-    use alloc         , only: re_alloc, de_alloc
-    use precision     , only: dp
-    use contract_basis, only: cont_coef, spec_S, set_coef
-    use parallel      , only: Node, Nodes
-    use parallelsubs  , only: GlobalToLocalOrb
     use atmfuncs      , only: nofis, noprims
+    use contract_basis, only: cont_coef, spec_S, set_coef
+    use precision     , only: dp
 
     implicit none
     integer , intent(in) :: n_atoms
@@ -347,125 +338,118 @@ contains
 
 
     call get_species_overlaps()
-    if ( nodes == 1 ) then
-      do ia = 1, n_atoms
-        is = isa(ia)
+    do ia = 1, n_atoms
+      is = isa(ia)
 
-        allocate( vectors(nofis(is), noprims(is)) )
-        allocate( old_vectors(nofis(is), noprims(is)) )
+      allocate( vectors(nofis(is), noprims(is)) )
+      allocate( old_vectors(nofis(is), noprims(is)) )
 
-        do ioa = 1, nofis(is)
-        do ipr = 1, noprims(is)
-          old_vectors(ioa,ipr) = cont_coef(ia, ioa, ipr)
-        enddo
-        enddo
-
-        do ioa = 1, nofis(is)
-          vectors(ioa,:) = old_vectors(ioa,:)
-
-          if ( ioa < 2 ) cycle
-          do joa = 1, ioa -1
-            Sterm = 0.0_dp
-            Unorm = 0.0_dp
-            do ipr = 1, noprims(is)
-              tmp = 0.0_dp
-              do jpr = 1, noprims(is)
-                tmp = tmp + vectors(joa,jpr) * spec_S(is, ipr, jpr)
-              enddo
-              Sterm = Sterm + old_vectors(ioa,ipr) * tmp
-              Unorm = Unorm + vectors(joa,ipr) * tmp
-            enddo
-            tmp = Sterm / Unorm
-            vectors(ioa,:) = vectors(ioa,:) - tmp * vectors(joa,:)
-          enddo
-        enddo
-
-        do ioa = 1, nofis(is)
-
-          if ( normalize ) then
-            Unorm = 0.0_dp
-            do ipr = 1, noprims(is)
-              do jpr = 1, noprims(is)
-                Unorm = Unorm + &
-                        vectors(ioa,ipr) * vectors(ioa,jpr) * spec_S(is, ipr, jpr)
-              enddo
-            enddo
-            Unorm = 1.0_dp / sqrt(Unorm)
-            vectors(ioa,:) = vectors(ioa,:) * Unorm
-          endif
-
-          do ipr = 1, noprims(is)
-            call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
-          enddo
-        enddo
-
-        deallocate( vectors, old_vectors )
+      do ioa = 1, nofis(is)
+      do ipr = 1, noprims(is)
+        old_vectors(ioa,ipr) = cont_coef(ia, ioa, ipr)
       enddo
-    endif
+      enddo
+
+      do ioa = 1, nofis(is)
+        vectors(ioa,:) = old_vectors(ioa,:)
+
+        if ( ioa < 2 ) cycle
+        do joa = 1, ioa -1
+          Sterm = 0.0_dp
+          Unorm = 0.0_dp
+          do ipr = 1, noprims(is)
+            tmp = 0.0_dp
+            do jpr = 1, noprims(is)
+              tmp = tmp + vectors(joa,jpr) * spec_S(is, ipr, jpr)
+            enddo
+            Sterm = Sterm + old_vectors(ioa,ipr) * tmp
+            Unorm = Unorm + vectors(joa,ipr) * tmp
+          enddo
+          tmp = Sterm / Unorm
+          vectors(ioa,:) = vectors(ioa,:) - tmp * vectors(joa,:)
+        enddo
+      enddo
+
+      do ioa = 1, nofis(is)
+
+        if ( normalize ) then
+          Unorm = 0.0_dp
+          do ipr = 1, noprims(is)
+            do jpr = 1, noprims(is)
+              Unorm = Unorm + &
+                      vectors(ioa,ipr) * vectors(ioa,jpr) * spec_S(is, ipr, jpr)
+            enddo
+          enddo
+          Unorm = 1.0_dp / sqrt(Unorm)
+          vectors(ioa,:) = vectors(ioa,:) * Unorm
+        endif
+
+        do ipr = 1, noprims(is)
+          call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
+        enddo
+      enddo
+
+      deallocate( vectors, old_vectors )
+    enddo
   end subroutine orthogonalize_coefficients
 
   subroutine normalize_coefficients( n_atoms, isa )
-    use alloc         , only: re_alloc, de_alloc
-    use precision     , only: dp
-    use contract_basis, only: cont_coef, spec_S, set_coef
-    use parallel      , only: Node, Nodes
-    use parallelsubs  , only: GlobalToLocalOrb
     use atmfuncs      , only: nofis, noprims
+    use contract_basis, only: cont_coef, spec_S, set_coef
+    use precision     , only: dp
 
     implicit none
     integer , intent(in) :: n_atoms
     integer , intent(in) :: isa(*)
 
-    integer  :: is, ia, ipr, jpr, ioa, joa
-    real(dp) :: Sterm, Unorm, tmp
-    real(dp), allocatable :: vectors(:,:), old_vectors(:,:)
+    integer  :: is, ia, ipr, jpr, ioa
+    real(dp) :: Unorm
+    real(dp), allocatable :: vectors(:,:)
 
 
     call get_species_overlaps()
-    if ( nodes == 1 ) then
-      do ia = 1, n_atoms
-        is = isa(ia)
+    do ia = 1, n_atoms
+      is = isa(ia)
 
-        allocate( vectors(nofis(is), noprims(is)) )
+      allocate( vectors(nofis(is), noprims(is)) )
 
-        do ioa = 1, nofis(is)
-        do ipr = 1, noprims(is)
-          vectors(ioa,ipr) = cont_coef(ia, ioa, ipr)
-        enddo
-        enddo
-
-        do ioa = 1, nofis(is)
-          Unorm = 0.0_dp
-          do ipr = 1, noprims(is)
-            do jpr = 1, noprims(is)
-              Unorm = Unorm + &
-                      vectors(ioa,ipr) * vectors(ioa,jpr) * spec_S(is, ipr,jpr)
-            enddo
-          enddo
-          Unorm = 1 / sqrt(Unorm)
-          vectors(ioa,:) = vectors(ioa,:) * Unorm
-
-          do ipr = 1, noprims(is)
-            if ( abs(vectors(ioa,ipr)) < 1d-10 ) vectors(ioa,ipr) = 0.0_dp
-            call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
-          enddo
-        enddo
-
-        deallocate( vectors )
+      do ioa = 1, nofis(is)
+      do ipr = 1, noprims(is)
+        vectors(ioa,ipr) = cont_coef(ia, ioa, ipr)
       enddo
-    endif
+      enddo
+
+      do ioa = 1, nofis(is)
+        Unorm = 0.0_dp
+        do ipr = 1, noprims(is)
+          do jpr = 1, noprims(is)
+            Unorm = Unorm + &
+                    vectors(ioa,ipr) * vectors(ioa,jpr) * spec_S(is, ipr,jpr)
+          enddo
+        enddo
+        Unorm = 1 / sqrt(Unorm)
+        vectors(ioa,:) = vectors(ioa,:) * Unorm
+
+        do ipr = 1, noprims(is)
+          if ( abs(vectors(ioa,ipr)) < 1d-10 ) vectors(ioa,ipr) = 0.0_dp
+          call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
+        enddo
+      enddo
+
+      deallocate( vectors )
+    enddo
   end subroutine normalize_coefficients
 
   ! This is here to avoid circular dependencies between contrac_basis and
   ! new_matel.
   subroutine get_species_overlaps()
-    use m_new_matel, only: new_MATEL
-    use atm_types  , only: nspecies
-    use atmfuncs   , only: noprims, orb_gindex
-    use precision  , only: dp
+    use atm_types     , only: nspecies
+    use atmfuncs      , only: noprims, orb_gindex
     use contract_basis, only: set_spec_overlap
-    implicit none
+    use m_new_matel   , only: new_MATEL
+    use precision     , only: dp
 
+    implicit none
     integer  :: ispec, ig, jg, ipr, jpr
     real(dp) :: dst(3), dummy(3), Sij
 

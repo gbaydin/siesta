@@ -6,12 +6,12 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_basis
+  use class_dSpData1D, only : dSpData1D, delete
+  use class_dSpData2D, only : dSpData2D, delete
+  use class_zSpData2D, only : zSpData2D, delete
+  use class_Sparsity , only : Sparsity
+  use precision      , only : dp
 
-  use precision, only: dp
-  use class_dSpData1D
-  use class_dSpData2D
-  use class_zSpData2D
-  use class_Sparsity
   implicit none
   ! This module's subroutines and functions
   public :: contract_orb_size
@@ -34,8 +34,6 @@ module contract_basis
   public :: normalize_contraction
   public :: rms_derivs
   public :: move_coefs
-  public :: backup_derivs
-  public :: backup_coefs
   public :: set_coef_array
   public :: get_coef_array
   public :: get_deriv_array
@@ -68,7 +66,6 @@ module contract_basis
   integer :: total_coefficients = 0
   ! A list of contractions for each atom.
   type(atom_contraction_base), allocatable :: atom_contractions(:)
-  type(atom_contraction_base), allocatable :: atom_cont_bk(:)
 
 
   ! Here are other things needed.
@@ -129,14 +126,6 @@ function cont_coef(i_at, i_orb, i_pr) result(thecoef)
   thecoef = atom_contractions(i_at)%coeffs(i_orb,i_pr)%a
 end function cont_coef
 
-function cont_coef_bk(i_at, i_orb, i_pr) result(thecoef)
-  implicit none
-  integer, intent(in) :: i_at, i_orb, i_pr
-  real(dp)            :: thecoef
-
-  thecoef = atom_cont_bk(i_at)%coeffs(i_orb,i_pr)%a
-end function cont_coef_bk
-
 subroutine set_coef(i_at, i_orb, i_pr, thecoef)
   implicit none
   integer,  intent(in) :: i_at, i_orb, i_pr
@@ -161,14 +150,6 @@ function cont_deriv(i_at, i_orb, i_pr) result(thederiv)
 
   thederiv = atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda
 end function cont_deriv
-
-function cont_deriv_bk(i_at, i_orb, i_pr) result(thederiv)
-  implicit none
-  integer, intent(in) :: i_at, i_orb, i_pr
-  real(dp)            :: thederiv
-
-  thederiv = atom_cont_bk(i_at)%coeffs(i_orb,i_pr)%dEda
-end function cont_deriv_bk
 
 subroutine set_deriv(i_at, i_orb, i_pr, thederiv)
   implicit none
@@ -300,7 +281,7 @@ subroutine setup_contractions( atm_species, n_atoms, n_species )
   integer, intent(in) :: n_atoms
   integer, intent(in) :: n_species
 
-  integer :: iatom, ispec, tot_conts, iprim, iorb
+  integer :: iatom, ispec, tot_conts
 
 
   if ( arrays_allocated ) return
@@ -310,13 +291,11 @@ subroutine setup_contractions( atm_species, n_atoms, n_species )
   if (.not. doing_contractions()) return
 
   allocate(atom_contractions(n_atoms))
-  allocate(atom_cont_bk(n_atoms))
 
   tot_conts = 0
   do iatom = 1, n_atoms
     ispec = atm_species(iatom)
     allocate( atom_contractions(iatom)%coeffs(nofis(ispec), noprims(ispec)) )
-    allocate( atom_cont_bk(iatom)%coeffs(nofis(ispec), noprims(ispec)) )
     tot_conts = tot_conts + nofis(ispec) * noprims(ispec)
   enddo
   call set_total_coefs(tot_conts)
@@ -346,13 +325,6 @@ subroutine destroy_contractions()
         deallocate(atom_contractions(iatom)%coeffs)
     enddo
     deallocate(atom_contractions)
-  endif
-  if (allocated(atom_cont_bk)) then
-    do iatom = 1, size(atom_cont_bk,1)
-      if (allocated(atom_cont_bk(iatom)%coeffs)) &
-        deallocate(atom_cont_bk(iatom)%coeffs)
-    enddo
-    deallocate(atom_cont_bk)
   endif
   if (allocated(species_overlaps)) then
     do iatom = 1, size(species_overlaps,1)
@@ -488,34 +460,6 @@ subroutine move_coefs( step )
   enddo
   enddo
 end subroutine move_coefs
-
-subroutine backup_derivs( )
-  implicit none
-  integer :: iatom, iorb, iprim
-
-  do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    atom_cont_bk(iatom)%coeffs(iorb,iprim)%dEda = &
-                        cont_deriv(iatom, iorb, iprim)
-  enddo
-  enddo
-  enddo
-end subroutine backup_derivs
-
-subroutine backup_coefs( )
-  implicit none
-  integer  :: iatom, iorb, iprim
-
-  do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    atom_cont_bk(iatom)%coeffs(iorb,iprim)%a = &
-                      cont_coef(iatom, iorb, iprim)
-  enddo
-  enddo
-  enddo
-end subroutine backup_coefs
 
 subroutine get_coef_array( coef_array )
   implicit none
@@ -683,8 +627,7 @@ function atmpopfio_contracted(i_spec, i_orb) result(thePop)
   implicit none
 
   integer, intent(in) :: i_spec, i_orb
-  integer  :: iprim, intpot
-  logical  :: fractional
+  integer  :: iprim
   real(dp) :: thePop, totPop, currPop
 
   ! We first calculate the total population for a given atom.
