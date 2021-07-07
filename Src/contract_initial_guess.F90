@@ -23,12 +23,19 @@ contains
     use siesta_geom    , only : na_u, isa
     use sparse_matrices, only : S, Dscf, listM => listh, numM => numh, &
                                 listMptr => listhptr
-
+#ifdef MPI
+    use mpi_siesta     , only : MPI_COMM_WORLD, MPI_ALLREDUCE, MPI_sum, &
+                                MPI_double_precision
+#endif
     implicit none
     integer               :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
                              norbs, nCont, ioa
     logical               :: rrqr_dec = .true.
-    real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:)
+    real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:), &
+                             buffer(:), rcvbuffer(:)
+#ifdef MPI
+    integer :: MPI_error
+#endif
 
     call reset_siesta_vars( .false. )
     mInd = 0 ! dummy for siesta_forces
@@ -38,28 +45,43 @@ contains
       is = isa(iatom)
       nOrbs = nofis(is)
       nCont = num_orbs( izofis(is) )
-      allocate( Dcut(nOrbs, nOrbs), Scut(nOrbs, nOrbs) )
+      allocate( Dcut(nOrbs, nOrbs), Scut(nOrbs, nOrbs), &
+                buffer(nOrbs*2), rcvbuffer(nOrbs*2) )
 
       do io = lasto(iatom-1)+1, lasto(iatom)
+        rcvbuffer = 0.0_dp
         call GlobalToLocalOrb( io, node, nodes, iio )
-        if ( iio < 1 ) cycle
         ioa = iphorb(io)
 
-        do jjo = 1, numM(iio)
-          mInd = listMptr(iio) + jjo
-          jo   = listM(mInd)
+        ! Dirty fix for parallelization, should be done correctly.
+        if ( iio < 1 ) then
+          buffer = 0.0_dp
+        else
+          do jjo = 1, numM(iio)
+            mInd = listMptr(iio) + jjo
+            jo   = listM(mInd)
 
-          jatom = iaorb(jo)
+            jatom = iaorb(jo)
 
-          if ( jatom /= iatom ) cycle
+            if ( jatom /= iatom ) cycle
 
-          ! If we found the orbitals corresponding to the atom,
-          ! we print every term Mij for a given i, and exit.
-          Dcut( ioa, : ) = Dscf(mInd : mInd + nofis(is) -1, 1)
-          Scut( ioa, : ) = S(mInd : mInd + nofis(is) -1)
-          exit
-        enddo
+            ! If we found the orbitals corresponding to the atom,
+            ! we print every term Mij for a given i, and exit.
+            buffer(1       : nOrbs)   = Dscf(mInd : mInd + nOrbs -1, 1)
+            buffer(nOrbs+1 : nOrbs*2) = S(mInd : mInd + nOrbs -1)
+            exit
+          enddo
+        endif
+#ifdef MPI
+        call MPI_ALLREDUCE( buffer, rcvbuffer, nOrbs*2, MPI_double_precision, &
+                            MPI_sum, MPI_COMM_WORLD, MPI_error )
+#else
+        rcvbuffer = buffer
+#endif
+        Dcut( ioa, : ) = rcvbuffer(1       : nOrbs)
+        Scut( ioa, : ) = rcvbuffer(nOrbs+1 : nOrbs*2)
       enddo
+      deallocate( buffer, rcvbuffer )
 
       ! Here we should "globalize" S and D arrays.
       allocate( coefs( nOrbs, nCont ) )
