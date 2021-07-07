@@ -1,10 +1,6 @@
-!
-! Copyright (C) 1996-2021	The SIESTA group
-!  This file is distributed under the terms of the
-!  GNU General Public License: see COPYING in the top directory
-!  or http://www.gnu.org/copyleft/gpl.txt.
-! See Docs/Contributors.txt for a list of contributors.
-!
+! This module contains small adaptations for contraction calls
+! when dealing with supercells. Basically it's just an overlay
+! for indxua to avoid cross-dependencies.
 module contract_basis
   use class_dSpData1D, only : dSpData1D, delete
   use class_dSpData2D, only : dSpData2D, delete
@@ -12,61 +8,23 @@ module contract_basis
   use class_Sparsity , only : Sparsity
   use precision      , only : dp
 
-  implicit none
-  ! This module's subroutines and functions
-  public :: contract_orb_size
-  public :: setup_contractions
-  public :: destroy_contractions
   public :: doing_contractions
+
+  public :: cont_coef
+  public :: cont_deriv
+  public :: set_coef
+  public :: set_deriv
+  public :: add_coef
+  public :: add_deriv
+
   public :: phiatm_contracted
   public :: rcut_contracted
   public :: atmpopfio_contracted
   public :: contract_all_phi
-  public :: cont_coef
-  public :: cont_deriv
-  public :: add_deriv
-  public :: set_deriv
-  public :: add_coef
-  public :: set_coef
   public :: atom_rmax
-  public :: get_total_coefs
-  public :: bcast_derivs
-  public :: normalize_contraction
-  public :: rms_derivs
-  public :: move_coefs
-  public :: set_coef_array
-  public :: get_coef_array
-  public :: get_deriv_array
-  public :: set_spec_overlap
-  public :: spec_S
-  public :: contractions_on
-  public :: contractions_off
-  public :: num_orbs
 
-  private
-  ! If we are using a contraction scheme...
-  logical         :: do_contraction          = .false.
-  logical         :: arrays_allocated        = .false.
   logical, public :: adjust_contractions     = .false.
   integer, public :: cont_optimization_iter  = 0
-
-  ! The contraction coefficients are two-dimensional: (j_orbital, k_primitive)
-  ! Should be careful on how this is parallelized.
-  type :: contraction_coefficient
-    real(dp) :: a     = 0.0_dp ! Value of the coefficient
-    real(dp) :: dEda  = 0.0_dp ! Value of the energy derivative with respect to
-                               ! that coefficient.
-  end type contraction_coefficient
-
-  type :: atom_contraction_base
-    type(contraction_coefficient), allocatable :: coeffs(:,:)
-  end type atom_contraction_base
-
-  ! Total orbital-primitives relations.
-  integer :: total_coefficients = 0
-  ! A list of contractions for each atom.
-  type(atom_contraction_base), allocatable :: atom_contractions(:)
-
 
   ! Here are other things needed.
   type(Sparsity), public :: prim_sparse_pattern
@@ -91,248 +49,102 @@ module contract_basis
   type(dSpData1D), public :: prim_Hkin_1D
   type(dSpData2D), public :: prim_H_2D
   type(zSpData2D), public :: prim_H_so_off_2D
-
-  ! Atomic overlaps for a given species, i.e. between orbitals of
-  ! the same atom.
-  type spec_overlaps_base
-    real(dp), allocatable :: S(:,:)
-  end type spec_overlaps_base
-  type(spec_overlaps_base), allocatable :: species_overlaps(:)
-
 contains
-!---------------------------------------------------------------!
-! Getters and Setters                                           !
-!                                                               !
-!   These functions and subroutines just set or retrieve values !
-!   from the module's variables.                                !
-!---------------------------------------------------------------!
-function doing_contractions() result(doWeDoIt)
+
+! Just a wrapper to avoid replacing everywhere.
+function doing_contractions( ) result( doWeDoIt )
+  use contract_basis_c, only : doingc => doing_contractions
   implicit none
   logical :: doWeDoIt
-  doWeDoIt = do_contraction
+  doWeDoIt = doingc()
 end function doing_contractions
 
-subroutine set_do_contraction(doWeDoIt)
-  implicit none
-  logical, intent(in) :: doWeDoIt
-  do_contraction = doWeDoIt
-end subroutine set_do_contraction
-
-function cont_coef(i_at, i_orb, i_pr) result(thecoef)
+! The meat of this module is here.
+function cont_coef( i_at, i_orb, i_pr ) result( thecoef )
+  use atomlist        , only : indxua
+  use contract_basis_c, only : cont_coef_c
   implicit none
   integer, intent(in) :: i_at, i_orb, i_pr
   real(dp)            :: thecoef
+  integer :: iua
 
-  thecoef = atom_contractions(i_at)%coeffs(i_orb,i_pr)%a
+  iua = indxua( i_at )
+  if ( iua == 0 ) iua = i_at
+  thecoef = cont_coef_c( iua, i_orb, i_pr )
 end function cont_coef
 
-subroutine set_coef(i_at, i_orb, i_pr, thecoef)
+subroutine set_coef( i_at, i_orb, i_pr, thecoef )
+  use atomlist        , only : indxua
+  use contract_basis_c, only : set_coef_c
   implicit none
   integer,  intent(in) :: i_at, i_orb, i_pr
   real(dp), intent(in) :: thecoef
+  integer :: iua
 
-  atom_contractions(i_at)%coeffs(i_orb,i_pr)%a = thecoef
+  iua = indxua( i_at )
+  if ( iua == 0 ) iua = i_at
+  call set_coef_c( iua, i_orb, i_pr, thecoef )
 end subroutine set_coef
 
-subroutine add_coef(i_at, i_orb, i_pr, thecoef)
+subroutine add_coef( i_at, i_orb, i_pr, thecoef )
+  use atomlist        , only : indxua
+  use contract_basis_c, only : add_coef_c
   implicit none
   integer,  intent(in) :: i_at, i_orb, i_pr
   real(dp), intent(in) :: thecoef
+  integer :: iua
 
-  atom_contractions(i_at)%coeffs(i_orb,i_pr)%a = &
-      atom_contractions(i_at)%coeffs(i_orb,i_pr)%a + thecoef
+  iua = indxua( i_at )
+  if ( iua == 0 ) iua = i_at
+  call add_coef_c( iua, i_orb, i_pr, thecoef )
 end subroutine add_coef
 
-function cont_deriv(i_at, i_orb, i_pr) result(thederiv)
+function cont_deriv( i_at, i_orb, i_pr ) result( thederiv )
+  use atomlist        , only : indxua
+  use contract_basis_c, only : cont_deriv_c
   implicit none
   integer, intent(in) :: i_at, i_orb, i_pr
   real(dp)            :: thederiv
+  integer :: iua
 
-  thederiv = atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda
+  iua = indxua( i_at )
+  if ( iua == 0 ) iua = i_at
+  thederiv = cont_deriv_c( iua, i_orb, i_pr )
 end function cont_deriv
 
-subroutine set_deriv(i_at, i_orb, i_pr, thederiv)
+subroutine set_deriv( i_at, i_orb, i_pr, thederiv )
+  use atomlist        , only : indxua
+  use contract_basis_c, only : set_deriv_c
   implicit none
   integer,  intent(in) :: i_at, i_orb, i_pr
   real(dp), intent(in) :: thederiv
+  integer :: iua
 
-  atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda = thederiv
+  iua = indxua( i_at )
+  if ( iua == 0 ) iua = i_at
+  call set_deriv_c( iua, i_orb, i_pr, thederiv )
 end subroutine set_deriv
 
-subroutine add_deriv(i_at, i_orb, i_pr, thederiv)
+subroutine add_deriv( i_at, i_orb, i_pr, thederiv )
+  use atomlist        , only : indxua
+  use contract_basis_c, only : add_deriv_c
   implicit none
   integer,  intent(in) :: i_at, i_orb, i_pr
   real(dp), intent(in) :: thederiv
+  integer :: iua
 
-  atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda = &
-       atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda + thederiv
+  iua = indxua( i_at )
+  if ( iua == 0 ) iua = i_at
+  call add_deriv_c( iua, i_orb, i_pr, thederiv )
 end subroutine add_deriv
 
-subroutine set_total_coefs(the_number)
-  implicit none
-  integer, intent(in) :: the_number
-  total_coefficients = the_number
-end subroutine set_total_coefs
-
-function get_total_coefs() result(the_number)
-  implicit none
-  integer :: the_number
-  the_number = total_coefficients
-end function get_total_coefs
-
-subroutine set_spec_overlap(ispec, ipr, jpr, Sij)
-  implicit none
-  integer , intent(in) :: ispec, ipr, jpr
-  real(dp), intent(in) :: Sij
-
-  species_overlaps(ispec)%S(ipr,jpr) = Sij
-  species_overlaps(ispec)%S(jpr,ipr) = Sij
-
-end subroutine set_spec_overlap
-
-function spec_S(ispec, ipr, jpr) result(Sij)
-  implicit none
-  integer , intent(in) :: ispec, ipr, jpr
-  real(dp) :: Sij
-
-  Sij = species_overlaps(ispec)%S(ipr,jpr)
-end function spec_S
-
-subroutine contractions_on()
-  use atm_types, only: species, nspecies
-  implicit none
-  integer :: ispec
-
-  do_contraction = .true.
-  do ispec = 1, nspecies
-    species(ispec)%contracted = .true.
-  enddo
-end subroutine contractions_on
-
-subroutine contractions_off()
-  use atm_types, only: species, nspecies
-  implicit none
-  integer :: ispec
-
-  do_contraction = .false.
-  do ispec = 1, nspecies
-    species(ispec)%contracted = .false.
-  enddo
-end subroutine contractions_off
-!---------------------------------------------------------------!
-! Bureaucracy subroutines                                       !
-!                                                               !
-!   These deal with variable setup, utility functions and the   !
-!   like. Most of them require information from the atm_types   !
-!   or atmfuncs modules.                                        !
-!---------------------------------------------------------------!
-subroutine contract_orb_size(atom_type)
-  ! Recieves an atom species and sets internal variables
-  ! when doing contractions. This is called when setting up
-  ! basis set and atom information.
-  use atm_types, only: species_info
-  use fdf      , only: fdf_get
-  implicit none
-  type(species_info), intent(inout) :: atom_type
-
-  if ( arrays_allocated ) return
-  call set_do_contraction( fdf_get('Basis.contraction',.false.) )
-  if (.not. doing_contractions()) return
-
-  atom_type%n_cont_orbs = num_orbs(atom_type%z)
-  atom_type%contracted = .true.
-end subroutine contract_orb_size
-
-function num_orbs(atom_z) result(n_cont_orbs)
-  ! Indicates the number of (contracted) orbitals for a given atom.
-  ! This value is somewhat arbitrary for now, chosen so that we
-  ! have at least some excited state participation in the SCF.
-  implicit none
-  integer, intent(in)  :: atom_z
-  integer :: n_cont_orbs
-
-  n_cont_orbs = 0
-  select case(atom_z)
-  case ( 1,2 )
-    ! H-He, valence (s) + 1
-    n_cont_orbs = 1
-  case ( 3:20, 31:38, 49:56, 81:88, 113:118 )
-    ! s and p blocks, valence (s+p)
-    n_cont_orbs = 4
-  case ( 21:30, 39:48, 71:80, 103:112 )
-    ! transition metals, valence (s+d)
-    n_cont_orbs = 6
-  case ( 57:70,89:102 )
-    ! f-block, valence (s+d+f)
-    n_cont_orbs = 13
-  end select
-end function num_orbs
-
-subroutine setup_contractions( atm_species, n_atoms, n_species )
-  ! Allocates the contractions array according to the atomic species
-  ! present. All nodes allocate this array in full for now, although
-  ! that should be changed for better memory management.
-  ! This is called when setting up atom lists.
-  use atmfuncs, only: nofis, noprims, izofis
-  use fdf     , only: fdf_get
-
-  implicit none
-  integer, intent(in) :: atm_species(:)
-  integer, intent(in) :: n_atoms
-  integer, intent(in) :: n_species
-
-  integer :: iatom, ispec, tot_conts
-
-
-  if ( arrays_allocated ) return
-
-  ! We repeat this here to avoid broadcasting.
-  call set_do_contraction( fdf_get('Basis.contraction',.false.) )
-  if (.not. doing_contractions()) return
-
-  allocate(atom_contractions(n_atoms))
-
-  tot_conts = 0
-  do iatom = 1, n_atoms
-    ispec = atm_species(iatom)
-    allocate( atom_contractions(iatom)%coeffs(nofis(ispec), noprims(ispec)) )
-    tot_conts = tot_conts + nofis(ispec) * noprims(ispec)
-  enddo
-  call set_total_coefs(tot_conts)
-
-  ! We set up the atomic overlaps.
-  allocate( species_overlaps(n_species) )
-  do ispec = 1, n_species
-    allocate( species_overlaps(ispec)%S(noprims(ispec), noprims(ispec)) )
-    species_overlaps(ispec)%S = 0.0_dp
-  enddo
-
-  arrays_allocated = .true.
-end subroutine setup_contractions
-
 subroutine destroy_contractions()
-  use alloc, only: de_alloc
+  use contract_basis_c, only : destroy_contractions_c
   ! Deallocates the contraction coefficients and
   ! related structures.
   implicit none
-  integer :: iatom
 
-  if ( .not. do_contraction ) return
-  do_contraction = .false.
-  if (allocated(atom_contractions)) then
-    do iatom = 1, size(atom_contractions,1)
-      if (allocated(atom_contractions(iatom)%coeffs)) &
-        deallocate(atom_contractions(iatom)%coeffs)
-    enddo
-    deallocate(atom_contractions)
-  endif
-  if (allocated(species_overlaps)) then
-    do iatom = 1, size(species_overlaps,1)
-      if (allocated(species_overlaps(iatom)%S)) &
-        deallocate(species_overlaps(iatom)%S)
-    enddo
-    deallocate(species_overlaps)
-  endif
+  call destroy_contractions_c( )
 
   call delete( prim_S_1D )
   call delete( prim_Dmat_1D )
@@ -343,171 +155,8 @@ subroutine destroy_contractions()
   call delete( prim_sparse_pattern )
 
   nullify( prim_S, prim_D, prim_H, prim_Hvkb, prim_Hkin, prim_H_so_off )
-  arrays_allocated = .false.
 end subroutine destroy_contractions
 
-subroutine normalize_contraction(i_atom, i_spec, i_orb, n_term)
-  ! Multiplies all of the contraction coefficients involved in
-  ! a given orbital for a (presumably) normalization value.
-  ! This is called when coefficients normalization is required.
-  use atmfuncs, only: noprims
-  implicit none
-  integer , intent(in) :: i_spec, i_atom, i_orb
-  real(dp), intent(in) :: n_term
-
-  integer  :: iprim
-  real(dp) :: coef
-
-  do iprim = 1, noprims(i_spec)
-    coef = cont_coef(i_atom, i_orb, iprim) * n_term
-    call set_coef(i_atom, i_orb, iprim, coef)
-  enddo
-end subroutine normalize_contraction
-
-subroutine bcast_derivs()
-  ! Usually each node calculates only the derivatives associated with
-  ! their local orbitals. Here we communicate all values between nodes
-  ! so that each node gets the full information.
-#ifdef MPI
-  use alloc     , only : re_alloc, de_alloc
-  use mpi_siesta, only : MPI_COMM_WORLD, MPI_ALLREDUCE, MPI_double_precision, &
-                         MPI_sum
-  use parallel  , only : nodes
-  use precision , only : dp
-#endif
-  implicit none
-#ifdef MPI
-  integer           :: MPI_error, iatom, iorb, iprim, buf_size, ibuf
-  real(dp), pointer :: buffer(:), rcvbuffer(:)
-
-  if (nodes == 1) return
-
-  buf_size = get_total_coefs()
-  nullify(buffer, rcvbuffer)
-  call re_alloc(buffer, 1, buf_size, 'buffer', 'bcast_derivs')
-  ! We pack everything in the buffer.
-  ibuf   = 1
-  buffer = 0.0_dp
-  do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    buffer(ibuf) = cont_deriv(iatom, iorb, iprim)
-    ibuf = ibuf +1
-  enddo
-  enddo
-  enddo
-
-  call re_alloc(rcvbuffer, 1, buf_size, 'rcvbuffer', 'bcast_derivs')
-  call MPI_ALLREDUCE( buffer, rcvbuffer, buf_size, MPI_double_precision, &
-                      MPI_sum, MPI_COMM_WORLD, MPI_error )
-  call de_alloc(buffer, 'buffer', 'bcast_derivs')
-
-  ! And now we unpack the buffer.
-  ibuf = 1
-  do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    call set_deriv(iatom, iorb, iprim, rcvbuffer(ibuf))
-    ibuf = ibuf +1
-  enddo
-  enddo
-  enddo
-
-  call de_alloc(rcvbuffer, 'rcvbuffer', 'bcast_derivs')
-#endif
-end subroutine bcast_derivs
-
-subroutine rms_derivs( total_rms, max_der )
-  ! Gets the total RMS of Energy derivatives with
-  ! respect to coefficients. Useful for convergence checks.
-  use precision, only: dp
-  implicit none
-  real(dp), intent(out) :: total_rms, max_der
-  integer  :: iatom, iorb, iprim
-  real(dp) :: dummy
-
-  max_der   = 0.0_dp
-  total_rms = 0.0_dp
-  do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    dummy = cont_deriv(iatom, iorb, iprim)
-    max_der   = max(max_der, abs(dummy))
-    total_rms = total_rms + dummy * dummy
-  enddo
-  enddo
-  enddo
-
-  total_rms = sqrt( total_rms / get_total_coefs() )
-end subroutine rms_derivs
-
-subroutine move_coefs( step )
-  ! Displaces all contraction coefficients in the direction
-  ! of -DE/Da derivative, by a magnitude modulated by
-  ! the "step" input.
-  implicit none
-  real(dp), intent(in) :: step
-  integer  :: iatom, iorb, iprim
-  real(dp) :: coef
-
-  do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    coef = cont_coef(iatom, iorb, iprim) &
-           - step * cont_deriv(iatom, iorb, iprim)
-    call set_coef( iatom, iorb, iprim, coef )
-  enddo
-  enddo
-  enddo
-end subroutine move_coefs
-
-subroutine get_coef_array( coef_array )
-  implicit none
-  real(dp), intent(out) :: coef_array(*)
-  integer  :: iatom, iorb, iprim, iarr
-
-  iarr = 0
-  do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    iarr = iarr +1
-    coef_array(iarr) = cont_coef(iatom, iorb, iprim)
-  enddo
-  enddo
-  enddo
-end subroutine get_coef_array
-
-subroutine get_deriv_array( coef_array )
-  implicit none
-  real(dp), intent(out) :: coef_array(*)
-  integer  :: iatom, iorb, iprim, iarr
-
-  iarr = 0
-  do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    iarr = iarr +1
-    coef_array(iarr) = cont_deriv(iatom, iorb, iprim)
-  enddo
-  enddo
-  enddo
-end subroutine get_deriv_array
-
-subroutine set_coef_array( coef_array )
-  implicit none
-  real(dp), intent(out) :: coef_array(*)
-  integer  :: iatom, iorb, iprim, iarr
-
-  iarr = 0
-  do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    iarr = iarr +1
-    call set_coef(iatom, iorb, iprim, coef_array(iarr))
-  enddo
-  enddo
-  enddo
-end subroutine set_coef_array
 !---------------------------------------------------------------!
 ! AtmFuncs wrappers                                             !
 !                                                               !
@@ -515,7 +164,7 @@ end subroutine set_coef_array
 !   in atmFuncs module, calculating phi values, rcut, etc. All  !
 !   of these require access to the atmFuncs module.             !
 !---------------------------------------------------------------!
-subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
+subroutine contract_all_phi( iatom, ispec, nphi, phi, grphi )
   ! Applies the contraction to all basis sets of a given atom.
   !
   ! This is done separately form allphi for two reasons:
@@ -552,7 +201,7 @@ subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
   real(dp), allocatable :: phi_old(:)
   real(dp), allocatable :: grphi_old(:,:)
 
-  if (.not. do_contraction) return
+  if ( .not. doing_contractions() ) return
 
   nphi_old = nphi
   allocate(phi_old(nphi))
@@ -575,7 +224,6 @@ subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
       if (present(grphi)) &
             grphi(:,iphi) = grphi(:,iphi) + coef * grphi_old(:,jprim)
     endif
-
   enddo
   enddo
 
@@ -584,7 +232,7 @@ subroutine contract_all_phi(iatom, ispec, nphi, phi, grphi)
   if (present(grphi)) deallocate(grphi_old)
 end subroutine contract_all_phi
 
-function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
+function rcut_contracted( i_spec, i_atom, i_orb ) result( the_rcut )
   ! This establishes the rcut value for a given orbital
   ! as the maximum rcut of its primitives.
   ! Inputs: atom index, species, wanted orbital.
@@ -604,7 +252,7 @@ function rcut_contracted(i_spec, i_atom, i_orb) result(the_rcut)
   enddo
 end function rcut_contracted
 
-function atom_rmax( i_spec ) result(the_rcut)
+function atom_rmax( i_spec ) result( the_rcut )
   ! Given an atomic species, this returns the maximum
   ! value for rcut among its primitives.
   use atmfuncs, only: rcut, noprims
@@ -619,10 +267,10 @@ function atom_rmax( i_spec ) result(the_rcut)
   enddo
 end function atom_rmax
 
-function atmpopfio_contracted(i_spec, i_orb) result(thePop)
+function atmpopfio_contracted( i_spec, i_orb ) result( thePop )
   ! This assigns the contracted atomic population needed
-  ! for the atomic density matrix. Work in progress, we
-  ! need to check we are doing this properly.
+  ! for the atomic density matrix. This does not matter much
+  ! since it's only used in the first DM building.
   use atmfuncs, only: atmpopfio, noprims, nofis
   implicit none
 
@@ -648,11 +296,10 @@ function atmpopfio_contracted(i_spec, i_orb) result(thePop)
   else if ( currPop < 1.0_dp) then
     thePop = currPop
   endif
-
 end function atmpopfio_contracted
 
 ! Calculates the contracted function phiatm.
-subroutine phiatm_contracted(i_spec, i_orb, i_atom, r, phi, grphi)
+subroutine phiatm_contracted( i_spec, i_orb, i_atom, r, phi, grphi )
   use atmfuncs, only: phiatm, noprims
   implicit none
   integer , intent(in)  :: i_spec, i_orb, i_atom

@@ -44,13 +44,13 @@ module m_contract_opt
 contains
 
   subroutine advance_coefficients( nuat, isa, not_lm )
-    use atmfuncs      , only : nofis, noprims
-    use alloc         , only : re_alloc
-    use contract_basis, only : cont_deriv, cont_coef, set_coef, &
-                               get_total_coefs, move_coefs
+    use atmfuncs        , only : nofis, noprims
+    use alloc           , only : re_alloc
+    use contract_basis  , only : cont_deriv, cont_coef, set_coef
+    use contract_basis_c, only : get_total_coefs
     ! use parallel      , only : Node, Nodes
     ! use parallelsubs  , only : GlobalToLocalPrim
-    use precision     , only : dp
+    use precision       , only : dp
 
     implicit none
     integer , intent(in)  :: nuat
@@ -225,10 +225,11 @@ contains
   end subroutine get_deltaX
 
   subroutine get_BFGS_dir( nuat, isa, Nsize, only_start )
-    use alloc         , only : re_alloc
-    use atmfuncs      , only : nofis, noprims
-    use contract_basis, only : cont_deriv, cont_coef, get_total_coefs
-    use precision     , only : dp
+    use alloc           , only : re_alloc
+    use atmfuncs        , only : nofis, noprims
+    use contract_basis  , only : cont_deriv, cont_coef
+    use contract_basis_c, only : get_total_coefs
+    use precision       , only : dp
 
     implicit none
     integer , intent(in)    :: nuat
@@ -321,9 +322,10 @@ contains
   end subroutine get_BFGS_dir
 
   subroutine orthogonalize_coefficients( n_atoms, isa, normalize )
-    use atmfuncs      , only: nofis, noprims
-    use contract_basis, only: cont_coef, spec_S, set_coef
-    use precision     , only: dp
+    use atmfuncs        , only: nofis, noprims
+    use contract_basis  , only: cont_coef, set_coef
+    use contract_basis_c, only : spec_S
+    use precision       , only: dp
 
     implicit none
     integer , intent(in) :: n_atoms
@@ -392,9 +394,10 @@ contains
   end subroutine orthogonalize_coefficients
 
   subroutine normalize_coefficients( n_atoms, isa )
-    use atmfuncs      , only: nofis, noprims
-    use contract_basis, only: cont_coef, spec_S, set_coef
-    use precision     , only: dp
+    use atmfuncs        , only : nofis, noprims
+    use contract_basis  , only : cont_coef, set_coef
+    use contract_basis_c, only : spec_S
+    use precision       , only : dp
 
     implicit none
     integer , intent(in) :: n_atoms
@@ -441,11 +444,11 @@ contains
   ! This is here to avoid circular dependencies between contrac_basis and
   ! new_matel.
   subroutine get_species_overlaps()
-    use atm_types     , only: nspecies
-    use atmfuncs      , only: noprims, orb_gindex
-    use contract_basis, only: set_spec_overlap
-    use m_new_matel   , only: new_MATEL
-    use precision     , only: dp
+    use atm_types       , only: nspecies
+    use atmfuncs        , only: noprims, orb_gindex
+    use contract_basis_c, only: set_spec_overlap
+    use m_new_matel     , only: new_MATEL
+    use precision       , only: dp
 
     implicit none
     integer  :: ispec, ig, jg, ipr, jpr

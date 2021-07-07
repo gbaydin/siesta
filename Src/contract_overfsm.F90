@@ -128,7 +128,7 @@ contains
 
               do jpr = lastpr(ja-1) +1, lastpr(ja)
                 jpra = iprimit(jpr)
-                ccoef_j = cont_coef(jua, joa, jpra)
+                ccoef_j = cont_coef(ja, joa, jpra)
                 if ( abs(ccoef_j) < 1.0D-10 ) cycle
                 if ( rcut(is,ipra) + rcut(js,jpra) < rij ) cycle
 

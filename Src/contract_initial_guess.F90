@@ -13,19 +13,19 @@ module m_contract_ig
 contains
 
   subroutine get_initial_guess()
-    use atmfuncs       , only : nofis, izofis
-    use atomlist       , only : lasto, iaorb, iphorb
-    use contract_basis , only : num_orbs, set_coef
-    use m_siesta_forces, only : siesta_forces
-    use parallel       , only : node, nodes
-    use parallelsubs   , only : GlobalToLocalOrb
-    use precision      , only : dp
-    use siesta_geom    , only : na_u, isa
-    use sparse_matrices, only : S, Dscf, listM => listh, numM => numh, &
-                                listMptr => listhptr
+    use atmfuncs        , only : nofis, izofis
+    use atomlist        , only : lasto, iaorb, iphorb
+    use contract_basis_c, only : num_orbs, set_coef_c
+    use m_siesta_forces , only : siesta_forces
+    use parallel        , only : node, nodes
+    use parallelsubs    , only : GlobalToLocalOrb
+    use precision       , only : dp
+    use siesta_geom     , only : na_u, isa
+    use sparse_matrices , only : S, Dscf, listM => listh, numM => numh, &
+                                 listMptr => listhptr
 #ifdef MPI
-    use mpi_siesta     , only : MPI_COMM_WORLD, MPI_ALLREDUCE, MPI_sum, &
-                                MPI_double_precision
+    use mpi_siesta      , only : MPI_COMM_WORLD, MPI_ALLREDUCE, MPI_sum, &
+                                 MPI_double_precision
 #endif
     implicit none
     integer               :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
@@ -93,7 +93,7 @@ contains
 
       do io = 1, nOrbs
       do jo = 1, nCont
-        call set_coef( iatom, jo, io, coefs(io, jo) )
+        call set_coef_c( iatom, jo, io, coefs(io, jo) )
       enddo
       enddo
 
@@ -104,18 +104,18 @@ contains
   end subroutine get_initial_guess
 
   subroutine reset_siesta_vars( restore )
-    use alloc         , only : re_alloc, de_alloc
-    use atomlist      , only : lasto, reset_atomlists, initatomlists, &
-                                no_u, no_l
-    use contract_basis, only : contractions_on, contractions_off
-    use kpoint_scf_m  , only : kpoint_scf
-    use m_eo          , only : eo, qo
-    use m_rmaxh       , only : rmaxh
-    use m_spin        , only : spin
-    use m_struct_init , only : struct_init
-    use parallel      , only : node, nodes
-    use parallelsubs  , only : GetNodeOrbs
-    use siesta_geom   , only : na_u, xa, ucell
+    use alloc           , only : re_alloc, de_alloc
+    use atomlist        , only : lasto, reset_atomlists, initatomlists, &
+                                 no_u, no_l
+    use contract_basis_c, only : contractions_on, contractions_off
+    use kpoint_scf_m    , only : kpoint_scf
+    use m_eo            , only : eo, qo
+    use m_rmaxh         , only : rmaxh
+    use m_spin          , only : spin
+    use m_struct_init   , only : struct_init
+    use parallel        , only : node, nodes
+    use parallelsubs    , only : GetNodeOrbs
+    use siesta_geom     , only : na_u, xa, ucell
 
     implicit none
     logical, intent(in) :: restore

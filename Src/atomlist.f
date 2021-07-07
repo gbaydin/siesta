@@ -111,9 +111,8 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       use atm_types, only: species_info, nspecies
       use radial, only: rad_func
       use dftu_specs, only: switch_dftu
-      use contract_basis, only: doing_contractions, setup_contractions,
-     &                          atmpopfio_contracted,
-     &                          rcut_contracted
+      use contract_basis_c, only: doing_contractions,
+     &                            setup_contractions
 
 C Routine to initialize the atomic lists.
 C
@@ -144,7 +143,7 @@ C
       nopr_u = 0
       ! Does nothing if no contractions are asked for.
       call setup_contractions( isa, na_u, nspecies )
-      if (doing_contractions()) then
+      if ( doing_contractions() ) then
         no_u = 0
         do ia = 1,na_u
           is = isa(ia)
@@ -257,8 +256,6 @@ c Initialize atomic lists
         do io = lasto(ia-1)+1,lasto(ia)
           ioa = iphorb(io)
           rco(io) = rcut(is,ioa)
-          if ( doing_contractions() )
-     &         rco(io) = rcut_contracted(is,ia,ioa)
         enddo
         do ikb = lastkb(ia-1)+1,lastkb(ia)
           ioa = iphKB(ikb)
@@ -304,7 +301,7 @@ c Initialize atomic lists
       end subroutine reset_atomlists
 
       subroutine superc( ucell, scell, nsc)
-      use contract_basis, only: doing_contractions
+      use contract_basis_c, only: doing_contractions
 
 C Finds the supercell required to avoid multiple image overlaps,
 C and expands arrays from unit cell to supercell

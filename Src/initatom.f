@@ -57,7 +57,7 @@
       use m_spin, only: spin
 
       use atm_types, only: species, species_info, nspecies
-      use contract_basis, only: contract_orb_size
+      use contract_basis_c, only: contract_orb_size
 
       implicit none
       integer,         intent(out) :: ns   ! Number of species

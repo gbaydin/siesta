@@ -85,6 +85,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   use m_nlefsm_primit , only : nlefsm_prim, nlefsm_prim_SO_off
   use m_overlap_primit, only : overlap_primitive
   use m_spin          , only : spin
+  use parallel        , only : Node
   use precision       , only : dp
   use siesta_geom     , only : scell, nsc, na_s, na_u, xa, isa
   use siesta_options  , only : negl, split_sr_so
@@ -179,7 +180,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
                              listMp, listMptrp )
   call orthogonalize_coefficients( na_u, isa, .true. )
 
-  call print_coeffs( 1 )
+  if ( node == 0 ) call print_coeffs( 1 )
 end subroutine setup_primitive_data
 
 subroutine calculate_dEda( istep )
@@ -192,8 +193,8 @@ subroutine calculate_dEda( istep )
   use class_dSpData2D     , only : val
   use contract_basis      , only : numMp, listMptrp, listMp, maxnMp,         &
                                    prim_H_2D, prim_H, prim_Hkin, &
-                                   prim_Hvkb, prim_S, prim_D, prim_Dmat_1D,  &
-                                   bcast_derivs
+                                   prim_Hvkb, prim_S, prim_D, prim_Dmat_1D
+  use contract_basis_c    , only : bcast_derivs
   use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda
   use m_dhscf_primit      , only : dhscf_primit_init, dhscf_primit
   use m_ntm               , only : ntm
@@ -253,14 +254,14 @@ end subroutine calculate_dEda
 subroutine advance_contractions( cont_iter, isConverged )
   ! This subroutine adds SCF terms to the primitive Hamiltonian
   ! and then advances atom coefficients.
-  use atmfuncs      , only : nofis, noprims
-  use contract_basis, only : cont_deriv, cont_coef, rms_derivs
-  use m_contract_opt, only : advance_coefficients
-  use m_energies    , only : Etot
-  use parallel      , only : Node
-  use precision     , only : dp
-  use siesta_geom   , only : isa, na_u
-  use units         , only : eV
+  use atmfuncs        , only : nofis, noprims
+  use contract_basis_c, only : rms_derivs
+  use m_contract_opt  , only : advance_coefficients
+  use m_energies      , only : Etot
+  use parallel        , only : Node
+  use precision       , only : dp
+  use siesta_geom     , only : isa, na_u
+  use units           , only : eV
 
   implicit none
   integer, intent(in)    :: cont_iter

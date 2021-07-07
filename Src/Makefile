@@ -263,7 +263,7 @@ OBJS += contract_overfsm.o contract_kinefsm.o contract_nlefsm.o
 OBJS += contract_nlefsm_prim.o contract_meshdscf_prim.o contract_vmat_prim.o
 OBJS += contract_dhscf_prim.o contract_communication.o contract_orb_communication.o
 OBJS += siesta_forces_contracted.o contract_optimization.o
-OBJS += contract_initial_guess.o
+OBJS += contract_initial_guess.o contract_basis_core.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -571,7 +571,7 @@ atom_graph.o: class_Sparsity.o dftu_specs.o intrinsic_missing.o mneighb.o
 atom_graph.o: precision.o radial.o sorting.o sys.o
 atom_options.o: sys.o
 atomlist.o: alloc.o atm_types.o atmfuncs.o dftu_specs.o parallel.o precision.o
-atomlist.o: radial.o siesta_geom.o contract_basis.o
+atomlist.o: radial.o siesta_geom.o contract_basis_core.o
 atomlwf.o: alloc.o atmfuncs.o mneighb.o onmod.o precision.o spatial.o sys.o
 automatic_cell.o: atm_types.o atmfuncs.o parallel.o precision.o units.o
 bands.o: alloc.o atmfuncs.o atomlist.o densematrix.o diag.o diag_option.o
@@ -681,8 +681,9 @@ compute_pw_matrix.o: parallel.o precision.o siesta2wannier90.o
 compute_pw_matrix.o: sparse_matrices.o
 conjgr.o: precision.o
 conjgr_old.o: precision.o
-contract_basis.o: atmfuncs.o atm_types.o class_SpData1D.o class_SpData2D.o precision.o
-contract_basis.o: class_Sparsity.o
+contract_basis_core.o: atmfuncs.o atm_types.o precision.o
+contract_basis.o: atmfuncs.o atomlist.o class_SpData1D.o class_SpData2D.o class_Sparsity.o
+contract_basis.o: contract_basis_core.o precision.o
 contract_communication.o: alloc.o atomlist.o contract_basis.o parallel.o parallelsubs.o
 contract_communication.o: precision.o schecomm.o
 contract_dhscf_prim.o: dhscf.o contract_vmat_prim.o
@@ -841,7 +842,7 @@ idiag.o: parallel.o sys.o
 init_output.o: files.o reinit_m.o
 initatom.o: atm_types.o atmparams.o atom.o atom_options.o basis_io.o
 initatom.o: basis_specs.o basis_types.o chemical.o dftu_specs.o electrostatic.o
-initatom.o: m_spin.o precision.o pseudopotential.o contract_basis.o
+initatom.o: m_spin.o precision.o pseudopotential.o contract_basis_core.o
 initparallel.o: alloc.o class_OrbitalDistribution.o domain_decom.o parallel.o
 initparallel.o: parallelsubs.o precision.o siesta_options.o sparse_matrices.o
 initparallel.o: spatial.o sys.o
