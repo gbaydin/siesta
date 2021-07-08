@@ -16,6 +16,7 @@ contains
 subroutine siesta_forces_contracted( istep )
   use contract_basis , only : adjust_contractions, &
                               iter => cont_optimization_iter
+  use fdf            , only : fdf_get
   use m_contract_ig  , only : get_initial_guess
   use m_siesta_forces, only : siesta_forces
   use parallel       , only : SIESTA_worker
@@ -34,8 +35,13 @@ subroutine siesta_forces_contracted( istep )
   ! calculate the contraction coefficients.
   if (SIESTA_worker) then
     iter  = 1
-    call get_initial_guess( )
+    if ( fdf_get( 'Basis.Contraction.Restart', .false. ) ) then
+      call read_coef_rst( )
+    else
+      call get_initial_guess( )
+    endif
     call setup_primitive_data( istep, adjust_contractions )
+    call write_coef_rst( )
   endif
   if ( .not. adjust_contractions ) then
     call siesta_forces( istep )
@@ -52,7 +58,7 @@ subroutine siesta_forces_contracted( istep )
       call siesta_forces( istep )
       call calculate_dEda( istep )
       call advance_contractions( iter, converged )
-
+      call write_coef_rst( )
     endif
 
     if ( converged ) exit
@@ -97,6 +103,8 @@ subroutine setup_primitive_data( istep, adjust_contractions )
 
   character(len=256) :: oname
   logical            :: ill_defined
+
+  call timer('setup_primitive_data', 1)
 
   ! Here we set up the main matrix indices arrays.
   nullify( numMp, listMp, listMptrp )
@@ -181,6 +189,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   call orthogonalize_coefficients( na_u, isa, .true. )
 
   if ( node == 0 ) call print_coeffs( 1 )
+  call timer('setup_primitive_data', 2)
 end subroutine setup_primitive_data
 
 subroutine calculate_dEda( istep )
@@ -210,6 +219,7 @@ subroutine calculate_dEda( istep )
   logical :: use_rhog
   integer :: io, ipr
 
+  call timer('calculate_dEda', 1)
   call dhscf_primit_init( nopr_s, iaprim, iprimit, isa, nopr_u, numMp, &
                           listMptrp, listMp )
 
@@ -248,7 +258,10 @@ subroutine calculate_dEda( istep )
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, no_u, na_s,&
                  1, prim_S, Escf, .true.)
 
+  call timer('bcast_derivs', 1)
   call bcast_derivs()
+  call timer('bcast_derivs', 2)
+  call timer('calculate_dEda', 2)
 end subroutine calculate_dEda
 
 subroutine advance_contractions( cont_iter, isConverged )
@@ -320,5 +333,51 @@ subroutine print_coeffs( header )
   enddo
 
 end subroutine print_coeffs
+
+subroutine write_coef_rst( )
+  use atmfuncs      , only : nofis, noprims
+  use contract_basis, only : cont_coef
+  use siesta_geom   , only : isa, na_u
+
+  implicit none
+  integer :: ia, is, io, ipr
+  character(len=30) :: wfmt
+
+
+  open( unit = 36155, file = 'coef.rst' )
+  wfmt = '(F14.7)'
+  do ia = 1, na_u
+    is = isa(ia)
+    do io = 1, nofis(is)
+      do ipr = 1, noprims(is)
+        write( 36155, wfmt ) cont_coef( ia, io, ipr )
+      enddo
+    enddo
+  enddo
+  close( 36155 )
+end subroutine write_coef_rst
+
+subroutine read_coef_rst( )
+  use atmfuncs      , only : nofis, noprims
+  use contract_basis, only : set_coef
+  use precision     , only : dp
+  use siesta_geom   , only : isa, na_u
+
+  implicit none
+  integer  :: ia, is, io, ipr
+  real(dp) :: coef
+
+  open( unit = 36155, file = 'coef.rst' )
+  do ia = 1, na_u
+    is = isa(ia)
+    do io = 1, nofis(is)
+      do ipr = 1, noprims(is)
+        read( 36155, * ) coef
+        call set_coef( ia, io, ipr, coef )
+      enddo
+    enddo
+  enddo
+  close( 36155 )
+end subroutine read_coef_rst
 
 end module m_siesta_forces_cont
