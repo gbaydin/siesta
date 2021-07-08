@@ -106,7 +106,7 @@ contains
   subroutine reset_siesta_vars( restore )
     use alloc           , only : re_alloc, de_alloc
     use atomlist        , only : lasto, reset_atomlists, initatomlists, &
-                                 no_u, no_l
+                                 no_u, no_l, superc
     use contract_basis_c, only : contractions_on, contractions_off
     use kpoint_scf_m    , only : kpoint_scf
     use m_eo            , only : eo, qo
@@ -115,7 +115,7 @@ contains
     use m_struct_init   , only : struct_init
     use parallel        , only : node, nodes
     use parallelsubs    , only : GetNodeOrbs
-    use siesta_geom     , only : na_u, xa, ucell
+    use siesta_geom     , only : na_u, xa, ucell, scell, nsc
 
     implicit none
     logical, intent(in) :: restore
@@ -131,14 +131,15 @@ contains
     call struct_init()
     call initatomlists()
     call initparallel( no_u, na_u, lasto, xa, ucell, rmaxh )
-    call GetNodeOrbs(no_u, node, nodes, no_l)
+    call GetNodeOrbs( no_u, node, nodes, no_l )
+    call superc( ucell, scell, nsc )
 
-    call de_alloc(eo,  'eo', 'siesta_init')
-    call de_alloc(qo,  'qo', 'siesta_init')
-    nullify(eo,qo)
-    call re_alloc(eo, 1, no_u, 1, spin%spinor, 1, kpoint_scf%N, 'eo', &
+    call de_alloc( eo,  'eo', 'siesta_init' )
+    call de_alloc( qo,  'qo', 'siesta_init' )
+    nullify( eo, qo )
+    call re_alloc( eo, 1, no_u, 1, spin%spinor, 1, kpoint_scf%N, 'eo', &
                    'siesta_init')
-    call re_alloc(qo, 1, no_u, 1, spin%spinor, 1, kpoint_scf%N, 'qo', &
+    call re_alloc( qo, 1, no_u, 1, spin%spinor, 1, kpoint_scf%N, 'qo', &
                    'siesta_init')
   end subroutine reset_siesta_vars
 
@@ -183,7 +184,7 @@ contains
     deallocate( evs, umat, WORK )
 
     do irow = 1, topev
-       coefs(:,irow) = themat(:, evind(irow))
+      coefs(:,irow) = themat(:, evind(irow))
     enddo
 
     if ( dec_orthog ) then
@@ -211,7 +212,7 @@ contains
 
     if ( dec_orthog ) then
       ! Here, S becomes S^-1/2, and Sinv is S^1/2
-      allocate( sinv(msize, msize), evs(msize) )
+      allocate( sinv(msize, msize) )
       call decomp_smat( smat, sinv )
 
       ! We now transform Rho to the orthonormal basis.
