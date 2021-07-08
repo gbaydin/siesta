@@ -16,6 +16,7 @@ contains
     use atmfuncs        , only : nofis, izofis
     use atomlist        , only : lasto, iaorb, iphorb
     use contract_basis_c, only : num_orbs, set_coef_c
+    use contract_basis  , only : coef_tol
     use m_siesta_forces , only : siesta_forces
     use parallel        , only : node, nodes
     use parallelsubs    , only : GlobalToLocalOrb
@@ -100,6 +101,7 @@ contains
 
       do io = 1, nOrbs
       do jo = 1, nCont
+        if ( abs(coefs(io, jo)) < coef_tol ) cycle
         call set_coef_c( iatom, jo, io, coefs(io, jo) )
       enddo
       enddo

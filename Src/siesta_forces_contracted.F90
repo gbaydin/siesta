@@ -14,7 +14,7 @@ module m_siesta_forces_cont
 contains
 
 subroutine siesta_forces_contracted( istep )
-  use contract_basis , only : adjust_contractions, &
+  use contract_basis , only : adjust_contractions, coef_tol, &
                               iter => cont_optimization_iter
   use fdf            , only : fdf_get
   use m_contract_ig  , only : get_initial_guess
@@ -33,6 +33,7 @@ subroutine siesta_forces_contracted( istep )
 
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
+  coef_tol = fdf_get( 'Basis.Contraction.Tol', coef_tol )
   if (SIESTA_worker) then
     iter  = 1
     if ( fdf_get( 'Basis.Contraction.Restart', .false. ) ) then
@@ -269,6 +270,7 @@ subroutine advance_contractions( cont_iter, isConverged )
   ! and then advances atom coefficients.
   use atmfuncs        , only : nofis, noprims
   use contract_basis_c, only : rms_derivs
+  use contract_basis  , only : coef_tol
   use m_contract_opt  , only : advance_coefficients
   use m_energies      , only : Etot
   use parallel        , only : Node
@@ -286,7 +288,7 @@ subroutine advance_contractions( cont_iter, isConverged )
   call rms_derivs( deriv_sum, max_deriv )
 
   isConverged = .false.
-  if ( max_deriv < 1D-4 ) then
+  if ( max_deriv < coef_tol * 10.0_dp ) then
     isConverged = .true.
   else
     call advance_coefficients( na_u, isa, not_linmin )

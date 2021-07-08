@@ -26,6 +26,9 @@ module contract_basis
   logical, public :: adjust_contractions     = .false.
   integer, public :: cont_optimization_iter  = 0
 
+  ! Coef_tol
+  real(dp), public :: coef_tol = 0.00001_dp
+
   ! Here are other things needed.
   type(Sparsity), public :: prim_sparse_pattern
   ! Analogs of sparse matrices
@@ -218,10 +221,10 @@ subroutine contract_all_phi( iatom, ispec, nphi, phi, grphi )
   do jprim = 1, noprims(ispec)
     coef = cont_coef(iatom,iphi,jprim)
 
-    if (abs(coef) > 1.D-10 ) then
+    if ( abs(coef) > coef_tol ) then
       phi(iphi) = phi(iphi) + coef * phi_old(jprim)
 
-      if (present(grphi)) &
+      if ( present(grphi) ) &
             grphi(:,iphi) = grphi(:,iphi) + coef * grphi_old(:,jprim)
     endif
   enddo
@@ -246,7 +249,7 @@ function rcut_contracted( i_spec, i_atom, i_orb ) result( the_rcut )
 
   the_rcut = 0._dp
   do iprim = 1, noprims(i_spec)
-    if (abs(cont_coef(i_atom,i_orb,iprim)) > 1.D-10) then
+    if ( abs( cont_coef(i_atom,i_orb,iprim) ) > coef_tol ) then
       the_rcut = max(the_rcut, rcut(i_spec, iprim))
     endif
   enddo
@@ -316,7 +319,7 @@ subroutine phiatm_contracted( i_spec, i_orb, i_atom, r, phi, grphi )
   do iprim = 1, noprims(i_spec)
     ccoef = cont_coef(i_atom, i_orb, iprim)
 
-    if ( abs( ccoef ) < 1.D-10 ) cycle
+    if ( abs( ccoef ) < coef_tol ) cycle
 
     call phiatm( i_spec, iprim, r, phi_t, grphi_t )
     phi = phi + phi_t * ccoef

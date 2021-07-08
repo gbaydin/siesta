@@ -64,7 +64,7 @@ contains
                                nkbfis, noprims
     use atm_types     , only : nspecies
     use chemical      , only : is_floating
-    use contract_basis, only : rcut_contracted, cont_coef
+    use contract_basis, only : rcut_contracted, cont_coef, coef_tol
     use m_new_matel   , only : new_matel
     use neighbour     , only : iana=>jan, r2ki=>r2ij, xki=>xij, mneighb, &
                                reset_neighbour_arrays
@@ -284,7 +284,7 @@ contains
             do ipr = lastpr(ia-1) +1, lastpr(ia)
               ipra    = iprimit(ipr)
               ccoef_i = cont_coef(ia, ioa, ipra)
-              if ( abs(ccoef_i) < 1D-10 ) cycle
+              if ( abs(ccoef_i) < coef_tol ) cycle
 
               ig = orb_gindex(is,ipra)
               call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski_t, grSki_t )
@@ -450,7 +450,7 @@ contains
     use atmfuncs       , only : rcut, orb_gindex, kbproj_gindex, epskb
     use atm_types      , only : species_info, species
     use chemical       , only : is_floating
-    use contract_basis , only : rcut_contracted, cont_coef
+    use contract_basis , only : rcut_contracted, cont_coef, coef_tol
     use m_new_matel    , only : new_matel
     use neighbour      , only : iana=>jan, r2ki=>r2ij, xki=>xij, mneighb, &
                                 reset_neighbour_arrays
@@ -665,7 +665,7 @@ contains
             do ipr = lastpr(ia-1) +1, lastpr(ia)
               ipra    = iprimit(ipr)
               ccoef_i = cont_coef(ia, ioa, ipra)
-              if ( abs(ccoef_i) < 1D-10 ) cycle
+              if ( abs(ccoef_i) < coef_tol ) cycle
 
               ig = orb_gindex(is,ipra)
               call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski_t, grSki_t )

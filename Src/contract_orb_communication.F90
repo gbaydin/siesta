@@ -489,7 +489,7 @@ contains
   !   The output is stored in the contract_basis module via the
   !   add_deriv method (i.e. we ADD to the existing derivatives.)
     use alloc         , only : re_alloc, de_alloc
-    use contract_basis, only : cont_coef, add_deriv
+    use contract_basis, only : cont_coef, add_deriv, coef_tol
     use precision     , only : dp
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
@@ -544,7 +544,6 @@ contains
           do ipr = lastpr(ia-1) +1, lastpr(ia)
             ipra = iprimit(ipr)
 
-            !if ( abs(cont_coef(ia, ioa, ipra)) < 1d-10 ) cycle
             ! We then loop over all non-zero elements
             ! corresponding to a given orbital. Also, we
             ! need to recover the original atom and orbital
@@ -573,7 +572,7 @@ contains
                 jpra    = iprimit(jpr)
                 cCoef_j = cont_coef(ja, joa, jpra)
 
-                if ( abs(cCoef_j) < 1d-10 ) cycle
+                if ( abs(cCoef_j) < coef_tol ) cycle
                 accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
               enddo
               accum = accum + accumpr * oMat(mInd, iSpin)
@@ -628,7 +627,7 @@ contains
               jpra    = iprimit(jpr)
               cCoef_j = cont_coef(ja, joa, jpra)
 
-              if ( abs(cCoef_j) < 1d-10 ) cycle
+              if ( abs(cCoef_j) < coef_tol ) cycle
               accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
             enddo
             accum = accum + accumpr * oMat(mInd, iSpin)
@@ -688,7 +687,7 @@ contains
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
 
-                  if ( abs(cCoef_j) < 1d-10 ) cycle
+                  if ( abs(cCoef_j) < coef_tol ) cycle
                   accumpr = accumpr + cCoef_j * pMat( mIndp, iSpin )
                 enddo
                 accum = accum + accumpr * buffer(ioL + jc)

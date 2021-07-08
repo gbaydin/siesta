@@ -46,7 +46,7 @@ contains
     ! *********************************************************************
     use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : rcut, orb_gindex
-    use contract_basis, only : cont_coef
+    use contract_basis, only : cont_coef, coef_tol
     use m_new_matel   , only : new_matel
     use neighbour     , only : jna=>jan, r2ij, xij, mneighb, &
                                reset_neighbour_arrays
@@ -123,13 +123,13 @@ contains
             do ipr = lastpr(ia-1) +1, lastpr(ia)
               ipra = iprimit(ipr)
               ccoef_i = cont_coef(ia, ioa, ipra)
-              if ( abs(ccoef_i) < 1.0D-10 ) cycle
+              if ( abs(ccoef_i) < coef_tol ) cycle
               ig = orb_gindex(is,ipra)
 
               do jpr = lastpr(ja-1) +1, lastpr(ja)
                 jpra = iprimit(jpr)
                 ccoef_j = cont_coef(ja, joa, jpra)
-                if ( abs(ccoef_j) < 1.0D-10 ) cycle
+                if ( abs(ccoef_j) < coef_tol ) cycle
                 if ( rcut(is,ipra) + rcut(js,jpra) < rij ) cycle
 
                 jg = orb_gindex(js,jpra)

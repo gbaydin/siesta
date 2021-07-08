@@ -44,7 +44,7 @@ CONTAINS
     use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : rcut, orb_gindex
     use atomlist      , only : no_l
-    use contract_basis, only : cont_coef
+    use contract_basis, only : cont_coef, coef_tol
     use fdf           , only : fdf_get
     use m_iodm_old    , only : write_dm
     use m_matio       , only : write_mat
@@ -116,13 +116,13 @@ CONTAINS
               ipra    = iprimit(ipr)
               ig      = orb_gindex(is,ipra)
               ccoef_i = cont_coef(ia, ioa, ipra)
-              if ( abs(ccoef_i) < 1D-10 ) cycle
+              if ( abs(ccoef_i) < coef_tol ) cycle
 
               do jpr = lastpr(ja-1) +1, lastpr(ja)
                 jpra    = iprimit(jpr)
                 jg      = orb_gindex(js,jpra)
                 ccoef_j = cont_coef(ja, joa, jpra)
-                if ( abs(ccoef_j) < 1D-10 ) cycle
+                if ( abs(ccoef_j) < coef_tol ) cycle
                 if ( (rcut(is,ipra) + rcut(js,jpra)) < rij ) cycle
 
                 call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij )

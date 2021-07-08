@@ -37,7 +37,7 @@ contains
     use atomlist       , only : indxuo, lastpr, iprimit
     use atmfuncs       , only : rcut, noprims, nkbfis
     use atm_types      , only : nspecies, species_info, species
-    use contract_basis , only : cont_coef
+    use contract_basis , only : cont_coef, coef_tol
     use dftu_specs     , only : switch_dftu
     use listsc_module  , only : listsc_init
     use neighbour      , only : jna=>jan, xij, r2ij, maxna=>maxnna, &
@@ -221,7 +221,7 @@ contains
               ipra = iprimit(iprim)
 
               ! If this primitive does not contribute to atom io, we skip it.
-              if ( abs(cont_coef(ia, ioa,ipra)) < 1D-10 ) cycle
+              if ( abs(cont_coef(ia, ioa,ipra)) < coef_tol ) cycle
               rci = rcut(is,ipra) + buffer_
 
               ! To be used in nlefsm. Mark atoms whose KB
@@ -259,7 +259,7 @@ contains
               do jprim = lastpr(ja-1)+1, lastpr(ja)
                 joa  = iphorb(jo)
                 jpra = iprimit(jprim)
-                if ( abs(cont_coef(ja, joa,jpra)) < 1D-10 ) cycle
+                if ( abs(cont_coef(ja, joa,jpra)) < coef_tol ) cycle
 
                 rcj = rcut(js,jpra) + buffer_
 
@@ -357,7 +357,7 @@ contains
             connected = .false.
             do iprim = lastpr(ia-1)+1, lastpr(ia)
               ipra = iprimit(iprim)
-              if ( abs(cont_coef(ia, ioa,ipra)) < 1D-10 ) cycle
+              if ( abs(cont_coef(ia, ioa,ipra)) < coef_tol ) cycle
 
               rci = rcut(is,ipra) + buffer_
 
@@ -381,7 +381,7 @@ contains
               ! through a KB or LDA+U projector
               do jprim = lastpr(ja-1)+1, lastpr(ja)
                 jpra = iprimit(jprim)
-                if ( abs(cont_coef(ja, joa, jpra) ) < 1D-10) cycle
+                if ( abs(cont_coef(ja, joa, jpra) ) < coef_tol ) cycle
 
                 rcj = rcut(js,jpra) + buffer_
 

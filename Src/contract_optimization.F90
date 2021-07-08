@@ -325,7 +325,7 @@ contains
 
   subroutine orthogonalize_coefficients( n_atoms, isa, normalize )
     use atmfuncs        , only: nofis, noprims
-    use contract_basis  , only: cont_coef, set_coef
+    use contract_basis  , only: cont_coef, set_coef, coef_tol
     use contract_basis_c, only : spec_S
     use precision       , only: dp
 
@@ -387,6 +387,7 @@ contains
         endif
 
         do ipr = 1, noprims(is)
+          if ( abs(vectors(ioa,ipr)) < coef_tol ) vectors(ioa,ipr) = 0.0_dp
           call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
         enddo
       enddo
@@ -397,7 +398,7 @@ contains
 
   subroutine normalize_coefficients( n_atoms, isa )
     use atmfuncs        , only : nofis, noprims
-    use contract_basis  , only : cont_coef, set_coef
+    use contract_basis  , only : cont_coef, set_coef, coef_tol
     use contract_basis_c, only : spec_S
     use precision       , only : dp
 
@@ -434,7 +435,7 @@ contains
         vectors(ioa,:) = vectors(ioa,:) * Unorm
 
         do ipr = 1, noprims(is)
-          if ( abs(vectors(ioa,ipr)) < 1d-10 ) vectors(ioa,ipr) = 0.0_dp
+          if ( abs(vectors(ioa,ipr)) < coef_tol ) vectors(ioa,ipr) = 0.0_dp
           call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
         enddo
       enddo

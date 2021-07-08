@@ -492,7 +492,7 @@ contains
   ! Output:
   !   real*8  oMat(maxnM,nSpin)   : Matrix in the orbital-basis space.
     use alloc         , only : re_alloc, de_alloc
-    use contract_basis, only : cont_coef
+    use contract_basis, only : cont_coef, coef_tol
     use precision     , only : dp
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
@@ -552,7 +552,7 @@ contains
           do io = lasto(ia-1)+1, lasto(ia)
             ioa = iphorb(io)
             cCoef_i = cont_coef(ia, ioa, ipra)
-            if ( abs(cCoef_i) < 1d-10 ) cycle
+            if ( abs(cCoef_i) < coef_tol ) cycle
 
             ! We then loop over all non-zero elements
             ! corresponding to a given orbital. Also, we
@@ -577,7 +577,7 @@ contains
 
                 jpra    = iprimit(jpr)
                 cCoef_j = cont_coef(ja, joa, jpra)
-                if ( abs(cCoef_j) < 1d-10 ) cycle
+                if ( abs(cCoef_j) < coef_tol ) cycle
 
                 accum = accum + cCoef_j * cCoef_i * &
                         pMat(listMptrp(ipr) + jpc, iSpin)
@@ -607,10 +607,10 @@ contains
 
         do io = lasto(ia-1) +1, lasto(ia)
           call GlobalToLocalOrb( io, Node, Nodes, iio )
-          if (iio < 1) cycle
+          if ( iio < 1 ) cycle
           ioa = iphorb(io)
           cCoef_i = cont_coef(ia, ioa, ipra)
-          if (abs(cCoef_i) < 1d-10) cycle
+          if ( abs(cCoef_i) < coef_tol ) cycle
 
           do jc = 1, numM(iio)
             mInd= listMptr(iio) + jc
@@ -632,7 +632,7 @@ contains
 
               jpra    = iprimit(jpr)
               cCoef_j = cont_coef(ja, joa, jpra)
-              if (abs(cCoef_j) < 1d-10) cycle
+              if ( abs(cCoef_j) < coef_tol ) cycle
 
               accum = accum + cCoef_j * cCoef_i * pMat(mIndp, iSpin)
             enddo
@@ -669,7 +669,8 @@ contains
               if (iio < 1) cycle
               ioa = iphorb(io)
               cCoef_i = cont_coef(ia, ioa, ipra)
-              if (abs(cCoef_i) < 1d-10) cycle
+
+              if ( abs(cCoef_i) < coef_tol ) cycle
 
               do jc = 1, numM(iio)
                 mInd= listMptr(iio) + jc
@@ -692,7 +693,7 @@ contains
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
 
-                  if (abs(cCoef_j) < 1d-10) cycle
+                  if ( abs(cCoef_j) < coef_tol ) cycle
                   ! The buffer is comprised of nSpin blocks, but
                   ! iprL has that already taken into account due
                   ! to the way the loop is performed.
