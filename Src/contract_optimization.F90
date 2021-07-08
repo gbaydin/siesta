@@ -60,6 +60,7 @@ contains
     real(dp), external :: ddot
     integer  :: ipr, ioa, is, ia, jpc, CG_size
 
+    call timer('advance_coefficients', 1)
     if ( .not. minctrl%init ) then
       CG_size        = get_total_coefs()
       minctrl%nelems = CG_size
@@ -127,6 +128,7 @@ contains
     enddo
 
     call orthogonalize_coefficients( nuat, isa, .true. )
+    call timer('advance_coefficients', 2)
   end subroutine advance_coefficients
 
   subroutine get_CG_dir( )

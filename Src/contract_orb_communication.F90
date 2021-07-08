@@ -100,6 +100,7 @@ contains
     integer, pointer, dimension(:,:) :: nOrbsExchanged
 
     if ( nodes == 1 ) return
+    call timer('setup_orbital_comm', 1)
     nullify( hasOrbs, orbsGtmp, orbAdded, orbsFromNode )
     call re_alloc( hasOrbs , 1, nOrbs , 'hasOrbs' , 'setup_orbital_comm' )
     call re_alloc( orbsGtmp, 1, nOrbs , 'orbsGtmp', 'setup_orbital_comm' )
@@ -386,7 +387,7 @@ contains
 
       do ipr = 1, ORBC%npr(ii)
         extern_orb%num(iRcv+ipr) = sndRcvBuffer(ipr)
-        numElems = numElems + numM(ioL)
+        numElems = numElems + sndRcvBuffer(ipr)
       enddo
       iRcv = iRcv + ORBC%npr(ii)
     endif
@@ -446,6 +447,7 @@ contains
     io = io + ORBC%npr(ii)
   enddo
 #endif
+  call timer('setup_orbital_comm', 2)
 
   end subroutine setup_orbital_comm
 
@@ -527,7 +529,7 @@ contains
                          iRcv
     real(dp), pointer :: buffer(:)
 #endif
-
+    call timer('add_dEda', 1)
     sgn = 2
     if ( subtract ) sgn = -2
 
@@ -582,6 +584,8 @@ contains
           enddo
         enddo
       enddo
+
+      call timer('add_dEda', 2)
       return
     endif
 
@@ -723,6 +727,8 @@ contains
       indStart = indStart + ORBC%npr(iCom)
     enddo
     call de_alloc( buffer , 'buffer' , 'contract_matrix' )
+
+    call timer('add_dEda', 2)
 #endif
   end subroutine add_dEda
 
@@ -737,6 +743,7 @@ contains
 
     integer :: is, iatom, iorb, iprim
 
+    call timer('set_dEda', 1)
     do iatom = 1, n_atoms
       is = isa(iatom)
 
@@ -746,5 +753,6 @@ contains
       enddo
       enddo
     enddo
+    call timer('set_dEda', 2)
   end subroutine reset_dEda
 end module m_contract_comm_orb

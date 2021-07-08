@@ -36,12 +36,17 @@ contains
 #ifdef MPI
     integer :: MPI_error
 #endif
+    call timer('contraction_initial_guess', 1)
 
     call reset_siesta_vars( .false. )
     mInd = 0 ! dummy for siesta_forces
+    call timer('scf_initial_guess', 1)
     call siesta_forces( mInd )
+    call timer('scf_initial_guess', 2)
 
     do iatom = 1, na_u
+      call timer('cont_ig_matrices', 1)
+
       is = isa(iatom)
       nOrbs = nofis(is)
       nCont = num_orbs( izofis(is) )
@@ -82,7 +87,9 @@ contains
         Scut( ioa, : ) = rcvbuffer(nOrbs+1 : nOrbs*2)
       enddo
       deallocate( buffer, rcvbuffer )
+      call timer('cont_ig_matrices', 2)
 
+      call timer('cont_ig_decomp', 1)
       ! Here we should "globalize" S and D arrays.
       allocate( coefs( nOrbs, nCont ) )
       if ( rrqr_dec ) then
@@ -96,11 +103,14 @@ contains
         call set_coef_c( iatom, jo, io, coefs(io, jo) )
       enddo
       enddo
+      call timer('cont_ig_decomp', 2)
 
       deallocate( Dcut, Scut, coefs )
     enddo
 
     call reset_siesta_vars( .true. )
+
+    call timer('contraction_initial_guess', 2)
   end subroutine get_initial_guess
 
   subroutine reset_siesta_vars( restore )

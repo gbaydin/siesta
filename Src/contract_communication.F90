@@ -103,6 +103,8 @@ contains
     integer, pointer, dimension(:,:) :: nPrimsExchanged
 
     if ( nodes == 1 ) return
+    call timer('setup_primitive_comm', 1)
+
     nullify( hasPrims, primsGtmp, primAdded, primsFromNode )
     call re_alloc( hasPrims , 1, nPrims, 'hasPrims' , 'setup_primitive_comm' )
     call re_alloc( primsGtmp, 1, nPrims, 'primsGtmp', 'setup_primitive_comm' )
@@ -450,6 +452,7 @@ contains
     io = io + PRC%npr(ii)
   enddo
 #endif
+  call timer('setup_primitive_comm', 2)
 
   end subroutine setup_primitive_comm
 
@@ -531,6 +534,7 @@ contains
     real(dp), pointer :: buffer(:)
 #endif
 
+    call timer('contract_matrix', 1)
     if (present(addToMat)) then
       if (addToMat .eqv. .false.) oMat = 0.0_dp
     else
@@ -585,6 +589,7 @@ contains
           enddo
         enddo
       enddo
+      call timer('contract_matrix', 2)
       return
     endif
 
@@ -728,6 +733,7 @@ contains
       indStart = indStart + PRC%npr(iCom)
     enddo
     call de_alloc( buffer , 'buffer' , 'contract_matrix' )
+    call timer('contract_matrix', 2)
 #endif
   end subroutine contract_matrix
 
