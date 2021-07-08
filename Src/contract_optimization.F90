@@ -43,7 +43,7 @@ module m_contract_opt
 
 contains
 
-  subroutine advance_coefficients( nuat, isa, not_lm )
+  subroutine advance_coefficients( nuat, isa, not_lm, max_deriv )
     use atmfuncs        , only : nofis, noprims
     use alloc           , only : re_alloc
     use contract_basis  , only : cont_deriv, cont_coef, set_coef
@@ -55,10 +55,12 @@ contains
     implicit none
     integer , intent(in)  :: nuat
     integer , intent(in)  :: isa(*)
+    real(dp), intent(in)  :: max_deriv
     logical , intent(out) :: not_lm
 
     real(dp), external :: ddot
     integer  :: ipr, ioa, is, ia, jpc, CG_size
+    real(dp) :: xtol
 
     call timer('advance_coefficients', 1)
     if ( .not. minctrl%init ) then
@@ -101,8 +103,9 @@ contains
         CG_x_old = CG_x
       endif
     endif
+    xtol = max_deriv * 10.0_dp
 
-    call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, 1.0_dp )
+    call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, xtol )
     if ( minctrl%icontrol == 0 ) then
       not_lm = .true.
       select case ( minctrl%mintype )
@@ -111,7 +114,7 @@ contains
       case (2)
         call get_BFGS_dir( nuat, isa, minctrl%nelems, .false. )
       end select
-      call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, 1.0_dp )
+      call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, xtol )
     endif
 
     jpc = 0

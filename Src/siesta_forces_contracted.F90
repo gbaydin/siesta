@@ -291,11 +291,12 @@ subroutine advance_contractions( cont_iter, isConverged )
   if ( max_deriv < coef_tol * 10.0_dp ) then
     isConverged = .true.
   else
-    call advance_coefficients( na_u, isa, not_linmin )
+    call advance_coefficients( na_u, isa, not_linmin, max_deriv )
   endif
 
-  if ( ( node == 0 ) .and. ( not_linmin .or. isConverged )  ) then
-    print*, "CONVERGED?", isConverged, cont_iter, deriv_sum, max_deriv, Etot / eV
+  if ( ( node == 0 ) ) then
+    print*, "CONVERGED?", isConverged, cont_iter, not_linmin, &
+                          deriv_sum, max_deriv, Etot / eV
     call print_coeffs()
   endif
 end subroutine advance_contractions
@@ -323,6 +324,8 @@ subroutine print_coeffs( header )
       enddo
     enddo
   enddo
+
+  return
 
   if ( ihead == 1 ) return
   do ia = 1, na_u
