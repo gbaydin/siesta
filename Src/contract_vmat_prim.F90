@@ -101,7 +101,7 @@ contains
 #endif
 
     ! Start time counter
-    call timer('vmat',1)
+    call timer('vmat_prim',1)
 
     ! Find atomic cutoff radii
     nullify(r2cut)
@@ -532,7 +532,7 @@ contains
     call MPItrace_event( 1000, 0 )
 #endif
 
-    call timer('vmat',2)
+    call timer('vmat_prim',2)
 
 #ifdef DEBUG
     call write_debug( '    POS vmat' )

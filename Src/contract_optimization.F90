@@ -28,7 +28,7 @@ module m_contract_opt
     logical  :: first    = .true.
     integer  :: icontrol = 0
     integer  :: nelems   = 0
-    integer  :: mintype  = 1 ! 1 = CG, 2 = BFGS
+    integer  :: mintype  = 2 ! 1 = CG, 2 = BFGS
     real(dp) :: gmod = 0.0_dp
     real(dp) :: x1   = 0.0_dp
     real(dp) :: x2   = 0.0_dp
@@ -103,7 +103,8 @@ contains
         CG_x_old = CG_x
       endif
     endif
-    xtol = max_deriv * 10.0_dp
+    xtol = max_deriv * 20.0_dp
+    if ( max_deriv < 0.01_dp ) xtol = xtol * 5.0_dp
 
     call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, xtol )
     if ( minctrl%icontrol == 0 ) then

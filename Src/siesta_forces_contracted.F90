@@ -57,7 +57,7 @@ subroutine siesta_forces_contracted( istep )
 
     if ( SIESTA_worker) then
       call siesta_forces( istep )
-      call calculate_dEda( istep )
+      call calculate_dEda( istep, iter )
       call advance_contractions( iter, converged )
       call write_coef_rst( )
     endif
@@ -105,7 +105,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   character(len=256) :: oname
   logical            :: ill_defined
 
-  call timer('setup_primitive_data', 1)
+  call timer('setup_prim_data', 1)
 
   ! Here we set up the main matrix indices arrays.
   nullify( numMp, listMp, listMptrp )
@@ -190,10 +190,10 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   call orthogonalize_coefficients( na_u, isa, .true. )
 
   if ( node == 0 ) call print_coeffs( 1 )
-  call timer('setup_primitive_data', 2)
+  call timer('setup_prim_data', 2)
 end subroutine setup_primitive_data
 
-subroutine calculate_dEda( istep )
+subroutine calculate_dEda( istep, cont_iter )
   ! This subroutine adds SCF terms to the primitive Hamiltonian and
   ! calculates derivatives.
   use atomlist            , only : iaprim, iprimit, iaorb, iphorb, nopr_s,   &
@@ -216,13 +216,15 @@ subroutine calculate_dEda( istep )
 
   implicit none
   integer, intent(in) :: istep
+  integer, intent(in) :: cont_iter
 
   logical :: use_rhog
   integer :: io, ipr
 
   call timer('calculate_dEda', 1)
-  call dhscf_primit_init( nopr_s, iaprim, iprimit, isa, nopr_u, numMp, &
-                          listMptrp, listMp )
+
+  if ( cont_iter < 2 ) &
+      call dhscf_primit_init( nopr_u, numMp, listMptrp, listMp )
 
   use_rhog = ( (istep > 1) .and. mix_charge )
 

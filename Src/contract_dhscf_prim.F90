@@ -42,8 +42,7 @@ module m_dhscf_primit
 
  CONTAINS
 
-subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
-                              listhptrpr, listhpr )
+subroutine dhscf_primit_init( nprimtot, numhpr, listhptrpr, listhpr )
   use alloc        , only : re_alloc, de_alloc
   use atmfuncs     , only : rcut
   use m_dhscf      , only : nml, nmpl, ntml, ntpl, xc_setup
@@ -56,63 +55,19 @@ subroutine dhscf_primit_init( nprims, iaprim, iprimit, isa, nprimtot, numhpr, &
   use precision    , only : dp
 
   implicit none
-  integer, intent(in) :: nprims
-  integer, intent(in) :: iaprim(nprims)
-  integer, intent(in) :: iprimit(nprims)
-  integer, intent(in) :: isa(*)
   integer, intent(in) :: nprimtot
   integer, intent(in) :: numhpr(*)
   integer, intent(in) :: listhptrpr(*)
   integer, intent(in) :: listhpr(*)
 
-  integer          :: io
-  integer, pointer :: numphi(:), numphi_par(:)
-  logical          :: need_gradients_in_xc, is_vdw
-
   call timer( 'DHSCF_Init_Prim', 1 )
-
-  ! Check if we need stencils in cellxc, and detect incompatibility
-  ! with Harris forces
-  call xc_setup(need_gradients_in_xc, is_vdw)
-
-  ! Compute the number of orbitals on the mesh and recompute the
-  ! partions for every processor in order to have a similar load
-  ! in each of them.
-  nullify( numphi )
-  call re_alloc( numphi, 1, nmpl, 'numphi', 'dhscf_primit_init' )
-
-!$OMP parallel do default(shared), private(i)
-  do io = 1, nmpl
-    numphi(io) = 0
-  enddo
-!$OMP end parallel do
-
-  if ( nodes > 1 ) call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
-  call distriPrimOnMesh( nmuc, nmpl, nprims, iaprim, iprimit, &
-                         isa, numphi, need_gradients_in_xc )
-
-  ! Calculate orbital values on mesh
-  ! numphi has already been computed in distriPhiOnMesh
-  ! in the UNIFORM distribution
-  if ( nodes == 1 ) then
-    numphi_par => numphi
-  else
-    call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
-    nullify(numphi_par)
-    call re_alloc( numphi_par, 1, nmpl, 'numphi_par', 'dhscf_primit_init' )
-    call distMeshData( UNIFORM, numphi, QUADRATIC, numphi_par, KEEP )
-  endif
-
-  call PrimOnMesh( nmpl, nprims, iaprim, iprimit, isa, numphi_par )
-
   if ( nodes > 1 ) then
+    call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
     call CreateLocalDscfPointers_pr( nmpl, nprimtot, numhpr, listhptrpr, &
                                      listhpr )
 
-    call de_alloc( numphi_par, 'numphi_par', 'dhscf_primit_init' )
     call setMeshDistr( UNIFORM, nml, nmpl, ntml, ntpl )
   endif
-  call de_alloc( numphi, 'numphi', 'dhscf_primit_init' )
 
   call timer( 'DHSCF_Init_Prim', 2 )
 
@@ -296,6 +251,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
 #endif
   call timer( 'DHSCF_Primit', 1 )
 
+  call timer( 'DRho_primit1', 1 )
   nullify( Vscf, Vscf_par, DRho, DRho_par, Vaux )
   nullify( Vscf, DRho, DRho_par, Vaux )
   nullify( Vscf_gga, DRho_gga )
@@ -385,6 +341,8 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
     enddo
 !$OMP end parallel do
   endif
+  call timer( 'DRho_primit1', 2 )
+  call timer( 'DRho_primit2', 1 )
 
   ! Add a background charge to neutralize the net charge, to
   ! model doped systems. It only adds the charge at points
@@ -395,6 +353,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
   ! Add doping in cell (from ChargeGeometries/Geometry.Charge)
   ! Note that this routine will return immediately if no dopant is present
   call charge_add( '+', cell, ntpl, DRho(:,1) )
+
 
   ! Find Hartree potential of DRho = rhoscf-rhoatm. Store it in Vaux
   ! Solve Poisson's equation
@@ -492,9 +451,9 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
 !$OMP end parallel
   endif
 
+  call timer( 'DRho_primit2', 2 )
+  call timer( "XC_prim", 1 )
   ! Everything now is in UNIFORM, sequential form
-  call timer( "XC", 1 )
-
   ! Switch to "zero/not-zero rho" distribution (miscalled 'LINEAR')
   if ( nodes > 1 ) then
     call setMeshDistr( LINEAR, nml, nmpl, ntml, ntpl )
@@ -511,12 +470,12 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
   enddo
 
   if (use_bsc_cellxc) then
-    call timer( "BSC-CellXC", 1 )
+    call timer( "BSC-CellXC_p", 1 )
     call bsc_cellxc( 0, 0, cell, ntml, ntml, ntpl, 0, aux3, nspin, DRho_gga, &
                      Ex, Ec, DEx, DEc, Vscf_gga, dummy_DVxcdn, stress_dumm )
-    call timer( "BSC-CellXC", 2 )
+    call timer( "BSC-CellXC_p", 2 )
   else
-    call timer( "GXC-CellXC", 1 )
+    call timer( "GXC-CellXC_p", 1 )
 
     ! Note that RG's meshLim is in blocks of nsm points, and 1-based
     myBox(1,:) = (meshLim(1,:) - 1) * nsm + 1
@@ -526,7 +485,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
                  myBox(1,3), myBox(2,3), nspin, DRho_gga, Ex, Ec, DEx, DEc,   &
                  stress_dumm, Vscf_gga, keep_input_distribution = .true. )
     ! Vscf is still sequential after the call to JMS's cellxc
-    call timer( "GXC-CellXC", 2 )
+    call timer( "GXC-CellXC_p", 2 )
   endif  ! use_bsc_cellxc
 
   ! Go back to uniform distribution
@@ -541,8 +500,9 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
 
   call de_alloc( DRho_gga, 'DRho_gga', 'dhscf_primit' )
   call de_alloc( Vscf_gga, 'Vscf_gga', 'dhscf_primit' )
-  call timer( "XC", 2 )
+  call timer( "XC_prim", 2 )
 
+  call timer( 'DscfV_primit', 1 )
   ! Vscf contains only Vxc, and is UNIFORM and sequential. Now we add up the other
   ! contributions to it, at the same time that we get DRho back to true DeltaRho form
 !$OMP parallel default(shared), private(ip,ispin)
@@ -585,6 +545,7 @@ subroutine dhscf_primit( nspin, norb, iaorb, iphorb, nuo, nuotot, nprim,   &
                       listhptr, listh, Hmat, nupr, nuprtot, iaprim,   &
                       iprimit, isa )
   endif
+  call timer( 'DscfV_primit', 2 )
 
   call de_alloc( Vscf_par,  'Vscf_par', 'dhscf_primit' )
 

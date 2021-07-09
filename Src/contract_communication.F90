@@ -103,7 +103,7 @@ contains
     integer, pointer, dimension(:,:) :: nPrimsExchanged
 
     if ( nodes == 1 ) return
-    call timer('setup_primitive_comm', 1)
+    call timer('setup_prim_comm', 1)
 
     nullify( hasPrims, primsGtmp, primAdded, primsFromNode )
     call re_alloc( hasPrims , 1, nPrims, 'hasPrims' , 'setup_primitive_comm' )
@@ -452,7 +452,7 @@ contains
     io = io + PRC%npr(ii)
   enddo
 #endif
-  call timer('setup_primitive_comm', 2)
+  call timer('setup_prim_comm', 2)
 
   end subroutine setup_primitive_comm
 

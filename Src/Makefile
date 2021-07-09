@@ -698,8 +698,8 @@ contract_kinefsm.o: alloc.o atmfuncs.o contract_basis.o mneighb.o new_matel.o
 contract_kinefsm.o: parallel.o parallelsubs.o precision.o
 contract_meshdscf_prim.o: alloc.o atomlist.o meshphi.o parallel.o
 contract_meshdscf_prim.o: parallelsubs.o precision.o
-contract_nlefsm.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o mneighb.o
-contract_nlefsm.o: new_matel.o parallel.o parallelsubs.o precision.o
+contract_nlefsm.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o contract_basis.o
+contract_nlefsm.o: mneighb.o new_matel.o parallel.o parallelsubs.o precision.o
 contract_nlefsm.o: sparse_matrices.o siesta_options.o
 contract_nlefsm_prim.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o
 contract_nlefsm_prim.o: mneighb.o new_matel.o parallel.o parallelsubs.o
