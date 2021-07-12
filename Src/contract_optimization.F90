@@ -28,7 +28,7 @@ module m_contract_opt
     logical  :: first    = .true.
     integer  :: icontrol = 0
     integer  :: nelems   = 0
-    integer  :: mintype  = 2 ! 1 = CG, 2 = BFGS
+    integer  :: mintype  = 0 ! 1 = CG, 2 = BFGS, 3 = mixed
     real(dp) :: gmod = 0.0_dp
     real(dp) :: x1   = 0.0_dp
     real(dp) :: x2   = 0.0_dp
@@ -48,6 +48,7 @@ contains
     use alloc           , only : re_alloc
     use contract_basis  , only : cont_deriv, cont_coef, set_coef
     use contract_basis_c, only : get_total_coefs
+    use fdf             , only : fdf_get
     ! use parallel      , only : Node, Nodes
     ! use parallelsubs  , only : GlobalToLocalPrim
     use precision       , only : dp
@@ -63,6 +64,10 @@ contains
     real(dp) :: xtol
 
     call timer('advance_coefficients', 1)
+
+    if ( minctrl%mintype == 0 ) &
+         minctrl%mintype = fdf_get( "Basis.Contraction.Minimizer", 3 )
+
     if ( .not. minctrl%init ) then
       CG_size        = get_total_coefs()
       minctrl%nelems = CG_size
@@ -103,14 +108,22 @@ contains
         CG_x_old = CG_x
       endif
     endif
-    xtol = max_deriv * 20.0_dp
-    if ( max_deriv < 0.01_dp ) xtol = xtol * 5.0_dp
+    if ( ( minctrl%mintype == 3 ) .and. ( max_deriv < 0.1_dp ) ) then
+      minctrl%mintype = 2
+      call get_BFGS_dir( nuat, isa, minctrl%nelems, .true. )
+      CG_x_old = CG_x
+    endif
+
+    xtol = 1.0_dp
+    if ( max_deriv < 0.1_dp )    xtol = xtol * 5.0_dp
+    if ( max_deriv < 0.001_dp )  xtol = xtol * 10.0_dp
+    if ( minctrl%icontrol == 4 ) xtol = xtol * 10.0_dp
 
     call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, xtol )
     if ( minctrl%icontrol == 0 ) then
       not_lm = .true.
       select case ( minctrl%mintype )
-      case (1)
+      case (1,3)
         call get_CG_dir()
       case (2)
         call get_BFGS_dir( nuat, isa, minctrl%nelems, .false. )
@@ -147,13 +160,10 @@ contains
                 / minctrl%gMod
 
     if ( gamma_CG < 0.0_dp ) gamma_CG = 0.0_dp
-
     minctrl%gMod = tmp
     CG_direction(:) = CG_g(:) + gamma_CG * CG_direction(:)
     CG_g_old(:)     = CG_g(:)
-
   end subroutine get_CG_dir
-
 
   subroutine get_deltaX( Nsize, x_vec, h_vec, g_vec, dxMax )
     implicit none
@@ -200,7 +210,7 @@ contains
       minctrl%x2 = xc ; minctrl%y2 = yc
       minctrl%icontrol = 2
       get_x = .true.
-    case (2)
+    case (2,4)
       ! SHIFT INTERVAL USING NEW POINT
       minctrl%x1 = minctrl%x2 ; minctrl%x2 = xc
       minctrl%y1 = minctrl%y2 ; minctrl%y2 = yc
@@ -215,6 +225,7 @@ contains
         ! ROOT NOT BRACKETED YET. TRY NEW RIGHT BRACKET
         xc = minctrl%x2 &
           + min( FACTOR * ( minctrl%x2 - minctrl%x1 ), dxMax / minctrl%hMax )
+        minctrl%icontrol = 4
       else
         ! INTERPOLATE FOR ROOT AND RETURN TO CALCULATE LAST GRADIENT
         xc = ( minctrl%x1 * minctrl%y2 - minctrl%x2 * minctrl%y1 ) &

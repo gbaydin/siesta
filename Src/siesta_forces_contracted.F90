@@ -10,7 +10,7 @@ module m_siesta_forces_cont
   private
   public :: siesta_forces_contracted
 
-! To-do: add custom convergence threshold instead of a hardcoded 1D-4.
+  logical :: not_inited = .true.
 contains
 
 subroutine siesta_forces_contracted( istep )
@@ -36,10 +36,14 @@ subroutine siesta_forces_contracted( istep )
   coef_tol = fdf_get( 'Basis.Contraction.Tol', coef_tol )
   if (SIESTA_worker) then
     iter  = 1
-    if ( fdf_get( 'Basis.Contraction.Restart', .false. ) ) then
-      call read_coef_rst( )
-    else
-      call get_initial_guess( )
+ 
+    if ( not_inited ) then
+      if ( fdf_get( 'Basis.Contraction.Restart', .false. ) ) then
+        call read_coef_rst( )
+      else
+        call get_initial_guess( )
+      endif
+      not_inited = .false.
     endif
     call setup_primitive_data( istep, adjust_contractions )
     call write_coef_rst( )
