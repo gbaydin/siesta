@@ -17,6 +17,7 @@ contains
     use atomlist        , only : lasto, iaorb, iphorb
     use contract_basis_c, only : num_orbs, set_coef_c
     use contract_basis  , only : coef_tol
+    use fdf             , only : fdf_get
     use m_siesta_forces , only : siesta_forces
     use parallel        , only : node, nodes
     use parallelsubs    , only : GlobalToLocalOrb
@@ -31,13 +32,14 @@ contains
     implicit none
     integer               :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
                              norbs, nCont, ioa
-    logical               :: rrqr_dec = .true.
+    integer               :: decomp_method = 1 ! 1 = RRQR, 2 = EVD
     real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:), &
                              buffer(:), rcvbuffer(:)
 #ifdef MPI
     integer :: MPI_error
 #endif
     call timer('contraction_initial_guess', 1)
+    decomp_method = fdf_get( 'Basis.Contraction.IGmethod', decomp_method )
 
     call reset_siesta_vars( .false. )
     mInd = 0 ! dummy for siesta_forces
@@ -93,11 +95,14 @@ contains
       call timer('cont_ig_decomp', 1)
       ! Here we should "globalize" S and D arrays.
       allocate( coefs( nOrbs, nCont ) )
-      if ( rrqr_dec ) then
+      select case ( decomp_method )
+      case ( 1 )
         call decompose_rrqr( Scut, Dcut, coefs, .true. )
-      else
+      case ( 2 )
         call decompose_evd( Scut, Dcut, coefs, .true. )
-      endif
+      case default
+        call decompose_rrqr( Scut, Dcut, coefs, .true. )
+      end select
 
       do io = 1, nOrbs
       do jo = 1, nCont

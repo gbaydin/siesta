@@ -8,8 +8,8 @@ module m_contract_opt
   ! the new coefficients after an outer SCF cycle.
   implicit none
   public :: advance_coefficients       ! Performs a coefficient move step.
-  public :: orthogonalize_coefficients ! Renormalizes coefficients if needed.
-  public :: normalize_coefficients
+  public :: cont_minimizer_end
+  public :: set_minimizer
 
   private
   real(dp), pointer, dimension(:)   :: CG_x
@@ -29,6 +29,7 @@ module m_contract_opt
     integer  :: icontrol = 0
     integer  :: nelems   = 0
     integer  :: mintype  = 0 ! 1 = CG, 2 = BFGS, 3 = mixed
+    real(dp) :: CGtoN= 0.5_dp
     real(dp) :: gmod = 0.0_dp
     real(dp) :: x1   = 0.0_dp
     real(dp) :: x2   = 0.0_dp
@@ -43,12 +44,35 @@ module m_contract_opt
 
 contains
 
-  subroutine advance_coefficients( nuat, isa, not_lm, max_deriv )
+  subroutine cont_minimizer_end( )
+    use alloc, only : de_alloc
+    implicit none
+    call de_alloc( CG_x        , 'CG_x'        , 'cont_minimizer_reset' )
+    call de_alloc( CG_x_old    , 'CG_x_old    ', 'cont_minimizer_reset' )
+    call de_alloc( CG_g        , 'CG_g        ', 'cont_minimizer_reset' )
+    call de_alloc( CG_g_old    , 'CG_g_old    ', 'cont_minimizer_reset' )
+    call de_alloc( CG_direction, 'CG_direction', 'cont_minimizer_reset' )
+    call de_alloc( NEWT_aux    , 'NEWT_aux    ', 'cont_minimizer_reset' )
+    call de_alloc( NEWT_H      , 'NEWT_H      ', 'cont_minimizer_reset' )
+    call de_alloc( NEWT_s      , 'NEWT_s      ', 'cont_minimizer_reset' )
+    call de_alloc( NEWT_y      , 'NEWT_y      ', 'cont_minimizer_reset' )
+  end subroutine cont_minimizer_end
+
+  subroutine set_minimizer()
+    use fdf, only : fdf_get
+    implicit none
+    if ( minctrl%mintype == 0 ) &
+         minctrl%mintype = fdf_get( "Basis.Contraction.Minimizer", 3 )
+
+    if ( minctrl%mintype == 3 ) &
+         minctrl%CGtoN = fdf_get( "Basis.Contraction.Min.CGtoN", 0.5_dp )
+  end subroutine set_minimizer
+
+  subroutine advance_coefficients( nuat, isa, doing_lm, max_deriv )
     use atmfuncs        , only : nofis, noprims
     use alloc           , only : re_alloc
     use contract_basis  , only : cont_deriv, cont_coef, set_coef
     use contract_basis_c, only : get_total_coefs
-    use fdf             , only : fdf_get
     ! use parallel      , only : Node, Nodes
     ! use parallelsubs  , only : GlobalToLocalPrim
     use precision       , only : dp
@@ -57,7 +81,7 @@ contains
     integer , intent(in)  :: nuat
     integer , intent(in)  :: isa(*)
     real(dp), intent(in)  :: max_deriv
-    logical , intent(out) :: not_lm
+    logical , intent(out) :: doing_lm
 
     real(dp), external :: ddot
     integer  :: ipr, ioa, is, ia, jpc, CG_size
@@ -65,20 +89,22 @@ contains
 
     call timer('advance_coefficients', 1)
 
-    if ( minctrl%mintype == 0 ) &
-         minctrl%mintype = fdf_get( "Basis.Contraction.Minimizer", 3 )
-
     if ( .not. minctrl%init ) then
       CG_size        = get_total_coefs()
       minctrl%nelems = CG_size
       minctrl%init   = .true.
 
       nullify( CG_direction, CG_x, CG_g, CG_g_old )
-      call re_alloc(CG_direction, 1, CG_size, 'CG_direction', &
-                      'advance_coefficients')
-      call re_alloc(CG_x, 1, CG_size, 'CG_x', 'advance_coefficients')
-      call re_alloc(CG_g, 1, CG_size, 'CG_g', 'advance_coefficients')
-      call re_alloc(CG_g_old, 1, CG_size, 'CG_g_old', 'advance_coefficients')
+      call re_alloc( CG_direction, 1, CG_size, 'CG_direction', &
+                     'advance_coefficients')
+      call re_alloc( CG_x    , 1, CG_size, 'CG_x'    , 'advance_coefficients' )
+      call re_alloc( CG_g    , 1, CG_size, 'CG_g'    , 'advance_coefficients' )
+      call re_alloc( CG_g_old, 1, CG_size, 'CG_g_old', 'advance_coefficients' )
+
+      if ( minctrl%mintype > 1 ) then
+        nullify( CG_x_old )
+        call re_alloc( CG_x_old, 1, CG_size, 'CG_x_old', 'advance_coefficients' )
+      endif
     endif
 
     ! We set the CG coordinates and gradients.
@@ -95,9 +121,9 @@ contains
       enddo
     enddo
 
-    not_lm = .false.
+    doing_lm = .true.
     if ( minctrl%first ) then
-      not_lm        = .true.
+      doing_lm      = .false.
       minctrl%first = .false.
       CG_direction  = CG_g
       CG_g_old      = CG_g
@@ -108,10 +134,12 @@ contains
         CG_x_old = CG_x
       endif
     endif
-    if ( ( minctrl%mintype == 3 ) .and. ( max_deriv < 0.1_dp ) ) then
-      minctrl%mintype = 2
-      call get_BFGS_dir( nuat, isa, minctrl%nelems, .true. )
-      CG_x_old = CG_x
+    if ( minctrl%mintype == 3 ) then
+      if ( max_deriv < minctrl%CGtoN .and. minctrl%icontrol == 0 ) then
+        minctrl%mintype = 2
+        call get_BFGS_dir( nuat, isa, minctrl%nelems, .true. )
+        CG_x_old = CG_x
+      endif
     endif
 
     xtol = 1.0_dp
@@ -121,11 +149,11 @@ contains
 
     call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, xtol )
     if ( minctrl%icontrol == 0 ) then
-      not_lm = .true.
+      doing_lm = .false.
       select case ( minctrl%mintype )
-      case (1,3)
+      case ( 1, 3 )
         call get_CG_dir()
-      case (2)
+      case ( 2 )
         call get_BFGS_dir( nuat, isa, minctrl%nelems, .false. )
       end select
       call get_deltaX( minctrl%nelems, CG_x, CG_direction, CG_g, xtol )
@@ -144,7 +172,6 @@ contains
       enddo
     enddo
 
-    call orthogonalize_coefficients( nuat, isa, .true. )
     call timer('advance_coefficients', 2)
   end subroutine advance_coefficients
 
@@ -260,12 +287,11 @@ contains
 
 
     if ( only_start ) then
-      nullify( NEWT_H, NEWT_aux, NEWT_y, NEWT_s, CG_x_old )
+      nullify( NEWT_H, NEWT_aux, NEWT_y, NEWT_s )
       call re_alloc( NEWT_H  , 1, Nsize, 1, Nsize, 'NEWT_H', 'get_BFGS_dir' )
       call re_alloc( NEWT_aux, 1, Nsize, 1, Nsize, 'NEWT_a', 'get_BFGS_dir' )
-      call re_alloc( NEWT_y,   1, Nsize, 'NEWT_y', 'get_BFGS_dir' )
-      call re_alloc( NEWT_s,   1, Nsize, 'NEWT_s', 'get_BFGS_dir' )
-      call re_alloc( CG_x_old, 1, Nsize, 'CG_x_old', 'get_BFGS_dir' )
+      call re_alloc( NEWT_y  , 1, Nsize, 'NEWT_y'  , 'get_BFGS_dir' )
+      call re_alloc( NEWT_s  , 1, Nsize, 'NEWT_s'  , 'get_BFGS_dir' )
 
       NEWT_H(:,:)   = 0.0_dp
       NEWT_aux(:,:) = 0.0_dp
@@ -335,157 +361,5 @@ contains
       ! And now, we update the direction.
       CG_direction = matmul( NEWT_H, CG_g )
     endif
-
   end subroutine get_BFGS_dir
-
-  subroutine orthogonalize_coefficients( n_atoms, isa, normalize )
-    use atmfuncs        , only: nofis, noprims
-    use contract_basis  , only: cont_coef, set_coef, coef_tol
-    use contract_basis_c, only : spec_S
-    use precision       , only: dp
-
-    implicit none
-    integer , intent(in) :: n_atoms
-    integer , intent(in) :: isa(*)
-    logical , intent(in) :: normalize
-
-    integer  :: is, ia, ipr, jpr, ioa, joa
-    real(dp) :: Sterm, Unorm, tmp
-    real(dp), allocatable :: vectors(:,:), old_vectors(:,:)
-
-
-    call get_species_overlaps()
-    do ia = 1, n_atoms
-      is = isa(ia)
-
-      allocate( vectors(nofis(is), noprims(is)) )
-      allocate( old_vectors(nofis(is), noprims(is)) )
-
-      do ioa = 1, nofis(is)
-      do ipr = 1, noprims(is)
-        old_vectors(ioa,ipr) = cont_coef(ia, ioa, ipr)
-      enddo
-      enddo
-
-      do ioa = 1, nofis(is)
-        vectors(ioa,:) = old_vectors(ioa,:)
-
-        if ( ioa < 2 ) cycle
-        do joa = 1, ioa -1
-          Sterm = 0.0_dp
-          Unorm = 0.0_dp
-          do ipr = 1, noprims(is)
-            tmp = 0.0_dp
-            do jpr = 1, noprims(is)
-              tmp = tmp + vectors(joa,jpr) * spec_S(is, ipr, jpr)
-            enddo
-            Sterm = Sterm + old_vectors(ioa,ipr) * tmp
-            Unorm = Unorm + vectors(joa,ipr) * tmp
-          enddo
-          tmp = Sterm / Unorm
-          vectors(ioa,:) = vectors(ioa,:) - tmp * vectors(joa,:)
-        enddo
-      enddo
-
-      do ioa = 1, nofis(is)
-
-        if ( normalize ) then
-          Unorm = 0.0_dp
-          do ipr = 1, noprims(is)
-            do jpr = 1, noprims(is)
-              Unorm = Unorm + &
-                      vectors(ioa,ipr) * vectors(ioa,jpr) * spec_S(is, ipr, jpr)
-            enddo
-          enddo
-          Unorm = 1.0_dp / sqrt(Unorm)
-          vectors(ioa,:) = vectors(ioa,:) * Unorm
-        endif
-
-        do ipr = 1, noprims(is)
-          if ( abs(vectors(ioa,ipr)) < coef_tol ) vectors(ioa,ipr) = 0.0_dp
-          call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
-        enddo
-      enddo
-
-      deallocate( vectors, old_vectors )
-    enddo
-  end subroutine orthogonalize_coefficients
-
-  subroutine normalize_coefficients( n_atoms, isa )
-    use atmfuncs        , only : nofis, noprims
-    use contract_basis  , only : cont_coef, set_coef, coef_tol
-    use contract_basis_c, only : spec_S
-    use precision       , only : dp
-
-    implicit none
-    integer , intent(in) :: n_atoms
-    integer , intent(in) :: isa(*)
-
-    integer  :: is, ia, ipr, jpr, ioa
-    real(dp) :: Unorm
-    real(dp), allocatable :: vectors(:,:)
-
-
-    call get_species_overlaps()
-    do ia = 1, n_atoms
-      is = isa(ia)
-
-      allocate( vectors(nofis(is), noprims(is)) )
-
-      do ioa = 1, nofis(is)
-      do ipr = 1, noprims(is)
-        vectors(ioa,ipr) = cont_coef(ia, ioa, ipr)
-      enddo
-      enddo
-
-      do ioa = 1, nofis(is)
-        Unorm = 0.0_dp
-        do ipr = 1, noprims(is)
-          do jpr = 1, noprims(is)
-            Unorm = Unorm + &
-                    vectors(ioa,ipr) * vectors(ioa,jpr) * spec_S(is, ipr,jpr)
-          enddo
-        enddo
-        Unorm = 1 / sqrt(Unorm)
-        vectors(ioa,:) = vectors(ioa,:) * Unorm
-
-        do ipr = 1, noprims(is)
-          if ( abs(vectors(ioa,ipr)) < coef_tol ) vectors(ioa,ipr) = 0.0_dp
-          call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
-        enddo
-      enddo
-
-      deallocate( vectors )
-    enddo
-  end subroutine normalize_coefficients
-
-  ! This is here to avoid circular dependencies between contrac_basis and
-  ! new_matel.
-  subroutine get_species_overlaps()
-    use atm_types       , only: nspecies
-    use atmfuncs        , only: noprims, orb_gindex
-    use contract_basis_c, only: set_spec_overlap
-    use m_new_matel     , only: new_MATEL
-    use precision       , only: dp
-
-    implicit none
-    integer  :: ispec, ig, jg, ipr, jpr
-    real(dp) :: dst(3), dummy(3), Sij
-
-    dst = 0.0_dp
-
-    do ispec = 1, nspecies
-      do ipr = 1, noprims(ispec)
-        ig = orb_gindex(ispec, ipr)
-        do jpr = 1, ipr
-          jg = orb_gindex(ispec, jpr)
-          call new_MATEL( 'S', ig, jg, dst, Sij, dummy )
-
-          ! This sets both Sij and Sji.
-          call set_spec_overlap( ispec, ipr, jpr, Sij )
-        enddo
-      enddo
-    enddo
-
-  end subroutine get_species_overlaps
 end module m_contract_opt

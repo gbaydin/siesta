@@ -6,6 +6,7 @@ module m_contract_comm
 
   public :: setup_primitive_comm
   public :: contract_matrix
+  public :: destroy_primitive_comm
 
   private
   type matrix_comm
@@ -43,6 +44,19 @@ module m_contract_comm
   type(external_data) :: extern_pr
 
 contains
+  subroutine destroy_primitive_comm()
+    use alloc, only : de_alloc
+    implicit none
+
+    call de_alloc( PRC%buf, "PRC%buf", "destroy_primitive_comm" )
+    call de_alloc( PRC%loc_ind, "PRC%loc_ind", "destroy_primitive_comm" )
+    nullify( PRC%buf, PRC%src, PRC%dst, PRC%npr, PRC%loc_ind )
+
+    call de_alloc( extern_pr%num, "extern_pr%num", "destroy_primitive_comm" )
+    call de_alloc( extern_pr%ptr, "extern_pr%ptr", "destroy_primitive_comm" )
+    call de_alloc( extern_pr%lst, "extern_pr%lst", "destroy_primitive_comm" )
+    nullify( extern_pr%num, extern_pr%ptr, extern_pr%lst )
+  end subroutine destroy_primitive_comm
 
   ! Sets up the information to pass between Nodes. Heavily based on
   ! dscfcomm.

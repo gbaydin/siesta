@@ -10,17 +10,23 @@ module m_siesta_forces_cont
   private
   public :: siesta_forces_contracted
 
-  logical :: not_inited = .true.
+  logical :: not_inited  = .true.
+  logical :: print_deriv = .false.
+  logical :: print_all_steps = .false.
 contains
 
 subroutine siesta_forces_contracted( istep )
-  use contract_basis , only : adjust_contractions, coef_tol, &
-                              iter => cont_optimization_iter
-  use fdf            , only : fdf_get
-  use m_contract_ig  , only : get_initial_guess
-  use m_siesta_forces, only : siesta_forces
-  use parallel       , only : SIESTA_worker
-  use precision      , only : dp
+  use contract_basis  , only : adjust_contractions, coef_tol, &
+                               set_coef_tolerance, &
+                               iter => cont_optimization_iter
+  use fdf             , only : fdf_get
+  use m_contract_diis , only : coef_diis_end, set_coef_diis
+  use m_contract_ig   , only : get_initial_guess
+  use m_contract_opt  , only : set_minimizer
+  use m_contract_ortho, only : set_orthogonalization
+  use m_siesta_forces , only : siesta_forces
+  use parallel        , only : SIESTA_worker
+  use precision       , only : dp
 
   implicit none
   integer, intent(inout) :: istep
@@ -33,11 +39,20 @@ subroutine siesta_forces_contracted( istep )
 
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
-  coef_tol = fdf_get( 'Basis.Contraction.Tol', coef_tol )
   if (SIESTA_worker) then
     iter  = 1
- 
+
     if ( not_inited ) then
+      ! Decides whether we use DIIS for contraction advancement.
+      call set_coef_diis( )
+      call set_orthogonalization( )
+      call set_coef_tolerance( )
+      call set_minimizer( )
+
+      print_deriv = fdf_get( 'Basis.Contraction.PrintDerivs', print_deriv )
+      if ( print_deriv ) print_all_steps = .true.
+      print_all_steps = fdf_get( 'Basis.Contraction.PrintAllSteps', &
+                                 print_all_steps )
       if ( fdf_get( 'Basis.Contraction.Restart', .false. ) ) then
         call read_coef_rst( )
       else
@@ -68,6 +83,7 @@ subroutine siesta_forces_contracted( istep )
 
     if ( converged ) exit
   enddo
+  call coef_diis_end( )
 
   ! One last step to accomodate H and D, and to calculate forces.
   iter  = 0
@@ -90,7 +106,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
                                prim_H_so_off_2D, prim_H_so_off, prim_Dmat_1D, &
                                prim_S, prim_Hvkb, prim_Hkin, prim_sparse_pattern
   use m_contract_comm , only : setup_primitive_comm
-  use m_contract_opt  , only : orthogonalize_coefficients, normalize_coefficients
+  use m_contract_ortho, only : doing_orthog, orthogonalize_coefficients
   use m_hsparse_primit, only : hsparse_primitive
   use m_kinefsm_primit, only : kinefsm_primitive
   use m_nlefsm_primit , only : nlefsm_prim, nlefsm_prim_SO_off
@@ -191,7 +207,8 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   ! be orthogonal; as such we need to renormalize the contraction coefficients
   call setup_primitive_comm( na_u, nopr_u, no_u, iaorb, lastpr, numMp, &
                              listMp, listMptrp )
-  call orthogonalize_coefficients( na_u, isa, .true. )
+  if ( ( istep < 2 ) .or. doing_orthog() ) &
+     call orthogonalize_coefficients( na_u, isa, .true. )
 
   if ( node == 0 ) call print_coeffs( 1 )
   call timer('setup_prim_data', 2)
@@ -277,7 +294,9 @@ subroutine advance_contractions( cont_iter, isConverged )
   use atmfuncs        , only : nofis, noprims
   use contract_basis_c, only : rms_derivs
   use contract_basis  , only : coef_tol
+  use m_contract_diis , only : coef_diis_advance, do_coef_diis
   use m_contract_opt  , only : advance_coefficients
+  use m_contract_ortho, only : doing_orthog, orthogonalize_coefficients
   use m_energies      , only : Etot
   use parallel        , only : Node
   use precision       , only : dp
@@ -288,22 +307,46 @@ subroutine advance_contractions( cont_iter, isConverged )
   integer, intent(in)    :: cont_iter
   logical, intent(inout) :: isConverged
 
-  real(dp) :: deriv_sum, max_deriv
-  logical  :: not_linmin
+  real(dp) :: deriv_sum, max_deriv, conv_threshold
+  logical  :: linmin = .false.
 
   call rms_derivs( deriv_sum, max_deriv )
 
   isConverged = .false.
-  if ( max_deriv < coef_tol * 10.0_dp ) then
+  conv_threshold = coef_tol * 10.0_dp
+  if ( max_deriv < conv_threshold ) then
     isConverged = .true.
   else
-    call advance_coefficients( na_u, isa, not_linmin, max_deriv )
+    if (.not. do_coef_diis() ) then
+      call advance_coefficients( na_u, isa, linmin, max_deriv )
+    else ! Coefficient DIIS is experimental and not really recommended.
+      call coef_diis_advance( )
+    endif
+    if ( doing_orthog( cont_iter ) ) &
+      call orthogonalize_coefficients( na_u, isa, .true. )
   endif
 
   if ( ( node == 0 ) ) then
-    print*, "CONVERGED?", isConverged, cont_iter, not_linmin, &
-                          deriv_sum, max_deriv, Etot / eV
-    call print_coeffs()
+    write(*,*) ""
+    write(*,'(A)') "Basis Contraction Convergence Information "
+    if ( linmin .and. .not. isConverged ) then
+      write(*,'(1x,A8,I4,3x,A51)') "Step no.", cont_iter, &
+                  " - LinMin-only step. No descent direction computed."
+    else
+      write(*,'(1x,A8,I4)') "Step no.", cont_iter
+    endif
+    write(*,'(3x,A14,F14.7,3x,A18,F14.7)') "Energy (eV) = ", Etot / eV, &
+                                           "Grad. threshold = ", conv_threshold
+    write(*,'(3x,A13,1x,F14.7,3x,A13,5x,F14.7)') "Avg. Grad. = ", deriv_sum, &
+                                                 "Max. Grad. = ", max_deriv
+    if ( isConverged ) then
+      write(*,'(1x,A53,I4,A7)') &
+        "Contraction coefficients converged successfully after ", cont_iter, &
+        " steps."
+      call print_coeffs(2)
+    else
+      if ( print_all_steps ) call print_coeffs()
+    endif
   endif
 end subroutine advance_contractions
 
@@ -319,41 +362,50 @@ subroutine print_coeffs( header )
 
   ihead = 0
   if ( present(header) ) ihead = header
-  if ( ihead == 1 ) print*, "STARTING COEFS"
+  write(*,*) ""
+  select case ( ihead )
+  case ( 1 )
+    write(*,'(A)') " Starting Contraction Coefficients"
+  case ( 2 )
+    write(*,'(A)') " Final Contraction Coefficients"
+  case default
+    write(*,'(A)') " Current Contraction Coefficients"
+  end select
 
-  wfmt = '(A5,x,i5,x,i5,x,i5,x,F14.7)'
+  write(*,'(A)') " Atom   Orb.   Primit.   Coefficient "
+  wfmt = '(i5,4x,i2,5x,i3,2x,F14.7)'
   do ia = 1, na_u
     is = isa(ia)
     do io = 1, nofis(is)
       do ipr = 1, noprims(is)
-        write(*,wfmt) "CCOEF", ia, io, ipr, cont_coef( ia, io, ipr )
+        write(*,wfmt) ia, io, ipr, cont_coef( ia, io, ipr )
       enddo
     enddo
   enddo
 
-  return
-
-  if ( ihead == 1 ) return
+  ! We never print derivatives before the first step.
+  if ( ( .not. print_deriv ) .or. ( ihead /= 0 ) ) return
+  write(*,*) ""
+  write(*,'(A)') "Current dEda Gradient"
+  write(*,'(A)') " Atom   Orb.   Primit.   Derivative "
+  wfmt = '(i5,4x,i2,5x,i3,2x,F14.7)'
   do ia = 1, na_u
     is = isa(ia)
     do io = 1, nofis(is)
       do ipr = 1, noprims(is)
-        write(*,wfmt) "DERIV", ia, io, ipr, cont_deriv( ia, io, ipr )
+        write(*,wfmt) ia, io, ipr, cont_deriv( ia, io, ipr )
       enddo
     enddo
   enddo
-
 end subroutine print_coeffs
 
 subroutine write_coef_rst( )
   use atmfuncs      , only : nofis, noprims
   use contract_basis, only : cont_coef
   use siesta_geom   , only : isa, na_u
-
   implicit none
   integer :: ia, is, io, ipr
   character(len=30) :: wfmt
-
 
   open( unit = 36155, file = 'coef.rst' )
   wfmt = '(F14.7)'
@@ -373,7 +425,6 @@ subroutine read_coef_rst( )
   use contract_basis, only : set_coef
   use precision     , only : dp
   use siesta_geom   , only : isa, na_u
-
   implicit none
   integer  :: ia, is, io, ipr
   real(dp) :: coef

@@ -26,17 +26,18 @@ module contract_basis_c
   public :: add_coef_c
   public :: add_deriv_c
 
+  public :: cpy_coefs_to_array
+  public :: cpy_deriv_to_array
+  public :: set_coefs_by_array
+
   public :: bcast_derivs
   public :: normalize_contraction
   public :: rms_derivs
 
-  public :: set_spec_overlap
-  public :: spec_S
-
   private
   ! If we are using a contraction scheme...
-  logical         :: do_contraction          = .false.
-  logical         :: arrays_allocated        = .false.
+  logical :: do_contraction   = .false.
+  logical :: arrays_allocated = .false.
 
   ! The contraction coefficients are two-dimensional: (j_orbital, k_primitive)
   ! Should be careful on how this is parallelized.
@@ -55,12 +56,6 @@ module contract_basis_c
   ! A list of contractions for each atom.
   type(atom_contraction_base), allocatable :: atom_contractions(:)
 
-  ! Atomic overlaps for a given species, i.e. between orbitals of
-  ! the same atom.
-  type spec_overlaps_base
-    real(dp), allocatable :: S(:,:)
-  end type spec_overlaps_base
-  type(spec_overlaps_base), allocatable :: species_overlaps(:)
 
 contains
 !---------------------------------------------------------------!
@@ -143,24 +138,6 @@ function get_total_coefs() result(the_number)
   the_number = total_coefficients
 end function get_total_coefs
 
-subroutine set_spec_overlap(ispec, ipr, jpr, Sij)
-  implicit none
-  integer , intent(in) :: ispec, ipr, jpr
-  real(dp), intent(in) :: Sij
-
-  species_overlaps(ispec)%S(ipr,jpr) = Sij
-  species_overlaps(ispec)%S(jpr,ipr) = Sij
-
-end subroutine set_spec_overlap
-
-function spec_S(ispec, ipr, jpr) result(Sij)
-  implicit none
-  integer , intent(in) :: ispec, ipr, jpr
-  real(dp) :: Sij
-
-  Sij = species_overlaps(ispec)%S(ipr,jpr)
-end function spec_S
-
 subroutine contractions_on()
   use atm_types, only: species, nspecies
   implicit none
@@ -231,7 +208,7 @@ function num_orbs(atom_z) result(n_cont_orbs)
   end select
 end function num_orbs
 
-subroutine setup_contractions( atm_species, n_atoms, n_species )
+subroutine setup_contractions( atm_species, n_atoms )
   ! Allocates the contractions array according to the atomic species
   ! present. All nodes allocate this array in full for now, although
   ! that should be changed for better memory management.
@@ -242,7 +219,6 @@ subroutine setup_contractions( atm_species, n_atoms, n_species )
   implicit none
   integer, intent(in) :: atm_species(:)
   integer, intent(in) :: n_atoms
-  integer, intent(in) :: n_species
 
   integer :: iatom, ispec, tot_conts
 
@@ -263,13 +239,6 @@ subroutine setup_contractions( atm_species, n_atoms, n_species )
   enddo
   call set_total_coefs(tot_conts)
 
-  ! We set up the atomic overlaps.
-  allocate( species_overlaps(n_species) )
-  do ispec = 1, n_species
-    allocate( species_overlaps(ispec)%S(noprims(ispec), noprims(ispec)) )
-    species_overlaps(ispec)%S = 0.0_dp
-  enddo
-
   arrays_allocated = .true.
 end subroutine setup_contractions
 
@@ -288,13 +257,6 @@ subroutine destroy_contractions_c()
         deallocate(atom_contractions(iatom)%coeffs)
     enddo
     deallocate(atom_contractions)
-  endif
-  if (allocated(species_overlaps)) then
-    do iatom = 1, size(species_overlaps,1)
-      if (allocated(species_overlaps(iatom)%S)) &
-        deallocate(species_overlaps(iatom)%S)
-    enddo
-    deallocate(species_overlaps)
   endif
   arrays_allocated = .false.
 end subroutine destroy_contractions_c
@@ -316,6 +278,60 @@ subroutine normalize_contraction(i_atom, i_spec, i_orb, n_term)
     call set_coef_c(i_atom, i_orb, iprim, coef)
   enddo
 end subroutine normalize_contraction
+
+subroutine cpy_coefs_to_array( c_array )
+  use precision, only: dp
+  implicit none
+  real(dp), intent(out) :: c_array(*)
+
+  integer :: iatom, iorb, iprim, iarray
+
+  iarray = 1
+  do iatom = 1, size(atom_contractions,1)
+  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
+  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
+    c_array(iarray) = cont_coef_c(iatom, iorb, iprim)
+    iarray = iarray +1
+  enddo
+  enddo
+  enddo
+end subroutine cpy_coefs_to_array
+
+subroutine cpy_deriv_to_array( c_array )
+  use precision, only: dp
+  implicit none
+  real(dp), intent(out) :: c_array(*)
+
+  integer :: iatom, iorb, iprim, iarray
+
+  iarray = 1
+  do iatom = 1, size(atom_contractions,1)
+  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
+  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
+    c_array(iarray) = cont_deriv_c(iatom, iorb, iprim)
+    iarray = iarray +1
+  enddo
+  enddo
+  enddo
+end subroutine cpy_deriv_to_array
+
+subroutine set_coefs_by_array( c_array )
+  use precision, only: dp
+  implicit none
+  real(dp), intent(in) :: c_array(*)
+
+  integer :: iatom, iorb, iprim, iarray
+
+  iarray = 1
+  do iatom = 1, size(atom_contractions,1)
+  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
+  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
+    call set_coef_c( iatom, iorb, iprim, c_array(iarray) )
+    iarray = iarray +1
+  enddo
+  enddo
+  enddo
+end subroutine set_coefs_by_array
 
 subroutine bcast_derivs()
   ! Usually each node calculates only the derivatives associated with

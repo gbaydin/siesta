@@ -9,6 +9,8 @@ module m_contract_comm_orb
   public :: setup_orbital_comm        ! Sets up communication arrays.
   public :: add_dEda                  ! Adds energy derivative terms.
   public :: reset_dEda                ! Resets energy derivatives to 0.
+  public :: destroy_orb_comm
+
   private
   type orbital_comm
     integer :: comms     = 0  ! Number of communications.
@@ -44,6 +46,19 @@ module m_contract_comm_orb
   type(orbital_comm)     :: ORBC
   type(ext_orbital_data) :: extern_orb
 contains
+  subroutine destroy_orb_comm()
+    use alloc, only : de_alloc
+    implicit none
+
+    call de_alloc( ORBC%buf, "ORBC%buf", "destroy_orb_comm" )
+    call de_alloc( ORBC%loc_ind, "ORBC%loc_ind", "destroy_orb_comm" )
+    nullify( ORBC%buf, ORBC%dst,  ORBC%src, ORBC%npr, ORBC%loc_ind )
+
+    call de_alloc( extern_orb%num, "extern_orb%num", "destroy_orb_comm" )
+    call de_alloc( extern_orb%ptr, "extern_orb%ptr", "destroy_orb_comm" )
+    call de_alloc( extern_orb%lst, "extern_orb%lst", "destroy_orb_comm" )
+    nullify( extern_orb%num, extern_orb%ptr, extern_orb%lst )
+  end subroutine destroy_orb_comm
 
   ! Sets up the information to pass between Nodes. Heavily based on
   ! dscfcomm.
@@ -298,8 +313,8 @@ contains
       call MPI_RECV( ORBC%buf, ORBC%comms*3, MPI_INTEGER, 0, 1, MPI_COMM_WORLD, &
                      Status, MPIerror )
 #endif
-      ORBC%src  => ORBC%buf(             1:  ORBC%comms)
-      ORBC%dst  => ORBC%buf(  ORBC%comms+1:2*ORBC%comms)
+      ORBC%src => ORBC%buf(             1:  ORBC%comms)
+      ORBC%dst => ORBC%buf(  ORBC%comms+1:2*ORBC%comms)
       ORBC%npr => ORBC%buf(2*ORBC%comms+1:3*ORBC%comms)
     endif
     call de_alloc(nOrbsExchanged, 'nOrbsExchanged', 'setup_orbital_comm')

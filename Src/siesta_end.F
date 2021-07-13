@@ -68,7 +68,7 @@
       use atomlist,        only : reset_atomlists
       use m_new_matel,     only : new_MATEL
       use listsc_module,   only : LISTSC_RESET
-      use contract_basis,  only : destroy_contractions
+      use m_contract_end,  only : contractions_end
 
       implicit none
 
@@ -121,7 +121,9 @@
 
       ! Clean diagonalization
       call diag_exit()
-      call destroy_contractions()
+
+      ! Deallocate contraction-related arrays.
+      call contractions_end()
 
 #ifdef SIESTA__CHESS
       if (isolve == SOLVE_CHESS) then

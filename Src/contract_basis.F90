@@ -9,6 +9,7 @@ module contract_basis
   use precision      , only : dp
 
   public :: doing_contractions
+  public :: set_coef_tolerance
 
   public :: cont_coef
   public :: cont_deriv
@@ -23,14 +24,12 @@ module contract_basis
   public :: contract_all_phi
   public :: atom_rmax
 
-  logical, public :: adjust_contractions     = .false.
-  integer, public :: cont_optimization_iter  = 0
-
-  ! Coef_tol
-  real(dp), public :: coef_tol = 0.00001_dp
+  ! Global module variables.
+  integer , public :: cont_optimization_iter = 0
+  logical , public :: adjust_contractions    = .false.
+  real(dp), public :: coef_tol               = 0.00001_dp
 
   ! Here are other things needed.
-  type(Sparsity), public :: prim_sparse_pattern
   ! Analogs of sparse matrices
   integer, public :: maxnMp  = 0
   !> Column indices in the CSR matrix (local to MPI Node)
@@ -40,6 +39,7 @@ module contract_basis
   !> Number of non-zero elements per row in the CSR matrix (local to MPI Node)
   integer, public, pointer :: numMp(:)     => null()
 
+  type(Sparsity) , public :: prim_sparse_pattern
   real(dp)       , public, pointer :: prim_S(:)          => null()
   real(dp)       , public, pointer :: prim_Hvkb(:)       => null()
   real(dp)       , public, pointer :: prim_Hkin(:)       => null()
@@ -141,13 +141,15 @@ subroutine add_deriv( i_at, i_orb, i_pr, thederiv )
   call add_deriv_c( iua, i_orb, i_pr, thederiv )
 end subroutine add_deriv
 
-subroutine destroy_contractions()
-  use contract_basis_c, only : destroy_contractions_c
-  ! Deallocates the contraction coefficients and
-  ! related structures.
+subroutine set_coef_tolerance()
+  use fdf, only : fdf_get
   implicit none
+  coef_tol = fdf_get( 'Basis.Contraction.Tol' , coef_tol )
+end subroutine set_coef_tolerance
 
-  call destroy_contractions_c( )
+subroutine destroy_contractions()
+  ! Deallocates primitive related arrays.
+  implicit none
 
   call delete( prim_S_1D )
   call delete( prim_Dmat_1D )
