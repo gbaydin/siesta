@@ -36,7 +36,7 @@ module m_contract_opt
     integer  :: icontrol = 0
     integer  :: nelems   = 0
     integer  :: mintype  = 0  ! 1 = CG, 2 = BFGS, 3 = mixed
-    integer  :: LBFGSm   = 10 ! Amount LBFGS history to hold
+    integer  :: LBFGSm   = 15 ! Amount LBFGS history to hold
     integer  :: LBFGSn   = 0  ! Current amout of LBFGS searches
     real(dp) :: CGtoN= 0.5_dp ! Threshold for CG->BFGS switch
     real(dp) :: gmod = 0.0_dp
@@ -140,7 +140,7 @@ contains
       minctrl%gMod  = ddot( minctrl%nelems, Gvec, 1, Gvec, 1 )
 
       if ( ( minctrl%mintype == 2 ) .or. ( minctrl%mintype == 3 ) ) then
-        call init_BFGS( minctrl%nelems )
+        call init_LBFGS( minctrl%nelems )
         Xvec_old = Xvec
         init_h = .true.
       endif
@@ -154,9 +154,9 @@ contains
     endif
 
     xtol = 1.0_dp
-    if ( max_deriv < 0.1_dp )    xtol = xtol * 5.0_dp
-    if ( max_deriv < 0.001_dp )  xtol = xtol * 10.0_dp
-    if ( minctrl%icontrol == 4 ) xtol = xtol * 10.0_dp
+    !if ( max_deriv < 0.1_dp )    xtol = xtol * 5.0_dp
+    !if ( max_deriv < 0.001_dp )  xtol = xtol * 10.0_dp
+    !if ( minctrl%icontrol == 4 ) xtol = xtol * 10.0_dp
 
     call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, xtol )
     if ( minctrl%icontrol == 0 ) then
@@ -165,7 +165,7 @@ contains
       case ( 1, 3 )
         call get_CG_dir()
       case ( 2 )
-        call get_BFGS_dir( minctrl%nelems, init_h )
+        call get_LBFGS_dir( minctrl%nelems ) !, init_h )
       end select
       call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, xtol )
     endif
@@ -390,7 +390,7 @@ contains
       jpc = 0
       do jpc = 1, Nsize
         LBFGS_s(jpc, minctrl%LBFGSn) = Xvec(jpc) - Xvec_old(jpc)
-        LBFGS_y(jpc, minctrl%LBFGSn) = Gvec(jpc) - Gvec_old(jpc)
+        LBFGS_y(jpc, minctrl%LBFGSn) = Gvec_old(jpc) - Gvec(jpc)
       enddo
     else
       do idim = 1, minctrl%LBFGSm -1
@@ -400,12 +400,16 @@ contains
 
       do jpc = 1, Nsize
         LBFGS_s(jpc, minctrl%LBFGSm) = Xvec(jpc) - Xvec_old(jpc)
-        LBFGS_y(jpc, minctrl%LBFGSm) = Gvec(jpc) - Gvec_old(jpc)
-
+        LBFGS_y(jpc, minctrl%LBFGSm) = Gvec_old(jpc) - Gvec(jpc)
       enddo
     endif
     Xvec_old(:) = Xvec(:)
     Gvec_old(:) = Gvec(:)
+
+    if ( minctrl%LBFGSn == 1 ) then
+      D_direction(:) = Gvec(:)
+      return
+    endif
 
     allocate( alpha_i(minctrl%LBFGSn -1) )
 
@@ -438,7 +442,6 @@ contains
       LBFGS_qr(:) = LBFGS_qr(:) + tmp * LBFGS_s(:,idim)
     enddo
     D_direction(:) = - LBFGS_qr(:)
-
     deallocate( alpha_i )
   end subroutine get_LBFGS_dir
 end module m_contract_opt
