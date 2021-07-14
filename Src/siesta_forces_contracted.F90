@@ -13,12 +13,12 @@ module m_siesta_forces_cont
   logical :: not_inited  = .true.
   logical :: print_deriv = .false.
   logical :: print_all_steps = .false.
+  integer :: max_steps = 1000
 contains
 
 subroutine siesta_forces_contracted( istep )
-  use contract_basis  , only : adjust_contractions, coef_tol, &
-                               set_coef_tolerance, &
-                               iter => cont_optimization_iter
+  use contract_basis  , only : adjust_contractions, set_coef_tolerance, &
+                               jstep => cont_optimization_iter
   use fdf             , only : fdf_get
   use m_contract_diis , only : coef_diis_end, set_coef_diis
   use m_contract_ig   , only : get_initial_guess
@@ -31,7 +31,6 @@ subroutine siesta_forces_contracted( istep )
   implicit none
   integer, intent(inout) :: istep
   logical  :: converged
-  integer  :: niter
 
   adjust_contractions = .true.
   ! Add a verification for istep and set the above
@@ -40,7 +39,7 @@ subroutine siesta_forces_contracted( istep )
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
   if (SIESTA_worker) then
-    iter  = 1
+    jstep = 1
 
     if ( not_inited ) then
       ! Decides whether we use DIIS for contraction advancement.
@@ -49,10 +48,12 @@ subroutine siesta_forces_contracted( istep )
       call set_coef_tolerance( )
       call set_minimizer( )
 
+      max_steps   = fdf_get( 'Basis.Contraction.MaxSteps'   , max_steps )
       print_deriv = fdf_get( 'Basis.Contraction.PrintDerivs', print_deriv )
       if ( print_deriv ) print_all_steps = .true.
       print_all_steps = fdf_get( 'Basis.Contraction.PrintAllSteps', &
                                  print_all_steps )
+
       if ( fdf_get( 'Basis.Contraction.Restart', .false. ) ) then
         call read_coef_rst( )
       else
@@ -68,25 +69,25 @@ subroutine siesta_forces_contracted( istep )
     return
   endif
 
-  niter = 1000
   converged = .false.
-  iter  = 0
-  do while ( iter < niter )
-    iter = iter +1
+  jstep     = 0
+  do while ( jstep < max_steps )
+    jstep = jstep +1
 
     if ( SIESTA_worker) then
       call siesta_forces( istep )
-      call calculate_dEda( istep, iter )
-      call advance_contractions( iter, converged )
+      call calculate_dEda( istep, jstep )
+      call advance_contractions( jstep, converged, jstep == max_steps )
       call write_coef_rst( )
     endif
 
     if ( converged ) exit
   enddo
+  ! This does nothing when not using DIIS.
   call coef_diis_end( )
 
   ! One last step to accomodate H and D, and to calculate forces.
-  iter  = 0
+  jstep  = 0
   call siesta_forces( istep )
 
 end subroutine siesta_forces_contracted
@@ -214,7 +215,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   call timer('setup_prim_data', 2)
 end subroutine setup_primitive_data
 
-subroutine calculate_dEda( istep, cont_iter )
+subroutine calculate_dEda( istep, cont_step )
   ! This subroutine adds SCF terms to the primitive Hamiltonian and
   ! calculates derivatives.
   use atomlist            , only : iaprim, iprimit, iaorb, iphorb, nopr_s,   &
@@ -237,14 +238,14 @@ subroutine calculate_dEda( istep, cont_iter )
 
   implicit none
   integer, intent(in) :: istep
-  integer, intent(in) :: cont_iter
+  integer, intent(in) :: cont_step
 
   logical :: use_rhog
   integer :: io, ipr
 
   call timer('calculate_dEda', 1)
 
-  if ( cont_iter < 2 ) &
+  if ( cont_step < 2 ) &
       call dhscf_primit_init( nopr_u, numMp, listMptrp, listMp )
 
   use_rhog = ( (istep > 1) .and. mix_charge )
@@ -288,7 +289,7 @@ subroutine calculate_dEda( istep, cont_iter )
   call timer('calculate_dEda', 2)
 end subroutine calculate_dEda
 
-subroutine advance_contractions( cont_iter, isConverged )
+subroutine advance_contractions( cont_step, isConverged, isLastStep )
   ! This subroutine adds SCF terms to the primitive Hamiltonian
   ! and then advances atom coefficients.
   use atmfuncs        , only : nofis, noprims
@@ -304,7 +305,8 @@ subroutine advance_contractions( cont_iter, isConverged )
   use units           , only : eV
 
   implicit none
-  integer, intent(in)    :: cont_iter
+  integer, intent(in)    :: cont_step
+  logical, intent(in)    :: isLastStep
   logical, intent(inout) :: isConverged
 
   real(dp) :: deriv_sum, max_deriv, conv_threshold
@@ -322,7 +324,7 @@ subroutine advance_contractions( cont_iter, isConverged )
     else ! Coefficient DIIS is experimental and not really recommended.
       call coef_diis_advance( )
     endif
-    if ( doing_orthog( cont_iter ) ) &
+    if ( doing_orthog( cont_step ) ) &
       call orthogonalize_coefficients( na_u, isa, .true. )
   endif
 
@@ -330,10 +332,10 @@ subroutine advance_contractions( cont_iter, isConverged )
     write(*,*) ""
     write(*,'(A)') "Basis Contraction Convergence Information "
     if ( linmin .and. .not. isConverged ) then
-      write(*,'(1x,A8,I4,3x,A51)') "Step no.", cont_iter, &
+      write(*,'(1x,A8,I4,3x,A51)') "Step no.", cont_step, &
                   " - LinMin-only step. No descent direction computed."
     else
-      write(*,'(1x,A8,I4)') "Step no.", cont_iter
+      write(*,'(1x,A8,I4)') "Step no.", cont_step
     endif
     write(*,'(3x,A14,F14.7,3x,A18,F14.7)') "Energy (eV) = ", Etot / eV, &
                                            "Grad. threshold = ", conv_threshold
@@ -341,8 +343,12 @@ subroutine advance_contractions( cont_iter, isConverged )
                                                  "Max. Grad. = ", max_deriv
     if ( isConverged ) then
       write(*,'(1x,A53,I4,A7)') &
-        "Contraction coefficients converged successfully after ", cont_iter, &
+        "Contraction coefficients converged successfully after ", cont_step, &
         " steps."
+      call print_coeffs(2)
+    else if ( isLastStep ) then
+      write(*,'(A)') &
+        "Contraction coefficients not converged after reaching maximum steps."
       call print_coeffs(2)
     else
       if ( print_all_steps ) call print_coeffs()

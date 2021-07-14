@@ -47,7 +47,6 @@ subroutine dhscf_primit_init( nprimtot, numhpr, listhptrpr, listhpr )
   use atmfuncs     , only : rcut
   use m_dhscf      , only : nml, nmpl, ntml, ntpl, xc_setup
   use meshsubs     , only : PrimOnMesh, distriPrimOnMesh
-  use mesh         , only : nmuc
   use meshdscf_prim, only : CreateLocalDscfPointers_pr
   use moreMeshSubs , only : distMeshData, UNIFORM, QUADRATIC, KEEP, &
                              setMeshDistr

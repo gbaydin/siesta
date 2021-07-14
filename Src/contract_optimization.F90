@@ -26,7 +26,6 @@ module m_contract_opt
   real(dp), pointer, dimension(:)   :: BFGS_y
 
   ! Only used in LBFGS
-  real(dp), pointer, dimension(:)   :: LBFGS_qr ! Auxiliary Q and R vectors
   real(dp), pointer, dimension(:,:) :: LBFGS_y
   real(dp), pointer, dimension(:,:) :: LBFGS_s
 
@@ -35,7 +34,7 @@ module m_contract_opt
     logical  :: first    = .true.
     integer  :: icontrol = 0
     integer  :: nelems   = 0
-    integer  :: mintype  = 0  ! 1 = CG, 2 = BFGS, 3 = mixed
+    integer  :: mintype  = 0  ! 0 = mixed, 1 = CG, 2 = LBFGS, 3 = BFGS
     integer  :: LBFGSm   = 15 ! Amount LBFGS history to hold
     integer  :: LBFGSn   = 0  ! Current amout of LBFGS searches
     real(dp) :: CGtoN= 0.5_dp ! Threshold for CG->BFGS switch
@@ -50,6 +49,7 @@ module m_contract_opt
     real(dp) :: dx   = 0.0_dp
   end type min_control_base
   type(min_control_base) :: minctrl
+  type(min_control_base) :: ctrl_reset
 
 contains
 
@@ -61,20 +61,28 @@ contains
     call de_alloc( Gvec       , 'Gvec'       , 'cont_minimizer_reset' )
     call de_alloc( Gvec_old   , 'Gvec_old'   , 'cont_minimizer_reset' )
     call de_alloc( D_direction, 'D_direction', 'cont_minimizer_reset' )
+
     call de_alloc( BFGS_aux   , 'BFGS_aux'   , 'cont_minimizer_reset' )
     call de_alloc( BFGS_H     , 'BFGS_H'     , 'cont_minimizer_reset' )
     call de_alloc( BFGS_s     , 'BFGS_s'     , 'cont_minimizer_reset' )
     call de_alloc( BFGS_y     , 'BFGS_y'     , 'cont_minimizer_reset' )
+
+    call de_alloc( LBFGS_s    , 'LBFGS_s'    , 'cont_minimizer_reset' )
+    call de_alloc( LBFGS_y    , 'LBFGS_y'    , 'cont_minimizer_reset' )
   end subroutine cont_minimizer_end
 
   subroutine set_minimizer()
     use fdf, only : fdf_get
     implicit none
-    if ( minctrl%mintype == 0 ) &
-         minctrl%mintype = fdf_get( "Basis.Contraction.Minimizer", 3 )
+    minctrl%mintype = fdf_get( "Basis.Contraction.Minimizer", 2 )
 
-    if ( minctrl%mintype == 3 ) &
-         minctrl%CGtoN = fdf_get( "Basis.Contraction.Min.CGtoN", 0.5_dp )
+    if ( minctrl%mintype == 0 ) &
+         minctrl%CGtoN = fdf_get( "Basis.Contraction.Min.CGtoN", 0.1_dp )
+
+    if ( minctrl%mintype == 0 .or. minctrl%mintype == 2 ) &
+         minctrl%LBFGSm = fdf_get( "Basis.Contraction.Min.LBFGSm", 15 )
+
+    ctrl_reset = minctrl
   end subroutine set_minimizer
 
   subroutine advance_coefficients( nuat, isa, doing_lm, max_deriv )
@@ -82,8 +90,6 @@ contains
     use alloc           , only : re_alloc
     use contract_basis  , only : cont_deriv, cont_coef, set_coef
     use contract_basis_c, only : get_total_coefs
-    ! use parallel      , only : Node, Nodes
-    ! use parallelsubs  , only : GlobalToLocalPrim
     use precision       , only : dp
 
     implicit none
@@ -94,15 +100,15 @@ contains
 
     real(dp), external :: ddot
     integer  :: ipr, ioa, is, ia, jpc, CG_size
-    logical  :: init_h = .false.
-    real(dp) :: xtol
+    logical  :: init_h = .false., switch_CG = .false.
 
     call timer('advance_coefficients', 1)
-
     if ( .not. minctrl%init ) then
-      CG_size        = get_total_coefs()
-      minctrl%nelems = CG_size
-      minctrl%init   = .true.
+      CG_size           = get_total_coefs()
+      minctrl%nelems    = CG_size
+      ctrl_reset%nelems = CG_size
+      minctrl%init      = .true.
+      ctrl_reset%init   = .true.
 
       nullify( D_direction, Xvec, Gvec, Gvec_old )
       call re_alloc( D_direction, 1, CG_size, 'D_direction', &
@@ -111,9 +117,15 @@ contains
       call re_alloc( Gvec    , 1, CG_size, 'Gvec'    , 'advance_coefficients' )
       call re_alloc( Gvec_old, 1, CG_size, 'Gvec_old', 'advance_coefficients' )
 
-      if ( minctrl%mintype > 1 ) then
+      if ( minctrl%mintype /= 1 ) then
         nullify( Xvec_old )
         call re_alloc( Xvec_old, 1, CG_size, 'Xvec_old', 'advance_coefficients' )
+
+        if ( minctrl%mintype == 3 ) then
+          call init_BFGS( minctrl%nelems )
+        else
+          call init_LBFGS( minctrl%nelems )
+        endif
       endif
     endif
 
@@ -139,35 +151,28 @@ contains
       Gvec_old      = Gvec
       minctrl%gMod  = ddot( minctrl%nelems, Gvec, 1, Gvec, 1 )
 
-      if ( ( minctrl%mintype == 2 ) .or. ( minctrl%mintype == 3 ) ) then
-        call init_LBFGS( minctrl%nelems )
+      if ( minctrl%mintype /= 1 ) then
         Xvec_old = Xvec
         init_h = .true.
       endif
     endif
-    if ( minctrl%mintype == 3 ) then
-      if ( max_deriv < minctrl%CGtoN .and. minctrl%icontrol == 0 ) then
-        minctrl%mintype = 2
-        Xvec_old = Xvec
-        init_h = .true.
-      endif
-    endif
+    switch_CG = (( minctrl%mintype == 0 ) .and. ( max_deriv < minctrl%CGtoN ))
+    if ( switch_CG ) Xvec_old = Xvec
 
-    xtol = 1.0_dp
-    !if ( max_deriv < 0.1_dp )    xtol = xtol * 5.0_dp
-    !if ( max_deriv < 0.001_dp )  xtol = xtol * 10.0_dp
-    !if ( minctrl%icontrol == 4 ) xtol = xtol * 10.0_dp
-
-    call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, xtol )
+    call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 1.0_dp )
     if ( minctrl%icontrol == 0 ) then
       doing_lm = .false.
+
+      if ( switch_CG ) minctrl%mintype = 2
       select case ( minctrl%mintype )
-      case ( 1, 3 )
+      case ( 0, 1 )
         call get_CG_dir()
       case ( 2 )
-        call get_LBFGS_dir( minctrl%nelems ) !, init_h )
+        call get_LBFGS_dir( minctrl%nelems )
+      case ( 3 )
+        call get_BFGS_dir( minctrl%nelems, init_h )
       end select
-      call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, xtol )
+      call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 1.0_dp )
     endif
 
     jpc = 0
@@ -185,23 +190,6 @@ contains
 
     call timer('advance_coefficients', 2)
   end subroutine advance_coefficients
-
-  subroutine get_CG_dir( )
-    use precision, only : dp
-
-    implicit none
-    real(dp), external :: ddot
-    real(dp) :: gamma_CG, tmp
-
-    tmp      = ddot( minctrl%nelems, Gvec, 1, Gvec, 1 )
-    gamma_CG = ( tmp - ddot( minctrl%nelems, Gvec_old, 1, Gvec, 1 ) ) &
-                / minctrl%gMod
-
-    if ( gamma_CG < 0.0_dp ) gamma_CG = 0.0_dp
-    minctrl%gMod = tmp
-    D_direction(:) = Gvec(:) + gamma_CG * D_direction(:)
-    Gvec_old(:)    = Gvec(:)
-  end subroutine get_CG_dir
 
   subroutine get_deltaX( Nsize, x_vec, h_vec, g_vec, dxMax )
     implicit none
@@ -279,6 +267,23 @@ contains
     minctrl%x0 = xc
   end subroutine get_deltaX
 
+  subroutine get_CG_dir( )
+    use precision, only : dp
+
+    implicit none
+    real(dp), external :: ddot
+    real(dp) :: gamma_CG, tmp
+
+    tmp      = ddot( minctrl%nelems, Gvec, 1, Gvec, 1 )
+    gamma_CG = ( tmp - ddot( minctrl%nelems, Gvec_old, 1, Gvec, 1 ) ) &
+                / minctrl%gMod
+
+    if ( gamma_CG < 0.0_dp ) gamma_CG = 0.0_dp
+    minctrl%gMod   = tmp
+    D_direction(:) = Gvec(:) + gamma_CG * D_direction(:)
+    Gvec_old(:)    = Gvec(:)
+  end subroutine get_CG_dir
+
   subroutine init_BFGS( Nsize )
     use alloc, only: re_alloc
     implicit none
@@ -304,8 +309,8 @@ contains
     logical , intent(in)    :: init_hess
 
     external :: ddot
-    integer  :: ipr, ioa, is, ia, jpc
-    real(dp) :: rho_N, tmp, ddot
+    integer  :: jpc
+    real(dp) :: rho_N, ddot
 
     jpc = 0
     do jpc = 1, Nsize
@@ -316,7 +321,6 @@ contains
       Gvec_old(jpc) = Gvec(jpc)
     enddo
 
-    tmp   = ddot( Nsize, BFGS_y, 1, BFGS_s, 1 )
     rho_N = 1.0_dp / ddot( Nsize, BFGS_y, 1, BFGS_s, 1 )
 
     if ( init_hess ) then
@@ -359,14 +363,12 @@ contains
     implicit none
     integer , intent(in)    :: Nsize
 
-    nullify( LBFGS_qr, LBFGS_y, LBFGS_s )
-    call re_alloc( LBFGS_qr, 1, Nsize, 'LBFGS_qr', 'init_LBFGS' )
+    nullify( LBFGS_y, LBFGS_s )
     call re_alloc( LBFGS_y , 1, Nsize, 1, minctrl%LBFGSm, &
                   'LBFGS_y', 'init_LBFGS' )
     call re_alloc( LBFGS_s , 1, Nsize, 1, minctrl%LBFGSm, &
                   'LBFGS_s', 'init_LBFGS' )
 
-    LBFGS_qr(:)  = 0.0_dp
     LBFGS_y(:,:) = 0.0_dp
     LBFGS_s(:,:) = 0.0_dp
   end subroutine init_LBFGS
@@ -414,13 +416,13 @@ contains
     allocate( alpha_i(minctrl%LBFGSn -1) )
 
     ! Build Q vector
-    LBFGS_qr(:) = Gvec(:)
+    D_direction(:) = Gvec(:)
     do idim = minctrl%LBFGSn -1, 1, -1
       rho_inv = ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_s(:,idim), 1 )
-      tmp     = ddot( Nsize, LBFGS_s(:,idim), 1, LBFGS_qr(:), 1 ) / rho_inv
+      tmp     = ddot( Nsize, LBFGS_s(:,idim), 1, D_direction(:), 1 ) / rho_inv
       alpha_i(idim) = tmp
 
-      LBFGS_qr(:) = LBFGS_qr(:) - tmp * LBFGS_y(:,idim)
+      D_direction(:) = D_direction(:) - tmp * LBFGS_y(:,idim)
     enddo
 
     ! We begin R vector as R = H0 * Q, where H is an approximation
@@ -431,17 +433,17 @@ contains
     tmp = ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_y(:,idim), 1 )
     tmp = ddot( Nsize, LBFGS_s(:,idim), 1, LBFGS_y(:,idim), 1 ) / tmp
 
-    LBFGS_qr(:) = tmp * LBFGS_qr(:)
+    D_direction(:) = tmp * D_direction(:)
 
     ! We now construct the R vector in a similar way as Q.
     do idim = 1, minctrl%LBFGSn -1
       rho_inv = ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_s(:,idim), 1 )
-      tmp     = ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_qr(:), 1 )
+      tmp     = ddot( Nsize, LBFGS_y(:,idim), 1, D_direction(:), 1 )
 
       tmp = alpha_i(idim) - tmp / rho_inv
-      LBFGS_qr(:) = LBFGS_qr(:) + tmp * LBFGS_s(:,idim)
+      D_direction(:) = D_direction(:) + tmp * LBFGS_s(:,idim)
     enddo
-    D_direction(:) = - LBFGS_qr(:)
+    D_direction(:) = - D_direction(:)
     deallocate( alpha_i )
   end subroutine get_LBFGS_dir
 end module m_contract_opt

@@ -142,9 +142,11 @@ subroutine add_deriv( i_at, i_orb, i_pr, thederiv )
 end subroutine add_deriv
 
 subroutine set_coef_tolerance()
-  use fdf, only : fdf_get
+  use fdf      , only : fdf_get
+  use precision, only : dp
   implicit none
   coef_tol = fdf_get( 'Basis.Contraction.Tol' , coef_tol )
+  coef_tol = coef_tol * 0.1_dp
 end subroutine set_coef_tolerance
 
 subroutine destroy_contractions()
@@ -210,12 +212,12 @@ subroutine contract_all_phi( iatom, ispec, nphi, phi, grphi )
 
   nphi_old = nphi
   allocate(phi_old(nphi))
-  phi_old = phi(1:nphi)
+  phi_old(:)  = phi(1:nphi)
   phi(1:nphi) = 0._dp
 
-  if (present(grphi)) then
+  if ( present(grphi) ) then
     allocate(grphi_old(3,nphi))
-    grphi_old = grphi(:,1:nphi)
+    grphi_old(:,:)  = grphi(:,1:nphi)
     grphi(:,1:nphi) = 0._dp
   endif
 
