@@ -157,13 +157,15 @@ contains
       endif
     endif
     switch_CG = (( minctrl%mintype == 0 ) .and. ( max_deriv < minctrl%CGtoN ))
-    if ( switch_CG ) Xvec_old = Xvec
+    if ( switch_CG .and. ( minctrl%icontrol == 0 ) ) then
+      Xvec_old = Xvec
+      minctrl%mintype = 2
+    endif
 
     call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 1.0_dp )
     if ( minctrl%icontrol == 0 ) then
       doing_lm = .false.
 
-      if ( switch_CG ) minctrl%mintype = 2
       select case ( minctrl%mintype )
       case ( 0, 1 )
         call get_CG_dir()
@@ -364,9 +366,9 @@ contains
     integer , intent(in)    :: Nsize
 
     nullify( LBFGS_y, LBFGS_s )
-    call re_alloc( LBFGS_y , 1, Nsize, 1, minctrl%LBFGSm, &
+    call re_alloc( LBFGS_y , 1, minctrl%LBFGSm, 1, Nsize, &
                   'LBFGS_y', 'init_LBFGS' )
-    call re_alloc( LBFGS_s , 1, Nsize, 1, minctrl%LBFGSm, &
+    call re_alloc( LBFGS_s , 1, minctrl%LBFGSm, 1, Nsize, &
                   'LBFGS_s', 'init_LBFGS' )
 
     LBFGS_y(:,:) = 0.0_dp
@@ -396,8 +398,8 @@ contains
       enddo
     else
       do idim = 1, minctrl%LBFGSm -1
-        LBFGS_s(:, idim) = LBFGS_s(:, idim+1)
-        LBFGS_y(:, idim) = LBFGS_y(:, idim+1)
+        LBFGS_s(:,idim) = LBFGS_s(:,idim+1)
+        LBFGS_y(:,idim) = LBFGS_y(:,idim+1)
       enddo
 
       do jpc = 1, Nsize
@@ -405,6 +407,7 @@ contains
         LBFGS_y(jpc, minctrl%LBFGSm) = Gvec_old(jpc) - Gvec(jpc)
       enddo
     endif
+
     Xvec_old(:) = Xvec(:)
     Gvec_old(:) = Gvec(:)
 
@@ -429,9 +432,12 @@ contains
     ! to the inverse Hessian. Since we choose this approximation
     ! as gamma_k * I, the result is the same as multiplying Q by
     ! an scalar gamma_k.
+    ! In the original BFGS algorithm, we get the -Direction and use
+    ! the gradient G, while here we have -G. We hide this differences
+    ! in the sign of the "tmp" variable in the follwing lines.
     idim = minctrl%LBFGSn -1
-    tmp = ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_y(:,idim), 1 )
-    tmp = ddot( Nsize, LBFGS_s(:,idim), 1, LBFGS_y(:,idim), 1 ) / tmp
+    tmp =   ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_y(:,idim), 1 )
+    tmp = - ddot( Nsize, LBFGS_s(:,idim), 1, LBFGS_y(:,idim), 1 ) / tmp
 
     D_direction(:) = tmp * D_direction(:)
 
