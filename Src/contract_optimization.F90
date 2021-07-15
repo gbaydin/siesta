@@ -22,12 +22,6 @@ module m_contract_opt
   ! Descent direction (calculation depends on method).
   real(dp), pointer, dimension(:)   :: D_direction
 
-  ! Only used in BFGS
-  real(dp), pointer, dimension(:,:) :: BFGS_aux
-  real(dp), pointer, dimension(:,:) :: BFGS_H
-  real(dp), pointer, dimension(:)   :: BFGS_s
-  real(dp), pointer, dimension(:)   :: BFGS_y
-
   ! Only used in LBFGS
   real(dp), pointer, dimension(:,:) :: LBFGS_y
   real(dp), pointer, dimension(:,:) :: LBFGS_s
@@ -38,7 +32,7 @@ module m_contract_opt
     logical  :: use_prec = .true. ! Use preconditioner
     integer  :: icontrol = 0
     integer  :: nelems   = 0
-    integer  :: mintype  = 0  ! 0 = mixed, 1 = CG, 2 = LBFGS, 3 = BFGS
+    integer  :: mintype  = 0  ! 0 = mixed, 1 = CG, 2 = LBFGS
     integer  :: LBFGSm   = 15 ! Amount LBFGS history to hold
     integer  :: LBFGSn   = 0  ! Current amout of LBFGS searches
     real(dp) :: CGtoN= 0.5_dp ! Threshold for CG->BFGS switch
@@ -66,11 +60,6 @@ contains
     call de_alloc( D_direction, 'D_direction', 'cont_minimizer_reset' )
     call de_alloc( LinearPrec , 'LinearPrec' , 'cont_minimizer_reset' )
 
-    call de_alloc( BFGS_aux   , 'BFGS_aux'   , 'cont_minimizer_reset' )
-    call de_alloc( BFGS_H     , 'BFGS_H'     , 'cont_minimizer_reset' )
-    call de_alloc( BFGS_s     , 'BFGS_s'     , 'cont_minimizer_reset' )
-    call de_alloc( BFGS_y     , 'BFGS_y'     , 'cont_minimizer_reset' )
-
     call de_alloc( LBFGS_s    , 'LBFGS_s'    , 'cont_minimizer_reset' )
     call de_alloc( LBFGS_y    , 'LBFGS_y'    , 'cont_minimizer_reset' )
   end subroutine cont_minimizer_end
@@ -82,7 +71,10 @@ contains
     implicit none
     integer :: CG_size
     minctrl%mintype  = fdf_get( "Basis.Contraction.Minimizer", 2 )
-    minctrl%use_prec = fdf_get( "Basis.Contraction.Preconditioner", .true. )
+
+    if ( minctrl%mintype == 1 ) minctrl%use_prec = .false.
+    minctrl%use_prec = fdf_get( "Basis.Contraction.Min.Preconditioner", &
+                                minctrl%use_prec )
 
     if ( minctrl%mintype == 0 ) &
          minctrl%CGtoN = fdf_get( "Basis.Contraction.Min.CGtoN", 0.1_dp )
@@ -97,26 +89,21 @@ contains
 
       nullify( D_direction, Xvec, Gvec, Gvec_old )
       call re_alloc( D_direction, 1, CG_size, 'D_direction', &
-                      'advance_coefficients')
-      call re_alloc( Xvec    , 1, CG_size, 'Xvec'    , 'advance_coefficients' )
-      call re_alloc( Gvec    , 1, CG_size, 'Gvec'    , 'advance_coefficients' )
-      call re_alloc( Gvec_old, 1, CG_size, 'Gvec_old', 'advance_coefficients' )
+                      'set_minimizer')
+      call re_alloc( Xvec    , 1, CG_size, 'Xvec'    , 'set_minimizer' )
+      call re_alloc( Gvec    , 1, CG_size, 'Gvec'    , 'set_minimizer' )
+      call re_alloc( Gvec_old, 1, CG_size, 'Gvec_old', 'set_minimizer' )
 
       if ( minctrl%use_prec ) then
-        call re_alloc( LinearPrec, 1, CG_size, 'Gvec_old', 'advance_coefficients' )
+        call re_alloc( LinearPrec, 1, CG_size, 'LinearPrec', 'set_minimizer' )
         LinearPrec(:) = 0.0_dp
       endif
 
       if ( minctrl%mintype /= 1 ) then
         nullify( Xvec_old )
         call re_alloc( Xvec_old, 1, CG_size, 'Xvec_old', &
-                        'advance_coefficients' )
-
-        if ( minctrl%mintype == 3 ) then
-          call init_BFGS( minctrl%nelems )
-        else
-          call init_LBFGS( minctrl%nelems )
-        endif
+                        'set_minimizer' )
+        call init_LBFGS( minctrl%nelems )
       endif
     endif
   end subroutine set_minimizer
@@ -213,11 +200,9 @@ contains
 
       select case ( minctrl%mintype )
       case ( 0, 1 )
-        call get_CG_dir()
+        call get_CG_dir( minctrl%nelems )
       case ( 2 )
         call get_LBFGS_dir( minctrl%nelems )
-      case ( 3 )
-        call get_BFGS_dir( minctrl%nelems, init_h )
       end select
       call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 1.0_dp )
     endif
@@ -314,96 +299,33 @@ contains
     minctrl%x0 = xc
   end subroutine get_deltaX
 
-  subroutine get_CG_dir( )
+  subroutine get_CG_dir( Nsize )
     use precision, only : dp
 
     implicit none
+    integer, intent(in) :: Nsize
+
     real(dp), external :: ddot
     real(dp) :: gamma_CG, tmp
+    integer  :: jpc
 
-    tmp      = ddot( minctrl%nelems, Gvec, 1, Gvec, 1 )
-    gamma_CG = ( tmp - ddot( minctrl%nelems, Gvec_old, 1, Gvec, 1 ) ) &
+    tmp      = ddot( Nsize, Gvec, 1, Gvec, 1 )
+    gamma_CG = ( tmp - ddot( Nsize, Gvec_old, 1, Gvec, 1 ) ) &
                 / minctrl%gMod
 
     if ( gamma_CG < 0.0_dp ) gamma_CG = 0.0_dp
     minctrl%gMod   = tmp
     D_direction(:) = Gvec(:) + gamma_CG * D_direction(:)
     Gvec_old(:)    = Gvec(:)
-  end subroutine get_CG_dir
 
-  subroutine init_BFGS( Nsize )
-    use alloc, only: re_alloc
-    implicit none
-    integer , intent(in)    :: Nsize
-
-    nullify( BFGS_H, BFGS_aux, BFGS_y, BFGS_s )
-    call re_alloc( BFGS_H  , 1, Nsize, 1, Nsize, 'BFGS_H', 'init_BFGS' )
-    call re_alloc( BFGS_aux, 1, Nsize, 1, Nsize, 'BFGS_a', 'init_BFGS' )
-    call re_alloc( BFGS_y  , 1, Nsize, 'BFGS_y'  , 'init_BFGS' )
-    call re_alloc( BFGS_s  , 1, Nsize, 'BFGS_s'  , 'init_BFGS' )
-
-    BFGS_H(:,:)   = 0.0_dp
-    BFGS_aux(:,:) = 0.0_dp
-    BFGS_y(:)     = 0.0_dp
-    BFGS_s(:)     = 0.0_dp
-  end subroutine init_BFGS
-
-  subroutine get_BFGS_dir( Nsize, init_hess )
-    use precision       , only : dp
-
-    implicit none
-    integer , intent(in)    :: Nsize
-    logical , intent(in)    :: init_hess
-
-    external :: ddot
-    integer  :: jpc
-    real(dp) :: rho_N, ddot
-
-    jpc = 0
-    do jpc = 1, Nsize
-      BFGS_s(jpc)   = Xvec(jpc) - Xvec_old(jpc)
-      Xvec_old(jpc) = Xvec(jpc)
-
-      BFGS_y(jpc)   = Gvec_old(jpc) - Gvec(jpc)
-      Gvec_old(jpc) = Gvec(jpc)
-    enddo
-
-    rho_N = 1.0_dp / ddot( Nsize, BFGS_y, 1, BFGS_s, 1 )
-
-    if ( init_hess ) then
+    if ( minctrl%use_prec ) then
+      ! The preconditioner here is the H0 aproximation itself, which
+      ! is a diagonal matrix.
       do jpc = 1, Nsize
-        BFGS_H(jpc,jpc) = 1.0_dp
+        D_direction(jpc) = LinearPrec(jpc) * D_direction(jpc)
       enddo
     endif
-
-    ! Right hand side term: RHS = I - r * y * s^T
-    BFGS_aux = - rho_N * matmul( &
-                  reshape(BFGS_y, (/Nsize,1/)), reshape(BFGS_s, (/1,Nsize/)) )
-    do jpc = 1, Nsize
-      BFGS_aux(jpc,jpc) = BFGS_aux(jpc,jpc) + 1.0_dp
-    enddo
-
-    ! TMP = H(k-1) * RHS
-    BFGS_H = matmul( BFGS_H, BFGS_aux )
-
-    ! Left hand side: LHS = I - r * s * y^T
-    BFGS_aux = - rho_N * matmul( &
-                  reshape(BFGS_s, (/Nsize,1/)), reshape(BFGS_y, (/1,Nsize/)) )
-    do jpc = 1, Nsize
-      BFGS_aux(jpc,jpc) = BFGS_aux(jpc,jpc) + 1.0_dp
-    enddo
-
-    ! TMP = LHS * H(k-1) * RHS
-    BFGS_H = matmul( BFGS_aux, BFGS_H )
-
-    ! Final step H(k) = LHS * H(k-1) * RHS + r * s * s^T
-    BFGS_aux = rho_N * matmul( &
-                reshape(BFGS_s, (/Nsize,1/)), reshape(BFGS_s, (/1,Nsize/)) )
-    BFGS_H = BFGS_H + BFGS_aux
-
-    ! And now, we update the direction.
-    D_direction = matmul( BFGS_H, Gvec )
-  end subroutine get_BFGS_dir
+  end subroutine get_CG_dir
 
   subroutine init_LBFGS( Nsize )
     use alloc, only: re_alloc
@@ -474,10 +396,7 @@ contains
 
     ! In the original BFGS algorithm, we get the -Direction and use
     ! the gradient G, while here we have -G. We hide this differences
-    ! in the sign of the "tmp" variable in the follwing lines.
-    idim = minctrl%LBFGSn -1
-    tmp =   ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_y(:,idim), 1 )
-    tmp = - ddot( Nsize, LBFGS_s(:,idim), 1, LBFGS_y(:,idim), 1 ) / tmp
+    ! in the sign of the "tmp" variable in the following lines.
 
     ! We begin R vector as R = H0 * Q, where H0 is an approximation
     ! to the inverse Hessian.
@@ -491,6 +410,9 @@ contains
       ! Without preconditioner, we choose the inverse Hessian
       ! approximation as gamma_k * I. Therefore, the result is
       ! the same as multiplying Q by an scalar gamma_k.
+      idim = minctrl%LBFGSn -1
+      tmp =   ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_y(:,idim), 1 )
+      tmp = - ddot( Nsize, LBFGS_s(:,idim), 1, LBFGS_y(:,idim), 1 ) / tmp
 
       D_direction(:) = tmp * D_direction(:)
     endif
