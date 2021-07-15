@@ -10,6 +10,9 @@ module m_contract_opt
   public :: advance_coefficients       ! Performs a coefficient move step.
   public :: cont_minimizer_end
   public :: set_minimizer
+  public :: needs_preconditioner
+
+  real(dp), pointer, dimension(:), public :: LinearPrec
 
   private
   real(dp), pointer, dimension(:)   :: Xvec
@@ -32,6 +35,7 @@ module m_contract_opt
   type min_control_base
     logical  :: init     = .false.
     logical  :: first    = .true.
+    logical  :: use_prec = .true. ! Use preconditioner
     integer  :: icontrol = 0
     integer  :: nelems   = 0
     integer  :: mintype  = 0  ! 0 = mixed, 1 = CG, 2 = LBFGS, 3 = BFGS
@@ -49,7 +53,6 @@ module m_contract_opt
     real(dp) :: dx   = 0.0_dp
   end type min_control_base
   type(min_control_base) :: minctrl
-  type(min_control_base) :: ctrl_reset
 
 contains
 
@@ -61,6 +64,7 @@ contains
     call de_alloc( Gvec       , 'Gvec'       , 'cont_minimizer_reset' )
     call de_alloc( Gvec_old   , 'Gvec_old'   , 'cont_minimizer_reset' )
     call de_alloc( D_direction, 'D_direction', 'cont_minimizer_reset' )
+    call de_alloc( LinearPrec , 'LinearPrec' , 'cont_minimizer_reset' )
 
     call de_alloc( BFGS_aux   , 'BFGS_aux'   , 'cont_minimizer_reset' )
     call de_alloc( BFGS_H     , 'BFGS_H'     , 'cont_minimizer_reset' )
@@ -72,9 +76,13 @@ contains
   end subroutine cont_minimizer_end
 
   subroutine set_minimizer()
-    use fdf, only : fdf_get
+    use alloc           , only : re_alloc
+    use contract_basis_c, only : get_total_coefs
+    use fdf             , only : fdf_get
     implicit none
-    minctrl%mintype = fdf_get( "Basis.Contraction.Minimizer", 2 )
+    integer :: CG_size
+    minctrl%mintype  = fdf_get( "Basis.Contraction.Minimizer", 2 )
+    minctrl%use_prec = fdf_get( "Basis.Contraction.Preconditioner", .true. )
 
     if ( minctrl%mintype == 0 ) &
          minctrl%CGtoN = fdf_get( "Basis.Contraction.Min.CGtoN", 0.1_dp )
@@ -82,15 +90,54 @@ contains
     if ( minctrl%mintype == 0 .or. minctrl%mintype == 2 ) &
          minctrl%LBFGSm = fdf_get( "Basis.Contraction.Min.LBFGSm", 15 )
 
-    ctrl_reset = minctrl
+    if ( .not. minctrl%init ) then
+      CG_size           = get_total_coefs()
+      minctrl%nelems    = CG_size
+      minctrl%init      = .true.
+
+      nullify( D_direction, Xvec, Gvec, Gvec_old )
+      call re_alloc( D_direction, 1, CG_size, 'D_direction', &
+                      'advance_coefficients')
+      call re_alloc( Xvec    , 1, CG_size, 'Xvec'    , 'advance_coefficients' )
+      call re_alloc( Gvec    , 1, CG_size, 'Gvec'    , 'advance_coefficients' )
+      call re_alloc( Gvec_old, 1, CG_size, 'Gvec_old', 'advance_coefficients' )
+
+      if ( minctrl%use_prec ) then
+        call re_alloc( LinearPrec, 1, CG_size, 'Gvec_old', 'advance_coefficients' )
+        LinearPrec(:) = 0.0_dp
+      endif
+
+      if ( minctrl%mintype /= 1 ) then
+        nullify( Xvec_old )
+        call re_alloc( Xvec_old, 1, CG_size, 'Xvec_old', &
+                        'advance_coefficients' )
+
+        if ( minctrl%mintype == 3 ) then
+          call init_BFGS( minctrl%nelems )
+        else
+          call init_LBFGS( minctrl%nelems )
+        endif
+      endif
+    endif
   end subroutine set_minimizer
 
+  function needs_preconditioner() result ( needIt )
+    implicit none
+    logical :: needIt
+    needIt = minctrl%use_prec
+  end function needs_preconditioner
+
   subroutine advance_coefficients( nuat, isa, doing_lm, max_deriv )
-    use atmfuncs        , only : nofis, noprims
-    use alloc           , only : re_alloc
-    use contract_basis  , only : cont_deriv, cont_coef, set_coef
-    use contract_basis_c, only : get_total_coefs
-    use precision       , only : dp
+    use atmfuncs      , only : nofis, noprims
+    use contract_basis, only : cont_deriv, cont_coef, set_coef
+    use precision     , only : dp
+
+#ifdef MPI
+    use mpi_siesta, only : MPI_COMM_WORLD, MPI_ALLREDUCE, MPI_double_precision, &
+                           MPI_sum
+    use parallel  , only : nodes
+    use precision , only : dp
+#endif
 
     implicit none
     integer , intent(in)  :: nuat
@@ -99,34 +146,32 @@ contains
     logical , intent(out) :: doing_lm
 
     real(dp), external :: ddot
-    integer  :: ipr, ioa, is, ia, jpc, CG_size
+    integer  :: ipr, ioa, is, ia, jpc
     logical  :: init_h = .false., switch_CG = .false.
 
+#ifdef MPI
+    integer :: MPI_error
+#endif
+
     call timer('advance_coefficients', 1)
-    if ( .not. minctrl%init ) then
-      CG_size           = get_total_coefs()
-      minctrl%nelems    = CG_size
-      ctrl_reset%nelems = CG_size
-      minctrl%init      = .true.
-      ctrl_reset%init   = .true.
 
-      nullify( D_direction, Xvec, Gvec, Gvec_old )
-      call re_alloc( D_direction, 1, CG_size, 'D_direction', &
-                     'advance_coefficients')
-      call re_alloc( Xvec    , 1, CG_size, 'Xvec'    , 'advance_coefficients' )
-      call re_alloc( Gvec    , 1, CG_size, 'Gvec'    , 'advance_coefficients' )
-      call re_alloc( Gvec_old, 1, CG_size, 'Gvec_old', 'advance_coefficients' )
-
-      if ( minctrl%mintype /= 1 ) then
-        nullify( Xvec_old )
-        call re_alloc( Xvec_old, 1, CG_size, 'Xvec_old', 'advance_coefficients' )
-
-        if ( minctrl%mintype == 3 ) then
-          call init_BFGS( minctrl%nelems )
+    if ( minctrl%use_prec ) then
+#ifdef MPI
+      Gvec(:) = LinearPrec(:)
+      call MPI_ALLREDUCE( Gvec, LinearPrec, minctrl%nelems, &
+                          MPI_double_precision, MPI_sum, MPI_COMM_WORLD, &
+                          MPI_error )
+#endif
+      ! In the preconditioner should be the INVERSE of the hessian,
+      ! so we take that into account here. Also, we turn values of zero
+      ! to 1 to avoid calculation issues.
+      do jpc = 1, minctrl%nelems
+        if ( abs(LinearPrec(jpc)) < 1D-5 ) then
+          LinearPrec(jpc) = 1.0_dp
         else
-          call init_LBFGS( minctrl%nelems )
+          LinearPrec(jpc) = 2.0_dp / LinearPrec(jpc)
         endif
-      endif
+      enddo
     endif
 
     ! We set the CG coordinates and gradients.
@@ -190,12 +235,12 @@ contains
       enddo
     enddo
 
+    if ( minctrl%use_prec ) LinearPrec(:) = 0.0_dp
     call timer('advance_coefficients', 2)
   end subroutine advance_coefficients
 
   subroutine get_deltaX( Nsize, x_vec, h_vec, g_vec, dxMax )
     implicit none
-
     integer , intent(in)    :: Nsize
     real(dp), intent(in)    :: h_vec(Nsize)
     real(dp), intent(in)    :: g_vec(Nsize)
@@ -366,9 +411,9 @@ contains
     integer , intent(in)    :: Nsize
 
     nullify( LBFGS_y, LBFGS_s )
-    call re_alloc( LBFGS_y , 1, minctrl%LBFGSm, 1, Nsize, &
+    call re_alloc( LBFGS_y , 1, Nsize, 1, minctrl%LBFGSm, &
                   'LBFGS_y', 'init_LBFGS' )
-    call re_alloc( LBFGS_s , 1, minctrl%LBFGSm, 1, Nsize, &
+    call re_alloc( LBFGS_s , 1, Nsize, 1, minctrl%LBFGSm, &
                   'LBFGS_s', 'init_LBFGS' )
 
     LBFGS_y(:,:) = 0.0_dp
@@ -376,7 +421,6 @@ contains
   end subroutine init_LBFGS
 
   subroutine get_LBFGS_dir( Nsize )
-    use contract_basis_c, only : get_total_coefs
     use precision       , only : dp
 
     implicit none
@@ -428,10 +472,6 @@ contains
       D_direction(:) = D_direction(:) - tmp * LBFGS_y(:,idim)
     enddo
 
-    ! We begin R vector as R = H0 * Q, where H is an approximation
-    ! to the inverse Hessian. Since we choose this approximation
-    ! as gamma_k * I, the result is the same as multiplying Q by
-    ! an scalar gamma_k.
     ! In the original BFGS algorithm, we get the -Direction and use
     ! the gradient G, while here we have -G. We hide this differences
     ! in the sign of the "tmp" variable in the follwing lines.
@@ -439,7 +479,21 @@ contains
     tmp =   ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_y(:,idim), 1 )
     tmp = - ddot( Nsize, LBFGS_s(:,idim), 1, LBFGS_y(:,idim), 1 ) / tmp
 
-    D_direction(:) = tmp * D_direction(:)
+    ! We begin R vector as R = H0 * Q, where H0 is an approximation
+    ! to the inverse Hessian.
+    if ( minctrl%use_prec ) then
+      ! The preconditioner here is the H0 aproximation itself, which
+      ! is a diagonal matrix.
+      do jpc = 1, Nsize
+        D_direction(jpc)  = LinearPrec(jpc) * D_direction(jpc)
+      enddo
+    else
+      ! Without preconditioner, we choose the inverse Hessian
+      ! approximation as gamma_k * I. Therefore, the result is
+      ! the same as multiplying Q by an scalar gamma_k.
+
+      D_direction(:) = tmp * D_direction(:)
+    endif
 
     ! We now construct the R vector in a similar way as Q.
     do idim = 1, minctrl%LBFGSn -1

@@ -25,6 +25,7 @@ module contract_basis_c
   public :: set_deriv_c
   public :: add_coef_c
   public :: add_deriv_c
+  public :: get_cont_linear_idx_c
 
   public :: cpy_coefs_to_array
   public :: cpy_deriv_to_array
@@ -332,6 +333,23 @@ subroutine set_coefs_by_array( c_array )
   enddo
   enddo
 end subroutine set_coefs_by_array
+
+function get_cont_linear_idx_c( i_at, i_orb, i_pr ) result( idx )
+  implicit none
+  integer, intent(in) :: i_at, i_orb, i_pr
+  integer :: iatom, idx
+
+  idx = 0
+  if ( i_at == 1 ) then
+    idx = ( i_orb - 1 ) * size(atom_contractions(1)%coeffs,2) + i_pr
+  else
+    do iatom = 1, i_at -1
+      idx = idx + size(atom_contractions(iatom)%coeffs,1) * &
+                  size(atom_contractions(iatom)%coeffs,2)
+    enddo
+    idx = idx + ( i_orb - 1 ) * size(atom_contractions(iatom)%coeffs,2) + i_pr
+  endif
+end function get_cont_linear_idx_c
 
 subroutine bcast_derivs()
   ! Usually each node calculates only the derivatives associated with

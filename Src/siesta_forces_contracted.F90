@@ -20,7 +20,7 @@ subroutine siesta_forces_contracted( istep )
   use contract_basis  , only : adjust_contractions, set_coef_tolerance, &
                                jstep => cont_optimization_iter
   use fdf             , only : fdf_get
-  use m_contract_diis , only : coef_diis_end, set_coef_diis
+  use m_contract_diis , only : coef_diis_end, set_coef_diis, do_coef_diis
   use m_contract_ig   , only : get_initial_guess
   use m_contract_opt  , only : set_minimizer
   use m_contract_ortho, only : set_orthogonalization
@@ -46,7 +46,7 @@ subroutine siesta_forces_contracted( istep )
       call set_coef_diis( )
       call set_orthogonalization( )
       call set_coef_tolerance( )
-      call set_minimizer( )
+      if ( .not. do_coef_diis() ) call set_minimizer( )
 
       max_steps   = fdf_get( 'Basis.Contraction.MaxSteps'   , max_steps )
       print_deriv = fdf_get( 'Basis.Contraction.PrintDerivs', print_deriv )
@@ -102,10 +102,10 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   use class_dSpData1D , only : val, newdSpData1D
   use class_dSpData2D , only : val, newdSpData2D
   use class_zSpData2D , only : val, newzSpData2D
-  use contract_basis  , only : maxnMp, numMp, listMptrp, listMp, prim_S_1D,   &
-                               prim_Hvkb_1D, prim_Hkin_1D, prim_H_2D,         &
-                               prim_H_so_off_2D, prim_H_so_off, prim_Dmat_1D, &
-                               prim_S, prim_Hvkb, prim_Hkin, prim_sparse_pattern
+  use contract_basis  , only : maxnMp, numMp, listMptrp, listMp, prim_S_1D, &
+                               prim_Hvkb_1D, prim_Hkin_1D, prim_H_2D,       &
+                               prim_H_so_off_2D, prim_H_so_off, prim_S,     &
+                               prim_Hvkb, prim_Hkin, prim_sparse_pattern
   use m_contract_comm , only : setup_primitive_comm
   use m_contract_ortho, only : doing_orthog, orthogonalize_coefficients
   use m_hsparse_primit, only : hsparse_primitive
@@ -155,13 +155,6 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   write(oname,"(a,i0)") "H primitive at step ", istep
   call newdSpData2D( prim_sparse_pattern, spin%H, block_dist, &
                      prim_H_2D, name = oname )
-
-  if ( adjust_contractions ) then
-    write(oname,"(a,i0)") "Dmat primitive at step ", istep
-    call newdSpData1D( prim_sparse_pattern, block_dist, prim_Dmat_1D, &
-                       name = oname )
-  endif
-
   if ( spin%SO_onsite ) then
     ! COMPLETE
   endif
@@ -225,9 +218,12 @@ subroutine calculate_dEda( istep, cont_step )
   use class_dSpData2D     , only : val
   use contract_basis      , only : numMp, listMptrp, listMp, maxnMp,         &
                                    prim_H_2D, prim_H, prim_Hkin, &
-                                   prim_Hvkb, prim_S, prim_D, prim_Dmat_1D
+                                   prim_Hvkb, prim_S
   use contract_basis_c    , only : bcast_derivs
-  use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda
+  use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda, &
+                                   add_precond
+  use m_contract_diis     , only : do_coef_diis
+  use m_contract_opt      , only : needs_preconditioner, LinearPrec
   use m_dhscf_primit      , only : dhscf_primit_init, dhscf_primit
   use m_ntm               , only : ntm
   use m_spin              , only : spin
@@ -268,20 +264,32 @@ subroutine calculate_dEda( istep, cont_step )
   ! both this, the overlap matrix, the density matrix and the energy density
   ! matrix to construct the coefficient derivatives.
   call reset_dEda(na_u, isa)
-  prim_D => val(prim_Dmat_1D)
-  prim_D = 0.0_dp
   call setup_orbital_comm( na_u, nopr_u, no_u, iaprim, lasto, numh, listh, &
                            listhptr )
 
   ! We add the first term: rho * H
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, no_u, na_s,&
-                 1, prim_H, Dscf, .false.)
+                 1, prim_H, Dscf, .false. )
 
   ! Second term: - Erho * S
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, no_u, na_s,&
-                 1, prim_S, Escf, .true.)
+                 1, prim_S, Escf, .true. )
+
+  if ( ( .not. do_coef_diis() ) .and. needs_preconditioner() ) then
+  ! We add the first term: rho * H
+    call add_precond( maxnh,  numh,  listhptr,  listh, maxnMp, numMp,   &
+                      listMptrp, listMp, lastpr, iaorb, iphorb, iaprim, &
+                      iprimit, no_u, na_s, 1, prim_H, Dscf, .false.,    &
+                      LinearPrec )
+
+    ! Second term: - Erho * S
+    call add_precond( maxnh,  numh,  listhptr,  listh, maxnMp, numMp,   &
+                      listMptrp, listMp, lastpr, iaorb, iphorb, iaprim, &
+                      iprimit, no_u, na_s, 1, prim_S, Escf, .true.,     &
+                      LinearPrec )
+  endif
 
   call timer('bcast_derivs', 1)
   call bcast_derivs()

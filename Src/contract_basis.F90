@@ -17,6 +17,7 @@ module contract_basis
   public :: set_deriv
   public :: add_coef
   public :: add_deriv
+  public :: cont_linear_idx
 
   public :: phiatm_contracted
   public :: rcut_contracted
@@ -43,11 +44,9 @@ module contract_basis
   real(dp)       , public, pointer :: prim_S(:)          => null()
   real(dp)       , public, pointer :: prim_Hvkb(:)       => null()
   real(dp)       , public, pointer :: prim_Hkin(:)       => null()
-  real(dp)       , public, pointer :: prim_D(:)          => null()
   real(dp)       , public, pointer :: prim_H(:,:)        => null()
   complex(dp)    , public, pointer :: prim_H_so_off(:,:) => null()
   type(dSpData1D), public :: prim_S_1D
-  type(dSpData1D), public :: prim_Dmat_1D
   type(dSpData1D), public :: prim_Hvkb_1D
   type(dSpData1D), public :: prim_Hkin_1D
   type(dSpData2D), public :: prim_H_2D
@@ -154,16 +153,26 @@ subroutine destroy_contractions()
   implicit none
 
   call delete( prim_S_1D )
-  call delete( prim_Dmat_1D )
   call delete( prim_Hvkb_1D )
   call delete( prim_Hkin_1D )
   call delete( prim_H_2D )
   call delete( prim_H_so_off_2D )
   call delete( prim_sparse_pattern )
 
-  nullify( prim_S, prim_D, prim_H, prim_Hvkb, prim_Hkin, prim_H_so_off )
+  nullify( prim_S, prim_H, prim_Hvkb, prim_Hkin, prim_H_so_off )
 end subroutine destroy_contractions
 
+function cont_linear_idx( i_at, i_orb, i_pr ) result( idx )
+  use atomlist        , only : indxua
+  use contract_basis_c, only : get_cont_linear_idx_c
+  implicit none
+  integer, intent(in) :: i_at, i_orb, i_pr
+  integer :: iua, idx
+
+  iua = indxua( i_at )
+  if ( iua == 0 ) iua = i_at
+  idx = get_cont_linear_idx_c( iua, i_orb, i_pr )
+end function cont_linear_idx
 !---------------------------------------------------------------!
 ! AtmFuncs wrappers                                             !
 !                                                               !
