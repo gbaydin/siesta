@@ -64,7 +64,7 @@ contains
     integer     , intent(in)    :: nvmax
     integer     , intent(in)    :: nuo
     integer     , intent(in)    :: nuotot
-    integer     , intent(in)    :: iaprim(nuotot)
+    integer     , intent(in)    :: iaprim(*)
     type(tSpin) , intent(in)    :: spin
     integer     , intent(in)    :: iprimit(*)
     integer     , intent(in)    :: isa(*)

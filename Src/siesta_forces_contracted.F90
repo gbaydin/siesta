@@ -61,7 +61,7 @@ subroutine siesta_forces_contracted( istep )
       endif
       not_inited = .false.
     endif
-    call setup_primitive_data( istep, adjust_contractions )
+    call setup_primitive_data( istep )
     call write_coef_rst( )
   endif
   if ( .not. adjust_contractions ) then
@@ -93,7 +93,7 @@ subroutine siesta_forces_contracted( istep )
 end subroutine siesta_forces_contracted
 
 
-subroutine setup_primitive_data( istep, adjust_contractions )
+subroutine setup_primitive_data( istep )
   ! This subroutine sets up the primitive sizes, sparsity arrays, the
   ! overlap matrix and H0 contribution to the Hamiltonian.
   use atomlist        , only : nopr_u, nopr_s, nopr_l, iprimit, lastpr, &
@@ -121,7 +121,6 @@ subroutine setup_primitive_data( istep, adjust_contractions )
 
   implicit none
   integer, intent(in) :: istep
-  logical, intent(in) :: adjust_contractions
 
   character(len=256) :: oname
   logical            :: ill_defined
@@ -201,7 +200,7 @@ subroutine setup_primitive_data( istep, adjust_contractions )
   ! be orthogonal; as such we need to renormalize the contraction coefficients
   call setup_primitive_comm( na_u, nopr_u, no_u, iaorb, lastpr, numMp, &
                              listMp, listMptrp )
-  if ( ( istep < 2 ) .or. doing_orthog() ) &
+  if ( doing_orthog() ) &
      call orthogonalize_coefficients( na_u, isa, .true. )
 
   if ( node == 0 ) call print_coeffs( 1 )

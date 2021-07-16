@@ -181,9 +181,8 @@
 
       call timer( 'state_init', 1 )
 
-      istp = istp + 1
-
       if (IOnode .and. (cont_optimization_iter < 1) ) then
+      istp = istp + 1
       write(6,'(/,t22,a)') repeat('=',36)
       select case (idyn)
       case (0)

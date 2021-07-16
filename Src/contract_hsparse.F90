@@ -669,13 +669,13 @@ contains
               listhptmp(numMp(iiprim)) = jprim
             endif
           enddo ! End second primitive loop
-
-          ! Restore conect array for primitives
-          do jb = 1, numMp(iiprim)
-            jprim = listhptmp(jb)
-            conec_prim(jprim) = .false.
-          enddo
         enddo ! jnat
+
+        ! Restore conect array for primitives
+        do jb = 1, numMp(iiprim)
+          jprim = listhptmp(jb)
+          conec_prim(jprim) = .false.
+        enddo
       enddo ! End primitive loop
     enddo
 
@@ -763,19 +763,19 @@ contains
             endif ! .not. connected
 
             if ((prim_connected) .and. ( .not. conec_prim(jprim))) then
-                conec_prim(jprim) = .true.
-                numMp(iiprim) = numMp(iiprim) +1
-                ind = listMptrp(iiprim) + numMp(iiprim)
-                listMp(ind) = jprim
+              conec_prim(jprim) = .true.
+              numMp(iiprim) = numMp(iiprim) +1
+              ind = listMptrp(iiprim) + numMp(iiprim)
+              listMp(ind) = jprim
             endif
           enddo ! j primitive
-
-          ! Restore conec array for primitives.
-          do jb = 1, numMp(iiprim)
-            jprim = listMp(listMptrp(iiprim) + jb)
-            conec_prim(jprim) = .false.
-          enddo
         enddo ! j atom
+
+        ! Restore conec array for primitives.
+        do jb = 1, numMp(iiprim)
+          jprim = listMp(listMptrp(iiprim) + jb)
+          conec_prim(jprim) = .false.
+        enddo
       enddo ! primitives iprim
     enddo ! ia
 
