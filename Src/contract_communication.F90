@@ -118,6 +118,7 @@ contains
 
     if ( nodes == 1 ) return
     call timer('setup_prim_comm', 1)
+    call destroy_primitive_comm()
 
     nullify( hasPrims, primsGtmp, primAdded, primsFromNode )
     call re_alloc( hasPrims , 1, nPrims, 'hasPrims' , 'setup_primitive_comm' )

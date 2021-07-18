@@ -21,7 +21,7 @@ subroutine siesta_forces_contracted( istep )
                                jstep => cont_optimization_iter
   use fdf             , only : fdf_get
   use m_contract_diis , only : coef_diis_end, set_coef_diis, do_coef_diis
-  use m_contract_ig   , only : get_initial_guess
+  use m_contract_ig   , only : get_initial_guess, reset_siesta_vars
   use m_contract_opt  , only : set_minimizer
   use m_contract_ortho, only : set_orthogonalization
   use m_siesta_forces , only : siesta_forces
@@ -60,7 +60,10 @@ subroutine siesta_forces_contracted( istep )
         call get_initial_guess( )
       endif
       not_inited = .false.
+    else
+      call reset_siesta_vars( .true. )
     endif
+
     call setup_primitive_data( istep )
     call write_coef_rst( )
   endif

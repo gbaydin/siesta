@@ -2,6 +2,7 @@ module m_contract_ig
   implicit none
   private
   public :: get_initial_guess
+  public :: reset_siesta_vars
 
   ! These set of subroutines get an initial guess for the contraction
   ! coefficients starting from a decompostion (either QR or Eigenvalue)
@@ -120,32 +121,52 @@ contains
     call timer('contraction_initial_guess', 2)
   end subroutine get_initial_guess
 
-  subroutine reset_siesta_vars( restore )
+  subroutine reset_siesta_vars( contracted_space )
     use alloc           , only : re_alloc, de_alloc
-    use atomlist        , only : lasto, reset_atomlists, initatomlists, &
-                                 no_u, no_l, superc
+    use atomlist        , only : initatomlists, superc, no_u, no_l, &
+                                 indxua, lasto, lastkb, lastpr, qa, amass, &
+                                 in_kb_orb_u_range, iaorb, iphorb, indxuo, &
+                                 iaprim, iprimit, indxupr, Datm, rco, iaKB,&
+                                 iphKB, rckb
     use contract_basis_c, only : contractions_on, contractions_off
     use kpoint_scf_m    , only : kpoint_scf
     use m_eo            , only : eo, qo
     use m_rmaxh         , only : rmaxh
     use m_spin          , only : spin
-    use m_struct_init   , only : struct_init
     use parallel        , only : node, nodes
     use parallelsubs    , only : GetNodeOrbs
     use siesta_geom     , only : na_u, xa, ucell, scell, nsc
 
     implicit none
-    logical, intent(in) :: restore
+    logical, intent(in) :: contracted_space
 
-    call reset_atomlists()
+    call de_alloc( indxua, 'indxua', 'reset_siesta_vars' )
+    call de_alloc( lastkb, 'lastkb', 'reset_siesta_vars' )
+    call de_alloc( lasto , 'lasto' , 'reset_siesta_vars' )
+    call de_alloc( lastpr, 'lastpr', 'reset_siesta_vars' )
+    call de_alloc( qa    , 'qa'    , 'reset_siesta_vars' )
+    call de_alloc( amass , 'amass' , 'reset_siesta_vars' )
+    call de_alloc( in_kb_orb_u_range, 'in_kb', 'reset_siesta_vars' )
 
-    if (restore) then
+    call de_alloc( iaorb  , 'iaorb'  , 'reset_siesta_vars' )
+    call de_alloc( iphorb , 'iphorb' , 'reset_siesta_vars' )
+    call de_alloc( indxuo , 'indxuo' , 'reset_siesta_vars' )
+    call de_alloc( iaprim , 'iaprim' , 'reset_siesta_vars' )
+    call de_alloc( iprimit, 'iprimit', 'reset_siesta_vars' )
+    call de_alloc( indxupr, 'indxupr', 'reset_siesta_vars' )
+
+    call de_alloc( Datm , 'Datm' , 'reset_siesta_vars' )
+    call de_alloc( rco  , 'rco'  , 'reset_siesta_vars' )
+    call de_alloc( iaKB , 'iaKB' , 'reset_siesta_vars' )
+    call de_alloc( iphKB, 'iphKB', 'reset_siesta_vars' )
+    call de_alloc( rckb , 'rckb' , 'reset_siesta_vars' )
+
+    if (contracted_space) then
       call contractions_on()
     else
       call contractions_off()
     endif
 
-    call struct_init()
     call initatomlists()
     call initparallel( no_u, na_u, lasto, xa, ucell, rmaxh )
     call GetNodeOrbs( no_u, node, nodes, no_l )

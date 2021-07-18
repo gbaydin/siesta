@@ -117,6 +117,7 @@ contains
 
     if ( nodes == 1 ) return
     call timer('setup_orbital_comm', 1)
+    call destroy_orb_comm()
     nullify( hasOrbs, orbsGtmp, orbAdded, orbsFromNode )
     call re_alloc( hasOrbs , 1, nOrbs , 'hasOrbs' , 'setup_orbital_comm' )
     call re_alloc( orbsGtmp, 1, nOrbs , 'orbsGtmp', 'setup_orbital_comm' )
