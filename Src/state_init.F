@@ -96,7 +96,6 @@
       use contract_basis  , only: doing_contractions, maxnMp, numMp,
      &                            listMptrp, listMp, prim_s,
      &                            cont_optimization_iter
-      use m_contract_comm , only: contract_matrix
       use m_overlap_primit, only: overlap_contracted
 #ifdef SIESTA__CHESS
       use m_chess, only: CheSS_init, get_CheSS_parameter
@@ -689,10 +688,9 @@
         endif
       else
         if ( doing_contractions() ) then
-          call contract_matrix( maxnh, numh, listhptr, listh, maxnMp,
-     &                          numMp, listMptrp, listMp, lasto, iaorb,
-     &                          iphorb, iaprim, iprimit, nopr_u, na_s,
-     &                          1, prim_S, S )
+          call overlap_contracted( na_u, na_s, isa, scell, xa, rmaxo,
+     &                             no_s, iphorb, lasto, iprimit, lastpr,
+     &                             maxnh, numh, listhptr, listh, S )
         else
           call overlap( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &                  maxnh, lasto, iphorb, isa, numh, listhptr,

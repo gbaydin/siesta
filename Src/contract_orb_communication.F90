@@ -472,7 +472,7 @@ contains
   subroutine add_dEda( maxnM,  numM,  listMptr,  listM,        &
                        maxnMp, numMp, listMptrp, listMp,       &
                        lastpr, iaorb, iphorb, iaprim, iprimit, &
-                       nuo, nAtm, nSpin, pMat, oMat, subtract )
+                       nuo, nAtm, nPrim, nSpin, pMat, oMat, subtract )
   ! Adds terms to the derivative of the energy with respect to
   ! contraction coefficients.
   !
@@ -520,6 +520,7 @@ contains
     integer , intent(in)    :: nSpin
     integer , intent(in)    :: nuo
     integer , intent(in)    :: nAtm
+    integer , intent(in)    :: nPrim
     integer , intent(in)    :: iaorb(*)
     integer , intent(in)    :: iphorb(*)
     integer , intent(in)    :: iaprim(*)
@@ -542,11 +543,16 @@ contains
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,   &
                          ioL, iCom, mInd, mIndp, rowSize, rowStart, indStart, &
                          iRcv
+    integer , pointer :: prim_idx(:)
     real(dp), pointer :: buffer(:)
 #endif
     call timer('add_dEda', 1)
     sgn = 1
     if ( subtract ) sgn = -1
+
+    nullify( prim_idx )
+    call re_alloc( prim_idx, 1, nPrim, 'prim_idx', 'add_dEda')
+    prim_idx(1:nPrim) = 0
 
     if ( nodes == 1 ) then
       ! Serial execution
@@ -559,12 +565,18 @@ contains
           do ipr = lastpr(ia-1) +1, lastpr(ia)
             ipra = iprimit(ipr)
 
+            prim_idx(1:nPrim) = 0
+            do jpc = 1, numMp(ipr)
+              mIndp = listMptrp(ipr) + jpc
+              jpr   = listMp(mIndp)
+              prim_idx(jpr) = mIndp
+            enddo
+
             ! We then loop over all non-zero elements
             ! corresponding to a given orbital. Also, we
             ! need to recover the original atom and orbital
             ! identities.
             accum = 0.0_dp
-
             do jc = 1, numM(io)
               mInd = listMptr(io) + jc
               jo   = listM(mInd)
@@ -575,14 +587,10 @@ contains
               ! atom id for both the primitive and the orbital
               ! coincide.
               accumpr = 0.0_dp
-              do jpc = 1, numMp(ipr)
-                mIndp = listMptrp(ipr) + jpc
-                jpr   = listMp(mIndp)
-                jprat = iaprim(jpr)
 
-                ! We advance until we find the proper
-                ! primitives we need.
-                if ( jprat /= ja ) cycle
+              do jpr = lastpr(ja-1) +1, lastpr(ja)
+                mIndp = prim_idx(jpr)
+                if ( mIndp == 0 ) cycle
 
                 jpra    = iprimit(jpr)
                 cCoef_j = cont_coef(ja, joa, jpra)
@@ -599,14 +607,16 @@ contains
         enddo
       enddo
 
+      call de_alloc( prim_idx, 'prim_idx', 'add_dEda')
       call timer('add_dEda', 2)
       return
     endif
 
 #ifdef MPI
     nullify( buffer ) ! Buffer for send-receive.
-    call re_alloc(buffer, 1, ORBC%maxmsize * nSpin, 'buffer', 'contract_matrix')
+    call re_alloc( buffer, 1, ORBC%maxmsize * nSpin, 'buffer', 'add_dEda' )
 
+    call timer('add_dEda_s', 1)
     do iSpin = 1, nSpin
       do ioL = 1, ORBC%self_orbs
         io  = ORBC%loc_ind(ioL)
@@ -619,6 +629,13 @@ contains
           if ( iipr < 1 ) cycle
           ipra = iprimit(ipr)
 
+          prim_idx(1:nPrim) = 0
+          do jpc = 1, numMp(iipr)
+            mIndp = listMptrp(iipr) + jpc
+            jpr   = listMp(mIndp)
+            prim_idx(jpr) = mIndp
+          enddo
+
           accum = 0.0_dp
           do jc = 1, numM(iio)
             mInd= listMptr(iio) + jc
@@ -626,18 +643,12 @@ contains
             ja  = iaorb(jo)
             joa = iphorb(jo)
 
-
             ! Here we cannot loop over lastpr(ja), since the matrices
             ! only contain certain combinations (non-zero) of primitives.
             accumpr = 0.0_dp
-            do jpc = 1, numMp(iipr)
-              mIndp = listMptrp(iipr) + jpc
-              jpr   = listMp(mIndp)
-              jprat = iaprim(jpr)
-
-              ! We advance until we find the proper
-              ! primitives we need.
-              if ( jprat /= ja ) cycle
+            do jpr = lastpr(ja-1) +1, lastpr(ja)
+              mIndp = prim_idx(jpr)
+              if ( mIndp == 0 ) cycle
 
               jpra    = iprimit(jpr)
               cCoef_j = cont_coef(ja, joa, jpra)
@@ -645,6 +656,7 @@ contains
               if ( abs(cCoef_j) < coef_tol ) cycle
               accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
             enddo
+
             accum = accum + accumpr * oMat(mInd, iSpin)
           enddo
           accum = sgn * accum
@@ -653,7 +665,9 @@ contains
         enddo
       enddo
     enddo
+    call timer('add_dEda_s', 2)
 
+    call timer('add_dEda_c', 1)
     ! Send/receive the data from/to other processes.
     indStart = ORBC%self_orbs
     iRcv     = 0
@@ -680,6 +694,13 @@ contains
               if ( iipr < 1 ) cycle
               ipra = iprimit(ipr)
 
+              prim_idx(1:nPrim) = 0
+              do jpc = 1, numMp(iipr)
+                mIndp = listMptrp(iipr) + jpc
+                jpr   = listMp(mIndp)
+                prim_idx(jpr) = mIndp
+              enddo
+
               accum = 0.0_dp
               do jc = 1, extern_orb%num(iio)
                 mInd= extern_orb%ptr(iio) + jc
@@ -690,21 +711,17 @@ contains
                 ! Here we cannot loop over lastpr(ja), since the matrices
                 ! only contain certain combinations (non-zero) of primitives.
                 accumpr = 0.0_dp
-                do jpc = 1, numMp(iipr)
-                  mIndp = listMptrp(iipr) + jpc
-                  jpr   = listMp(mIndp)
-                  jprat = iaprim(jpr)
-
-                  ! We advance until we find the proper
-                  ! primitives we need.
-                  if ( jprat /= ja ) cycle
+                do jpr = lastpr(ja-1) +1, lastpr(ja)
+                  mIndp = prim_idx(jpr)
+                  if ( mIndp == 0 ) cycle
 
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
 
                   if ( abs(cCoef_j) < coef_tol ) cycle
-                  accumpr = accumpr + cCoef_j * pMat( mIndp, iSpin )
+                  accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
                 enddo
+
                 accum = accum + accumpr * buffer(ioL + jc)
               enddo
               accum = sgn * accum
@@ -740,7 +757,10 @@ contains
 
       indStart = indStart + ORBC%npr(iCom)
     enddo
-    call de_alloc( buffer , 'buffer' , 'contract_matrix' )
+    call timer('add_dEda_c', 2)
+
+    call de_alloc( buffer  , 'buffer'  , 'add_dEda' )
+    call de_alloc( prim_idx, 'prim_idx', 'add_dEda')
 
     call timer('add_dEda', 2)
 #endif

@@ -272,12 +272,12 @@ subroutine calculate_dEda( istep, cont_step )
   ! We add the first term: rho * H
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, no_u, na_s,&
-                 1, prim_H, Dscf, .false. )
+                 nopr_s, 1, prim_H, Dscf, .false. )
 
   ! Second term: - Erho * S
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
                  listMp, lastpr, iaorb, iphorb, iaprim, iprimit, no_u, na_s,&
-                 1, prim_S, Escf, .true. )
+                 nopr_s, 1, prim_S, Escf, .true. )
 
   if ( ( .not. do_coef_diis() ) .and. needs_preconditioner() ) then
   ! We add the first term: rho * H
