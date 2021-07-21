@@ -536,13 +536,12 @@ contains
     real(dp), intent(in)    :: pMat(maxnMp,nSpin)
     real(dp), intent(in)    :: oMat(maxnM ,nSpin)
 
-    integer  :: ia, io, ioa, ipr, ipra, jc , iSpin, sgn, &
-                ja, jo, joa, jpr, jpra, jpc, jprat
+    integer  :: ia, io, ioa, ipr, ipra, iSpin, mIndp, mInd, sgn, &
+                ja, jo, joa, jpr, jpra, jc
     real(dp) :: accum, accumpr, cCoef_j
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,   &
-                         ioL, iCom, mInd, mIndp, rowSize, rowStart, indStart, &
-                         iRcv
+                         ioL, iCom, rowSize, rowStart, indStart, iRcv
     integer , pointer :: prim_idx(:)
     real(dp), pointer :: buffer(:)
 #endif
@@ -566,8 +565,8 @@ contains
             ipra = iprimit(ipr)
 
             prim_idx(1:nPrim) = 0
-            do jpc = 1, numMp(ipr)
-              mIndp = listMptrp(ipr) + jpc
+            do jc = 1, numMp(ipr)
+              mIndp = listMptrp(ipr) + jc
               jpr   = listMp(mIndp)
               prim_idx(jpr) = mIndp
             enddo
@@ -583,11 +582,7 @@ contains
               ja   = iaorb(jo)
               joa  = iphorb(jo)
 
-              ! Same as before, but we must now check that the
-              ! atom id for both the primitive and the orbital
-              ! coincide.
               accumpr = 0.0_dp
-
               do jpr = lastpr(ja-1) +1, lastpr(ja)
                 mIndp = prim_idx(jpr)
                 if ( mIndp == 0 ) cycle
@@ -630,8 +625,8 @@ contains
           ipra = iprimit(ipr)
 
           prim_idx(1:nPrim) = 0
-          do jpc = 1, numMp(iipr)
-            mIndp = listMptrp(iipr) + jpc
+          do jc = 1, numMp(iipr)
+            mIndp = listMptrp(iipr) + jc
             jpr   = listMp(mIndp)
             prim_idx(jpr) = mIndp
           enddo
@@ -643,8 +638,6 @@ contains
             ja  = iaorb(jo)
             joa = iphorb(jo)
 
-            ! Here we cannot loop over lastpr(ja), since the matrices
-            ! only contain certain combinations (non-zero) of primitives.
             accumpr = 0.0_dp
             do jpr = lastpr(ja-1) +1, lastpr(ja)
               mIndp = prim_idx(jpr)
@@ -695,8 +688,8 @@ contains
               ipra = iprimit(ipr)
 
               prim_idx(1:nPrim) = 0
-              do jpc = 1, numMp(iipr)
-                mIndp = listMptrp(iipr) + jpc
+              do jc = 1, numMp(iipr)
+                mIndp = listMptrp(iipr) + jc
                 jpr   = listMp(mIndp)
                 prim_idx(jpr) = mIndp
               enddo
@@ -708,8 +701,6 @@ contains
                 ja  = iaorb(jo)
                 joa = iphorb(jo)
 
-                ! Here we cannot loop over lastpr(ja), since the matrices
-                ! only contain certain combinations (non-zero) of primitives.
                 accumpr = 0.0_dp
                 do jpr = lastpr(ja-1) +1, lastpr(ja)
                   mIndp = prim_idx(jpr)

@@ -48,8 +48,8 @@ C     and initializes data structures on the grid.
       use contract_basis  , only: doing_contractions, maxnMp,
      &                            numMp, listMptrp, listMp,
      &                            prim_Hkin, prim_Hvkb
-      use m_kinefsm_primit, only: kinefsm_contracted
-      use m_nlefsm_cont   , only: nlefsm_cont_SO_off, nlefsm_cont
+      use m_nlefsm_cont   , only : nlefsm_cont_SO_off
+      use m_contract_comm , only : contract_matrix
 
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum
@@ -120,12 +120,11 @@ C     Add on force field contribution to energy
       H_val(:) = 0.0_dp
 
       if (doing_contractions()) then
-        call kinefsm_contracted( na_u, na_s, no_s, scell, xa, indxua,
-     &                           rmaxo, maxnh, maxnh, lasto, iphorb,
-     &                           lastpr, iprimit, isa, numh, listhptr,
-     &                           listh, numh, listhptr, listh, 1,
-     &                           dummy_dm, dummy_E, dummy_fa,
-     &                           dummy_stress, H_val, .true. )
+        call contract_matrix( maxnh,  numh,  listhptr,  listh,
+     &                        maxnMp, numMp, listMptrp, listMp,
+     &                        lasto, iaorb, iphorb, lastpr, iaprim,
+     &                        iprimit, na_u, nopr_u, na_s, nopr_s, 1,
+     &                        prim_Hkin, H_val )
       else
         call kinefsm(na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &               maxnh, maxnh, lasto, iphorb, isa, numh,
@@ -141,11 +140,11 @@ C     Add on force field contribution to energy
 
       if ( .not.spin%SO_offsite ) then
         if (doing_contractions()) then
-          call nlefsm_cont( scell, na_u, na_s, isa, xa, indxua, maxnh,
-     &                      maxnh, lasto,  lastkb, lastpr, iphorb,
-     &                      iphKB, iprimit, numh, listhptr, listh,
-     &                      1, dummy_dm, dummy_E, dummy_fa,
-     &                      dummy_stress, H_val, .true. )
+          call contract_matrix( maxnh,  numh,  listhptr,  listh,
+     &                          maxnMp, numMp, listMptrp, listMp,
+     &                          lasto, iaorb, iphorb, lastpr, iaprim,
+     &                          iprimit, na_u, nopr_u, na_s, nopr_s, 1,
+     &                          prim_Hvkb, H_val )
         else
           call nlefsm(scell, na_u, na_s, isa, xa, indxua, maxnh, maxnh,
      &                lasto, lastkb, iphorb, iphKB, numh, listhptr,

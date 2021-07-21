@@ -471,10 +471,11 @@ contains
 
   end subroutine setup_primitive_comm
 
-  subroutine contract_matrix( maxnM,  numM,  listMptr,  listM,       &
-                              maxnMp, numMp, listMptrp, listMp,      &
-                              lasto, iaorb, iphorb, iaprim, iprimit, &
-                              nupr, nAtm, nSpin, pMat, oMat, addToMat )
+  subroutine contract_matrix( maxnM,  numM,  listMptr,  listM,        &
+                              maxnMp, numMp, listMptrp, listMp,       &
+                              lasto, iaorb, iphorb, lastpr, iaprim,   &
+                              iprimit, nua, nupr, nAtm, nPrim, nSpin, &
+                              pMat, oMat, addToMat )
   ! Contract a primitive-based matrix into an orbital-based matrix.
   !
   ! Input:
@@ -521,13 +522,16 @@ contains
     integer , intent(in)    :: maxnMp
     integer , intent(in)    :: maxnM
     integer , intent(in)    :: nSpin
+    integer , intent(in)    :: nua
     integer , intent(in)    :: nupr
     integer , intent(in)    :: nAtm
+    integer , intent(in)    :: nPrim
     integer , intent(in)    :: iaorb(*)
     integer , intent(in)    :: iphorb(*)
     integer , intent(in)    :: iaprim(*)
     integer , intent(in)    :: iprimit(*)
     integer , intent(in)    :: lasto(0:nAtm)
+    integer , intent(in)    :: lastpr(0:nAtm)
     integer , intent(in)    :: numM(*)
     integer , intent(in)    :: listM(*)
     integer , intent(in)    :: listMptr(*)
@@ -539,13 +543,13 @@ contains
 
     logical , intent(in), optional :: addToMat
 
-    integer  :: ia, io, ioa, ipr, ipra, jc , iSpin, &
-                ja, jo, joa, jpr, jpra, jpc, jprat
+    integer  :: ia, io, ioa, ipr, ipra, iSpin, mInd, mIndp, &
+                ja, jo, joa, jpr, jpra, jc
     real(dp) :: accum, cCoef_i, cCoef_j
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr, &
-                         iprL, iCom, mInd, mIndp, rowSize, rowStart, iRcv,  &
-                         indStart, bufSize
+                         iprL, iCom, rowSize, rowStart, iRcv, indStart, bufSize
+    integer , pointer :: prim_idx(:)
     real(dp), pointer :: buffer(:)
 #endif
 
@@ -556,54 +560,60 @@ contains
       oMat = 0.0_dp
     endif
 
+    nullify( prim_idx )
+    call re_alloc( prim_idx, 1, nPrim, 'prim_idx', 'contract_matrix')
+    prim_idx(1:nPrim) = 0
+
     if ( nodes == 1) then
       ! Serial execution
       do iSpin = 1, nSpin
         ! Loop over all of the orbitals.
-        do ipr = 1, nupr
-          ipra = iprimit(ipr)
-          ia   = iaprim(ipr)
-
-          do io = lasto(ia-1)+1, lasto(ia)
+        do ia = 1, nua
+          do io = 1, lasto(ia-1) +1, lasto(ia)
             ioa = iphorb(io)
-            cCoef_i = cont_coef(ia, ioa, ipra)
-            if ( abs(cCoef_i) < coef_tol ) cycle
 
-            ! We then loop over all non-zero elements
-            ! corresponding to a given orbital. Also, we
-            ! need to recover the original atom and orbital
-            ! identities.
-            do jc = 1, numM(io)
-              jo  = listM(listMptr(io) + jc)
-              ja  = iaorb(jo)
-              joa = iphorb(jo)
+            do ipr = lastpr(ia-1) +1, lastpr(ia)
+              ipra    = iprimit(ipr)
+              cCoef_i = cont_coef(ia, ioa, ipra)
+              if ( abs(cCoef_i) < coef_tol ) cycle
 
-              accum = 0.0_dp
-              ! Same as before, but we must now check that the
-              ! atom id for both the primitive and the orbital
-              ! coincide.
-              do jpc = 1, numMp(ipr)
-                jpr   = listMp(listMptrp(ipr) + jpc)
-                jprat = iaprim(jpr)
-
-                ! We advance until we find the proper
-                ! primitives we need.
-                if ( jprat /= ja ) cycle
-
-                jpra    = iprimit(jpr)
-                cCoef_j = cont_coef(ja, joa, jpra)
-                if ( abs(cCoef_j) < coef_tol ) cycle
-
-                accum = accum + cCoef_j * cCoef_i * &
-                        pMat(listMptrp(ipr) + jpc, iSpin)
+              prim_idx(1:nPrim) = 0
+              do jc = 1, numMp(ipr)
+                mIndp = listMptrp(ipr) + jc
+                jpr   = listMp(mIndp)
+                prim_idx(jpr) = mIndp
               enddo
 
-              oMat( listMptr(io) + jc, iSpin ) = &
-                oMat( listMptr(io) + jc, iSpin ) + accum
+              ! We then loop over all non-zero elements
+              ! corresponding to a given orbital. Also, we
+              ! need to recover the original atom and orbital
+              ! identities.
+              do jc = 1, numM(io)
+                mInd = listMptr(io) + jc
+                jo  = listM(mInd)
+                ja  = iaorb(jo)
+                joa = iphorb(jo)
+
+                accum = 0.0_dp
+                do jpr = lastpr(ja-1) +1, lastpr(ja)
+                  mIndp = prim_idx(jpr)
+                  if ( mIndp == 0 ) cycle
+
+                  jpra    = iprimit(jpr)
+                  cCoef_j = cont_coef(ja, joa, jpra)
+                  if ( abs(cCoef_j) < coef_tol ) cycle
+
+                  accum = accum + cCoef_j * cCoef_i * pMat(mIndp, iSpin)
+                enddo
+
+                oMat( mInd, iSpin ) = oMat( mInd, iSpin ) + accum
+              enddo
             enddo
           enddo
         enddo
       enddo
+
+      call de_alloc( prim_idx, 'prim_idx', 'add_dEda')
       call timer('contract_matrix', 2)
       return
     endif
@@ -620,10 +630,18 @@ contains
         ipra = iprimit(ipr)
         call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
 
+        prim_idx(1:nPrim) = 0
+        do jc = 1, numMp(iipr)
+          mIndp = listMptrp(iipr) + jc
+          jpr   = listMp(mIndp)
+          prim_idx(jpr) = mIndp
+        enddo
+
         do io = lasto(ia-1) +1, lasto(ia)
           call GlobalToLocalOrb( io, Node, Nodes, iio )
           if ( iio < 1 ) cycle
-          ioa = iphorb(io)
+
+          ioa     = iphorb(io)
           cCoef_i = cont_coef(ia, ioa, ipra)
           if ( abs(cCoef_i) < coef_tol ) cycle
 
@@ -634,16 +652,9 @@ contains
             joa = iphorb(jo)
 
             accum = 0.0_dp
-            ! Here we cannot loop over lastpr(ja), since the matrices
-            ! only contain certain combinations (non-zero) of primitives.
-            do jpc = 1, numMp(iipr)
-              mIndp = listMptrp(iipr) + jpc
-              jpr   = listMp(mIndp)
-              jprat = iaprim(jpr)
-
-              ! We advance until we find the proper
-              ! primitives we need.
-              if (jprat /= ja) cycle
+            do jpr = lastpr(ja-1) +1, lastpr(ja)
+              mIndp = prim_idx(jpr)
+              if ( mIndp == 0 ) cycle
 
               jpra    = iprimit(jpr)
               cCoef_j = cont_coef(ja, joa, jpra)
@@ -679,9 +690,16 @@ contains
             ipra = iprimit(ipr)
             iipr = ii + iRcv
 
+            prim_idx(1:nPrim) = 0
+            do jc = 1, extern_pr%num(iipr)
+              mIndp = extern_pr%ptr(iipr) + jc
+              jpr   = extern_pr%lst(mIndp)
+              prim_idx(jpr) = mIndp
+            enddo
+
             do io = lasto(ia-1) +1, lasto(ia)
               call GlobalToLocalOrb( io, Node, Nodes, iio )
-              if (iio < 1) cycle
+              if ( iio < 1 ) cycle
               ioa = iphorb(io)
               cCoef_i = cont_coef(ia, ioa, ipra)
 
@@ -694,16 +712,9 @@ contains
                 joa = iphorb(jo)
 
                 accum = 0.0_dp
-                ! Here we cannot loop over lastpr(ja), since the matrices
-                ! only contain certain combinations (non-zero) of primitives.
-                do jpc = 1, extern_pr%num(iipr)
-                  mIndp = extern_pr%ptr(iipr) + jpc
-                  jpr   = extern_pr%lst(mIndp)
-                  jprat = iaprim(jpr)
-
-                  ! We advance until we find the proper
-                  ! primitives we need.
-                  if (jprat /= ja) cycle
+                do jpr = lastpr(ja-1) +1, lastpr(ja)
+                  mIndp = prim_idx(jpr)
+                  if ( mIndp == 0 ) cycle
 
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
@@ -712,7 +723,10 @@ contains
                   ! The buffer is comprised of nSpin blocks, but
                   ! iprL has that already taken into account due
                   ! to the way the loop is performed.
-                  accum = accum + cCoef_j * cCoef_i * buffer(iprL + jpc)
+
+                  ! We need to recover "jc" for buffer locations.
+                  mIndp = mIndp - extern_pr%ptr(iipr)
+                  accum = accum + cCoef_j * cCoef_i * buffer(iprL + mIndp)
                 enddo
 
                 oMat( mInd, iSpin ) = oMat( mInd, iSpin ) + accum
@@ -748,7 +762,8 @@ contains
 
       indStart = indStart + PRC%npr(iCom)
     enddo
-    call de_alloc( buffer , 'buffer' , 'contract_matrix' )
+    call de_alloc( buffer  , 'buffer'  , 'contract_matrix' )
+    call de_alloc( prim_idx, 'prim_idx', 'contract_matrix')
     call timer('contract_matrix', 2)
 #endif
   end subroutine contract_matrix

@@ -49,7 +49,8 @@
      &                             rmaxo, rmaxkb, rmaxv, rmaxdftu,
      &                             lastkb, lasto, superc, indxuo,
      &                             no_u, no_s, no_l, iza, qtots,
-     &                             lastpr, iprimit, iaprim, nopr_u
+     &                             lastpr, iprimit, iaprim, nopr_u,
+     &                             nopr_s
       use alloc,             only: re_alloc, de_alloc, alloc_report
       use m_hsparse,         only: hsparse
       use m_overlap,         only: overlap
@@ -96,7 +97,8 @@
       use contract_basis  , only: doing_contractions, maxnMp, numMp,
      &                            listMptrp, listMp, prim_s,
      &                            cont_optimization_iter
-      use m_overlap_primit, only: overlap_contracted
+      use m_contract_comm , only : contract_matrix
+      use m_overlap_primit, only : overlap_contracted
 #ifdef SIESTA__CHESS
       use m_chess, only: CheSS_init, get_CheSS_parameter
 #endif
@@ -688,9 +690,11 @@
         endif
       else
         if ( doing_contractions() ) then
-          call overlap_contracted( na_u, na_s, isa, scell, xa, rmaxo,
-     &                             no_s, iphorb, lasto, iprimit, lastpr,
-     &                             maxnh, numh, listhptr, listh, S )
+          call contract_matrix( maxnh,  numh,  listhptr,  listh,
+     &                          maxnMp, numMp, listMptrp, listMp,
+     &                          lasto, iaorb, iphorb, lastpr, iaprim,
+     &                          iprimit, na_u, nopr_u, na_s, nopr_s, 1,
+     &                          prim_S, S )
         else
           call overlap( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &                  maxnh, lasto, iphorb, isa, numh, listhptr,
