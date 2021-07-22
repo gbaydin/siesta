@@ -76,7 +76,7 @@
       use siesta_options, only : harrisfun
       use meshsubs,       only : PartialCoreOnMesh
       use meshsubs,       only : NeutralAtomOnMesh
-      use meshsubs,       only : PhiOnMesh, PrimOnMesh
+      use meshsubs,       only : PhiOnMesh, PhiOnMeshC, PrimOnMesh
       use meshsubs,       only : InitMesh
       use meshsubs,       only : InitAtomMesh
       use meshsubs,       only : setupExtMesh
@@ -121,7 +121,7 @@
       use m_ts_voltage,   only : ts_init_voltage
       use contract_basis, only : doing_contractions, atom_rmax,
      &                           cont_optimization_iter
-      use atomlist      , only : iaprim, iprimit, nopr_s
+      use atomlist    , only : iaprim, iprimit, nopr_s, lastpr, lasto
 
       implicit none
       integer, intent(in)     :: nspin, norb, iaorb(norb), iphorb(norb),
@@ -356,6 +356,29 @@ C       Compute atom positions for the second data distribution
         call InitAtomMesh( QUADRATIC, na, xa )
       endif
 
+      ! We calculate orbital values on mesh. Both numphi and numprim
+      ! have already been calculated in distriPhi/PrimOnMesh, using
+      ! the uniform distribution
+      if ( doing_contractions() ) then
+        if ( cont_optimization_iter < 2 ) then
+          if (nodes == 1) then
+            numprim_par => numprim
+          else
+            nullify(numprim_par)
+            call re_alloc( numprim_par, 1, nmpl, 'numprim_par',
+     &                     'dhscf_init' )
+            call distMeshData( UNIFORM, numprim, QUADRATIC,
+     &                         numprim_par, KEEP )
+          endif
+          call PrimOnMesh( nmpl, na, lastpr, iprimit, isa,
+     &                     numprim_par )
+
+          if (nodes > 1)
+     &       call de_alloc( numprim_par, 'numprim_par', 'dhscf_init' )
+          call de_alloc( numprim, 'numprim', 'dhscf_init' )
+        endif
+      endif
+
 C     Calculate orbital values on mesh
 !     numphi has already been computed in distriPhiOnMesh
 !     in the UNIFORM distribution
@@ -369,31 +392,18 @@ C     Calculate orbital values on mesh
      &                     numphi_par, KEEP )
       endif
 
-      call PhiOnMesh( nmpl, norb, iaorb, iphorb, isa, numphi_par )
+      if ( doing_contractions() ) then
+        call PhiOnMeshC( nmpl, na, nopr_s, lasto, lastpr, iphorb, isa,
+     &                   numphi_par )
+      else
+        call PhiOnMesh( nmpl, norb, iaorb, iphorb, isa, numphi_par )
+      endif
 
       if (nodes.gt.1) then
         call de_alloc( numphi_par, 'numphi_par', 'dhscf_init' )
       endif
       call de_alloc( numphi, 'numphi', 'dhscf_init' )
 
-      ! We do the same as above for primitives.
-      if ( doing_contractions().and.(cont_optimization_iter < 2) ) then
-        if (nodes == 1) then
-          numprim_par => numprim
-        else
-          nullify(numprim_par)
-          call re_alloc( numprim_par, 1, nmpl, 'numprim_par',
-     &                   'dhscf_init' )
-          call distMeshData( UNIFORM, numprim, QUADRATIC,
-     &                       numprim_par, KEEP )
-        endif
-        call PrimOnMesh( nmpl, nopr_s, iaprim, iprimit, isa,
-     &                   numprim_par )
-
-        if (nodes > 1)
-     &     call de_alloc( numprim_par, 'numprim_par', 'dhscf_init' )
-        call de_alloc( numprim, 'numprim', 'dhscf_init' )
-      endif
 C ----------------------------------------------------------------------
 C       Create sparse indexing for Dscf as needed for local mesh
 C       Note that this is done in the QUADRATIC distribution

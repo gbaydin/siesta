@@ -19,6 +19,7 @@
       public :: LocalChargeOnMesh ! local (positive ion) charge
       public :: ModelCoreChargeOnMesh ! model core charge for Bader
       public :: PhiOnMesh     ! Orbital values on the mesh
+      public :: PhiOnMeshC    ! Orbital values on the mesh
       public :: setupExtMesh  ! Sets up extended mesh
       public :: distriPhiOnMesh  ! Sets up data distribution
       public :: PrimOnMesh       ! Primitive values on the mesh
@@ -1054,8 +1055,6 @@ C Modules
       use fdf,       only : fdf_get
       use parallel,  only : IONode
       use alloc,     only : re_alloc
-      use contract_basis, only: doing_contractions, rcut_contracted,
-     &                          phiatm_contracted
 
       implicit none
 C Passed arguments
@@ -1152,11 +1151,7 @@ C     Find indexes and values of atomic orbitals at mesh points
         if (ipa(ia)==0) cycle ! Atomic sphere does not intersect my Box
         iphi = iphorb(io)
         is = isa(ia)
-        if (doing_contractions()) then
-          r2o = rcut_contracted(is, ia, iphi)**2
-        else
-          r2o = rcut(is,iphi)**2
-        endif
+        r2o = rcut(is,iphi)**2
 
         do iop = 1, mop
           ip0 = indexp( ipa(ia) + idop(iop) )
@@ -1175,12 +1170,7 @@ C     Find indexes and values of atomic orbitals at mesh points
               if (.not.DirectPhi) then
                 do isp = 1,nsp
                   if (r2sp(isp) .lt. r2o) then
-                    if (doing_contractions()) then
-                      call phiatm_contracted( is, iphi, ia, dxsp(1,isp),
-     &                                        phip, grphi )
-                    else
-                      call phiatm( is, iphi, dxsp(1,isp), phip, grphi )
-                    endif
+                    call phiatm( is, iphi, dxsp(1,isp), phip, grphi )
                     phi(isp,n) = phip
                   else
                     phi(isp,n) = 0.0_grid_p
@@ -1552,23 +1542,23 @@ C       It does nothing if we use synchronous communications.
         if ( ipa(ia) == 0 ) cycle ! Atomic sphere does not intersec my Box
         iphi = iprimit(io)
         is   = isa(ia)
-        r2o = rcut(is,iphi)**2
+        r2o  = rcut(is,iphi)**2
 
         ! Loop over mesh points inside rmax
         do iop = 1, mop
           ip0 = indexp( ipa(ia) + idop(iop) )
-          if ( .not. ( ip0 > 0 ) ) cycle
+          if ( ip0 > 0 ) then
+            ! Loop over sub-points to find if point is within range
+            within = .false.
+            do isp = 1, nsp
+              dxsp(1:3,isp) = xdop(1:3,iop) +xdsp(1:3,isp) -dxa(1:3,ia)
+              r2sp(isp)     = sum( dxsp(1:3,isp)**2 )
+              if ( r2sp(isp) < r2o ) within = .true.
+            enddo
 
-          ! Loop over sub-points to find if point is within range
-          within = .false.
-          do isp = 1, nsp
-            dxsp(1:3,isp) = xdop(1:3,iop) +xdsp(1:3,isp) -dxa(1:3,ia)
-            r2sp(isp)     = sum( dxsp(1:3,isp)**2 )
-            if ( r2sp(isp) < r2o ) within = .true.
-          enddo
-
-          ! If within range, add one to number of point orbitals
-          if (within) numprim(ip0) = numprim(ip0) + 1
+            ! If within range, add one to number of point orbitals
+            if ( within ) numprim(ip0) = numprim(ip0) + 1
+          endif
         enddo
       enddo
 
@@ -1578,7 +1568,7 @@ C       It does nothing if we use synchronous communications.
 #endif
       end subroutine distriPrimOnMesh
 
-      subroutine PrimOnMesh( nmpl, nprims, iaprim, iprimit, isa,
+      subroutine PrimOnMesh( nmpl, nAtm, lastpr, iprimit, isa,
      &                       numprim )
 ! Calculates the values of the primitive orbitals at the mesh points.
 ! Based on PhiOnMesh.
@@ -1603,10 +1593,13 @@ C       It does nothing if we use synchronous communications.
       use alloc,     only : re_alloc
 
       implicit none
-      integer, intent(in)    :: nmpl, nprims, iaprim(nprims),
-     &                          iprimit(nprims), isa(*)
-      ! This array was set in distriPhiOnMesh
+      integer, intent(in)    :: nmpl
+      integer, intent(in)    :: nAtm
+      integer, intent(in)    :: lastpr(0:nAtm)
+      integer, intent(in)    :: iprimit(*)
+      integer, intent(in)    :: isa(*)
       integer, intent(inout) :: numprim(nmpl)
+      ! This array was set in distriPhiOnMesh
 
       logical, save :: firsttime = .true.
 
@@ -1654,11 +1647,8 @@ C       It does nothing if we use synchronous communications.
       nliste = 1.01 * nlist
 
       ! Adjust dimensions of phi if necessary
-      if (associated(prim)) then
-        nmax = size(prim,2)
-      else
-        nmax = 0
-      endif
+      nmax = 0
+      if ( associated(prim) ) nmax = size(prim,2)
       if (nprim > nmax) then
         if (DirectPhi) then
           call re_alloc( prim, 1, nsp, 1, nprim, 'prim', 'PrimOnMesh' )
@@ -1679,41 +1669,44 @@ C       It does nothing if we use synchronous communications.
 
       ! Find indexes and values of atomic orbitals at mesh points
       numprim = 0
-      do io = 1, nprims
-        ia = iaprim(io)
-        if (ipa(ia) == 0) cycle ! Atomic sphere does not intersect my Box
-
-        iphi = iprimit(io)
+      do ia = 1, nAtm
+        if ( ipa(ia) == 0 ) cycle ! Atomic sphere does not intersect my Box
         is = isa(ia)
-        r2o = rcut(is,iphi)**2
 
-        do iop = 1, mop
-          ip0 = indexp( ipa(ia) + idop(iop) )
+        do io = lastpr(ia-1)+1, lastpr(ia)
+          iphi = iprimit(io)
+          r2o  = rcut(is,iphi)**2
 
-          if (.not. (ip0 > 0)) cycle
+          do iop = 1, mop
+            ip0 = indexp( ipa(ia) + idop(iop) )
 
-          within = .false.
-          do isp = 1,nsp
-            dxsp(1:3,isp) = xdop(1:3,iop) + xdsp(1:3,isp) - dxa(1:3,ia)
-            r2sp(isp) = sum( dxsp(1:3,isp)**2 )
-            if (r2sp(isp) < r2o) within = .true.
-          enddo
+            if ( ip0 > 0 ) then
+              within = .false.
+              do isp = 1,nsp
+                dxsp(1:3,isp) = xdop(1:3,iop) + xdsp(1:3,isp)
+     &                        - dxa(1:3,ia)
+                r2sp(isp) = sum( dxsp(1:3,isp)**2 )
+                if (r2sp(isp) < r2o) within = .true.
+              enddo
 
-          if ( within ) then
-            numprim(ip0) = numprim(ip0) + 1
-            n = endphtpr(ip0-1) + numprim(ip0)
-            lstphtpr(n) = io
-            listp2pr(n) = iop
+              if ( within ) then
+                numprim(ip0) = numprim(ip0) + 1
+                n = endphtpr(ip0-1) + numprim(ip0)
+                lstphtpr(n) = io
+                listp2pr(n) = iop
 
-            if ( DirectPhi ) cycle
-            do isp = 1, nsp
-              prim(isp,n) = 0.0_grid_p
-              if ( r2sp(isp) < r2o ) then
-                call phiatm( is, iphi, dxsp(1,isp), phip, grphi )
-                prim(isp,n) = phip
+                if ( DirectPhi ) cycle
+                do isp = 1, nsp
+                  if ( r2sp(isp) < r2o ) then
+                    call phiatm( is, iphi, dxsp(1,isp), phip, grphi )
+                    prim(isp,n) = phip
+                  else
+                    prim(isp,n) = 0.0_grid_p
+                  endif
+                enddo
               endif
-            enddo
-          endif
+            endif
+          enddo
         enddo
       enddo
 
@@ -1723,6 +1716,178 @@ C       It does nothing if we use synchronous communications.
 #endif
       end subroutine PrimOnMesh
 
+      subroutine PhiOnMeshC( nmpl, nAtm, nPrim, lasto, lastpr,
+     &                       iphorb, isa, numphi )
+        ! Calculates the values of the orbitals at the mesh points.
+        ! Similar to phiOnMesh but for contracted orbitals.
+        ! Input :
+        !   integer nmpl          : Number of mesh points in unit cell locally
+        !   integer norb          : Total number of basis orbitals in supercell
+        !   integer iaorb(norb)   : Atom to which each orbital belongs
+        !   integer iphorb(norb)  : Orbital index (within atom)
+        !   integer isa(na)       : Species index of all atoms in supercell
+        !
+        ! Output :
+        !   All output quantities are in the module meshphi
+        use precision, only : dp, grid_p
+        use atmfuncs,  only : rcut, phiatm, noprims
+        use mesh,      only : dxa, idop, indexp, ipa, mop, nsp, xdop,
+     &                        xdsp, meshLim
+        use meshphi,   only : directphi, nphi, phi, lstpht, listp2,
+     &                        endpht, resetMeshPhi, endphtpr, lstphtpr,
+     &                        prim
+        use fdf,       only : fdf_get
+        use parallel,  only : IONode
+        use alloc,     only : re_alloc, de_alloc
+        use contract_basis, only: rcut_contracted, phiatm_contracted,
+     &                            cont_coef, coef_tol
 
+        implicit none
+        integer, intent(in)    :: nmpl
+        integer, intent(in)    :: nAtm
+        integer, intent(in)    :: nPrim
+        integer, intent(in)    :: lasto(0:nAtm)
+        integer, intent(in)    :: lastpr(0:nAtm)
+        integer, intent(in)    :: iphorb(*)
+        integer, intent(in)    :: isa(*)
+        integer, intent(inout) :: numphi(nmpl)
+        ! This array was set in distriPhiOnMesh, and holds
+        ! the pre-computed count of orbitals touching a given
+        ! point. It is re-used and overwritten here.
+
+        integer  :: ia, io, iop, ip, ip0, iphi, is, isp, n, nlist,
+     &              nliste, nmax, npr, ipr, indPr, prStart, nppr
+        integer, pointer :: pr_idx(:)
+        logical  :: within
+        real(dp) :: dxsp(3,nsp), grphi(3), phip, r2o, r2sp(nsp), ccoef
+        logical, save :: firsttime = .true.
+
+        call timer( 'phiOnC', 1 )
+        if (firsttime) then
+          DirectPhi = fdf_get('DirectPhi', .false. )
+          firsttime = .false.
+        else
+          ! reset the data structures in module meshphi
+          call resetMeshPhi( )
+        endif
+
+        ! Allocate memory related to nmpl and initialize pointer array
+        nullify( endpht, phi, lstpht, listp2 )
+        call re_alloc( endpht, 0, nmpl, 'endpht', 'PhiOnMeshC' )
+
+        endpht(0) = 0
+        do ip = 1, nmpl
+          endpht(ip) = endpht(ip-1) + numphi(ip)
+        enddo
+
+        ! Allocate phi if this is not a direct calculation
+        nlist = endpht(nmpl)
+        if (DirectPhi) then
+          nphi = 1
+        else
+          nphi = nlist
+#ifdef SIESTA__DEV_INFO
+          if (IONode) then
+            write(6,"(a,i20)")
+     &          "PhiOnMesh: Number of (b)points on node 0 = ", nmpl
+            write(6,"(a,i20)")
+     &          "PhiOnMesh: nlist on node 0 = ", nlist
+          endif
+#endif
+        endif
+
+        ! Add an extra margin of error to nlist to minimise reallocations
+        nliste = 1.01 * nlist
+
+        ! Adjust dimensions of phi if necessary
+        nmax = 0
+        if ( associated(phi) ) nmax = size(phi, 2)
+        if ( nphi > nmax ) then
+          if (DirectPhi) then
+            call re_alloc( phi, 1, nsp, 1, nphi, 'phi', 'PhiOnMeshC' )
+          else
+            call re_alloc( phi, 1, nsp, 1, nliste, 'phi', 'PhiOnMeshC')
+          endif
+        endif
+
+        ! Adjust dimensions of list arrays if necessary
+        nmax = 0
+        if ( associated(lstpht) .and. associated(listp2) )
+     &                         nmax = min( size(lstpht), size(listp2) )
+        if ( nlist > nmax ) then
+          call re_alloc( lstpht, 1, nliste, 'lstpht', 'PhiOnMeshC' )
+          call re_alloc( listp2, 1, nliste, 'listp2', 'PhiOnMeshC' )
+        endif
+
+        ! Find indexes and values of atomic orbitals at mesh points
+        numphi = 0
+
+        nullify( pr_idx )
+        call re_alloc( pr_idx, 1, nPrim, 'pr_idx', 'PhiOnMeshC' )
+        do ia = 1, nAtm
+          if ( ipa(ia) == 0 ) cycle
+          is      = isa(ia)
+          prStart = lastpr(ia-1)
+          npr     = noprims(is)
+
+          do io = lasto(ia-1)+1, lasto(ia)
+            ! Atomic sphere does not intersect my Box
+            iphi = iphorb(io)
+            r2o  = rcut_contracted(is, ia, iphi)**2
+
+            do iop = 1, mop
+              ip0 = indexp( ipa(ia) + idop(iop) )
+
+              if ( ip0 > 0 ) then
+                within = .false.
+
+                do isp = 1, nsp
+                  dxsp(1:3,isp) = xdop(1:3,iop) + xdsp(1:3,isp)
+     &                          - dxa(1:3,ia)
+                  r2sp(isp)     = sum( dxsp(1:3,isp)**2 )
+                  if ( r2sp(isp) < r2o ) within = .true.
+                enddo
+                if ( within ) then
+
+                  pr_idx(1:nPrim) = 0
+                  nppr = endphtpr(ip0) - endphtpr(ip0-1)
+                  do ipr = 1, nppr
+                    indPr = endphtpr(ip0-1) + ipr
+                    pr_idx( lstphtpr( indPr ) ) = indPr
+                  enddo
+
+                  numphi(ip0) = numphi(ip0) + 1
+                  n = endpht(ip0-1) + numphi(ip0)
+                  lstpht(n) = io
+                  listp2(n) = iop
+
+                  if ( DirectPhi ) cycle
+
+                  do isp = 1,nsp
+                    if ( r2sp(isp) < r2o ) then
+
+                      phip = 0.0_grid_p
+                      do ipr = 1, npr
+                        indPr = pr_idx( prStart + ipr )
+                        if ( indPr == 0 ) cycle
+
+                        ccoef = cont_coef(ia, iphi, ipr)
+                        if ( abs(ccoef) < coef_tol ) cycle
+                        phip = phip + ccoef * prim( isp, indPr )
+                      enddo
+                      phi(isp,n) = phip
+                    else
+                      phi(isp,n) = 0.0_grid_p
+                    endif
+                  enddo
+                endif
+              endif
+            enddo
+          enddo
+        enddo
+
+        call de_alloc( pr_idx, 'pr_idx', 'PhiOnMeshC' )
+        call timer( 'phiOnC', 2 )
+      end subroutine PhiOnMeshC
 
       end module meshsubs
