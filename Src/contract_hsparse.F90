@@ -6,6 +6,13 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module m_hsparse_primit
+  use precision, only : dp
+  implicit none
+
+  public :: hsparse_contracted
+  public :: hsparse_primitive
+
+  real(dp) :: rmax
 contains
 
 ! This sub is copied from hsparse for usage when doing atomic basis
@@ -34,10 +41,11 @@ contains
                                  iphorb, nlhmax, set_xijo, folding,   &
                                  diagonal_folding, debug_folding, buffer )
     use alloc          , only : re_alloc, de_alloc
-    use atomlist       , only : indxuo, lastpr, iprimit
+    use atomlist       , only : indxuo, lastpr, iprimit, nopr_s, iaprim, nopr_u, nopr_l
     use atmfuncs       , only : rcut, noprims, nkbfis
     use atm_types      , only : nspecies, species_info, species
-    use contract_basis , only : cont_coef, coef_tol
+    use contract_basis , only : cont_coef, coef_tol, listMptrp, listMp, &
+                                numMp
     use dftu_specs     , only : switch_dftu
     use listsc_module  , only : listsc_init
     use neighbour      , only : jna=>jan, xij, r2ij, maxna=>maxnna, &
@@ -48,6 +56,11 @@ contains
     use radial         , only : rad_func
     use sorting        , only : order, ordvec, iorder
     use sparse_matrices, only : listhptr, numh, listh, xijo
+
+#ifdef MPI
+    use m_contract_comm, only : PRC, extern_pr
+    use parallelsubs   , only : GlobalToLocalPrim
+#endif
 
     implicit none
     integer, intent(in)           :: na
@@ -67,35 +80,23 @@ contains
 
     external :: timer
 
+    integer :: ia, ikb, ind, inkb, io, ioa, is, isel, ja, jnat, jo, joa,&
+               js, jc, ka, kna, ks, ncells, nlh, nna, nnkb, no, nua, nuo,  &
+               nuotot, jb, ipra, iprim, jpra, jprim, mInd, mIndp, ipr, jpr,&
+               nprints
 
-    real(dp), parameter  :: tol = 1.0d-8   ! tolerance
+    integer, pointer :: listhtmp(:), prim_n(:)
+    logical, pointer :: conect(:)
 
-    real(dp), allocatable :: rkbmax(:)          ! maximum KB radius of each species
-    real(dp), allocatable :: rorbmax(:)         ! maximum ORB radius of each species
-    real(dp), allocatable :: rdftumax(:)        ! maximum LDA+U radius of each species
-    real(dp), allocatable :: rmax_projectors(:) ! maximum projector radius of each species
-    integer :: maxnkb  = 500  ! max no. of atoms with KB projectors which
-                              ! overlap another atom's orbitals.
-
-    integer :: ia, iio, ikb, ind, inkb, io, ioa, is, isel, ja, jnat, jo, joa,&
-              js, ka, kna, ks, ncells, nlh, nna, nnkb, no, nua, nuo,  &
-              nuotot, jb, ipra, iprim, jpra, jprim
-
-    real(dp) :: rci, rcj, rck, rij, rik, rjk, rmax, rmaxkb, rmaxo, rmaxdftu, &
-                buffer_
-
-    real(dp), dimension(:), pointer :: rckb
-    logical,  dimension(:), pointer :: conect
-    integer,  dimension(:), pointer :: index
-    integer,  dimension(:), pointer :: knakb
-    integer,  dimension(:), pointer :: listhtmp
-
-    logical :: connected, prim_connected
-    logical :: third_centers ! Whether we need to consider interactions mediated
-                            ! by projectors at third centers
-    type(species_info), pointer :: spp
-    type(rad_func),     pointer :: pp
+    logical :: connected
     logical :: debug
+    real(dp) :: rij
+
+
+#ifdef MPI
+    integer           :: iCom, iio, iipr, ii, iRcv, indStart
+    integer , pointer :: prim_idx(:), prim_com(:)
+#endif
 
     call timer( 'hsparse_contracted', 1 )
 
@@ -116,70 +117,8 @@ contains
     call re_alloc( listhtmp, 1, no , 'listhtmp'  , 'hsparse_contracted' )
     call re_alloc( conect  , 1, no , 'conect'    , 'hsparse_contracted' )
 
-    nullify( knakb, rckb, index )
-    call re_alloc( knakb, 1, maxnkb, 'knakb', 'hsparse_contracted' )
-    call re_alloc( rckb , 1, maxnkb, 'rckb' , 'hsparse_contracted' )
-    call re_alloc( index, 1, maxna , 'index', 'hsparse_contracted' )
-
-    ! Buffer is an additional buffer value to be added to the extent of
-    ! the orbitals.
-    buffer_ = 0.0_dp
-    if (present(buffer)) buffer_ = buffer
-
-    ! Find maximum radius of the KB and LDA+U projectors of each species (and total)
-    ! Also for orbitals (for possible future extra optimizations)
-    allocate( rkbmax(nspecies), rorbmax(nspecies), rdftumax(nspecies) )
-    allocate( rmax_projectors(nspecies) )
-    rmaxo    = 0.0_dp
-    rmaxkb   = 0.0_dp
-    rmaxdftu = 0.0_dp
-
-    do is = 1, nspecies
-      ! Species orbital range
-      rorbmax(is) = 0.0_dp
-      do io = 1, noprims(is)
-        rorbmax(is) = max( rorbmax(is), rcut(is,io) + buffer_ )
-      enddo
-      rmaxo = max( rmaxo, rorbmax(is) )
-
-      ! Species KB range
-      rkbmax(is) = 0.0_dp
-      do ikb = 1, nkbfis(is)
-        rkbmax(is) = max( rkbmax(is), rcut(is,-ikb) + buffer_ )
-      enddo
-      rmaxkb = max( rmaxkb, rkbmax(is) )
-
-      ! Species DFTU range
-      rdftumax(is) = 0.0_dp
-      if ( switch_dftu ) then
-        spp => species(is)
-        do io = 1, spp%n_pjdftunl
-          pp => spp%pjdftu(io)
-          rdftumax(is) = max( rdftumax(is), pp%cutoff + buffer_ )
-        enddo
-      endif
-      rmaxdftu = max( rmaxdftu, rdftumax(is) )
-    enddo
-
-    ! Now calculate an approximate range for the neighbor search
-    if ( negl ) then
-      ! If we neglect the KB projectors in the interaction scheme
-      ! we might still have to worry about the DFTU projectors
-      rmax = rmaxo + rmaxdftu
-      third_centers = switch_dftu
-      rmax_projectors(1:nspecies) = rdftumax(1:nspecies)
-    else
-      rmax = rmaxo + max(rmaxkb, rmaxdftu)
-      do is = 1, nspecies
-        rmax_projectors(is) = max(rdftumax(is), rkbmax(is))
-      enddo
-      third_centers = .true.
-    endif
-    rmax = rmax * 2.0_dp
-
-    ! Initialize internal data structures in neighb
-    isel = 0
-    call mneighb( cell, rmax, na, xa, 0, isel, nna )
+    nullify( prim_n )
+    call re_alloc(prim_n, 1, nopr_s, 'prim_n', 'hsparse_contracted')
 
     numh(1:nuo)    = 0
     conect(1:no)   = .false.
@@ -188,121 +127,163 @@ contains
     folding          = .false.
     diagonal_folding = .false.
 
+    call mneighb( cell, rmax, na, xa, 0, 0, nna )  ! Initialize neighbour arrays.
+
+    call timer( 'hsparse_c1', 1 )
     ! Find number of non-zeros in H
-    do ia = 1, nua ! atoms in unit cell
-      ! Find neighbour atoms within maximum range
-      call mneighb( cell, rmax, na, xa, ia, isel, nna )
-      call re_alloc( index, 1, maxna, 'index', 'hsparse_contracted' )
+    if ( nodes == 1) then ! Serial execution
+      do ia = 1, nua
+        do io = lasto(ia-1) +1, lasto(ia)
+          ioa = iphorb(io)
 
-      ! Order neighbours in a well defined way
-      call ordvec( tol,  3, nna, xij, index )
-      call iorder( jna,  1, nna, index )
-      call order ( r2ij, 1, nna, index )
+          do ipr = lastpr(ia-1) +1, lastpr(ia)
+            ipra    = iprimit(ipr)
+            if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
-      is = isa(ia)
+            do jc = 1, numMp(ipr)
+              mIndp = listMptrp(ipr) + jc
+              jpr   = listMp(mIndp)
+              ja    = iaprim(jpr)
+              jpra  = iprimit(jpr)
 
-      do io = lasto(ia-1)+1, lasto(ia) ! Loop over orbitals
-        call GlobalToLocalOrb( io, Node, Nodes, iio)
-        if (iio < 1) cycle
-        ioa = iphorb(io)
+              do jo = lasto(ja-1) +1, lasto(ja)
+                if ( conect(jo) ) cycle
+                joa = iphorb(jo)
+                if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
 
-        ! Find orbitals connected by direct overlap or
-        ! through a KB or LDA+U projector
-        do jnat = 1, nna
-          ja  = jna(jnat)
-          js  = isa(ja)
-          rij = sqrt( r2ij(jnat) )
+                conect(jo) = .true.
+                numh(io) = numh(io) +1
+                listhtmp(numh(io)) = jo
+              enddo ! jo
+            enddo ! jc
+          enddo ! ipr
 
-          do jo = lasto(ja-1) +1, lasto(ja)
-            !If not yet connected (we only allow one connection, and
-            !reserve space for it)
-            if ( conect(jo) ) cycle
-            do iprim = lastpr(ia-1)+1, lastpr(ia) ! Loop over primitives
-              ipra = iprimit(iprim)
+          ! Restore conect array for next orbital io
+          do jc = 1, numh(io)
+            jo = listhtmp(jc)
+            conect(jo) = .false.
+          enddo
+        enddo ! io
+      enddo !ia
+#ifdef MPI
+    else ! Parallel excecution
+      nullify( prim_idx, prim_com )
+      call re_alloc(prim_idx, 1, nopr_s, 'prim_idx', 'hsparse_contracted')
+      call re_alloc(prim_com, 1, nopr_s, 'prim_com', 'hsparse_contracted')
 
-              ! If this primitive does not contribute to atom io, we skip it.
-              if ( abs(cont_coef(ia, ioa,ipra)) < coef_tol ) cycle
-              rci = rcut(is,ipra) + buffer_
+      ! We set up a reverse search index for primitives that are not
+      ! local to the current node.
+      indStart = PRC%self_prs
+      iRcv     = 0
+      prim_idx(1:nopr_s) = 0
+      prim_com(1:nopr_s) = -1 ! 0 means we have it locally.
+      do iCom = 1, PRC%comms
+        if ( PRC%dst(iCom) == Node ) then
+          do jc = 1, PRC%npr(iCom)
+            ii   = jc + indStart
+            iipr = jc + iRcv
+            ipr  = PRC%loc_ind(ii)
 
-              ! To be used in nlefsm. Mark atoms whose KB
-              ! projectors overlap this process's base orbitals
-              do kna = 1, nna
-                ka  = jna(kna)
-                rik = sqrt( r2ij(kna) )
-                ks  = isa(ka)
-              enddo
+            prim_idx(ipr) = iipr
+            prim_com(ipr) = iCom
+          enddo ! ii
+          iRcv = iRcv + PRC%npr(iCom)
+        endif ! dst == node
 
-              ! Create a list of mediating projectors
-              nnkb = 0
-              if ( third_centers ) then
-                do kna = 1, nna
-                  ka  = jna(kna)
-                  rik = sqrt( r2ij(kna) )
-                  ks  = isa(ka)
-                  rck = rmax_projectors(ks)
+        indStart = indStart + PRC%npr(iCom)
+      enddo ! iCom
 
-                  if ( rci + rck > rik ) then
-                    if ( nnkb == maxnkb ) then
-                      maxnkb = maxnkb + 10
-                      call re_alloc( knakb, 1,maxnkb, 'knakb', &
-                                    'hsparse_contracted', .true. )
-                      call re_alloc( knakb, 1,maxnkb, 'knakb', &
-                                    'hsparse_contracted', .true. )
-                    endif
-                    nnkb        = nnkb + 1
-                    knakb(nnkb) = kna
-                    rckb(nnkb)  = rck
-                  endif
-                enddo
-              endif
-
-              do jprim = lastpr(ja-1)+1, lastpr(ja)
-                joa  = iphorb(jo)
-                jpra = iprimit(jprim)
-                if ( abs(cont_coef(ja, joa,jpra)) < coef_tol ) cycle
-
-                rcj = rcut(js,jpra) + buffer_
-
-                ! Find if there is direct overlap
-                if ( rci + rcj > rij ) then
-                  conect(jo) = .true.
-                else
-                  ! Find if jo overlaps with a KB/DFTU projector
-                  do inkb = 1,nnkb
-                    rck = rckb(inkb)
-                    kna = knakb(inkb)
-                    rjk = sqrt( (xij(1,kna) - xij(1,jnat))**2 + &
-                                (xij(2,kna) - xij(2,jnat))**2 + &
-                                (xij(3,kna) - xij(3,jnat))**2 )
-                    if ( rcj + rck > rjk ) then
-                      conect(jo) = .true.
-                      exit
-                    endif
-                  enddo
-                endif
-                if ( conect(jo) ) exit
-              enddo ! End second primitive loop
-              if ( conect(jo) ) exit
-            enddo ! End primitive loop
-
-            if ( conect(jo) ) then
-              numh(iio) = numh(iio) +1
-              listhtmp(numh(iio)) = jo
-            endif
-          enddo ! j orb
-        enddo ! jatom
-
-        !Restore conect array for next orbital io
-        do jb = 1, numh(iio)
-          jo = listhtmp(jb)
-          conect(jo) = .false.
-        enddo
+      do jc = 1, PRC%self_prs
+        ipr  = PRC%loc_ind(jc)
+        prim_idx(ipr) = jc
+        prim_com(ipr) = 0
       enddo
-    enddo
 
-    ! Find optimum value for nlhmax
+      do ia = 1, nua
+        call mneighb( cell, rmax, na, xa, ia, 0, nna )
+
+        do io = lasto(ia-1) +1, lasto(ia)
+          call GlobalToLocalOrb( io, Node, Nodes, iio )
+          if ( iio < 1 ) cycle
+          ioa = iphorb(io)
+
+          do jnat = 1, nna
+            ja = jna(jnat)
+            js = isa(ja)
+            rij = sqrt( r2ij(jnat) )
+
+            do jo = lasto(ja-1) +1, lasto(ja)
+              if ( conect(jo) ) cycle
+
+              joa = iphorb(jo)
+              connected = .false.
+              do ipr = lastpr(ia-1) +1, lastpr(ia)
+                ipra = iprimit(ipr)
+                if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
+
+                call timer( 'hsparse_parr', 1 )
+                if ( prim_com(ipr) == 0 ) then ! Local primitive
+                  call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
+                  prim_n(1:nopr_s) = 0
+                  do jc = 1, numMp(iipr)
+                    mIndp = listMptrp(iipr) + jc
+                    jpr   = listMp(mIndp)
+                    prim_n(jpr) = mIndp
+                  enddo ! jc
+                else if ( prim_com(ipr) > 0 ) then
+                  iipr = prim_idx(ipr)
+                  ! Primitive local to other nodes
+                  prim_n(1:nopr_s) = 0
+                  do jc = 1, extern_pr%num(iipr)
+                    mIndp = extern_pr%ptr(iipr) + jc
+                    jpr   = extern_pr%lst(mIndp)
+                    prim_n(jpr) = mIndp
+                  enddo ! jc
+                else
+                  call timer( 'hsparse_parr', 2 )
+                  cycle
+                endif
+                call timer( 'hsparse_parr', 2 )
+
+                ! Two orbitals are connected if at least two primitives
+                ! (one from each) are connected.
+                do jpr = lastpr(ja-1) +1, lastpr(ja)
+                  mIndp = prim_n(jpr)
+                  if ( mIndp == 0 ) cycle
+
+                  jpra = iprimit(jpr)
+                  if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
+
+                  connected = .true.
+                  exit
+                enddo ! jpr
+                if ( connected ) exit
+              enddo ! ipr
+
+              if ( .not. connected ) cycle
+              conect(jo)          = .true.
+              numh(iio)           = numh(iio) +1
+              listhtmp(numh(iio)) = jo
+            enddo ! jo
+          enddo ! jnat
+
+          ! Restore conect array for next orbital io
+          do jc = 1, numh(iio)
+            jo = listhtmp(jc)
+            conect(jo) = .false.
+          enddo
+        enddo ! io
+      enddo !ia
+
+#endif
+    endif
+    call timer( 'hsparse_c1', 2 )
+
+    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    ! Find full H sparsity pattern !
+    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     nlh = 0
-    if (nuo > 0) then
+    if ( nuo > 0 ) then
       do io = 1, nuo
         nlh = nlh + numh(io)
       enddo
@@ -326,115 +307,173 @@ contains
       listhptr(io) = listhptr(io-1) + numh(io-1)
     enddo
 
-    ! Find full H sparsity pattern
-    do ia = 1, nua ! atoms in unit cell
-      ! Finds neighbours
-      call mneighb( cell, rmax, na, xa, ia, isel, nna )
-      call re_alloc( index, 1, maxna, 'index', 'hsparse_contracted' )
+    ! Find number of non-zeros in H
+    call timer( 'hsparse_c2', 1 )
+    if ( nodes == 1) then ! Serial execution
+      do ia = 1, nua
+        call mneighb( cell, rmax, na, xa, ia, 0, nna )
 
-      ! Order neighbours in a well defined way
-      call ordvec( tol,  3, nna, xij, index )
-      call iorder( jna,  1, nna, index )
-      call order(  r2ij, 1, nna, index )
+        do io = lasto(ia-1) +1, lasto(ia)
+          ioa = iphorb(io)
+          numh(io) = 0
 
-      is = isa(ia)
+          do jnat = 1, nna
+            ja = jna(jnat)
+            js = isa(ja)
+            rij = sqrt( r2ij(jnat) )
 
-      ! Loop over orbitals
-      do io = lasto(ia-1)+1, lasto(ia)
-        call GlobalToLocalOrb( io, Node, Nodes, iio)
-        if (iio < 1) cycle
-        numh(iio) = 0
-        ioa = iphorb(io)
+            do jo = lasto(ja-1) +1, lasto(ja)
+              joa = iphorb(jo)
 
-        do jnat = 1,nna
-          ja  = jna(jnat)
-          js  = isa(ja)
-          rij = sqrt( r2ij(jnat) )
+              connected = .false.
+              do ipr = lastpr(ia-1) +1, lastpr(ia)
+                ipra    = iprimit(ipr)
+                if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
-          do jo = lasto(ja-1)+1,lasto(ja)
-            joa = iphorb(jo)
+                prim_n(1:nopr_s) = 0
+                do jc = 1, numMp(ipr)
+                  mIndp = listMptrp(ipr) + jc
+                  jpr   = listMp(mIndp)
+                  prim_n(jpr) = mIndp
+                enddo ! jc
 
-            connected = .false.
-            do iprim = lastpr(ia-1)+1, lastpr(ia)
-              ipra = iprimit(iprim)
-              if ( abs(cont_coef(ia, ioa,ipra)) < coef_tol ) cycle
+                ! Two orbitals are connected if at least two primitives
+                ! (one from each) are connected.
+                do jpr = lastpr(ja-1) +1, lastpr(ja)
+                  jpra  = iprimit(jpr)
+                  mIndp = prim_n(jpr)
+                  if ( mIndp == 0 ) cycle
+                  if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
 
-              rci = rcut(is,ipra) + buffer_
-
-              ! Find overlaping KB and LDA+U projectors
-              nnkb = 0
-              if ( third_centers ) then
-                do kna = 1, nna
-                  ka  = jna(kna)
-                  rik = sqrt( r2ij(kna) )
-                  ks  = isa(ka)
-                  rck = rmax_projectors(ks)
-                  if ( rci + rck > rik ) then ! Adds projector
-                    nnkb        = nnkb + 1
-                    knakb(nnkb) = kna
-                    rckb(nnkb)  = rck
-                  endif
-                enddo
-              endif
-
-              ! Find orbitals connected by direct overlap or
-              ! through a KB or LDA+U projector
-              do jprim = lastpr(ja-1)+1, lastpr(ja)
-                jpra = iprimit(jprim)
-                if ( abs(cont_coef(ja, joa, jpra) ) < coef_tol ) cycle
-
-                rcj = rcut(js,jpra) + buffer_
-
-                prim_connected = (rci + rcj > rij)
-                if ( .not. prim_connected ) then
-                  ! Find if jo overlaps with a projector
-                  ! nnkb is zero if no KB/DFTU projector exists
-                  do inkb = 1, nnkb
-                    rck = rckb(inkb)
-                    kna = knakb(inkb)
-                    rjk = sqrt( (xij(1,kna) - xij(1,jnat))**2 + &
-                                (xij(2,kna) - xij(2,jnat))**2 + &
-                                (xij(3,kna) - xij(3,jnat))**2 )
-                    if ( rcj + rck > rjk ) then
-                      prim_connected = .true.
-                      exit
-                    endif
-                  enddo
-                endif ! .not. connected
-
-                if ( prim_connected ) then
                   connected = .true.
                   exit
-                  exit
+                enddo ! jpr
+
+                if ( connected ) exit
+              enddo ! ipr
+
+              if ( .not. connected ) cycle
+              if ( conect(jo) ) then
+                folding = .true.
+                if ( io == indxuo(jo) ) diagonal_folding = .true.
+
+                if ( ( debug ) .and. (nprints <= 20) )  then
+                  print "(a,2i6,a)", 'WARNING: orbital pair ', io, indxuo(jo),&
+                                      ' is multiply connected'
+                  nprints = nprints + 1
                 endif
-              enddo ! j primitive
-            enddo ! i primitive
+              else
+                conect(jo)    = .true.
+                numh(io)      = numh(io) +1
+                mInd          = listhptr(io) + numh(io)
+                listh( mInd ) = jo
+                if (set_xijo) xijo(1:3,mInd) = xij(1:3,jnat)
+              endif
+            enddo ! jo
+          enddo ! jnat
 
-            if (.not. connected) cycle
-            if (conect(jo)) then
-              folding = .true.
-              if (io == indxuo(jo)) diagonal_folding = .true.
+          ! Restore conect array for next orbital io
+          do jc = 1, numh(io)
+            jo = listh(listhptr(io) + jc)
+            conect(jo) = .false.
+          enddo
+        enddo ! io
+      enddo !ia
+#ifdef MPI
+    else ! Parallel excecution
+      ! We use here both prim_idx and prim_com, which were set up previously.
 
-            else
-              conect(jo) = .true.
-              numh(iio) = numh(iio) +1
-              ind = listhptr(iio) + numh(iio)
-              listh(ind) = jo
+      do ia = 1, nua
+        call mneighb( cell, rmax, na, xa, ia, 0, nna )
 
-              ! We do not need to keep a separate xijo for contractions, since it
-              ! is truly atom-based.
-              if (set_xijo) xijo(1:3,ind) = xij(1:3,jnat)
-            endif
-          enddo ! jo
-        enddo ! j atom
+        do io = lasto(ia-1) +1, lasto(ia)
+          call GlobalToLocalOrb( io, Node, Nodes, iio )
+          if ( iio < 1 ) cycle
+          ioa = iphorb(io)
+          numh(iio) = 0
 
-        ! Restore conect array for next orbital io
-        do jb = 1, numh(iio)
-          jo = listh(listhptr(iio) + jb)
-          conect(jo) = .false.
-        enddo
-      enddo ! io
-    enddo ! ia
+          do jnat = 1, nna
+            ja = jna(jnat)
+            js = isa(ja)
+            rij = sqrt( r2ij(jnat) )
+
+            do jo = lasto(ja-1) +1, lasto(ja)
+              joa = iphorb(jo)
+
+              connected = .false.
+              do ipr = lastpr(ia-1) +1, lastpr(ia)
+                ipra = iprimit(ipr)
+                if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
+
+                if ( prim_com(ipr) == 0 ) then ! Local primitive
+                  call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
+                  prim_n(1:nopr_s) = 0
+                  do jc = 1, numMp(iipr)
+                    mIndp = listMptrp(iipr) + jc
+                    jpr   = listMp(mIndp)
+                    prim_n(jpr) = mIndp
+                  enddo ! jc
+                else if ( prim_com(ipr) > 0 ) then
+                  iipr = prim_idx(ipr)
+                  ! Primitive local to other nodes
+                  prim_n(1:nopr_s) = 0
+                  do jc = 1, extern_pr%num(iipr)
+                    mIndp = extern_pr%ptr(iipr) + jc
+                    jpr   = extern_pr%lst(mIndp)
+                    prim_n(jpr) = mIndp
+                  enddo ! jc
+                else
+                  cycle
+                endif
+
+                ! Two orbitals are connected if at least two primitives
+                ! (one from each) are connected.
+                do jpr = lastpr(ja-1) +1, lastpr(ja)
+                  mIndp = prim_n(jpr)
+                  if ( mIndp == 0 ) cycle
+
+                  jpra = iprimit(jpr)
+                  if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
+
+                  connected = .true.
+                  exit
+                enddo ! jpr
+                if ( connected ) exit
+              enddo ! ipr
+
+              if ( .not. connected ) cycle
+              if ( conect(jo) ) then
+                folding = .true.
+                if ( io == indxuo(jo) ) diagonal_folding = .true.
+
+                if ( ( debug ) .and. (nprints <= 20) )  then
+                  print "(a,2i6,a)", 'WARNING: orbital pair ', io, indxuo(jo),&
+                                      ' is multiply connected'
+                  nprints = nprints + 1
+                endif
+              else
+                conect(jo)    = .true.
+                numh(iio)     = numh(iio) +1
+                mInd          = listhptr(iio) + numh(iio)
+                listh( mInd ) = jo
+                if (set_xijo) xijo(1:3,mInd) = xij(1:3,jnat)
+              endif
+            enddo ! jo
+          enddo ! jnat
+
+          ! Restore conect array for next orbital io
+          do jc = 1, numh(iio)
+            jo = listh(listhptr(iio) + jc)
+            conect(jo) = .false.
+          enddo
+        enddo ! io
+      enddo !ia
+      call de_alloc(prim_idx, 'prim_idx', 'hsparse_contracted')
+      call de_alloc(prim_com, 'prim_com', 'hsparse_contracted')
+#endif
+    endif
+    call de_alloc(prim_n, 'prim_n', 'hsparse_contracted')
+    call timer( 'hsparse_c2', 2 )
 
     !     Initialize listsc
     call listsc_init( nsc, nuotot )
@@ -443,9 +482,6 @@ contains
 
     call de_alloc( listhtmp  , 'listhtmp', 'hsparse_contracted' )
     call de_alloc( conect    , 'conect'  , 'hsparse_contracted' )
-    call de_alloc( index     , 'index'   , 'hsparse_contracted' )
-    call de_alloc( knakb     , 'knakb'   , 'hsparse_contracted' )
-    call de_alloc( rckb      , 'rckb'    , 'hsparse_contracted' )
 
     call timer( 'hsparse_contracted', 2 )
   end subroutine hsparse_contracted
@@ -488,8 +524,7 @@ contains
                 ja, js, jpra, jprim, jnat, jb, nna, nnkb, nua, &
                 ka, ks, kna, ncells, npr, nuprtot, nuprim
 
-    real(dp) :: rci, rcj, rck, rij, rik, rjk, rmax, rmaxkb, rmaxo,&
-                rmaxdftu
+    real(dp) :: rci, rcj, rck, rij, rik, rjk, rmaxkb, rmaxo, rmaxdftu
     logical  :: prim_connected, third_centers, debug
 
     real(dp), dimension(:), pointer :: rckb

@@ -40,8 +40,8 @@ module m_contract_comm
     integer, pointer, dimension(:) :: lst
   end type external_data
 
-  type(matrix_comm)   :: PRC
-  type(external_data) :: extern_pr
+  type(matrix_comm)  , public :: PRC
+  type(external_data), public :: extern_pr
 
 contains
   subroutine destroy_primitive_comm()
@@ -569,7 +569,7 @@ contains
       do iSpin = 1, nSpin
         ! Loop over all of the orbitals.
         do ia = 1, nua
-          do io = 1, lasto(ia-1) +1, lasto(ia)
+          do io = lasto(ia-1) +1, lasto(ia)
             ioa = iphorb(io)
 
             do ipr = lastpr(ia-1) +1, lastpr(ia)

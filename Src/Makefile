@@ -696,6 +696,7 @@ contract_end.o: contract_orthogonalization.o contract_meshdscf_prim.o
 contract_hsparse.o: alloc.o atm_types.o atmfuncs.o atomlist.o contract_basis.o
 contract_hsparse.o: dftu_specs.o listsc.o mneighb.o parallel.o parallelsubs.o
 contract_hsparse.o: precision.o radial.o sorting.o sparse_matrices.o
+contract_hsparse.o: contract_communication.o
 contract_initial_guess.o: alloc.o atmfuncs.o atomlist.o contract_basis.o
 contract_initial_guess.o: kpoint_scf.o m_eo.o m_rmaxh.o m_spin.o parallel.o
 contract_initial_guess.o: parallelsubs.o precision.o siesta_forces.o
