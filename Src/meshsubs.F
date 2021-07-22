@@ -1730,7 +1730,7 @@ C       It does nothing if we use synchronous communications.
         ! Output :
         !   All output quantities are in the module meshphi
         use precision, only : dp, grid_p
-        use atmfuncs,  only : rcut, phiatm, noprims
+        use atmfuncs,  only : rcut, phiatm, noprims, nofis
         use mesh,      only : dxa, idop, indexp, ipa, mop, nsp, xdop,
      &                        xdsp, meshLim
         use meshphi,   only : directphi, nphi, phi, lstpht, listp2,
@@ -1760,6 +1760,7 @@ C       It does nothing if we use synchronous communications.
         integer, pointer :: pr_idx(:)
         logical  :: within
         real(dp) :: dxsp(3,nsp), grphi(3), phip, r2o, r2sp(nsp), ccoef
+        real(dp), allocatable :: ccoefs(:,:)
         logical, save :: firsttime = .true.
 
         call timer( 'phiOnC', 1 )
@@ -1830,6 +1831,13 @@ C       It does nothing if we use synchronous communications.
           prStart = lastpr(ia-1)
           npr     = noprims(is)
 
+          allocate( ccoefs(nofis(is), noprims(is)) )
+          do io = 1, nofis(is)
+            do ipr = 1, noprims(is)
+              ccoefs(io,ipr) = cont_coef(ia, io, ipr)
+            enddo
+          enddo
+
           do io = lasto(ia-1)+1, lasto(ia)
             ! Atomic sphere does not intersect my Box
             iphi = iphorb(io)
@@ -1848,7 +1856,6 @@ C       It does nothing if we use synchronous communications.
                   if ( r2sp(isp) < r2o ) within = .true.
                 enddo
                 if ( within ) then
-
                   pr_idx(1:nPrim) = 0
                   nppr = endphtpr(ip0) - endphtpr(ip0-1)
                   do ipr = 1, nppr
@@ -1862,29 +1869,26 @@ C       It does nothing if we use synchronous communications.
                   listp2(n) = iop
 
                   if ( DirectPhi ) cycle
-
                   do isp = 1,nsp
+                    phi(isp,n) = 0.0_grid_p
                     if ( r2sp(isp) < r2o ) then
-
-                      phip = 0.0_grid_p
                       do ipr = 1, npr
                         indPr = pr_idx( prStart + ipr )
                         if ( indPr == 0 ) cycle
 
-                        ccoef = cont_coef(ia, iphi, ipr)
+                        ccoef = ccoefs(iphi, ipr)
                         if ( abs(ccoef) < coef_tol ) cycle
                         phip = phip + ccoef * prim( isp, indPr )
                       enddo
                       phi(isp,n) = phip
-                    else
-                      phi(isp,n) = 0.0_grid_p
                     endif
                   enddo
                 endif
               endif
             enddo
           enddo
-        enddo
+          deallocate( ccoefs )
+        enddo ! ia
 
         call de_alloc( pr_idx, 'pr_idx', 'PhiOnMeshC' )
         call timer( 'phiOnC', 2 )
