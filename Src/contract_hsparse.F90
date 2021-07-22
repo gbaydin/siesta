@@ -41,7 +41,8 @@ contains
                                  iphorb, nlhmax, set_xijo, folding,   &
                                  diagonal_folding, debug_folding, buffer )
     use alloc          , only : re_alloc, de_alloc
-    use atomlist       , only : indxuo, lastpr, iprimit, nopr_s, iaprim, nopr_u, nopr_l
+    use atomlist       , only : indxuo, lastpr, iprimit, nopr_s, iaprim, &
+                                nopr_u, nopr_l, no_s
     use atmfuncs       , only : rcut, noprims, nkbfis
     use atm_types      , only : nspecies, species_info, species
     use contract_basis , only : cont_coef, coef_tol, listMptrp, listMp, &
@@ -129,7 +130,6 @@ contains
 
     call mneighb( cell, rmax, na, xa, 0, 0, nna )  ! Initialize neighbour arrays.
 
-    call timer( 'hsparse_c1', 1 )
     ! Find number of non-zeros in H
     if ( nodes == 1) then ! Serial execution
       do ia = 1, nua
@@ -207,43 +207,39 @@ contains
           if ( iio < 1 ) cycle
           ioa = iphorb(io)
 
-          do jnat = 1, nna
-            ja = jna(jnat)
-            js = isa(ja)
-            rij = sqrt( r2ij(jnat) )
+          do ipr = lastpr(ia-1) +1, lastpr(ia)
+            ipra = iprimit(ipr)
+            if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
-            do jo = lasto(ja-1) +1, lasto(ja)
-              if ( conect(jo) ) cycle
+            if ( prim_com(ipr) == 0 ) then ! Local primitive
+              call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
+              prim_n(1:nopr_s) = 0
+              do jc = 1, numMp(iipr)
+                mIndp = listMptrp(iipr) + jc
+                jpr   = listMp(mIndp)
+                prim_n(jpr) = mIndp
+              enddo ! jc
+            else if ( prim_com(ipr) > 0 ) then
+              iipr = prim_idx(ipr)
+              ! Primitive local to other nodes
+              prim_n(1:nopr_s) = 0
+              do jc = 1, extern_pr%num(iipr)
+                mIndp = extern_pr%ptr(iipr) + jc
+                jpr   = extern_pr%lst(mIndp)
+                prim_n(jpr) = mIndp
+              enddo ! jc
+            else
+              cycle
+            endif
 
-              joa = iphorb(jo)
-              connected = .false.
-              do ipr = lastpr(ia-1) +1, lastpr(ia)
-                ipra = iprimit(ipr)
-                if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
+            do jnat = 1, nna
+              ja = jna(jnat)
+              js = isa(ja)
+              rij = sqrt( r2ij(jnat) )
 
-                call timer( 'hsparse_parr', 1 )
-                if ( prim_com(ipr) == 0 ) then ! Local primitive
-                  call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
-                  prim_n(1:nopr_s) = 0
-                  do jc = 1, numMp(iipr)
-                    mIndp = listMptrp(iipr) + jc
-                    jpr   = listMp(mIndp)
-                    prim_n(jpr) = mIndp
-                  enddo ! jc
-                else if ( prim_com(ipr) > 0 ) then
-                  iipr = prim_idx(ipr)
-                  ! Primitive local to other nodes
-                  prim_n(1:nopr_s) = 0
-                  do jc = 1, extern_pr%num(iipr)
-                    mIndp = extern_pr%ptr(iipr) + jc
-                    jpr   = extern_pr%lst(mIndp)
-                    prim_n(jpr) = mIndp
-                  enddo ! jc
-                else
-                  call timer( 'hsparse_parr', 2 )
-                  cycle
-                endif
-                call timer( 'hsparse_parr', 2 )
+              do jo = lasto(ja-1) +1, lasto(ja)
+                if ( conect(jo) ) cycle
+                joa = iphorb(jo)
 
                 ! Two orbitals are connected if at least two primitives
                 ! (one from each) are connected.
@@ -254,18 +250,18 @@ contains
                   jpra = iprimit(jpr)
                   if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
 
-                  connected = .true.
+                  conect(jo) = .true.
                   exit
                 enddo ! jpr
-                if ( connected ) exit
-              enddo ! ipr
 
-              if ( .not. connected ) cycle
-              conect(jo)          = .true.
-              numh(iio)           = numh(iio) +1
-              listhtmp(numh(iio)) = jo
-            enddo ! jo
-          enddo ! jnat
+                if ( conect(jo) ) then
+                  numh(iio)           = numh(iio) +1
+                  listhtmp(numh(iio)) = jo
+                endif
+              enddo ! jo
+
+            enddo ! jnat
+          enddo ! ipr
 
           ! Restore conect array for next orbital io
           do jc = 1, numh(iio)
@@ -277,7 +273,6 @@ contains
 
 #endif
     endif
-    call timer( 'hsparse_c1', 2 )
 
     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     ! Find full H sparsity pattern !
@@ -308,7 +303,6 @@ contains
     enddo
 
     ! Find number of non-zeros in H
-    call timer( 'hsparse_c2', 1 )
     if ( nodes == 1) then ! Serial execution
       do ia = 1, nua
         call mneighb( cell, rmax, na, xa, ia, 0, nna )
@@ -324,8 +318,8 @@ contains
 
             do jo = lasto(ja-1) +1, lasto(ja)
               joa = iphorb(jo)
+              if ( conect(jo) ) cycle
 
-              connected = .false.
               do ipr = lastpr(ia-1) +1, lastpr(ia)
                 ipra    = iprimit(ipr)
                 if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
@@ -345,24 +339,14 @@ contains
                   if ( mIndp == 0 ) cycle
                   if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
 
-                  connected = .true.
+                  conect(jo) = .true.
                   exit
                 enddo ! jpr
 
                 if ( connected ) exit
               enddo ! ipr
 
-              if ( .not. connected ) cycle
-              if ( conect(jo) ) then
-                folding = .true.
-                if ( io == indxuo(jo) ) diagonal_folding = .true.
-
-                if ( ( debug ) .and. (nprints <= 20) )  then
-                  print "(a,2i6,a)", 'WARNING: orbital pair ', io, indxuo(jo),&
-                                      ' is multiply connected'
-                  nprints = nprints + 1
-                endif
-              else
+              if ( .not. conect(jo) ) then
                 conect(jo)    = .true.
                 numh(io)      = numh(io) +1
                 mInd          = listhptr(io) + numh(io)
@@ -392,39 +376,39 @@ contains
           ioa = iphorb(io)
           numh(iio) = 0
 
-          do jnat = 1, nna
-            ja = jna(jnat)
-            js = isa(ja)
-            rij = sqrt( r2ij(jnat) )
+          do ipr = lastpr(ia-1) +1, lastpr(ia)
+            ipra = iprimit(ipr)
+            if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
-            do jo = lasto(ja-1) +1, lasto(ja)
-              joa = iphorb(jo)
+            if ( prim_com(ipr) == 0 ) then ! Local primitive
+              call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
+              prim_n(1:nopr_s) = 0
+              do jc = 1, numMp(iipr)
+                mIndp = listMptrp(iipr) + jc
+                jpr   = listMp(mIndp)
+                prim_n(jpr) = mIndp
+              enddo ! jc
+            else if ( prim_com(ipr) > 0 ) then
+              iipr = prim_idx(ipr)
+              ! Primitive local to other nodes
+              prim_n(1:nopr_s) = 0
+              do jc = 1, extern_pr%num(iipr)
+                mIndp = extern_pr%ptr(iipr) + jc
+                jpr   = extern_pr%lst(mIndp)
+                prim_n(jpr) = mIndp
+              enddo ! jc
+            else
+              cycle
+            endif
 
-              connected = .false.
-              do ipr = lastpr(ia-1) +1, lastpr(ia)
-                ipra = iprimit(ipr)
-                if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
+            do jnat = 1, nna
+              ja = jna(jnat)
+              js = isa(ja)
+              rij = sqrt( r2ij(jnat) )
 
-                if ( prim_com(ipr) == 0 ) then ! Local primitive
-                  call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
-                  prim_n(1:nopr_s) = 0
-                  do jc = 1, numMp(iipr)
-                    mIndp = listMptrp(iipr) + jc
-                    jpr   = listMp(mIndp)
-                    prim_n(jpr) = mIndp
-                  enddo ! jc
-                else if ( prim_com(ipr) > 0 ) then
-                  iipr = prim_idx(ipr)
-                  ! Primitive local to other nodes
-                  prim_n(1:nopr_s) = 0
-                  do jc = 1, extern_pr%num(iipr)
-                    mIndp = extern_pr%ptr(iipr) + jc
-                    jpr   = extern_pr%lst(mIndp)
-                    prim_n(jpr) = mIndp
-                  enddo ! jc
-                else
-                  cycle
-                endif
+              do jo = lasto(ja-1) +1, lasto(ja)
+                if ( conect(jo) ) cycle
+                joa = iphorb(jo)
 
                 ! Two orbitals are connected if at least two primitives
                 ! (one from each) are connected.
@@ -435,31 +419,19 @@ contains
                   jpra = iprimit(jpr)
                   if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
 
-                  connected = .true.
+                  conect(jo) = .true.
                   exit
                 enddo ! jpr
-                if ( connected ) exit
-              enddo ! ipr
 
-              if ( .not. connected ) cycle
-              if ( conect(jo) ) then
-                folding = .true.
-                if ( io == indxuo(jo) ) diagonal_folding = .true.
-
-                if ( ( debug ) .and. (nprints <= 20) )  then
-                  print "(a,2i6,a)", 'WARNING: orbital pair ', io, indxuo(jo),&
-                                      ' is multiply connected'
-                  nprints = nprints + 1
+                if ( conect(jo) ) then
+                  numh(iio)     = numh(iio) +1
+                  mInd          = listhptr(iio) + numh(iio)
+                  listh( mInd ) = jo
+                  if (set_xijo) xijo(1:3,mInd) = xij(1:3,jnat)
                 endif
-              else
-                conect(jo)    = .true.
-                numh(iio)     = numh(iio) +1
-                mInd          = listhptr(iio) + numh(iio)
-                listh( mInd ) = jo
-                if (set_xijo) xijo(1:3,mInd) = xij(1:3,jnat)
-              endif
-            enddo ! jo
-          enddo ! jnat
+              enddo ! jo
+            enddo ! jnat
+          enddo ! ipr
 
           ! Restore conect array for next orbital io
           do jc = 1, numh(iio)
@@ -472,16 +444,66 @@ contains
       call de_alloc(prim_com, 'prim_com', 'hsparse_contracted')
 #endif
     endif
-    call de_alloc(prim_n, 'prim_n', 'hsparse_contracted')
-    call timer( 'hsparse_c2', 2 )
+
+    ! Here we check for diagonal folding separately.
+
+    do ia = 1, nua
+      call mneighb( cell, rmax, na, xa, ia, 0, nna )
+
+      do io = lasto(ia-1) +1, lasto(ia)
+        call GlobalToLocalOrb( io, Node, Nodes, iio )
+        if ( iio < 1 ) cycle
+
+        ! We set up a reverse lookup array for orbitals
+        prim_n(1:no_s) = 0
+        do jc = 1, numh(iio)
+          jo         = listh(listhptr(iio) + jc)
+          prim_n(jo) = jc
+        enddo
+
+        do jnat = 1, nna
+          ja = jna(jnat)
+          js = isa(ja)
+          rij = sqrt( r2ij(jnat) )
+
+          do jo = lasto(ja-1) +1, lasto(ja)
+            connected = ( prim_n(jo) /= 0 )
+
+            if ( connected ) then
+              if ( conect(jo) ) then
+                folding = .true.
+                if ( io == indxuo(jo) ) diagonal_folding = .true.
+
+                if ( ( debug ) .and. (nprints <= 20) )  then
+                  print "(a,2i6,a)", 'WARNING: orbital pair ', io, indxuo(jo),&
+                                      ' is multiply connected'
+                  nprints = nprints + 1
+                endif
+              else
+                conect(jo) = .true.
+              endif
+            endif
+          enddo ! jo
+        enddo ! jnat
+
+        do jc = 1, numh(iio)
+          jo = listh(listhptr(iio) + jc)
+          conect(jo) = .false.
+        enddo
+      enddo ! io
+    enddo ! ia
+
+
+
+    call de_alloc( prim_n    , 'prim_n'  , 'hsparse_contracted' )
+    call de_alloc( listhtmp  , 'listhtmp', 'hsparse_contracted' )
+    call de_alloc( conect    , 'conect'  , 'hsparse_contracted' )
+
 
     !     Initialize listsc
     call listsc_init( nsc, nuotot )
     ! Deallocate local arrays
     call reset_neighbour_arrays()
-
-    call de_alloc( listhtmp  , 'listhtmp', 'hsparse_contracted' )
-    call de_alloc( conect    , 'conect'  , 'hsparse_contracted' )
 
     call timer( 'hsparse_contracted', 2 )
   end subroutine hsparse_contracted
