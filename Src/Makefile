@@ -693,7 +693,7 @@ contract_dhscf_prim.o: dhscf.o contract_vmat_prim.o
 contract_end.o: contract_basis.o contract_basis_core.o contract_communication.o
 contract_end.o: contract_orb_communication.o contract_optimization.o
 contract_end.o: contract_orthogonalization.o contract_meshdscf_prim.o
-contract_hsparse.o: alloc.o atm_types.o atmfuncs.o atomlist.o contract_basis.o
+contract_hsparse.o: alloc.o atm_types.o atmfuncs.o contract_basis.o
 contract_hsparse.o: dftu_specs.o listsc.o mneighb.o parallel.o parallelsubs.o
 contract_hsparse.o: precision.o radial.o sorting.o sparse_matrices.o
 contract_hsparse.o: contract_communication.o
@@ -846,7 +846,7 @@ grdsam.o: alloc.o dhscf.o files.o m_mpi_utils.o m_partial_charges.o m_spin.o
 grdsam.o: parallel.o precision.o siesta_geom.o siesta_options.o sys.o units.o
 hsparse.o: alloc.o atm_types.o atmfuncs.o atomlist.o dftu_specs.o listsc.o
 hsparse.o: mneighb.o parallel.o parallelsubs.o precision.o radial.o sorting.o
-hsparse.o: sparse_matrices.o contract_hsparse.o contract_basis.o
+hsparse.o: sparse_matrices.o
 idiag.o: parallel.o sys.o
 init_output.o: files.o reinit_m.o
 initatom.o: atm_types.o atmparams.o atom.o atom_options.o basis_io.o
@@ -1441,7 +1441,8 @@ state_init.o: m_ts_io.o m_ts_options.o m_ts_sparse.o m_ts_tri_init.o
 state_init.o: normalize_dm.o overlap.o parallel.o proximity_check.o
 state_init.o: restructSpData2D.o siesta_cml.o siesta_dicts.o siesta_geom.o
 state_init.o: siesta_options.o sparse_matrices.o sys.o ts_dq.o ts_kpoint_scf.o
-state_init.o: units.o write_subs.o zmatrix.o contract_overlap.o contract_communication.o
+state_init.o: units.o write_subs.o zmatrix.o
+state_init.o: contract_overlap.o contract_communication.o contract_hsparse.o
 struct_init.o: alloc.o atmfuncs.o atomlist.o files.o iotdxv.o ioxv.o
 struct_init.o: m_exp_coord.o m_iostruct.o m_mpi_utils.o m_steps.o parallel.o
 struct_init.o: periodic_table.o siesta_cml.o siesta_geom.o siesta_master.o

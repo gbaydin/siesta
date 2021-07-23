@@ -96,8 +96,9 @@
       use contract_basis  , only: doing_contractions, maxnMp, numMp,
      &                            listMptrp, listMp, prim_s,
      &                            cont_optimization_iter
-      use m_contract_comm , only : contract_matrix
-      use m_overlap_primit, only : overlap_contracted
+      use m_contract_comm   , only : contract_matrix
+      use m_contract_hsparse, only : hsparse_contracted
+      use m_overlap_primit  , only : overlap_contracted
 #ifdef SIESTA__CHESS
       use m_chess, only: CheSS_init, get_CheSS_parameter
 #endif
@@ -151,6 +152,7 @@
       integer                       :: ts_kscell_file(3,3) = 0
       real(dp)                      :: ts_kdispl_file(3) = 0.0
       logical                       :: ts_Gamma_file = .true.
+      logical                       :: dbg_fold
       character(len=label_length+6) :: fname
       real(dp)                      :: dummyef=0.0, dummyqtot=0.0
 #ifdef SIESTA__CHESS
@@ -168,7 +170,6 @@
 #endif
       real(dp), pointer :: gradS(:,:)
       character(len=256)            :: oname
-      integer :: ior, ibas
 
       type(dData2D) :: tmp_2D
 
@@ -422,11 +423,20 @@
 !           analyses.
       call delete(xij_2D) ! as xijo will be reallocated
       nullify(xijo)
-      call hsparse( negl, scell, nsc, na_s, isa, xa, lasto,
-     &              lastkb, iphorb, iphKB, maxnh, .not. use_aux_cell,
-     $              set_xijo=.true., folding=folding1,
-     $              diagonal_folding=diag_folding1,
-     $              debug_folding=fdf_get('debug-folding',.false.))
+
+      dbg_fold = fdf_get('debug-folding',.false.)
+      if ( doing_contractions() ) then
+        call hsparse_contracted ( scell, nsc, na_s, xa, lasto,
+     &                            lastpr, iphorb, iprimit, indxuo,
+     &                            maxnh, .true., folding1,
+     &                            diag_folding1, dbg_fold )
+      else
+        call hsparse( negl, scell, nsc, na_s, isa, xa, lasto,
+     &                lastkb, iphorb, iphKB, maxnh, .not. use_aux_cell,
+     $                set_xijo=.true., folding=folding1,
+     $                diagonal_folding=diag_folding1,
+     $                debug_folding=dbg_fold)
+      endif
 !
       call globalize_or(diag_folding1,diag_folding)
       call globalize_or(folding1,folding)

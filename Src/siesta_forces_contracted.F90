@@ -99,28 +99,29 @@ end subroutine siesta_forces_contracted
 subroutine setup_primitive_data( istep )
   ! This subroutine sets up the primitive sizes, sparsity arrays, the
   ! overlap matrix and H0 contribution to the Hamiltonian.
-  use atomlist        , only : nopr_u, nopr_s, nopr_l, iprimit, lastpr, &
-                               lastkb, iphkb, rmaxo, no_u, iaorb
-  use class_Sparsity  , only : attach, newSparsity
-  use class_dSpData1D , only : val, newdSpData1D
-  use class_dSpData2D , only : val, newdSpData2D
-  use class_zSpData2D , only : val, newzSpData2D
-  use contract_basis  , only : maxnMp, numMp, listMptrp, listMp, prim_S_1D, &
-                               prim_Hvkb_1D, prim_Hkin_1D, prim_H_2D,       &
-                               prim_H_so_off_2D, prim_H_so_off, prim_S,     &
-                               prim_Hvkb, prim_Hkin, prim_sparse_pattern
-  use m_contract_comm , only : setup_primitive_comm
-  use m_contract_ortho, only : doing_orthog, orthogonalize_coefficients
-  use m_hsparse_primit, only : hsparse_primitive
-  use m_kinefsm_primit, only : kinefsm_primitive
-  use m_nlefsm_primit , only : nlefsm_prim, nlefsm_prim_SO_off
-  use m_overlap_primit, only : overlap_primitive
-  use m_spin          , only : spin
-  use parallel        , only : Node
-  use precision       , only : dp
-  use siesta_geom     , only : scell, nsc, na_s, na_u, xa, isa
-  use siesta_options  , only : negl, split_sr_so
-  use sparse_matrices , only : block_dist
+  use atomlist          , only : nopr_u, nopr_s, nopr_l, iprimit, lastpr, &
+                                 lastkb, iphkb, rmaxo, no_u, iaorb,       &
+                                 in_kb_orb_u_range
+  use class_Sparsity    , only : attach, newSparsity
+  use class_dSpData1D   , only : val, newdSpData1D
+  use class_dSpData2D   , only : val, newdSpData2D
+  use class_zSpData2D   , only : val, newzSpData2D
+  use contract_basis    , only : maxnMp, numMp, listMptrp, listMp, prim_S_1D, &
+                                 prim_Hvkb_1D, prim_Hkin_1D, prim_H_2D,       &
+                                 prim_H_so_off_2D, prim_H_so_off, prim_S,     &
+                                 prim_Hvkb, prim_Hkin, prim_sparse_pattern
+  use m_contract_comm   , only : setup_primitive_comm
+  use m_contract_ortho  , only : doing_orthog, orthogonalize_coefficients
+  use m_contract_hsparse, only : hsparse_primitive
+  use m_kinefsm_primit  , only : kinefsm_primitive
+  use m_nlefsm_primit   , only : nlefsm_prim, nlefsm_prim_SO_off
+  use m_overlap_primit  , only : overlap_primitive
+  use m_spin            , only : spin
+  use parallel          , only : Node
+  use precision         , only : dp
+  use siesta_geom       , only : scell, nsc, na_s, na_u, xa, isa
+  use siesta_options    , only : negl, split_sr_so
+  use sparse_matrices   , only : block_dist
 
   implicit none
   integer, intent(in) :: istep
@@ -133,7 +134,8 @@ subroutine setup_primitive_data( istep )
   ! Here we set up the main matrix indices arrays.
   nullify( numMp, listMp, listMptrp )
   allocate( numMp(nopr_l), listMptrp(nopr_l) )
-  call hsparse_primitive( negl, scell, nsc, na_s, isa, xa )
+  call hsparse_primitive( negl, scell, nsc, na_s, isa, xa, lastpr, iprimit, &
+                          in_kb_orb_u_range )
 
   ! Create a primitive sparsity pattern and allocate
   ! all of the necessary matrices.

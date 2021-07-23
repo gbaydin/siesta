@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_hsparse_primit
+module m_contract_hsparse
   use precision, only : dp
   implicit none
 
@@ -37,15 +37,13 @@ contains
 ! integer prim_nlhmax   : Maximum number of primitive
 !                         of basis orbitals interacting, either directly
 !                         or through a KB projector, with any orbital
-  subroutine hsparse_contracted( cell, nsc, na, isa, xa, lasto, &
-                                 iphorb, nlhmax, set_xijo, folding,   &
+  subroutine hsparse_contracted( cell, nsc, na, xa, lasto, lastpr, iphorb,  &
+                                 iprimit, indxuo, nlhmax, set_xijo, folding,&
                                  diagonal_folding, debug_folding )
     use alloc          , only : re_alloc, de_alloc
-    use atomlist       , only : indxuo, lastpr, iprimit, nopr_s, iaprim, &
-                                no_s
     use atmfuncs       , only : rcut, noprims, nkbfis
-    use contract_basis , only : cont_coef, coef_tol, listMptrp, listMp, &
-                                numMp
+    use contract_basis , only : listMptrp, listMp, numMp, &
+                                cont_coef, coef_tol
     use listsc_module  , only : listsc_init
     use neighbour      , only : jna=>jan, xij, r2ij, mneighb, &
                                 reset_neighbour_arrays
@@ -53,8 +51,7 @@ contains
     use parallelsubs   , only : GetNodeOrbs, GlobalToLocalOrb
     use precision      , only : dp
     use radial         , only : rad_func
-    use sorting        , only : order, ordvec, iorder
-    use sparse_matrices, only : listhptr, numh, listh, xijo
+    use sparse_matrices, only : listhptr, listh, numh, xijo
 
 #ifdef MPI
     use m_contract_comm, only : PRC, extern_pr
@@ -64,8 +61,10 @@ contains
     implicit none
     integer, intent(in)           :: na
     integer, intent(in)           :: iphorb(:)
-    integer, intent(in)           :: isa(na)
+    integer, intent(in)           :: iprimit(:)
+    integer, intent(in)           :: indxuo(:)
     integer, intent(in)           :: lasto(0:na)
+    integer, intent(in)           :: lastpr(0:na)
     integer, intent(in)           :: nsc(3)
     real(dp),intent(in)           :: cell(3,3)
     real(dp),intent(in)           :: xa(3,na)
@@ -77,7 +76,7 @@ contains
 
     external :: timer
     integer  :: ia, io, ioa, ipr, ipra, mInd, nna , no, nua, nuo, nuotot, &
-                ja, jo, joa, jpr, jpra, jc  , jnat, ncells, nprints
+                ja, jo, joa, jpr, jpra, jc  , jnat, ncells, nprints, nprS, noS
     logical  :: connected, debug
     real(dp) :: rij
 
@@ -91,7 +90,8 @@ contains
 
     call timer( 'hsparse_contracted', 1 )
 
-    debug = .false.
+    debug   = .false.
+    nprints = 0
     if ( present(debug_folding) ) debug = debug_folding
 
     ! Check size of internal arrays
@@ -99,6 +99,9 @@ contains
     nua     = na / ncells
     nuotot  = lasto(nua)
     no      = nuotot  * ncells
+
+    nprS = lastpr(na)
+    noS  = lasto(na)
 
     ! Number of orbitals in local node
     call GetNodeOrbs(  nuotot , Node, Nodes, nuo )
@@ -109,7 +112,7 @@ contains
     call re_alloc( conect  , 1, no , 'conect'    , 'hsparse_contracted' )
 
     nullify( prim_n )
-    call re_alloc(prim_n, 1, nopr_s, 'prim_n', 'hsparse_contracted')
+    call re_alloc(prim_n, 1, nprS, 'prim_n', 'hsparse_contracted')
 
     numh(1:nuo)    = 0
     conect(1:no)   = .false.
@@ -123,29 +126,50 @@ contains
     ! Find number of non-zeros in H
     if ( nodes == 1) then ! Serial execution
       do ia = 1, nua
+        call mneighb( cell, rmax, na, xa, ia, 0, nna )
+
         do io = lasto(ia-1) +1, lasto(ia)
           ioa = iphorb(io)
+          numh(io) = 0
 
           do ipr = lastpr(ia-1) +1, lastpr(ia)
-            ipra    = iprimit(ipr)
+            ipra = iprimit(ipr)
             if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
+            prim_n(1:nprS) = 0
             do jc = 1, numMp(ipr)
               mInd = listMptrp(ipr) + jc
               jpr  = listMp(mInd)
-              ja   = iaprim(jpr)
-              jpra = iprimit(jpr)
+              prim_n(jpr) = mInd
+            enddo ! jc
+
+            do jnat = 1, nna
+              ja = jna(jnat)
+              rij = sqrt( r2ij(jnat) )
 
               do jo = lasto(ja-1) +1, lasto(ja)
                 if ( conect(jo) ) cycle
                 joa = iphorb(jo)
-                if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
 
-                conect(jo) = .true.
-                numh(io) = numh(io) +1
-                listhtmp(numh(io)) = jo
+                ! Two orbitals are connected if at least two primitives
+                ! (one from each) are connected.
+                do jpr = lastpr(ja-1) +1, lastpr(ja)
+                  jpra = iprimit(jpr)
+                  mInd = prim_n(jpr)
+                  if ( mInd == 0 ) cycle
+                  if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
+
+                  conect(jo) = .true.
+                  exit
+                enddo ! jpr
+
+                if ( .not. conect(jo) ) then
+                  conect(jo)         = .true.
+                  numh(io)           = numh(io) +1
+                  listhtmp(numh(io)) = jo
+                endif
               enddo ! jo
-            enddo ! jc
+            enddo ! jnat
           enddo ! ipr
 
           ! Restore conect array for next orbital io
@@ -155,18 +179,19 @@ contains
           enddo
         enddo ! io
       enddo !ia
+
 #ifdef MPI
     else ! Parallel excecution
       nullify( prim_idx, prim_com )
-      call re_alloc(prim_idx, 1, nopr_s, 'prim_idx', 'hsparse_contracted')
-      call re_alloc(prim_com, 1, nopr_s, 'prim_com', 'hsparse_contracted')
+      call re_alloc(prim_idx, 1, nprS, 'prim_idx', 'hsparse_contracted')
+      call re_alloc(prim_com, 1, nprS, 'prim_com', 'hsparse_contracted')
 
       ! We set up a reverse search index for primitives that are not
       ! local to the current node.
       indStart = PRC%self_prs
       iRcv     = 0
-      prim_idx(1:nopr_s) = 0
-      prim_com(1:nopr_s) = -1 ! 0 means we have it locally.
+      prim_idx(1:nprS) = 0
+      prim_com(1:nprS) = -1 ! 0 means we have it locally.
       do iCom = 1, PRC%comms
         if ( PRC%dst(iCom) == Node ) then
           do jc = 1, PRC%npr(iCom)
@@ -203,7 +228,7 @@ contains
 
             if ( prim_com(ipr) == 0 ) then ! Local primitive
               call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
-              prim_n(1:nopr_s) = 0
+              prim_n(1:nprS) = 0
               do jc = 1, numMp(iipr)
                 mInd = listMptrp(iipr) + jc
                 jpr  = listMp(mInd)
@@ -212,7 +237,7 @@ contains
             else if ( prim_com(ipr) > 0 ) then
               iipr = prim_idx(ipr)
               ! Primitive local to other nodes
-              prim_n(1:nopr_s) = 0
+              prim_n(1:nprS) = 0
               do jc = 1, extern_pr%num(iipr)
                 mInd = extern_pr%ptr(iipr) + jc
                 jpr  = extern_pr%lst(mInd)
@@ -248,7 +273,6 @@ contains
                   listhtmp(numh(iio)) = jo
                 endif
               enddo ! jo
-
             enddo ! jnat
           enddo ! ipr
 
@@ -259,7 +283,6 @@ contains
           enddo
         enddo ! io
       enddo !ia
-
 #endif
     endif
 
@@ -300,24 +323,24 @@ contains
           ioa = iphorb(io)
           numh(io) = 0
 
-          do jnat = 1, nna
-            ja = jna(jnat)
-            rij = sqrt( r2ij(jnat) )
+          do ipr = lastpr(ia-1) +1, lastpr(ia)
+            ipra    = iprimit(ipr)
+            if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
-            do jo = lasto(ja-1) +1, lasto(ja)
-              joa = iphorb(jo)
-              if ( conect(jo) ) cycle
+            prim_n(1:nprS) = 0
+            do jc = 1, numMp(ipr)
+              mInd = listMptrp(ipr) + jc
+              jpr  = listMp(mInd)
+              prim_n(jpr) = mInd
+            enddo ! jc
 
-              do ipr = lastpr(ia-1) +1, lastpr(ia)
-                ipra    = iprimit(ipr)
-                if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
+            do jnat = 1, nna
+              ja = jna(jnat)
+              rij = sqrt( r2ij(jnat) )
 
-                prim_n(1:nopr_s) = 0
-                do jc = 1, numMp(ipr)
-                  mInd = listMptrp(ipr) + jc
-                  jpr  = listMp(mInd)
-                  prim_n(jpr) = mInd
-                enddo ! jc
+              do jo = lasto(ja-1) +1, lasto(ja)
+                if ( conect(jo) ) cycle
+                joa = iphorb(jo)
 
                 ! Two orbitals are connected if at least two primitives
                 ! (one from each) are connected.
@@ -331,18 +354,16 @@ contains
                   exit
                 enddo ! jpr
 
-                if ( conect(jo) ) exit
-              enddo ! ipr
-
-              if ( .not. conect(jo) ) then
-                conect(jo)    = .true.
-                numh(io)      = numh(io) +1
-                mInd          = listhptr(io) + numh(io)
-                listh( mInd ) = jo
-                if (set_xijo) xijo(1:3,mInd) = xij(1:3,jnat)
-              endif
-            enddo ! jo
-          enddo ! jnat
+                if ( .not. conect(jo) ) then
+                  conect(jo)    = .true.
+                  numh(io)      = numh(io) +1
+                  mInd          = listhptr(io) + numh(io)
+                  listh( mInd ) = jo
+                  if (set_xijo) xijo(1:3,mInd) = xij(1:3,jnat)
+                endif
+              enddo ! jo
+            enddo ! jnat
+          enddo ! ipr
 
           ! Restore conect array for next orbital io
           do jc = 1, numh(io)
@@ -370,7 +391,7 @@ contains
 
             if ( prim_com(ipr) == 0 ) then ! Local primitive
               call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
-              prim_n(1:nopr_s) = 0
+              prim_n(1:nprS) = 0
               do jc = 1, numMp(iipr)
                 mInd = listMptrp(iipr) + jc
                 jpr  = listMp(mInd)
@@ -379,7 +400,7 @@ contains
             else if ( prim_com(ipr) > 0 ) then
               iipr = prim_idx(ipr)
               ! Primitive local to other nodes
-              prim_n(1:nopr_s) = 0
+              prim_n(1:nprS) = 0
               do jc = 1, extern_pr%num(iipr)
                 mInd = extern_pr%ptr(iipr) + jc
                 jpr  = extern_pr%lst(mInd)
@@ -442,7 +463,7 @@ contains
         if ( iio < 1 ) cycle
 
         ! We set up a reverse lookup array for orbitals
-        prim_n(1:no_s) = 0
+        prim_n(1:noS) = 0
         do jc = 1, numh(iio)
           jo         = listh(listhptr(iio) + jc)
           prim_n(jo) = jc
@@ -494,9 +515,9 @@ contains
     call timer( 'hsparse_contracted', 2 )
   end subroutine hsparse_contracted
 
-  subroutine hsparse_primitive( negl, cell, nsc, na, isa, xa )
+  subroutine hsparse_primitive( negl, cell, nsc, na, isa, xa, lastpr, &
+                                iprimit, ikbour )
     use alloc         , only : re_alloc, de_alloc
-    use atomlist      , only : lastpr, iprimit, in_kb_orb_u_range
     use atmfuncs      , only : rcut, noprims, nkbfis
     use atm_types     , only : nspecies, species_info, species
     use contract_basis, only : numMp, listMp, listMptrp, maxnMp
@@ -511,12 +532,15 @@ contains
     use sorting       , only : order, ordvec, iorder
 
     implicit none
-    integer, intent(in)           :: na
-    integer, intent(in)           :: isa(na)
-    integer, intent(in)           :: nsc(3)
-    real(dp),intent(in)           :: cell(3,3)
-    real(dp),intent(in)           :: xa(3,na)
-    logical, intent(in)           :: negl
+    logical, intent(in)  :: negl
+    integer, intent(in)  :: nsc(3)
+    real(dp),intent(in)  :: cell(3,3)
+    integer, intent(in)  :: na
+    integer, intent(in)  :: isa(na)
+    real(dp),intent(in)  :: xa(3,na)
+    integer, intent(in)  :: lastpr(0:na)
+    integer, intent(in)  :: iprimit(:)
+    logical, intent(out) :: ikbour(:)
 
     external :: timer
     real(dp), parameter  :: tol = 1.0d-8   ! tolerance
@@ -619,9 +643,9 @@ contains
     ! Initialize internal data structures in neighb
     call mneighb( cell, rmax, na, xa, 0, 0, nna )
 
-    numMp(:) = 0
+    numMp(:)          = 0
     conec_prim(1:npr) = .false.
-    in_kb_orb_u_range(:) = .false.
+    ikbour(:)         = .false.
     listhptmp(1:npr)  = 0
 
     ! Find number of non-zeros in H
@@ -649,7 +673,7 @@ contains
           ka  = jna(kna)
           rik = sqrt( r2ij(kna) )
           ks  = isa(ka)
-          if ( rik < (rkbmax(ks) + rci) ) in_kb_orb_u_range(ka) = .true.
+          if ( rik < (rkbmax(ks) + rci) ) ikbour(ka) = .true.
         enddo
 
         ! Create a list of mediating projectors
@@ -835,4 +859,4 @@ contains
 
     call timer( 'hsparse_primitive', 2 )
   end subroutine hsparse_primitive
-end module m_hsparse_primit
+end module m_contract_hsparse
