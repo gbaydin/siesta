@@ -310,8 +310,8 @@ C     in each of them.
         enddo
 !$OMP end parallel do
 
-        call distriPrimOnMesh( nm, nmpl, nopr_s, iaprim, iprimit,
-     &                         isa, numprim, need_gradients_in_xc )
+        call distriPrimOnMesh( nmpl, nopr_s, iaprim, iprimit, isa,
+     &                         numprim )
       endif
 C     Find if there are partial-core-corrections for any atom
       npcc = 0

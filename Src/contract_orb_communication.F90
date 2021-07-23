@@ -469,10 +469,10 @@ contains
   end subroutine setup_orbital_comm
 
   ! Add a term to dEda
-  subroutine add_dEda( maxnM,  numM,  listMptr,  listM,        &
-                       maxnMp, numMp, listMptrp, listMp,       &
-                       lastpr, iaorb, iphorb, iaprim, iprimit, &
-                       nuo, nAtm, nPrim, nSpin, pMat, oMat, subtract )
+  subroutine add_dEda( maxnM,  numM,  listMptr,  listM,         &
+                       maxnMp, numMp, listMptrp, listMp,        &
+                       lastpr, iaorb, iphorb, iprimit, nuo,     &
+                       nAtm, nPrim, nSpin, pMat, oMat, subtract )
   ! Adds terms to the derivative of the energy with respect to
   ! contraction coefficients.
   !
@@ -492,8 +492,6 @@ contains
   !   integer iaorb(*)           : Atom index corresponding to a given orbital.
   !   integer iphorb(*)          : Orbital index corresponding to a given
   !                                orbital within its atom.
-  !   integer iaprim(*)          : Atom index corresponding to a given
-  !                                primitive orbital.
   !   integer iprimit(*)         : Primitive index corresponding to a given
   !                                primitive orbital within its atom.
   !   integer nSpin              : Number of spin components.
@@ -523,7 +521,6 @@ contains
     integer , intent(in)    :: nPrim
     integer , intent(in)    :: iaorb(*)
     integer , intent(in)    :: iphorb(*)
-    integer , intent(in)    :: iaprim(*)
     integer , intent(in)    :: iprimit(*)
     integer , intent(in)    :: lastpr(0:nAtm)
     integer , intent(in)    :: numM(*)
@@ -785,9 +782,8 @@ contains
   ! Add a term to a preconditioning vector
   subroutine add_precond( maxnM,  numM,  listMptr,  listM,        &
                           maxnMp, numMp, listMptrp, listMp,       &
-                          lastpr, iaorb, iphorb, iaprim, iprimit, &
-                          nuo, nAtm, nSpin, pMat, oMat, subtract, &
-                          precond )
+                          lastpr, iaorb, iphorb, iprimit, nuo,    &
+                          nAtm, nSpin, pMat, oMat, subtract, precond )
   ! Adds terms to the derivative of the energy with respect to
   ! contraction coefficients.
   !
@@ -807,8 +803,6 @@ contains
   !   integer iaorb(*)           : Atom index corresponding to a given orbital.
   !   integer iphorb(*)          : Orbital index corresponding to a given
   !                                orbital within its atom.
-  !   integer iaprim(*)          : Atom index corresponding to a given
-  !                                primitive orbital.
   !   integer iprimit(*)         : Primitive index corresponding to a given
   !                                primitive orbital within its atom.
   !   integer nSpin              : Number of spin components.
@@ -837,7 +831,6 @@ contains
     integer , intent(in)    :: nAtm
     integer , intent(in)    :: iaorb(*)
     integer , intent(in)    :: iphorb(*)
-    integer , intent(in)    :: iaprim(*)
     integer , intent(in)    :: iprimit(*)
     integer , intent(in)    :: lastpr(0:nAtm)
     integer , intent(in)    :: numM(*)

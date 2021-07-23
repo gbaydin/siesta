@@ -1482,50 +1482,47 @@ C       It does nothing if we use synchronous communications.
       end subroutine distriPhiOnMesh
 
 !------------------------------------------------------------------
-      subroutine distriPrimOnMesh( nm, nmpl, nprim, iaprim,
-     &                             iprimit, isa, numprim,
-     &                             need_gradients_in_xc )
+      subroutine distriPrimOnMesh( nmpl, nprim, iaprim, iprimit, isa,
+     &                             numprim )
 ! Computes the number of primitive orbitals that intersects every mesh
 ! point and calls initMeshDistr in order to compute a new data distribution
 ! based in the number of orbital intersections. Based on distriPhiOnMesh,
 ! see above for further information.
 !
 ! INPUT:
-!   integer nm(3)         : Number of Mesh divisions of each cell vector
 !   integer nmpl          : Local number of mesh points
 !   integer nprim         : Total number of basis orbitals in supercell
 !   integer iaprim(nprim) : Atom to which each orbital belongs
 !   integer iprimit(nprim): Orbital index (within atom) of each orbital
 !   integer isa(na)       : Species index of all atoms in supercell
-!   logical need_gradients_in_xc : Needed for gga.
 !
 ! OUTPUT:
 !   The output values are in the module moreMeshSubs (New limits of
 !   the mesh and the information needed to transfer data between data
 !   distributions)
-!
-      use mesh,         only: mop, ipa, idop, nsm, nsp, xdop, xdsp, dxa,
-     &                        indexp, meshLim
-      use precision,    only: dp, grid_p
+      use alloc,        only: re_alloc, de_alloc
       use atmfuncs,     only: rcut
-      use parallel,     only: Nodes, node
+      use mesh,         only: mop, ipa, idop, nsp, xdop, xdsp, dxa,
+     &                        indexp
+      use moreMeshSubs, only: initMeshDistr, allocASynBuffer,
+     &                        UNIFORM, QUADRATIC, LINEAR
+      use precision,    only: dp, grid_p
 #ifdef MPI
       use moreMeshSubs, only: initMeshExtencil
 #endif
-      use moreMeshSubs, only: initMeshDistr, allocASynBuffer,
-     &                        UNIFORM, QUADRATIC, LINEAR
-      use alloc,        only: re_alloc, de_alloc
+
 
       implicit none
-      logical, intent(in)  :: need_gradients_in_xc
-      integer, intent(in)  :: nm(3), nmpl, nprim, iaprim(nprim),
-     &                        iprimit(nprim), isa(*)
+      integer, intent(in)  :: nmpl
+      integer, intent(in)  :: nprim
+      integer, intent(in)  :: iaprim(nprim)
+      integer, intent(in)  :: iprimit(nprim)
+      integer, intent(in)  :: isa(*)
       integer, intent(out) :: numprim(nmpl)
 
       integer              :: ii, io, ia, iphi, is, iop, ip0, isp
       real(dp)             :: r2o, dxsp(3,nsp), r2sp(nsp)
       logical              :: within
-      integer,     pointer :: wload(:)
 
 #ifdef DEBUG
       call write_debug( '      PRE distriPrimOnMesh' )
@@ -1551,7 +1548,8 @@ C       It does nothing if we use synchronous communications.
             ! Loop over sub-points to find if point is within range
             within = .false.
             do isp = 1, nsp
-              dxsp(1:3,isp) = xdop(1:3,iop) +xdsp(1:3,isp) -dxa(1:3,ia)
+              dxsp(1:3,isp) = xdop(1:3,iop) + xdsp(1:3,isp)
+     &                        - dxa(1:3,ia)
               r2sp(isp)     = sum( dxsp(1:3,isp)**2 )
               if ( r2sp(isp) < r2o ) within = .true.
             enddo
@@ -1582,16 +1580,18 @@ C       It does nothing if we use synchronous communications.
 !
 ! Output :
 !   All output quantities are in the module meshphi
-      use precision, only : dp, grid_p
+
+      use alloc,     only : re_alloc
       use atmfuncs,  only : rcut, phiatm
+      use fdf,       only : fdf_get
       use mesh,      only : dxa, idop, indexp, ipa, mop, nsp, xdop,
-     &                      xdsp, meshLim
+     &                      xdsp
       use meshphi,   only : directphi, nprim, prim, lstphtpr, listp2pr,
      &                      endphtpr, resetMeshPr
-      use fdf,       only : fdf_get
+      use precision, only : dp, grid_p
+#ifdef SIESTA__DEV_INFO
       use parallel,  only : IONode
-      use alloc,     only : re_alloc
-
+#endif
       implicit none
       integer, intent(in)    :: nmpl
       integer, intent(in)    :: nAtm
@@ -1601,12 +1601,9 @@ C       It does nothing if we use synchronous communications.
       integer, intent(inout) :: numprim(nmpl)
       ! This array was set in distriPhiOnMesh
 
-      logical, save :: firsttime = .true.
-
-
-      logical  :: within
       integer  :: ia, io, iop, ip, ip0, iphi, is, isp, n, nlist,
      &            nliste, nmax
+      logical  :: within
       real(dp) :: dxsp(3,nsp), grphi(3), r2o, r2sp(nsp), phip
 
 #ifdef DEBUG
@@ -1644,7 +1641,7 @@ C       It does nothing if we use synchronous communications.
       endif
 
       ! Add an extra margin of error to nlist to minimise reallocations
-      nliste = 1.01 * nlist
+      nliste = floor(1.01 * nlist)
 
       ! Adjust dimensions of phi if necessary
       nmax = 0
@@ -1659,10 +1656,10 @@ C       It does nothing if we use synchronous communications.
 
       ! Adjust dimensions of list arrays if necessary
       nmax = 0
-      if (associated(lstphtpr) .and. associated(listp2pr))
+      if ( associated(lstphtpr) .and. associated(listp2pr) )
      &   nmax = min( size(lstphtpr), size(listp2pr) )
 
-      if (nlist > nmax) then
+      if ( nlist > nmax ) then
         call re_alloc( lstphtpr, 1, nliste, 'lstphtpr', 'PrimOnMesh' )
         call re_alloc( listp2pr, 1, nliste, 'listp2pr', 'PrimOnMesh' )
       endif
@@ -1699,7 +1696,7 @@ C       It does nothing if we use synchronous communications.
                 do isp = 1, nsp
                   if ( r2sp(isp) < r2o ) then
                     call phiatm( is, iphi, dxsp(1,isp), phip, grphi )
-                    prim(isp,n) = phip
+                    prim(isp,n) = real(phip, grid_p)
                   else
                     prim(isp,n) = 0.0_grid_p
                   endif
@@ -1729,18 +1726,20 @@ C       It does nothing if we use synchronous communications.
         !
         ! Output :
         !   All output quantities are in the module meshphi
-        use precision, only : dp, grid_p
-        use atmfuncs,  only : rcut, phiatm, noprims, nofis
-        use mesh,      only : dxa, idop, indexp, ipa, mop, nsp, xdop,
-     &                        xdsp, meshLim
-        use meshphi,   only : directphi, nphi, phi, lstpht, listp2,
-     &                        endpht, resetMeshPhi, endphtpr, lstphtpr,
-     &                        prim
-        use fdf,       only : fdf_get
-        use parallel,  only : IONode
-        use alloc,     only : re_alloc, de_alloc
-        use contract_basis, only: rcut_contracted, phiatm_contracted,
-     &                            cont_coef, coef_tol
+        use alloc         , only : re_alloc, de_alloc
+        use atmfuncs      , only : rcut, phiatm, noprims, nofis
+        use contract_basis, only : rcut_contracted, phiatm_contracted,
+     &                             cont_coef, coef_tol
+        use fdf           , only : fdf_get
+        use mesh          , only : dxa, idop, indexp, ipa, mop, nsp,
+     &                             xdop, xdsp
+        use meshphi       , only : directphi, nphi, phi, lstpht,
+     &                             listp2, endpht, resetMeshPhi,
+     &                             endphtpr, lstphtpr, prim
+        use precision     , only : dp, grid_p
+#ifdef SIESTA__DEV_INFO
+        use parallel      , only : IONode
+#endif
 
         implicit none
         integer, intent(in)    :: nmpl
@@ -1757,14 +1756,15 @@ C       It does nothing if we use synchronous communications.
 
         integer  :: ia, io, iop, ip, ip0, iphi, is, isp, n, nlist,
      &              nliste, nmax, npr, ipr, indPr, prStart, nppr
-        integer, pointer :: pr_idx(:)
         logical  :: within
-        real(dp) :: dxsp(3,nsp), grphi(3), phip, r2o, r2sp(nsp), ccoef
+        real(dp) :: dxsp(3,nsp), phip, r2o, r2sp(nsp), ccoef
+
+        integer , pointer     :: pr_idx(:)
         real(dp), allocatable :: ccoefs(:,:)
-        logical, save :: firsttime = .true.
+        logical , save        :: firsttime = .true.
 
         call timer( 'phiOnC', 1 )
-        if (firsttime) then
+        if ( firsttime ) then
           DirectPhi = fdf_get('DirectPhi', .false. )
           firsttime = .false.
         else
@@ -1783,7 +1783,7 @@ C       It does nothing if we use synchronous communications.
 
         ! Allocate phi if this is not a direct calculation
         nlist = endpht(nmpl)
-        if (DirectPhi) then
+        if ( DirectPhi ) then
           nphi = 1
         else
           nphi = nlist
@@ -1798,7 +1798,7 @@ C       It does nothing if we use synchronous communications.
         endif
 
         ! Add an extra margin of error to nlist to minimise reallocations
-        nliste = 1.01 * nlist
+        nliste = floor(1.01 * nlist)
 
         ! Adjust dimensions of phi if necessary
         nmax = 0
@@ -1870,8 +1870,8 @@ C       It does nothing if we use synchronous communications.
 
                   if ( DirectPhi ) cycle
                   do isp = 1,nsp
-                    phi(isp,n) = 0.0_grid_p
                     if ( r2sp(isp) < r2o ) then
+                      phip = 0.0_dp
                       do ipr = 1, npr
                         indPr = pr_idx( prStart + ipr )
                         if ( indPr == 0 ) cycle
@@ -1880,7 +1880,9 @@ C       It does nothing if we use synchronous communications.
                         if ( abs(ccoef) < coef_tol ) cycle
                         phip = phip + ccoef * prim( isp, indPr )
                       enddo
-                      phi(isp,n) = phip
+                      phi(isp,n) = real(phip,grid_p)
+                    else
+                      phi(isp,n) = 0.0_grid_p
                     endif
                   enddo
                 endif

@@ -28,8 +28,7 @@ C     and initializes data structures on the grid.
       use atmfuncs, only: uion
       use atomlist, only: no_u, iaorb, iphkb, indxuo, datm,
      &                    lastkb, no_s, rmaxv, indxua, iphorb, lasto,
-     &                    rmaxo, no_l, lastpr, iprimit, nopr_s, nopr_u,
-     &                    iaprim
+     &                    rmaxo, no_l, lastpr, iprimit, nopr_s, iaprim
       use metaforce, only: lMetaForce, meta
       use molecularmechanics, only : twobody
       use m_nlefsm,     only: nlefsm
@@ -45,9 +44,9 @@ C     and initializes data structures on the grid.
       use class_dSpData1D, only: val
       use class_dSpData2D, only: val
       use class_zSpData2D, only: val
-      use contract_basis  , only: doing_contractions, maxnMp,
-     &                            numMp, listMptrp, listMp,
-     &                            prim_Hkin, prim_Hvkb
+      use contract_basis  , only : doing_contractions, maxnMp,
+     &                             numMp, listMptrp, listMp,
+     &                             prim_Hkin, prim_Hvkb
       use m_nlefsm_cont   , only : nlefsm_cont_SO_off
       use m_contract_comm , only : contract_matrix
 
@@ -123,7 +122,7 @@ C     Add on force field contribution to energy
         call contract_matrix( maxnh,  numh,  listhptr,  listh,
      &                        maxnMp, numMp, listMptrp, listMp,
      &                        lasto, iaorb, iphorb, lastpr, iaprim,
-     &                        iprimit, na_u, nopr_u, na_s, nopr_s, 1,
+     &                        iprimit, na_u, na_s, nopr_s, 1,
      &                        prim_Hkin, H_val )
       else
         call kinefsm(na_u, na_s, no_s, scell, xa, indxua, rmaxo,
@@ -143,7 +142,7 @@ C     Add on force field contribution to energy
           call contract_matrix( maxnh,  numh,  listhptr,  listh,
      &                          maxnMp, numMp, listMptrp, listMp,
      &                          lasto, iaorb, iphorb, lastpr, iaprim,
-     &                          iprimit, na_u, nopr_u, na_s, nopr_s, 1,
+     &                          iprimit, na_u, na_s, nopr_s, 1,
      &                          prim_Hvkb, H_val )
         else
           call nlefsm(scell, na_u, na_s, isa, xa, indxua, maxnh, maxnh,

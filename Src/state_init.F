@@ -49,8 +49,7 @@
      &                             rmaxo, rmaxkb, rmaxv, rmaxdftu,
      &                             lastkb, lasto, superc, indxuo,
      &                             no_u, no_s, no_l, iza, qtots,
-     &                             lastpr, iprimit, iaprim, nopr_u,
-     &                             nopr_s
+     &                             lastpr, iprimit, iaprim, nopr_s
       use alloc,             only: re_alloc, de_alloc, alloc_report
       use m_hsparse,         only: hsparse
       use m_overlap,         only: overlap
@@ -693,7 +692,7 @@
           call contract_matrix( maxnh,  numh,  listhptr,  listh,
      &                          maxnMp, numMp, listMptrp, listMp,
      &                          lasto, iaorb, iphorb, lastpr, iaprim,
-     &                          iprimit, na_u, nopr_u, na_s, nopr_s, 1,
+     &                          iprimit, na_u, na_s, nopr_s, 1,
      &                          prim_S, S )
         else
           call overlap( na_u, na_s, no_s, scell, xa, indxua, rmaxo,

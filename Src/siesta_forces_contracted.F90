@@ -270,27 +270,25 @@ subroutine calculate_dEda( istep, cont_step )
                            listhptr )
 
   ! We add the first term: rho * H
-  call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
-                 listMp, lastpr, iaorb, iphorb, iaprim, iprimit, no_u, na_s,&
-                 nopr_s, 1, prim_H, Dscf, .false. )
+  call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp,  &
+                 listMp, lastpr, iaorb, iphorb, iprimit, no_u, na_s, nopr_s, &
+                 1, prim_H, Dscf, .false. )
 
   ! Second term: - Erho * S
-  call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp, &
-                 listMp, lastpr, iaorb, iphorb, iaprim, iprimit, no_u, na_s,&
-                 nopr_s, 1, prim_S, Escf, .true. )
+  call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp,  &
+                 listMp, lastpr, iaorb, iphorb, iprimit, no_u, na_s, nopr_s, &
+                 1, prim_S, Escf, .true. )
 
   if ( ( .not. do_coef_diis() ) .and. needs_preconditioner() ) then
   ! We add the first term: rho * H
-    call add_precond( maxnh,  numh,  listhptr,  listh, maxnMp, numMp,   &
-                      listMptrp, listMp, lastpr, iaorb, iphorb, iaprim, &
-                      iprimit, no_u, na_s, 1, prim_H, Dscf, .false.,    &
-                      LinearPrec )
+    call add_precond( maxnh,  numh,  listhptr,  listh, maxnMp, numMp,    &
+                      listMptrp, listMp, lastpr, iaorb, iphorb, iprimit, &
+                      no_u, na_s, 1, prim_H, Dscf, .false., LinearPrec )
 
     ! Second term: - Erho * S
-    call add_precond( maxnh,  numh,  listhptr,  listh, maxnMp, numMp,   &
-                      listMptrp, listMp, lastpr, iaorb, iphorb, iaprim, &
-                      iprimit, no_u, na_s, 1, prim_S, Escf, .true.,     &
-                      LinearPrec )
+    call add_precond( maxnh,  numh,  listhptr,  listh, maxnMp, numMp,    &
+                      listMptrp, listMp, lastpr, iaorb, iphorb, iprimit, &
+                      no_u, na_s, 1, prim_S, Escf, .true., LinearPrec )
   endif
 
   call timer('bcast_derivs', 1)

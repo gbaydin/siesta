@@ -122,7 +122,6 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_ALLREDUCE, MPI_double_precision, &
                            MPI_sum
-    use parallel  , only : nodes
     use precision , only : dp
 #endif
 

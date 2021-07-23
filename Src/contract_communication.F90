@@ -471,10 +471,10 @@ contains
 
   end subroutine setup_primitive_comm
 
-  subroutine contract_matrix( maxnM,  numM,  listMptr,  listM,        &
-                              maxnMp, numMp, listMptrp, listMp,       &
-                              lasto, iaorb, iphorb, lastpr, iaprim,   &
-                              iprimit, nua, nupr, nAtm, nPrim, nSpin, &
+  subroutine contract_matrix( maxnM,  numM,  listMptr,  listM,      &
+                              maxnMp, numMp, listMptrp, listMp,     &
+                              lasto, iaorb, iphorb, lastpr, iaprim, &
+                              iprimit, nua, nAtm, nPrim, nSpin,     &
                               pMat, oMat, addToMat )
   ! Contract a primitive-based matrix into an orbital-based matrix.
   !
@@ -498,7 +498,6 @@ contains
   !                                primitive orbital.
   !   integer iprimit(*)         : Primitive index corresponding to a given
   !                                primitive orbital within its atom.
-  !   integer nupr               : Local number of primitives in unit cell.
   !   integer nSpin              : Number of spin components.
   !   real*8  pMat(maxnMp,nSpin) : Matrix in the primitive-basis space.
   !   logical addToMat           : Add components to an existing orbital-basis
@@ -523,7 +522,6 @@ contains
     integer , intent(in)    :: maxnM
     integer , intent(in)    :: nSpin
     integer , intent(in)    :: nua
-    integer , intent(in)    :: nupr
     integer , intent(in)    :: nAtm
     integer , intent(in)    :: nPrim
     integer , intent(in)    :: iaorb(*)

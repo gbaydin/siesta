@@ -108,7 +108,7 @@ C real*8 qa(na)             : Neutral atom charge of each atom
 !=======================================================
       subroutine initatomlists()
 
-      use atm_types, only: species_info, nspecies
+      use atm_types, only: species_info
       use radial, only: rad_func
       use dftu_specs, only: switch_dftu
       use contract_basis_c, only: doing_contractions,
