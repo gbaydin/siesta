@@ -10,6 +10,7 @@ module m_contract_opt
   public :: advance_coefficients       ! Performs a coefficient move step.
   public :: cont_minimizer_end
   public :: set_minimizer
+  public :: reset_minimizer
   public :: needs_preconditioner
 
   real(dp), pointer, dimension(:), public :: LinearPrec
@@ -47,6 +48,7 @@ module m_contract_opt
     real(dp) :: dx   = 0.0_dp
   end type min_control_base
   type(min_control_base) :: minctrl
+  type(min_control_base) :: minctrl_bak
 
 contains
 
@@ -106,7 +108,13 @@ contains
         call init_LBFGS( minctrl%nelems )
       endif
     endif
+
+    minctrl_bak = minctrl
   end subroutine set_minimizer
+
+  subroutine reset_minimizer()
+    minctrl = minctrl_bak
+  end subroutine reset_minimizer
 
   function needs_preconditioner() result ( needIt )
     implicit none

@@ -1385,7 +1385,7 @@ siesta_forces_contracted.o: siesta_forces.o siesta_geom.o siesta_options.o
 siesta_forces_contracted.o: sparse_matrices.o contract_communication.o
 siesta_forces_contracted.o: contract_orb_communication.o contract_optimization.o
 siesta_forces_contracted.o: contract_initial_guess.o timer.o contract_advance_diis.o
-siesta_forces_contracted.o: contract_orthogonalization.o
+siesta_forces_contracted.o: contract_orthogonalization.o m_supercell.o
 siesta_geom.o: precision.o
 siesta_init.o: alloc.o atomlist.o bands.o class_Fstack_Pair_Geometry_SpData2D.o
 siesta_init.o: diag_option.o files.o flook_siesta.o ioxv.o kpoint_ldos.o

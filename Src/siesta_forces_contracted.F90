@@ -11,9 +11,11 @@ module m_siesta_forces_cont
   public :: siesta_forces_contracted
 
   logical :: not_inited  = .true.
-  logical :: print_deriv = .false.
+
+  logical :: print_deriv     = .false.
   logical :: print_all_steps = .false.
-  integer :: max_steps = 1000
+  integer :: max_steps       = 1000
+  integer :: adjust_every    = 1
 contains
 
 subroutine siesta_forces_contracted( istep )
@@ -21,8 +23,8 @@ subroutine siesta_forces_contracted( istep )
                                jstep => cont_optimization_iter
   use fdf             , only : fdf_get
   use m_contract_diis , only : coef_diis_end, set_coef_diis, do_coef_diis
-  use m_contract_ig   , only : get_initial_guess, reset_siesta_vars
-  use m_contract_opt  , only : set_minimizer
+  use m_contract_ig   , only : get_initial_guess
+  use m_contract_opt  , only : set_minimizer, reset_minimizer
   use m_contract_ortho, only : set_orthogonalization
   use m_siesta_forces , only : siesta_forces
   use parallel        , only : SIESTA_worker
@@ -48,8 +50,9 @@ subroutine siesta_forces_contracted( istep )
       call set_coef_tolerance( )
       if ( .not. do_coef_diis() ) call set_minimizer( )
 
-      max_steps   = fdf_get( 'Basis.Contraction.MaxSteps'   , max_steps )
-      print_deriv = fdf_get( 'Basis.Contraction.PrintDerivs', print_deriv )
+      adjust_every = fdf_get( 'Basis.Contraction.AdjustEvery', adjust_every )
+      max_steps    = fdf_get( 'Basis.Contraction.MaxSteps'   , max_steps )
+      print_deriv  = fdf_get( 'Basis.Contraction.PrintDerivs', print_deriv )
       if ( print_deriv ) print_all_steps = .true.
       print_all_steps = fdf_get( 'Basis.Contraction.PrintAllSteps', &
                                  print_all_steps )
@@ -61,15 +64,19 @@ subroutine siesta_forces_contracted( istep )
       endif
       not_inited = .false.
     else
-      call reset_siesta_vars( .true. )
+      call reset_minimizer( )
     endif
 
     call setup_primitive_data( istep )
+
+    adjust_contractions = ( mod( istep, adjust_every ) == 0 )
+    if ( .not. adjust_contractions ) then
+      jstep = 0
+      call siesta_forces( istep )
+      return
+    endif
+
     call write_coef_rst( )
-  endif
-  if ( .not. adjust_contractions ) then
-    call siesta_forces( istep )
-    return
   endif
 
   converged = .false.
@@ -92,7 +99,6 @@ subroutine siesta_forces_contracted( istep )
   ! One last step to accomodate H and D, and to calculate forces.
   jstep  = 0
   call siesta_forces( istep )
-
 end subroutine siesta_forces_contracted
 
 
@@ -101,7 +107,7 @@ subroutine setup_primitive_data( istep )
   ! overlap matrix and H0 contribution to the Hamiltonian.
   use atomlist          , only : nopr_u, nopr_s, nopr_l, iprimit, lastpr, &
                                  lastkb, iphkb, rmaxo, no_u, iaorb,       &
-                                 in_kb_orb_u_range
+                                 in_kb_orb_u_range, superc
   use class_Sparsity    , only : attach, newSparsity
   use class_dSpData1D   , only : val, newdSpData1D
   use class_dSpData2D   , only : val, newdSpData2D
@@ -117,10 +123,11 @@ subroutine setup_primitive_data( istep )
   use m_nlefsm_primit   , only : nlefsm_prim, nlefsm_prim_SO_off
   use m_overlap_primit  , only : overlap_primitive
   use m_spin            , only : spin
+  use m_supercell       , only : exact_sc_ag
   use parallel          , only : Node
   use precision         , only : dp
-  use siesta_geom       , only : scell, nsc, na_s, na_u, xa, isa
-  use siesta_options    , only : negl, split_sr_so
+  use siesta_geom       , only : scell, ucell, nsc, na_s, na_u, xa, isa
+  use siesta_options    , only : negl, split_sr_so, use_aux_cell
   use sparse_matrices   , only : block_dist
 
   implicit none
@@ -130,6 +137,11 @@ subroutine setup_primitive_data( istep )
   logical            :: ill_defined
 
   call timer('setup_prim_data', 1)
+  ! We first need to check whether the supercell has changed due to
+  ! variable cell runs.
+
+  if ( use_aux_cell ) call exact_sc_ag( negl, ucell, na_u, isa, xa, nsc )
+  call superc(ucell, scell, nsc)
 
   ! Here we set up the main matrix indices arrays.
   nullify( numMp, listMp, listMptrp )
