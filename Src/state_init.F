@@ -95,7 +95,7 @@
       use files, only: slabel, label_length
       use contract_basis  , only: doing_contractions, maxnMp, numMp,
      &                            listMptrp, listMp, prim_s,
-     &                            cont_optimization_iter
+     &                            cont_optimization_iter, maxnM_old
       use m_contract_comm   , only : contract_matrix
       use m_contract_hsparse, only : hsparse_contracted
       use m_overlap_primit  , only : overlap_contracted
@@ -752,10 +752,9 @@
 !
 !     Initialize density matrix
 !     The resizing of Dscf is done inside new_dm
-      ! We avoid this if we are within contraction optimization cycles,
-      ! although we need it in the first iteration.
-      if (cont_optimization_iter < 2)
-     &    call new_DM(auxchanged, DM_history, DM_2D, EDM_2D)
+      if ( ( cont_optimization_iter < 2 ) .or. (maxnM_old /= maxnh ) )
+     &   call new_DM(auxchanged, DM_history, DM_2D, EDM_2D)
+      maxnM_old = maxnh
 
       Dscf => val(DM_2D)
       Escf => val(EDM_2D)

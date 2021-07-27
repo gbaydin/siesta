@@ -32,7 +32,8 @@ module contract_basis
 
   ! Here are other things needed.
   ! Analogs of sparse matrices
-  integer, public :: maxnMp  = 0
+  integer, public :: maxnM_old = 0
+  integer, public :: maxnMp    = 0
   !> Column indices in the CSR matrix (local to MPI Node)
   integer, public, pointer :: listMp(:)    => null()
   !> Index pointer to `listh` for each row in the CSR matrix, 0-based (local to MPI Node)

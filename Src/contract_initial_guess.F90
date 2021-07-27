@@ -20,6 +20,7 @@ contains
     use contract_basis  , only : coef_tol
     use fdf             , only : fdf_get
     use m_siesta_forces , only : siesta_forces
+    use m_steps         , only : istp
     use parallel        , only : node, nodes
     use parallelsubs    , only : GlobalToLocalOrb
     use precision       , only : dp
@@ -117,6 +118,7 @@ contains
     enddo
 
     call reset_siesta_vars( .true. )
+    istp = 0
 
     call timer('contraction_initial_guess', 2)
   end subroutine get_initial_guess

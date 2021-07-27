@@ -70,6 +70,7 @@ subroutine siesta_forces_contracted( istep )
     call setup_primitive_data( istep )
 
     adjust_contractions = ( mod( istep, adjust_every ) == 0 )
+    if ( istep == 1 ) adjust_contractions = .true.
     if ( .not. adjust_contractions ) then
       jstep = 0
       call siesta_forces( istep )
