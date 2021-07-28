@@ -62,7 +62,7 @@ CONTAINS
   !   real*8 stress(3,3)       : Stress tensor (Kinetic part added to input).
   !   real*8 H(maxnh,nspin)    : Hamiltonian (Kinetic part added to input).
     use alloc         , only : re_alloc, de_alloc
-    use atmfuncs      , only : rcut, orb_gindex
+    use atmfuncs      , only : rcut, orb_gindex, nofis, noprims
     use contract_basis, only : cont_coef, coef_tol
     use m_new_matel   , only : new_matel
     use neighbour     , only : jna=>jan, r2ij, xij, mneighb, &
@@ -102,12 +102,18 @@ CONTAINS
 
     external :: volcel, timer
     integer  :: ia, io, ioa, ipr, ipra, is, ix, ig, iio, ind, ispin, nnia, &
-                ja, jo, joa, jpr, jpra, js, jx, jg, jua, j, jn
-    real(dp) :: rij, volcel, volume, ccoef_i, ccoef_j, Tij, fij(3), grTij(3), &
+                ja, jo, joa, jpr, jpra, js, jx, jg, jua, j, jn, nci, ncj,  &
+                npri, nprj, iInter, nInter
+    logical  :: skip_atom
+    real(dp) :: rij, volcel, volume, ccoef, Tij, fij(3), grTij(3), &
                 grT_t(3), Tij_t
-    real(dp), dimension(:), pointer :: Di, Ti
+    integer, allocatable  :: listc_i(:), inter_i(:), inter_j(:)
+    real(dp), allocatable :: coefs_i(:,:), pTij(:,:), pgrTij(:,:,:)
+    real(dp), pointer     :: Di(:), Ti(:)
 
     call timer( 'kinefsm_contracted', 1 )
+
+    allocate( listc_i(200) )
 
     if ( .not. matrix_elements_only ) then
       nullify( Di )
@@ -127,10 +133,36 @@ CONTAINS
       is = isa(ia)
       call mneighb( scell, 2.0d0*rmaxo, na, xa, ia, 0, nnia )
 
+      skip_atom = .true.
+      do io = lasto(ia-1)+1, lasto(ia)
+        call GlobalToLocalOrb( io, Node, Nodes, iio )
+        if ( iio > 0 ) then
+          skip_atom = .false.
+          exit
+        endif
+      enddo
+      if ( skip_atom ) cycle
+      npri = noprims(is)
+
+      allocate( coefs_i(nofis(is), npri) )
+      do ioa = 1, nofis(is)
+        do ipra = 1, npri
+          coefs_i(ioa, ipra) = cont_coef( ia, ioa, ipra )
+        enddo
+      enddo
+
       do io = lasto(ia-1)+1, lasto(ia)
         call GlobalToLocalOrb( io, Node, Nodes, iio )
         if ( iio < 1 ) cycle  ! Local orbital
         ioa = iphorb(io)
+
+        nci = 0
+        do ipra = 1, npri
+          if ( abs(coefs_i(ioa, ipra)) > coef_tol ) then
+            nci = nci +1
+            listc_i(nci) = ipra
+          endif
+        enddo
 
         if ( .not. matrix_elements_only ) then
           do j = 1, numd(iio)
@@ -145,41 +177,59 @@ CONTAINS
         do jn = 1, nnia
           ja  = jna(jn)
           jua = indxua(ja)
+          js  = isa(ja)
           rij = sqrt( r2ij(jn) )
+          nprj = noprims(js)
+
+          allocate( pTij(npri,nprj), pgrTij(3,npri,nprj) )
+          pTij(:,:)     = 0.0_dp
+          pgrTij(:,:,:) = 0.0_dp
+
+          allocate( inter_i(nci*nprj), inter_j(nci*nprj) )
+
+          nInter = 0
+          do ipr = 1 , nci
+            ipra = listc_i(ipr)
+            do jpra = 1, nprj
+              if ( (rcut(is,ipra) + rcut(js,jpra)) < rij ) cycle
+              nInter = nInter +1
+              inter_i(nInter) = ipra
+              inter_j(nInter) = jpra
+
+              ig = orb_gindex(is, ipra)
+              jg = orb_gindex(js, jpra)
+
+              call new_MATEL( 'T', ig, jg, xij(1:3,jn), Tij_t, grT_t )
+              pTij(ipra,jpra)       = Tij_t
+              pgrTij(1:3,ipra,jpra) = grT_t(1:3)
+            enddo
+          enddo
 
           do jo = lasto(ja-1)+1, lasto(ja)
             joa = iphorb(jo)
-            js  = isa(ja)
 
             grTij = 0.0_dp
             Tij   = 0.0_dp
-            do ipr = lastpr(ia-1)+1, lastpr(ia)
-              ipra    = iprimit(ipr)
-              ccoef_i = cont_coef( ia, ioa, ipra )
+            do iInter = 1, nInter
+              ipra = inter_i(iInter)
+              jpra = inter_j(iInter)
 
-              if ( abs(ccoef_i) < coef_tol ) cycle
-              ig = orb_gindex(is, ipra)
+              ccoef = cont_coef( ja, joa, jpra ) ! coefs_j( joa, jpra )
+              if ( abs(ccoef) < coef_tol ) cycle
 
-              do jpr = lastpr(ja-1)+1, lastpr(ja)
-                jpra    = iprimit(jpr)
-                ccoef_j = cont_coef( ja, joa, jpra )
+              ccoef = ccoef * coefs_i( ioa, ipra )
 
-                if ( abs(ccoef_j) < coef_tol ) cycle
-                if ( rcut(is,ipra) + rcut(js,jpra) < rij ) cycle
-
-                jg = orb_gindex(js,jpra)
-                call new_MATEL( 'T', ig, jg, xij(1:3,jn), Tij_t, grT_t )
-
-                Tij = Tij + Tij_t * ccoef_i * ccoef_j
-                grTij(1:3) = grTij(1:3) + grT_t(1:3) * ccoef_i * ccoef_j
-              enddo ! primitives j
-            enddo ! primitives i
+              Tij      = Tij      + ccoef * pTij(ipra,jpra)
+              grTij(1) = grTij(1) + ccoef * pgrTij(1,ipra,jpra)
+              grTij(2) = grTij(2) + ccoef * pgrTij(2,ipra,jpra)
+              grTij(3) = grTij(3) + ccoef * pgrTij(3,ipra,jpra)
+            enddo ! primitive i-j interactions
             Ti(jo) = Ti(jo) + Tij
 
             if ( matrix_elements_only ) cycle
             Ekin = Ekin + Di(jo) * Tij
             do ix = 1,3
-              fij(ix) = Di(jo) * grTij(ix)
+              fij(ix)    = Di(jo) * grTij(ix)
               fa(ix,ia)  = fa(ix,ia)  + fij(ix)
               fa(ix,jua) = fa(ix,jua) - fij(ix)
 
@@ -189,6 +239,8 @@ CONTAINS
               enddo
             enddo
           enddo ! orbitals j
+
+          deallocate( pTij, pgrTij, inter_i, inter_j )
         enddo ! atoms j
 
         if ( .not. matrix_elements_only ) then
@@ -207,8 +259,10 @@ CONTAINS
           enddo
           Ti(jo) = 0.0_dp
         enddo
-      enddo
-    enddo
+
+      enddo !io
+      deallocate( coefs_i )
+    enddo ! ia
 
     call reset_neighbour_arrays( )
     call de_alloc( Ti, 'Ti', 'kinefsm_contracted' )
