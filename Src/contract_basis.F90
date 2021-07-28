@@ -27,7 +27,6 @@ module contract_basis
 
   ! Global module variables.
   integer , public :: cont_optimization_iter = 0
-  logical , public :: adjust_contractions    = .false.
   real(dp), public :: coef_tol               = 0.00001_dp
 
   ! Here are other things needed.

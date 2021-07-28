@@ -264,7 +264,7 @@ OBJS += contract_nlefsm_prim.o contract_meshdscf_prim.o contract_vmat_prim.o
 OBJS += contract_dhscf_prim.o contract_communication.o contract_orb_communication.o
 OBJS += siesta_forces_contracted.o contract_optimization.o
 OBJS += contract_initial_guess.o contract_basis_core.o contract_advance_diis.o
-OBJS += contract_orthogonalization.o contract_end.o
+OBJS += contract_orthogonalization.o contract_end.o contract_predcoef.o
 
 
 # Special dependency that sfmakedepend cannot grasp for now
@@ -723,6 +723,8 @@ contract_overfsm.o: new_matel.o parallelsubs.o precision.o parallel.o
 contract_overlap.o: alloc.o atmfuncs.o atomlist.o contract_basis.o
 contract_overlap.o: m_iodm_old.o m_matio.o mneighb.o new_matel.o
 contract_overlap.o: parallel.o parallelsubs.o precision.o
+contract_predcoef.o: alloc.o atmfuncs.o contract_basis.o contract_basis_core.o
+contract_predcoef.o: parallel.o parallelsubs.o precision.o
 contract_vmat_prim.o: alloc.o atm_types.o atmfuncs.o atomlist.o
 contract_vmat_prim.o: contract_meshdscf_prim.o listsc.o m_spin.o mesh.o
 contract_vmat_prim.o: meshphi.o parallel.o parallelsubs.o precision.o
@@ -1386,6 +1388,7 @@ siesta_forces_contracted.o: sparse_matrices.o contract_communication.o
 siesta_forces_contracted.o: contract_orb_communication.o contract_optimization.o
 siesta_forces_contracted.o: contract_initial_guess.o timer.o contract_advance_diis.o
 siesta_forces_contracted.o: contract_orthogonalization.o m_supercell.o
+siesta_forces_contracted.o: contract_predcoef.o
 siesta_geom.o: precision.o
 siesta_init.o: alloc.o atomlist.o bands.o class_Fstack_Pair_Geometry_SpData2D.o
 siesta_init.o: diag_option.o files.o flook_siesta.o ioxv.o kpoint_ldos.o

@@ -19,7 +19,7 @@ module m_siesta_forces_cont
 contains
 
 subroutine siesta_forces_contracted( istep )
-  use contract_basis  , only : adjust_contractions, set_coef_tolerance, &
+  use contract_basis  , only : set_coef_tolerance, &
                                jstep => cont_optimization_iter
   use fdf             , only : fdf_get
   use m_contract_diis , only : coef_diis_end, set_coef_diis, do_coef_diis
@@ -32,7 +32,7 @@ subroutine siesta_forces_contracted( istep )
 
   implicit none
   integer, intent(inout) :: istep
-  logical  :: converged
+  logical  :: converged, adjust_contractions
 
   adjust_contractions = .true.
   ! Add a verification for istep and set the above
@@ -67,10 +67,10 @@ subroutine siesta_forces_contracted( istep )
       call reset_minimizer( )
     endif
 
-    call setup_primitive_data( istep )
-
     adjust_contractions = ( mod( istep, adjust_every ) == 0 )
     if ( istep == 1 ) adjust_contractions = .true.
+
+    call setup_primitive_data( istep, adjust_contractions )
     if ( .not. adjust_contractions ) then
       jstep = 0
       call siesta_forces( istep )
@@ -103,12 +103,12 @@ subroutine siesta_forces_contracted( istep )
 end subroutine siesta_forces_contracted
 
 
-subroutine setup_primitive_data( istep )
+subroutine setup_primitive_data( istep, adjust_conts )
   ! This subroutine sets up the primitive sizes, sparsity arrays, the
   ! overlap matrix and H0 contribution to the Hamiltonian.
   use atomlist          , only : nopr_u, nopr_s, nopr_l, iprimit, lastpr, &
                                  lastkb, iphkb, rmaxo, no_u, iaorb,       &
-                                 in_kb_orb_u_range, superc
+                                 in_kb_orb_u_range, superc, lasto, iphorb
   use class_Sparsity    , only : attach, newSparsity
   use class_dSpData1D   , only : val, newdSpData1D
   use class_dSpData2D   , only : val, newdSpData2D
@@ -120,6 +120,7 @@ subroutine setup_primitive_data( istep )
   use m_contract_comm   , only : setup_primitive_comm
   use m_contract_ortho  , only : doing_orthog, orthogonalize_coefficients
   use m_contract_hsparse, only : hsparse_primitive
+  use m_contract_pred   , only : cont_predcoef
   use m_kinefsm_primit  , only : kinefsm_primitive
   use m_nlefsm_primit   , only : nlefsm_prim, nlefsm_prim_SO_off
   use m_overlap_primit  , only : overlap_primitive
@@ -133,14 +134,21 @@ subroutine setup_primitive_data( istep )
 
   implicit none
   integer, intent(in) :: istep
+  logical, intent(in) :: adjust_conts
 
   character(len=256) :: oname
   logical            :: ill_defined
 
   call timer('setup_prim_data', 1)
+
+  if ( ( istep > 1 ) .and. adjust_conts ) then
+    call cont_predcoef( na_u, isa, lasto, iphorb )
+    if ( doing_orthog() ) call orthogonalize_coefficients( na_u, isa, .true. )
+    if ( node == 0      ) call print_coeffs( 1 )
+  endif
+
   ! We first need to check whether the supercell has changed due to
   ! variable cell runs.
-
   if ( use_aux_cell ) call exact_sc_ag( negl, ucell, na_u, isa, xa, nsc )
   call superc(ucell, scell, nsc)
 
@@ -218,10 +226,7 @@ subroutine setup_primitive_data( istep )
   ! be orthogonal; as such we need to renormalize the contraction coefficients
   call setup_primitive_comm( na_u, nopr_u, no_u, iaorb, lastpr, numMp, &
                              listMp, listMptrp )
-  if ( doing_orthog() ) &
-     call orthogonalize_coefficients( na_u, isa, .true. )
 
-  if ( node == 0 ) call print_coeffs( 1 )
   call timer('setup_prim_data', 2)
 end subroutine setup_primitive_data
 
