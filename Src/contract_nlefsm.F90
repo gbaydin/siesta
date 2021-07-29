@@ -108,7 +108,7 @@ contains
 
     integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ispin, ix, ig, &
                 kg, j, jno, jo, jx, ka, ko, koa, ks, kua, nna, nno, no,  &
-                nuo, nuotot, maxkba, ipr, ipra
+                nuo, nuotot, maxkba, ipr, ipra, npri, nkbi
     integer  :: natoms_k_over, max_nno_used
     logical  :: within
     real(dp) :: ccoef_i, Cijk, epsk, fik, rki, rmax, rmaxkb, rmaxo, volume, &
@@ -121,6 +121,7 @@ contains
     real(dp), dimension(:,:)  , pointer :: Ski, xno
     real(dp), dimension(:,:,:), pointer :: grSki
     real(dp), allocatable :: rorbmax(:), rkbmax(:)
+    real(dp), allocatable :: pSki(:,:), pgrSki(:,:,:)
 
     call timer( 'nlefsm_cont', 1 )
 
@@ -239,6 +240,23 @@ contains
         ! Early exit if too far. This duplicates the test in hsparse...
         if ( rki - rkbmax(ks) - rorbmax(is) > 0.d0 ) cycle
 
+        npri = noprims(is)
+        nkbi = nkbfis(ks)
+        allocate( pgrSki(3, npri, nkbi), pSki(npri, nkbi)  )
+        pSki   = 0.0_dp
+        pgrSki = 0.0_dp
+        do koa = 1, nkbi
+        do ipra = 1, npri
+          if ( (rki - rkbmax(ks)) > rcut(is,ipra) ) cycle
+          ig = orb_gindex(is,ipra)
+          kg = kbproj_gindex(ks,-koa)
+
+          call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski_t, grSki_t )
+          pSki(ipra,koa)       = Ski_t
+          pgrSki(1:3,ipra,koa) = grSki_t(1:3)
+        enddo
+        enddo
+
         ! Loop over orbitals close enough to overlap
         ! We only calculate those orbitals in this MPI task.
         do io = lasto(ia-1)+1, lasto(ia)
@@ -274,25 +292,23 @@ contains
           ! we would have different numbers of matrix elements for
           ! different orbitals, and the bookeeping would get messy.
           ikb = 0
-          do ko = lastkb(ka-1)+1, lastkb(ka)
-            koa = iphKB(ko)
+          do koa = 1, nkbi
             ikb = ikb + 1
-            kg  = kbproj_gindex(ks,koa)
 
             Ski(ikb,nno)       = 0.0_dp
             grSki(1:3,ikb,nno) = 0.0_dp
-            do ipr = lastpr(ia-1) +1, lastpr(ia)
-              ipra    = iprimit(ipr)
+            do ipra = 1, npri
               ccoef_i = cont_coef(ia, ioa, ipra)
               if ( abs(ccoef_i) < coef_tol ) cycle
 
-              ig = orb_gindex(is,ipra)
-              call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski_t, grSki_t )
-              Ski(ikb,nno)       = Ski(ikb,nno) + Ski_t * ccoef_i
-              grSki(1:3,ikb,nno) = grSki(1:3,ikb,nno) + grSki_t * ccoef_i
+              Ski(ikb,nno)       = Ski(ikb,nno) + ccoef_i * pSki(ipra,koa)
+              grSki(1:3,ikb,nno) = grSki(1:3,ikb,nno) &
+                                 + ccoef_i * pgrSki(1:3,ipra,koa)
             enddo
           enddo
         enddo ! loop over orbitals
+
+        deallocate( pgrSki, pSki )
       enddo ! loop over neighbor atoms
 
       ! Now we check which of the overlaps of our atom's KB's involve
@@ -447,7 +463,8 @@ contains
   !   real*8 Enl : NL energy.
     use alloc          , only : re_alloc, de_alloc
     use atomlist       , only : in_kb_orb_u_range
-    use atmfuncs       , only : rcut, orb_gindex, kbproj_gindex, epskb
+    use atmfuncs       , only : rcut, orb_gindex, kbproj_gindex, epskb, &
+                                noprims, nkbfis
     use atm_types      , only : species_info, species
     use chemical       , only : is_floating
     use contract_basis , only : rcut_contracted, cont_coef, coef_tol
@@ -494,9 +511,10 @@ contains
     ! maxno  = maximum number of basis orbitals overlapping a KB projector
     integer, save :: maxno = 2000
 
-    integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ispin, ix, ig, &
-                kg, j, jno, jo, jx, ka, ko, koa, ks, kua, nkb, nna, nno, no,   &
-                nuo, nuotot, maxkba, nd, ndn, l, koa1, koa2, ipr, ipra
+    integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ispin, ix, ig,     &
+                kg, j, jno, jo, jx, ka, ko, koa, ks, kua, nkb, nna, nno, no,  &
+                nuo, nuotot, maxkba, nd, ndn, l, koa1, koa2, ipr, ipra, nkbi, &
+                npri
     logical  :: within
     real(dp) :: ccoef_i, Cijk, Cvj, fik, rki, rmax, rmaxkb, rmaxo, volume, Vit,&
                 Vit_saved, Ski_t
@@ -511,6 +529,7 @@ contains
     real(dp)   , dimension(:,:)  , pointer :: Ski, xno
     real(dp)   , dimension(:,:,:), pointer :: grSki
     complex(dp), dimension(:,:,:), pointer :: V_so(:,:,:), Ds(:,:,:)
+    real(dp), allocatable :: pSki(:,:), pgrSki(:,:,:)
 
     call timer( 'nlefsm_cont_SO_off', 1 )
 
@@ -621,6 +640,23 @@ contains
         is  = isa(ia)   ! Specie index of atom ia
         rki = sqrt(r2ki(ina)) ! Square distance
 
+        npri = noprims(is)
+        nkbi = nkbfis(ks)
+        allocate( pgrSki(3, npri, nkbi), pSki(npri, nkbi)  )
+        pSki   = 0.0_dp
+        pgrSki = 0.0_dp
+        do koa = 1, nkbi
+        do ipra = 1, npri
+          if ( (rki - rcut(ks,-koa)) > rcut(is,ipra) ) cycle
+          ig = orb_gindex(is,ipra)
+          kg = kbproj_gindex(ks,-koa)
+
+          call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski_t, grSki_t )
+          pSki(ipra,koa)       = Ski_t
+          pgrSki(1:3,ipra,koa) = grSki_t(1:3)
+        enddo
+        enddo
+
         do io = lasto(ia-1)+1, lasto(ia) ! Orbitals of atom ia
           if ( .not. listedall(io) ) cycle
           ioa = iphorb(io)  ! Orbital index of orbital io in neighbour atom ina
@@ -653,28 +689,25 @@ contains
           iono(nno) = io ! io orbital of atom ina (neighbour to ka)
           iano(nno) = ia ! atom index of the neighbour ina
           xno(1:3,nno) = xki(1:3,ina)
+
           ikb = 0
-          do ko = lastkb(ka-1)+1, lastkb(ka) !Generic positions of kb's
+          do koa = 1, nkbi
             ikb = ikb + 1
-            ioa = iphorb(io)
-            koa = iphKB(ko)
-            kg  = kbproj_gindex(ks,koa)
 
             Ski(ikb,nno)       = 0.0_dp
             grSki(1:3,ikb,nno) = 0.0_dp
-            do ipr = lastpr(ia-1) +1, lastpr(ia)
-              ipra    = iprimit(ipr)
+            do ipra = 1, npri
               ccoef_i = cont_coef(ia, ioa, ipra)
               if ( abs(ccoef_i) < coef_tol ) cycle
 
-              ig = orb_gindex(is,ipra)
-              call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski_t, grSki_t )
-              Ski(ikb,nno) = Ski(ikb,nno) + Ski_t * ccoef_i
+              Ski(ikb,nno)       = Ski(ikb,nno) + ccoef_i * pSki(ipra,koa)
               grSki(1:3,ikb,nno) = grSki(1:3,ikb,nno) &
-                                    + grSki_t(1:3) * ccoef_i
+                                 + ccoef_i * pgrSki(1:3,ipra,koa)
             enddo
           enddo
         enddo ! neighbour AO
+
+        deallocate( pgrSki, pSki )
       enddo ! neighbour atoms
 
       ! Loop on neighbour orbitals
