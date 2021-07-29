@@ -45,7 +45,7 @@ contains
     ! real*8  stress(3,3)      : Stress tensor (Orthog. part added to input)
     ! *********************************************************************
     use alloc         , only : re_alloc, de_alloc
-    use atmfuncs      , only : rcut, orb_gindex
+    use atmfuncs      , only : rcut, orb_gindex, nofis, noprims
     use contract_basis, only : cont_coef, coef_tol
     use m_new_matel   , only : new_matel
     use neighbour     , only : jna=>jan, r2ij, xij, mneighb, &
@@ -56,32 +56,42 @@ contains
     use t_spin        , only : tSpin
 
     implicit none
-    integer    , intent(in)    :: na_u, na_s, no_l, no_s
-    integer    , intent(in)    :: indxua(na_s), iphorb(no_s), isa(na_s), &
-                                  lasto(0:na_s), lastpr(0:na_s), iprimit(:)
+    integer    , intent(in)    :: na_u
+    integer    , intent(in)    :: na_s
+    integer    , intent(in)    :: no_l
+    integer    , intent(in)    :: no_s
+    integer    , intent(in)    :: indxua(na_s)
+    integer    , intent(in)    :: iphorb(no_s)
+    integer    , intent(in)    :: isa(na_s)
+    integer    , intent(in)    :: lasto(0:na_s)
+    integer    , intent(in)    :: lastpr(0:na_s)
+    integer    , intent(in)    :: iprimit(:)
     integer    , intent(in)    :: maxnd
-    integer    , intent(in)    :: listd(maxnd), numd(no_l), listdptr(no_l)
+    integer    , intent(in)    :: listd(maxnd)
+    integer    , intent(in)    :: numd(no_l)
+    integer    , intent(in)    :: listdptr(no_l)
     type(tSpin), intent(in)    :: spin
-    real(dp)   , intent(in)    :: scell(3,3), Escf(maxnd,spin%EDM), rmaxo, &
-                                  xa(3,na_s)
-    real(dp)   , intent(inout) :: fa(3,na_u), stress(3,3)
+    real(dp)   , intent(in)    :: scell(3,3)
+    real(dp)   , intent(in)    :: Escf(maxnd,spin%EDM)
+    real(dp)   , intent(in)    :: rmaxo
+    real(dp)   , intent(in)    :: xa(3,na_s)
+    real(dp)   , intent(inout) :: fa(3,na_u)
+    real(dp)   , intent(inout) :: stress(3,3)
 
-    ! Internal variables ......................................................
+    external :: timer, volcel
+    integer  :: ia, io, ioa, is, ix, ig, ipr, ipra, npri, nci, ispin, iio, &
+                ja, jo, joa, js, jx, jg, jpr, jpra, nprj, jn, jua, nnia,   &
+                ind, iInter, nInter
+    real(dp) :: fij(3), grSij(3), grSij_t(3), rij, Sij, volcel, volume, ccoef
 
-    integer :: ia, ind, io, ioa, is, ispin, ix, iio, ig, jg
-    integer :: ja, jn, jo, joa, js, jua, jx, nnia
-    integer :: ipr, ipra, jpr, jpra
-
-    real(dp) :: fij(3), grSij(3), grSij_t(3), rij, Sij, volcel, volume
-    real(dp) :: ccoef_j, ccoef_i
-
+    real(dp), allocatable :: coefs_i(:,:), pgrSij(:,:,:)
+    integer , allocatable :: listc_i(:), inter_i(:), inter_j(:)
     real(dp), dimension(:), pointer ::  Di => null()
 
-    external :: timer
+
 
     ! Start timer
     call timer( 'overfsm_contracted', 1 )
-
     volume = na_u * volcel(scell) / na_s
 
     ! Initialize neighb subroutine
@@ -93,51 +103,85 @@ contains
     Di(1:no_s) = 0.0d0
 
     do ia = 1, na_u
-      is = isa(ia)
+      is   = isa(ia)
+      npri = noprims(is)
       call mneighb( scell, 2.d0*rmaxo, na_s, xa, ia, 0, nnia )
-      do io = lasto(ia-1) +1, lasto(ia)
 
+      allocate( coefs_i(nofis(is), npri) )
+      do ioa = 1, nofis(is)
+        do ipra = 1, npri
+          coefs_i(ioa, ipra) = cont_coef( ia, ioa, ipra )
+        enddo
+      enddo
+      allocate( listc_i(npri) )
+
+      do io = lasto(ia-1) +1, lasto(ia)
         ! Is this orbital on this Node?
         call GlobalToLocalOrb(io,Node,Nodes,iio)
         if ( iio < 1 ) cycle
 
         ! Valid orbital
         ioa = iphorb(io)
+        nci = 0
+        do ipra = 1, npri
+          if ( abs(coefs_i(ioa, ipra)) > coef_tol ) then
+            nci = nci +1
+            listc_i(nci) = ipra
+          endif
+        enddo
+
         do jg = 1, numd(iio)
           ind = listdptr(iio) + jg
-          jo = listd(ind)
+          jo  = listd(ind)
           do ispin = 1, spin%spinor
             Di(jo) = Di(jo) + Escf(ind,ispin)
           enddo
         enddo
 
         do jn = 1, nnia
-          ja = jna(jn)
-          jua = indxua(ja)
-          rij = sqrt( r2ij(jn) )
-          do jo = lasto(ja-1) +1 , lasto(ja)
+          ja   = jna(jn)
+          js   = isa(ja)
+          jua  = indxua(ja)
+          rij  = sqrt( r2ij(jn) )
+          nprj = noprims(js)
+
+          allocate( pgrSij(3,npri,nprj) )
+          allocate( inter_i(nci*nprj), inter_j(nci*nprj) )
+          pgrSij(:,:,:) = 0.0_dp
+
+          nInter = 0
+          do ipr = 1, nci
+            ipra = listc_i(ipr)
+            do jpra = 1, nprj
+              if ( (rcut(is,ipra) + rcut(js,jpra)) < rij ) cycle
+              nInter = nInter +1
+              inter_i(nInter) = ipra
+              inter_j(nInter) = jpra
+
+              ig = orb_gindex(is, ipra)
+              jg = orb_gindex(js, jpra)
+
+              call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij_t )
+              pgrSij(1:3,ipra,jpra) = grSij_t(1:3)
+            enddo
+          enddo
+
+          do jo = lasto(ja-1) +1, lasto(ja)
             joa = iphorb(jo)
-            js = isa(ja)
 
             grSij(1:3) = 0.0_dp
-            do ipr = lastpr(ia-1) +1, lastpr(ia)
-              ipra = iprimit(ipr)
-              ccoef_i = cont_coef(ia, ioa, ipra)
-              if ( abs(ccoef_i) < coef_tol ) cycle
-              ig = orb_gindex(is,ipra)
+            do iInter = 1, nInter
+              ipra = inter_i(iInter)
+              jpra = inter_j(iInter)
 
-              do jpr = lastpr(ja-1) +1, lastpr(ja)
-                jpra = iprimit(jpr)
-                ccoef_j = cont_coef(ja, joa, jpra)
-                if ( abs(ccoef_j) < coef_tol ) cycle
-                if ( rcut(is,ipra) + rcut(js,jpra) < rij ) cycle
+              ccoef = cont_coef( ja, joa, jpra )
+              if ( abs(ccoef) < coef_tol ) cycle
+              ccoef = ccoef * coefs_i( ioa, ipra )
 
-                jg = orb_gindex(js,jpra)
-                call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij_t )
-
-                grSij(1:3) = grSij(1:3) + ccoef_j * ccoef_i * grSij_t(1:3)
-              enddo
-            enddo
+              grSij(1) = grSij(1) + ccoef * pgrSij(1,ipra,jpra)
+              grSij(2) = grSij(2) + ccoef * pgrSij(2,ipra,jpra)
+              grSij(3) = grSij(3) + ccoef * pgrSij(3,ipra,jpra)
+            enddo ! primitive i-j interactions
 
             do ix = 1,3
               fij(ix) = - Di(jo) * grSij(ix)
@@ -147,17 +191,20 @@ contains
                 stress(jx,ix) = stress(jx,ix) + xij(jx,jn) * fij(ix) / volume
               enddo
             enddo
-          enddo
-        enddo
+          enddo ! jo
+
+          deallocate( pgrSij, inter_i, inter_j)
+        enddo ! jn
 
         ! Reset arrays for next orbital interaction
         do jg = 1, numd(iio)
           jo = listd(listdptr(iio)+jg)
           Di(jo) = 0._dp
         enddo
+      enddo ! io
 
-      enddo
-    enddo
+      deallocate( coefs_i, listc_i )
+    enddo ! ia
 
     ! Deallocate local memory
     call reset_neighbour_arrays( )

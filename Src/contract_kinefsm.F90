@@ -102,18 +102,15 @@ CONTAINS
 
     external :: volcel, timer
     integer  :: ia, io, ioa, ipr, ipra, is, ix, ig, iio, ind, ispin, nnia, &
-                ja, jo, joa, jpr, jpra, js, jx, jg, jua, j, jn, nci, ncj,  &
-                npri, nprj, iInter, nInter
-    logical  :: skip_atom
+                ja, jo, joa, jpr, jpra, js, jx, jg, jua, j, jn, nci, npri, &
+                nprj, iInter, nInter
     real(dp) :: rij, volcel, volume, ccoef, Tij, fij(3), grTij(3), &
                 grT_t(3), Tij_t
-    integer, allocatable  :: listc_i(:), inter_i(:), inter_j(:)
+    integer , allocatable :: listc_i(:), inter_i(:), inter_j(:)
     real(dp), allocatable :: coefs_i(:,:), pTij(:,:), pgrTij(:,:,:)
     real(dp), pointer     :: Di(:), Ti(:)
 
     call timer( 'kinefsm_contracted', 1 )
-
-    allocate( listc_i(200) )
 
     if ( .not. matrix_elements_only ) then
       nullify( Di )
@@ -129,7 +126,7 @@ CONTAINS
     call mneighb( scell, 2.0d0*rmaxo, na, xa, 0, 0, nnia )
     Ekin = 0.0_dp
 
-    do ia = 1,nua
+    do ia = 1, nua
       is   = isa(ia)
       npri = noprims(is)
       call mneighb( scell, 2.0d0*rmaxo, na, xa, ia, 0, nnia )
@@ -140,6 +137,7 @@ CONTAINS
           coefs_i(ioa, ipra) = cont_coef( ia, ioa, ipra )
         enddo
       enddo
+      allocate( listc_i(npri) )
 
       do io = lasto(ia-1)+1, lasto(ia)
         call GlobalToLocalOrb( io, Node, Nodes, iio )
@@ -165,20 +163,19 @@ CONTAINS
         endif
 
         do jn = 1, nnia
-          ja  = jna(jn)
-          jua = indxua(ja)
-          js  = isa(ja)
-          rij = sqrt( r2ij(jn) )
+          ja   = jna(jn)
+          jua  = indxua(ja)
+          js   = isa(ja)
+          rij  = sqrt( r2ij(jn) )
           nprj = noprims(js)
 
           allocate( pTij(npri,nprj), pgrTij(3,npri,nprj) )
+          allocate( inter_i(nci*nprj), inter_j(nci*nprj) )
           pTij(:,:)     = 0.0_dp
           pgrTij(:,:,:) = 0.0_dp
 
-          allocate( inter_i(nci*nprj), inter_j(nci*nprj) )
-
           nInter = 0
-          do ipr = 1 , nci
+          do ipr = 1, nci
             ipra = listc_i(ipr)
             do jpra = 1, nprj
               if ( (rcut(is,ipra) + rcut(js,jpra)) < rij ) cycle
@@ -204,7 +201,7 @@ CONTAINS
               ipra = inter_i(iInter)
               jpra = inter_j(iInter)
 
-              ccoef = cont_coef( ja, joa, jpra ) ! coefs_j( joa, jpra )
+              ccoef = cont_coef( ja, joa, jpra )
               if ( abs(ccoef) < coef_tol ) cycle
 
               ccoef = ccoef * coefs_i( ioa, ipra )
@@ -251,7 +248,8 @@ CONTAINS
         enddo
 
       enddo !io
-      deallocate( coefs_i )
+
+      deallocate( coefs_i, listc_i )
     enddo ! ia
 
     call reset_neighbour_arrays( )
