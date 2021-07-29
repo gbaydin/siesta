@@ -130,19 +130,9 @@ CONTAINS
     Ekin = 0.0_dp
 
     do ia = 1,nua
-      is = isa(ia)
-      call mneighb( scell, 2.0d0*rmaxo, na, xa, ia, 0, nnia )
-
-      skip_atom = .true.
-      do io = lasto(ia-1)+1, lasto(ia)
-        call GlobalToLocalOrb( io, Node, Nodes, iio )
-        if ( iio > 0 ) then
-          skip_atom = .false.
-          exit
-        endif
-      enddo
-      if ( skip_atom ) cycle
+      is   = isa(ia)
       npri = noprims(is)
+      call mneighb( scell, 2.0d0*rmaxo, na, xa, ia, 0, nnia )
 
       allocate( coefs_i(nofis(is), npri) )
       do ioa = 1, nofis(is)
