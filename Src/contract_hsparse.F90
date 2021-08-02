@@ -45,7 +45,7 @@ contains
     use contract_basis , only : listMptrp, listMp, numMp, &
                                 cont_coef, coef_tol
     use listsc_module  , only : listsc_init
-    use neighbour      , only : jna=>jan, xij, r2ij, mneighb, &
+    use neighbour      , only : jna=>jan, xij, mneighb, &
                                 reset_neighbour_arrays
     use parallel       , only : Node, Nodes
     use parallelsubs   , only : GetNodeOrbs, GlobalToLocalOrb
@@ -78,7 +78,6 @@ contains
     integer  :: ia, io, ioa, ipr, ipra, mInd, nna , no, nua, nuo, nuotot, &
                 ja, jo, joa, jpr, jpra, jc  , jnat, ncells, nprints, nprS, noS
     logical  :: connected, debug
-    real(dp) :: rij
 
     integer, pointer :: listhtmp(:), prim_n(:)
     logical, pointer :: conect(:)
@@ -124,7 +123,7 @@ contains
     call mneighb( cell, rmax, na, xa, 0, 0, nna )  ! Initialize neighbour arrays.
 
     ! Find number of non-zeros in H
-    if ( nodes == 1) then ! Serial execution
+    if ( nodes == 1 ) then ! Serial execution
       do ia = 1, nua
         call mneighb( cell, rmax, na, xa, ia, 0, nna )
 
@@ -145,7 +144,6 @@ contains
 
             do jnat = 1, nna
               ja = jna(jnat)
-              rij = sqrt( r2ij(jnat) )
 
               do jo = lasto(ja-1) +1, lasto(ja)
                 if ( conect(jo) ) cycle
@@ -163,8 +161,7 @@ contains
                   exit
                 enddo ! jpr
 
-                if ( .not. conect(jo) ) then
-                  conect(jo)         = .true.
+                if ( conect(jo) ) then
                   numh(io)           = numh(io) +1
                   listhtmp(numh(io)) = jo
                 endif
@@ -249,7 +246,6 @@ contains
 
             do jnat = 1, nna
               ja = jna(jnat)
-              rij = sqrt( r2ij(jnat) )
 
               do jo = lasto(ja-1) +1, lasto(ja)
                 if ( conect(jo) ) cycle
@@ -296,6 +292,7 @@ contains
       enddo
     endif
     nlhmax = nna
+
     if ( nlhmax < 1 ) &
       call die('Sparse pattern oversubscribed with nodes, reduce number of nodes.')
 
@@ -315,7 +312,7 @@ contains
     enddo
 
     ! Find number of non-zeros in H
-    if ( nodes == 1) then ! Serial execution
+    if ( nodes == 1 ) then ! Serial execution
       do ia = 1, nua
         call mneighb( cell, rmax, na, xa, ia, 0, nna )
 
@@ -324,7 +321,7 @@ contains
           numh(io) = 0
 
           do ipr = lastpr(ia-1) +1, lastpr(ia)
-            ipra    = iprimit(ipr)
+            ipra = iprimit(ipr)
             if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
             prim_n(1:nprS) = 0
@@ -336,7 +333,6 @@ contains
 
             do jnat = 1, nna
               ja = jna(jnat)
-              rij = sqrt( r2ij(jnat) )
 
               do jo = lasto(ja-1) +1, lasto(ja)
                 if ( conect(jo) ) cycle
@@ -354,8 +350,7 @@ contains
                   exit
                 enddo ! jpr
 
-                if ( .not. conect(jo) ) then
-                  conect(jo)    = .true.
+                if ( conect(jo) ) then
                   numh(io)      = numh(io) +1
                   mInd          = listhptr(io) + numh(io)
                   listh( mInd ) = jo
@@ -412,7 +407,6 @@ contains
 
             do jnat = 1, nna
               ja = jna(jnat)
-              rij = sqrt( r2ij(jnat) )
 
               do jo = lasto(ja-1) +1, lasto(ja)
                 if ( conect(jo) ) cycle
@@ -454,7 +448,6 @@ contains
     endif
 
     ! Here we check for diagonal folding separately.
-
     do ia = 1, nua
       call mneighb( cell, rmax, na, xa, ia, 0, nna )
 
@@ -471,7 +464,6 @@ contains
 
         do jnat = 1, nna
           ja = jna(jnat)
-          rij = sqrt( r2ij(jnat) )
 
           do jo = lasto(ja-1) +1, lasto(ja)
             connected = ( prim_n(jo) /= 0 )
@@ -500,12 +492,9 @@ contains
       enddo ! io
     enddo ! ia
 
-
-
     call de_alloc( prim_n    , 'prim_n'  , 'hsparse_contracted' )
     call de_alloc( listhtmp  , 'listhtmp', 'hsparse_contracted' )
     call de_alloc( conect    , 'conect'  , 'hsparse_contracted' )
-
 
     !     Initialize listsc
     call listsc_init( nsc, nuotot )
