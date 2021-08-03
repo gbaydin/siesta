@@ -16,6 +16,7 @@ module m_siesta_forces_cont
   logical :: print_all_steps = .false.
   integer :: max_steps       = 1000
   integer :: adjust_every    = 1
+  logical :: start_halfprec  = .false.
 contains
 
 subroutine siesta_forces_contracted( istep )
@@ -40,6 +41,7 @@ subroutine siesta_forces_contracted( istep )
 
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
+  start_halfprec  = .false.
   if (SIESTA_worker) then
     jstep = 1
 
@@ -100,6 +102,7 @@ subroutine siesta_forces_contracted( istep )
   ! One last step to accomodate H and D, and to calculate forces.
   jstep  = 0
   call siesta_forces( istep )
+
 end subroutine siesta_forces_contracted
 
 
@@ -243,7 +246,7 @@ subroutine calculate_dEda( istep, cont_step )
                                    prim_Hvkb, prim_S
   use contract_basis_c    , only : bcast_derivs
   use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda, &
-                                   add_precond
+                                   add_precond_linear
   use m_contract_diis     , only : do_coef_diis
   use m_contract_opt      , only : needs_preconditioner, LinearPrec
   use m_dhscf_primit      , only : dhscf_primit_init, dhscf_primit
@@ -289,26 +292,16 @@ subroutine calculate_dEda( istep, cont_step )
   call setup_orbital_comm( na_u, nopr_u, no_u, iaprim, lasto, numh, listh, &
                            listhptr )
 
-  ! We add the first term: rho * H
+  ! Calculate the derivatives from: rho * H - Erho * S
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp,  &
                  listMp, lastpr, iaorb, iphorb, iprimit, no_u, na_s, nopr_s, &
-                 1, prim_H, Dscf, .false. )
-
-  ! Second term: - Erho * S
-  call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp,  &
-                 listMp, lastpr, iaorb, iphorb, iprimit, no_u, na_s, nopr_s, &
-                 1, prim_S, Escf, .true. )
+                 spin%spinor, prim_H, Dscf, prim_S, Escf )
 
   if ( ( .not. do_coef_diis() ) .and. needs_preconditioner() ) then
-  ! We add the first term: rho * H
-    call add_precond( maxnh,  numh,  listhptr,  listh, maxnMp, numMp,    &
-                      listMptrp, listMp, lastpr, iaorb, iphorb, iprimit, &
-                      no_u, na_s, 1, prim_H, Dscf, .false., LinearPrec )
-
-    ! Second term: - Erho * S
-    call add_precond( maxnh,  numh,  listhptr,  listh, maxnMp, numMp,    &
-                      listMptrp, listMp, lastpr, iaorb, iphorb, iprimit, &
-                      no_u, na_s, 1, prim_S, Escf, .true., LinearPrec )
+    call add_precond_linear( maxnh,  numh,  listhptr,  listh, maxnMp, numMp,   &
+                             listMptrp, listMp, lastpr, iaorb, iphorb, iprimit,&
+                             no_u, na_s, spin%spinor, prim_H, Dscf, prim_S,    &
+                             Escf, LinearPrec, start_halfprec )
   endif
 
   call timer('bcast_derivs', 1)
@@ -343,7 +336,7 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
   call rms_derivs( deriv_sum, max_deriv )
 
   isConverged = .false.
-  conv_threshold = coef_tol * 10.0_dp
+  conv_threshold = coef_tol * 1000.0_dp
   if ( max_deriv < conv_threshold ) then
     isConverged = .true.
   else
@@ -355,6 +348,8 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
     if ( doing_orthog( cont_step ) ) &
       call orthogonalize_coefficients( na_u, isa, .true. )
   endif
+
+  if ( max_deriv < 1D-3 ) start_halfprec = .true.
 
   if ( ( node == 0 ) ) then
     write(*,*) ""

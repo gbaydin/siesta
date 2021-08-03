@@ -163,7 +163,7 @@ contains
         if ( abs(LinearPrec(jpc)) < 1D-5 ) then
           LinearPrec(jpc) = 1.0_dp
         else
-          LinearPrec(jpc) = 2.0_dp / LinearPrec(jpc)
+          LinearPrec(jpc) = 1.0_dp / LinearPrec(jpc)
         endif
       enddo
     endif

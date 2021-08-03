@@ -145,7 +145,7 @@ subroutine set_coef_tolerance()
   use precision, only : dp
   implicit none
   coef_tol = fdf_get( 'Basis.Contraction.Tol' , coef_tol )
-  coef_tol = coef_tol * 0.1_dp
+  coef_tol = coef_tol * 0.001_dp
 end subroutine set_coef_tolerance
 
 subroutine destroy_contractions()

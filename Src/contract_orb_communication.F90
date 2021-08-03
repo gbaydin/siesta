@@ -9,7 +9,7 @@ module m_contract_comm_orb
   public :: setup_orbital_comm        ! Sets up communication arrays.
   public :: add_dEda                  ! Adds energy derivative terms.
   public :: reset_dEda                ! Resets energy derivatives to 0.
-  public :: add_precond
+  public :: add_precond_linear
   public :: destroy_orb_comm
 
   private
@@ -472,7 +472,7 @@ contains
   subroutine add_dEda( maxnM,  numM,  listMptr,  listM,         &
                        maxnMp, numMp, listMptrp, listMp,        &
                        lastpr, iaorb, iphorb, iprimit, nuo,     &
-                       nAtm, nPrim, nSpin, pMat, oMat, subtract )
+                       nAtm, nPrim, nSpin, hMat, pMat, sMat, eMat )
   ! Adds terms to the derivative of the energy with respect to
   ! contraction coefficients.
   !
@@ -495,9 +495,10 @@ contains
   !   integer iprimit(*)         : Primitive index corresponding to a given
   !                                primitive orbital within its atom.
   !   integer nSpin              : Number of spin components.
-  !   real*8  pMat(maxnMp,nSpin) : Matrix in the primitive-basis space.
-  !   real*8  oMat(maxnM,nSpin)  : Matrix in the orbital-basis space.
-  !   logical subtract           : Subtract components instead of adding them.
+  !   real*8  hMat(maxnMp,nSpin) : Hamiltonian matrix (primitive)
+  !   real*8  pMat(maxnM,nSpin)  : Density matrix (contracted)
+  !   real*8  sMat(maxnMp,nSpin) : Overlap matrix (primitive)
+  !   real*8  eMat(maxnM,nSpin)  : Energy density matrix (contracted)
   !
   !   The output is stored in the contract_basis module via the
   !   add_deriv method (i.e. we ADD to the existing derivatives.)
@@ -529,22 +530,21 @@ contains
     integer , intent(in)    :: numMp(*)
     integer , intent(in)    :: listMp(*)
     integer , intent(in)    :: listMptrp(*)
-    logical , intent(in)    :: subtract
-    real(dp), intent(in)    :: pMat(maxnMp,nSpin)
-    real(dp), intent(in)    :: oMat(maxnM ,nSpin)
+    real(dp), intent(in)    :: hMat(maxnMp,nSpin)
+    real(dp), intent(in)    :: pMat(maxnM ,nSpin)
+    real(dp), intent(in)    :: sMat(maxnMp)
+    real(dp), intent(in)    :: eMat(maxnM ,nSpin)
 
-    integer  :: ia, io, ioa, ipr, ipra, iSpin, mIndp, mInd, sgn, &
+    integer  :: ia, io, ioa, ipr, ipra, iSpin, mIndp, mInd, &
                 ja, jo, joa, jpr, jpra, jc
-    real(dp) :: accum, accumpr, cCoef_j
+    real(dp) :: accum, cCoef_j, accum_s, accum_h
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,   &
                          ioL, iCom, rowSize, rowStart, indStart, iRcv
     integer , pointer :: prim_idx(:)
-    real(dp), pointer :: buffer(:)
+    real(dp), pointer :: buffer_p(:), buffer_e(:)
 #endif
     call timer('add_dEda', 1)
-    sgn = 1
-    if ( subtract ) sgn = -1
 
     nullify( prim_idx )
     call re_alloc( prim_idx, 1, nPrim, 'prim_idx', 'add_dEda')
@@ -579,7 +579,8 @@ contains
               ja   = iaorb(jo)
               joa  = iphorb(jo)
 
-              accumpr = 0.0_dp
+              accum_s = 0.0_dp
+              accum_h = 0.0_dp
               do jpr = lastpr(ja-1) +1, lastpr(ja)
                 mIndp = prim_idx(jpr)
                 if ( mIndp == 0 ) cycle
@@ -588,12 +589,12 @@ contains
                 cCoef_j = cont_coef(ja, joa, jpra)
 
                 if ( abs(cCoef_j) < coef_tol ) cycle
-                accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
+                accum_s = accum_s + cCoef_j * sMat(mIndp)
+                accum_h = accum_h + cCoef_j * hMat(mIndp, iSpin)
               enddo
-              accum = accum + accumpr * oMat(mInd, iSpin)
+              accum = accum + accum_h * pMat(mInd, iSpin) &
+                            - accum_s * eMat(mInd, iSpin)
             enddo
-
-            accum = sgn * accum
             call add_deriv( ia, ioa, ipra, accum )
           enddo
         enddo
@@ -605,8 +606,9 @@ contains
     endif
 
 #ifdef MPI
-    nullify( buffer ) ! Buffer for send-receive.
-    call re_alloc( buffer, 1, ORBC%maxmsize * nSpin, 'buffer', 'add_dEda' )
+    nullify( buffer_p, buffer_e ) ! Buffer for send-receive.
+    call re_alloc( buffer_p, 1, ORBC%maxmsize * nSpin, 'buffer_p', 'add_dEda' )
+    call re_alloc( buffer_e, 1, ORBC%maxmsize * nSpin, 'buffer_e', 'add_dEda' )
 
     call timer('add_dEda_s', 1)
     do iSpin = 1, nSpin
@@ -635,7 +637,8 @@ contains
             ja  = iaorb(jo)
             joa = iphorb(jo)
 
-            accumpr = 0.0_dp
+            accum_s = 0.0_dp
+            accum_h = 0.0_dp
             do jpr = lastpr(ja-1) +1, lastpr(ja)
               mIndp = prim_idx(jpr)
               if ( mIndp == 0 ) cycle
@@ -644,13 +647,12 @@ contains
               cCoef_j = cont_coef(ja, joa, jpra)
 
               if ( abs(cCoef_j) < coef_tol ) cycle
-              accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
+              accum_s = accum_s + cCoef_j * sMat(mIndp)
+              accum_h = accum_h + cCoef_j * hMat(mIndp, iSpin)
             enddo
-
-            accum = accum + accumpr * oMat(mInd, iSpin)
+            accum = accum + accum_h * pMat(mInd, iSpin) &
+                          - accum_s * eMat(mInd, iSpin)
           enddo
-          accum = sgn * accum
-
           call add_deriv( ia, ioa, ipra, accum )
         enddo
       enddo
@@ -665,9 +667,11 @@ contains
       if ( ORBC%dst(iCom) == Node ) then
         ! We receive the primitive-basis data from other processes.
         ! Receive first mm as the buffer size.
-        call MPI_RECV( ioL, 1, MPI_INTEGER, ORBC%src(iCom), 1, MPI_COMM_WORLD, &
+        call MPI_RECV( ioL, 1, MPI_INTEGER, ORBC%src(iCom), 1, MPI_COMM_WORLD,&
                        Status, MPIerror )
-        call MPI_RECV( buffer, ioL, MPI_double_precision, ORBC%src(iCom), 1, &
+        call MPI_RECV( buffer_p, ioL, MPI_double_precision, ORBC%src(iCom), 1,&
+                       MPI_COMM_WORLD, Status, MPIerror )
+        call MPI_RECV( buffer_e, ioL, MPI_double_precision, ORBC%src(iCom), 1,&
                        MPI_COMM_WORLD, Status, MPIerror )
 
         ! And we now add the primitive components to the orbital matrix.
@@ -698,7 +702,8 @@ contains
                 ja  = iaorb(jo)
                 joa = iphorb(jo)
 
-                accumpr = 0.0_dp
+                accum_s = 0.0_dp
+                accum_h = 0.0_dp
                 do jpr = lastpr(ja-1) +1, lastpr(ja)
                   mIndp = prim_idx(jpr)
                   if ( mIndp == 0 ) cycle
@@ -707,12 +712,13 @@ contains
                   cCoef_j = cont_coef(ja, joa, jpra)
 
                   if ( abs(cCoef_j) < coef_tol ) cycle
-                  accumpr = accumpr + cCoef_j * pMat(mIndp, iSpin)
+                  accum_s = accum_s + cCoef_j * sMat(mIndp)
+                  accum_h = accum_h + cCoef_j * hMat(mIndp, iSpin)
                 enddo
 
-                accum = accum + accumpr * buffer(ioL + jc)
+                accum = accum + accum_h * buffer_p(ioL + jc) &
+                              - accum_s * buffer_e(ioL + jc)
               enddo
-              accum = sgn * accum
 
               call add_deriv( ia, ioa, ipra, accum )
             enddo
@@ -731,15 +737,19 @@ contains
             rowSize  = numM(iio)
             rowStart = listMptr(iio)
 
-            buffer(ioL+1 : ioL+rowSize) = &
-                  oMat(rowStart+1 : rowStart+rowSize, iSpin)
+            buffer_p(ioL+1 : ioL+rowSize) = &
+                  pMat(rowStart+1 : rowStart+rowSize, iSpin)
+            buffer_e(ioL+1 : ioL+rowSize) = &
+                  eMat(rowStart+1 : rowStart+rowSize, iSpin)
             ioL = ioL + rowSize
           enddo
         enddo
         ! We first send the buffer size, then the buffer itself.
-        call MPI_SEND( ioL, 1, MPI_INTEGER, ORBC%dst(iCom), 1, MPI_COMM_WORLD, &
+        call MPI_SEND( ioL, 1, MPI_INTEGER, ORBC%dst(iCom), 1, MPI_COMM_WORLD,&
                        MPIerror )
-        call MPI_SEND( buffer, ioL, MPI_double_precision, ORBC%dst(iCom), 1, &
+        call MPI_SEND( buffer_p, ioL, MPI_double_precision, ORBC%dst(iCom), 1,&
+                       MPI_COMM_WORLD, MPIerror )
+        call MPI_SEND( buffer_e, ioL, MPI_double_precision, ORBC%dst(iCom), 1,&
                        MPI_COMM_WORLD, MPIerror )
       endif
 
@@ -747,7 +757,8 @@ contains
     enddo
     call timer('add_dEda_c', 2)
 
-    call de_alloc( buffer  , 'buffer'  , 'add_dEda' )
+    call de_alloc( buffer_p, 'buffer_p', 'add_dEda' )
+    call de_alloc( buffer_e, 'buffer_e', 'add_dEda' )
     call de_alloc( prim_idx, 'prim_idx', 'add_dEda')
 
     call timer('add_dEda', 2)
@@ -780,10 +791,11 @@ contains
 
 
   ! Add a term to a preconditioning vector
-  subroutine add_precond( maxnM,  numM,  listMptr,  listM,        &
-                          maxnMp, numMp, listMptrp, listMp,       &
-                          lastpr, iaorb, iphorb, iprimit, nuo,    &
-                          nAtm, nSpin, pMat, oMat, subtract, precond )
+  subroutine add_precond_linear( maxnM,  numM,  listMptr,  listM,        &
+                                 maxnMp, numMp, listMptrp, listMp,       &
+                                 lastpr, iaorb, iphorb, iprimit, nuo,    &
+                                 nAtm, nSpin,  hMat, pMat, sMat, eMat,   &
+                                 precond, do_half_prec )
   ! Adds terms to the derivative of the energy with respect to
   ! contraction coefficients.
   !
@@ -808,7 +820,6 @@ contains
   !   integer nSpin              : Number of spin components.
   !   real*8  pMat(maxnMp,nSpin) : Matrix in the primitive-basis space.
   !   real*8  oMat(maxnM,nSpin)  : Matrix in the orbital-basis space.
-  !   logical subtract           : Subtract components instead of adding them.
   !
   !   The output is stored in the contract_basis module via the
   !   add_deriv method (i.e. we ADD to the existing derivatives.)
@@ -839,22 +850,22 @@ contains
     integer , intent(in)    :: numMp(*)
     integer , intent(in)    :: listMp(*)
     integer , intent(in)    :: listMptrp(*)
-    logical , intent(in)    :: subtract
-    real(dp), intent(in)    :: pMat(maxnMp,nSpin)
-    real(dp), intent(in)    :: oMat(maxnM ,nSpin)
+    real(dp), intent(in)    :: hMat(maxnMp,nSpin)
+    real(dp), intent(in)    :: pMat(maxnM ,nSpin)
+    real(dp), intent(in)    :: sMat(maxnMp)
+    real(dp), intent(in)    :: eMat(maxnM ,nSpin)
+    logical , intent(in)    :: do_half_prec
     real(dp), intent(out)   :: precond(*)
 
-    integer  :: ia, io, ioa, ipr, ipra, iSpin, sgn, &
+    integer  :: ia, io, ioa, ipr, ipra, iSpin,  &
                 jc, jo, jpr, jpc, coef_idx
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,   &
                          ioL, iCom, mInd, mIndp, rowSize, rowStart, indStart, &
                          iRcv
-    real(dp), pointer :: buffer(:)
+    real(dp), pointer :: buffer_p(:), buffer_e(:)
 #endif
     call timer('add_precond', 1)
-    sgn = 2
-    if ( subtract ) sgn = -2
 
     if ( nodes == 1 ) then
       coef_idx = 0
@@ -884,7 +895,12 @@ contains
                 if ( jpr /= ipr ) cycle ! Must be same primitive
 
                 coef_idx = coef_idx +1
-                precond(coef_idx) = sgn * pMat(mIndp, iSpin) * oMat(mInd, iSpin)
+
+                precond(coef_idx) = - eMat(mInd, iSpin) * sMat(mIndp)
+                if ( do_half_prec ) cycle
+                precond(coef_idx) = pMat(mInd, iSpin) * hMat(mIndp, iSpin) &
+                                  + precond(coef_idx)
+                exit
               enddo
             enddo
           enddo
@@ -896,8 +912,11 @@ contains
     endif
 
 #ifdef MPI
-    nullify( buffer ) ! Buffer for send-receive.
-    call re_alloc(buffer, 1, ORBC%maxmsize * nSpin, 'buffer', 'contract_matrix')
+    nullify( buffer_e, buffer_p ) ! Buffer for send-receive.
+    call re_alloc( buffer_p, 1, ORBC%maxmsize * nSpin, &
+                   'buffer_p', 'contract_matrix' )
+    call re_alloc( buffer_e, 1, ORBC%maxmsize * nSpin, &
+                   'buffer_e', 'contract_matrix' )
 
     do iSpin = 1, nSpin
       do ioL = 1, ORBC%self_orbs
@@ -926,8 +945,14 @@ contains
               if ( jpr /= ipr ) cycle ! Must be same primitive
 
               coef_idx = cont_linear_idx(ia, ioa, ipra)
-              precond(coef_idx) = sgn * pMat(mIndp, iSpin) * oMat(mInd, iSpin)
+
+              precond(coef_idx) = - eMat(mInd, iSpin) * sMat(mIndp)
+              if ( do_half_prec ) cycle
+              precond(coef_idx) = pMat(mInd, iSpin) * hMat(mIndp, iSpin) &
+                                + precond(coef_idx)
+              exit
             enddo
+            exit
           enddo
         enddo
       enddo
@@ -942,7 +967,9 @@ contains
         ! Receive first mm as the buffer size.
         call MPI_RECV( ioL, 1, MPI_INTEGER, ORBC%src(iCom), 1, MPI_COMM_WORLD, &
                        Status, MPIerror )
-        call MPI_RECV( buffer, ioL, MPI_double_precision, ORBC%src(iCom), 1, &
+        call MPI_RECV( buffer_p, ioL, MPI_double_precision, ORBC%src(iCom), 1, &
+                       MPI_COMM_WORLD, Status, MPIerror )
+        call MPI_RECV( buffer_e, ioL, MPI_double_precision, ORBC%src(iCom), 1, &
                        MPI_COMM_WORLD, Status, MPIerror )
 
         ! And we now add the primitive components to the orbital matrix.
@@ -976,9 +1003,15 @@ contains
                   if ( jpr /= ipr ) cycle ! Must be same primitive
 
                   coef_idx = cont_linear_idx(ia, ioa, ipra)
-                  precond(coef_idx) = sgn * pMat(mIndp, iSpin) * &
-                                            buffer(ioL + jc)
+
+
+                  precond(coef_idx) = - buffer_e(ioL + jc) * sMat(mIndp)
+                  if ( do_half_prec ) cycle
+                  precond(coef_idx) = buffer_p(ioL + jc) * hMat(mIndp, iSpin) &
+                                    + precond(coef_idx)
+                  exit
                 enddo
+                exit
               enddo
             enddo
             ioL = ioL + extern_orb%num(iio)
@@ -996,23 +1029,30 @@ contains
             rowSize  = numM(iio)
             rowStart = listMptr(iio)
 
-            buffer(ioL+1 : ioL+rowSize) = &
-                  oMat(rowStart+1 : rowStart+rowSize, iSpin)
+            buffer_p(ioL+1 : ioL+rowSize) = &
+                  pMat(rowStart+1 : rowStart+rowSize, iSpin)
+            buffer_e(ioL+1 : ioL+rowSize) = &
+                  eMat(rowStart+1 : rowStart+rowSize, iSpin)
             ioL = ioL + rowSize
           enddo
         enddo
         ! We first send the buffer size, then the buffer itself.
         call MPI_SEND( ioL, 1, MPI_INTEGER, ORBC%dst(iCom), 1, MPI_COMM_WORLD, &
                        MPIerror )
-        call MPI_SEND( buffer, ioL, MPI_double_precision, ORBC%dst(iCom), 1, &
+        call MPI_SEND( buffer_p, ioL, MPI_double_precision, ORBC%dst(iCom), 1, &
+                       MPI_COMM_WORLD, MPIerror )
+        call MPI_SEND( buffer_e, ioL, MPI_double_precision, ORBC%dst(iCom), 1, &
                        MPI_COMM_WORLD, MPIerror )
       endif
 
       indStart = indStart + ORBC%npr(iCom)
     enddo
-    call de_alloc( buffer , 'buffer' , 'contract_matrix' )
+    call de_alloc( buffer_e , 'buffer_e' , 'contract_matrix' )
+    call de_alloc( buffer_p , 'buffer_p' , 'contract_matrix' )
 
     call timer('add_precond', 2)
 #endif
-  end subroutine add_precond
+  end subroutine add_precond_linear
+
+
 end module m_contract_comm_orb
