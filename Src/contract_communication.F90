@@ -507,7 +507,7 @@ contains
   ! Output:
   !   real*8  oMat(maxnM,nSpin)   : Matrix in the orbital-basis space.
     use alloc         , only : re_alloc, de_alloc
-    use contract_basis, only : cont_coef, coef_tol
+    use contract_basis, only : cont_coef
     use precision     , only : dp
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
@@ -573,7 +573,6 @@ contains
             do ipr = lastpr(ia-1) +1, lastpr(ia)
               ipra    = iprimit(ipr)
               cCoef_i = cont_coef(ia, ioa, ipra)
-              if ( abs(cCoef_i) < coef_tol ) cycle
 
               prim_idx(1:nPrim) = 0
               do jc = 1, numMp(ipr)
@@ -599,7 +598,6 @@ contains
 
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
-                  if ( abs(cCoef_j) < coef_tol ) cycle
 
                   accum = accum + cCoef_j * cCoef_i * pMat(mIndp, iSpin)
                 enddo
@@ -641,7 +639,6 @@ contains
 
           ioa     = iphorb(io)
           cCoef_i = cont_coef(ia, ioa, ipra)
-          if ( abs(cCoef_i) < coef_tol ) cycle
 
           do jc = 1, numM(iio)
             mInd= listMptr(iio) + jc
@@ -656,8 +653,6 @@ contains
 
               jpra    = iprimit(jpr)
               cCoef_j = cont_coef(ja, joa, jpra)
-              if ( abs(cCoef_j) < coef_tol ) cycle
-
               accum = accum + cCoef_j * cCoef_i * pMat(mIndp, iSpin)
             enddo
 
@@ -701,8 +696,6 @@ contains
               ioa = iphorb(io)
               cCoef_i = cont_coef(ia, ioa, ipra)
 
-              if ( abs(cCoef_i) < coef_tol ) cycle
-
               do jc = 1, numM(iio)
                 mInd= listMptr(iio) + jc
                 jo  = listM(mInd)
@@ -716,8 +709,6 @@ contains
 
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
-
-                  if ( abs(cCoef_j) < coef_tol ) cycle
                   ! The buffer is comprised of nSpin blocks, but
                   ! iprL has that already taken into account due
                   ! to the way the loop is performed.

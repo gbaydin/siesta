@@ -145,7 +145,6 @@ subroutine set_coef_tolerance()
   use precision, only : dp
   implicit none
   coef_tol = fdf_get( 'Basis.Contraction.Tol' , coef_tol )
-  coef_tol = coef_tol * 0.000001_dp
 end subroutine set_coef_tolerance
 
 subroutine destroy_contractions()
@@ -233,13 +232,9 @@ subroutine contract_all_phi( iatom, ispec, nphi, phi, grphi )
   do iphi = 1, nofis(ispec)
   do jprim = 1, noprims(ispec)
     coef = cont_coef(iatom,iphi,jprim)
-
-    if ( abs(coef) > coef_tol ) then
-      phi(iphi) = phi(iphi) + coef * phi_old(jprim)
-
-      if ( present(grphi) ) &
-            grphi(:,iphi) = grphi(:,iphi) + coef * grphi_old(:,jprim)
-    endif
+    phi(iphi) = phi(iphi) + coef * phi_old(jprim)
+    if ( present(grphi) ) &
+          grphi(:,iphi) = grphi(:,iphi) + coef * grphi_old(:,jprim)
   enddo
   enddo
 
@@ -262,9 +257,7 @@ function rcut_contracted( i_spec, i_atom, i_orb ) result( the_rcut )
 
   the_rcut = 0._dp
   do iprim = 1, noprims(i_spec)
-    if ( abs( cont_coef(i_atom,i_orb,iprim) ) > coef_tol ) then
-      the_rcut = max(the_rcut, rcut(i_spec, iprim))
-    endif
+    the_rcut = max(the_rcut, rcut(i_spec, iprim))
   enddo
 end function rcut_contracted
 
@@ -331,8 +324,6 @@ subroutine phiatm_contracted( i_spec, i_orb, i_atom, r, phi, grphi )
 
   do iprim = 1, noprims(i_spec)
     ccoef = cont_coef(i_atom, i_orb, iprim)
-
-    if ( abs( ccoef ) < coef_tol ) cycle
 
     call phiatm( i_spec, iprim, r, phi_t, grphi_t )
     phi = phi + phi_t * ccoef

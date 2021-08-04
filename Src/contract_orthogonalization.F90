@@ -130,7 +130,7 @@ contains
   subroutine orthogonalize_coefficients_GS( n_atoms, isa, normalize )
     ! Otrhogonalize using Gramm-Schmidt method.
     use atmfuncs      , only : nofis, noprims
-    use contract_basis, only : cont_coef, set_coef, coef_tol
+    use contract_basis, only : cont_coef, set_coef
     use precision     , only : dp
 
     implicit none
@@ -189,7 +189,6 @@ contains
         endif
 
         do ipr = 1, noprims(is)
-          if ( abs(vectors(ioa,ipr)) < coef_tol ) vectors(ioa,ipr) = 0.0_dp
           call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
         enddo
       enddo
@@ -201,7 +200,7 @@ contains
   subroutine orthogonalize_coefficients_Low( n_atoms, isa )
     ! Otrhogonalize using Gramm-Schmidt method.
     use atmfuncs      , only : nofis, noprims
-    use contract_basis, only : cont_coef, set_coef, coef_tol
+    use contract_basis, only : cont_coef, set_coef
     use precision     , only : dp
 
     implicit none
@@ -278,7 +277,6 @@ contains
 
       do ioa = 1, msize
         do ipr = 1, noprims(is)
-          if ( abs(vectors(ioa,ipr)) < coef_tol ) vectors(ioa,ipr) = 0.0_dp
           call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
         enddo
       enddo
@@ -289,7 +287,7 @@ contains
 
   subroutine normalize_coefficients( n_atoms, isa )
     use atmfuncs      , only : nofis, noprims
-    use contract_basis, only : cont_coef, set_coef, coef_tol
+    use contract_basis, only : cont_coef, set_coef
     use precision     , only : dp
 
     implicit none
@@ -325,7 +323,6 @@ contains
         vectors(ioa,:) = vectors(ioa,:) * Unorm
 
         do ipr = 1, noprims(is)
-          if ( abs(vectors(ioa,ipr)) < coef_tol ) vectors(ioa,ipr) = 0.0_dp
           call set_coef( ia, ioa, ipr, vectors(ioa,ipr) )
         enddo
       enddo

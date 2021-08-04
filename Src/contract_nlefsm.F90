@@ -64,7 +64,7 @@ contains
                                nkbfis, noprims
     use atm_types     , only : nspecies
     use chemical      , only : is_floating
-    use contract_basis, only : rcut_contracted, cont_coef, coef_tol
+    use contract_basis, only : rcut_contracted, cont_coef
     use m_new_matel   , only : new_matel
     use neighbour     , only : iana=>jan, r2ki=>r2ij, xki=>xij, mneighb, &
                                reset_neighbour_arrays
@@ -299,7 +299,6 @@ contains
             grSki(1:3,ikb,nno) = 0.0_dp
             do ipra = 1, npri
               ccoef_i = cont_coef(ia, ioa, ipra)
-              if ( abs(ccoef_i) < coef_tol ) cycle
 
               Ski(ikb,nno)       = Ski(ikb,nno) + ccoef_i * pSki(ipra,koa)
               grSki(1:3,ikb,nno) = grSki(1:3,ikb,nno) &
@@ -467,7 +466,7 @@ contains
                                 noprims, nkbfis
     use atm_types      , only : species_info, species
     use chemical       , only : is_floating
-    use contract_basis , only : rcut_contracted, cont_coef, coef_tol
+    use contract_basis , only : rcut_contracted, cont_coef
     use m_new_matel    , only : new_matel
     use neighbour      , only : iana=>jan, r2ki=>r2ij, xki=>xij, mneighb, &
                                 reset_neighbour_arrays
@@ -698,7 +697,6 @@ contains
             grSki(1:3,ikb,nno) = 0.0_dp
             do ipra = 1, npri
               ccoef_i = cont_coef(ia, ioa, ipra)
-              if ( abs(ccoef_i) < coef_tol ) cycle
 
               Ski(ikb,nno)       = Ski(ikb,nno) + ccoef_i * pSki(ipra,koa)
               grSki(1:3,ikb,nno) = grSki(1:3,ikb,nno) &

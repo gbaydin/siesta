@@ -123,7 +123,7 @@ contains
     use alloc           , only : de_alloc, re_alloc
     use atmfuncs        , only : noprims
     use contract_basis_c, only : get_total_coefs
-    use contract_basis  , only : set_coef, coef_tol
+    use contract_basis  , only : set_coef
     use parallel        , only : node, nodes
     use parallelsubs    , only : GlobalToLocalOrb
     use precision       , only : dp
@@ -191,7 +191,6 @@ contains
 
       do icoef = 1, totcoefs
         new_coefs(icoef) = buffer(icoef)
-        if ( abs( new_coefs(icoef) ) < coef_tol ) new_coefs(icoef) = 0.0_dp
       enddo
       call de_alloc( buffer, "buffer", "cont_predcoef" )
     endif

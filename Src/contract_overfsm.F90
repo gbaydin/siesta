@@ -46,7 +46,7 @@ contains
     ! *********************************************************************
     use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : rcut, orb_gindex, nofis, noprims
-    use contract_basis, only : cont_coef, coef_tol
+    use contract_basis, only : cont_coef
     use m_new_matel   , only : new_matel
     use neighbour     , only : jna=>jan, r2ij, xij, mneighb, &
                                reset_neighbour_arrays
@@ -79,13 +79,13 @@ contains
     real(dp)   , intent(inout) :: stress(3,3)
 
     external :: timer, volcel
-    integer  :: ia, io, ioa, is, ix, ig, ipr, ipra, npri, nci, ispin, iio, &
+    integer  :: ia, io, ioa, is, ix, ig, ipr, ipra, npri, ispin, iio, ind, &
                 ja, jo, joa, js, jx, jg, jpr, jpra, nprj, jn, jua, nnia,   &
-                ind, iInter, nInter
+                iInter, nInter
     real(dp) :: fij(3), grSij(3), grSij_t(3), rij, Sij, volcel, volume, ccoef
 
     real(dp), allocatable :: coefs_i(:,:), pgrSij(:,:,:)
-    integer , allocatable :: listc_i(:), inter_i(:), inter_j(:)
+    integer , allocatable :: inter_i(:), inter_j(:)
     real(dp), dimension(:), pointer ::  Di => null()
 
 
@@ -113,7 +113,6 @@ contains
           coefs_i(ioa, ipra) = cont_coef( ia, ioa, ipra )
         enddo
       enddo
-      allocate( listc_i(npri) )
 
       do io = lasto(ia-1) +1, lasto(ia)
         ! Is this orbital on this Node?
@@ -122,14 +121,6 @@ contains
 
         ! Valid orbital
         ioa = iphorb(io)
-        nci = 0
-        do ipra = 1, npri
-          if ( abs(coefs_i(ioa, ipra)) > coef_tol ) then
-            nci = nci +1
-            listc_i(nci) = ipra
-          endif
-        enddo
-
         do jg = 1, numd(iio)
           ind = listdptr(iio) + jg
           jo  = listd(ind)
@@ -146,12 +137,11 @@ contains
           nprj = noprims(js)
 
           allocate( pgrSij(3,npri,nprj) )
-          allocate( inter_i(nci*nprj), inter_j(nci*nprj) )
+          allocate( inter_i(npri*nprj), inter_j(npri*nprj) )
           pgrSij(:,:,:) = 0.0_dp
 
           nInter = 0
-          do ipr = 1, nci
-            ipra = listc_i(ipr)
+          do ipra = 1, npri
             do jpra = 1, nprj
               if ( (rcut(is,ipra) + rcut(js,jpra)) < rij ) cycle
               nInter = nInter +1
@@ -175,7 +165,6 @@ contains
               jpra = inter_j(iInter)
 
               ccoef = cont_coef( ja, joa, jpra )
-              if ( abs(ccoef) < coef_tol ) cycle
               ccoef = ccoef * coefs_i( ioa, ipra )
 
               grSij(1) = grSij(1) + ccoef * pgrSij(1,ipra,jpra)
@@ -203,7 +192,7 @@ contains
         enddo
       enddo ! io
 
-      deallocate( coefs_i, listc_i )
+      deallocate( coefs_i )
     enddo ! ia
 
     ! Deallocate local memory

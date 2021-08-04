@@ -43,7 +43,7 @@ contains
     use alloc          , only : re_alloc, de_alloc
     use atmfuncs       , only : rcut, noprims, nkbfis
     use contract_basis , only : listMptrp, listMp, numMp, &
-                                cont_coef, coef_tol
+                                cont_coef
     use listsc_module  , only : listsc_init
     use neighbour      , only : jna=>jan, xij, mneighb, &
                                 reset_neighbour_arrays
@@ -133,7 +133,6 @@ contains
 
           do ipr = lastpr(ia-1) +1, lastpr(ia)
             ipra = iprimit(ipr)
-            if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
             prim_n(1:nprS) = 0
             do jc = 1, numMp(ipr)
@@ -155,7 +154,6 @@ contains
                   jpra = iprimit(jpr)
                   mInd = prim_n(jpr)
                   if ( mInd == 0 ) cycle
-                  if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
 
                   conect(jo) = .true.
                   exit
@@ -221,7 +219,6 @@ contains
 
           do ipr = lastpr(ia-1) +1, lastpr(ia)
             ipra = iprimit(ipr)
-            if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
             if ( prim_com(ipr) == 0 ) then ! Local primitive
               call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
@@ -256,9 +253,7 @@ contains
                 do jpr = lastpr(ja-1) +1, lastpr(ja)
                   mInd = prim_n(jpr)
                   if ( mInd == 0 ) cycle
-
                   jpra = iprimit(jpr)
-                  if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
 
                   conect(jo) = .true.
                   exit
@@ -322,7 +317,6 @@ contains
 
           do ipr = lastpr(ia-1) +1, lastpr(ia)
             ipra = iprimit(ipr)
-            if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
             prim_n(1:nprS) = 0
             do jc = 1, numMp(ipr)
@@ -344,7 +338,6 @@ contains
                   jpra = iprimit(jpr)
                   mInd = prim_n(jpr)
                   if ( mInd == 0 ) cycle
-                  if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
 
                   conect(jo) = .true.
                   exit
@@ -382,7 +375,6 @@ contains
 
           do ipr = lastpr(ia-1) +1, lastpr(ia)
             ipra = iprimit(ipr)
-            if ( abs(cont_coef(ia, ioa, ipra)) < coef_tol ) cycle
 
             if ( prim_com(ipr) == 0 ) then ! Local primitive
               call GlobalToLocalPrim( ipr, Node, Nodes, iipr )
@@ -419,8 +411,6 @@ contains
                   if ( mInd == 0 ) cycle
 
                   jpra = iprimit(jpr)
-                  if ( abs(cont_coef(ja, joa, jpra)) < coef_tol ) cycle
-
                   conect(jo) = .true.
                   exit
                 enddo ! jpr

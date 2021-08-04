@@ -330,14 +330,13 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
   logical, intent(in)    :: isLastStep
   logical, intent(inout) :: isConverged
 
-  real(dp) :: deriv_sum, max_deriv, conv_threshold
+  real(dp) :: deriv_sum, max_deriv
   logical  :: linmin = .false.
 
   call rms_derivs( deriv_sum, max_deriv )
 
   isConverged = .false.
-  conv_threshold = coef_tol * 1000000.0_dp
-  if ( max_deriv < conv_threshold ) then
+  if ( max_deriv < coef_tol ) then
     isConverged = .true.
   else
     if (.not. do_coef_diis() ) then
@@ -359,7 +358,7 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
       write(*,'(1x,A8,I4)') "Step no.", cont_step
     endif
     write(*,'(3x,A14,F14.7,3x,A18,F14.7)') "Energy (eV) = ", Etot / eV, &
-                                           "Grad. threshold = ", conv_threshold
+                                           "Grad. threshold = ", coef_tol
     write(*,'(3x,A13,1x,F14.7,3x,A13,5x,F14.7)') "Avg. Grad. = ", deriv_sum, &
                                                  "Max. Grad. = ", max_deriv
     if ( isConverged ) then

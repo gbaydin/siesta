@@ -503,7 +503,7 @@ contains
   !   The output is stored in the contract_basis module via the
   !   add_deriv method (i.e. we ADD to the existing derivatives.)
     use alloc         , only : re_alloc, de_alloc
-    use contract_basis, only : cont_coef, add_deriv, coef_tol
+    use contract_basis, only : cont_coef, add_deriv
     use precision     , only : dp
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
@@ -588,7 +588,6 @@ contains
                 jpra    = iprimit(jpr)
                 cCoef_j = cont_coef(ja, joa, jpra)
 
-                if ( abs(cCoef_j) < coef_tol ) cycle
                 accum_s = accum_s + cCoef_j * sMat(mIndp)
                 accum_h = accum_h + cCoef_j * hMat(mIndp, iSpin)
               enddo
@@ -645,7 +644,6 @@ contains
               jpra    = iprimit(jpr)
               cCoef_j = cont_coef(ja, joa, jpra)
 
-              if ( abs(cCoef_j) < coef_tol ) cycle
               accum_s = accum_s + cCoef_j * sMat(mIndp)
               accum_h = accum_h + cCoef_j * hMat(mIndp, iSpin)
             enddo
@@ -708,7 +706,6 @@ contains
                   jpra    = iprimit(jpr)
                   cCoef_j = cont_coef(ja, joa, jpra)
 
-                  if ( abs(cCoef_j) < coef_tol ) cycle
                   accum_s = accum_s + cCoef_j * sMat(mIndp)
                   accum_h = accum_h + cCoef_j * hMat(mIndp, iSpin)
                 enddo

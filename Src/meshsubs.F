@@ -1729,7 +1729,7 @@ C       It does nothing if we use synchronous communications.
         use alloc         , only : re_alloc, de_alloc
         use atmfuncs      , only : rcut, phiatm, noprims, nofis
         use contract_basis, only : rcut_contracted, phiatm_contracted,
-     &                             cont_coef, coef_tol
+     &                             cont_coef
         use fdf           , only : fdf_get
         use mesh          , only : dxa, idop, indexp, ipa, mop, nsp,
      &                             xdop, xdsp
@@ -1877,7 +1877,6 @@ C       It does nothing if we use synchronous communications.
                         if ( indPr == 0 ) cycle
 
                         ccoef = ccoefs(iphi, ipr)
-                        if ( abs(ccoef) < coef_tol ) cycle
                         phip = phip + ccoef * prim( isp, indPr )
                       enddo
                       phi(isp,n) = real(phip,grid_p)
