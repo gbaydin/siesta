@@ -16,7 +16,6 @@ module m_siesta_forces_cont
   logical :: print_all_steps = .false.
   integer :: max_steps       = 1000
   integer :: adjust_every    = 1
-  logical :: start_halfprec  = .false.
 contains
 
 subroutine siesta_forces_contracted( istep )
@@ -31,6 +30,8 @@ subroutine siesta_forces_contracted( istep )
   use parallel        , only : SIESTA_worker
   use precision       , only : dp
 
+  use m_forces, only : fa
+
   implicit none
   integer, intent(inout) :: istep
   logical  :: converged, adjust_contractions
@@ -41,7 +42,6 @@ subroutine siesta_forces_contracted( istep )
 
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
-  start_halfprec  = .false.
   if (SIESTA_worker) then
     jstep = 1
 
@@ -101,8 +101,8 @@ subroutine siesta_forces_contracted( istep )
 
   ! One last step to accomodate H and D, and to calculate forces.
   jstep  = 0
-  call siesta_forces( istep )
 
+  call siesta_forces( istep )
 end subroutine siesta_forces_contracted
 
 
@@ -244,7 +244,7 @@ subroutine calculate_dEda( istep, cont_step )
   use contract_basis      , only : numMp, listMptrp, listMp, maxnMp,         &
                                    prim_H_2D, prim_H, prim_Hkin, &
                                    prim_Hvkb, prim_S
-  use contract_basis_c    , only : bcast_derivs
+  use contract_basis_c    , only : bcast_derivs, get_total_coefs
   use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda, &
                                    add_precond_linear
   use m_contract_diis     , only : do_coef_diis
@@ -301,7 +301,7 @@ subroutine calculate_dEda( istep, cont_step )
     call add_precond_linear( maxnh,  numh,  listhptr,  listh, maxnMp, numMp,   &
                              listMptrp, listMp, lastpr, iaorb, iphorb, iprimit,&
                              no_u, na_s, spin%spinor, prim_H, Dscf, prim_S,    &
-                             Escf, LinearPrec, start_halfprec )
+                             Escf, get_total_coefs(), LinearPrec )
   endif
 
   call timer('bcast_derivs', 1)
@@ -336,7 +336,7 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
   call rms_derivs( deriv_sum, max_deriv )
 
   isConverged = .false.
-  conv_threshold = coef_tol * 1000.0_dp
+  conv_threshold = coef_tol * 1000000.0_dp
   if ( max_deriv < conv_threshold ) then
     isConverged = .true.
   else
@@ -348,8 +348,6 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
     if ( doing_orthog( cont_step ) ) &
       call orthogonalize_coefficients( na_u, isa, .true. )
   endif
-
-  if ( max_deriv < 1D-3 ) start_halfprec = .true.
 
   if ( ( node == 0 ) ) then
     write(*,*) ""

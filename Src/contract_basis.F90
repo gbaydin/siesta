@@ -27,7 +27,7 @@ module contract_basis
 
   ! Global module variables.
   integer , public :: cont_optimization_iter = 0
-  real(dp), public :: coef_tol               = 0.00001_dp
+  real(dp), public :: coef_tol               = 0.001_dp
 
   ! Here are other things needed.
   ! Analogs of sparse matrices
@@ -145,7 +145,7 @@ subroutine set_coef_tolerance()
   use precision, only : dp
   implicit none
   coef_tol = fdf_get( 'Basis.Contraction.Tol' , coef_tol )
-  coef_tol = coef_tol * 0.001_dp
+  coef_tol = coef_tol * 0.000001_dp
 end subroutine set_coef_tolerance
 
 subroutine destroy_contractions()

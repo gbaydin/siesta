@@ -149,25 +149,6 @@ contains
 
     call timer('advance_coefficients', 1)
 
-    if ( minctrl%use_prec ) then
-#ifdef MPI
-      Gvec(:) = LinearPrec(:)
-      call MPI_ALLREDUCE( Gvec, LinearPrec, minctrl%nelems, &
-                          MPI_double_precision, MPI_sum, MPI_COMM_WORLD, &
-                          MPI_error )
-#endif
-      ! In the preconditioner should be the INVERSE of the hessian,
-      ! so we take that into account here. Also, we turn values of zero
-      ! to 1 to avoid calculation issues.
-      do jpc = 1, minctrl%nelems
-        if ( abs(LinearPrec(jpc)) < 1D-5 ) then
-          LinearPrec(jpc) = 1.0_dp
-        else
-          LinearPrec(jpc) = 1.0_dp / LinearPrec(jpc)
-        endif
-      enddo
-    endif
-
     ! We set the CG coordinates and gradients.
     jpc = 0
     do ia = 1, nuat
@@ -408,11 +389,7 @@ contains
     ! We begin R vector as R = H0 * Q, where H0 is an approximation
     ! to the inverse Hessian.
     if ( minctrl%use_prec ) then
-      ! The preconditioner here is the H0 aproximation itself, which
-      ! is a diagonal matrix.
-      do jpc = 1, Nsize
-        D_direction(jpc)  = LinearPrec(jpc) * D_direction(jpc)
-      enddo
+      call add_LBFGS_prec( Nsize, D_direction )
     else
       ! Without preconditioner, we choose the inverse Hessian
       ! approximation as gamma_k * I. Therefore, the result is
@@ -435,4 +412,43 @@ contains
     D_direction(:) = - D_direction(:)
     deallocate( alpha_i )
   end subroutine get_LBFGS_dir
+
+  subroutine add_LBFGS_prec( Nsize, vector )
+    use alloc    , only : de_alloc, re_alloc
+    use precision, only : dp
+    !use atomlist           , only : iprimit, iaorb, iphorb, nopr_s,   &
+    !                                no_u, lastpr
+    !use contract_basis     , only : numMp, listMptrp, listMp, maxnMp,  &
+    !                                prim_H, prim_S
+    !use m_contract_comm_orb, only : apply_semiprec
+    !use m_spin             , only : spin
+    !use siesta_geom        , only : na_s
+    !use sparse_matrices    , only : listh, listhptr, numh, maxnh, Dscf, Escf
+    implicit none
+    integer , intent(in)    :: Nsize
+    real(dp), intent(inout) :: vector(Nsize)
+
+    ! real(dp), pointer :: new_vector(:)
+    integer :: jpc
+
+    ! The preconditioner here is the H0 aproximation itself, which
+    ! is a diagonal matrix.
+    do jpc = 1, Nsize
+      vector(jpc)  = LinearPrec(jpc) * vector(jpc)
+    enddo
+    return
+
+    ! nullify( new_vector )
+    ! call re_alloc( new_vector, 1, Nsize, 'new_vector', 'add_LBFGS_prec')
+
+    ! call apply_semiprec( maxnh,  numh,  listhptr,  listh,            &
+    !                      maxnMp, numMp, listMptrp, listMp,           &
+    !                      lastpr, iaorb, iphorb, iprimit, no_u, na_s, &
+    !                      nopr_s, spin%spinor, prim_H, Dscf, prim_S,  &
+    !                      Escf, Nsize, vector, new_vector )
+    ! vector = new_vector
+    ! call de_alloc( new_vector, 'new_vector', 'add_LBFGS_prec')
+
+  end subroutine add_LBFGS_prec
+
 end module m_contract_opt
