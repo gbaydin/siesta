@@ -31,7 +31,7 @@
       use siesta_geom
       use atomlist, only: no_u, iaorb, iphkb, qtot, indxuo, datm,
      &                    lastkb, no_s, rmaxv, indxua, iphorb, lasto,
-     &                    rmaxo, no_l, iprimit, lastpr
+     &                    rmaxo, no_l, iprimit, lastpr, iaprim, nopr_s
       use metaforce, only: lMetaForce, meta
       use molecularmechanics, only : twobody
       use m_nlefsm,     only: nlefsm, nlefsm_SO_off
@@ -74,11 +74,13 @@
       use ts_kpoint_scf_m, only: ts_kpoint_scf, ts_gamma_scf
       use m_ts_io,      only : ts_write_TSHS,fname_TSHS, FC_index
 
-      use contract_basis  , only : doing_contractions
+      use contract_basis  , only : doing_contractions, numMp, listMp,
+     &                             listMptrp, maxnMp, prim_H_so_on
+      use m_contract_comm , only : contract_matrix
+      use m_contract_SO   , only : spinorb_getESO
       use m_overfsm_cont  , only : overfsm_contracted
       use m_kinefsm_primit, only : kinefsm_contracted
       use m_nlefsm_cont   , only : nlefsm_cont, nlefsm_cont_SO_off
-
 #ifdef FINAL_CHECK_HS
       use m_compute_max_diff, only: compute_max_diff
 #endif
@@ -218,8 +220,18 @@
       endif
 
       if ( spin%SO_onsite ) then
-         call spinorb(no_u,no_l,iaorb,iphorb,isa,indxuo,
-     &        maxnh,numh,listhptr,listh,Dscf,H_tmp(:,3:),Eso)
+        if ( doing_contractions() ) then
+          call contract_matrix( maxnh,  numh,  listhptr,  listh,
+     &                          maxnMp, numMp, listMptrp, listMp,
+     &                          lasto, iaorb, iphorb, lastpr, iaprim,
+     &                          iprimit, na_u, na_s, nopr_s, spin%H-2,
+     &                          prim_H_so_on, H_tmp(:,3:) )
+          call spinorb_getESO( no_u, no_l, iaorb, indxuo, maxnh, numh,
+     &                         listhptr, listh, Dscf, H_tmp(:,3:), Eso )
+        else
+          call spinorb( no_u, no_l, iaorb, iphorb, isa, indxuo, maxnh,
+     &                  numh, listhptr, listh, Dscf, H_tmp(:,3:), Eso )
+        endif
       endif
 
 !     Non-SCF part of total energy

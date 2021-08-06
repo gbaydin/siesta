@@ -46,9 +46,11 @@ C     and initializes data structures on the grid.
       use class_zSpData2D, only: val
       use contract_basis  , only : doing_contractions, maxnMp,
      &                             numMp, listMptrp, listMp,
-     &                             prim_Hkin, prim_Hvkb
+     &                             prim_Hkin, prim_Hvkb,
+     &                             prim_H_so_on
       use m_nlefsm_cont   , only : nlefsm_cont_SO_off
       use m_contract_comm , only : contract_matrix
+      use m_contract_SO   , only : spinorb_getESO
 
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum
@@ -218,11 +220,23 @@ C     Add on force field contribution to energy
 ! should be enough
 !
       if ( spin%SO_onsite ) then
-         H_so_on => val(H_so_on_2D)
-         H_so_on(:,:) = 0._dp
-         call spinorb(no_u,no_l,iaorb,iphorb,isa,indxuo,
-     &        maxnh,numh,listhptr,listh,Dscf,H_so_on,Eso)
-      end if
+        H_so_on => val(H_so_on_2D)
+        H_so_on(:,:) = 0._dp
+
+        if ( doing_contractions() ) then
+          call contract_matrix( maxnh,  numh,  listhptr,  listh,
+     &                          maxnMp, numMp, listMptrp, listMp,
+     &                          lasto, iaorb, iphorb, lastpr, iaprim,
+     &                          iprimit, na_u, na_s, nopr_s,  spin%H-2,
+     &                          prim_H_so_on, H_so_on )
+          call spinorb_getESO( no_u, no_l, iaorb, indxuo, maxnh, numh,
+     &                         listhptr, listh, Dscf, H_so_on, Eso )
+        else
+          call spinorb( no_u, no_l, iaorb, iphorb, isa, indxuo, maxnh,
+     &                  numh, listhptr, listh, Dscf, H_so_on, Eso )
+
+        endif
+      endif
 
 C     This will take care of possible changes to the mesh and atomic-related
 C     mesh structures for geometry changes

@@ -46,11 +46,13 @@ module contract_basis
   real(dp)       , public, pointer :: prim_Hkin(:)       => null()
   real(dp)       , public, pointer :: prim_H(:,:)        => null()
   complex(dp)    , public, pointer :: prim_H_so_off(:,:) => null()
+  real(dp)       , public, pointer :: prim_H_so_on(:,:)  => null()
   type(dSpData1D), public :: prim_S_1D
   type(dSpData1D), public :: prim_Hvkb_1D
   type(dSpData1D), public :: prim_Hkin_1D
   type(dSpData2D), public :: prim_H_2D
   type(zSpData2D), public :: prim_H_so_off_2D
+  type(dSpData2D), public :: prim_H_so_on_2D
 contains
 
 ! Just a wrapper to avoid replacing everywhere.
