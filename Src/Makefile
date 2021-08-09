@@ -265,7 +265,7 @@ OBJS += contract_dhscf_prim.o contract_communication.o contract_orb_communicatio
 OBJS += siesta_forces_contracted.o contract_optimization.o
 OBJS += contract_initial_guess.o contract_basis_core.o contract_advance_diis.o
 OBJS += contract_orthogonalization.o contract_end.o contract_predcoef.o
-OBJS += contract_spinorb.o
+OBJS += contract_spinorb.o contract_phirphi.o
 
 
 # Special dependency that sfmakedepend cannot grasp for now
@@ -724,6 +724,9 @@ contract_overfsm.o: new_matel.o parallelsubs.o precision.o parallel.o
 contract_overlap.o: alloc.o atmfuncs.o atomlist.o contract_basis.o
 contract_overlap.o: m_iodm_old.o m_matio.o mneighb.o new_matel.o
 contract_overlap.o: parallel.o parallelsubs.o precision.o
+contract_phirphi.o: alloc.o atmfuncs.o atm_types.o contract_basis.o
+contract_phirphi.o: parallel.o parallelsubs.o precision.o neighbour.o
+contract_phirphi.o: new_matel.o phirphi.o phirphi_opt.o  sys.o
 contract_predcoef.o: alloc.o atmfuncs.o contract_basis.o contract_basis_core.o
 contract_predcoef.o: parallel.o parallelsubs.o precision.o
 contract_spinorb.o: parallel.o parallelsubs.o precision.o spinorbit.o
