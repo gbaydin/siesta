@@ -234,7 +234,6 @@ contains
     use atmfuncs      , only : epskb, lofio, mofio, rcut, rphiatm, &
                                orb_gindex, kbproj_gindex, noprims, &
                                nkbfis
-    use atm_types     , only : nspecies
     use contract_basis, only : cont_coef, rcut_contracted
     use m_new_matel   , only : new_matel
     use neighbour     , only : jna=>jan, xij, r2ij, mneighb, &

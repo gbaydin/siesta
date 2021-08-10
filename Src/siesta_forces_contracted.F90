@@ -30,8 +30,6 @@ subroutine siesta_forces_contracted( istep )
   use parallel        , only : SIESTA_worker
   use precision       , only : dp
 
-  use m_forces, only : fa
-
   implicit none
   integer, intent(inout) :: istep
   logical  :: converged, adjust_contractions
