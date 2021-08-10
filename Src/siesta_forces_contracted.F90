@@ -247,7 +247,7 @@ subroutine calculate_dEda( istep, cont_step )
   ! calculates derivatives.
   use atomlist            , only : iaprim, iprimit, iaorb, iphorb, nopr_s,   &
                                    nopr_u, nopr_l, no_u, no_l, no_s, lastpr, &
-                                   lasto
+                                   lasto, indxua
   use class_dSpData1D     , only : val
   use class_dSpData2D     , only : val
   use contract_basis      , only : numMp, listMptrp, listMp, maxnMp,         &
@@ -258,11 +258,12 @@ subroutine calculate_dEda( istep, cont_step )
                                    add_precond_linear
   use m_contract_diis     , only : do_coef_diis
   use m_contract_opt      , only : needs_preconditioner, LinearPrec
+  use m_dftu_prim         , only : hubbard_prim
   use m_dhscf_primit      , only : dhscf_primit_init, dhscf_primit
   use m_ntm               , only : ntm
   use m_spin              , only : spin
   use precision           , only : dp
-  use siesta_geom         , only : isa, na_s, na_u, xa
+  use siesta_geom         , only : isa, na_s, na_u, xa, scell
   use siesta_options      , only : mix_charge
   use sparse_matrices     , only : listh, listhptr, numh, maxnh, Dscf, Escf
 
@@ -294,6 +295,9 @@ subroutine calculate_dEda( istep, cont_step )
                      ntm, maxnh, numh, listhptr, listh, Dscf, maxnMp, numMp, &
                      listMptrp, listMp, prim_H, use_rhog )
 
+  call hubbard_prim( scell, na_u, na_s, isa, xa, indxua, maxnMp, lastpr,   &
+                     iprimit, nopr_l, numMp, listMptrp, listMp, spin%Grid, &
+                     prim_H )
   ! We have now constructed the entire primitive Hamiltonian. We can now use
   ! both this, the overlap matrix, the density matrix and the energy density
   ! matrix to construct the coefficient derivatives.

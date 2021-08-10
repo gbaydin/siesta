@@ -25,7 +25,7 @@
 
       use siesta_geom
       use atmfuncs, only: uion
-      use atomlist, only: no_u, iaorb, iphkb, qtot, indxuo, datm, 
+      use atomlist, only: no_u, iaorb, iphkb, qtot, indxuo, datm,
      .                    lastkb, no_s, rmaxv, indxua, iphorb, lasto,
      .                    rmaxo, no_l
       use metaforce, only: lMetaForce, meta
@@ -43,7 +43,7 @@
       use m_steps, only: istp
       use m_ntm
 
-      use m_spin,          only: spin 
+      use m_spin,          only: spin
 
       use m_dipol
       use alloc, only: re_alloc, de_alloc
@@ -52,6 +52,9 @@
       use m_partial_charges, only: want_partial_charges
       use files, only : filesOut_t    ! derived type for output file names
       use m_rhog, only: rhog_in, rhog
+
+      use contract_basis, only : doing_contractions
+      use m_dftu_cont   , only : hubbard_cont
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum
 #endif
@@ -99,15 +102,15 @@
 !$OMP single
       H_kin => val(H_kin_1D)
       H_vkb => val(H_vkb_1D)
-      
+
       if ( spin%SO_onsite ) then
         ! Sadly some compilers (g95), does
         ! not allow bounds for pointer assignments :(
         H_so_on => val(H_so_on_2D)
-        
+
       else if ( spin%SO_offsite ) then
         H_so_off => val(H_so_off_2D)
-        
+
       end if
 !$OMP end single ! keep wait
 
@@ -128,7 +131,7 @@
           end do
 !$OMP end do nowait
         end do
-         
+
       else
 
         do ispin = 3 , spin%H
@@ -140,7 +143,7 @@
         end do
 
       end if
-         
+
 ! ..................
 
 ! Non-SCF part of total energy .......................................
@@ -150,13 +153,13 @@
 ! the "scf" components of the energy are computed with the (mixed)
 ! charge, this introduces an inconsistency. In this case the energies
 ! coming out of this routine need to be corrected.
-! 
+!
 !$OMP single
       Ekin = 0.0_dp
       Enl = 0.0_dp
       Eso = 0.0_dp
 !$OMP end single ! keep wait
-      
+
 !$OMP do reduction(+:Ekin,Enl)
       do io = 1,maxnh
         do ispin = 1, spin%spinor
@@ -167,9 +170,9 @@
 !$OMP end do nowait
 
 !
-!  Dc IS NOT the dense matrix, it is just a complex number 
-! (per each io index) used as an artifact to multiply the 
-! elements of the H_SO times the corresponding elements of 
+!  Dc IS NOT the dense matrix, it is just a complex number
+! (per each io index) used as an artifact to multiply the
+! elements of the H_SO times the corresponding elements of
 ! DM in a such way that the result gives Re{Tr[H_SO*DM]}.
 !
 
@@ -192,7 +195,7 @@
         end do
 
       else if ( spin%SO_onsite ) then
-        
+
 !$OMP do reduction(+:Eso)
          do io = 1, maxnh
            Eso = Eso + H_so_on(io,1)*Dscf(io,7) +
@@ -213,7 +216,7 @@
       call globalize_sum(Enl,buffer1)
       Enl = buffer1
       if ( spin%SO ) then
-         ! Global reduction of Eso 
+         ! Global reduction of Eso
          call globalize_sum(Eso,buffer1)
          Eso = buffer1
       end if
@@ -234,12 +237,20 @@
         call re_alloc( fal, 1, 3, 1, na_u, 'fal', 'setup_hamiltonian' )
 
         H_dftu => val(H_dftu_2D)
-        call hubbard_term(scell, na_u, na_s, isa, xa, indxua,
-     .                    maxnh, maxnh, lasto, iphorb, no_u, no_l, 
-     .                    numh, listhptr, listh, numh, listhptr, listh,
-     .                    spin%spinor, Dscf, Edftu, DEdftu, H_dftu, 
-     .                    fal, stressl, H, iscf,
-     .                    matrix_elements_only=.true.)
+
+        if ( doing_contractions() ) then
+          call hubbard_cont( scell, na_u, na_s, isa, xa, indxua, maxnh,
+     &                       maxnh, lasto, iphorb, no_l, numh,
+     &                       listhptr, listh, numh, listhptr, listh,
+     &                       spin%spinor, Dscf, Edftu, DEdftu, H_dftu,
+     &                       fal, stressl, H, iscf, .true. )
+        else
+          call hubbard_term( scell, na_u, na_s, isa, xa, indxua, maxnh,
+     &                       maxnh, lasto, iphorb, no_u, no_l, numh,
+     &                       listhptr, listh, numh, listhptr, listh,
+     &                       spin%spinor, Dscf, Edftu, DEdftu, H_dftu,
+     &                       fal, stressl, H, iscf, .true. )
+        endif
 
 #ifdef MPI
         ! Global reduction of energy terms
@@ -250,7 +261,7 @@
 #endif
         Edftu = Edftu + DEdftu
 
-        call de_alloc( fal, 'fal', 'setup_hamiltonian' ) 
+        call de_alloc( fal, 'fal', 'setup_hamiltonian' )
       endif
 ! ..................
 
@@ -268,9 +279,9 @@
          want_partial_charges = .true.
       endif
       use_rhog_in =  (mix_charge .and. iscf > 1)
-  
+
       call dhscf( spin%Grid, no_s, iaorb, iphorb, no_l,
-     .            no_u, na_u, na_s, isa, xa, indxua, 
+     .            no_u, na_u, na_s, isa, xa, indxua,
      .            ntm, ifa, istr, ihmat, filesOut,
      .            maxnh, numh, listhptr, listh, Dscf, Datm,
      .            maxnh, H, Enaatm, Enascf, Uatm, Uscf, DUscf, DUext,
@@ -280,7 +291,7 @@
       if ( spin%SO_offsite ) then
 
 ! H(:, [5, 6]) are not updated in dhscf, see vmat for details.
-        
+
 !------- H(u,u)
          H(:,1) = H(:,1) + real(H_so_off(:,1), dp)
          H(:,5) =         aimag(H_so_off(:,1))
@@ -302,7 +313,7 @@
       if (mix_charge) rhog_in = rhog
 
       want_partial_charges = .false.
-      call de_alloc( fal, 'fal', 'setup_hamiltonian' ) 
+      call de_alloc( fal, 'fal', 'setup_hamiltonian' )
 
       call timer('setup_H',2)
 #ifdef SIESTA__PEXSI

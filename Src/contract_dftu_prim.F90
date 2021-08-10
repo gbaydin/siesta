@@ -15,9 +15,9 @@ contains
 
   subroutine hubbard_prim( scell, nua, na, isa, xa, indxua, maxnMp, lastpr,  &
                            iprimit, nopr_l, numMp, listMptrp, listMp, nspin, &
-                           Hdftu, Hprim )
+                           Hprim )
     ! Calculates Hubbard-like U term contribution to total energy, atomic
-    ! forces, stress and hamiltonian matrix elements. Adapted from hubbard_term
+    ! forces, stress and hamiltonian matrix elements. Adapted from hubbard_prim
     ! in module dftu.F.
     !
     ! Input:
@@ -41,8 +41,6 @@ contains
     !   nspin               : Number of spin components.
     ! Input/Output:
     !   H(maxnMp,nspin)      : NL Hamiltonian (added to input H)
-    ! Output:
-    !   Hdftu(maxnMp,nspin)  : Hamiltonian elements from DFT+U
     use alloc       , only : re_alloc, de_alloc
     use atmfuncs    , only : rcut, orb_gindex, dftu_gindex, noprims
     use atm_types   , only : nspecies, species_info, species
@@ -71,7 +69,6 @@ contains
     real(dp), intent(in)    :: scell(3,3)
     real(dp), intent(in)    :: xa(3,na)
     real(dp), intent(inout) :: Hprim(maxnMp,nspin)
-    real(dp), intent(inout) :: Hdftu(maxnMp,nspin)
 
     external :: timer
 
@@ -93,7 +90,7 @@ contains
     real(dp), pointer :: Vi(:,:), Ski(:,:), xno(:,:)
 
     ! Start time counter
-    call timer( 'hubbard_term', 1 )
+    call timer( 'hubbard_prim', 1 )
 
     ! Nullify pointers
     nullify( Ski, xno, iono, iano )
@@ -126,9 +123,9 @@ contains
     nuotot = lastpr(nua)
 
     ! Allocate local memory
-    call re_alloc( Vi, 1, no, 1, nspin, 'Vi', 'hubbard_term' )
-    call re_alloc( listed   , 1, no, 'listed'   , 'hubbard_term' )
-    call re_alloc( listedall, 1, no, 'listedall', 'hubbard_term' )
+    call re_alloc( Vi, 1, no, 1, nspin, 'Vi', 'hubbard_prim' )
+    call re_alloc( listed   , 1, no, 'listed'   , 'hubbard_prim' )
+    call re_alloc( listedall, 1, no, 'listedall', 'hubbard_prim' )
 
     Vi = 0.0_dp
     listed(1:no)    = .false.
@@ -145,13 +142,10 @@ contains
     enddo
 
     ! Allocate local arrays that depend on saved parameters
-    call re_alloc( iano , 1, maxno, 'iano', 'hubbard_term' )
-    call re_alloc( iono , 1, maxno, 'iono', 'hubbard_term' )
-    call re_alloc( xno  , 1,       3, 1, maxno, 'xno', 'hubbard_term' )
-    call re_alloc( Ski  , 1, maxdftu, 1, maxno, 'Ski', 'hubbard_term' )
-
-    ! Recalculate hamlitionian terms.
-    Hdftu = 0.0_dp
+    call re_alloc( iano , 1, maxno, 'iano', 'hubbard_prim' )
+    call re_alloc( iono , 1, maxno, 'iono', 'hubbard_prim' )
+    call re_alloc( xno  , 1,       3, 1, maxno, 'xno', 'hubbard_prim' )
+    call re_alloc( Ski  , 1, maxdftu, 1, maxno, 'Ski', 'hubbard_prim' )
 
     ! Initialize neighb subroutine
     call mneighb( scell, rmax, na, xa, 0, 0, nna )
@@ -195,13 +189,13 @@ contains
             if ( nno == maxno ) then
               maxno = maxno + 10
               call re_alloc( iano, 1, maxno, name = 'iano', copy = .true., &
-                              routine = 'hubbard_term' )
+                              routine = 'hubbard_prim' )
               call re_alloc( iono, 1, maxno, name = 'iono', copy = .true., &
-                              routine = 'hubbard_term' )
+                              routine = 'hubbard_prim' )
               call re_alloc( xno, 1, 3, 1, maxno, name = 'xno', &
-                              copy = .true., routine = 'hubbard_term' )
+                              copy = .true., routine = 'hubbard_prim' )
               call re_alloc( Ski, 1, maxdftu, 1, maxno, name = 'Ski', &
-                              copy = .true., routine = 'hubbard_term' )
+                              copy = .true., routine = 'hubbard_prim' )
             endif
 
             nno = nno + 1
@@ -276,24 +270,13 @@ contains
             ind = listMptrp(iio)+j
             jo  = listMp(ind)
             do ispin = 1, nspin
-              Hdftu(ind,ispin) = Hdftu(ind,ispin) + Vi(jo,ispin)
+              Hprim(ind,ispin) = Hprim(ind,ispin) + Vi(jo,ispin)
               Vi(jo,ispin) = 0.0_dp
             enddo
             listed(jo) = .false.
           enddo
         enddo ! ino = 1, nno
     enddo     ! loop on orbitals with DFT+U projectors (ka=1,na)
-
-    ! Add DFTU terms to H.
-    do iio = 1, nopr_l
-    do j   = 1, numMp(iio)
-      ind = listMptrp(iio) + j
-
-      do ispin = 1, nspin
-        Hprim(ind,ispin) = Hprim(ind,ispin) + Hdftu(ind,ispin)
-      enddo
-    enddo
-    enddo
 
     call de_alloc( Ski      , 'Ski' )
     call de_alloc( xno      , 'xno' )
@@ -303,6 +286,6 @@ contains
     call de_alloc( listed   , 'listed' )
     call de_alloc( Vi       , 'Vi' )
 
-    call timer( 'hubbard_term', 2 )
+    call timer( 'hubbard_prim', 2 )
   end subroutine hubbard_prim
 end module m_dftu_prim

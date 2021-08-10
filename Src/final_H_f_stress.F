@@ -81,6 +81,7 @@
       use m_overfsm_cont  , only : overfsm_contracted
       use m_kinefsm_primit, only : kinefsm_contracted
       use m_nlefsm_cont   , only : nlefsm_cont, nlefsm_cont_SO_off
+      use m_dftu_cont     , only : hubbard_cont
 #ifdef FINAL_CHECK_HS
       use m_compute_max_diff, only: compute_max_diff
 #endif
@@ -238,14 +239,23 @@
       call update_E0()
 
 ! Hubbard term for LDA+U: energy, forces, stress and matrix elements ....
-      if( switch_dftu ) then
+      if ( switch_dftu ) then
          H_dftu => val(H_dftu_2D)
-         call hubbard_term(scell, na_u, na_s, isa, xa, indxua,
-     .        maxnh, maxnh, lasto, iphorb, no_u, no_l,
-     .        numh, listhptr, listh, numh, listhptr, listh,
-     .        spin%spinor, Dscf, Edftu, DEdftu, H_dftu,
-     .        fal, stressl, H_tmp, iscf,
-     .        matrix_elements_only=.false.)
+
+         if ( doing_contractions() ) then
+           call hubbard_cont( scell, na_u, na_s, isa, xa, indxua,
+     &                        maxnh, maxnh, lasto, iphorb, no_l, numh,
+     &                        listhptr, listh, numh, listhptr, listh,
+     &                        spin%spinor, Dscf, Edftu, DEdftu, H_dftu,
+     &                        fal, stressl, H_tmp, iscf, .false. )
+         else
+           call hubbard_term( scell, na_u, na_s, isa, xa, indxua,
+     &                        maxnh, maxnh, lasto, iphorb, no_u, no_l,
+     &                        numh, listhptr, listh, numh, listhptr,
+     &                        listh, spin%spinor, Dscf, Edftu, DEdftu,
+     &                        H_dftu, fal, stressl, H_tmp, iscf,
+     &                        matrix_elements_only = .false.)
+         endif
 #ifdef MPI
          ! Global reduction of energy terms
          call globalize_sum(Edftu,buffer1)

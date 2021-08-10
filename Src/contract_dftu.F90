@@ -23,12 +23,12 @@ module m_dftu_cont
 
 contains
 
-  subroutine hubbard_cont( scell, nua, na, isa, xa, indxua, maxnh, maxnd,    &
-                           lasto, iphorb, no_l, numd, listdptr, listd, &
-                           numh, listhptr, listh, nspin, Dscf, Edftu, DEdftu,&
-                           Hdftu, fa, stress, H, iscf, matrix_elements_only )
+  subroutine hubbard_cont( scell, nua, na, isa, xa, indxua, maxnh, maxnd,     &
+                           lasto, iphorb, no_l, numd, listdptr, listd, numh,  &
+                           listhptr, listh, nspin, Dscf, Edftu, DEdftu, Hdftu,&
+                           fa, stress, H, iscf, matrix_elements_only )
     ! Calculates Hubbard-like U term contribution to total energy, atomic
-    ! forces, stress and hamiltonian matrix elements. Adapted from hubbard_term
+    ! forces, stress and hamiltonian matrix elements. Adapted from hubbard_cont
     ! in module dftu.F.
     !
     ! Input:
@@ -144,7 +144,7 @@ contains
     logical , save    :: firstime = .true.
 
     ! Start time counter
-    call timer( 'hubbard_term', 1 )
+    call timer( 'hubbard_cont', 1 )
 
     ! Nullify pointers
     nullify( grSki, Ski, xno, iono, iano )
@@ -173,10 +173,10 @@ contains
       nullify( occu, occu_old )
 
       allocate( occu(maxdftu,maxdftu,nua,nspin) )
-      call memory( 'A', 'D', size(occu), 'hubbard_term' )
+      call memory( 'A', 'D', size(occu), 'hubbard_cont' )
 
       allocate( occu_old(maxdftu,maxdftu,nua,nspin) )
-      call memory( 'A', 'D', size(occu_old), 'hubbard_term' )
+      call memory( 'A', 'D', size(occu_old), 'hubbard_cont' )
       occu_old = 0.0_dp
 
       firstime  = .false.
@@ -185,9 +185,9 @@ contains
     ! Here we determine whether the occupations are computed on the first
     ! SCF step or not.
     if ( first .and. ( .not. dftu_init ) ) then
-      if ( Node == 0 ) write(6,'(2a)') 'hubbard_term: ', &
+      if ( Node == 0 ) write(6,'(2a)') 'hubbard_cont: ', &
                        'not computing occupations in the first SCF step'
-      call timer( 'hubbard_term', 2 )
+      call timer( 'hubbard_cont', 2 )
       return
     endif
 
@@ -223,10 +223,10 @@ contains
       nuotot = lasto(nua)
 
       ! Allocate local memory
-      call re_alloc( Di, 1, no, 1, nspin, 'Di', 'hubbard_term' )
-      call re_alloc( Vi, 1, no, 1, nspin, 'Vi', 'hubbard_term' )
-      call re_alloc( listed   , 1, no, 'listed'   , 'hubbard_term' )
-      call re_alloc( listedall, 1, no, 'listedall', 'hubbard_term' )
+      call re_alloc( Di, 1, no, 1, nspin, 'Di', 'hubbard_cont' )
+      call re_alloc( Vi, 1, no, 1, nspin, 'Vi', 'hubbard_cont' )
+      call re_alloc( listed   , 1, no, 'listed'   , 'hubbard_cont' )
+      call re_alloc( listedall, 1, no, 'listedall', 'hubbard_cont' )
 
       Di = 0.0_dp
       Vi = 0.0_dp
@@ -251,7 +251,7 @@ contains
       ! DFT+U projectors
       DFTU_pop_iter = DFTU_pop_iter + 1
       if ( Node == 0 ) write(6,'(a,i4)') &
-         'hubbard_term: recalculating local occupations ', DFTU_pop_iter
+         'hubbard_cont: recalculating local occupations ', DFTU_pop_iter
 
       ! Initialize occupations
       occu = 0.0_dp
@@ -412,7 +412,7 @@ contains
 
 #ifdef MPI
       ! Global reduction of occupation
-      call re_alloc( buffer1, 1, maxdftu, 1, maxdftu, 'buffer1', 'hubbard_term' )
+      call re_alloc( buffer1, 1, maxdftu, 1, maxdftu, 'buffer1', 'hubbard_cont' )
       do ka = 1, nua
         is = isa(ka)
         spp => species(is)
@@ -427,7 +427,7 @@ contains
               buffer1(1:ndftuproj,1:ndftuproj)
         enddo
       enddo
-      call de_alloc( buffer1, 'buffer1', 'hubbard_term' )
+      call de_alloc( buffer1, 'buffer1', 'hubbard_cont' )
 #endif
 
       DFTU_dPop = 0.0_dp
@@ -439,8 +439,8 @@ contains
 
         oc = 0.0_dp
         if ( dftu_shift .and. (Node == 0) ) then
-          write(6,*) 'hubbard_term: projector occupations'
-          write(6,*) 'hubbard_term: atom, species: ', ka, is
+          write(6,*) 'hubbard_cont: projector occupations'
+          write(6,*) 'hubbard_cont: atom, species: ', ka, is
         endif
 
         do ko  = 1, ndftuproj
@@ -460,12 +460,12 @@ contains
           enddo
         enddo
         if ( dftu_shift .and. Node == 0 ) &
-          write(6,'(a,/,a,3f12.6)') 'hubbard_term: Total projector shell', &
+          write(6,'(a,/,a,3f12.6)') 'hubbard_cont: Total projector shell', &
                 'Occupations: ', ( oc(ispin), ispin = 1, nspin ), sum(oc)
       enddo
 
       if ( Node == 0 ) write(6,'(a,f12.6)') &
-       'hubbard_term: maximum change in local occup.', DFTU_dPop
+       'hubbard_cont: maximum change in local occup.', DFTU_dPop
 
       pop_conv = ( DFTU_dPop < dtol_dftupop )
       if ( .not. pop_conv ) occu_old = occu
@@ -475,9 +475,9 @@ contains
                           (.not. matrix_elements_only) ) then
         if ( Node == 0 ) then
           if ( matrix_elements_only ) then
-            write(6,'(a)') 'hubbard_term: recalculating Hamiltonian'
+            write(6,'(a)') 'hubbard_cont: recalculating Hamiltonian'
           else
-            write(6,'(a)') 'hubbard_term: recalculating Hamiltonian and forces'
+            write(6,'(a)') 'hubbard_cont: recalculating Hamiltonian and forces'
           endif
         endif
         Hdftu = 0.0_dp
@@ -711,7 +711,7 @@ contains
     call de_alloc( Vi       , 'Vi' )
     call de_alloc( Di       , 'Di' )
 
-    call timer( 'hubbard_term', 2 )
+    call timer( 'hubbard_cont', 2 )
   end subroutine hubbard_cont
 
   subroutine realloc_arrays( mNO, mDFTU, copyarr, iano, iono, xno, &

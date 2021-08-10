@@ -839,7 +839,7 @@ final_H_f_stress.o: molecularmechanics.o naefs.o nlefsm.o overfsm.o parallel.o
 final_H_f_stress.o: siesta_geom.o siesta_options.o sparse_matrices.o
 final_H_f_stress.o: spinorbit.o sys.o ts_kpoint_scf.o units.o
 final_H_f_stress.o: contract_overfsm.o contract_nlefsm.o contract_kinefsm.o
-final_H_f_stress.o: contract_spinorb.o
+final_H_f_stress.o: contract_spinorb.o contract_dftu.o
 find_kgrid.o: alloc.o minvec.o parallel.o precision.o units.o
 fire_optim.o: alloc.o m_fire.o m_mpi_utils.o parallel.o precision.o
 fire_optim.o: siesta_options.o units.o
@@ -1350,7 +1350,8 @@ setup_hamiltonian.o: m_mpi_utils.o m_ntm.o m_partial_charges.o m_rhog.o
 setup_hamiltonian.o: m_spin.o m_steps.o m_stress.o metaforce.o
 setup_hamiltonian.o: molecularmechanics.o parallel.o siesta_geom.o
 setup_hamiltonian.o: siesta_options.o sparse_matrices.o sys.o
-setup_hamiltonian.o: contract_dhscf_prim.o
+setup_hamiltonian.o: contract_dhscf_prim.o contract_basis.o
+setup_hamiltonian.o: contract_dftu.o
 setup_ordern_indexes.o: alloc.o domain_decom.o parallel.o spatial.o
 shaper.o: atmfuncs.o mneighb.o precision.o
 show_distribution.o: atomlist.o parallel.o parallelsubs.o siesta_geom.o sys.o
@@ -1404,6 +1405,7 @@ siesta_forces_contracted.o: contract_orb_communication.o contract_optimization.o
 siesta_forces_contracted.o: contract_initial_guess.o timer.o contract_advance_diis.o
 siesta_forces_contracted.o: contract_orthogonalization.o m_supercell.o
 siesta_forces_contracted.o: contract_predcoef.o contract_spinorb.o
+siesta_forces_contracted.o: contract_dftu_prim.o
 siesta_geom.o: precision.o
 siesta_init.o: alloc.o atomlist.o bands.o class_Fstack_Pair_Geometry_SpData2D.o
 siesta_init.o: diag_option.o files.o flook_siesta.o ioxv.o kpoint_ldos.o
