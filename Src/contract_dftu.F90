@@ -71,8 +71,9 @@ contains
     !   DEdftu              : U-hubbard energy 2
     !   Hdftu(maxnh,nspin)  : Hamiltonian elements from DFT+U
     use alloc             , only : re_alloc, de_alloc
-    use atmfuncs          , only : rcut, orb_gindex, dftu_gindex, nofis
+    use atmfuncs          , only : rcut, orb_gindex, dftu_gindex, nofis, noprims
     use atm_types         , only : nspecies, species_info, species
+    use contract_basis    , only : rcut_contracted, cont_coef
     use dftu_specs        , only : dDmax_threshold, dtol_dftupop, dftu_init, &
                                    dftu_shift
     use m_compute_max_diff, only : dDmax_current
@@ -123,18 +124,19 @@ contains
 
     integer  :: ia, ina, ind, ino, io, iio, ioa, is, ispin, ix, ikb, &
                 j, jno, jo, jx, ka, ko, ks, kua, dftuidx, ndftuproj, nna, nno,&
-                no, nuotot, ja, lko, lkb, nprin_ko, nprin_kb, kg, ig
+                no, nuotot, ja, lko, lkb, nprin_ko, nprin_kb, kg, ig, ipr, npri
     logical  :: first, within, pop_conv
     real(dp) :: Cijk, fik, rki, rmax, rmaxdftu, rmaxo, Sik, Sjk, volume, Ueff,&
-                oc(nspin), dn, Dij, rci
+                oc(nspin), dn, Dij, rci, Ski_t, grSki_t(3), ccoef_i
 
     type(species_info), pointer :: spp
     type(rad_func)    , pointer :: pp
 
     integer , pointer :: iano(:), iono(:)
-    logical , pointer ::  listed(:), listedall(:)
+    logical , pointer :: listed(:), listedall(:)
     real(dp), pointer :: Vi(:,:), Di(:,:), Ski(:,:), xno(:,:)
     real(dp), pointer :: grSki(:,:,:)
+    real(dp), allocatable :: pSki(:,:), pgrSki(:,:,:)
 #ifdef MPI
     ! Buffer for reduction operations
     real(dp), pointer :: buffer1(:,:) => null()
@@ -242,12 +244,8 @@ contains
       enddo
 
       ! Allocate local arrays that depend on saved parameters
-      call re_alloc( iano, 1, maxno, 'iano', 'hubbard_term' )
-      call re_alloc( iono, 1, maxno, 'iono', 'hubbard_term' )
-      call re_alloc( xno  , 1,       3, 1, maxno, 'xno', 'hubbard_term' )
-      call re_alloc( Ski  , 1, maxdftu, 1, maxno, 'Ski', 'hubbard_term' )
-      call re_alloc( grSki, 1,       3, 1, maxdftu, 1, maxno, 'grSki', &
-                     'hubbard_term' )
+      call realloc_arrays( maxno, maxdftu, .false., iano, iono, xno, Ski, &
+                           grSki )
 
       ! Counter for the SCF loops to converge the population of the
       ! DFT+U projectors
@@ -276,7 +274,29 @@ contains
         do ina = 1, nna
           ia  = iana(ina)
           is  = isa(ia)
-          rki = sqrt(r2ki(ina))
+          npri = noprims(is)
+          rki  = sqrt(r2ki(ina))
+
+          allocate( pgrSki(3, npri, ndftuproj), pSki(npri, ndftuproj)  )
+          pSki   = 0.0_dp
+          pgrSki = 0.0_dp
+
+          do ko  = 1, ndftuproj
+            dftuidx = spp%pjdftu_index(ko)
+            pp => spp%pjdftu(dftuidx)
+            rci = pp%cutoff
+
+            do ipr = 1, npri
+              if ( rki > (rci + rcut(is,ipr)) ) cycle
+              ig = orb_gindex(is,ipr)
+              kg = dftu_gindex(ks,ko)
+
+              call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski_t, grSki_t )
+              pSki(ipr,ko)       = Ski_t
+              pgrSki(1:3,ipr,ko) = grSki_t(1:3)
+            enddo
+          enddo
+
 
           do io = lasto(ia-1)+1, lasto(ia)
 
@@ -299,17 +319,8 @@ contains
             ! Check maxno - if too small then increase array sizes
             if ( nno == maxno ) then
               maxno = maxno + 10
-              call re_alloc( iano, 1, maxno, name = 'iano', copy = .true., &
-                              routine = 'hubbard_term' )
-              call re_alloc( iono, 1, maxno, name = 'iono', copy = .true., &
-                              routine = 'hubbard_term' )
-              call re_alloc( xno, 1, 3, 1, maxno, name = 'xno', &
-                              copy = .true., routine = 'hubbard_term' )
-              call re_alloc( Ski,1, maxdftu, 1, maxno, name = 'Ski', &
-                              copy = .true., routine = 'hubbard_term' )
-              call re_alloc( grSki, 1, 3, 1, maxdftu, 1, maxno, &
-                              name = 'grSki', copy = .true. ,    &
-                              routine = 'hubbard_term' )
+              call realloc_arrays( maxno, maxdftu, .true., iano, iono, xno, &
+                                   Ski, grSki )
             endif
 
             nno = nno + 1
@@ -326,12 +337,19 @@ contains
             ! Here we compute the overlap between a DFT+U projector and a
             ! neighbour atomic orbital
             do ko = 1, ndftuproj
-              kg  = dftu_gindex(ks,ko)
-              call new_matel( 'S', kg, ig, xki(1:3,ina), Ski(ko,nno), &
-                              grSki(1:3,ko,nno) )
-            enddo
+              Ski(ko,nno)       = 0.0_dp
+              grSki(1:3,ko,nno) = 0.0_dp
 
+              do ipr = 1, npri
+                ccoef_i = cont_coef(ia, ioa, ipr)
+                Ski(ko,nno)       = Ski(ko,nno) + ccoef_i * pSki(ipr,ko)
+                grSki(1:3,ko,nno) = grSki(1:3,ko,nno) &
+                                    + ccoef_i * pgrSki(1:3,ipr,ko)
+              enddo
+            enddo
           enddo       ! End loop on neighbour orbitals
+
+          deallocate( pgrSki, pSki )
         enddo         ! End loop on neighbour atoms
 
         ! Loop on neighbour orbitals
@@ -480,17 +498,37 @@ contains
           ! Find neighbour orbitals
           nno = 0
           do ina = 1, nna
-            ia  = iana(ina)
-            is  = isa(ia)
-            rki = sqrt(r2ki(ina))
+            ia   = iana(ina)
+            is   = isa(ia)
+            npri = noprims(is)
+            rki  = sqrt(r2ki(ina))
+
+            allocate( pgrSki(3, npri, ndftuproj), pSki(npri, ndftuproj)  )
+            pSki   = 0.0_dp
+            pgrSki = 0.0_dp
+
+            do ko  = 1, ndftuproj
+              dftuidx = spp%pjdftu_index(ko)
+              pp => spp%pjdftu(dftuidx)
+              rci = pp%cutoff
+
+              do ipr = 1, npri
+                if ( rki > (rci + rcut(is,ipr)) ) cycle
+                ig = orb_gindex(is,ipr)
+                kg = dftu_gindex(ks,ko)
+
+                call new_MATEL( 'S', kg, ig, xki(1:3,ina), Ski_t, grSki_t )
+                pSki(ipr,ko)       = Ski_t
+                pgrSki(1:3,ipr,ko) = grSki_t(1:3)
+              enddo
+            enddo
 
             do io = lasto(ia-1)+1, lasto(ia)
-
               ! Only calculate if needed locally
               if ( .not. listedall(io) ) cycle
                 ioa = iphorb(io)
                 ig  = orb_gindex(is,ioa)
-                rci = rcut(is,ioa)
+                rci = rcut_contracted(is,ia,ioa)
 
                 ! Find if orbital is within range
                 within = .false.
@@ -505,17 +543,8 @@ contains
                 ! Check maxno - if too small then increase array sizes
                 if ( nno == maxno ) then
                   maxno = maxno + 10
-                  call re_alloc( iano, 1, maxno, name = 'iano', copy = .true., &
-                                 routine = 'hubbard_term' )
-                  call re_alloc( iono, 1, maxno, name = 'iono', copy = .true., &
-                                 routine = 'hubbard_term' )
-                  call re_alloc( xno, 1, 3, 1, maxno, name = 'xno', &
-                                 copy = .true., routine = 'hubbard_term' )
-                  call re_alloc( Ski, 1, maxdftu, 1, maxno, name = 'Ski', &
-                                 copy = .true., routine = 'hubbard_term' )
-                  call re_alloc( grSki, 1, 3, 1, maxdftu, 1, maxno, &
-                                 name = 'grSki', routine = 'hubbard_term', &
-                                 copy = .true. )
+                  call realloc_arrays( maxno, maxdftu, .true., iano, iono, &
+                                       xno, Ski, grSki )
                 endif
 
                 nno = nno + 1
@@ -524,11 +553,19 @@ contains
                 xno(1:3,nno) = xki(1:3,ina)
 
                 do ko = 1, ndftuproj
-                  kg = dftu_gindex(ks,ko)
-                  call new_matel( 'S', kg, ig, xki(1:3,ina), Ski(ko,nno), &
-                                  grSki(1:3,ko,nno) )
+                  Ski(ko,nno)       = 0.0_dp
+                  grSki(1:3,ko,nno) = 0.0_dp
+
+                  do ipr = 1, npri
+                    ccoef_i = cont_coef(ia, ioa, ipr)
+                    Ski(ko,nno)       = Ski(ko,nno) + ccoef_i * pSki(ipr,ko)
+                    grSki(1:3,ko,nno) = grSki(1:3,ko,nno) &
+                                       + ccoef_i * pgrSki(1:3,ipr,ko)
+                  enddo
                 enddo
               enddo       ! end loop on neighbour orbitals
+
+              deallocate( pSki, pgrSki )
             enddo         ! end loop on neighbour atoms
 
             ! Loop on neighbour orbitals
@@ -676,4 +713,22 @@ contains
 
     call timer( 'hubbard_term', 2 )
   end subroutine hubbard_cont
+
+  subroutine realloc_arrays( mNO, mDFTU, copyarr, iano, iono, xno, &
+                             Ski, grSki )
+    use alloc    , only : re_alloc
+    use precision, only : dp
+    implicit none
+    integer          , intent(in)    :: mNO, mDFTU
+    logical          , intent(in)    :: copyarr
+    integer , pointer, intent(inout) :: iano(:) , iono(:)
+    real(dp), pointer, intent(inout) :: xno(:,:), Ski(:,:), grSki(:,:,:)
+
+    call re_alloc( iano , 1,   mNO, 'iano', 'hubbard_cont', copyarr )
+    call re_alloc( iono , 1,   mNO, 'iono', 'hubbard_cont', copyarr )
+    call re_alloc( xno  , 1,     3, 1, mNO, 'xno', 'hubbard_cont', copyarr )
+    call re_alloc( Ski  , 1, mDFTU, 1, mNO, 'Ski', 'hubbard_cont', copyarr )
+    call re_alloc( grSki, 1,     3, 1, mDFTU, 1, mNO, 'grSki', &
+                   'hubbard_cont', copyarr )
+  end subroutine realloc_arrays
 end module m_dftu_cont

@@ -692,8 +692,8 @@ contract_basis.o: contract_basis_core.o precision.o
 contract_communication.o: alloc.o atomlist.o contract_basis.o parallel.o parallelsubs.o
 contract_communication.o: precision.o schecomm.o timer.o
 contract_dhscf_prim.o: dhscf.o contract_vmat_prim.o
-contract_dftu.o: alloc.o atm_types.o atmfuncs.o compute_max_diff.o dftu.o
-contract_dftu.o: dftu_specs.o m_mpi_utils.o mneighb.o new_matel.o parallel.o
+contract_dftu.o: alloc.o atm_types.o atmfuncs.o compute_max_diff.o contract_basis.o
+contract_dftu.o: dftu.o dftu_specs.o m_mpi_utils.o mneighb.o new_matel.o parallel.o
 contract_dftu.o: parallelsubs.o precision.o radial.o
 contract_dftu_prim.o: alloc.o atm_types.o atmfuncs.o contract_dftu.o dftu.o
 contract_dftu_prim.o: dftu_specs.o mneighb.o new_matel.o parallel.o
