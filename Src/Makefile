@@ -265,7 +265,8 @@ OBJS += contract_dhscf_prim.o contract_communication.o contract_orb_communicatio
 OBJS += siesta_forces_contracted.o contract_optimization.o
 OBJS += contract_initial_guess.o contract_basis_core.o contract_advance_diis.o
 OBJS += contract_orthogonalization.o contract_end.o contract_predcoef.o
-OBJS += contract_spinorb.o contract_phirphi.o
+OBJS += contract_spinorb.o contract_phirphi.o contract_dftu.o
+OBJS += contract_dftu_prim.o
 
 
 # Special dependency that sfmakedepend cannot grasp for now
@@ -691,6 +692,12 @@ contract_basis.o: contract_basis_core.o precision.o
 contract_communication.o: alloc.o atomlist.o contract_basis.o parallel.o parallelsubs.o
 contract_communication.o: precision.o schecomm.o timer.o
 contract_dhscf_prim.o: dhscf.o contract_vmat_prim.o
+contract_dftu.o: alloc.o atm_types.o atmfuncs.o compute_max_diff.o dftu.o
+contract_dftu.o: dftu_specs.o m_mpi_utils.o mneighb.o new_matel.o parallel.o
+contract_dftu.o: parallelsubs.o precision.o radial.o
+contract_dftu_prim.o: alloc.o atm_types.o atmfuncs.o contract_dftu.o dftu.o
+contract_dftu_prim.o: dftu_specs.o mneighb.o new_matel.o parallel.o
+contract_dftu_prim.o: parallelsubs.o precision.o radial.o
 contract_end.o: contract_basis.o contract_basis_core.o contract_communication.o
 contract_end.o: contract_orb_communication.o contract_optimization.o
 contract_end.o: contract_orthogonalization.o contract_meshdscf_prim.o

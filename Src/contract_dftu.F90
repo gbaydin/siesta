@@ -13,20 +13,18 @@ module m_dftu_cont
   implicit none
   public :: hubbard_cont
   private
-
-  integer, save :: DFTU_pop_iter = 0
-  integer, save :: maxdftu = 0 ! Maximum number of DFT+U projectors
-
+  integer, public, save :: maxdftu = 0 ! Maximum number of DFT+U projectors
+  integer        , save :: DFTU_pop_iter = 0
 
   ! These arrays store the occupations of the DFT+U projectors in the
   ! current and previous steps.
-  real(dp), pointer, save :: occu(:,:,:,:)
-  real(dp), pointer, save :: occu_old(:,:,:,:)
+  real(dp), pointer, public, save :: occu(:,:,:,:)
+  real(dp), pointer        , save :: occu_old(:,:,:,:)
 
 contains
 
   subroutine hubbard_cont( scell, nua, na, isa, xa, indxua, maxnh, maxnd,    &
-                           lasto, iphorb, no_u, no_l, numd, listdptr, listd, &
+                           lasto, iphorb, no_l, numd, listdptr, listd, &
                            numh, listhptr, listh, nspin, Dscf, Edftu, DEdftu,&
                            Hdftu, fa, stress, H, iscf, matrix_elements_only )
     ! Calculates Hubbard-like U term contribution to total energy, atomic
@@ -45,7 +43,6 @@ contains
     !   lasto(0:na)         : Position of last orbital of each atom
     !   iphorb(no)          : Orbital index of each orbital in its atom,
     !                         where no=lasto(na)
-    !   no_u                : Number of orbitals in unit cell
     !   no_l                : Number of orbitals (local)
     !   numd(nuo)           : Number of nonzero elements of each row of the
     !                         density matrix
@@ -96,7 +93,6 @@ contains
     integer , intent(in)    :: nspin
     integer , intent(in)    :: nua
     integer , intent(in)    :: iscf
-    integer , intent(in)    :: no_u
     integer , intent(in)    :: no_l
     integer , intent(in)    :: indxua(na)
     integer , intent(in)    :: iphorb(*)
@@ -125,7 +121,7 @@ contains
     ! maxno  = maximum number of basis orbitals overlapping a KB projector
     integer, save :: maxno = 500
 
-    integer  :: ia, ishdftu, ina, ind, ino, io, iio, ioa, is, ispin, ix, ikb, &
+    integer  :: ia, ina, ind, ino, io, iio, ioa, is, ispin, ix, ikb, &
                 j, jno, jo, jx, ka, ko, ks, kua, dftuidx, ndftuproj, nna, nno,&
                 no, nuotot, ja, lko, lkb, nprin_ko, nprin_kb, kg, ig
     logical  :: first, within, pop_conv
@@ -366,7 +362,7 @@ contains
             jo = iono(jno)
             ja = iano(jno)
 
-            if ( .not. isted(jo) ) cycle
+            if ( .not. listed(jo) ) cycle
 
             ! Loop on DFT+U projectors
             do ko = 1, ndftuproj
@@ -518,7 +514,7 @@ contains
                   call re_alloc( Ski, 1, maxdftu, 1, maxno, name = 'Ski', &
                                  copy = .true., routine = 'hubbard_term' )
                   call re_alloc( grSki, 1, 3, 1, maxdftu, 1, maxno, &
-                                 name = 'grSki', routine = 'hubbard_term',
+                                 name = 'grSki', routine = 'hubbard_term', &
                                  copy = .true. )
                 endif
 
