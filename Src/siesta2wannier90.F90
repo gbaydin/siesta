@@ -7,8 +7,8 @@
 ! ---
 module m_siesta2wannier90
 
-! OUTPUT: 
-! File called seedname.mmn, where the overlap matrices are written in 
+! OUTPUT:
+! File called seedname.mmn, where the overlap matrices are written in
 ! the format required by Wannier90
 !
 ! File called seedname.eig, where the eigenvalues of the Hamiltonian
@@ -36,21 +36,21 @@ module m_siesta2wannier90
 !
 
   real(dp) :: latvec(3,3)    ! Real lattice vectors.
-                             !   Cartesian coordinates. 
+                             !   Cartesian coordinates.
                              !   Readed in Angstroms and transformed to Bohr
                              !   internally
                              !   First  index: component
-                             !   Second index: vector   
+                             !   Second index: vector
                              !   This is consistent with the unit cell read
                              !   in Siesta, but it has changed with respect
                              !   the first version implemented by R. Korytar
   real(dp) :: reclatvec(3,3) ! Reciprocal lattice vectors.
-                             !   Cartesian coordinates. 
-                             !   Readed in Angstroms^-1 and transformed 
+                             !   Cartesian coordinates.
+                             !   Readed in Angstroms^-1 and transformed
                              !   to Bohr^-1 internally
-                             !   First  index: component 
+                             !   First  index: component
                              !   Second index: vector
-                             !   This is consistent with the reciprocal 
+                             !   This is consistent with the reciprocal
                              !   lattice read in Siesta
                              !   in Siesta, but it has changed with respect
                              !   the first version implemented by R. Korytar
@@ -63,7 +63,7 @@ module m_siesta2wannier90
                              !   periodic part of the wavefunct
                              !   with a neighbour k-point will
                              !   be computed
-  real(dp), pointer :: kpointsfrac(:,:) 
+  real(dp), pointer :: kpointsfrac(:,:)
                              ! List of k points relative
                              !   to the reciprocal lattice vectors.
                              !   First  index: component
@@ -74,17 +74,17 @@ module m_siesta2wannier90
 !
 ! Variables related with the neighbours of the k-points
 !
-  integer           :: nncount  
-                             ! The number of nearest neighbours belonging to 
+  integer           :: nncount
+                             ! The number of nearest neighbours belonging to
                              !   each k-point of the Monkhorst-Pack mesh
   integer, pointer  :: nnlist(:,:)
-                             ! nnlist(ikp,inn) is the index of the 
+                             ! nnlist(ikp,inn) is the index of the
                              !   inn-neighbour of ikp-point
-                             !   in the Monkhorst-Pack grid folded to the 
+                             !   in the Monkhorst-Pack grid folded to the
                              !   first Brillouin zone
   integer, pointer  :: nnfolding(:,:,:)
-                             ! nnfolding(i,ikp,inn) is the i-component 
-                             !   of the reciprocal lattice vector 
+                             ! nnfolding(i,ikp,inn) is the i-component
+                             !   of the reciprocal lattice vector
                              !   (in reduced units) that brings
                              !   the inn-neighbour specified in nnlist
                              !   (which is in the first BZ) to the
@@ -96,23 +96,23 @@ module m_siesta2wannier90
 !
   integer  :: numproj        ! Total number of projection centers,
                              !   equal to the number of MLWF
-  type(trialorbital), target, allocatable  :: projections(:)       
+  type(trialorbital), target, allocatable  :: projections(:)
 !
 ! Variables related with the number of bands considered for wannierization
 !
   integer          :: numbands(2) ! Number of bands for wannierization
                                   !    before excluding bands
-  integer          :: numexcluded 
+  integer          :: numexcluded
                              ! Number of bands to exclude from the calculation
                              !   of the overlap and projection matrices.
                              !   This variable is read from the .nnkp file
 
-  integer          :: numincbands(2) 
-                             ! Number of included bands in the calc. 
+  integer          :: numincbands(2)
+                             ! Number of included bands in the calc.
                              !   of the overlap and projection matrices.
                              !   after excluding the bands
   integer          :: nincbands_loc
-                             ! Number of included bands in the calc. 
+                             ! Number of included bands in the calc.
                              !   of the overlap and projection matrices.
                              !   in the local Node
   integer          :: blocksizeincbands ! Maximum number of bands
@@ -132,9 +132,9 @@ module m_siesta2wannier90
                                          !   First  index: orbital
                                          !   Second index: band
                                          !   Third  index: k-point
-  real(dp),    pointer :: eo(:,:) => null()        ! Eigenvalues of the Hamiltonian 
+  real(dp),    pointer :: eo(:,:) => null()        ! Eigenvalues of the Hamiltonian
                                          !   at the numkpoints introduced in
-                                         !   kpointsfrac 
+                                         !   kpointsfrac
                                          !   First  index: band index
                                          !   Second index: k-point index
 
@@ -143,14 +143,14 @@ module m_siesta2wannier90
 ! Output matrices
 !
 
- complex(dp), pointer :: Mmnkb(:,:,:,:) => null()  ! Matrix of the overlaps of 
+ complex(dp), pointer :: Mmnkb(:,:,:,:) => null()  ! Matrix of the overlaps of
                                          !   periodic parts of Bloch waves.
                                          !   <u_{ik}|u_{jk+b}>
-                                         !   The first two indices refer to 
+                                         !   The first two indices refer to
                                          !   the number of occupied bands
                                          !   (indices m and n in standard
-                                         !   notation, see for instance, 
-                                         !   Eq. (27) of the paper by 
+                                         !   notation, see for instance,
+                                         !   Eq. (27) of the paper by
                                          !   Marzari et al., RMP 84, 1419 (2012)
                                          !   The third index refer to the kpoint
                                          !   The fourth index refer to the neig
@@ -163,7 +163,7 @@ module m_siesta2wannier90
 !
  character(label_length+3)  :: seedname  ! Name of the file where the Wannier90
                                          !   code, when used as a postprocessing
-                                         !   tool, reads or dumps the 
+                                         !   tool, reads or dumps the
                                          !   information.
 
 CONTAINS
@@ -171,17 +171,20 @@ CONTAINS
 subroutine siesta2wannier90
 
   use m_spin,        only: nspin         ! Number of spin components
-  use files,         only: slabel        ! Short system label, 
+  use files,         only: slabel        ! Short system label,
                                          !   used to generate file names
   use m_digest_nnkp, only: read_nnkp     ! Subroutine that reads the .nnkp file
   use m_digest_nnkp, only: chosing_b_vectors ! Subroutine that computes the b
-                                         ! vectors that connect each mesh 
+                                         ! vectors that connect each mesh
                                          ! k-point to its nearest neighbours.
-  use m_digest_nnkp, only: set_excluded_bands   ! Subroutine that chooses the 
+  use m_digest_nnkp, only: set_excluded_bands   ! Subroutine that chooses the
                                                 !   bands that are excluded from
                                                 !   the wannierization procedure
   use m_digest_nnkp, only: number_bands_wannier ! Subroutine that computes the
                                          ! number of bands for wannierization
+  use m_contract_amn, only: amn_contracted ! Version of amn routine for basis
+                                           ! contraction.
+  use contract_basis, only: doing_contractions
 
   implicit none
 
@@ -196,15 +199,15 @@ subroutine siesta2wannier90
   do ispin = 1, nspin
 !   Append _up or _dn to the seedname if spin polarized
     seedname = trim(getFileNameRoot(ispin,nspin,slabel))
-!   A priori, the .nnkp file generated by Wannier90 used as a 
+!   A priori, the .nnkp file generated by Wannier90 used as a
 !   postprocessing tool is independent of spin.
 !   However, they provide examples (example08, bulk Fe) where
-!   two different .nnkp files are generated, 
+!   two different .nnkp files are generated,
 !   one for each component of the spin.
 !   This inspired us to read the .nnkp file for each component of the spin
 !   (note that the seedname will be different in every case).
 !   The information is read only by the master node,
-!   and broadcast to the rest of the nodes later. 
+!   and broadcast to the rest of the nodes later.
     if (IOnode) then
        write(6,'(/,a)')  &
  &       'siesta2wannier90: Reading the ' // trim(seedname) // '.nnkp file'
@@ -231,7 +234,7 @@ subroutine siesta2wannier90
 !   neighbours
     call compute_pw_matrix( nncount, bvectorsfrac )
 
-!   Compute the coefficients of the wavefunctions at the 
+!   Compute the coefficients of the wavefunctions at the
 !   k-points of the Wannier90 mesh
     call diagonalizeHk( ispin )
 
@@ -239,7 +242,15 @@ subroutine siesta2wannier90
     if( w90_write_mmn ) call mmn( ispin )
 
 !   Compute the overlaps between Bloch states onto trial localized orbitals
-    if( w90_write_amn ) call amn( ispin )
+    if( w90_write_amn ) then
+      if ( doing_contractions() ) then
+        call amn_contracted( ispin, numproj, numkpoints, kpointsfrac, &
+                             projections, numincbands, nincbands_loc, &
+                             coeffs, Amnmat )
+      else
+        call amn( ispin )
+      endif
+    endif
 
 !   Write the eigenvalues in a file, in the format required by Wannier90
     if( IOnode .and. w90_write_eig ) call writeeig( ispin )
@@ -275,23 +286,23 @@ function getFileNameRoot(ispin,nspin,root)
 
   select case (nspin)
 !   If only one spin component, do nothing
-    case (1) 
+    case (1)
       getFileNameRoot = trim(root)
-!   If two spin components, 
+!   If two spin components,
 !   append "_up" (for the first one) or "_dn" (for the second spin component)
 !   to the seed name
-    case (2) 
+    case (2)
       select case (ispin)
          case (1)
            getFileNameRoot = trim(root)//"_up"
          case (2)
            getFileNameRoot = trim(root)//"_dn"
-      end select 
-!   If more than two spin components, stop the program 
+      end select
+!   If more than two spin components, stop the program
 !   and print and error message
-    case default 
+    case default
       call die("getFileNameRoot: non-collinear spin not implemented yet")
-  end select 
+  end select
 end function getFileNameRoot
 
 endmodule m_siesta2wannier90

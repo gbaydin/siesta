@@ -7,7 +7,7 @@
 ! ---
 module m_contract_amn
   use precision         , only : dp
-  use trialorbitalclass , only : trialorbital
+  use trialorbitalclass , only : to=>trialorbital
 
   implicit none
   public :: amn_contracted
@@ -15,19 +15,22 @@ module m_contract_amn
   private
   type orbitallinkedlist
     integer  :: specie
+    integer  :: atom
     integer  :: specieindex
     integer  :: globalindex
     real(dp) :: center(3)
     type(orbitallinkedlist), pointer :: nextitem
   end type
 
-  type(trialorbital), save              :: tf
-  logical           , save              :: firsttime = .true.
-  integer           , save, allocatable :: projector_gindex(:)
-  real(dp)          , save, allocatable :: coords(:,:)
+  type(to), save              :: tf
+  logical , save              :: firsttime = .true.
+  integer , save, allocatable :: projector_gindex(:)
+  real(dp), save, allocatable :: coords(:,:)
 
 contains
-  subroutine amn_contracted( ispin )
+  subroutine amn_contracted( ispin, numproj, numkpoints, kpointsfrac, &
+                             projections, numincbands, nincbands_loc, &
+                             coeffs, Amnmat )
     ! In this subroutine we compute the overlaps between Bloch states
     ! onto trial localized orbitals. This is an adaptation of amn(), please
     ! see the original routine for more details.
@@ -42,17 +45,16 @@ contains
     !   This subroutine is parallelized on the projectors, so each node
     !   takes care on a projection.
     use alloc             , only : re_alloc, de_alloc
-    use atmfuncs          , only : orb_gindex
+    use atmfuncs          , only : orb_gindex, noprims
     use atomlist          , only : rmaxo, no_u
-    use m_siesta2wannier90, only : numproj, numkpoints, kpointsfrac,        &
-                                   projections, numincbands, nincbands_loc, &
-                                   coeffs, Amnmat
+    use contract_basis    , only : cont_coef
     use m_matel_registry  , only : register_in_tf_pool
     use m_new_matel       , only : new_matel
     use parallel          , only : Nodes, Node, IONode
     use precision         , only : dp
     use siesta_geom       , only : scell, na_s, xa
     use sys               , only : die
+    use trialorbitalclass , only : to=>trialorbital
 #ifdef MPI
     use parallelsubs      , only : GetNodeOrbs
     use m_orderbands      , only : which_band_in_node, &
@@ -60,18 +62,28 @@ contains
     use mpi_siesta        , only : MPI_double_complex, MPI_sum, MPI_Comm_World,&
                                    MPI_AllReduce
 #endif
-
     implicit none
-    integer, intent(in) :: ispin
+    integer ,    intent(in) :: ispin
+    integer ,    intent(in) :: numproj
+    integer ,    intent(in) :: numkpoints
+    real(dp),    intent(in) :: kpointsfrac(:,:)
+    type(to),    intent(in) :: projections(:)
+    integer ,    intent(in) :: numincbands(2)
+    integer ,    intent(in) :: nincbands_loc
+    complex(dp), intent(in) :: coeffs(:,:,:)
+    complex(dp), pointer, intent(out) :: Amnmat(:,:,:)
 
-    external :: timer
-    integer  :: ik, iproj, io, iband, nincbands, gindex, globalindexorbital, &
-                globalindexproj, indexproj, lstart, lstep
-    real(dp) :: trialcenter(3), trialrcut, r12(3), overlap, gradient(3), &
-                phase, kvector(3)
+    external    :: timer
+    integer     :: ik, iproj, io, iband, nincbands, gindex,        &
+                   globalindexorbital, globalindexproj, indexproj, &
+                   lstart, lstep, previous_atom, ipr, npri
+    real(dp)    :: trialcenter(3), trialrcut, r12(3), overlap, gradient(3),  &
+                   phase, kvector(3)
     complex(dp) :: exponential, cstar
-    complex(dp), pointer   :: psiloc(:,:) => null()
-    complex(dp), parameter :: iu = cmplx( 0.0_dp, 1.0_dp, kind = dp )
+
+    real(dp)   , allocatable :: prim_amn(:)
+    complex(dp), pointer     :: psiloc(:,:) => null()
+    complex(dp), parameter   :: iu = cmplx( 0.0_dp, 1.0_dp, kind = dp )
     type(orbitallinkedlist), pointer :: item
 
 #ifdef MPI
@@ -80,18 +92,18 @@ contains
 #endif
 
     ! Start time counter
-    call timer( 'Amn', 1 )
+    call timer( 'amn_contracted', 1 )
 
     ! Allocate memory related with the overlap matrix between the trial
     ! projection function and the Hamiltonian eigenstate.
 
     nincbands = numincbands( ispin )
     call re_alloc( Amnmat, 1, nincbands, 1, numproj, 1, numkpoints, &
-                   'Amnmat', 'Amn' )
+                   'Amnmat', 'amn_contracted' )
 
     ! Allocate memory related with a local variable where the coefficients
     ! of the eigenvector at the k-point will be stored
-    call re_alloc( psiloc, 1, no_u, 1, nincbands, 'psiloc', 'Amn' )
+    call re_alloc( psiloc, 1, no_u, 1, nincbands, 'psiloc', 'amn_contracted' )
 
     ! Assign a global index to the trial functions
     if( firsttime ) then
@@ -129,7 +141,7 @@ contains
       enddo
 
       ! Global reduction of auxloc matrix
-      call re_alloc( auxloc, 1, no_u, 1, nincbands, 'auxloc', 'Amn' )
+      call re_alloc( auxloc, 1, no_u, 1, nincbands, 'auxloc', 'amn_contracted' )
       auxloc(:,:) = cmplx( 0.0_dp, 0.0_dp, kind = dp )
 
       call MPI_AllReduce( psiloc(1,1), auxloc(1,1), no_u * nincbands,  &
@@ -169,14 +181,34 @@ contains
         item => get_overlapping_orbitals( scell, rmaxo, trialrcut, na_s, &
                                           xa, trialcenter )
 
+        previous_atom = 0
         do while (associated(item)) ! OrbitalQueue
-          r12 = trialcenter - item%center
-          globalindexorbital = orb_gindex( item%specie, item%specieindex )
+          if ( previous_atom /= item%atom) then
+            if ( allocated(prim_amn) ) deallocate( prim_amn )
 
-          call new_matel( 'S', globalindexorbital, globalindexproj, r12, &
-                          overlap, gradient )
+            r12  = trialcenter - item%center
+            npri = noprims(item%specie)
 
-          phase = -1.0_dp * dot_product( kvector, item%center )
+            allocate( prim_amn(npri) )
+            prim_amn(ipr) = 0.0_dp
+            do ipr = 1, npri
+              globalindexorbital = orb_gindex( item%specie, ipr )
+              call new_matel( 'S', globalindexorbital, globalindexproj, r12, &
+                              overlap, gradient )
+
+              prim_amn(ipr) = overlap
+            enddo
+
+            previous_atom = item%atom
+          endif
+
+          overlap = 0.0_dp
+          do ipr = 1, npri
+            overlap = overlap + prim_amn(ipr) * &
+                                cont_coef(item%atom, item%specieindex, ipr)
+          enddo
+
+          phase       = -1.0_dp * dot_product( kvector, item%center )
           exponential = exp( iu * phase )
 
           ! Loop over occupied bands
@@ -188,13 +220,16 @@ contains
           enddo
           item => item%nextitem
         enddo ! OrbitalQueue
+
+        if ( allocated(prim_amn) ) deallocate( prim_amn )
       enddo   ! Loop on projections on the local node
 
       ! We need all the matrix Amnmat in IOnode (to dump it into a file)
 #ifdef MPI
       ! Allocate workspace array for reduction
       if (IONode) then
-        call re_alloc( auxloc, 1, nincbands, 1, numproj, 'auxloc', 'Amn' )
+        call re_alloc( auxloc, 1, nincbands, 1, numproj, 'auxloc', &
+                       'amn_contracted' )
         auxloc(:,:) = cmplx(0.0_dp,0.0_dp,kind=dp)
       endif
       call MPI_Reduce( Amnmat(1,1,ik), auxloc(1,1), nincbands*numproj, &
@@ -209,78 +244,75 @@ contains
     if ( IOnode ) call writeamn( ispin )
 
     ! Deallocate some of the arrays
-    call de_alloc( psiloc,  'psiloc',  'Amn' )
+    call de_alloc( psiloc,  'psiloc',  'amn_contracted' )
 #ifdef MPI
-    if ( IOnode ) call de_alloc( auxloc,  'auxloc',  'Amn' )
+    if ( IOnode ) call de_alloc( auxloc,  'auxloc',  'amn_contracted' )
 #endif
-    call timer( 'Amn', 2 )
-
+    call timer( 'amn_contracted', 2 )
   end subroutine amn_contracted
 
   function get_overlapping_orbitals( latvec, atomrcut, trialrcut, numatoms, &
                                      atomcoords, trialcenter ) result(firstitem)
-      ! This subroutine yields a list of basis orbitals that overlap
-      ! with a given trial orb.
-      use atmfuncs   , only: rcut
-      use atomlist   , only: lasto, iphorb, indxuo
-      use neighbour  , only: maxnna, jan, r2ij, xij, mneighb
-      use precision  , only: dp
-      use siesta_geom, only: isa
-      use sys        , only: die
+    ! This subroutine yields a list of basis orbitals that overlap
+    ! with a given trial orb.
+    use atomlist      , only: lasto, iphorb, indxuo
+    use contract_basis, only: rcut_contracted
+    use neighbour     , only: maxnna, jan, r2ij, xij, mneighb
+    use precision     , only: dp
+    use siesta_geom   , only: isa
+    use sys           , only: die
 
-      implicit none
+    implicit none
+    real(dp), intent(in) :: latvec(3,3)
+    real(dp), intent(in) :: atomrcut
+    integer , intent(in) :: numatoms
+    real(dp), intent(in) :: atomcoords(3,numatoms)
+    real(dp), intent(in) :: trialcenter(3)
+    real(dp), intent(in) :: trialrcut
 
-      real(dp), intent(in) :: latvec(3,3)
-      real(dp), intent(in) :: atomrcut
-      integer , intent(in) :: numatoms
-      real(dp), intent(in) :: atomcoords(3,numatoms)
-      real(dp), intent(in) :: trialcenter(3)
-      real(dp), intent(in) :: trialrcut
+    ! A new array containing the coordinates of the na_s atoms in the unit cell
+    ! plus the position of the trial function will be required to call mneighb.
+    ! This new array, coords, will have (3,na_s+1) dimensions
+    integer  :: jneig, nneig, atom, specie, iorb, joa
+    real(dp) :: radius, rij
+    type(orbitallinkedlist), pointer :: firstitem, newitem
 
-      ! A new array containing the coordinates of the na_s atoms in the unit cell
-      ! plus the position of the trial function will be required to call mneighb.
-      ! This new array, coords, will have (3,na_s+1) dimensions
+    ! Initialize mneighb
+    if ( .not. allocated(coords) ) then
+      allocate( coords(3,numatoms+1) )
+      coords(1:3,1:numatoms) = atomcoords(1:3,1:numatoms)
+    endif
 
-      integer  :: jneig, nneig, atom, specie, iorb, joa
-      real(dp) :: radius, rij
-      type(orbitallinkedlist), pointer :: firstitem, newitem
+    coords(:,numatoms+1) = trialcenter(:)
+    radius = trialrcut + atomrcut
+    call mneighb( latvec, radius, numatoms+1, coords, 0 , 0, nneig )
 
-      ! Initialize mneighb
-      if ( .not. allocated(coords) ) then
-        allocate( coords(3,numatoms+1) )
-        coords(1:3,1:numatoms) = atomcoords(1:3,1:numatoms)
-      endif
+    ! Look for atoms that overlap with the trial orbital
+    call mneighb( latvec, radius, numatoms+1, coords, numatoms+1, 0, nneig )
+    if ( nneig > maxnna ) &
+        call die("amn: insufficient array shapes; see mneighb(..)")
 
-      coords(:,numatoms+1) = trialcenter(:)
-      radius = trialrcut + atomrcut
-      call mneighb( latvec, radius, numatoms+1, coords, 0 , 0, nneig )
+    firstitem => null()
+    do jneig = 1, nneig
+      atom = jan(jneig)
+      if ( atom > numatoms ) cycle
 
-      ! Look for atoms that overlap with the trial orbital
-      call mneighb( latvec, radius, numatoms+1, coords, numatoms+1, 0, nneig )
-      if ( nneig > maxnna ) &
-         call die("amn: insufficient array shapes; see mneighb(..)")
+      specie = isa(atom)
+      rij    = dsqrt( r2ij(jneig) )
 
-      firstitem => null()
-      do jneig = 1, nneig
-        atom = jan(jneig)
-        if ( atom > numatoms ) cycle
+      do iorb = lasto( atom-1 )+1, lasto( atom )
+        joa = iphorb( iorb )
+        if ( (rcut_contracted(specie,atom,joa) + trialrcut) < rij ) cycle
 
-        specie = isa(atom)
-        rij    = dsqrt( r2ij(jneig) )
-
-        do iorb = lasto( atom-1 )+1, lasto( atom )
-          joa = iphorb( iorb )
-          if ( (rcut(specie,joa) + trialrcut) < rij ) cycle
-
-          allocate(newitem)
-          newitem%center(1:3) = xij(1:3,jneig) + trialcenter(1:3)
-          newitem%specie      = specie
-          newitem%specieindex = joa
-          newitem%globalindex = indxuo( iorb )
-          newitem%nextitem    => firstitem
-          firstitem => newitem
-        enddo
-      enddo    ! End loop on number of neighbours
-    end function get_overlapping_orbitals
-
+        allocate(newitem)
+        newitem%center(1:3) = xij(1:3,jneig) + trialcenter(1:3)
+        newitem%specie      = specie
+        newitem%atom        = atom
+        newitem%specieindex = joa
+        newitem%globalindex = indxuo( iorb )
+        newitem%nextitem    => firstitem
+        firstitem => newitem
+      enddo
+    enddo    ! End loop on number of neighbours
+  end function get_overlapping_orbitals
 end module m_contract_amn

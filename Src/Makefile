@@ -688,7 +688,7 @@ conjgr_old.o: precision.o
 contract_advance_diis.o: alloc.o contract_basis_core.o m_svd.o precision.o
 contract_amn.o: alloc.o atmfuncs.o atomlist.o contract_basis.o m_orderbands.o
 contract_amn.o: m_trialorbitalclass.o matel_registry.o mneighb.o new_matel.o parallel.o
-contract_amn.o: parallelsubs.o precision.o siesta2wannier90.o siesta_geom.o sys.o
+contract_amn.o: parallelsubs.o precision.o siesta_geom.o sys.o
 contract_basis_core.o: atmfuncs.o atm_types.o precision.o
 contract_basis.o: atmfuncs.o atomlist.o class_SpData1D.o class_SpData2D.o class_Sparsity.o
 contract_basis.o: contract_basis_core.o precision.o
@@ -1362,8 +1362,9 @@ siesta.o: alloc.o extrae_module.o m_mpi_utils.o m_steps.o m_ts_global_vars.o
 siesta.o: parallel.o siesta_analysis.o siesta_end.o siesta_forces.o
 siesta.o: siesta_init.o siesta_move.o siesta_options.o siesta_tddft.o sys.o
 siesta.o: m_io_yaml.o siesta_forces_contracted.o
-siesta2wannier90.o: files.o m_digest_nnkp.o m_spin.o m_trialorbitalclass.o
-siesta2wannier90.o: parallel.o precision.o siesta_options.o sys.o
+siesta2wannier90.o: contract_amn.o contract_basis.o files.o m_digest_nnkp.o
+siesta2wannier90.o: m_spin.o m_trialorbitalclass.o parallel.o precision.o
+siesta2wannier90.o: siesta_options.o sys.o
 siesta_analysis.o: alloc.o atomlist.o bands.o basis_enthalpy.o dhscf.o files.o
 siesta_analysis.o: flook_siesta.o kpoint_scf.o ksv.o ksvinit.o local_DOS.o
 siesta_analysis.o: m_dipol.o m_energies.o m_eo.o m_forces.o m_iodm_old.o
