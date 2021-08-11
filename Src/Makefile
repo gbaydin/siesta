@@ -266,7 +266,7 @@ OBJS += siesta_forces_contracted.o contract_optimization.o
 OBJS += contract_initial_guess.o contract_basis_core.o contract_advance_diis.o
 OBJS += contract_orthogonalization.o contract_end.o contract_predcoef.o
 OBJS += contract_spinorb.o contract_phirphi.o contract_dftu.o
-OBJS += contract_dftu_prim.o
+OBJS += contract_dftu_prim.o contract_amn.o
 
 
 # Special dependency that sfmakedepend cannot grasp for now
@@ -686,6 +686,9 @@ compute_pw_matrix.o: sparse_matrices.o
 conjgr.o: precision.o
 conjgr_old.o: precision.o
 contract_advance_diis.o: alloc.o contract_basis_core.o m_svd.o precision.o
+contract_amn.o: alloc.o atmfuncs.o atomlist.o contract_basis.o m_orderbands.o
+contract_amn.o: m_trialorbitalclass.o matel_registry.o mneighb.o new_matel.o parallel.o
+contract_amn.o: parallelsubs.o precision.o siesta2wannier90.o siesta_geom.o sys.o
 contract_basis_core.o: atmfuncs.o atm_types.o precision.o
 contract_basis.o: atmfuncs.o atomlist.o class_SpData1D.o class_SpData2D.o class_Sparsity.o
 contract_basis.o: contract_basis_core.o precision.o
