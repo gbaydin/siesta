@@ -7,6 +7,15 @@
 ! ---
 
 module m_contract_SO
+  ! Contract Spin-Orbit.
+  !
+  ! This module contains an adaptation of spinorb for the contracted scheme.
+  ! "spinorb_prim" calculates the Hamiltonian terms in the primitive space,
+  ! so that they can be later added to the contracted Hamiltonian via
+  ! the "contract_matrix" subroutine.
+  ! getESO takes care of the spin-orbit energy calculation in the case of
+  ! atomic contractions.
+
   implicit none
   public :: spinorb_prim
   public :: spinorb_getESO
@@ -17,22 +26,22 @@ contains
     ! Spin-orbit contributions to matrix elements, calculated in the
     ! primitive space. Adapted from spinorbit.F, spinorb().
     ! Input:
-    !   no_u               : Number of orbitals in unit cell
-    !   no_l               : Number of orbitals in unit cell local to node
-    !   maxnh              : First dimension of H and listh (and D)
-    !   iphorb(no_u)       : Orbital index of each orbital in its atom
-    !   iaorb(no_u)        : Atom to which each orbital belongs
-    !   indxuo(*)          : Index of equivalent unit-cell orbital
-    !   numh(no_l)         : Number of nonzero elements of each row
-    !                        of the hamiltonian matrix
-    !   listhptr(no_l)     : Pointer to the start of rows (-1) of
-    !                        the hamiltonian matrix
-    !   listh(maxnh)       : Column indexes of the nonzero elements
-    !                        of each row of the hamiltonian matrix
-    !   Dscf(maxnh,8)      : Density matrix
-    !   real*8 H_on(maxnh,3:8): Spin-Orbit H matrix elements
-    ! Input / Output
-    !   real*8 Eso         : Spin-orbit energy
+    !   no_u           : Number of orbitals in unit cell.
+    !   no_l           : Number of orbitals in unit cell local to node.
+    !   maxnh          : First dimension of H and listh (and D).
+    !   iphorb(no_u)   : Orbital index of each orbital in its atom.
+    !   iaorb(no_u)    : Atom to which each orbital belongs.
+    !   indxuo(*)      : Index of equivalent unit-cell orbital.
+    !   numh(no_l)     : Number of nonzero elements of each row
+    !                    of the hamiltonian matrix.
+    !   listhptr(no_l) : Pointer to the start of rows (-1) of
+    !                    the hamiltonian matrix.
+    !   listh(maxnh)   : Column indexes of the nonzero elements
+    !                    of each row of the hamiltonian matrix.
+    !   Dscf(maxnh,8)  : Density matrix.
+    !   H_on(maxnh,3:8): Spin-Orbit H matrix elements.
+    ! Input / Output:
+    !   Eso            : Spin-orbit energy.
     use m_mpi_utils , only : globalize_sum
     use parallel    , only : node, nodes
     use parallelsubs, only : LocalToGlobalOrb
@@ -83,33 +92,33 @@ contains
     enddo
 
     ! Globalzie Eso
-    call globalize_sum(Eso, buffer)
+    call globalize_sum( Eso, buffer )
     Eso = buffer
 
     call timer( 'spinorb', 2 )
   end subroutine spinorb_getESO
 
-subroutine spinorb_prim( nopru, noprl, iaprim, iprimit, isa, indxupr, &
-                         maxnMp, numMp, listMptrp, listMp, H_on )
+  subroutine spinorb_prim( nopru, noprl, iaprim, iprimit, isa, indxupr, &
+                           maxnMp, numMp, listMptrp, listMp, H_on )
     ! Spin-orbit contributions to matrix elements, calculated in the
     ! primitive space. Adapted from spinorbit.F, spinorb().
     ! Input:
-    !   nopru                  : Number of primitives in unit cell
-    !   noprl                  : Number of primitives in unit cell,
-    !                            local to node.
-    !   maxnMp                 : First dimension of H and listMp (and D)
-    !   iprimit(nopru)         : Primitive index of each primitive in its atom.
-    !   iaprim(nopru)          : Atom to which each primitive belongs
-    !   indxupr(*)             : Index of equivalent unit-cell primitive
-    !   isa(*)                 : Species index of each atom
-    !   numMp(noprl)           : Number of nonzero elements of each row
-    !                            of the hamiltonian matrix.
-    !   listMptrp(noprl)       : Pointer to the start of rows (-1) of
-    !                            the hamiltonian matrix.
-    !   listMp(maxnMp)         : Column indexes of the nonzero elements
-    !                            of each row of the hamiltonian matrix.
-    ! Input / Output
-    !   real*8 H_on(maxnMp,3:8): Spin-Orbit H matrix elements
+    !   nopru           : Number of primitives in unit cell.
+    !   noprl           : Number of primitives in unit cell,
+    !                     local to node.
+    !   maxnMp          : First dimension of H and listMp (and D).
+    !   iprimit(nopru)  : Primitive index of each primitive in its atom.
+    !   iaprim(nopru)   : Atom to which each primitive belongs.
+    !   indxupr(*)      : Index of equivalent unit-cell primitive
+    !   isa(*)          : Species index of each atom.
+    !   numMp(noprl)    : Number of nonzero elements of each row
+    !                     of the hamiltonian matrix.
+    !   listMptrp(noprl): Pointer to the start of rows (-1) of
+    !                     the hamiltonian matrix.
+    !   listMp(maxnMp)  : Column indexes of the nonzero elements
+    !                     of each row of the hamiltonian matrix.
+    ! Input / Output:
+    !   H_on(maxnMp,3:8): Spin-Orbit H matrix elements.
     use atmfuncs    , only : lofio, mofio
     use parallel    , only : node, nodes
     use parallelsubs, only : LocalToGlobalPrim
@@ -189,5 +198,4 @@ subroutine spinorb_prim( nopru, noprl, iaprim, iprimit, isa, indxupr, &
 
     call timer( 'spinorb', 2 )
   end subroutine spinorb_prim
-
 end module m_contract_SO

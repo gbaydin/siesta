@@ -6,7 +6,12 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module m_vmat_primit
-
+  ! This module contains adaptations from vmat and vmatsp for usage in the
+  ! primitive space. Both are called from dhscf_prim as part of the regular
+  ! grid operations, adding grid density dependent terms to the full
+  ! hamiltonian (in this case, in the primitive space).
+  ! Although DirectPhi calculations are possible (i.e. recalculating phi
+  ! on the grid at each step) it is not recommended due to performance issues.
   implicit none
 
   private
@@ -17,27 +22,27 @@ contains
 
   subroutine vmat_primit( no, np, dvol, spin, Vmesh, nvmax, numVs, listVsptr, &
                           listVs, Vmat, nuo, nuotot, iaprim, iprimit, isa )
-! Copied and adapted from Vmat
-!------------------------------------------------------------------------------
-! Input:
-!   integer no              : Number of basis orbitals
-!   integer np              : Number of columns in C (local)
-!   real*8  dvol            : Volume per mesh point
-!   type(tSpin) spin        : Spin configuration
-!   real*4  Vmesh(np,nspin) : Value of the potential at the mesh points
-!   integer nvmax           : First dimension of listV and Vs, and maximum
-!                             number of nonzero elements in any row of Vs
-!   integer numVs(nuo)      : Number of non-zero elements in a row of Vs
-!   integer listVsptr(nuo)  : Pointer to the start of rows in listVs
-!   integer listVs(nvmax)   : List of non-zero elements of Vs
-!   integer iaprim(*)       : Pointer to atom to which orbital belongs
-!   integer iprimit(*)      : Orbital index within each atom
-!   integer isa(*)          : Species index of all atoms
-!
-! Input/Output:
-!   real*8  Vmat(nvmax,nspin): Value of nonzero elements in each row
-!                             of Vs to which the potential matrix
-!                             elements are summed up
+    ! Input:
+    !   no               : Number of primitive basis orbitals (local).
+    !   nuo              : Number of primitive basis orbitals in unit cell.
+    !   nuotot           : Number of primitive basis orbitals in supercell.
+    !   np               : Number of columns in C (local).
+    !   dvol             : Volume per mesh point.
+    !   spin             : Spin configuration information.
+    !   Vmesh(np,nspin)  : Value of the potential at the mesh points.
+    !   nvmax            : First dimension of listV and Vs, and maximum
+    !                      number of nonzero elements in any row of Vs.
+    !   numVs(nuo)       : Number of non-zero elements in a row of Vs.
+    !   listVsptr(nuo)   : Pointer to the start of rows in listVs.
+    !   listVs(nvmax)    : List of non-zero elements of Vs.
+    !   iaprim(*)        : Pointer to atom to which orbital belongs.
+    !   iprimit(*)       : Orbital index within each atom.
+    !   isa(*)           : Species index of all atoms.
+    !
+    ! Input/Output:
+    !   Vmat(nvmax,nspin): Value of nonzero elements in each row of Vs in
+    !                      which the potential matrix elements are summed up.
+    !                      In truth, this matrix is the hamiltonian itself.
     use alloc        , only: re_alloc, de_alloc
     use atomlist     , only: indxupr
     use atmfuncs     , only: rcut, all_phi
@@ -57,8 +62,7 @@ contains
 #ifdef _OPENMP
     use omp_lib
 #endif
-
-    ! Argument types and dimensions
+    implicit none
     integer     , intent(in)    :: no
     integer     , intent(in)    :: np
     integer     , intent(in)    :: nvmax
@@ -543,30 +547,30 @@ contains
   subroutine vmatsp_primit( no, nml, nmpl, dvol, nspin, Vmesh, nvmax, numVs, &
                             listVsptr, listVs, Vmat, nuo, nuotot, iaprim,    &
                             iprimit, isa, q )
-! Copied and adapted from VmatSP
-!------------------------------------------------------------------------------
-! Input:
-!   integer no              : Number of basis orbitals.
-!   integer np              : Number of columns in C (local).
-!   integer nml             : Local numer of mesh divisions in each cell vector.
-!   integer nmpl            : Local numer of mesh divisions.
-!   real*8  dvol            : Volume per mesh point.
-!   integer nspin           : Number of spin components.
-!   real*4  Vmesh(np,nspin) : Value of the potential at the mesh points.
-!   integer nvmax           : First dimension of listV and Vs, and maximum.
-!                             number of nonzero elements in any row of Vs.
-!   integer numVs(nuo)      : Number of non-zero elements in a row of Vs.
-!   integer listVsptr(nuo)  : Pointer to the start of rows in listVs.
-!   integer listVs(nvmax)   : List of non-zero elements of Vs.
-!   integer iaprim(*)       : Pointer to atom to which orbital belongs.
-!   integer iprimit(*)      : Orbital index within each atom.
-!   integer isa(*)          : Species index of all atoms.
-!   real*8 q(3)             : Wave vector for spiral configuration.
-!
-! Input/Output:
-!   real*8  Vmat(nvmax,spin%H): Value of nonzero elements in each row
-!                               of Vs to which the potential matrix
-!                               elements are summed up
+    ! Input:
+    !   no               : Number of primitive basis orbitals (local).
+    !   nml              : Local number of mesh divisions.
+    !   nmpl             : Number of mesh points locally.
+    !   nuo              : Number of primitive basis orbitals in unit cell.
+    !   nuotot           : Number of primitive basis orbitals in supercell.
+    !   np               : Number of columns in C (local).
+    !   dvol             : Volume per mesh point.
+    !   spin             : Spin configuration information.
+    !   Vmesh(np,nspin)  : Value of the potential at the mesh points.
+    !   nvmax            : First dimension of listV and Vs, and maximum
+    !                      number of nonzero elements in any row of Vs.
+    !   numVs(nuo)       : Number of non-zero elements in a row of Vs.
+    !   listVsptr(nuo)   : Pointer to the start of rows in listVs.
+    !   listVs(nvmax)    : List of non-zero elements of Vs.
+    !   iaprim(*)        : Pointer to atom to which orbital belongs.
+    !   iprimit(*)       : Orbital index within each atom.
+    !   isa(*)           : Species index of all atoms.
+    !   q(3)             : Pitch wave vector for the spiral configuration.
+    !
+    ! Input/Output:
+    !   Vmat(nvmax,nspin): Value of nonzero elements in each row of Vs in
+    !                      which the potential matrix elements are summed up.
+    !                      In truth, this matrix is the hamiltonian itself.
     use alloc        , only : re_alloc, de_alloc
     use atomlist     , only : indxupr
     use atmfuncs     , only : rcut, all_phi
@@ -579,7 +583,7 @@ contains
     use parallel     , only : Nodes
     use precision    , only : dp, grid_p
 
-  ! Argument types and dimensions
+    implicit none
     integer     , intent(in)    :: no
     integer     , intent(in)    :: nml(3)
     integer     , intent(in)    :: nmpl
