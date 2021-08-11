@@ -5,9 +5,18 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-
 module m_cont_phirphi
-
+  ! Contracted Phi-r-Phi
+  !
+  ! This module contains adaptations of routines phirphi and phirphi_opt used
+  ! in the calculation of optical properties.
+  !
+  ! Please see the original implementations for further detail, the main
+  ! change here involves the setup of a "primitive data" calculation, followed
+  ! by the contraction itself into the contracted orbitals.
+  !
+  ! Basically, new_MATEL operations are done over the primitives and then
+  ! those results are contracted using the appropriate coefficients.
 contains
   subroutine phirphi_cont( nua, na, nuo, no, scell, xa, rmaxo, maxnh, lasto, iphorb, &
                            isa, numh, listhptr, listh, dk, S )
@@ -38,7 +47,6 @@ contains
     !   dk(3)        : Vector in k-space
     ! Output:
     !   S(maxnh)     : Sparse overlap matrix
-
     use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : rcut, orb_gindex, noprims, nofis
     use contract_basis, only : cont_coef
@@ -79,6 +87,9 @@ contains
     ! Initialise neighbour arrays.
     call mneighb( scell, 2.0_dp*rmaxo, na, xa, 0, 0, nnia )
 
+    ! Si contains the overlap between orbital I and all of the
+    ! other orbitals J. It is thus reset in every step of the loop
+    ! over orbitals io, after the results are stored in S.
     nullify( Si )
     call re_alloc( Si, 1, no, 'Si', 'phirphi_cont' )
     Si(1:no) = 0.0_dp
@@ -86,6 +97,8 @@ contains
     do ia = 1, nua
       is = isa(ia)
 
+      ! Calculate neighnours. Then neighbour data such as
+      ! jna and rij are taken directly form module variables.
       call mneighb( scell, 2.0_dp*rmaxo, na, xa, ia, 0, nnia )
       npri = noprims(is)
 
@@ -101,6 +114,8 @@ contains
           nprj = noprims(js)
           xinv(1:3) = -xij(1:3,jn)
 
+          ! We first calculate the terms between the PRIMITVES
+          ! of atom ia and atom ja.
           allocate( prim_terms(npri,nprj) )
 
           do ipr = 1, npri
@@ -138,6 +153,9 @@ contains
             enddo ! ipr
           enddo ! jpr
 
+          ! After calculating the primitive overlap terms, we then
+          ! contract them using the contraction coefficients for orbitals jo
+          ! and io.
           do jo =  lasto(ja-1)+1, lasto(ja)
             joa = iphorb(jo)
             Sij = 0.0_dp
@@ -153,6 +171,7 @@ contains
             Si(jo) = Sij
           enddo ! jo
 
+          ! Deallocate array for use on the next atom.
           deallocate( prim_terms )
         enddo ! jn
 
@@ -174,6 +193,8 @@ contains
   subroutine phirphi_opt_cont( nua, na, nuo, no, scell, xa, maxnh, lasto, &
                                lastkb, iphorb, iphKB, isa, numh, listhptr,&
                                listh, dk, matrix, Sp )
+    ! Routine behaviour depends on the value of the single-character input
+    ! variable "matrix".
     ! If matrix is 'R':
     !   Finds the matrix elements of the dk*r between basis orbitals, where dk
     !   is a given vector and r is the position operator, or the momentum
@@ -184,7 +205,6 @@ contains
     !
     !   Being R_a and R_b lattice vectors, and t_a and t_b the coordinates of
     !   atoms a and b in the unit cell.
-    !
     !
     ! If matrix is 'P':
     !   Finds the matrix elements of the -i*dk*p (i.e. minus dk dot gradient )
@@ -204,32 +224,33 @@ contains
     !   Bohr instead of Ha and Ry. The factor will be canceled out afterwards
     !   when we divide by (E_i-E-j), the energy denominator.
     !
+    ! In this routine, the main calculation loop is basically repeated (with
+    ! small modifications nevertheless) in the case of matrix = 'P'.
     !
     ! Input:
-    !   nua         : Number of atoms in unit cell
-    !   na          : Number of atoms in supercell
-    !   nuo         : Number of basis orbitals in unit cell
-    !   no          : Number of basis orbitals in super cell
-    !   scell(3,3)  : Supercell vectors SCELL(IXYZ,IVECT)
-    !   xa(3,na)    : Atomic positions in cartesian coordinates
-    !   maxnh       : First dimension of listh
-    !   lasto(0:na) : Last orbital index of each atom
-    !   lastkb(0:na): Last KB porjector index of each atom
-    !   iphorb(no)  : Orbital index of each orbital in its atom
-    !   iphKB(nokb) : KB proj. index of each KB proj. in its atom
-    !   isa(na)     : Species index of each atom
-    !   numh(nuo)   : Number of nonzero elements of each row
-    !                 of the overlap matrix
-    !   listh(maxnh): Column indexes of the nonzero elements
-    !                 of each row of the overlap matrix
-    !   dk(3)       : Vector in k-space
-    !   matrix      : 'R' for molecules or atoms, the matrix
-    !                  elements of the position operator are
-    !                  calculated
-    !                 'P' for solids, the matrix elements of
-    !                  the momentum operator are calculated.
+    !   nua         : Number of atoms in unit cell.
+    !   na          : Number of atoms in supercell.
+    !   nuo         : Number of basis orbitals in unit cell.
+    !   no          : Number of basis orbitals in super cell.
+    !   scell(3,3)  : Supercell vectors SCELL(IXYZ,IVECT).
+    !   xa(3,na)    : Atomic positions in cartesian coordinates.
+    !   maxnh       : First dimension of listh.
+    !   lasto(0:na) : Last orbital index of each atom.
+    !   lastkb(0:na): Last KB porjector index of each atom.
+    !   iphorb(no)  : Orbital index of each orbital in its atom.
+    !   iphKB(nokb) : KB proj. index of each KB proj. in its atom.
+    !   isa(na)     : Species index of each atom.
+    !   numh(nuo)   : Number of nonzero elements of each row of the overlap
+    !                 matrix.
+    !   listh(maxnh): Column indexes of the nonzero elements of each row of
+    !                 the overlap matrix.
+    !   dk(3)       : Vector in k-space.
+    !   matrix      : 'R' -> for molecules or atoms, the matrix elements of
+    !                        the position operator are calculated.
+    !                 'P' -> for solids, the matrix elements of the momentum
+    !                        operator are calculated.
     ! Output:
-    !   Sp(maxnh)   : Sparse overlap matrix
+    !   Sp(maxnh)   : Sparse overlap matrix.
     use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : epskb, lofio, mofio, rcut, rphiatm, &
                                orb_gindex, kbproj_gindex, noprims, &
@@ -263,6 +284,7 @@ contains
     character(len=1), intent(in)   :: matrix
     real(dp)        , intent(out)  :: Sp(maxnh)
 
+    external :: intgry, intyyr
     integer  :: ia, iio, ind, io, ioa, is, ja, jn, jo, joa, js, nnia, ka,  &
                 ikb, ina, ino, jno, ko, koa, ks, ig, jg, kg, nkb, nna, nno,&
                 ilm1, ilm2, npoints, ir, npri, nprj, ipr, jpr, nkba
@@ -276,9 +298,8 @@ contains
     logical , pointer, save :: listed(:), needed(:)
     real(dp), pointer, save :: Si(:), Ski(:,:,:), Vi(:)
     real(dp), allocatable   :: pSki(:,:,:)
-    integer , save :: maxkba = 25, maxno = 1000
-    real(dp), save :: dx = 0.01_dp, tiny = 1.0d-9
-    external       :: intgry, intyyr
+    integer , save      :: maxkba = 25, maxno = 1000
+    real(dp), parameter :: dx = 0.01_dp, tiny = 1.0d-9
 
     call timer( 'phirphi_opt_cont', 1 )
 
@@ -303,11 +324,11 @@ contains
     do ia = 1, na
       is = isa(ia)
       do ikb = lastkb(ia-1)+1, lastkb(ia)
-        ioa = iphKB(ikb)
+        ioa    = iphKB(ikb)
         rmaxkb = max( rmaxkb, rcut(is,ioa) )
       enddo
       do io = lasto(ia-1)+1, lasto(ia)
-        ioa = iphorb(io)
+        ioa   = iphorb(io)
         rmaxo = max( rmaxo, rcut(is,ioa) )
       enddo
     enddo
@@ -356,6 +377,9 @@ contains
           is  = isa(ia)
           rki = sqrt(r2ij(ina))
 
+          ! We first check if we need any orbital from this atom,
+          ! since doing the primitive < k | i > terms might be
+          ! costly.
           need_atm = .false.
           do io = lasto(ia-1)+1, lasto(ia)
             if ( needed(io) ) then
@@ -365,37 +389,42 @@ contains
           enddo
           if ( .not. need_atm ) cycle
 
+          ! We then calculate the primitive terms < i | k >
+          ! (stored in pSki(1,k,i)) and the terms < i | R | k >
+          ! (storing them on pSki(2,k,i)).
           npri = noprims(is)
           nkba = nkbfis(ks)
-          allocate( pSki(2, npri, nkba) )
+          allocate( pSki(2, nkba, npri) )
           pSki(:,:,:) = 0.0_dp
-          xinv(1:3) = - xij(1:3,ina)
+          xinv(1:3)   = - xij(1:3,ina)
 
           do ipr = 1, npri
             ig = orb_gindex(is,ipr)
 
             do koa = 1, nkba
               kg = kbproj_gindex(ks,-koa)
-
               call new_MATEL('S', ig, kg, xinv, pSki(1,koa,ipr), grSki)
 
               sum = 0.0_dp
               if ( abs(dk(1)) > tiny ) then
                 call new_MATEL( 'X', ig, kg, xinv, Sik, grSki )
-                sum = sum + Sik*dk(1)
+                sum = sum + Sik * dk(1)
               endif
               if ( abs(dk(2)) > tiny ) then
                 call new_MATEL( 'Y', ig, kg, xinv, Sik, grSki )
-                sum = sum + Sik*dk(2)
+                sum = sum + Sik * dk(2)
               endif
               if ( abs(dk(3)) > tiny ) then
                 call new_MATEL( 'Z', ig, kg, xinv, Sik, grSki )
-                sum = sum + Sik*dk(3)
+                sum = sum + Sik * dk(3)
               endif
               pSki(2,koa,ipr) = sum
             enddo
           enddo
 
+          ! After calculating the primitives, we proceed to contract
+          ! the previous results to obtain the terms between projector
+          ! ka and orbital io.
           do io = lasto(ia-1)+1, lasto(ia)
             if ( .not. needed(io) ) cycle
 
@@ -405,8 +434,10 @@ contains
             ! Find if orbital is within range
             within = .false.
             do koa = 1, nkba
-              if ( rki < (rcut_contracted(is,ia,ioa) + rcut(ks,-koa)) ) &
-                 within = .true.
+              if ( rki < (rcut_contracted(is,ia,ioa) + rcut(ks,-koa)) ) then
+                within = .true.
+                exit
+              endif
             enddo
             if ( .not. within ) cycle
 
@@ -430,6 +461,7 @@ contains
               ikb = ikb + 1
               kg  = kbproj_gindex(ks,-koa)
 
+              ! The contraction itself.
               sumSki(:) = 0.0_dp
               do ipr = 1, npri
                 ccoef_i = cont_coef(ia, ioa, ipr)
@@ -516,6 +548,9 @@ contains
           nprj = noprims(js)
           rij  = sqrt( r2ij(jn) )
 
+          ! Here we do the same as before: first, obtain the primitive
+          ! terms (now between primitives i and j) storing them on
+          ! pSki. We will contract them later.
           allocate( pSki(1,npri,nprj) )
           do ipr = 1, npri
             ig = orb_gindex(is,ipr)
@@ -587,9 +622,11 @@ contains
               endif ! matrix = R
 
               pSki(1,ipr,jpr) = sumSki(1)
-            enddo
-          enddo
+            enddo ! primitive j
+          enddo   ! primitive i
 
+          ! We contract the previous results to the contracted orbital
+          ! space and store the final result in Si(jo).
           do jo = lasto(ja-1)+1, lasto(ja)
             joa = iphorb(jo)
 
