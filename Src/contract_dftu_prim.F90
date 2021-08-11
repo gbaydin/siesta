@@ -21,26 +21,26 @@ contains
     ! in module dftu.F.
     !
     ! Input:
-    !   scell(3,3)          : Supercell vectors SCELL(IXYZ,IVECT)
-    !   nua                 : Number of atoms in unit cell
-    !   na                  : Number of atoms in supercell
-    !   isa(na)             : Species index of each atom
-    !   xa(3,na)            : Atomic positions in cartesian coordinates
-    !   indxua(na)          : Index of equivalent atom in unit cell
-    !   maxnMp               : First dimension of H and listMp
-    !   lastpr(0:na)         : Position of last orbital of each atom
-    !   iprimit(npr)          : Orbital index of each orbital in its atom,
-    !                         where no=lastpr(na)
-    !   nopr_l                : Number of orbitals (local)
-    !   numMp(nupr)           : Number of nonzero elements of each row of the
-    !                         hamiltonian matrix.
-    !   listMptrp(nupr)       : Pointer to the start of each row (-1) of the
-    !                         hamiltonian matrix.
-    !   listMp(maxnMp)        : Nonzero hamiltonian-matrix element column
-    !                         indexes for each matrix row.
-    !   nspin               : Number of spin components.
+    !   scell(3,3)     : Supercell vectors SCELL(IXYZ,IVECT)
+    !   nua            : Number of atoms in unit cell
+    !   na             : Number of atoms in supercell
+    !   isa(na)        : Species index of each atom
+    !   xa(3,na)       : Atomic positions in cartesian coordinates
+    !   indxua(na)     : Index of equivalent atom in unit cell
+    !   maxnMp         : First dimension of H and listMp
+    !   lastpr(0:na)   : Position of last orbital of each atom
+    !   iprimit(npr)   : Orbital index of each orbital in its atom,
+    !                    where no=lastpr(na)
+    !   nopr_l         : Number of orbitals (local)
+    !   numMp(nupr)    : Number of nonzero elements of each row of the
+    !                    hamiltonian matrix.
+    !   listMptrp(nupr): Pointer to the start of each row (-1) of the
+    !                    hamiltonian matrix.
+    !   listMp(maxnMp) : Nonzero hamiltonian-matrix element column
+    !                    indexes for each matrix row.
+    !   nspin          : Number of spin components.
     ! Input/Output:
-    !   H(maxnMp,nspin)      : NL Hamiltonian (added to input H)
+    !   H(maxnMp,nspin): NL Hamiltonian (added to input H)
     use alloc       , only : re_alloc, de_alloc
     use atmfuncs    , only : rcut, orb_gindex, dftu_gindex, noprims
     use atm_types   , only : nspecies, species_info, species
@@ -75,12 +75,11 @@ contains
     ! maxno  = maximum number of basis orbitals overlapping a KB projector
     integer, save :: maxno = 500
 
-    integer  :: ia, ina, ind, ino, io, iio, ioa, is, ispin, ikb, &
-                j, jno, jo, ka, ko, ks, kua, dftuidx, ndftuproj, nna, nno,&
-                no, nuotot, ja, lko, lkb, nprin_ko, nprin_kb, kg, ig
+    integer  :: ia, ina, ind, ino, io, iio, ioa, is, ispin, ikb, j, jno, jo, &
+                ka, ko, ks, kua, dftuidx, ndftuproj, nna, nno, no, nuotot,   &
+                ja, lko, lkb, nprin_ko, nprin_kb, kg, ig
     logical  :: within
-    real(dp) :: Cijk, rki, rmax, rmaxdftu, rmaxo, Sik, Sjk, Ueff, &
-                rci, grSki(3)
+    real(dp) :: Cijk, rki, rmax, rmaxdftu, rmaxo, Sik, Sjk, Ueff, rci, grSki(3)
 
     type(species_info), pointer :: spp
     type(rad_func)    , pointer :: pp
