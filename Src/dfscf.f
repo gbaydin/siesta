@@ -148,8 +148,10 @@ C  Get old allocation defaults and set new ones
 
 C  Allocate buffers to store partial copies of Dscf and C
       maxc = maxval(endpht(1:np)-endpht(0:np-1))
-      if ( doing_contractions() )
-     &   maxc = maxval(endphtpr(1:np)-endphtpr(0:np-1))
+      if ( doing_contractions() ) then
+         maxb = maxval(endphtpr(1:np)-endphtpr(0:np-1))
+         maxc = max( maxb, maxc )
+      endif
       maxb = maxc + minb
       maxb = min( maxb, no )
       call re_alloc( C, 1, nsp, 1, maxc, 'C', 'dfscf' )
