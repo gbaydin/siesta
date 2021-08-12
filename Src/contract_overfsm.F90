@@ -6,6 +6,8 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module m_overfsm_cont
+  ! This routine calculates overlap contributions to forces and stress
+  ! under a contraction scheme. It is adapted from the original overfsm().
   implicit none
 
   private
@@ -16,34 +18,28 @@ contains
                                  rmaxo, lasto, iphorb, lastpr, iprimit, isa,&
                                  maxnd, numd, listdptr, listd, spin, Escf,  &
                                  fa, stress )
-    ! *********************************************************************
-    ! Overlap matrix and orthonormalization contribution to forces and stress.
-    ! Energies in Ry. Lengths in Bohr.
-    ! Copied from overfsm.
-    ! **************************** INPUT **********************************
-    ! integer na_u             : Number of atoms in unit cell
-    ! integer na_s             : Number of atoms in supercell
-    ! integer no_l             : Number of orbitals in unit-cell (local)
-    ! integer no_s             : Number of orbitals in supercell
-    ! real*8  scell(3,3)       : Supercell vectors SCELL(IXYZ,IVECT)
-    ! real*8  xa(3,na_s)       : Atomic positions in cartesian coordinates
-    ! integer indxua(na_s)     : Index of equivalent atom in unit cell
-    ! real*8  rmaxo            : Maximum cutoff for atomic orbitals
-    ! integer maxnd            : First dimension of Escf and listd
-    ! integer lasto(0:na_s)    : Last orbital index of each atom
-    ! integer iphorb(no_s)     : Orbital index of each orbital in its atom
-    ! integer isa(na_s)        : Species index of each atom
-    ! integer numd(no_l)       : Number of nonzero elements of each row
-    !                            of Escf
-    ! integer listdptr(no_l)   : Pointer to start of rows (-1) of Escf
-    ! integer listd(maxnd)     : Column indexes of the nonzero elements
-    !                            of each row of Escf
-    ! type(tSpin) spin         : Spin configuration
-    ! integer Escf(maxnd,spin%EDM): Energy-Density matrix
-    ! ********************** INPUT and OUTPUT *****************************
-    ! real*8  fa(3,na_u)       : Atomic forces (Orthog. part added to input)
-    ! real*8  stress(3,3)      : Stress tensor (Orthog. part added to input)
-    ! *********************************************************************
+    ! Input:
+    !   na_u                : Number of atoms in unit cell.
+    !   na_s                : Number of atoms in supercell.
+    !   no_l                : Number of orbitals in unit-cell (local).
+    !   no_s                : Number of orbitals in supercell.
+    !   scell(3,3)          : Supercell vectors SCELL(IXYZ,IVECT).
+    !   xa(3,na_s)          : Atomic positions in cartesian coordinates.
+    !   indxua(na_s)        : Index of equivalent atom in unit cell.
+    !   rmaxo               : Maximum cutoff for atomic orbitals.
+    !   lasto(0:na_s)       : Last orbital index of each atom.
+    !   iphorb(no_s)        : Orbital index of each orbital in its atom.
+    !   isa(na_s)           : Species index of each atom.
+    !   maxnd               : First dimension of Escf and listd.
+    !   numd(no_l)          : Number of nonzero elements of each row of Escf.
+    !   listdptr(no_l)      : Pointer to start of rows (-1) of Escf.
+    !   listd(maxnd)        : Column indexes of the nonzero elements of each
+    !                         row of Escf.
+    !   spin                : Spin configuration information.
+    !   Escf(maxnd,spin%EDM): Energy-Density matrix.
+    ! Input / Output:
+    !   fa(3,na_u)          : Atomic forces (Orthog. part added to input).
+    !   stress(3,3)         : Stress tensor (Orthog. part added to input).
     use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : rcut, orb_gindex, nofis, noprims
     use contract_basis, only : cont_coef
@@ -87,8 +83,6 @@ contains
     real(dp), allocatable :: coefs_i(:,:), pgrSij(:,:,:)
     integer , allocatable :: inter_i(:), inter_j(:)
     real(dp), dimension(:), pointer ::  Di => null()
-
-
 
     ! Start timer
     call timer( 'overfsm_contracted', 1 )
@@ -136,10 +130,17 @@ contains
           rij  = sqrt( r2ij(jn) )
           nprj = noprims(js)
 
+          ! We first calculate the primitive overlap (and grandient)
+          ! terms between atoms ia and ja. We will then contract them
+          ! to the contracted orbital basis space.
           allocate( pgrSij(3,npri,nprj) )
           allocate( inter_i(npri*nprj), inter_j(npri*nprj) )
           pgrSij(:,:,:) = 0.0_dp
 
+          ! We separate the primitive Spq terms in a list of "interactions"
+          ! this was supposed to make things more efficient in the case
+          ! when terms with negligible coefficient Cip, but now it
+          ! provides no such speed boost.
           nInter = 0
           do ipra = 1, npri
             do jpra = 1, nprj
@@ -156,6 +157,9 @@ contains
             enddo
           enddo
 
+          ! Now we do the contraction as
+          ! Sij = sum(p,q) Cip * Cjq * Spq
+          ! Then we use those terms to calculate forces and stress.
           do jo = lasto(ja-1) +1, lasto(ja)
             joa = iphorb(jo)
 
