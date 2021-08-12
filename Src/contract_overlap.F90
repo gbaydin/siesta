@@ -6,44 +6,43 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module m_overlap_primit
+  ! This module contains routines to calculate both the overlap matrix in the
+  ! primitive space, and the overlap matrix and gradients in the contracted
+  ! space. The routines are an adaptation of the original overlap() subroutine.
   implicit none
 
   public :: overlap_contracted
   public :: overlap_primitive
   private
 
-CONTAINS
-
-  subroutine overlap_contracted( nua, na, isa, scell, xa, rmaxo, no, iphorb, &
-                                 lasto, iprimit, lastpr, maxnM, numM,        &
-                                 listMptr, listM, S, gradS )
-  ! Computes the overlap matrix under a contraction scheme. Based on overlap().
-  !
-  ! Input:
-  !   integer nua             : Number of atoms in unit cell.
-  !   integer na              : Number of atoms in supercell.
-  !   integer isa(na)         : Species index of each atom.
-  !   real*8  scell(3,3)      : Supercell vectors SCELL(IXYZ,IVECT).
-  !   real*8  xa(3,na)        : Atomic positions in cartesian coordinates.
-  !   real*8  rmaxo           : Maximum cutoff for atomic orbitals.
-  !   integer no              : Number of orbitals in supercell.
-  !   integer iphorb(no)      : Orbital index of each orbital in its atom.
-  !   integer lasto(0:na)     : Last orbital index of each atom.
-  !   integer iprimit(npr)    : Index of each primitive orbital in its atom.
-  !   integer lastpr(0:na)    : Last primitive orbital index of each atom.
-  !   integer maxnM           : First dimension of S and listM.
-  !   integer numM(nuotot)    : Number of nonzero elements of each row of the
-  !                             overlap matrix.
-  !   integer listMptr(nuotot): Pointer to start of rows (-1) of overlap matrix.
-  !   integer listM(maxnM)    : Column indexes of the nonzero elements of each
-  !                             row of the overlap matrix.
-  ! Output:
-  !   real*8  S(maxnM)        : Sparse overlap matrix.
-  !   real*8  gradS(3,maxnM)  : Gradient of overlap matrix (optional).
-
+contains
+  subroutine overlap_contracted( nua, na, isa, scell, xa, rmaxo, no, no_l,   &
+                                 iphorb, lasto, maxnM, numM, listMptr, listM,&
+                                 S, gradS )
+    ! Input:
+    !   nua             : Number of atoms in unit cell.
+    !   na              : Number of atoms in supercell.
+    !   isa(na)         : Species index of each atom.
+    !   scell(3,3)      : Supercell vectors SCELL(IXYZ,IVECT).
+    !   xa(3,na)        : Atomic positions in cartesian coordinates.
+    !   rmaxo           : Maximum cutoff for atomic orbitals.
+    !   no              : Number of orbitals in supercell.
+    !   no_l            : Number of orbitals in this node.
+    !   iphorb(no)      : Orbital index of each orbital in its atom.
+    !   lasto(0:na)     : Last orbital index of each atom.
+    !   iprimit(npr)    : Index of each primitive orbital in its atom.
+    !   lastpr(0:na)    : Last primitive orbital index of each atom.
+    !   maxnM           : First dimension of S and listM.
+    !   numM(nuotot)    : Number of nonzero elements of each row of the
+    !                     overlap matrix.
+    !   listMptr(nuotot): Pointer to start of rows (-1) of overlap matrix.
+    !   listM(maxnM)    : Column indexes of the nonzero elements of each
+    !                     row of the overlap matrix.
+    ! Output:
+    !   S(maxnM)        : Sparse overlap matrix.
+    !   gradS(3,maxnM)  : Gradient of overlap matrix (optional).
     use alloc         , only : re_alloc, de_alloc
-    use atmfuncs      , only : rcut, orb_gindex
-    use atomlist      , only : no_l
+    use atmfuncs      , only : rcut, orb_gindex, noprims
     use contract_basis, only : cont_coef
     use fdf           , only : fdf_get
     use m_iodm_old    , only : write_dm
@@ -63,10 +62,9 @@ CONTAINS
     real(dp), intent(in)  :: xa(3,na)
     real(dp), intent(in)  :: rmaxo
     integer,  intent(in)  :: no
+    integer,  intent(in)  :: no_l
     integer,  intent(in)  :: iphorb(no)
     integer,  intent(in)  :: lasto(0:na)
-    integer,  intent(in)  :: iprimit(*)
-    integer,  intent(in)  :: lastpr(0:na)
     integer,  intent(in)  :: maxnM
     integer,  intent(in)  :: numM(*)
     integer,  intent(in)  :: listMptr(*)
@@ -75,29 +73,34 @@ CONTAINS
     real(dp), intent(out), optional :: gradS(3,maxnM)
 
     external :: timer
-    integer  :: ia, io, ioa, is, ig, ipr, ipra,  iio, ind, nnia, &
-                ja, jo, joa, js, jg, jpr, jpra, jn
+    integer  :: ia, io, ioa, is, ig, ipra, npri, iio, ind, nnia, &
+                ja, jo, joa, js, jg, jpra, nprj, jn, si_size
     logical  :: has_grad
-    real(dp) :: ccoef_i, ccoef_j, rij, coef, Sij, grSij(3)
-    real(dp), pointer :: Si(:,:) => null()
+    real(dp) :: ccoef_i, rij, coef, Sij, grSij(3)
+    real(dp), allocatable :: primSi(:,:,:)
+    real(dp), pointer     :: Si(:,:) => null()
 
     call timer( 'overlap_contracted', 1 )
 
     ! Initialize neighb subroutine
-    call mneighb( scell, 2.d0*rmaxo, na, xa, 0, 0, nnia )
+    call mneighb( scell, 2.0_dp*rmaxo, na, xa, 0, 0, nnia )
 
-    ! Allocate local memory
+    ! Allocate local memory. Si stores the Sij terms for a given
+    ! orbital i; thus, it is erased every loop over i after copying
+    ! the results to S. In case we need the gradient, Si also stores
+    ! the corresponding gradient terms (Si(0,:) is overlap, Si(1:3,:)
+    ! are the gradients).
     has_grad = present( gradS )
-    if ( has_grad ) then
-      call re_alloc( Si, 0, 3, 1, no, 'Si', 'overlap_contracted' )
-    else
-      call re_alloc( Si, 0, 0, 1, no, 'Si', 'overlap_contracted' )
-    endif
+
+    si_size = 0
+    if ( has_grad ) si_size = 3
+    call re_alloc( Si, 0, si_size, 1, no, 'Si', 'overlap_contracted' )
 
     ! Loop over atoms frist, and set neighbours.
     do ia = 1, nua
-      is = isa(ia)
-      call mneighb( scell, 2.d0*rmaxo, na, xa, ia, 0, nnia )
+      is   = isa(ia)
+      npri = noprims(is)
+      call mneighb( scell, 2.0_dp*rmaxo, na, xa, ia, 0, nnia )
 
       do io = lasto(ia-1) +1, lasto(ia)
         call GlobalToLocalOrb( io, Node, Nodes, iio )
@@ -107,30 +110,45 @@ CONTAINS
         do jn = 1, nnia
           ja = jna(jn)
           js = isa(ja)
+          nprj = noprims(js)
           rij = sqrt( r2ij(jn) )
 
+          ! We first calculate the primitive terms for each atom pair,
+          ! then we contract them.
+          allocate( primSi(0:si_size, npri, nprj) )
+          primSi = 0.0_dp
+          do ipra = 1, npri
+            ig = orb_gindex(is,ipra)
+
+            do jpra = 1, nprj
+              if ( (rcut(is,ipra) + rcut(js,jpra)) < rij ) cycle
+              jg = orb_gindex(js,jpra)
+
+              call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij )
+
+              primSi(0,ipra,jpra) = Sij
+              if ( has_grad ) primSi(1:3,ipra,jpra) = grSij(1:3)
+            enddo
+          enddo
+
+          ! Here we do the contraction
           do jo = lasto(ja-1) +1, lasto(ja)
             joa = iphorb(jo)
 
-            do ipr = lastpr(ia-1) +1, lastpr(ia)
-              ipra    = iprimit(ipr)
-              ig      = orb_gindex(is,ipra)
+            do ipra = 1, npri
               ccoef_i = cont_coef(ia, ioa, ipra)
 
-              do jpr = lastpr(ja-1) +1, lastpr(ja)
-                jpra    = iprimit(jpr)
-                jg      = orb_gindex(js,jpra)
-                ccoef_j = cont_coef(ja, joa, jpra)
-                if ( (rcut(is,ipra) + rcut(js,jpra)) < rij ) cycle
+              do jpra = 1, nprj
+                coef = ccoef_i * cont_coef(ja, joa, jpra)
 
-                call new_MATEL( 'S', ig, jg, xij(1:3,jn), Sij, grSij )
-
-                coef = ccoef_i * ccoef_j
-                Si(0,jo) = Si(0,jo) + Sij * coef
-                if ( has_grad ) Si(1:3,jo) = Si(1:3,jo) + grSij * coef
+                Si(0,jo) = Si(0,jo) + primSi(0,ipra,jpra) * coef
+                if ( has_grad ) &
+                  Si(1:3,jo) = Si(1:3,jo) + primSi(1:3,ipra,jpra) * coef
               enddo
             enddo
           enddo ! Orbs j
+
+          deallocate( primSi )
         enddo ! Atoms j
 
         do joa = 1, numM(iio)
@@ -139,7 +157,7 @@ CONTAINS
           S(ind) = Si(0,jo)
 
           if ( has_grad ) gradS(:,ind) = Si(1:3,jo)
-          Si(:,jo) = 0.0d0
+          Si(:,jo) = 0.0_dp
         enddo
       enddo ! Orbs i
     enddo ! Atoms i
@@ -164,28 +182,25 @@ CONTAINS
 
   subroutine overlap_primitive( nua, na, isa, scell, xa, rmaxo, npr, iprimit, &
                                 lastpr, maxnM, numMp, listMptrp, listMp, S )
-
-  ! Computes the overlap matrix in the primitive basis space.
-  !
-  ! Input:
-  !   integer nua               : Number of atoms in unit cell.
-  !   integer na                : Number of atoms in supercell.
-  !   integer isa(na)           : Species index of each atom.
-  !   real*8  scell(3,3)        : Supercell vectors SCELL(IXYZ,IVECT).
-  !   real*8  xa(3,na)          : Atomic positions in cartesian coordinates.
-  !   real*8  rmaxo             : Maximum cutoff for atomic orbitals.
-  !   integer npr               : Number of primitive orbitals in supercell.
-  !   integer iprimit(npr)      : Index of each primitive orbital in its atom.
-  !   integer lastpr(0:na)      : Last primitive orbital index of each atom.
-  !   integer maxnM             : First dimension of S and listMp.
-  !   integer numMp(nuprtot)    : Number of nonzero elements of each row
-  !                               of the primitive overlap matrix
-  !   integer listMptrp(nuprtot): Pointer to start of rows (-1) of overlap
-  !                               matrix in primitive basis
-  !   integer listMp(prim_maxnM): Column indexes of the nonzero elements
-  !                               of each row of the primitive overlap matrix
-  ! Output:
-  !   real*8  S(maxnM)           : Sparse overlap matrix in primitive basis
+    ! Input:
+    !   nua               : Number of atoms in unit cell.
+    !   na                : Number of atoms in supercell.
+    !   isa(na)           : Species index of each atom.
+    !   scell(3,3)        : Supercell vectors SCELL(IXYZ,IVECT).
+    !   xa(3,na)          : Atomic positions in cartesian coordinates.
+    !   rmaxo             : Maximum cutoff for atomic orbitals.
+    !   npr               : Number of primitive orbitals in supercell.
+    !   iprimit(npr)      : Index of each primitive orbital in its atom.
+    !   lastpr(0:na)      : Last primitive orbital index of each atom.
+    !   maxnM             : First dimension of S and listMp.
+    !   numMp(nuprtot)    : Number of nonzero elements of each row
+    !                       of the primitive overlap matrix.
+    !   listMptrp(nuprtot): Pointer to start of rows (-1) of overlap
+    !                       matrix in primitive basis.
+    !   listMp(prim_maxnM): Column indexes of the nonzero elements
+    !                       of each row of the primitive overlap matrix.
+    ! Output:
+    !   S(maxnM)          : Sparse overlap matrix in primitive basis.
     use alloc       , only : re_alloc, de_alloc
     use atomlist    , only : nopr_l
     use atmfuncs    , only : rcut, orb_gindex
@@ -224,9 +239,11 @@ CONTAINS
     call timer( 'overlap_primitive', 1 )
 
     ! Initialize neighb subroutine
-    call mneighb( scell, 2.d0*rmaxo, na, xa, 0, 0, nnia )
+    call mneighb( scell, 2.0_dp*rmaxo, na, xa, 0, 0, nnia )
 
-    ! Allocate local memory
+    ! Allocate local memory. Si stores the Sij terms for a given
+    ! orbital i; thus, it is erased every loop over i after copying
+    ! the results to S.
     call re_alloc( Si, 0, 0, 1, npr, 'Si', 'overlap_primitive' )
 
     ! Loop over atoms frist, and set neighbours.
@@ -264,7 +281,7 @@ CONTAINS
           jo     = listMp(ind)
           S(ind) = Si(0,jo)
 
-          Si(:,jo) = 0.0d0
+          Si(:,jo) = 0.0_dp
         enddo
       enddo
     enddo ! Atoms i

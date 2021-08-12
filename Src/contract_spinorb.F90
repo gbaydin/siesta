@@ -61,7 +61,7 @@ contains
     real(dp), intent(inout) :: Eso
 
     integer  :: ia, ja, mInd, jc, io_l, io_u, jo_s, jo_u
-    real(dp) :: int_rad, int_ang(1:3), buffer, Hso_ji(3)
+    real(dp) :: buffer
 
     call timer( 'spinorb', 1 )
     ! On-site approximation: Only matrix elements between orbitals on the same

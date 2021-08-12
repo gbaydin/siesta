@@ -82,7 +82,7 @@ contains
     use atmfuncs        , only : noprims
     use contract_basis_c, only : get_total_coefs
     use contract_basis  , only : set_coef
-    use parallel        , only : node, nodes
+    use parallel        , only : nodes
     use parallelsubs    , only : GlobalToLocalOrb
     use precision       , only : dp
 #ifdef MPI
@@ -95,7 +95,7 @@ contains
     integer, intent(in) :: lasto(0:nuat)
     integer, intent(in) :: iphorb(*)
 
-    integer           :: icoef, totcoefs, ia, is, io, ioa, iio, ipr
+    integer           :: icoef, totcoefs, ia, is, io, ioa, ipr
     real(dp), pointer :: new_coefs(:)
 #ifdef MPI
     integer           :: MPI_error

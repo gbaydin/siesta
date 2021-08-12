@@ -689,9 +689,8 @@
 
         if ( doing_contractions() ) then
           call overlap_contracted( na_u, na_s, isa, scell, xa, rmaxo,
-     &                             no_s, iphorb, lasto, iprimit, lastpr,
-     &                             maxnh, numh, listhptr, listh, S,
-     &                             gradS )
+     &                             no_s, no_l, iphorb, lasto, maxnh,
+     &                             numh, listhptr, listh, S, gradS )
         else
           call overlap( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &                 maxnh, lasto, iphorb, isa, numh, listhptr,
