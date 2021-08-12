@@ -24,7 +24,7 @@
 #ifdef SIESTA__PEXSI
       USE m_pexsi_local_DOS, only: pexsi_local_DOS
       USE m_pexsi_dos, only: pexsi_dos
-#endif      
+#endif
       USE siesta_options
       use units, only: Debye, eV
       use sparse_matrices, only: maxnh, listh, listhptr, numh
@@ -57,7 +57,7 @@
       use m_siesta2wannier90, only: siesta2wannier90
 
       use m_ts_global_vars, only: TSrun
-      
+
       use m_mpi_utils, only: barrier
 #ifdef SIESTA__FLOOK
       use flook_siesta, only : slua_call, LUA_ANALYSIS
@@ -75,6 +75,7 @@
       real(dp)          :: polR(3,spin%Grid)    ! Autom., small
       real(dp)          :: qaux
       real(dp), pointer :: ebk(:,:,:)       ! Band energies
+      real(dp), pointer :: eok(:)           ! Orbital energies
 
       integer           :: j, ix, ind, ik, io, ispin
       integer           :: wfs_band_min, wfs_band_max, max_n_states
@@ -88,7 +89,7 @@
       ! Check that we are converged in geometry,
       ! if strictly required,
       ! before carrying out any analysis
-      
+
       quenched_MD =  ( (iquench > 0) .and.
      $     ((idyn .eq. 1) .or. (idyn .eq. 3)) )
 
@@ -130,7 +131,7 @@
      .           listhptr, listh, H, found, userfile="H_IN")
             if (.not. found) call die("Could not find H_IN")
             current_ef = ef
-            ef = fdf_get("Manual-Fermi-Level",current_ef,"Ry") 
+            ef = fdf_get("Manual-Fermi-Level",current_ef,"Ry")
          endif
       endif
 
@@ -138,7 +139,7 @@
       if (fdf_get("PEXSI.DOS",.false.)) then
          call pexsi_dos(no_u, no_l, spin%spinor,
      $        maxnh, numh, listhptr, listh, H, S, qtot, ef)
-         
+
       endif
 #endif
       ! section done by Siesta subset of nodes
@@ -164,7 +165,7 @@
       if (IOnode) then
         ! Print atomic coordinates
 
-        ! This covers CG and MD-quench (verlet, pr), instances in which 
+        ! This covers CG and MD-quench (verlet, pr), instances in which
         ! "relaxd" is meaningful
 
         if ((nmove .ne. 0) .or. quenched_MD ) then
@@ -173,7 +174,7 @@
              ! The "relaxation" routines do not update
              ! the coordinates if relaxed, so this behavior is unchanged
              call outcoor(ucell, xa, na_u, 'Relaxed', .true. )
-          else  
+          else
              ! Since xa = xa_last now, this will just repeat the
              ! last set of coordinates used, not the predicted ones.
              call outcoor(ucell, xa, na_u, 'Final (unrelaxed)', .true. )
@@ -183,7 +184,7 @@
 
         ! This call will write xa_last to the .STRUCT_OUT file
         ! (again, since it has already been written by state_init),
-        ! CML records of the latest processed structure, and 
+        ! CML records of the latest processed structure, and
         ! possibly zmatrix info.  *** unmoved?? how?
         ! Note that the .STRUCT_NEXT_ITER file is produced
         ! in siesta_move for checkpointing of relaxations and MD runs.
@@ -193,13 +194,13 @@
         ! cml call explicitly and forget about the rest.
 
         if (compat_pre_v4_dynamics) then
-           call siesta_write_positions(moved=.true.)  
+           call siesta_write_positions(moved=.true.)
         else
-           call siesta_write_positions(moved=.false.)  
+           call siesta_write_positions(moved=.false.)
         endif
 
 
-        
+
         ! ??  Clarify Zmatrix behavior ****
         if (lUseZmatrix) call write_Zmatrix
 
@@ -211,7 +212,7 @@
         ! all along
 
 !       Print coordinates in xmol format in a separate file
-        if (fdf_boolean('WriteCoorXmol',.false.)) 
+        if (fdf_boolean('WriteCoorXmol',.false.))
      &     call coxmol(iza, xa, na_u )
 
 !       Print coordinates in cerius format in a separate file
@@ -231,10 +232,10 @@
 !       generated in the SCF run for the last geometry considered.
 
 !***   But, if xa /= xa_last, the computation of, say, bands, will use
-!      H phases which are not the same as those producing the final 
+!      H phases which are not the same as those producing the final
 !      ground-state electronic structure.
 !
-!**    Also, since we have removed the replication (superx call) 
+!**    Also, since we have removed the replication (superx call)
 !      of "moved" coordinates
 !      into the auxiliary supercell from 'siesta_move' (recall that it is
 !      done always in state_init for every new geometry), the "moved unit
@@ -280,7 +281,7 @@
         if (IONode) print "(a)",
      $              "Writing WFSX for selected k-points in "
      $                           // trim(wfs_filename)
-        call wwave( no_s, spin, no_u, no_l, maxnh, 
+        call wwave( no_s, spin, no_u, no_l, maxnh,
      &              nwk,
      &              numh, listhptr, listh, H, S, Ef, xijo, indxuo,
      &              gamma_wavefunctions, nwk, wfk, no_u, occtol )
@@ -299,9 +300,9 @@
      $                      use_scf_weights=.true.,
      $                      use_energy_window=.true.)
          wfs_filename = trim(slabel)//".fullBZ.WFSX"
-         if (IONode) print "(a)", "Writing WFSX for COOP/COHP in " 
+         if (IONode) print "(a)", "Writing WFSX for COOP/COHP in "
      $                           // trim(wfs_filename)
-         call wwave( no_s, spin, no_u, no_l, maxnh, 
+         call wwave( no_s, spin, no_u, no_l, maxnh,
      .        kpoint_scf%N,
      .        numh, listhptr, listh, H, S, Ef, xijo, indxuo,
      .        gamma_scf, kpoint_scf%N, kpoint_scf%k, no_u, occtol)
@@ -317,7 +318,7 @@
         call re_alloc( ebk, 1, no_u, 1, spin%spinor, 1, maxbk,
      &      'ebk', 'siesta_analysis' )
       end if
-      
+
       if ( nbk > 0 ) then
         if (IONode) print "(a)", "Computing bands..."
         getPSI = fdf_get('WFS.Write.For.Bands', .false.)
@@ -332,7 +333,7 @@
      $        use_scf_weights=.false.,
      $        use_energy_window=.false.)
         end if
-        call bands( no_s, spin, no_u, no_l, maxnh, 
+        call bands( no_s, spin, no_u, no_l, maxnh,
      .              maxbk,
      .              numh, listhptr, listh, H, S, Ef, xijo, indxuo,
      .      .true., nbk, bk, ebk, occtol, getPSI )
@@ -345,7 +346,7 @@
               write(6,'(i4,3(tr1,f12.6))') ik, (bk(ix,ik),ix=1,3)
             end do
           end if
-        
+
           if ( writb ) then
             if ( spin%Grid == 4 ) then
               write(6,'(/,a,/,a4,tr1,a9)')
@@ -370,22 +371,29 @@
               enddo
             end if
           endif
-          
+
         endif
       endif
 
 !     Print eigenvalues
-      if ( IOnode .and. writeig .and. no_l < 1000 .and. 
+      if ( IOnode .and. writeig .and. no_l < 1000 .and.
      &    (isolve.eq.SOLVE_DIAGON .or.
      &    (isolve.eq.SOLVE_MINIM .and. minim_calc_eigenvalues)) ) then
 
         if ( spin%Grid == 4 ) then
+          nullify( eok )
+          call re_alloc( eok, 1, 2*neigwanted, 'eok',
+     &                   'siesta_analysis' )
           write(6,'(/,a)') 'siesta: Eigenvalues (eV):'
-          do ik = 1,kpoint_scf%N
+          do ik = 1, kpoint_scf%N
+            do io = 1, 2
+              eok(neigwanted*(io-1)+1:neigwanted*io) =
+     &            eo(1:neigwanted,io,ik)
+            enddo
             write(6,'(a,i6)') 'ik =', ik
-            write(6,'(10(tr1,f9.4))') (eo(io,1,ik)/eV,io=1,2*neigwanted)
+            write(6,'(10(tr1,f9.4))') (eok(io)/eV,io=1,2*neigwanted)
           end do
-
+          call de_alloc( eok, 'eok', 'siesta_analysis' )
         else
           write(6,'(/,a,/,a4,a3,tr1,a9)')
      &        'siesta: Eigenvalues (eV):', 'ik', 'is', 'eps'
@@ -444,7 +452,7 @@
           write(6,'(/,a,3f12.6)')
      &      'siesta: Electric dipole (a.u.)  =', dipol
           write(6,'(a,3f12.6)')
-     &      'siesta: Electric dipole (Debye) =', 
+     &      'siesta: Electric dipole (Debye) =',
      &      (dipol(ix)/Debye,ix=1,3)
         endif
         if (cml_p) then
@@ -472,12 +480,12 @@
      .       'siesta_analysis: paramagnetic or collinear spin runs'
           endif
         else
-         call KSV_pol(na_u, na_s, xa_last, rmaxo, scell_last, 
-     &               ucell_last,no_u, no_l, no_s, spin%Grid, qspin, 
-     &               maxnh, nkpol, numh, listhptr, listh, 
-     &               H, S, xijo, indxuo, isa, iphorb, 
+         call KSV_pol(na_u, na_s, xa_last, rmaxo, scell_last,
+     &               ucell_last,no_u, no_l, no_s, spin%Grid, qspin,
+     &               maxnh, nkpol, numh, listhptr, listh,
+     &               H, S, xijo, indxuo, isa, iphorb,
      &               iaorb, lasto, shape,
-     &               nkpol,kpol,wgthpol, polR, polxyz ) 
+     &               nkpol,kpol,wgthpol, polR, polxyz )
        endif
       endif
 
@@ -498,9 +506,9 @@
      $                   (.not. partial_charges_at_every_geometry)
 
 !     Save electron density and potential
-      if (saverho .or. savedrho .or. saverhoxc .or. 
+      if (saverho .or. savedrho .or. saverhoxc .or.
      &    savevh .or. savevt .or. savevna .or.
-     &    savepsch .or. savetoch .or. 
+     &    savepsch .or. savetoch .or.
      &    want_partial_charges) then
         if (saverho)   filesOut%rho   = trim(slabel) // '.RHO'
         if (savedrho)  filesOut%drho  = trim(slabel) // '.DRHO'
@@ -514,8 +522,8 @@
         dummy_str  = 0.0
         dummy_strl = 0.0
         call dhscf( spin%Grid, no_s, iaorb, iphorb, no_l,
-     .              no_u, na_u, na_s, isa, xa_last, indxua, 
-     &              ntm, 0, 0, 0, filesOut, 
+     .              no_u, na_u, na_s, isa, xa_last, indxua,
+     &              ntm, 0, 0, 0, filesOut,
      &              maxnh, numh, listhptr, listh, Dscf, Datm,
      &              maxnh, H, Enaatm, Enascf, Uatm, Uscf, DUscf, DUext,
      &              Exc, Dxc, dipol, dummy_str, fa, dummy_strl )
@@ -523,7 +531,7 @@
                     ! as no forces are calculated
                     ! todo: make all these optional
       endif
-C    
+C
 C     Call the wannier90 interface here, as local_DOS destroys the DM...
 C
       if( w90_processing ) call siesta2wannier90()
