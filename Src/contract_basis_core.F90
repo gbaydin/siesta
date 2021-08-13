@@ -177,7 +177,7 @@ subroutine contract_orb_size(atom_type)
   type(species_info), intent(inout) :: atom_type
 
   if ( arrays_allocated ) return
-  call set_do_contraction( fdf_get('Basis.contraction',.false.) )
+  call set_do_contraction( fdf_get('Basis.Contraction',.false.) )
   if (.not. doing_contractions()) return
 
   atom_type%n_cont_orbs = num_orbs(atom_type%z)
@@ -227,7 +227,7 @@ subroutine setup_contractions( atm_species, n_atoms )
   if ( arrays_allocated ) return
 
   ! We repeat this here to avoid broadcasting.
-  call set_do_contraction( fdf_get('Basis.contraction',.false.) )
+  call set_do_contraction( fdf_get('Basis.Contraction',.false.) )
   if (.not. doing_contractions()) return
 
   allocate(atom_contractions(n_atoms))

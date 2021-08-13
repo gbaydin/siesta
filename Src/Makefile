@@ -703,7 +703,7 @@ contract_dftu_prim.o: dftu_specs.o mneighb.o new_matel.o parallel.o
 contract_dftu_prim.o: parallelsubs.o precision.o radial.o
 contract_end.o: contract_basis.o contract_basis_core.o contract_communication.o
 contract_end.o: contract_orb_communication.o contract_optimization.o
-contract_end.o: contract_orthogonalization.o contract_meshdscf_prim.o
+contract_end.o: contract_predcoef.o contract_meshdscf_prim.o
 contract_hsparse.o: alloc.o atm_types.o atmfuncs.o contract_basis.o
 contract_hsparse.o: dftu_specs.o listsc.o mneighb.o parallel.o parallelsubs.o
 contract_hsparse.o: precision.o radial.o sorting.o sparse_matrices.o
