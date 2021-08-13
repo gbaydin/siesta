@@ -10,7 +10,6 @@ contains
     use m_contract_comm    , only : destroy_primitive_comm
     use m_contract_comm_orb, only : destroy_orb_comm
     use m_contract_opt     , only : cont_minimizer_end
-    use m_contract_ortho   , only : destroy_species_overlaps
     use meshdscf_prim      , only : resetDscfPointers_pr
     implicit none
 
@@ -19,7 +18,6 @@ contains
     call destroy_contractions_c( )
     call destroy_orb_comm( )
     call destroy_primitive_comm( )
-    call destroy_species_overlaps( )
     call resetDscfPointers_pr( )
   end subroutine contractions_end
 end module m_contract_end

@@ -25,7 +25,7 @@ subroutine siesta_forces_contracted( istep )
   use m_contract_diis , only : coef_diis_end, set_coef_diis, do_coef_diis
   use m_contract_ig   , only : get_initial_guess
   use m_contract_opt  , only : set_minimizer, reset_minimizer
-  use m_contract_ortho, only : set_orthogonalization
+  use m_contract_ortho, only : set_orthogonalization, orthog_deinit
   use m_siesta_forces , only : siesta_forces
   use parallel        , only : SIESTA_worker
   use precision       , only : dp
@@ -94,8 +94,9 @@ subroutine siesta_forces_contracted( istep )
 
     if ( converged ) exit
   enddo
-  ! This does nothing when not using DIIS.
+  ! This does nothing when not using DIIS or not orthogonalising.
   call coef_diis_end( )
+  call orthog_deinit( )
 
   ! One last step to accomodate H and D, and to calculate forces.
   jstep  = 0
