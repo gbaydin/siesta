@@ -4,9 +4,10 @@ module m_contract_comm
   ! space to the contracted basis space.
   implicit none
 
-  public :: setup_primitive_comm
-  public :: contract_matrix
-  public :: destroy_primitive_comm
+  public :: setup_primitive_comm   ! Sets up primitive communication.
+  public :: contract_matrix        ! Contracts a matrix from the
+                                   ! primitive to the contracted space.
+  public :: destroy_primitive_comm ! Resets and deallocates arrays.
 
   private
   type matrix_comm
@@ -58,29 +59,27 @@ contains
     nullify( extern_pr%num, extern_pr%ptr, extern_pr%lst )
   end subroutine destroy_primitive_comm
 
-  ! Sets up the information to pass between Nodes. Heavily based on
-  ! dscfcomm.
   subroutine setup_primitive_comm( nAtoms, nPrims, nOrbs, iaorb, lastpr, numMp, &
                                    listMp, listMptrp)
-  ! Contract a primitive-based matrix into an orbital-based matrix.
-  !
-  ! Input:
-  !   integer nAtoms      : Total number of atoms in unit cell.
-  !   integer nPrims      : Total number of primitives in unit cell.
-  !   integer nOrbs       : Total number of orbitals in unit cell.
-  !   integer iaorb(*)    : Atom index corresponding to a given orbital.
-  !   integer lastpr(*)   : Index of the last primitive orbital corresponding
-  !                         to a given atom.
-  !   integer numMp(*)    : Number of non-zero elements in row of a
-  !                         primitive-based matrix pMat.
-  !   integer listMptrp(*): Pointer to start of rows in pMat.
-  !   integer listMp(*)   : Column index of pMat.
-  !
-  ! Output:
-  !   All outputs are within this module. This routine basically sets all of
-  !   the attributes of PRC (containing all of the node-communication related
-  !   data) and extern_pr (containing all of the data needed from other nodes).
-
+    ! Contract a primitive-based matrix into an orbital-based matrix.
+    ! Adapted from dscfcomm.
+    !
+    ! Input:
+    !   nAtoms      : Total number of atoms in unit cell.
+    !   nPrims      : Total number of primitives in unit cell.
+    !   nOrbs       : Total number of orbitals in unit cell.
+    !   iaorb(*)    : Atom index corresponding to a given orbital.
+    !   lastpr(*)   : Index of the last primitive orbital corresponding
+    !                 to a given atom.
+    !   numMp(*)    : Number of non-zero elements in row of a
+    !                 primitive-based matrix pMat.
+    !   listMptrp(*): Pointer to start of rows in pMat.
+    !   listMp(*)   : Column index of pMat.
+    !
+    ! Output:
+    !   All outputs are within this module. This routine basically sets all of
+    !   the attributes of PRC (containing all of the node-communication related
+    !   data) and extern_pr (containing all of the data needed from other nodes).
     use alloc       , only : de_alloc, re_alloc
     use parallel    , only : Node, Nodes
     use parallelsubs, only : GetNodeOrbs, GetNodePrims, GlobalToLocalPrim, &
@@ -476,36 +475,35 @@ contains
                               lasto, iaorb, iphorb, lastpr, iaprim, &
                               iprimit, nua, nAtm, nPrim, nSpin,     &
                               pMat, oMat, addToMat )
-  ! Contract a primitive-based matrix into an orbital-based matrix.
-  !
-  ! Input:
-  !   integer maxnM              : First dimension of oMat, indicates the
-  !                                maximum number of nonzero elements in oMat.
-  !   integer numM(*)            : Number of non-zero elements in row of oMat.
-  !   integer listMptr(*)        : Pointer to start of rows in oMat.
-  !   integer listM(*)           : Column index of oMat.
-  !   integer maxnMp             : First dimension of pMat, indicates the
-  !                                maximum number of nonzero elements in pMat.
-  !   integer numMp(*)           : Number of non-zero elements in row of pMat.
-  !   integer listMptrp(*)       : Pointer to start of rows in pMat.
-  !   integer listMp(*)          : Column index of pMat.
-  !   integer lasto(*)           : Index of the last orbital corresponding to
-  !                                a given atom.
-  !   integer iaorb(*)           : Atom index corresponding to a given orbital.
-  !   integer iphorb(*)          : Orbital index corresponding to a given
-  !                                orbital within its atom.
-  !   integer iaprim(*)          : Atom index corresponding to a given
-  !                                primitive orbital.
-  !   integer iprimit(*)         : Primitive index corresponding to a given
-  !                                primitive orbital within its atom.
-  !   integer nSpin              : Number of spin components.
-  !   real*8  pMat(maxnMp,nSpin) : Matrix in the primitive-basis space.
-  !   logical addToMat           : Add components to an existing orbital-basis
-  !                                matrix instead of just converting from
-  !                                primitive-based to orbital-based.
-  !
-  ! Output:
-  !   real*8  oMat(maxnM,nSpin)   : Matrix in the orbital-basis space.
+    ! Contract a primitive-based matrix into an orbital-based matrix.
+    !
+    ! Input:
+    !   maxnM             : First dimension of oMat, indicates the
+    !                       maximum number of nonzero elements in oMat.
+    !   numM(*)           : Number of non-zero elements in row of oMat.
+    !   listMptr(*)       : Pointer to start of rows in oMat.
+    !   listM(*)          : Column index of oMat.
+    !   maxnMp            : First dimension of pMat, indicates the
+    !                       maximum number of nonzero elements in pMat.
+    !   numMp(*)          : Number of non-zero elements in row of pMat.
+    !   listMptrp(*)      : Pointer to start of rows in pMat.
+    !   listMp(*)         : Column index of pMat.
+    !   lasto(*)          : Index of the last orbital corresponding to
+    !                       a given atom.
+    !   iaorb(*)          : Atom index corresponding to a given orbital.
+    !   iphorb(*)         : Orbital index corresponding to a given
+    !                       orbital within its atom.
+    !   iaprim(*)         : Atom index corresponding to a given
+    !                       primitive orbital.
+    !   iprimit(*)        : Primitive index corresponding to a given
+    !                       primitive orbital within its atom.
+    !   nSpin             : Number of spin components.
+    !   pMat(maxnMp,nSpin): Matrix in the primitive-basis space.
+    !   addToMat          : Add components to an existing orbital-basis
+    !                       matrix instead of just converting from
+    !                       primitive-based to orbital-based.
+    ! Output:
+    !   oMat(maxnM,nSpin) : Matrix in the orbital-basis space.
     use alloc         , only : re_alloc, de_alloc
     use contract_basis, only : cont_coef
     use precision     , only : dp
@@ -617,7 +615,8 @@ contains
     ! We only do the following if we have MPI and more than one node.
 #ifdef MPI
     nullify( buffer ) ! Buffer for send-receive.
-    call re_alloc(buffer, 1, PRC%maxmsize * nSpin, 'buffer', 'contract_matrix')
+    call re_alloc( buffer, 1, PRC%maxmsize * nSpin, 'buffer', &
+                   'contract_matrix' )
 
     do iSpin = 1, nSpin
       do iprL = 1, PRC%self_prs
