@@ -1,10 +1,15 @@
 module m_contract_comm_orb
+  ! This module handles the communation for those situations where contracted
+  ! orbital data is needed for the primitive space or coefficient calculations.
+  ! Aside from trivial routines, this module does three things:
+  !   * Sets up communication between nodes to pass required data from the
+  !     contracted orbital space (intended for Dscf and Escf matrices).
+  !   * Calculates the coefficient derivatives dEda.
+  !   * Calculates a preconditioner/initial H0 for the LBFGS algorithm that
+  !     minimises contraction coefficients.
+  !
   ! This module loans heavily from contract communication, even though the
   ! purpose is entirely different.
-  ! In this case, we need to transfer data FROM the contracted space TO
-  ! the primitive in order to calculate energy derivatives of the energy
-  ! with respect to the contracction coefficients, to then calculate
-  ! the new coefficients after an outer SCF cycle.
   implicit none
   public :: setup_orbital_comm        ! Sets up communication arrays.
   public :: add_dEda                  ! Adds energy derivative terms.
@@ -61,26 +66,37 @@ contains
     nullify( extern_orb%num, extern_orb%ptr, extern_orb%lst )
   end subroutine destroy_orb_comm
 
-  ! Sets up the information to pass between Nodes. Heavily based on
-  ! dscfcomm.
   subroutine setup_orbital_comm( nAtoms, nPrims, nOrbs, iaprim, lasto, numM, &
                                  listM, listMptr )
-  ! Input:
-  !   integer nAtoms     : Total number of atoms in unit cell.
-  !   integer nPrims     : Total number of orbitals in unit cell.
-  !   integer nOrbs      : Total number of orbitals in unit cell.
-  !   integer iaprim(*)  : Atom index corresponding to a given primitive.
-  !   integer lasto(*)   : Index of the last orbital corresponding to a given
-  !                        atom.
-  !   integer numM(*)    : Number of non-zero elements in row of a
-  !                        orbital-based matrix oMat.
-  !   integer listMptr(*): Pointer to start of rows in oMat.
-  !   integer listM(*)   : Column index of oMat.
-  !
-  ! Output:
-  !   All outputs are within this module. This routine basically sets all of
-  !   the attributes of ORBC (containing all of the node-communication related
-  !   data) and extern_orb (containing all of the data needed from other nodes).
+    ! This routine performs similarily to dscfcomm.
+    !   We first store which orbitals are needed by each node, and thus the
+    ! number of orbitals needed in an information exchange between them.
+    !   Then node 0 sets up the communication via schecomm, and distributes
+    ! the relevant information to all other nodes.
+    !   Afterwards, we set up the following information:
+    !     * The number of orbitals that we already have in this node.
+    !     * The number of orbitals sent/received by each communication.
+    !     * The indices of both of those.
+    !     * The number of elements within each matrix column belonging to
+    !       that orbital, and the total for each communication. The maximum
+    !       between all communications sets the buffer size. This basically
+    !       involves exchanging the information in numh and listhptr.
+    !
+    ! Input:
+    !   nAtoms     : Total number of atoms in unit cell.
+    !   nPrims     : Total number of orbitals in unit cell.
+    !   nOrbs      : Total number of orbitals in unit cell.
+    !   iaprim(*)  : Atom index corresponding to a given primitive.
+    !   lasto(*)   : Index of the last orbital corresponding to a given atom.
+    !   numM(*)    : Number of non-zero elements in row of a contracted
+    !                orbital matrix oMat.
+    !   listMptr(*): Pointer to start of rows in oMat.
+    !   listM(*)   : Column index of oMat.
+    !
+    ! Output:
+    !   All outputs are within this module. This routine basically sets all of
+    !   the attributes of ORBC (containing all of the node-communication related
+    !   data) and extern_orb (containing all of the data needed from other nodes).
     use alloc         , only : de_alloc, re_alloc
     use parallel      , only : Node, Nodes
     use parallelsubs  , only : GetNodeOrbs, GetNodePrims, GlobalToLocalOrb, &
@@ -108,7 +124,6 @@ contains
     integer      :: iRcv, numElems, nEle, MPIerror, Status(MPI_STATUS_SIZE)
     integer, pointer, dimension(:)   :: sndRcvBuffer
 #endif
-
     integer, pointer, dimension(:)   :: hasOrbs, orbsGID, orbsGtmp, &
                                         orbsFromNode, NodeStart
     integer, pointer, dimension(:)   :: src, dst
@@ -362,146 +377,157 @@ contains
       io = io + ORBC%npr(ii)
     enddo
 #endif
-  call de_alloc( NodeStart, 'NodeStart', 'setup_orbital_comm' )
-  call de_alloc( orbsGID , 'orbsGID' , 'setup_orbital_comm' )
+    call de_alloc( NodeStart, 'NodeStart', 'setup_orbital_comm' )
+    call de_alloc( orbsGID , 'orbsGID' , 'setup_orbital_comm' )
 
-  ORBC%cmax_orbs = 0
-  do ii = 1, ORBC%comms
-    ORBC%cmax_orbs = max(ORBC%cmax_orbs, ORBC%npr(ii))
-  enddo
+    ORBC%cmax_orbs = 0
+    do ii = 1, ORBC%comms
+      ORBC%cmax_orbs = max(ORBC%cmax_orbs, ORBC%npr(ii))
+    enddo
 
-  ! Now that we have all of the communication set-up, we exchange the
-  ! required information of num, listptr, and list.
-  call re_alloc( extern_orb%num, 1, max(1,extern_orb%norb), 'extern_orb%num', &
-                 'setup_orbital_comm' )
-  call re_alloc( extern_orb%ptr, 1, max(1,extern_orb%norb), 'extern_orb%ptr', &
-                 'setup_orbital_comm' )
-
-#ifdef MPI
-  nullify( sndRcvBuffer )
-  call re_alloc( sndRcvBuffer, 1, max(1,ORBC%cmax_orbs), 'sndRcvBuffer2', &
-                 'setup_orbital_comm' )
-
-  io   = ORBC%self_orbs
-  iRcv = 0
-  do ii = 1, ORBC%comms
-    if ( ORBC%src(ii) == Node ) then
-      ! We build the buffer to send.
-      numElems = 0
-      do ipr = 1, ORBC%npr(ii)
-        ioG = ORBC%loc_ind(ipr + io)
-        call GlobalToLocalOrb( ioG, Node, Nodes, ioL )
-        sndRcvBuffer(ipr) = numM(ioL)
-        numElems = numElems + numM(ioL)
-      enddo
-
-      call MPI_SEND( sndRcvBuffer, ORBC%npr(ii), MPI_INTEGER, ORBC%dst(ii), &
-                     1, MPI_COMM_WORLD, MPIerror )
-    else
-      numElems = 0
-      call MPI_RECV( sndRcvBuffer, ORBC%npr(ii), MPI_INTEGER, ORBC%src(ii), &
-                     1, MPI_COMM_WORLD, Status, MPIerror )
-
-      do ipr = 1, ORBC%npr(ii)
-        extern_orb%num(iRcv+ipr) = sndRcvBuffer(ipr)
-        numElems = numElems + sndRcvBuffer(ipr)
-      enddo
-      iRcv = iRcv + ORBC%npr(ii)
-    endif
-    if ( numElems > ORBC%maxmsize ) ORBC%maxmsize = numElems
-    io = io + ORBC%npr(ii)
-  enddo
-#endif
-
-  ! Setting up the pointer list is relatively easy.
-  extern_orb%ptr(1) = 0
-  do ipr = 2, extern_orb%norb
-    extern_orb%ptr(ipr) = extern_orb%ptr(ipr-1) + extern_orb%num(ipr-1)
-  enddo
-
-  ! Now we finally need to exchange the "listh" analog.
-  ipr = extern_orb%ptr(extern_orb%norb) + extern_orb%num(extern_orb%norb)
-  call re_alloc( extern_orb%lst, 1, max(1,ipr), 'extern_orb%lst', &
-                 'setup_orbital_comm' )
+    ! Now that we have all of the communication set-up, we exchange the
+    ! required information of num, listptr, and list.
+    call re_alloc( extern_orb%num, 1, max(1,extern_orb%norb), &
+                   'extern_orb%num', 'setup_orbital_comm' )
+    call re_alloc( extern_orb%ptr, 1, max(1,extern_orb%norb), &
+                   'extern_orb%ptr', 'setup_orbital_comm' )
 
 #ifdef MPI
-  nullify( sndRcvBuffer )
-  call re_alloc( sndRcvBuffer, 1, max(1,ORBC%maxmsize), 'sndRcvBuffer3', &
-                 'setup_orbital_comm' )
+    nullify( sndRcvBuffer )
+    call re_alloc( sndRcvBuffer, 1, max(1,ORBC%cmax_orbs), 'sndRcvBuffer2', &
+                  'setup_orbital_comm' )
 
-  io   = ORBC%self_orbs
-  iRcv = 0
-  nEle = 0
-  do ii = 1, ORBC%comms
-    if ( ORBC%src(ii) == Node ) then
-      ! If this is the source Node, copy data into a buffer and send it to the
-      ! receiver.
-      numElems = 0
-      do ipr = 1, ORBC%npr(ii)
-        ioG = ORBC%loc_ind(io+ipr)
-        call GlobalToLocalOrb( ioG, Node, Nodes, ioL )
-        sndRcvBuffer(numElems+1 : numElems+numM(ioL)) = &
-                    listM(listMptr(ioL)+1: listMptr(ioL) + numM(ioL))
-        numElems = numElems + numM(ioL)
-      enddo
+    io   = ORBC%self_orbs
+    iRcv = 0
+    do ii = 1, ORBC%comms
+      if ( ORBC%src(ii) == Node ) then
+        ! We build the buffer to send.
+        numElems = 0
+        do ipr = 1, ORBC%npr(ii)
+          ioG = ORBC%loc_ind(ipr + io)
+          call GlobalToLocalOrb( ioG, Node, Nodes, ioL )
+          sndRcvBuffer(ipr) = numM(ioL)
+          numElems = numElems + numM(ioL)
+        enddo
 
-      call MPI_SEND( sndRcvBuffer, numElems, MPI_INTEGER, ORBC%dst(ii), 1, &
-                     MPI_COMM_WORLD, MPIerror )
-    else
-      ! If this is the destination Node, receive data from source Node.
-      numElems = 0
-      do ipr = 1, ORBC%npr(ii)
-        numElems = numElems + extern_orb%num(iRcv+ipr)
-      enddo
-      call MPI_RECV( sndRcvBuffer, numElems, MPI_INTEGER, ORBC%src(ii), 1, &
-                     MPI_COMM_WORLD, Status, MPIerror )
+        call MPI_SEND( sndRcvBuffer, ORBC%npr(ii), MPI_INTEGER, ORBC%dst(ii), &
+                      1, MPI_COMM_WORLD, MPIerror )
+      else
+        numElems = 0
+        call MPI_RECV( sndRcvBuffer, ORBC%npr(ii), MPI_INTEGER, ORBC%src(ii), &
+                      1, MPI_COMM_WORLD, Status, MPIerror )
 
-      extern_orb%lst(nEle+1 : nEle+numElems) = sndRcvBuffer(1:numElems)
-
-      iRcv = iRcv + ORBC%npr(ii)
-      nEle = nEle + numElems
-    endif
-    io = io + ORBC%npr(ii)
-  enddo
+        do ipr = 1, ORBC%npr(ii)
+          extern_orb%num(iRcv+ipr) = sndRcvBuffer(ipr)
+          numElems = numElems + sndRcvBuffer(ipr)
+        enddo
+        iRcv = iRcv + ORBC%npr(ii)
+      endif
+      if ( numElems > ORBC%maxmsize ) ORBC%maxmsize = numElems
+      io = io + ORBC%npr(ii)
+    enddo
 #endif
-  call timer('setup_orbital_comm', 2)
 
+    ! Setting up the pointer list is relatively easy.
+    extern_orb%ptr(1) = 0
+    do ipr = 2, extern_orb%norb
+      extern_orb%ptr(ipr) = extern_orb%ptr(ipr-1) + extern_orb%num(ipr-1)
+    enddo
+
+    ! Now we finally need to exchange the "listh" analog.
+    ipr = extern_orb%ptr(extern_orb%norb) + extern_orb%num(extern_orb%norb)
+    call re_alloc( extern_orb%lst, 1, max(1,ipr), 'extern_orb%lst', &
+                  'setup_orbital_comm' )
+
+#ifdef MPI
+    nullify( sndRcvBuffer )
+    call re_alloc( sndRcvBuffer, 1, max(1,ORBC%maxmsize), 'sndRcvBuffer3', &
+                  'setup_orbital_comm' )
+
+    io   = ORBC%self_orbs
+    iRcv = 0
+    nEle = 0
+    do ii = 1, ORBC%comms
+      if ( ORBC%src(ii) == Node ) then
+        ! If this is the source Node, copy data into a buffer and send it
+        ! to the receiver.
+        numElems = 0
+        do ipr = 1, ORBC%npr(ii)
+          ioG = ORBC%loc_ind(io+ipr)
+          call GlobalToLocalOrb( ioG, Node, Nodes, ioL )
+          sndRcvBuffer(numElems+1 : numElems+numM(ioL)) = &
+                      listM(listMptr(ioL)+1: listMptr(ioL) + numM(ioL))
+          numElems = numElems + numM(ioL)
+        enddo
+
+        call MPI_SEND( sndRcvBuffer, numElems, MPI_INTEGER, ORBC%dst(ii), 1, &
+                      MPI_COMM_WORLD, MPIerror )
+      else
+        ! If this is the destination Node, receive data from source Node.
+        numElems = 0
+        do ipr = 1, ORBC%npr(ii)
+          numElems = numElems + extern_orb%num(iRcv+ipr)
+        enddo
+        call MPI_RECV( sndRcvBuffer, numElems, MPI_INTEGER, ORBC%src(ii), 1, &
+                      MPI_COMM_WORLD, Status, MPIerror )
+
+        extern_orb%lst(nEle+1 : nEle+numElems) = sndRcvBuffer(1:numElems)
+
+        iRcv = iRcv + ORBC%npr(ii)
+        nEle = nEle + numElems
+      endif
+      io = io + ORBC%npr(ii)
+    enddo
+#endif
+    call timer('setup_orbital_comm', 2)
   end subroutine setup_orbital_comm
 
-  ! Add a term to dEda
-  subroutine add_dEda( maxnM,  numM,  listMptr,  listM,         &
-                       maxnMp, numMp, listMptrp, listMp,        &
-                       lastpr, iaorb, iphorb, iprimit, nuo,     &
-                       nAtm, nPrim, nSpin, hMat, pMat, sMat, eMat )
-  ! Adds terms to the derivative of the energy with respect to
-  ! contraction coefficients.
-  !
-  ! Input:
-  !   integer maxnM              : First dimension of oMat, indicates the
-  !                                maximum number of nonzero elements in oMat.
-  !   integer numM(*)            : Number of non-zero elements in row of oMat.
-  !   integer listMptr(*)        : Pointer to start of rows in oMat.
-  !   integer listM(*)           : Column index of oMat.
-  !   integer maxnMp             : First dimension of pMat, indicates the
-  !                                maximum number of nonzero elements in pMat.
-  !   integer numMp(*)           : Number of non-zero elements in row of pMat.
-  !   integer listMptrp(*)       : Pointer to start of rows in pMat.
-  !   integer listMp(*)          : Column index of pMat.
-  !   integer lastpr(*)          : Index of the last orbital corresponding to
-  !                                a given atom.
-  !   integer iaorb(*)           : Atom index corresponding to a given orbital.
-  !   integer iphorb(*)          : Orbital index corresponding to a given
-  !                                orbital within its atom.
-  !   integer iprimit(*)         : Primitive index corresponding to a given
-  !                                primitive orbital within its atom.
-  !   integer nSpin              : Number of spin components.
-  !   real*8  hMat(maxnMp,nSpin) : Hamiltonian matrix (primitive)
-  !   real*8  pMat(maxnM,nSpin)  : Density matrix (contracted)
-  !   real*8  sMat(maxnMp,nSpin) : Overlap matrix (primitive)
-  !   real*8  eMat(maxnM,nSpin)  : Energy density matrix (contracted)
-  !
-  !   The output is stored in the contract_basis module via the
-  !   add_deriv method (i.e. we ADD to the existing derivatives.)
+  subroutine add_dEda( maxnM, numM, listMptr, listM, maxnMp, numMp, listMptrp, &
+                       listMp, lastpr, iaorb, iphorb, iprimit, nuo, nAtm,      &
+                       nPrim, nSpin, hMat, pMat, sMat, eMat )
+    ! Adds terms to the derivative of the energy with respect to
+    ! contraction coefficients, according to the equation found in Ozaki, 2003:
+    !
+    !   dE/da_iq = 4 * sum_j ( < chi_q | H | phi_j > Pmat_ij -
+    !                          < chi_q | phi_j > Emat_ij )
+    !
+    ! Where chi are the primitive basis and phi the contracted ones, Pmat is the
+    ! density matrix (Dscf) and Emat is the energy density matrix (Escf). For
+    ! the purposes of this calculation, we also expand the phi_j orbitals in
+    ! terms of their basis orbitals chi_r:
+    !
+    !   phi_j = sum_r ( a_jr * chi_r )
+    !
+    ! Input:
+    !   maxnM             : First dimension of oMat, indicates the
+    !                       maximum number of nonzero elements in oMat.
+    !   numM(*)           : Number of non-zero elements in row of oMat.
+    !   listMptr(*)       : Pointer to start of rows in oMat.
+    !   listM(*)          : Column index of oMat.
+    !   maxnMp            : First dimension of pMat, indicates the
+    !                       maximum number of nonzero elements in pMat.
+    !   numMp(*)          : Number of non-zero elements in row of pMat.
+    !   listMptrp(*)      : Pointer to start of rows in pMat.
+    !   listMp(*)         : Column index of pMat.
+    !   lastpr(*)         : Index of the last primitive orbital
+    !                       corresponding to a given atom.
+    !   iaorb(*)          : Atom index corresponding to a given orbital.
+    !   iphorb(*)         : Orbital index corresponding to a given
+    !                       orbital within its atom.
+    !   iprimit(*)        : Primitive index corresponding to a given
+    !                       primitive orbital within its atom.
+    !   nuo               : The number of contracted orbitals in unit cell.
+    !   nAtm              : Number of atoms in supercell.
+    !   nPrim             : Number of primitive orbitals in supercell.
+    !   nSpin             : Number of spin components.
+    !   hMat(maxnMp,nSpin): Hamiltonian matrix (primitive).
+    !   pMat(maxnM,nSpin) : Density matrix (contracted).
+    !   sMat(maxnMp,nSpin): Overlap matrix (primitive).
+    !   eMat(maxnM,nSpin) : Energy density matrix (contracted).
+    !
+    ! Output:
+    !   The output is stored in the contract_basis module via the
+    !   add_deriv method (i.e. we ADD to the existing derivatives.)
     use alloc         , only : re_alloc, de_alloc
     use contract_basis, only : cont_coef, add_deriv
     use precision     , only : dp
@@ -514,26 +540,26 @@ contains
 #endif
 
     implicit none
-    integer , intent(in)    :: maxnMp
-    integer , intent(in)    :: maxnM
-    integer , intent(in)    :: nSpin
-    integer , intent(in)    :: nuo
-    integer , intent(in)    :: nAtm
-    integer , intent(in)    :: nPrim
-    integer , intent(in)    :: iaorb(*)
-    integer , intent(in)    :: iphorb(*)
-    integer , intent(in)    :: iprimit(*)
-    integer , intent(in)    :: lastpr(0:nAtm)
-    integer , intent(in)    :: numM(*)
-    integer , intent(in)    :: listM(*)
-    integer , intent(in)    :: listMptr(*)
-    integer , intent(in)    :: numMp(*)
-    integer , intent(in)    :: listMp(*)
-    integer , intent(in)    :: listMptrp(*)
-    real(dp), intent(in)    :: hMat(maxnMp,nSpin)
-    real(dp), intent(in)    :: pMat(maxnM ,nSpin)
-    real(dp), intent(in)    :: sMat(maxnMp)
-    real(dp), intent(in)    :: eMat(maxnM ,nSpin)
+    integer , intent(in) :: maxnMp
+    integer , intent(in) :: maxnM
+    integer , intent(in) :: nSpin
+    integer , intent(in) :: nuo
+    integer , intent(in) :: nAtm
+    integer , intent(in) :: nPrim
+    integer , intent(in) :: iaorb(*)
+    integer , intent(in) :: iphorb(*)
+    integer , intent(in) :: iprimit(*)
+    integer , intent(in) :: lastpr(0:nAtm)
+    integer , intent(in) :: numM(*)
+    integer , intent(in) :: listM(*)
+    integer , intent(in) :: listMptr(*)
+    integer , intent(in) :: numMp(*)
+    integer , intent(in) :: listMp(*)
+    integer , intent(in) :: listMptrp(*)
+    real(dp), intent(in) :: hMat(maxnMp,nSpin)
+    real(dp), intent(in) :: pMat(maxnM ,nSpin)
+    real(dp), intent(in) :: sMat(maxnMp)
+    real(dp), intent(in) :: eMat(maxnM ,nSpin)
 
     integer  :: ia, io, ioa, ipr, ipra, iSpin, mIndp, mInd, &
                 ja, jo, joa, jpr, jpra, jc
@@ -759,6 +785,7 @@ contains
   end subroutine add_dEda
 
   subroutine reset_dEda(n_atoms, isa)
+    ! This subroutine merely sets all dEda derivatives to zero.
     use atmfuncs      , only : noprims, nofis
     use contract_basis, only : set_deriv
     use precision     , only : dp
@@ -784,38 +811,60 @@ contains
 
 
   ! Add a term to a preconditioning vector
-  subroutine add_precond_linear( maxnM,  numM,  listMptr,  listM,        &
-                                 maxnMp, numMp, listMptrp, listMp,       &
-                                 lastpr, iaorb, iphorb, iprimit, nuo,    &
-                                 nAtm, nSpin,  hMat, pMat, sMat, eMat,   &
-                                 prec_size, precond )
-  ! Adds terms to the derivative of the energy with respect to
-  ! contraction coefficients.
-  !
-  ! Input:
-  !   integer maxnM              : First dimension of oMat, indicates the
-  !                                maximum number of nonzero elements in oMat.
-  !   integer numM(*)            : Number of non-zero elements in row of oMat.
-  !   integer listMptr(*)        : Pointer to start of rows in oMat.
-  !   integer listM(*)           : Column index of oMat.
-  !   integer maxnMp             : First dimension of pMat, indicates the
-  !                                maximum number of nonzero elements in pMat.
-  !   integer numMp(*)           : Number of non-zero elements in row of pMat.
-  !   integer listMptrp(*)       : Pointer to start of rows in pMat.
-  !   integer listMp(*)          : Column index of pMat.
-  !   integer lastpr(*)          : Index of the last orbital corresponding to
-  !                                a given atom.
-  !   integer iaorb(*)           : Atom index corresponding to a given orbital.
-  !   integer iphorb(*)          : Orbital index corresponding to a given
-  !                                orbital within its atom.
-  !   integer iprimit(*)         : Primitive index corresponding to a given
-  !                                primitive orbital within its atom.
-  !   integer nSpin              : Number of spin components.
-  !   real*8  pMat(maxnMp,nSpin) : Matrix in the primitive-basis space.
-  !   real*8  oMat(maxnM,nSpin)  : Matrix in the orbital-basis space.
-  !
-  !   The output is stored in the contract_basis module via the
-  !   add_deriv method (i.e. we ADD to the existing derivatives.)
+  subroutine add_precond_linear( maxnM, numM, listMptr, listM, maxnMp, numMp, &
+                                 listMptrp, listMp, lastpr, iaorb, iphorb,    &
+                                 iprimit, nuo, nAtm, nSpin,  hMat, pMat, sMat,&
+                                 eMat, prec_size, precond )
+    ! This subroutine adds terms to a linear preconditioner/H0 used mainly in
+    ! the LBFGS algorithm for coefficient minimization. In theory, a good
+    ! approximation could be the second derivative d^2 E/da^2 keeping the
+    ! density and energy density matrices constant (see the above routine):
+    !
+    !   d2E/(da_iq * da_jr)  = 4 < chi_q | H | chi_r > Pmat_ij -
+    !                            < chi_q | chi_r > Emat_ij
+    !                        = 4 * ( H_qr * P_ij - S_qr * E_ij )
+    !
+    ! However, keeping only the diagonal terms of the last part proved to be an
+    ! incredibly better option, even more so because it is way easier to
+    ! to calculate. Thus, we are only concerned with the following terms:
+    !
+    !                  H0_iqiq = - S_qq * Emat_ij
+    !
+    ! In all of the above, chi are the primitive basis functions, Pmat is the
+    ! density matrix (Dscf) and Emat is the energy density matrix (Escf).
+    ! Note that each node only calculates the terms involving its own local
+    ! orbitals, and then we globalize results.
+    !
+    ! Input:
+    !   maxnM              : First dimension of oMat, indicates the
+    !                        maximum number of nonzero elements in oMat.
+    !   numM(*)            : Number of non-zero elements in row of oMat.
+    !   listMptr(*)        : Pointer to start of rows in oMat.
+    !   listM(*)           : Column index of oMat.
+    !   maxnMp             : First dimension of pMat, indicates the
+    !                        maximum number of nonzero elements in pMat.
+    !   numMp(*)           : Number of non-zero elements in row of pMat.
+    !   listMptrp(*)       : Pointer to start of rows in pMat.
+    !   listMp(*)          : Column index of pMat.
+    !   lastpr(*)          : Index of the last primitive orbital
+    !                        corresponding to a given atom.
+    !   iaorb(*)           : Atom index corresponding to a given orbital.
+    !   iphorb(*)          : Orbital index corresponding to a given
+    !                        orbital within its atom.
+    !   iprimit(*)         : Primitive index corresponding to a given
+    !                        primitive orbital within its atom.
+    !   nuo                : The number of contracted orbitals in unit cell.
+    !   nAtm               : Number of atoms in supercell.
+    !   nPrim              : Number of primitive orbitals in supercell.
+    !   nSpin              : Number of spin components.
+    !   hMat(maxnMp,nSpin) : Hamiltonian matrix (primitive).
+    !   pMat(maxnM,nSpin)  : Density matrix (contracted).
+    !   sMat(maxnMp,nSpin) : Overlap matrix (primitive).
+    !   eMat(maxnM,nSpin)  : Energy density matrix (contracted).
+    !   prec_size          : Size of the preconditioner H0 vector.
+    !
+    ! Output:
+    !    precond(prec_size): The preconditioner H0 vector itself.
     use alloc         , only : re_alloc, de_alloc
     use contract_basis, only : cont_linear_idx
     use precision     , only : dp
@@ -828,27 +877,27 @@ contains
 #endif
 
     implicit none
-    integer , intent(in)    :: maxnMp
-    integer , intent(in)    :: maxnM
-    integer , intent(in)    :: nSpin
-    integer , intent(in)    :: nuo
-    integer , intent(in)    :: nAtm
-    integer , intent(in)    :: iaorb(*)
-    integer , intent(in)    :: iphorb(*)
-    integer , intent(in)    :: iprimit(*)
-    integer , intent(in)    :: lastpr(0:nAtm)
-    integer , intent(in)    :: numM(*)
-    integer , intent(in)    :: listM(*)
-    integer , intent(in)    :: listMptr(*)
-    integer , intent(in)    :: numMp(*)
-    integer , intent(in)    :: listMp(*)
-    integer , intent(in)    :: listMptrp(*)
-    real(dp), intent(in)    :: hMat(maxnMp,nSpin)
-    real(dp), intent(in)    :: pMat(maxnM ,nSpin)
-    real(dp), intent(in)    :: sMat(maxnMp)
-    real(dp), intent(in)    :: eMat(maxnM ,nSpin)
-    integer , intent(in)    :: prec_size
-    real(dp), intent(out)   :: precond(prec_size)
+    integer , intent(in)  :: maxnMp
+    integer , intent(in)  :: maxnM
+    integer , intent(in)  :: nSpin
+    integer , intent(in)  :: nuo
+    integer , intent(in)  :: nAtm
+    integer , intent(in)  :: iaorb(*)
+    integer , intent(in)  :: iphorb(*)
+    integer , intent(in)  :: iprimit(*)
+    integer , intent(in)  :: lastpr(0:nAtm)
+    integer , intent(in)  :: numM(*)
+    integer , intent(in)  :: listM(*)
+    integer , intent(in)  :: listMptr(*)
+    integer , intent(in)  :: numMp(*)
+    integer , intent(in)  :: listMp(*)
+    integer , intent(in)  :: listMptrp(*)
+    real(dp), intent(in)  :: hMat(maxnMp,nSpin)
+    real(dp), intent(in)  :: pMat(maxnM ,nSpin)
+    real(dp), intent(in)  :: sMat(maxnMp)
+    real(dp), intent(in)  :: eMat(maxnM ,nSpin)
+    integer , intent(in)  :: prec_size
+    real(dp), intent(out) :: precond(prec_size)
 
     integer  :: ia, io, ioa, ipr, ipra, iSpin,  &
                 jc, jo, jpr, jpc, coef_idx
