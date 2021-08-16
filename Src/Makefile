@@ -686,7 +686,7 @@ compute_pw_matrix.o: sparse_matrices.o
 conjgr.o: precision.o
 conjgr_old.o: precision.o
 contract_advance_diis.o: alloc.o contract_basis_core.o m_svd.o precision.o
-contract_amn.o: alloc.o atmfuncs.o atomlist.o contract_basis.o m_orderbands.o
+contract_amn.o: alloc.o atmfuncs.o atomlist.o contract_basis.o
 contract_amn.o: m_trialorbitalclass.o matel_registry.o mneighb.o new_matel.o parallel.o
 contract_amn.o: parallelsubs.o precision.o siesta_geom.o sys.o
 contract_basis_core.o: atmfuncs.o atm_types.o precision.o
@@ -1007,7 +1007,7 @@ m_new_dm.o: siesta_options.o sparse_matrices.o sys.o units.o contract_basis.o
 m_noccbands.o: alloc.o atmfuncs.o m_spin.o parallel.o precision.o siesta_geom.o
 m_noccbands.o: sys.o
 m_options.o: precision.o
-m_orderbands.o: alloc.o parallel.o parallelsubs.o siesta2wannier90.o sys.o
+m_orderbands.o: alloc.o contract_amn.o parallel.o parallelsubs.o siesta2wannier90.o sys.o
 m_overkkneig.o: alloc.o atomlist.o m_orderbands.o parallel.o parallelsubs.o
 m_overkkneig.o: precision.o siesta_geom.o sparse_matrices.o
 m_partial_charges.o: atmfuncs.o atomlist.o mesh.o meshphi.o parallel.o

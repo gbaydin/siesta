@@ -15,6 +15,7 @@ module m_contract_amn
 
   implicit none
   public :: amn_contracted
+  public :: copy_orderbands_arrays
 
   private
   type orbitallinkedlist
@@ -31,7 +32,26 @@ module m_contract_amn
   integer , save, allocatable :: projector_gindex(:)
   real(dp), save, allocatable :: coords(:,:)
 
+
+  ! This are copies from m_orderbands to avoid
+  ! circular dependencies.
+  integer, save, pointer :: which_band_in_node(:,:)
+  integer, save, pointer :: sequential_index_included_bands(:)
+
 contains
+  subroutine copy_orderbands_arrays( wbin, siib )
+    ! This routine is used to avoid circular dependencies within
+    ! the wannierisation part.
+    implicit none
+    integer, pointer, intent(in) :: wbin(:,:)
+    integer, pointer, intent(in) :: siib(:)
+
+    nullify( which_band_in_node, sequential_index_included_bands )
+    which_band_in_node              => wbin
+    sequential_index_included_bands => siib
+  end subroutine copy_orderbands_arrays
+
+
   subroutine amn_contracted( ispin, numproj, numkpoints, kpointsfrac, &
                              projections, numincbands, nincbands_loc, &
                              coeffs, Amnmat )
@@ -78,8 +98,6 @@ contains
     use trialorbitalclass , only : to=>trialorbital
 #ifdef MPI
     use parallelsubs      , only : GetNodeOrbs
-    use m_orderbands      , only : which_band_in_node, &
-                                   sequential_index_included_bands
     use mpi_siesta        , only : MPI_double_complex, MPI_sum, MPI_Comm_World,&
                                    MPI_AllReduce
 #endif
@@ -323,7 +341,7 @@ contains
 
       do iorb = lasto( atom-1 )+1, lasto( atom )
         joa = iphorb( iorb )
-        if ( (rcut_contracted(specie,atom,joa) + trialrcut) < rij ) cycle
+        if ( (rcut_contracted(specie) + trialrcut) < rij ) cycle
 
         allocate(newitem)
         newitem%center(1:3) = xij(1:3,jneig) + trialcenter(1:3)

@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -8,38 +8,38 @@
 
       module m_orderbands
 
-      integer, dimension(:),   save, public, pointer :: 
+      integer, dimension(:),   save, public, pointer ::
      .   index_included_band
-!     This array has the length of the total number of included bands 
+!     This array has the length of the total number of included bands
 !     for wannierization.
 !     It points to the global index of the band that is included.
 !     Depending on the number of included bands and the number of nodes
-!     on which the calculation is run, 
+!     on which the calculation is run,
 !     it might not be ordered sequentially.
-!     This means that the 
+!     This means that the
 !     index_included_bands(1) is usually the lowest energy band for a
 !     given k-point,
-!     but 
+!     but
 !     index_included_bands(2) can be other band in the list
 !     (not necesarilly the next lower energy band).
       integer, dimension(:),   save, public, pointer ::
      .   node_included_band
-!     This array has the length of the total number of included bands 
+!     This array has the length of the total number of included bands
 !     for wannierization.
 !     It points to the node where the coefficients of the included band
 !     will be stored
-      integer, dimension(:),   save, public, pointer ::  
+      integer, dimension(:),   save, public, pointer ::
      .   node_diagon_all
 !     This array has the length of all the bands in the unit cell.
 !     It tells you on which node a given band is stored
 !     when all the bands are considered!
 !     (i. e. before the eventual exclusion of some bands)
-      integer, dimension(:),   save, public, pointer :: 
+      integer, dimension(:),   save, public, pointer ::
      .   band_index_in_node
-!     This array has the length of the total number of included bands 
+!     This array has the length of the total number of included bands
 !     for wannierization.
 !     For each included band, it tells you what is the local index of
-!     the band in the node.     
+!     the band in the node.
       integer, dimension(:,:), save, public, pointer::
      .   which_band_in_node
 !     First dimension of the array: number of nodes
@@ -68,7 +68,7 @@ C Populates some arrays that identify in which node the different bands
 C are stored.
 C See explanation of the different arrays above
 C Written by J. Junquera, May 2015
-C **************************** INPUT ********************************** 
+C **************************** INPUT **********************************
 C integer nuo                    : Number of (local) orbitals in the unit cell
 C integer nuotot                 : Number of orbitals in the unit cell
 C integer numincbands            : Number of bands considered for
@@ -77,6 +77,7 @@ C *************************** OUTPUT **********************************
 C The different arrays declared above in the module
 C *********************************************************************
 
+      use m_contract_amn,     only : copy_orderbands_arrays
       use m_siesta2wannier90, only : isexcluded
       use m_siesta2wannier90, only : blocksizeincbands
       use m_siesta2wannier90, only : nincbands_loc
@@ -90,7 +91,7 @@ C *********************************************************************
       use sys,                only : die
 !     End debugging
 
-      implicit none 
+      implicit none
 
       integer, intent(in)  :: nuo           ! Number of bands stored in
                                             !    the local node
@@ -98,28 +99,28 @@ C *********************************************************************
       integer, intent(in)  :: numincbands   ! Number of bands considered
                                             !    for wannierization
 
-      integer 
+      integer
      .  jband, nodejband
 
       integer :: n           ! Counter for loops on nodes
       integer :: noccloc     ! Number of bands in the local node
                              !    (before excluding bands for diagonalization)
-      integer :: ibandl      ! Counter for loops on the local bands 
+      integer :: ibandl      ! Counter for loops on the local bands
                              !    on a given node
       integer :: iband_included ! Counter for loops on included bands
       integer :: Nodeibandg  ! On which node will be stored the
-                             !    coefficients of a particular band after 
+                             !    coefficients of a particular band after
                              !    the exclusion of all not considered bands
       integer :: icounter    ! Counter to count the number of included
                              !    bands for wannierization
       integer :: ibandg      ! Counter for loops on all the bands (global)
       integer :: maxilocalb  ! Maximum number of ilocal bands
-     
 
-      integer, allocatable, dimension(:) ::  bandspernode ! Counts how many 
+
+      integer, allocatable, dimension(:) ::  bandspernode ! Counts how many
                                                           !   bands are stored
                                                           !   on each node
-      integer 
+      integer
      .  MPIerror
       integer, external :: indxg2p
 
@@ -128,19 +129,19 @@ C *********************************************************************
 !     after wannierization.
       maxilocalb = numincbands/Nodes + 1
 
-!     Allocate the arrays where the indices of the bands included for 
-!     wannierization, and the node that will contain its coefficients 
+!     Allocate the arrays where the indices of the bands included for
+!     wannierization, and the node that will contain its coefficients
 !     will be references
       nullify( index_included_band )
-      call re_alloc( index_included_band, 1, numincbands, 
+      call re_alloc( index_included_band, 1, numincbands,
      &               name='index_included_band', routine='order_index' )
 
       nullify( node_included_band )
-      call re_alloc( node_included_band, 1, numincbands, 
+      call re_alloc( node_included_band, 1, numincbands,
      &               name='node_included_band', routine='order_index' )
 
       nullify( node_diagon_all )
-      call re_alloc( node_diagon_all, 1, nuotot, 
+      call re_alloc( node_diagon_all, 1, nuotot,
      &               name='node_diagon_all', routine='order_index' )
 
       nullify( band_index_in_node )
@@ -153,7 +154,7 @@ C *********************************************************************
 
       nullify( sequential_index_included_bands )
       call re_alloc( sequential_index_included_bands, 1, nuotot,
-     &               name='sequential_index_included_bands', 
+     &               name='sequential_index_included_bands',
      &               routine='order_index' )
 
       if (.not. allocated(bandspernode)) then
@@ -163,7 +164,7 @@ C *********************************************************************
       do n = 0, Nodes - 1
         call GetNodeOrbs( nuotot, n, Nodes, noccloc )
 !! For debugging
-!        write(6,'(a,4i5)')' order_index: Node, n, nuotot, noccloc = ', 
+!        write(6,'(a,4i5)')' order_index: Node, n, nuotot, noccloc = ',
 !     .                       Node, n, nuotot, noccloc
 !! End debugging
         do ibandg = 1, nuotot
@@ -172,14 +173,14 @@ C *********************************************************************
             node_diagon_all(ibandg) = n
           endif
         enddo
-      enddo 
+      enddo
 
 !! For debugging
 !        do ibandg = 1, nuotot
 !          write(6,'(a,4i5)')
-!     .     ' order_index: Node, ibandg, node_diagon_all=', 
+!     .     ' order_index: Node, ibandg, node_diagon_all=',
 !     .                    Node, ibandg, node_diagon_all(ibandg)
-!        enddo 
+!        enddo
 !! End debugging
 
 !     Set up the indices of the included bands
@@ -196,8 +197,8 @@ C *********************************************************************
 !     routines use implicitly the Blocksize determined at the
 !     beginning of the program.
 
-      jband = 0 
-      do n = 0, Nodes-1 
+      jband = 0
+      do n = 0, Nodes-1
         call GetNodeOrbs( nuotot, n, Nodes, noccloc )
         do ibandl = 1, noccloc
           call LocalToGlobalOrb( ibandl, n, Nodes, ibandg )
@@ -221,9 +222,9 @@ C *********************************************************************
         nodejband = node_included_band(jband)
         bandspernode(nodejband) = bandspernode(nodejband) + 1
         band_index_in_node(jband) = bandspernode(nodejband)
-!       Given a band and a local index, identiy the global index 
+!       Given a band and a local index, identiy the global index
 !       of the band that is stored there
-        which_band_in_node(nodejband,band_index_in_node(jband)) = 
+        which_band_in_node(nodejband,band_index_in_node(jband)) =
      .       index_included_band(jband)
       enddo
 
@@ -235,7 +236,7 @@ C *********************************************************************
           icounter = icounter + 1
           sequential_index_included_bands(ibandg) = icounter
         endif
-      enddo 
+      enddo
 
 !!     For debugging
 !      do ibandg = 1, nuotot
@@ -248,24 +249,26 @@ C *********************************************************************
 !        jband = index_included_band(iband_included)
 !        write(6,'(a,6i5)')
 !     .   ' Node, iband_included, index, node, local index, sequential=',
-!     .     Node, iband_included, index_included_band(iband_included), 
+!     .     Node, iband_included, index_included_band(iband_included),
 !     .     node_included_band(iband_included),
 !     .     band_index_in_node(iband_included),
 !     .     sequential_index_included_bands(jband)
 !      enddo
 !
-!      do n = 0, Nodes-1 
+!      do n = 0, Nodes-1
 !        do ibandl = 1, nincbands_loc
 !          write(6,'(a,4i5)')
 !     .      ' Node, n, ibandl, orbital =',
 !     .        Node, n, ibandl, which_band_in_node(n,ibandl)
-!        enddo 
-!      enddo 
+!        enddo
+!      enddo
 !
 !      call die()
 !!     End debugging
 
       deallocate(bandspernode)
+      call copy_orderbands_arrays( which_band_in_node,
+     &                             sequential_index_included_bands )
 
       end subroutine order_index
 #endif
