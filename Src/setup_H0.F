@@ -158,11 +158,10 @@ C     Add on force field contribution to energy
         H_so_off = cmplx(0._dp, 0._dp, dp)
         if (doing_contractions()) then
           call nlefsm_cont_SO_off( scell, na_u, na_s, isa, xa, indxua,
-     &                 maxnh, lasto, lastkb, lastpr, iphorb, iphKB,
-     &                 iprimit, numh, listhptr, listh, spin%Grid,
-     &                 dummy_E, dummy_Eso, dummy_fa, dummy_stress,
-     &                 H_val, H_so_off, matrix_elements_only=.true.,
-     &                 ill_defined_sr_so_split=ill_defined_sr_so_split )
+     &                 maxnh, lasto, lastkb, iphorb, iphKB, numh,
+     &                 listhptr, listh, spin%Grid, dummy_E, dummy_Eso,
+     &                 dummy_fa, dummy_stress, H_val, H_so_off, .true.,
+     &                 ill_defined_sr_so_split )
         else
             call nlefsm_SO_off(scell, na_u, na_s, isa, xa, indxua,
      &                 maxnh, maxnh, lasto, lastkb, iphorb, iphKB,

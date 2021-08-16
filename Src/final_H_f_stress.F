@@ -175,10 +175,9 @@
       if ( .not.spin%SO_offsite ) then
         if ( doing_contractions() ) then
           call nlefsm_cont( scell, na_u, na_s, isa, xa, indxua, maxnh,
-     &                      maxnh, lasto,  lastkb, lastpr, iphorb,
-     &                      iphKB, iprimit, numh, listhptr, listh,
-     &                      spin%spinor, Dscf, Enl, fal, stressl,
-     &                      H_tmp, .false. )
+     &                      maxnh, lasto,  lastkb, iphorb, iphKB,
+     &                      numh, listhptr, listh, spin%spinor, Dscf,
+     &                      Enl, fal, stressl, H_tmp, .false. )
         else
           call nlefsm( scell, na_u, na_s, isa, xa, indxua,
      &                 maxnh, maxnh, lasto, lastkb, iphorb, iphKB,
@@ -196,12 +195,10 @@
 
         if ( doing_contractions() ) then
           call nlefsm_cont_SO_off( scell, na_u, na_s, isa, xa, indxua,
-     &                             maxnh, lasto, lastkb, lastpr, iphorb,
-     &                             iphKB, iprimit, numh, listhptr,
-     &                             listh, spin%Grid, Enl, Eso, fal,
-     &                             stressl, H_tmp, H_so_off,
-     &                             matrix_elements_only = .false.,
-     &                        ill_defined_sr_so_split = dummy_logical )
+     &                             maxnh, lasto, lastkb, iphorb, iphKB,
+     &                             numh, listhptr, listh, spin%Grid,
+     &                             Enl, Eso, fal, stressl, H_tmp,
+     &                             H_so_off, .false., dummy_logical )
         else
           call nlefsm_SO_off(scell, na_u, na_s, isa, xa, indxua,
      &                       maxnh, maxnh, lasto, lastkb, iphorb,

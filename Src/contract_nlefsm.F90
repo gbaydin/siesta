@@ -6,58 +6,64 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module m_nlefsm_cont
+  !   This module contains adaptations of nlefsm and nlefsm_SO_off to the
+  ! contracted orbitals scheme, adding matrix, forces and stress contributions
+  ! due to VKB interactions.
+  !   In both cases the adaptation is pretty simple: for each atom-atom
+  ! interaction, we first calculate the primitive terms for Ski and its
+  ! gradient, and we contract them afterwards.
+
   implicit none
   public :: nlefsm_cont
   public :: nlefsm_cont_SO_off
   private
+
 contains
 
   subroutine nlefsm_cont( scell, nua, na, isa, xa, indxua, maxnh, maxnd, &
-                          lasto,  lastkb, lastpr, iphorb, iphKB, iprimit,&
+                          lasto,  lastkb, iphorb, iphKB, &
                           numh, listhptr, listh, nspin, Dscf, Enl, fa,   &
                           stress, H , matrix_elements_only )
-  ! Calculates non-local (NL) pseudopotential contribution to total
-  ! energy, atomic forces, stress and hamiltonian matrix elements.
-  ! Energies in Ry. Lengths in Bohr. Copied and adapted from nlefsm.
-  !
-  ! Input:
-  !   real*8  scell(3,3)       : Supercell vectors SCELL(IXYZ,IVECT).
-  !   integer nua              : Number of atoms in unit cell.
-  !   integer na               : Number of atoms in supercell.
-  !   integer isa(na)          : Species index of each atom.
-  !   real*8  xa(3,na)         : Atomic positions in cartesian coordinates.
-  !   integer indxua(na)       : Index of equivalent atom in unit cell.
-  !   integer maxnh            : First dimension of H and listh.
-  !   integer maxnd            : Maximum number of elements of the density
-  !                              matrix.
-  !   integer lasto(0:na)      : Position of last orbital of each atom.
-  !   integer lastkb(0:na)     : Position of last KB projector of each atom.
-  !   integer lastpr(0:na)     : Position of last primitive of each atom.
-  !   integer iphorb(no)       : Orbital index of each orbital in its atom,
-  !                              where no = lasto(na).
-  !   integer iphKB(nokb)      : Index of each KB projector in its atom, where
-  !                              nokb = lastkb(na).
-  !   integer iprimit(npr)     : Primitive orbital index of each orbital in
-  !                              its atom, where npr = lastpr(na).
-  !   integer numh(nuo)        : Number of nonzero elements of each row of the
-  !                              hamiltonian matrix.
-  !   integer listhptr(nuo)    : Pointer to the start of each row (-1) of the
-  !                              hamiltonian matrix.
-  !   integer listh(maxnh)     : Nonzero hamiltonian-matrix element column
-  !                              indexes for each matrix row.
-  !   integer nspin            : Number of spinor components (really
-  !                              min(nspin,2)) If computing only matrix
-  !                              elements, it can be set to 1.
-  !   integer Dscf(maxnd,nspin): Density matrix. Not touched if computing
-  !                              only matrix elements.
-  !   logical matrix_elements_only: Only compute matrix elements.
-  ! Input/Output:
-  !   real*8 fa(3,na)          : NL forces (added to input fa).
-  !   real*8 stress(3,3)       : NL stress (added to input stress).
-  !   real*8 H(maxnh,nspin)    : NL Hamiltonian (added to input H).
-  !
-  ! Output:
-  !   real*8 Enl               : NL energy.
+    ! Calculates non-local (NL) pseudopotential contribution to total
+    ! energy, atomic forces, stress and hamiltonian matrix elements.
+    ! Energies in Ry. Lengths in Bohr. Adapted from nlefsm.
+    !
+    ! Input:
+    !   scell(3,3)          : Supercell vectors SCELL(IXYZ,IVECT).
+    !   nua                 : Number of atoms in unit cell.
+    !   na                  : Number of atoms in supercell.
+    !   isa(na)             : Species index of each atom.
+    !   xa(3,na)            : Atomic positions in cartesian coordinates.
+    !   indxua(na)          : Index of equivalent atom in unit cell.
+    !   maxnh               : First dimension of H and listh.
+    !   maxnd               : Maximum number of elements of the density
+    !                         matrix.
+    !   lasto(0:na)         : Position of last orbital of each atom.
+    !   lastkb(0:na)        : Position of last KB projector of each atom.
+    !   iphorb(no)          : Orbital index of each orbital in its atom,
+    !                         where no = lasto(na).
+    !   iphKB(nokb)         : Index of each KB projector in its atom, where
+    !                         nokb = lastkb(na).
+    !   numh(nuo)           : Number of nonzero elements of each row of the
+    !                         hamiltonian matrix.
+    !   listhptr(nuo)       : Pointer to the start of each row (-1) of the
+    !                         hamiltonian matrix.
+    !   listh(maxnh)        : Nonzero hamiltonian-matrix element column
+    !                         indexes for each matrix row.
+    !   nspin               : Number of spinor components (really
+    !                         min(nspin,2)) If computing only matrix
+    !                         elements, it can be set to 1.
+    !   Dscf(maxnd,nspin)   : Density matrix. Not touched if computing
+    !                         only matrix elements.
+    !   matrix_elements_only: Only compute matrix elements.
+    !
+    ! Input/Output:
+    !   fa(3,na)            : NL forces (added to input fa).
+    !   stress(3,3)         : NL stress (added to input stress).
+    !   H(maxnh,nspin)      : NL Hamiltonian (added to input H).
+    !
+    ! Output:
+    !   Enl                 : NL energy.
     use alloc         , only : re_alloc, de_alloc
     use atomlist      , only : in_kb_orb_u_range
     use atmfuncs      , only : rcut, epskb, orb_gindex, kbproj_gindex, &
@@ -81,10 +87,8 @@ contains
     integer,  intent(in)    :: indxua(na)
     integer,  intent(in)    :: lasto(0:na)
     integer,  intent(in)    :: lastkb(0:na)
-    integer,  intent(in)    :: lastpr(0:na)
     integer,  intent(in)    :: iphorb(*)
     integer,  intent(in)    :: iphKB(*)
-    integer,  intent(in)    :: iprimit(*)
     integer,  intent(in)    :: maxnd
     integer,  intent(in)    :: maxnh
     integer,  intent(in)    :: numh(*)
@@ -108,20 +112,19 @@ contains
 
     integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ispin, ix, ig, &
                 kg, j, jno, jo, jx, ka, ko, koa, ks, kua, nna, nno, no,  &
-                nuo, nuotot, maxkba, ipr, ipra, npri, nkbi
+                nuo, nuotot, maxkba, ipra, npri, nkbi
     integer  :: natoms_k_over, max_nno_used
     logical  :: within
     real(dp) :: ccoef_i, Cijk, epsk, fik, rki, rmax, rmaxkb, rmaxo, volume, &
                 Sik, Sjk, Ski_t
     real(dp) :: grSki_t(3)
 
-    integer , dimension(:)    , pointer :: iano, iono
-    logical , dimension(:)    , pointer :: listed, listedall
-    real(dp), dimension(:)    , pointer :: Di, Vi
-    real(dp), dimension(:,:)  , pointer :: Ski, xno
-    real(dp), dimension(:,:,:), pointer :: grSki
-    real(dp), allocatable :: rorbmax(:), rkbmax(:)
-    real(dp), allocatable :: pSki(:,:), pgrSki(:,:,:)
+    integer , pointer     :: iano(:), iono(:)
+    logical , pointer     :: listed(:), listedall(:)
+    real(dp), pointer     :: Di(:), Vi(:)
+    real(dp), pointer     :: Ski(:,:), xno(:,:)
+    real(dp), pointer     :: grSki(:,:,:)
+    real(dp), allocatable :: rorbmax(:), rkbmax(:), pSki(:,:), pgrSki(:,:,:)
 
     call timer( 'nlefsm_cont', 1 )
 
@@ -414,52 +417,52 @@ contains
   ! nlefsm_SO_off calculates the KB elements to the total Hamiltonian (including the
   ! SO contribution) when Off-Site Spin Orbit is included in the calculation
   subroutine nlefsm_cont_SO_off( scell, nua, na, isa, xa, indxua, maxnh, lasto,&
-                                 lastkb, lastpr, iphorb,  iphKB, iprimit, numh,&
-                                 listhptr, listh, nspin, Enl, Enl_offsiteSO,   &
-                                 fa, stress, H0 , H0_off, matrix_elements_only,&
+                                 lastkb, iphorb,  iphKB, numh, listhptr, listh,&
+                                 nspin, Enl, Enl_offsiteSO, fa, stress, H0,    &
+                                 H0_off, matrix_elements_only, &
                                  ill_defined_sr_so_split )
-  ! Calculates non-local (NL) pseudopotential contribution to total energy,
-  ! atomic forces, stress and hamiltonian matrix elements.
-  ! Copied and adapted from nlefsm_SO_off.
-  !
-  ! Input:
-  !   real*8  scell(3,3)       : Supercell vectors SCELL(IXYZ,IVECT).
-  !   integer nua              : Number of atoms in unit cell.
-  !   integer na               : Number of atoms in supercell.
-  !   integer isa(na)          : Species index of each atom.
-  !   real*8  xa(3,na)         : Atomic positions in cartesian coordinates.
-  !   integer indxua(na)       : Index of equivalent atom in unit cell.
-  !   integer maxnh            : First dimension of H and listh.
-  !   integer lasto(0:na)      : Position of last orbital of each atom.
-  !   integer lastkb(0:na)     : Position of last KB projector of each atom.
-  !   integer lastpr(0:na)     : Position of last primitive of each atom.
-  !   integer iphorb(no)       : Index of each orbital in its atom, where
-  !                              no = lasto(na).
-  !   integer iphKB(nokb)      : Index of each KB projector in its atom,
-  !                              where nokb = lastkb(na).
-  !   integer iprimit(npr)     : Index of each primitive in its atom,
-  !                              where npr = lastpr(na).
-  !   integer numh(nuo)        : Number of nonzero elements of each row of the
-  !                              hamiltonian matrix.
-  !   integer listhptr(nuo)    : Pointer to the start of each row (-1) of the
-  !                              hamiltonian matrix.
-  !   integer listh(maxnh)     : Nonzero hamiltonian-matrix element column
-  !                              indexes for each matrix row.
-  !   integer nspin            : Number of spin_grid components (really min(nspin,4))
-  !                              If computing only matrix elements, it
-  !                              can be set to 1.
-  !   integer Dscf(maxnd,nspin): Density matrix. Not touched if computing
-  !                              only matrix elements.
-  !   logical matrix_elements_only: Only compute matrix elements.
-  !
-  ! Input/Output:
-  !   real*8 fa(3,na)               : NL forces (added to input fa).
-  !   real*8 stress(3,3)            : NL stress (added to input stress).
-  !   real*8 H0(maxnh,nspin)        : NL Hamiltonian (added to input H).
-  !   complex*16 H0_off(maxnh,nspin): NL off-site Hamiltonian (added to H).
-  !
-  ! Output:
-  !   real*8 Enl : NL energy.
+    ! Calculates non-local (NL) pseudopotential contribution to total energy,
+    ! atomic forces, stress and hamiltonian matrix elements.
+    ! Adapted from nlefsm_SO_off.
+    !
+    ! Input:
+    !   scell(3,3)             : Supercell vectors SCELL(IXYZ,IVECT).
+    !   nua                    : Number of atoms in unit cell.
+    !   na                     : Number of atoms in supercell.
+    !   isa(na)                : Species index of each atom.
+    !   xa(3,na)               : Atomic positions in cartesian coordinates.
+    !   indxua(na)             : Index of equivalent atom in unit cell.
+    !   maxnh                  : First dimension of H and listh.
+    !   lasto(0:na)            : Position of last orbital of each atom.
+    !   lastkb(0:na)           : Position of last KB projector of each atom.
+    !   iphorb(no)             : Index of each orbital in its atom, where
+    !                            no = lasto(na).
+    !   iphKB(nokb)            : Index of each KB projector in its atom,
+    !                            where nokb = lastkb(na).
+    !   numh(nuo)              : Number of nonzero elements of each row of the
+    !                            hamiltonian matrix.
+    !   listhptr(nuo)          : Pointer to the start of each row (-1) of the
+    !                            hamiltonian matrix.
+    !   listh(maxnh)           : Nonzero hamiltonian-matrix element column
+    !                            indexes for each matrix row.
+    !   nspin                  : Number of spin_grid components (in truth,
+    !                            min(nspin,4)). If computing only matrix
+    !                            elements, it can be set to 1.
+    !   Dscf(maxnd,nspin)      : Density matrix. Not touched if computing
+    !                            only matrix elements.
+    !   matrix_elements_only   : Only compute matrix elements.
+    !
+    ! Input/Output:
+    !   fa(3,na)               : NL forces (added to input fa).
+    !   stress(3,3)            : NL stress (added to input stress).
+    !   H0(maxnh,nspin)        : NL Hamiltonian (added to input H).
+    !   H0_off(maxnh,nspin)    : NL off-site Hamiltonian (added to H).
+    !
+    ! Output:
+    !   Enl                    : NL energy.
+    !   Enl_offsiteSO          : NL contribution in the offsite approximation.
+    !   ill_defined_sr_so_split: Indicates whether we have an ill defined
+    !                            split for debugging purposes.
     use alloc          , only : re_alloc, de_alloc
     use atomlist       , only : in_kb_orb_u_range
     use atmfuncs       , only : rcut, orb_gindex, kbproj_gindex, epskb, &
@@ -485,10 +488,8 @@ contains
     integer    , intent(in)    :: indxua(na)
     integer    , intent(in)    :: lasto(0:na)
     integer    , intent(in)    :: lastkb(0:na)
-    integer    , intent(in)    :: lastpr(0:na)
     integer    , intent(in)    :: iphKB(*)
     integer    , intent(in)    :: iphorb(*)
-    integer    , intent(in)    :: iprimit(*)
     integer    , intent(in)    :: maxnh
     integer    , intent(in)    :: numh(*)
     integer    , intent(in)    :: listhptr(*)
@@ -503,7 +504,6 @@ contains
     real(dp)   , intent(inout) :: H0(maxnh)
     complex(dp), intent(inout) :: H0_off(maxnh,4)
 
-
     real(dp) :: volcel
     external :: timer, volcel
 
@@ -512,8 +512,7 @@ contains
 
     integer  :: ia, ikb, ina, ind, ino, io, iio, ioa, is, ispin, ix, ig,     &
                 kg, j, jno, jo, jx, ka, ko, koa, ks, kua, nkb, nna, nno, no,  &
-                nuo, nuotot, maxkba, nd, ndn, l, koa1, koa2, ipr, ipra, nkbi, &
-                npri
+                nuo, nuotot, maxkba, nd, ndn, l, koa1, koa2, ipra, nkbi, npri
     logical  :: within
     real(dp) :: ccoef_i, Cijk, Cvj, fik, rki, rmax, rmaxkb, rmaxo, volume, Vit,&
                 Vit_saved, Ski_t
@@ -522,13 +521,13 @@ contains
     complex(dp) :: V_sot(2,2), F_so(3,2,2), E_offsiteSO(4)
     type(species_info), pointer :: spp
 
-    integer    , dimension(:)    , pointer :: iano, iono
-    logical    , dimension(:)    , pointer :: listed, listedall
-    real(dp)   , dimension(:)    , pointer :: Di, Vi ! This is Vion
-    real(dp)   , dimension(:,:)  , pointer :: Ski, xno
-    real(dp)   , dimension(:,:,:), pointer :: grSki
-    complex(dp), dimension(:,:,:), pointer :: V_so(:,:,:), Ds(:,:,:)
-    real(dp), allocatable :: pSki(:,:), pgrSki(:,:,:)
+    integer    , pointer     :: iano(:), iono(:)
+    logical    , pointer     :: listed(:), listedall(:)
+    real(dp)   , pointer     :: Di(:), Vi(:) ! This is Vion
+    real(dp)   , pointer     :: Ski(:,:), xno(:,:)
+    real(dp)   , pointer     :: grSki(:,:,:)
+    complex(dp), pointer     :: V_so(:,:,:), Ds(:,:,:)
+    real(dp)   , allocatable :: pSki(:,:), pgrSki(:,:,:)
 
     call timer( 'nlefsm_cont_SO_off', 1 )
 
@@ -544,8 +543,7 @@ contains
         ioa    = iphKB(ikb)
         rmaxkb = max( rmaxkb, rcut(is,ioa) )
       enddo
-      do io = lastpr(ia-1)+1, lastpr(ia)
-        ioa   = iprimit(io)
+      do ioa = 1, noprims(is)
         rmaxo = max( rmaxo, rcut(is,ioa) )
       enddo
     enddo

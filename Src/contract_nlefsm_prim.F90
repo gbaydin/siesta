@@ -6,58 +6,58 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module m_nlefsm_primit
-
+  !   This module contains adaptations of nlefsm and nlefsm_SO_off to the
+  ! primitive orbitals adding matrix contributions due to VKB interactions.
   use precision, only : dp
 
   implicit none
-
   public :: nlefsm_prim
   public :: nlefsm_prim_SO_off
   private
 
-
-CONTAINS
+contains
 
   subroutine nlefsm_prim( scell, nua, na, isa, xa, maxnM, lastkb, lastpr, &
                           iphKB, iprimit, numM, listMptr, listM, H0 )
-  ! Calculates non-local (NL) pseudopotential contribution to hamiltonian
-  ! matrix elements in the primitive basis space. Copied and adapted
-  ! from nlefsm
-  !
-  ! Input:
-  !   real*8  scell(3,3)   : Supercell vectors SCELL(IXYZ,IVECT).
-  !   integer nua          : Number of atoms in unit cell.
-  !   integer na           : Number of atoms in supercell.
-  !   integer isa(na)      : Species index of each atom.
-  !   real*8  xa(3,na)     : Atomic positions in cartesian coordinates.
-  !   integer maxnM        : First dimension of H and listM.
-  !   integer lastkb(0:na) : Position of last KB projector of each atom
-  !   integer lastpr(0:na) : Position of last primitive orbital of each atom
-  !   integer iphKB(nokb)  : Index of each KB projector in its atom,
-  !                          where nokb=lastkb(na)
-  !   integer iprimit(npr) : Primitive orbital index of each orbital in its atom,
-  !                          where npr=lastpr(na)
-  !   integer numM(nuo)    : Number of nonzero elements of each row of the
-  !                          hamiltonian matrix
-  !   integer listMptr(nuo): Pointer to the start of each row (-1) of the
-  !                          hamiltonian matrix
-  !   integer listM(maxnM) : Nonzero hamiltonian-matrix element column
-  !                          indexes for each matrix row
-  ! Input/Output:
-  !   real*8 H0(maxnM)     : NL Hamiltonian (added to input H)
-    use precision,     only : dp
-    use parallel,      only : Node, Nodes
-    use parallelsubs,  only : GetNodePrims, LocalToGlobalPrim, GlobalToLocalPrim
-    use atm_types,     only : nspecies
-    use atomlist,      only : in_kb_orb_u_range
-    use atmfuncs,      only : rcut, epskb, orb_gindex, kbproj_gindex, nkbfis, &
+    ! Calculates non-local (NL) pseudopotential contribution to hamiltonian
+    ! matrix elements in the primitive basis space.
+    ! Adapted from nlefsm.
+    !
+    ! Input:
+    !   scell(3,3)   : Supercell vectors SCELL(IXYZ,IVECT).
+    !   nua          : Number of atoms in unit cell.
+    !   na           : Number of atoms in supercell.
+    !   isa(na)      : Species index of each atom.
+    !   xa(3,na)     : Atomic positions in cartesian coordinates.
+    !   maxnM        : First dimension of H and listM.
+    !   lastkb(0:na) : Position of last KB projector of each atom
+    !   lastpr(0:na) : Position of last primitive orbital of each atom
+    !   iphKB(nokb)  : Index of each KB projector in its atom,
+    !                  where nokb=lastkb(na)
+    !   iprimit(npr) : Primitive orbital index of each orbital in its atom,
+    !                  where npr=lastpr(na)
+    !   numM(nuo)    : Number of nonzero elements of each row of the
+    !                  hamiltonian matrix
+    !   listMptr(nuo): Pointer to the start of each row (-1) of the
+    !                  hamiltonian matrix
+    !   listM(maxnM) : Nonzero hamiltonian-matrix element column
+    !                  indexes for each matrix row
+    ! Input/Output:
+    !   H0(maxnM)    : NL Hamiltonian (added to input H)
+    use alloc       , only : re_alloc, de_alloc
+    use atmfuncs    , only : rcut, epskb, orb_gindex, kbproj_gindex, nkbfis, &
                               noprims
-    use chemical,      only : is_floating
-    use neighbour,     only : iana=>jan, r2ki=>r2ij, xki=>xij, mneighb, &
+    use atm_types   , only : nspecies
+    use atomlist    , only : in_kb_orb_u_range
+    use chemical    , only : is_floating
+    use m_new_matel , only : new_matel
+    use neighbour   , only : iana=>jan, r2ki=>r2ij, xki=>xij, mneighb, &
                               reset_neighbour_arrays
-    use alloc,         only : re_alloc, de_alloc
-    use m_new_matel,   only : new_matel
+    use parallel    , only : Node, Nodes
+    use parallelsubs, only : GetNodePrims, LocalToGlobalPrim, GlobalToLocalPrim
+    use precision   , only : dp
 
+    implicit none
     real(dp), intent(in)    :: scell(3,3)
     integer,  intent(in)    :: na
     integer,  intent(in)    :: nua
@@ -323,51 +323,52 @@ CONTAINS
     call timer( 'nlefsm_prim', 2 )
   end subroutine nlefsm_prim
 
-  ! nlefsm_SO_off calculates the KB elements to the total Hamiltonian (including the
-  ! SO contribution) when Off-Site Spin Orbit is included in the calculation
-  subroutine nlefsm_prim_SO_off( scell, nua, na, isa, xa, maxnM, lastkb, lastpr, &
-                                iphKB, iprimit, numM, listMptr, listM, H0,&
-                                H0_off, ill_defined_sr_so_split )
-  ! Calculates non-local (NL) pseudopotential contribution to Hamiltonian
-  ! matrix elements. Copied and adapted from nlefsm_SO_off.
-  !
-  ! Input:
-  !   real*8  scell(3,3)      : Supercell vectors SCELL(IXYZ,IVECT).
-  !   integer nua             : Number of atoms in unit cell.
-  !   integer na              : Number of atoms in supercell.
-  !   integer isa(na)         : Species index of each atom.
-  !   real*8  xa(3,na)        : Atomic positions in cartesian coordinates.
-  !   integer maxnM           : First dimension of H and listM.
-  !   integer lastkb(0:na)    : Position of last KB projector of each atom.
-  !   integer lastpr(0:na)    : Position of last primitive orbital of each atom.
-  !   integer iphKB(nokb)     : Index of each KB projector in its atom,
-  !                             where nokb=lastkb(na).
-  !   integer iprimit(npr)    : Primitive orbital index of each orbital in its atom,
-  !                             where npr=lastpr(na).
-  !   integer numM(nuo)       : Number of nonzero elements of each row of the
-  !                             hamiltonian matrix.
-  !   integer listMptr(nuo)   : Pointer to the start of each row (-1) of the
-  !                             hamiltonian matrix.
-  !   integer listM(maxnM)    : Nonzero hamiltonian-matrix element column
-  !                             indexes for each matrix row.
-  ! Input/Output:
-  !   real*8 H0(maxnM)        : NL Hamiltonian (added to input H)
-  !   cmplx*16 H0_off(maxnM,1): NL off-site Hamiltonian (added to input H)
 
-    use parallel,        only : Node, Nodes
-    use parallelsubs,    only : GetNodePrims, LocalToGlobalPrim, GlobalToLocalPrim
-    use atmfuncs,        only : rcut, orb_gindex, kbproj_gindex, epskb
-    use neighbour,       only : iana=>jan, r2ki=>r2ij, xki=>xij, &
+  subroutine nlefsm_prim_SO_off( scell, nua, na, isa, xa, maxnM, lastkb, &
+                                 lastpr, iphKB, iprimit, numM, listMptr, &
+                                 listM, H0, H0_off, ill_defined_sr_so_split )
+    ! nlefsm_SO_off calculates the KB elements to the total Hamiltonian (including the
+    ! SO contribution) when Off-Site Spin Orbit is included in the calculation.
+    ! Calculates non-local (NL) pseudopotential contribution to Hamiltonian
+    ! matrix elements. And adapted from nlefsm_SO_off.
+    !
+    ! Input:
+    !   scell(3,3)             : Supercell vectors SCELL(IXYZ,IVECT).
+    !   nua                    : Number of atoms in unit cell.
+    !   na                     : Number of atoms in supercell.
+    !   isa(na)                : Species index of each atom.
+    !   xa(3,na)               : Atomic positions in cartesian coordinates.
+    !   maxnM                  : First dimension of H and listM.
+    !   lastkb(0:na)           : Position of last KB projector of each atom.
+    !   lastpr(0:na)           : Position of last primitive orbital of each atom.
+    !   iphKB(nokb)            : Index of each KB projector in its atom,
+    !                            where nokb=lastkb(na).
+    !   iprimit(npr)           : Primitive orbital index of each orbital in its atom,
+    !                            where npr=lastpr(na).
+    !   numM(nuo)              : Number of nonzero elements of each row of the
+    !                            hamiltonian matrix.
+    !   listMptr(nuo)          : Pointer to the start of each row (-1) of the
+    !                            hamiltonian matrix.
+    !   listM(maxnM)           : Nonzero hamiltonian-matrix element column
+    !                            indexes for each matrix row.
+    ! Input/Output:
+    !   H0(maxnM)              : NL Hamiltonian (added to input H)
+    !   H0_off(maxnM,1)        : NL off-site Hamiltonian (added to input H)
+    !   ill_defined_sr_so_split: Indicates whether we have an ill defined
+    !                            split for debugging purposes.
+    use alloc         , only : re_alloc, de_alloc
+    use atmfuncs      , only : rcut, orb_gindex, kbproj_gindex, epskb
+    use atm_types     , only : species_info, species
+    use atomlist      , only : in_kb_orb_u_range
+    use chemical      , only : is_floating
+    use m_new_matel   , only : new_matel
+    use neighbour     , only : iana=>jan, r2ki=>r2ij, xki=>xij, &
                                 mneighb, reset_neighbour_arrays
-    use alloc,           only : re_alloc, de_alloc
-    use m_new_matel,     only : new_matel
-    use atm_types,       only : species_info, species
-    use siesta_options,  only : split_sr_so
-    use chemical,        only : is_floating
-    use atomlist,        only : in_kb_orb_u_range
-    use fdf
+    use parallel      , only : Node, Nodes
+    use parallelsubs  , only : GetNodePrims, LocalToGlobalPrim, GlobalToLocalPrim
+    use siesta_options, only : split_sr_so
 
-
+    implicit none
     real(dp)   , intent(in)    :: scell(3,3)
     integer    , intent(in)    :: na
     integer    , intent(in)    :: nua
