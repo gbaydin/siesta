@@ -6,35 +6,55 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_basis_c
-  use precision      , only : dp
+  !   This module contains ONLY the core part of the contraction
+  ! scheme, mainly the contraction coefficient structures and the
+  ! routines and functions needed to interect with it. For more
+  ! details go to the contract_basis module.
+  !
+  !   The structure itself is accessed via the following indexes:
+  !     * the index of the atom in the unit cell.
+  !     * the index of the contracted orbital within the atom (1:n)
+  !     * the index of the primitive within the atom (1:m)
+  !   Those three indices define a single contraction coefficient
+  ! a_miq, with m an atom, i a contracted orbital and q a primitive.
+  !
+  ! The only input variable included in this module is:
+  !  * Basis.Contraction (F): When set to true, starts using the
+  !                           adaptative contraction scheme.
+  use precision, only : dp
 
   implicit none
   ! This module's subroutines and functions
-  public :: contract_orb_size
-  public :: setup_contractions
-  public :: destroy_contractions_c
-  public :: doing_contractions
-  public :: get_total_coefs
-  public :: contractions_on
-  public :: contractions_off
-  public :: num_orbs
-
-  public :: cont_coef_c
-  public :: cont_deriv_c
-  public :: set_coef_c
-  public :: set_deriv_c
-  public :: add_coef_c
-  public :: add_deriv_c
-  public :: get_cont_linear_idx_c
-
-  public :: cpy_coefs_to_array
-  public :: cpy_deriv_to_array
-  public :: set_coefs_by_array
-
-  public :: bcast_derivs
-  public :: normalize_contraction
-  public :: rms_derivs
-
+  public :: contract_orb_size       ! For a given atom, sets the
+                                    ! number of contracted orbitals.
+  public :: setup_contractions      ! Sets up arrays.
+  public :: destroy_contractions_c  ! Destroys the contraction structures.
+  public :: doing_contractions      ! Checks if we are using contractions.
+  public :: get_total_coefs         ! Returns the total number of
+                                    ! contraction coefficients.
+  public :: contractions_on         ! Turns on contractions.
+  public :: contractions_off        ! Turns off contractions.
+  public :: num_orbs                ! Returns the number of contracted
+                                    ! orbitals for a given atomic number.
+  public :: cont_coef_c             ! Returns a contraction coefficient.
+  public :: cont_deriv_c            ! Returns a single dEda value.
+  public :: set_coef_c              ! Sets a contraction coefficient.
+  public :: set_deriv_c             ! Sets a single dEda value.
+  public :: add_coef_c              ! Adds a value to a contraction coefficient
+  public :: add_deriv_c             ! Adds a value to a single dEda value.
+  public :: get_cont_linear_idx_c   ! Gets the "linear index" of a contraction
+                                    ! coefficient, i.e. the index it would had
+                                    ! if the contraction coefficient structure
+                                    ! were a linear array.
+  public :: cpy_coefs_to_array      ! Copies all coefficients to an array.
+  public :: cpy_deriv_to_array      ! Copies all dEda values to an array.
+  public :: set_coefs_by_array      ! Copies data from an array to the
+                                    ! contraction coefficients.
+  public :: bcast_derivs            ! Broadcasts all dEda values between nodes.
+  public :: normalize_contraction   ! Normalizes the contractions of a given
+                                    ! contracted orbital.
+  public :: rms_derivs              ! Gets the RMS and maximum absolute value
+                                    ! between all of the dEda terms.
   private
   ! If we are using a contraction scheme...
   logical :: do_contraction   = .false.
