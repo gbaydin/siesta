@@ -6,8 +6,12 @@
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
 module m_contract_amn
-  use precision         , only : dp
-  use trialorbitalclass , only : to=>trialorbital
+  ! This module is an adaptation of amn for the contracted
+  ! orbital scheme. In the same way as similar subroutines,
+  ! we first calculate primitive-space interactions and
+  ! contract them afterwards.
+  use precision        , only : dp
+  use trialorbitalclass, only : to=>trialorbital
 
   implicit none
   public :: amn_contracted
@@ -35,7 +39,24 @@ contains
     ! onto trial localized orbitals. This is an adaptation of amn(), please
     ! see the original routine for more details.
     !
+    ! Input:
+    !   ispin           : Spin component to compute.
+    !   numproj         : Total number of projectors.
+    !   numkpoints      : Total number of k-points for which the overlap of
+    !                     the periodic part of the wavefunction with a
+    !                     neighbour k-point will be computed.
+    !   kpointsfrac(:,:): List of k points relative to the reciprocal lattice
+    !                     vectors. Indices: component, kpoint.
+    !   projections(:)  : Trial projection functions.
+    !   numincbands(2)  : Number of bands for wannierization after excluding
+    !                     bands.
+    !   nincbands_loc   : Number of bands for wannierization after excluding
+    !                     bands in the local Node
+    !   coeffs(:,:,:)   : Coefficients of the wavefunctions. Indices: orbital,
+    !                     band, kpoint.
     ! Output:
+    !   Amnmat(:,:,:)   : Matrix of the overlaps of trial projector funtions
+    !                     with Eigenstates of the Hamiltonian
     !   File called seedname.amn, where the overlap matrices are written in
     !   the format required by Wannier90.
     !

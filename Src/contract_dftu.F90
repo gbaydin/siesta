@@ -7,7 +7,10 @@
 ! ---
 !
 module m_dftu_cont
-
+  ! This module is an adaptation of the dftu module for the contracted
+  ! orbital spaces. In a similar manner to nlefsm, we first perform
+  ! the operations in the primitive space and then we contract them
+  ! to the proper orbital space.
   use precision, only: dp
 
   implicit none
@@ -28,7 +31,7 @@ contains
                            listhptr, listh, nspin, Dscf, Edftu, DEdftu, Hdftu,&
                            fa, stress, H, iscf, matrix_elements_only )
     ! Calculates Hubbard-like U term contribution to total energy, atomic
-    ! forces, stress and hamiltonian matrix elements. Adapted from hubbard_cont
+    ! forces, stress and hamiltonian matrix elements. Adapted from hubbard_term
     ! in module dftu.F.
     !
     ! Input:

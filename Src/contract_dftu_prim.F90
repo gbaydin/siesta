@@ -7,6 +7,8 @@
 ! ---
 !
 module m_dftu_prim
+  ! This module is an adaptation of the dftu module for the primitive
+  ! orbital spaces. In this case we only calculate Hamiltonian terms.
 
   implicit none
   public :: hubbard_prim
@@ -16,9 +18,8 @@ contains
   subroutine hubbard_prim( scell, nua, na, isa, xa, indxua, maxnMp, lastpr,  &
                            iprimit, nopr_l, numMp, listMptrp, listMp, nspin, &
                            Hprim )
-    ! Calculates Hubbard-like U term contribution to total energy, atomic
-    ! forces, stress and hamiltonian matrix elements. Adapted from hubbard_prim
-    ! in module dftu.F.
+    ! Calculates Hubbard-like U term contribution to hamiltonian matrix
+    ! elements. Adapted from hubbard_term in module dftu.F.
     !
     ! Input:
     !   scell(3,3)     : Supercell vectors SCELL(IXYZ,IVECT)
