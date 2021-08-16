@@ -1,16 +1,32 @@
+!
+! Copyright (C) 1996-2016	The SIESTA group
+!  This file is distributed under the terms of the
+!  GNU General Public License: see COPYING in the top directory
+!  or http://www.gnu.org/copyleft/gpl.txt.
+! See Docs/Contributors.txt for a list of contributors.
+!
 module m_contract_ig
-  implicit none
-  private
-  public :: get_initial_guess
-  public :: reset_siesta_vars
-
-  ! These set of subroutines get an initial guess for the contraction
-  ! coefficients starting from a decompostion (either QR or Eigenvalue)
+  !   This set of subroutines get an initial guess for the contraction
+  ! coefficients starting from a decomposition (either QR or Eigenvalue)
   ! of the density matrix. This greatly accelerates the coefficient
   ! optimization process.
+  !   We basically take the components of overlap and density matrix
+  ! belonging to a given atom, and perform the decomposition on that
+  ! square segment.
+  !
+  ! Relevant input option:
+  !  * Basis.Contraction.IGmethod (1): Indicates whether we perform a
+  !                                    RRQR (rank-revealing QR) when
+  !                                    set to 1, or an eigenvalue
+  !                                    decomposition when set to 2.
+  !
+  implicit none
+  private
+  public :: get_initial_guess ! Calculates the coefficient initial guess.
 
-  ! TO-DO: Add input option to orthogonalize initial guess and to choose
-  ! between RRQR or EVD.
+  public :: reset_siesta_vars ! Resets some arrays so change between the
+                              ! contracted and full-primitive calculations.
+
 contains
 
   subroutine get_initial_guess()
@@ -62,7 +78,7 @@ contains
         call GlobalToLocalOrb( io, node, nodes, iio )
         ioa = iphorb(io)
 
-        ! Dirty fix for parallelization, should be done correctly.
+        ! Dirty fix for parallelization, should be done better.
         if ( iio < 1 ) then
           buffer = 0.0_dp
         else
@@ -123,6 +139,8 @@ contains
   end subroutine get_initial_guess
 
   subroutine reset_siesta_vars( contracted_space )
+    ! This routine basically resets all relevant siesta arrays to switch
+    ! between the contracted and the full primitive spaces.
     use alloc           , only : re_alloc, de_alloc
     use atomlist        , only : initatomlists, superc, no_u, no_l, &
                                  indxua, lasto, lastkb, lastpr, qa, amass, &
@@ -183,6 +201,7 @@ contains
   end subroutine reset_siesta_vars
 
   subroutine decompose_rrqr( smat, themat, coefs, dec_orthog )
+    ! Perfoms the Rank-Revealing QR decomposition.
     use precision, only : dp
     implicit none
     logical , intent(in)    :: dec_orthog
@@ -233,6 +252,7 @@ contains
   end subroutine decompose_rrqr
 
   subroutine decompose_evd( smat, themat, coefs, dec_orthog )
+    ! Performs the Eigenvalue Decomposition
     use precision, only : dp
     implicit none
     logical , intent(in)    :: dec_orthog
@@ -290,6 +310,8 @@ contains
   end subroutine decompose_evd
 
   subroutine decomp_smat( smat_d, sinv_d )
+    ! Calculates the matrix S^(-1/2) using a Löwdin
+    ! decomposition, two convert into a semi-orthonormal basis.
     use precision, only : dp
     implicit none
     real(dp), intent(out)   :: sinv_d(:,:)
@@ -329,6 +351,8 @@ contains
 
 
   subroutine bubble_sort(vec, idx)
+    ! Sorts array components from max to min according to the
+    ! absolute values of each component.
     use precision, only : dp
     implicit none
     integer     , intent(out)   :: idx(:)

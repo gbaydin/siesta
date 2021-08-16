@@ -6,6 +6,10 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module m_contract_hsparse
+  ! This module contains adaptations for hsparse to the contracted
+  ! orbital and primitive orbital schemes, setting up the sparsity
+  ! patterns accordingly. It does not yet work with non-diagon methods
+  ! (i.e. CHESS or similar).
   use precision, only : dp
   implicit none
 
@@ -15,31 +19,33 @@ module m_contract_hsparse
   real(dp) :: rmax
 contains
 
-! This sub is copied from hsparse for usage when doing atomic basis
-! contractions.
-
-! logical negl         : Working option: Neglect interactions
-!                        between non-overlaping orbitals
-! real*8  cell(3,3)    : Supercell vectors CELL(IXYZ,IVECT)
-! integer nsc(3)       : Num. of unit cells in each supercell direction
-! integer na           : Number of atoms in supercell
-! real*8  xa(3,na)     : Atomic positions in cartesian coordinates
-! integer lasto(0:na)  : Last orbital of each atom in array iphorb
-! integer iphorb(no)   : Orbital index of each orbital in its atom,
-!                        where no=lasto(na)
-! integer isa(na)      : Species index of each atom
-! set_xijo             : logical
-! **************************** OUTPUT *********************************
-! xijo                  : vectors between orbital centers
-! integer nlhmax        : Maximum number
-!                         of basis orbitals interacting, either directly
-!                         or through a KB projector, with any orbital
-! integer prim_nlhmax   : Maximum number of primitive
-!                         of basis orbitals interacting, either directly
-!                         or through a KB projector, with any orbital
   subroutine hsparse_contracted( cell, nsc, na, xa, lasto, lastpr, iphorb,  &
                                  iprimit, indxuo, nlhmax, set_xijo, folding,&
                                  diagonal_folding, debug_folding )
+    ! We set up the contracted orbital sparsity given the already present
+    ! primitive sparsity.
+    !
+    ! Input:
+    !   cell(3,3)       : Supercell vectors CELL(IXYZ,IVECT).
+    !   nsc(3)          : Num. of unit cells in each supercell direction.
+    !   na              : Number of atoms in supercell.
+    !   xa(3,na)        : Atomic positions in cartesian coordinates.
+    !   lasto(0:na)     : Last orbital of each atom in array iphorb.
+    !   lastpr(0:na)    : Last primitive of each atom in array iprimit.
+    !   iphorb(no)      : Orbital index of each orbital in its atom.
+    !   iprimit(no)     : Primitive index of each primitive in its atoms.
+    !   indxuo(no)      : Original index of each orbital in the supercell.
+    !   set_xijo        : Indicates whether to set the Xijo array, which
+    !                     is the vector between two orbital centers.
+    !   diagonal_folding: Prints debug information if we are doing a
+    !                     folding calculation.
+    !
+    ! Output:
+    !   nlhmax          : Maximum number of contracted basis orbitals
+    !                     interacting, either directly or through a KB
+    !                     projector, with any other orbital.
+    !   folding         : Indicates whether we have a folding calculation.
+    !   diagonal_folding: Same as above but diagonal folding.
     use alloc          , only : re_alloc, de_alloc
     use atmfuncs       , only : rcut, noprims, nkbfis
     use contract_basis , only : listMptrp, listMp, numMp, &
@@ -494,8 +500,21 @@ contains
     call timer( 'hsparse_contracted', 2 )
   end subroutine hsparse_contracted
 
-  subroutine hsparse_primitive( negl, cell, nsc, na, isa, xa, lastpr, &
-                                iprimit, ikbour )
+  subroutine hsparse_primitive( negl, cell, nsc, na, isa, xa, &
+                                lastpr, iprimit, ikbour )
+    ! We set up the primitive orbital sparsity arrays.
+    !
+    ! Input:
+    !   negl        : Neglect interactions between non-overlaping orbitals.
+    !   cell(3,3)   : Supercell vectors CELL(IXYZ,IVECT).
+    !   nsc(3)      : Num. of unit cells in each supercell direction.
+    !   na          : Number of atoms in supercell.
+    !   isa(na)     : Species index of each atom.
+    !   xa(3,na)    : Atomic positions in cartesian coordinates.
+    !   lastpr(0:na): Last primitive of each atom in array iprimit.
+    !   iprimit(no) : Primitive index of each primitive in its atoms.
+    !   ikbour(nkb) : Indicates whether we have primitive orbitals in
+    !                 range for a given KB projector.
     use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : rcut, noprims, nkbfis
     use atm_types     , only : nspecies, species_info, species

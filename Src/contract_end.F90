@@ -1,4 +1,6 @@
 module m_contract_end
+  ! This module contains a single subroutines that calls all of the
+  ! de-initialisers related with the orbital contraction scheme.
   implicit none
   public :: contractions_end
 
