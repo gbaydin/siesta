@@ -30,8 +30,7 @@ C
       use atomlist, only: indxuo, indxupr, iaprim, iprimit
       use mesh,     only: nsp, dxa, xdop, xdsp
       use meshphi
-      use contract_basis, only: doing_contractions, rcut_contracted,
-     &                          phiatm_contracted
+      use contract_basis, only: doing_contractions, phiatm_contracted
 C
       implicit none
 

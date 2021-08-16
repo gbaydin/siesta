@@ -1,43 +1,66 @@
-! This module contains small adaptations for contraction calls
-! when dealing with supercells. Basically it's just an overlay
-! for indxua to avoid cross-dependencies.
+!
+! Copyright (C) 1996-2021	The SIESTA group
+!  This file is distributed under the terms of the
+!  GNU General Public License: see COPYING in the top directory
+!  or http://www.gnu.org/copyleft/gpl.txt.
+! See Docs/Contributors.txt for a list of contributors.
+!
 module contract_basis
+  ! This module is basically a toolbox for most needs regarding
+  ! contracted orbitals. Every contraction coefficient is accessed
+  ! via three indexes:
+  !   * atom index within supercell cell
+  !   * contracted orbital index within the atom
+  !   * primitive orbital index within the atom
+  !
+  !   All routines use indxua to convert atom index to the unit cell
+  ! in order to properly access contract_basis_core subroutines.
+  !   We can also find here sparse matrices, pointers and sparsity
+  ! structures for the primitive space.
+  !
+  ! Input variables in this module:
+  !  * Basis.Contraction.Tol (0.001) Sets the convergence threshold
+  !                                  for contraction coefficients.
   use class_dSpData1D, only : dSpData1D, delete
   use class_dSpData2D, only : dSpData2D, delete
   use class_zSpData2D, only : zSpData2D, delete
   use class_Sparsity , only : Sparsity
   use precision      , only : dp
 
-  public :: doing_contractions
-  public :: set_coef_tolerance
+  implicit none
+  public :: doing_contractions ! Checks whether we are doing contractions.
+  public :: set_coef_tolerance ! Reads tolerance input option.
 
-  public :: cont_coef
-  public :: cont_deriv
-  public :: set_coef
-  public :: set_deriv
-  public :: add_coef
-  public :: add_deriv
-  public :: cont_linear_idx
+  ! See contract_basis_core for further information on these.
+  public :: cont_coef            ! Retrieves contraction coefficient.
+  public :: cont_deriv           ! Retrieves dEda value.
+  public :: set_coef             ! Sets a contraction coefficient.
+  public :: set_deriv            ! Sets dEda value.
+  public :: add_coef             ! Adds value to a contraction coefficient.
+  public :: add_deriv            ! Adds value to dEda.
+  public :: cont_linear_idx      ! Retrieves linear index for coefficients.
 
-  public :: phiatm_contracted
-  public :: rcut_contracted
-  public :: atmpopfio_contracted
-  public :: contract_all_phi
-  public :: atom_rmax
+  public :: phiatm_contracted    ! Returns the value of an orbital
+                                 ! wavefunction at a given coordinate.
+  public :: rcut_contracted      ! Returns highest rcut for all contractions.
+  public :: atmpopfio_contracted ! Sets atom orbital population
+  public :: contract_all_phi     ! Given a set of primitive functions,
+                                 ! returns their contractions.
 
   ! Global module variables.
+  ! Indicates the current optimisation step.
   integer , public :: cont_optimization_iter = 0
+  ! Convergence tolerance for coeffcients.
   real(dp), public :: coef_tol               = 0.001_dp
 
-  ! Here are other things needed.
   ! Analogs of sparse matrices
-  integer, public :: maxnM_old = 0
+  integer, public :: maxnM_old = 0 ! Used in state_init.
   integer, public :: maxnMp    = 0
-  !> Column indices in the CSR matrix (local to MPI Node)
+  ! Column indices in the CSR matrix (local to MPI Node)
   integer, public, pointer :: listMp(:)    => null()
-  !> Index pointer to `listh` for each row in the CSR matrix, 0-based (local to MPI Node)
+  ! Index pointer to `listh` for each row in the CSR matrix, 0-based (local to MPI Node)
   integer, public, pointer :: listMptrp(:) => null()
-  !> Number of non-zero elements per row in the CSR matrix (local to MPI Node)
+  ! Number of non-zero elements per row in the CSR matrix (local to MPI Node)
   integer, public, pointer :: numMp(:)     => null()
 
   type(Sparsity) , public :: prim_sparse_pattern
@@ -47,12 +70,12 @@ module contract_basis
   real(dp)       , public, pointer :: prim_H(:,:)        => null()
   complex(dp)    , public, pointer :: prim_H_so_off(:,:) => null()
   real(dp)       , public, pointer :: prim_H_so_on(:,:)  => null()
-  type(dSpData1D), public :: prim_S_1D
-  type(dSpData1D), public :: prim_Hvkb_1D
-  type(dSpData1D), public :: prim_Hkin_1D
-  type(dSpData2D), public :: prim_H_2D
-  type(zSpData2D), public :: prim_H_so_off_2D
-  type(dSpData2D), public :: prim_H_so_on_2D
+  type(dSpData1D), public :: prim_S_1D         ! Overlap
+  type(dSpData1D), public :: prim_Hvkb_1D      ! KB Projector terms
+  type(dSpData1D), public :: prim_Hkin_1D      ! Kinetic energy terms
+  type(dSpData2D), public :: prim_H_2D         ! Full hamiltonian
+  type(zSpData2D), public :: prim_H_so_off_2D  ! Spin-orbit offsite hamiltonian
+  type(dSpData2D), public :: prim_H_so_on_2D   ! Spin-orbit on-site hamiltonian
 contains
 
 ! Just a wrapper to avoid replacing everywhere.
@@ -146,7 +169,7 @@ subroutine set_coef_tolerance()
   use fdf      , only : fdf_get
   use precision, only : dp
   implicit none
-  coef_tol = fdf_get( 'Basis.Contraction.Tol' , coef_tol )
+  coef_tol = fdf_get( 'Basis.Contraction.Tol', coef_tol )
 end subroutine set_coef_tolerance
 
 subroutine destroy_contractions()
@@ -245,14 +268,14 @@ subroutine contract_all_phi( iatom, ispec, nphi, phi, grphi )
   if (present(grphi)) deallocate(grphi_old)
 end subroutine contract_all_phi
 
-function rcut_contracted( i_spec, i_atom, i_orb ) result( the_rcut )
+function rcut_contracted( i_spec ) result( the_rcut )
   ! This establishes the rcut value for a given orbital
   ! as the maximum rcut of its primitives.
   ! Inputs: atom index, species, wanted orbital.
   ! Outputs: maximum rcut for a given orbital.
   use atmfuncs, only: rcut, noprims
   implicit none
-  integer, intent(in) :: i_spec, i_atom, i_orb
+  integer, intent(in) :: i_spec
 
   integer  :: iprim
   real(dp) :: the_rcut
@@ -262,21 +285,6 @@ function rcut_contracted( i_spec, i_atom, i_orb ) result( the_rcut )
     the_rcut = max(the_rcut, rcut(i_spec, iprim))
   enddo
 end function rcut_contracted
-
-function atom_rmax( i_spec ) result( the_rcut )
-  ! Given an atomic species, this returns the maximum
-  ! value for rcut among its primitives.
-  use atmfuncs, only: rcut, noprims
-  implicit none
-  integer, intent(in) :: i_spec
-  integer  :: iprim
-  real(dp) :: the_rcut
-
-  the_rcut = 0._dp
-  do iprim = 1, noprims(i_spec)
-    the_rcut = max(the_rcut, rcut(i_spec, iprim))
-  enddo
-end function atom_rmax
 
 function atmpopfio_contracted( i_spec, i_orb ) result( thePop )
   ! This assigns the contracted atomic population needed

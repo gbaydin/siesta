@@ -434,7 +434,7 @@ contains
             ! Find if orbital is within range
             within = .false.
             do koa = 1, nkba
-              if ( rki < (rcut_contracted(is,ia,ioa) + rcut(ks,-koa)) ) then
+              if ( rki < (rcut_contracted(is) + rcut(ks,-koa)) ) then
                 within = .true.
                 exit
               endif

@@ -531,7 +531,7 @@ contains
               if ( .not. listedall(io) ) cycle
                 ioa = iphorb(io)
                 ig  = orb_gindex(is,ioa)
-                rci = rcut_contracted(is,ia,ioa)
+                rci = rcut_contracted(is)
 
                 ! Find if orbital is within range
                 within = .false.

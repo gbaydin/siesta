@@ -119,7 +119,7 @@
       use m_ts_options,   only : IsVolt, N_Elec, Elecs
       use m_ts_electype,  only : Elec_ortho2semi_inf
       use m_ts_voltage,   only : ts_init_voltage
-      use contract_basis, only : doing_contractions, atom_rmax,
+      use contract_basis, only : doing_contractions, rcut_contracted,
      &                           cont_optimization_iter
       use atomlist    , only : iaprim, iprimit, nopr_s, lastpr, lasto
 
@@ -190,7 +190,7 @@ C     Find the maximum orbital radius
         do io = 1, norb
           ia   = iaorb(io)
           is   = isa(ia)
-          rmax = max(rmax, atom_rmax(is))
+          rmax = max(rmax, rcut_contracted(is))
         enddo
       else
         do io = 1, norb

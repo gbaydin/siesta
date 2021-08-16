@@ -267,7 +267,7 @@ contains
           ioa = iphorb(io)
 
           ! Find if orbital is within range. This can be done with rkbmax(ks):
-          within = ( (rki - rkbmax(ks)) < rcut_contracted(is,ia,ioa) )
+          within = ( (rki - rkbmax(ks)) < rcut_contracted(is) )
           if ( .not. within ) cycle
 
           ! Find overlap between neighbour orbitals and KB projectors
@@ -662,7 +662,7 @@ contains
           within = .false.
           do ko = lastkb(ka-1)+1, lastkb(ka)
             koa = iphKB(ko)
-            if ( rki < rcut_contracted(is,ia,ioa) + rcut(ks,koa) ) &
+            if ( rki < rcut_contracted(is) + rcut(ks,koa) ) &
                 within = .true.
           enddo
 

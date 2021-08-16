@@ -137,11 +137,8 @@ subroutine rhoofd( no, np, maxnd, numd, listdptr, listd, nspin, &
       r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
     enddo
   else
-    do i = 1,nuotot
-      ia = iaorb(i)
-      is = isa(ia)
-      io = iphorb(i)
-      r2cut(is) = max( r2cut(is), rcut_contracted(is,ia,io)**2 )
+    do is = 1, nsmax
+      r2cut(is) = rcut_contracted(is)**2
    enddo
   endif
 

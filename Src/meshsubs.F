@@ -1423,7 +1423,7 @@ C     Find number of atomic orbitals at mesh points
         iphi = iphorb(io)
         is   = isa(ia)
         if (doing_contractions()) then
-          r2o = rcut_contracted(is, ia, iphi)**2
+          r2o = rcut_contracted(is)**2
         else
           r2o = rcut(is,iphi)**2
         endif
@@ -1841,7 +1841,7 @@ C       It does nothing if we use synchronous communications.
           do io = lasto(ia-1)+1, lasto(ia)
             ! Atomic sphere does not intersect my Box
             iphi = iphorb(io)
-            r2o  = rcut_contracted(is, ia, iphi)**2
+            r2o  = rcut_contracted(is)**2
 
             do iop = 1, mop
               ip0 = indexp( ipa(ia) + idop(iop) )
