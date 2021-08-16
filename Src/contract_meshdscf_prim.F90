@@ -5,15 +5,15 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-! Stores quantities that are connected with Dscf in mesh local
-! form when data is distributed for parallel execution. We only
-! need this for Vmat, so technically Dscf is not used, but V is.
-! This module is based on meshdscf, merged with dscfcomm.
+! This is basically the primitive space version of meshdscf.
+! It is only used by vmat_prim. Despite the name, what it really
+! does is distributing the Hamiltonian terms in the mesh and
+! moving data between mesh and global matrix forms.
+!
 module meshdscf_prim
   use precision, only: dp
   implicit none
 
-! -----------------------------------------------------------------------------
 ! Dscf related variables for parallel distributed form.
 ! Originally form meshdscf:
 !   int listdl(sum(numdl))       : List of non-zero elements in a row of DscfL.

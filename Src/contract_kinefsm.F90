@@ -8,59 +8,58 @@
 module m_kinefsm_primit
   ! This module contains the subroutines needed to calculate both the
   ! primitive and contracted basis contributions to the kinetic energy matrix.
+  ! The contracted version, in addition, calculates contributions to forces
+  ! and stress.
   public :: kinefsm_contracted
   public :: kinefsm_primitive
 
 CONTAINS
-  subroutine kinefsm_contracted( nua, na, no, scell, xa, indxua, rmaxo, maxnh,&
-                                 maxnd, lasto, iphorb, lastpr, iprimit, isa,  &
-                                 numd, listdptr, listd, numh, listhptr, listh,&
-                                 nspin, Dscf, Ekin, fa, stress, H,            &
-                                 matrix_elements_only )
-  ! Kinetic contribution to energy, forces, stress and matrix elements.
-  ! Energies in Ry. Lengths in Bohr. Copied and adapted from kinefsm.
-  !
-  ! Input:
-  !   integer nua              : Number of atoms in unit cell.
-  !   integer na               : Number of atoms in supercell.
-  !   integer no               : Number of orbitals in supercell.
-  !   real*8  scell(3,3)       : Supercell vectors SCELL(IXYZ,IVECT).
-  !   real*8  xa(3,na)         : Atomic positions in cartesian coordinates.
-  !   integer indxua(na)       : Index of equivalent atom in unit cell.
-  !   real*8  rmaxo            : Maximum cutoff for atomic orbitals.
-  !   integer maxnh            : First dimension of H and listh.
-  !   integer maxnd            : First dimension of Dscf and listd.
-  !   integer lasto(0:na)      : Last orbital index of each atom.
-  !   integer iphorb(no)       : Index of each orbital in its atom.
-  !   integer lastpr(0:na)     : Last primitive index of each atom.
-  !   integer iprimit(npr)     : Index of each primitive orbital in its atom.
-  !   integer isa(na)          : Species index of each atom.
-  !   integer numd(nuo)        : Number of nonzero elements of each row of the
-  !                              density matrix.
-  !   integer listdptr(nuo)    : Pointer to the start of rows (-1) of the
-  !                              density matrix.
-  !   integer listd(maxnh)     : Column indexes of the nonzero elements
-  !                              of each row of the density matrix.
-  !   integer numh(nuo)        : Number of nonzero elements of each row
-  !                              of the hamiltonian matrix.
-  !   integer listhptr(nuo)    : Pointer to the start of rows (-1) of
-  !                              the hamiltonian matrix.
-  !   integer listh(maxnh)     : Column indexes of the nonzero elements
-  !                              of each row of the hamiltonian matrix.
-  !   integer nspin            : Number of spin components of Dscf and H
-  !                              If computing only matrix elements, it
-  !                              can be set to 1.
-  !   real*8 Dscf(maxnd,nspin) : Density matrix. Not used if computing
-  !                              only matrix elements.
-  !   logical matrix_elements_only: Only calculate matrix elements.
-  !
-  ! Output:
-  !   real*8 Ekin              : Kinetic energy in unit cell
-  !
-  ! Input/Output:
-  !   real*8 fa(3,nua)         : Atomic forces (Kinetic part added to input).
-  !   real*8 stress(3,3)       : Stress tensor (Kinetic part added to input).
-  !   real*8 H(maxnh,nspin)    : Hamiltonian (Kinetic part added to input).
+  subroutine kinefsm_contracted( nua, na, no, scell, xa, indxua, rmaxo, maxnh, &
+                                 maxnd, lasto, iphorb, isa, numd, listdptr,    &
+                                 listd, numh, listhptr, listh, nspin, Dscf,    &
+                                 Ekin, fa, stress, H, matrix_elements_only )
+    ! Kinetic contribution to energy, forces, stress and matrix elements.
+    ! Energies in Ry. Lengths in Bohr. Adapted from kinefsm.
+    !
+    ! Input:
+    !   nua                 : Number of atoms in unit cell.
+    !   na                  : Number of atoms in supercell.
+    !   no                  : Number of orbitals in supercell.
+    !   scell(3,3)          : Supercell vectors SCELL(IXYZ,IVECT).
+    !   xa(3,na)            : Atomic positions in cartesian coordinates.
+    !   indxua(na)          : Index of equivalent atom in unit cell.
+    !   rmaxo               : Maximum cutoff for atomic orbitals.
+    !   maxnh               : First dimension of H and listh.
+    !   maxnd               : First dimension of Dscf and listd.
+    !   lasto(0:na)         : Last orbital index of each atom.
+    !   iphorb(no)          : Index of each orbital in its atom.
+    !   isa(na)             : Species index of each atom.
+    !   numd(nuo)           : Number of nonzero elements of each row of the
+    !                         density matrix.
+    !   listdptr(nuo)       : Pointer to the start of rows (-1) of the
+    !                         density matrix.
+    !   listd(maxnh)        : Column indexes of the nonzero elements
+    !                         of each row of the density matrix.
+    !   numh(nuo)           : Number of nonzero elements of each row
+    !                         of the hamiltonian matrix.
+    !   listhptr(nuo)       : Pointer to the start of rows (-1) of
+    !                         the hamiltonian matrix.
+    !   listh(maxnh)        : Column indexes of the nonzero elements
+    !                         of each row of the hamiltonian matrix.
+    !   nspin               : Number of spin components of Dscf and H
+    !                         If computing only matrix elements, it
+    !                         can be set to 1.
+    !   Dscf(maxnd,nspin)   : Density matrix. Not used if computing
+    !                         only matrix elements.
+    !   matrix_elements_only: Only calculate matrix elements.
+    !
+    ! Output:
+    !   Ekin                : Kinetic energy in unit cell
+    !
+    ! Input/Output:
+    !   fa(3,nua)           : Atomic forces (Kinetic part added to input).
+    !   stress(3,3)         : Stress tensor (Kinetic part added to input).
+    !   H(maxnh,nspin)      : Hamiltonian (Kinetic part added to input).
     use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : rcut, orb_gindex, nofis, noprims
     use contract_basis, only : cont_coef
@@ -82,8 +81,6 @@ CONTAINS
     integer , intent(in)    :: isa(na)
     integer , intent(in)    :: lasto(0:na)
     integer , intent(in)    :: iphorb(no)
-    integer , intent(in)    :: lastpr(0:na)
-    integer , intent(in)    :: iprimit(*)
     integer , intent(in)    :: maxnd
     integer , intent(in)    :: numd(*)
     integer , intent(in)    :: listdptr(*)
@@ -101,8 +98,8 @@ CONTAINS
     real(dp), intent(inout) :: stress(3,3)
 
     external :: volcel, timer
-    integer  :: ia, io, ioa, ipr, ipra, is, ix, ig, iio, ind, ispin, nnia,  &
-                ja, jo, joa, jpr, jpra, js, jx, jg, jua, j, jn, npri, nprj, &
+    integer  :: ia, io, ioa, ipra, is, ix, ig, iio, ind, ispin, nnia,  &
+                ja, jo, joa, jpra, js, jx, jg, jua, j, jn, npri, nprj, &
                 iInter, nInter
     real(dp) :: rij, volcel, volume, ccoef, Tij, fij(3), grTij(3), &
                 grT_t(3), Tij_t
@@ -250,28 +247,28 @@ CONTAINS
 
   subroutine kinefsm_primitive( nua, na, npr, scell, xa, rmaxo, maxnh, lastpr,&
                                 iprimit, isa, numh, listhptr, listh, H )
-  ! Kinetic contribution to matrix elements in the primitive basis.
-  ! Copied and adapted from kinefsm.
-  !
-  ! Input:
-  !   integer nua           : Number of atoms in unit cell.
-  !   integer na            : Number of atoms in supercell.
-  !   integer npr           : Number of orbitals in supercell.
-  !   real*8  scell(3,3)    : Supercell vectors SCELL(IXYZ,IVECT).
-  !   real*8  xa(3,na)      : Atomic positions in cartesian coordinates.
-  !   real*8  rmaxo         : Maximum cutoff for atomic orbitals.
-  !   integer maxnh         : First dimension of H and listh.
-  !   integer lastpr(0:na)  : Last primitive index of each atom.
-  !   integer iprimit(npr)  : Index of each primitive orbital in its atom.
-  !   integer isa(na)       : Species index of each atom.
-  !   integer numh(nupr)    : Number of nonzero elements of each row of the
-  !                           Hamiltonian matrix.
-  !   integer listhptr(nupr): Pointer to the start of rows (-1) of the
-  !                           Hamiltonian matrix.
-  !   integer listh(maxnh)  : Column indexes of the nonzero elements of each
-  !                           row of the hamiltonian matrix.
-  ! Input/Output:
-  !   real*8 H(maxnh,1)    : Hamiltonian (Kinetic part added to input)
+    ! Kinetic contribution to matrix elements in the primitive basis.
+    ! Adapted from kinefsm.
+    !
+    ! Input:
+    !   nua           : Number of atoms in unit cell.
+    !   na            : Number of atoms in supercell.
+    !   npr           : Number of orbitals in supercell.
+    !   scell(3,3)    : Supercell vectors SCELL(IXYZ,IVECT).
+    !   xa(3,na)      : Atomic positions in cartesian coordinates.
+    !   rmaxo         : Maximum cutoff for atomic orbitals.
+    !   maxnh         : First dimension of H and listh.
+    !   lastpr(0:na)  : Last primitive index of each atom.
+    !   iprimit(npr)  : Index of each primitive orbital in its atom.
+    !   isa(na)       : Species index of each atom.
+    !   numh(nupr)    : Number of nonzero elements of each row of the
+    !                   Hamiltonian matrix.
+    !   listhptr(nupr): Pointer to the start of rows (-1) of the
+    !                   Hamiltonian matrix.
+    !   listh(maxnh)  : Column indexes of the nonzero elements of each
+    !                   row of the hamiltonian matrix.
+    ! Input/Output:
+    !   H(maxnh,1)    : Hamiltonian (Kinetic part added to input)
     use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : rcut, orb_gindex
     use m_new_matel   , only : new_matel

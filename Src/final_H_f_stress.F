@@ -150,10 +150,9 @@
       if ( doing_contractions() ) then
         call kinefsm_contracted( na_u, na_s, no_s, scell, xa, indxua,
      &                           rmaxo, maxnh, maxnh, lasto, iphorb,
-     &                           lastpr, iprimit, isa, numh, listhptr,
-     &                           listh, numh, listhptr, listh,
-     &                           spin%spinor, Dscf, Ekin, fal, stressl,
-     &                           H_tmp, .false. )
+     &                           isa, numh, listhptr, listh, numh,
+     &                           listhptr, listh, spin%spinor, Dscf,
+     &                           Ekin, fal, stressl, H_tmp, .false. )
       else
         call kinefsm( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &                maxnh, maxnh, lasto, iphorb, isa,
