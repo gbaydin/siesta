@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_overlap_primit
+module m_overlap_cont
   ! This module contains routines to calculate both the overlap matrix in the
   ! primitive space, and the overlap matrix and gradients in the contracted
   ! space. The routines are an adaptation of the original overlap() subroutine.
@@ -304,4 +304,4 @@ contains
     call timer( 'overlap_primitive', 2 ) ! Ends timer
   end subroutine overlap_primitive
 
-end module m_overlap_primit
+end module m_overlap_cont

@@ -126,9 +126,9 @@ subroutine setup_primitive_data( istep, adjust_conts )
   use m_contract_hsparse, only : hsparse_primitive
   use m_contract_pred   , only : cont_predcoef
   use m_contract_SO     , only : spinorb_prim
-  use m_kinefsm_primit  , only : kinefsm_primitive
+  use m_kinefsm_cont    , only : kinefsm_primitive
   use m_nlefsm_primit   , only : nlefsm_prim, nlefsm_prim_SO_off
-  use m_overlap_primit  , only : overlap_primitive
+  use m_overlap_cont    , only : overlap_primitive
   use m_spin            , only : spin
   use m_supercell       , only : exact_sc_ag
   use parallel          , only : Node

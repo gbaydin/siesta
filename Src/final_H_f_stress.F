@@ -79,7 +79,7 @@
       use m_contract_comm , only : contract_matrix
       use m_contract_SO   , only : spinorb_getESO
       use m_overfsm_cont  , only : overfsm_contracted
-      use m_kinefsm_primit, only : kinefsm_contracted
+      use m_kinefsm_cont  , only : kinefsm_contracted
       use m_nlefsm_cont   , only : nlefsm_cont, nlefsm_cont_SO_off
       use m_dftu_cont     , only : hubbard_cont
 #ifdef FINAL_CHECK_HS

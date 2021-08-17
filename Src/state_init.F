@@ -98,7 +98,7 @@
      &                            cont_optimization_iter, maxnM_old
       use m_contract_comm   , only : contract_matrix
       use m_contract_hsparse, only : hsparse_contracted
-      use m_overlap_primit  , only : overlap_contracted
+      use m_overlap_cont    , only : overlap_contracted
 #ifdef SIESTA__CHESS
       use m_chess, only: CheSS_init, get_CheSS_parameter
 #endif
