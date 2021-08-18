@@ -709,9 +709,10 @@ contract_hsparse.o: dftu_specs.o listsc.o mneighb.o parallel.o parallelsubs.o
 contract_hsparse.o: precision.o radial.o sorting.o sparse_matrices.o
 contract_hsparse.o: contract_communication.o
 contract_initial_guess.o: alloc.o atmfuncs.o atomlist.o contract_basis.o
-contract_initial_guess.o: kpoint_scf.o m_eo.o m_rmaxh.o m_spin.o m_steps.o parallel.o
-contract_initial_guess.o: parallelsubs.o precision.o siesta_forces.o
-contract_initial_guess.o: siesta_geom.o sparse_matrices.o struct_init.o timer.o
+contract_initial_guess.o: kpoint_scf.o m_eo.o m_rmaxh.o m_spin.o m_steps.o
+contract_initial_guess.o: parallel.o parallelsubs.o precision.o
+contract_initial_guess.o: siesta_forces.o siesta_geom.o sparse_matrices.o
+contract_initial_guess.o: struct_init.o siesta_options.o timer.o
 contract_kinefsm.o: alloc.o atmfuncs.o contract_basis.o mneighb.o new_matel.o
 contract_kinefsm.o: parallel.o parallelsubs.o precision.o
 contract_meshdscf_prim.o: alloc.o atomlist.o meshphi.o parallel.o

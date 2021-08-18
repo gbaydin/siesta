@@ -40,6 +40,7 @@ contains
     use parallelsubs    , only : GlobalToLocalOrb
     use precision       , only : dp
     use siesta_geom     , only : na_u, isa
+    use siesta_options  , only : SCFMustConverge, nscf, min_nscf
     use sparse_matrices , only : S, Dscf, listM => listh, numM => numh, &
                                  listMptr => listhptr
 #ifdef MPI
@@ -48,7 +49,8 @@ contains
 #endif
     implicit none
     integer               :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
-                             norbs, nCont, ioa
+                             norbs, nCont, ioa, nscf_old, mnscf_old
+    logical               :: SCFConv_bak
     integer               :: decomp_method = 1 ! 1 = RRQR, 2 = EVD
     real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:), &
                              buffer(:), rcvbuffer(:)
@@ -59,6 +61,13 @@ contains
     decomp_method = fdf_get( 'Basis.Contraction.IGmethod', decomp_method )
 
     call reset_siesta_vars( .false. )
+    nscf_old    = nscf
+    mnscf_old   = min_nscf
+    SCFConv_bak = SCFMustConverge
+    min_nscf        = 1
+    nscf            = 1
+    SCFMustConverge = .false.
+
     mInd = 0 ! dummy for siesta_forces
     call timer('scf_initial_guess', 1)
     call siesta_forces( mInd )
@@ -135,6 +144,9 @@ contains
     call reset_siesta_vars( .true. )
     istp = 0
 
+    nscf            = nscf_old
+    min_nscf        = mnscf_old
+    SCFMustConverge = SCFConv_bak
     call timer('contraction_initial_guess', 2)
   end subroutine get_initial_guess
 
