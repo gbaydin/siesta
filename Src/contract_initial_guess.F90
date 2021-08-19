@@ -20,6 +20,7 @@ module m_contract_ig
   !                                    set to 1, or an eigenvalue
   !                                    decomposition when set to 2.
   !
+  use precision, only : dp
   implicit none
   private
   public :: get_initial_guess ! Calculates the coefficient initial guess.
@@ -27,6 +28,12 @@ module m_contract_ig
   public :: reset_siesta_vars ! Resets some arrays so change between the
                               ! contracted and full-primitive calculations.
 
+  type struct_backup
+    integer           :: natoms
+    integer , pointer :: isa(:)
+    integer , pointer :: iza(:)
+    real(dp), pointer :: xa(:,:)
+  end type struct_backup
 contains
 
   subroutine get_initial_guess()
@@ -39,8 +46,8 @@ contains
     use parallel        , only : node, nodes
     use parallelsubs    , only : GlobalToLocalOrb
     use precision       , only : dp
-    use siesta_geom     , only : na_u, isa
-    use siesta_options  , only : SCFMustConverge, nscf, min_nscf
+    use siesta_geom     , only : isa
+    use siesta_options  , only : SCFMustConverge, nscf, min_nscf, neigwanted
     use sparse_matrices , only : S, Dscf, listM => listh, numM => numh, &
                                  listMptr => listhptr
 #ifdef MPI
@@ -49,40 +56,49 @@ contains
 #endif
     implicit none
     integer               :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
-                             norbs, nCont, ioa, nscf_old, mnscf_old
+                             norbs, nCont, ioa, nscf_bak, mnscf_bak, iiatom, &
+                             neig_bak
     logical               :: SCFConv_bak
     integer               :: decomp_method = 1 ! 1 = RRQR, 2 = EVD
     real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:), &
                              buffer(:), rcvbuffer(:)
+    type(struct_backup)   :: geom_back
 #ifdef MPI
     integer :: MPI_error
 #endif
     call timer('contraction_initial_guess', 1)
     decomp_method = fdf_get( 'Basis.Contraction.IGmethod', decomp_method )
 
-    call reset_siesta_vars( .false. )
-    nscf_old    = nscf
-    mnscf_old   = min_nscf
+    !call reset_siesta_vars( .false. )
+    call backup_geometry( geom_back )
+
+    neig_bak    = neigwanted
+    nscf_bak    = nscf
+    mnscf_bak   = min_nscf
     SCFConv_bak = SCFMustConverge
     min_nscf        = 1
-    nscf            = 1
+    nscf            = 5
     SCFMustConverge = .false.
 
-    mInd = 0 ! dummy for siesta_forces
-    call timer('scf_initial_guess', 1)
-    call siesta_forces( mInd )
-    call timer('scf_initial_guess', 2)
+    iiatom = 0
+    do iatom = 1, geom_back%natoms
 
-    do iatom = 1, na_u
+      call timer('cont_ig_scf', 1)
+      call reduce_geometry( geom_back, iatom, iiatom )
+
+      mInd = 0
+      call siesta_forces( mInd )
+      call timer('cont_ig_scf', 2)
+
       call timer('cont_ig_matrices', 1)
 
-      is = isa(iatom)
+      is = isa(iiatom)
       nOrbs = nofis(is)
       nCont = num_orbs( izofis(is) )
       allocate( Dcut(nOrbs, nOrbs), Scut(nOrbs, nOrbs), &
                 buffer(nOrbs*2), rcvbuffer(nOrbs*2) )
 
-      do io = lasto(iatom-1)+1, lasto(iatom)
+      do io = lasto(iiatom-1)+1, lasto(iiatom)
         rcvbuffer = 0.0_dp
         call GlobalToLocalOrb( io, node, nodes, iio )
         ioa = iphorb(io)
@@ -92,12 +108,11 @@ contains
           buffer = 0.0_dp
         else
           do jjo = 1, numM(iio)
-            mInd = listMptr(iio) + jjo
-            jo   = listM(mInd)
-
+            mInd  = listMptr(iio) + jjo
+            jo    = listM(mInd)
             jatom = iaorb(jo)
 
-            if ( jatom /= iatom ) cycle
+            if ( jatom /= iiatom ) cycle
 
             ! If we found the orbitals corresponding to the atom,
             ! we print every term Mij for a given i, and exit.
@@ -141,11 +156,13 @@ contains
       deallocate( Dcut, Scut, coefs )
     enddo
 
+    call restore_geometry( geom_back, .true. )
     call reset_siesta_vars( .true. )
     istp = 0
 
-    nscf            = nscf_old
-    min_nscf        = mnscf_old
+    neigwanted      = neig_bak
+    nscf            = nscf_bak
+    min_nscf        = mnscf_bak
     SCFMustConverge = SCFConv_bak
     call timer('contraction_initial_guess', 2)
   end subroutine get_initial_guess
@@ -167,6 +184,7 @@ contains
     use parallel        , only : node, nodes
     use parallelsubs    , only : GetNodeOrbs
     use siesta_geom     , only : na_u, xa, ucell, scell, nsc
+    use siesta_options  , only : neigwanted
 
     implicit none
     logical, intent(in) :: contracted_space
@@ -192,7 +210,7 @@ contains
     call de_alloc( iphKB, 'iphKB', 'reset_siesta_vars' )
     call de_alloc( rckb , 'rckb' , 'reset_siesta_vars' )
 
-    if (contracted_space) then
+    if ( contracted_space ) then
       call contractions_on()
     else
       call contractions_off()
@@ -202,6 +220,7 @@ contains
     call initparallel( no_u, na_u, lasto, xa, ucell, rmaxh )
     call GetNodeOrbs( no_u, node, nodes, no_l )
     call superc( ucell, scell, nsc )
+    neigwanted = no_u
 
     call de_alloc( eo,  'eo', 'siesta_init' )
     call de_alloc( qo,  'qo', 'siesta_init' )
@@ -211,6 +230,135 @@ contains
     call re_alloc( qo, 1, no_u, 1, spin%spinor, 1, kpoint_scf%N, 'qo', &
                    'siesta_init')
   end subroutine reset_siesta_vars
+
+  subroutine backup_geometry( geom_back )
+    ! Makes a backup of the global geometry.
+    use alloc      , only : re_alloc
+    use atomlist   , only : iza
+    use siesta_geom, only : na_u, xa, isa
+
+    implicit none
+    type(struct_backup), intent(inout) :: geom_back
+
+    integer :: ia
+
+    geom_back%natoms = na_u
+
+    call re_alloc( geom_back%isa, 1, na_u         , 'isa', 'backup_geometry' )
+    call re_alloc( geom_back%iza, 1, na_u         , 'iza', 'backup_geometry' )
+    call re_alloc( geom_back%xa , 1,    3, 1, na_u, 'xa' , 'backup_geometry' )
+
+    do ia = 1, na_u
+      geom_back%isa(ia)    = isa(ia)
+      geom_back%iza(ia)    = iza(ia)
+      geom_back%xa(1:3,ia) = xa(1:3,ia)
+    enddo
+  end subroutine backup_geometry
+
+  subroutine restore_geometry( geom_back, erase_backup )
+    ! Makes a backup of the global geometry.
+    use alloc      , only : de_alloc, re_alloc
+    use atomlist   , only : iza
+    use siesta_geom, only : na_u, xa, isa
+
+    implicit none
+    logical            , intent(in)    :: erase_backup
+    type(struct_backup), intent(inout) :: geom_back
+
+    integer :: ia
+
+    na_u = geom_back%natoms
+    if ( associated(isa) ) call de_alloc( isa, 'isa', 'restore_geometry' )
+    if ( associated(iza) ) call de_alloc( iza, 'isa', 'restore_geometry' )
+    if ( associated(xa ) ) call de_alloc( xa , 'xa' , 'restore_geometry' )
+
+    call re_alloc( isa, 1, na_u         , 'isa', 'restore_geometry' )
+    call re_alloc( iza, 1, na_u         , 'iza', 'restore_geometry' )
+    call re_alloc( xa , 1,    3, 1, na_u, 'xa' , 'restore_geometry' )
+
+    do ia = 1, na_u
+      isa(ia)    = geom_back%isa(ia)
+      iza(ia)    = geom_back%iza(ia)
+      xa(1:3,ia) = geom_back%xa(1:3,ia)
+    enddo
+
+    if ( .not. erase_backup ) return
+    geom_back%natoms = 0
+    call de_alloc( geom_back%isa, 'geom_back%isa', 'restore_geometry' )
+    call de_alloc( geom_back%iza, 'geom_back%iza', 'restore_geometry' )
+    call de_alloc( geom_back%xa , 'geom_back%xa' , 'restore_geometry' )
+
+  end subroutine restore_geometry
+
+  subroutine reduce_geometry( geom_back, iatom, atom_local_idx )
+    ! We keep only one atom and it's closest neighbours.
+    use alloc      , only : re_alloc, de_alloc
+    use atmfuncs   , only : rcut, nofis, nkbfis
+    use atomlist   , only : iza
+    use neighbour  , only : jan, mneighb, reset_neighbour_arrays
+    use siesta_geom, only : na_u, na_s, xa, isa, scell
+
+    implicit none
+    integer            , intent(in)    :: iatom
+    integer            , intent(out)   :: atom_local_idx
+    type(struct_backup), intent(inout) :: geom_back
+
+    integer  :: io, ia, ina, is, ikb, nna, ntot
+    real(dp) :: rmax_orb, rmax_kb, rmax
+
+    call restore_geometry( geom_back, .false. )
+    call reset_siesta_vars( .false. )
+
+    is = isa(iatom)
+    rmax_orb = 0.0_dp
+    do io = 1, nofis(is)
+      rmax_orb = max( rmax_orb, rcut(is,io) )
+    enddo
+    rmax_kb = 0.0_dp
+    do ikb = 1, nkbfis(is)
+      rmax_kb = max( rmax_kb, rcut(is,-ikb) )
+    enddo
+    rmax = rmax_orb + rmax_kb
+
+    ! The first call is to initialise arrays.
+    call mneighb( scell, rmax, na_s, xa,     0, 0, nna )
+    call mneighb( scell, rmax, na_s, xa, iatom, 0, nna )
+
+    ntot = 0
+    do ina = 1, nna
+      ia = jan(ina)
+
+      ! We skip supercell atoms.
+      if ( ia > na_u ) cycle
+      ntot = ntot +1
+      if ( ia == iatom ) atom_local_idx = ina
+    enddo
+
+    na_u = ntot
+    if ( associated(isa) ) call de_alloc( isa, 'isa', 'restore_geometry' )
+    if ( associated(iza) ) call de_alloc( iza, 'isa', 'restore_geometry' )
+    if ( associated(xa ) ) call de_alloc( xa , 'xa' , 'restore_geometry' )
+
+    call re_alloc( isa, 1, na_u         , 'isa', 'restore_geometry' )
+    call re_alloc( iza, 1, na_u         , 'iza', 'restore_geometry' )
+    call re_alloc( xa , 1,    3, 1, na_u, 'xa' , 'restore_geometry' )
+
+    ntot = 0
+    do ina = 1, nna
+      ia = jan(ina)
+
+      ! We skip supercell atoms.
+      if ( ia > geom_back%natoms ) cycle
+      ntot = ntot +1
+
+      isa(ntot)    = geom_back%isa(ia)
+      iza(ntot)    = geom_back%iza(ia)
+      xa(1:3,ntot) = geom_back%xa(1:3,ia)
+    enddo
+
+    call reset_neighbour_arrays( )
+    call reset_siesta_vars( .false. )
+  end subroutine reduce_geometry
 
   subroutine decompose_rrqr( smat, themat, coefs, dec_orthog )
     ! Perfoms the Rank-Revealing QR decomposition.
