@@ -34,6 +34,13 @@ module m_contract_ig
     integer , pointer :: iza(:)
     real(dp), pointer :: xa(:,:)
   end type struct_backup
+
+  type geom_partition
+    integer           :: nparts
+    integer           :: nregions
+    integer , pointer :: reg_atoms(:)
+    integer , pointer :: atom_idx_in_reg(:,:)
+  end type geom_partition
 contains
 
   subroutine get_initial_guess()
@@ -59,18 +66,22 @@ contains
                              norbs, nCont, ioa, nscf_bak, mnscf_bak, iiatom, &
                              neig_bak
     logical               :: SCFConv_bak
-    integer               :: decomp_method = 1 ! 1 = RRQR, 2 = EVD
+    integer               :: decomp_method = 2 ! 1 = RRQR, 2 = EVD
+    integer               :: n_regs = 1        !
     real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:), &
                              buffer(:), rcvbuffer(:)
     type(struct_backup)   :: geom_back
+    type(geom_partition)  :: geom_regions
 #ifdef MPI
     integer :: MPI_error
 #endif
     call timer('contraction_initial_guess', 1)
-    decomp_method = fdf_get( 'Basis.Contraction.IGmethod', decomp_method )
+    decomp_method = fdf_get( 'Basis.Contraction.IG.method', decomp_method )
 
-    !call reset_siesta_vars( .false. )
     call backup_geometry( geom_back )
+
+    n_regs = fdf_get( 'Basis.Contraction.IG.nregs', n_regs )
+    call partition_geometry( n_regs, geom_regions )
 
     neig_bak    = neigwanted
     nscf_bak    = nscf
@@ -359,6 +370,66 @@ contains
     call reset_neighbour_arrays( )
     call reset_siesta_vars( .false. )
   end subroutine reduce_geometry
+
+  subroutine partition_geometry( nparts_i, regs )
+    ! We keep only one atom and it's closest neighbours.
+    use alloc      , only : re_alloc, de_alloc
+    use atmfuncs   , only : rcut, nofis, nkbfis
+    use neighbour  , only : mneighb, reset_neighbour_arrays
+    use siesta_geom, only : na_u, xa
+
+    implicit none
+    integer             , intent(in)    :: nparts_i
+    type(geom_partition), intent(inout) :: regs
+
+    integer  :: ireg, iatom, icrd, c_ratio(3)
+    real(dp) :: c_ori(3), c_end(3), size_reg(3)
+    integer, pointer :: atom_regs(:)
+
+    !
+    regs%nparts = nparts_i
+    regs%nregions = regs%nparts ** 3
+    if ( regs%nregions == 0  ) then
+      regs%nregions = 1
+    endif
+
+    do icrd = 1, 3
+      c_ori(icrd) = minval( xa(icrd,1:na_u) )
+      c_end(icrd) = maxval( xa(icrd,1:na_u) )
+
+      size_reg(icrd) = ( c_end(icrd) - c_ori(icrd) ) / dble( regs%nparts )
+    enddo
+
+    call re_alloc( regs%reg_atoms, 1, regs%nregions, 'regs%reg_atoms',&
+                   'partition_geometry' )
+    call re_alloc( atom_regs, 1, na_u, 'atom_regs', 'partition_geometry' )
+    atom_regs(:)   = 0
+    regs%reg_atoms(:) = 0
+
+    do iatom = 1, na_u
+      c_ratio(1) = floor( ( xa(1,iatom) - c_ori(1) ) / size_reg(1) ) +1
+      c_ratio(2) = floor( ( xa(2,iatom) - c_ori(1) ) / size_reg(2) ) +1
+      c_ratio(3) = floor( ( xa(3,iatom) - c_ori(1) ) / size_reg(3) ) +1
+
+      ireg = c_ratio(1) + ( c_ratio(2) -1 ) * regs%nparts &
+                        + ( c_ratio(3) -1 ) * regs%nparts ** 2
+      atom_regs(iatom)     = ireg
+      regs%reg_atoms(ireg) = regs%reg_atoms(ireg) +1
+    enddo
+
+    do ireg = 1, regs%nregions
+      call re_alloc( regs%atom_idx_in_reg, 1, regs%reg_atoms(ireg), 1, &
+                     regs%nregions, 'regs%atom_idx_in_reg',            &
+                     'partition_geometry' )
+    enddo
+
+    regs%reg_atoms(:) = 0
+    do iatom = 1, na_u
+      ireg = atom_regs(iatom)
+      regs%reg_atoms(ireg) = regs%reg_atoms(ireg) +1
+      regs%atom_idx_in_reg( regs%reg_atoms(ireg), ireg ) = iatom
+    enddo
+  end subroutine partition_geometry
 
   subroutine decompose_rrqr( smat, themat, coefs, dec_orthog )
     ! Perfoms the Rank-Revealing QR decomposition.
