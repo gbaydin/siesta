@@ -64,10 +64,10 @@ contains
     implicit none
     integer               :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
                              norbs, nCont, ioa, nscf_bak, mnscf_bak, iiatom, &
-                             neig_bak
+                             neig_bak, ireg
     logical               :: SCFConv_bak
     integer               :: decomp_method = 2 ! 1 = RRQR, 2 = EVD
-    integer               :: n_regs = 1        !
+    integer               :: n_parts       = 1 ! Region partitions over an axis
     real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:), &
                              buffer(:), rcvbuffer(:)
     type(struct_backup)   :: geom_back
@@ -80,8 +80,8 @@ contains
 
     call backup_geometry( geom_back )
 
-    n_regs = fdf_get( 'Basis.Contraction.IG.nregs', n_regs )
-    call partition_geometry( n_regs, geom_regions )
+    n_parts = fdf_get( 'Basis.Contraction.IG.nregs', n_parts )
+    call partition_geometry( n_parts, geom_regions )
 
     neig_bak    = neigwanted
     nscf_bak    = nscf
@@ -91,11 +91,12 @@ contains
     nscf            = 5
     SCFMustConverge = .false.
 
-    iiatom = 0
-    do iatom = 1, geom_back%natoms
 
+    do ireg = 1, geom_regions%nregions
+
+      if ( geom_regions%reg_atoms(ireg) < 1 ) cycle
       call timer('cont_ig_scf', 1)
-      call reduce_geometry( geom_back, iatom, iiatom )
+      call reduce_geometry( geom_back, geom_regions, ireg )
 
       mInd = 0
       call siesta_forces( mInd )
@@ -103,69 +104,71 @@ contains
 
       call timer('cont_ig_matrices', 1)
 
-      is = isa(iiatom)
-      nOrbs = nofis(is)
-      nCont = num_orbs( izofis(is) )
-      allocate( Dcut(nOrbs, nOrbs), Scut(nOrbs, nOrbs), &
-                buffer(nOrbs*2), rcvbuffer(nOrbs*2) )
+      do iatom = 1, geom_regions%reg_atoms(ireg)
+        iiatom = geom_regions%atom_idx_in_reg(iatom,ireg)
+        is     = isa(iatom)
+        nOrbs  = nofis(is)
+        nCont  = num_orbs( izofis(is) )
 
-      do io = lasto(iiatom-1)+1, lasto(iiatom)
-        rcvbuffer = 0.0_dp
-        call GlobalToLocalOrb( io, node, nodes, iio )
-        ioa = iphorb(io)
+        allocate( Dcut(nOrbs, nOrbs), Scut(nOrbs, nOrbs), &
+                  buffer(nOrbs*2), rcvbuffer(nOrbs*2) )
 
-        ! Dirty fix for parallelization, should be done better.
-        if ( iio < 1 ) then
-          buffer = 0.0_dp
-        else
-          do jjo = 1, numM(iio)
-            mInd  = listMptr(iio) + jjo
-            jo    = listM(mInd)
-            jatom = iaorb(jo)
+        do io = lasto(iatom-1)+1, lasto(iatom)
+          rcvbuffer = 0.0_dp
+          call GlobalToLocalOrb( io, node, nodes, iio )
+          ioa = iphorb(io)
 
-            if ( jatom /= iiatom ) cycle
+          ! Dirty fix for parallelization, could be done better.
+          if ( iio < 1 ) then
+            buffer = 0.0_dp
+          else
+            do jjo = 1, numM(iio)
+              mInd  = listMptr(iio) + jjo
+              jo    = listM(mInd)
+              jatom = iaorb(jo)
 
-            ! If we found the orbitals corresponding to the atom,
-            ! we print every term Mij for a given i, and exit.
-            buffer(1       : nOrbs)   = Dscf(mInd : mInd + nOrbs -1, 1)
-            buffer(nOrbs+1 : nOrbs*2) = S(mInd : mInd + nOrbs -1)
-            exit
-          enddo
-        endif
+              if ( jatom /= iatom ) cycle
+
+              ! If we found the orbitals corresponding to the atom,
+              ! we print every term Mij for a given i, and exit.
+              buffer(1       : nOrbs)   = Dscf(mInd : mInd + nOrbs -1, 1)
+              buffer(nOrbs+1 : nOrbs*2) = S(mInd : mInd + nOrbs -1)
+              exit
+            enddo
+          endif
 #ifdef MPI
-        call MPI_ALLREDUCE( buffer, rcvbuffer, nOrbs*2, MPI_double_precision, &
-                            MPI_sum, MPI_COMM_WORLD, MPI_error )
+          call MPI_ALLREDUCE( buffer, rcvbuffer, nOrbs*2, MPI_double_precision, &
+                              MPI_sum, MPI_COMM_WORLD, MPI_error )
 #else
-        rcvbuffer = buffer
+          rcvbuffer = buffer
 #endif
-        Dcut( ioa, : ) = rcvbuffer(1       : nOrbs)
-        Scut( ioa, : ) = rcvbuffer(nOrbs+1 : nOrbs*2)
-      enddo
-      deallocate( buffer, rcvbuffer )
+          Dcut( ioa, : ) = rcvbuffer(1       : nOrbs)
+          Scut( ioa, : ) = rcvbuffer(nOrbs+1 : nOrbs*2)
+        enddo ! io
+        deallocate( buffer, rcvbuffer )
+
+        ! Here we should "globalize" S and D arrays.
+        allocate( coefs( nOrbs, nCont ) )
+        select case ( decomp_method )
+        case ( 1 )
+          call decompose_rrqr( Scut, Dcut, coefs, .true. )
+        case ( 2 )
+          call decompose_evd(  Scut, Dcut, coefs, .true. )
+        case default
+          call decompose_rrqr( Scut, Dcut, coefs, .true. )
+        end select
+
+        do io = 1, nOrbs
+        do jo = 1, nCont
+          if ( abs(coefs(io, jo)) < 1d-6 ) cycle
+          call set_coef_c( iiatom, jo, io, coefs(io, jo) )
+        enddo
+        enddo
+
+        deallocate( Dcut, Scut, coefs )
+      enddo ! iatom
       call timer('cont_ig_matrices', 2)
-
-      call timer('cont_ig_decomp', 1)
-      ! Here we should "globalize" S and D arrays.
-      allocate( coefs( nOrbs, nCont ) )
-      select case ( decomp_method )
-      case ( 1 )
-        call decompose_rrqr( Scut, Dcut, coefs, .true. )
-      case ( 2 )
-        call decompose_evd( Scut, Dcut, coefs, .true. )
-      case default
-        call decompose_rrqr( Scut, Dcut, coefs, .true. )
-      end select
-
-      do io = 1, nOrbs
-      do jo = 1, nCont
-        if ( abs(coefs(io, jo)) < 1d-6 ) cycle
-        call set_coef_c( iatom, jo, io, coefs(io, jo) )
-      enddo
-      enddo
-      call timer('cont_ig_decomp', 2)
-
-      deallocate( Dcut, Scut, coefs )
-    enddo
+    enddo ! ireg
 
     call restore_geometry( geom_back, .true. )
     call reset_siesta_vars( .true. )
@@ -250,11 +253,11 @@ contains
 
     implicit none
     type(struct_backup), intent(inout) :: geom_back
-
     integer :: ia
 
     geom_back%natoms = na_u
 
+    nullify( geom_back%isa, geom_back%iza, geom_back%xa )
     call re_alloc( geom_back%isa, 1, na_u         , 'isa', 'backup_geometry' )
     call re_alloc( geom_back%iza, 1, na_u         , 'iza', 'backup_geometry' )
     call re_alloc( geom_back%xa , 1,    3, 1, na_u, 'xa' , 'backup_geometry' )
@@ -301,18 +304,16 @@ contains
 
   end subroutine restore_geometry
 
-  subroutine reduce_geometry( geom_back, iatom, atom_local_idx )
+  subroutine reduce_geometry( geom_back, regs, this_reg )
     ! We keep only one atom and it's closest neighbours.
     use alloc      , only : re_alloc, de_alloc
-    use atmfuncs   , only : rcut, nofis, nkbfis
     use atomlist   , only : iza
-    use neighbour  , only : jan, mneighb, reset_neighbour_arrays
-    use siesta_geom, only : na_u, na_s, xa, isa, scell
+    use siesta_geom, only : na_u, na_s, xa, isa
 
     implicit none
-    integer            , intent(in)    :: iatom
-    integer            , intent(out)   :: atom_local_idx
-    type(struct_backup), intent(inout) :: geom_back
+    integer             , intent(in)    :: this_reg
+    type(geom_partition), intent(in)    :: regs
+    type(struct_backup) , intent(inout) :: geom_back
 
     integer  :: io, ia, ina, is, ikb, nna, ntot
     real(dp) :: rmax_orb, rmax_kb, rmax
@@ -320,32 +321,7 @@ contains
     call restore_geometry( geom_back, .false. )
     call reset_siesta_vars( .false. )
 
-    is = isa(iatom)
-    rmax_orb = 0.0_dp
-    do io = 1, nofis(is)
-      rmax_orb = max( rmax_orb, rcut(is,io) )
-    enddo
-    rmax_kb = 0.0_dp
-    do ikb = 1, nkbfis(is)
-      rmax_kb = max( rmax_kb, rcut(is,-ikb) )
-    enddo
-    rmax = rmax_orb + rmax_kb
-
-    ! The first call is to initialise arrays.
-    call mneighb( scell, rmax, na_s, xa,     0, 0, nna )
-    call mneighb( scell, rmax, na_s, xa, iatom, 0, nna )
-
-    ntot = 0
-    do ina = 1, nna
-      ia = jan(ina)
-
-      ! We skip supercell atoms.
-      if ( ia > na_u ) cycle
-      ntot = ntot +1
-      if ( ia == iatom ) atom_local_idx = ina
-    enddo
-
-    na_u = ntot
+    na_u = regs%reg_atoms(this_reg)
     if ( associated(isa) ) call de_alloc( isa, 'isa', 'restore_geometry' )
     if ( associated(iza) ) call de_alloc( iza, 'isa', 'restore_geometry' )
     if ( associated(xa ) ) call de_alloc( xa , 'xa' , 'restore_geometry' )
@@ -355,8 +331,8 @@ contains
     call re_alloc( xa , 1,    3, 1, na_u, 'xa' , 'restore_geometry' )
 
     ntot = 0
-    do ina = 1, nna
-      ia = jan(ina)
+    do ina = 1, regs%reg_atoms(this_reg)
+      ia = regs%atom_idx_in_reg( ina, this_reg )
 
       ! We skip supercell atoms.
       if ( ia > geom_back%natoms ) cycle
@@ -367,15 +343,12 @@ contains
       xa(1:3,ntot) = geom_back%xa(1:3,ia)
     enddo
 
-    call reset_neighbour_arrays( )
     call reset_siesta_vars( .false. )
   end subroutine reduce_geometry
 
   subroutine partition_geometry( nparts_i, regs )
     ! We keep only one atom and it's closest neighbours.
-    use alloc      , only : re_alloc, de_alloc
-    use atmfuncs   , only : rcut, nofis, nkbfis
-    use neighbour  , only : mneighb, reset_neighbour_arrays
+    use alloc      , only : re_alloc
     use siesta_geom, only : na_u, xa
 
     implicit none
@@ -386,42 +359,43 @@ contains
     real(dp) :: c_ori(3), c_end(3), size_reg(3)
     integer, pointer :: atom_regs(:)
 
-    !
-    regs%nparts = nparts_i
+    regs%nparts   = nparts_i
     regs%nregions = regs%nparts ** 3
     if ( regs%nregions == 0  ) then
       regs%nregions = 1
+      regs%nparts   = 1
     endif
 
     do icrd = 1, 3
-      c_ori(icrd) = minval( xa(icrd,1:na_u) )
-      c_end(icrd) = maxval( xa(icrd,1:na_u) )
+      c_ori(icrd) = minval( xa(icrd,1:na_u) ) - 0.001_dp
+      c_end(icrd) = maxval( xa(icrd,1:na_u) ) + 0.001_dp
 
       size_reg(icrd) = ( c_end(icrd) - c_ori(icrd) ) / dble( regs%nparts )
     enddo
 
+    nullify( regs%reg_atoms, atom_regs )
     call re_alloc( regs%reg_atoms, 1, regs%nregions, 'regs%reg_atoms',&
                    'partition_geometry' )
     call re_alloc( atom_regs, 1, na_u, 'atom_regs', 'partition_geometry' )
-    atom_regs(:)   = 0
+    atom_regs(:)      = 0
     regs%reg_atoms(:) = 0
 
     do iatom = 1, na_u
       c_ratio(1) = floor( ( xa(1,iatom) - c_ori(1) ) / size_reg(1) ) +1
-      c_ratio(2) = floor( ( xa(2,iatom) - c_ori(1) ) / size_reg(2) ) +1
-      c_ratio(3) = floor( ( xa(3,iatom) - c_ori(1) ) / size_reg(3) ) +1
+      c_ratio(2) = floor( ( xa(2,iatom) - c_ori(2) ) / size_reg(2) ) +1
+      c_ratio(3) = floor( ( xa(3,iatom) - c_ori(3) ) / size_reg(3) ) +1
 
       ireg = c_ratio(1) + ( c_ratio(2) -1 ) * regs%nparts &
                         + ( c_ratio(3) -1 ) * regs%nparts ** 2
+
       atom_regs(iatom)     = ireg
       regs%reg_atoms(ireg) = regs%reg_atoms(ireg) +1
     enddo
 
-    do ireg = 1, regs%nregions
-      call re_alloc( regs%atom_idx_in_reg, 1, regs%reg_atoms(ireg), 1, &
-                     regs%nregions, 'regs%atom_idx_in_reg',            &
-                     'partition_geometry' )
-    enddo
+    ireg = maxval( regs%reg_atoms(:) )
+    nullify( regs%atom_idx_in_reg )
+    call re_alloc( regs%atom_idx_in_reg, 1, ireg, 1, regs%nregions, &
+                   'regs%atom_idx_in_reg', 'partition_geometry' )
 
     regs%reg_atoms(:) = 0
     do iatom = 1, na_u
