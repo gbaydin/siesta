@@ -12,13 +12,18 @@ module m_contract_ig
   ! optimization process.
   !   We basically take the components of overlap and density matrix
   ! belonging to a given atom, and perform the decomposition on that
-  ! square segment.
+  ! square segment. We also separate atoms in "regions" to speed up
+  ! calculations, not even fully solving the SCF cycle.
   !
   ! Relevant input option:
-  !  * Basis.Contraction.IGmethod (1): Indicates whether we perform a
-  !                                    RRQR (rank-revealing QR) when
-  !                                    set to 1, or an eigenvalue
-  !                                    decomposition when set to 2.
+  !  * Basis.Contraction.IGmethod (2) : Indicates whether we perform a RRQR
+  !                                     (rank-revealing QR) when set to 1, or
+  !                                     an eigenvalue decomposition when 2.
+  !  * Basis.Contraction.IG.nSplit (1): The number of "splits" along each
+  !                                     axis. This number cubed is the final
+  !                                     number of regions used for the initial
+  !                                     guess calculation. i.e. splitting each
+  !                                     axis in 2 gives a total of 8 regions.
   !
   use precision, only : dp
   implicit none
@@ -67,7 +72,6 @@ contains
                              neig_bak, ireg
     logical               :: SCFConv_bak
     integer               :: decomp_method = 2 ! 1 = RRQR, 2 = EVD
-    integer               :: n_parts       = 1 ! Region partitions over an axis
     real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:), &
                              buffer(:), rcvbuffer(:)
     type(struct_backup)   :: geom_back
@@ -79,9 +83,7 @@ contains
     decomp_method = fdf_get( 'Basis.Contraction.IG.method', decomp_method )
 
     call backup_geometry( geom_back )
-
-    n_parts = fdf_get( 'Basis.Contraction.IG.nregs', n_parts )
-    call partition_geometry( n_parts, geom_regions )
+    call partition_geometry( geom_regions )
 
     neig_bak    = neigwanted
     nscf_bak    = nscf
@@ -91,10 +93,9 @@ contains
     nscf            = 5
     SCFMustConverge = .false.
 
-
     do ireg = 1, geom_regions%nregions
-
       if ( geom_regions%reg_atoms(ireg) < 1 ) cycle
+
       call timer('cont_ig_scf', 1)
       call reduce_geometry( geom_back, geom_regions, ireg )
 
@@ -346,26 +347,28 @@ contains
     call reset_siesta_vars( .false. )
   end subroutine reduce_geometry
 
-  subroutine partition_geometry( nparts_i, regs )
+  subroutine partition_geometry( regs )
     ! We keep only one atom and it's closest neighbours.
     use alloc      , only : re_alloc
     use siesta_geom, only : na_u, xa
 
     implicit none
-    integer             , intent(in)    :: nparts_i
     type(geom_partition), intent(inout) :: regs
 
     integer  :: ireg, iatom, icrd, c_ratio(3)
     real(dp) :: c_ori(3), c_end(3), size_reg(3)
     integer, pointer :: atom_regs(:)
 
-    regs%nparts   = nparts_i
+
+    regs%nparts   = fdf_get( 'Basis.Contraction.IG.nSplit', 1 )
     regs%nregions = regs%nparts ** 3
     if ( regs%nregions == 0  ) then
       regs%nregions = 1
       regs%nparts   = 1
     endif
 
+    ! We add a little "delta" to each bottom and top in order
+    ! to avoid border issues.
     do icrd = 1, 3
       c_ori(icrd) = minval( xa(icrd,1:na_u) ) - 0.001_dp
       c_end(icrd) = maxval( xa(icrd,1:na_u) ) + 0.001_dp
