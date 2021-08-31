@@ -350,6 +350,7 @@ contains
   subroutine partition_geometry( regs )
     ! We keep only one atom and it's closest neighbours.
     use alloc      , only : re_alloc
+    use fdf        , only : fdf_get
     use siesta_geom, only : na_u, xa
 
     implicit none
