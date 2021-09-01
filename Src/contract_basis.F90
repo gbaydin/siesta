@@ -19,8 +19,8 @@ module contract_basis
   ! structures for the primitive space.
   !
   ! Input variables in this module:
-  !  * Basis.Contraction.Tol (0.001) Sets the convergence threshold
-  !                                  for contraction coefficients.
+  !  * Basis.Contraction.Tol (0.01) Sets the convergence threshold
+  !                                 for contraction coefficients.
   use class_dSpData1D, only : dSpData1D, delete
   use class_dSpData2D, only : dSpData2D, delete
   use class_zSpData2D, only : zSpData2D, delete
@@ -51,7 +51,7 @@ module contract_basis
   ! Indicates the current optimisation step.
   integer , public :: cont_optimization_iter = 0
   ! Convergence tolerance for coeffcients.
-  real(dp), public :: coef_tol               = 0.001_dp
+  real(dp), public :: coef_tol               = 0.01_dp
 
   ! Analogs of sparse matrices
   integer, public :: maxnM_old = 0 ! Used in state_init.

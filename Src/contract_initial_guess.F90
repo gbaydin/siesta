@@ -16,7 +16,7 @@ module m_contract_ig
   ! calculations, not even fully solving the SCF cycle.
   !
   ! Relevant input option:
-  !  * Basis.Contraction.IGmethod (2) : Indicates whether we perform a RRQR
+  !  * Basis.Contraction.IG.method (2): Indicates whether we perform a RRQR
   !                                     (rank-revealing QR) when set to 1, or
   !                                     an eigenvalue decomposition when 2.
   !  * Basis.Contraction.IG.nSplit (1): The number of "splits" along each
