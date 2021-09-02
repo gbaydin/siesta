@@ -7,7 +7,7 @@ name=si8
 
 MPI=mpirun -np 2
 
-SIESTA=~/../../Obj/siesta
+SIESTA=../../../Obj/siesta
 
 EXTRAFILES= Si.psf
 
