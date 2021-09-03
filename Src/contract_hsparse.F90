@@ -81,7 +81,7 @@ contains
     logical, intent(in), optional :: debug_folding
 
     external :: timer
-    integer  :: ia, io, ioa, ipr, ipra, mInd, nna , no, nua, nuo, nuotot, &
+    integer  :: ia, io, ioa, ipr, ipra, mInd, nna , no, nua, nuo, nuotot, iio, &
                 ja, jo, joa, jpr, jpra, jc  , jnat, ncells, nprints, nprS, noS
     logical  :: connected, debug
 
@@ -89,7 +89,7 @@ contains
     logical, pointer :: conect(:)
 
 #ifdef MPI
-    integer           :: iCom, iio, iipr, ii, iRcv, indStart
+    integer           :: iCom, iipr, ii, iRcv, indStart
     integer , pointer :: prim_idx(:), prim_com(:)
 #endif
 

@@ -506,12 +506,13 @@ contains
     !   oMat(maxnM,nSpin) : Matrix in the orbital-basis space.
     use alloc         , only : re_alloc, de_alloc
     use contract_basis, only : cont_coef
+    use parallel      , only : Nodes
     use precision     , only : dp
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
                                MPI_COMM_WORLD, MPI_INTEGER, &
                                MPI_double_precision
-    use parallel      , only : Node, Nodes
+    use parallel      , only : Node
     use parallelsubs  , only : GlobalToLocalPrim, GlobalToLocalOrb
 #endif
 
@@ -542,10 +543,10 @@ contains
     integer  :: ia, io, ioa, ipr, ipra, iSpin, mInd, mIndp, &
                 ja, jo, joa, jpr, jpra, jc
     real(dp) :: accum, cCoef_i, cCoef_j
+    integer , pointer :: prim_idx(:)
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr, &
                          iprL, iCom, rowSize, rowStart, iRcv, indStart, bufSize
-    integer , pointer :: prim_idx(:)
     real(dp), pointer :: buffer(:)
 #endif
 
@@ -560,7 +561,7 @@ contains
     call re_alloc( prim_idx, 1, nPrim, 'prim_idx', 'contract_matrix')
     prim_idx(1:nPrim) = 0
 
-    if ( nodes == 1) then
+    if ( nodes == 1 ) then
       ! Serial execution
       do iSpin = 1, nSpin
         ! Loop over all of the orbitals.

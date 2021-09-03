@@ -538,11 +538,12 @@ contains
     use alloc         , only : re_alloc, de_alloc
     use contract_basis, only : cont_coef, add_deriv
     use precision     , only : dp
+    use parallel      , only : Nodes
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
                                MPI_COMM_WORLD, MPI_INTEGER, &
                                MPI_double_precision
-    use parallel      , only : Node, Nodes
+    use parallel      , only : Node
     use parallelsubs  , only : GlobalToLocalPrim, GlobalToLocalOrb
 #endif
 
@@ -571,10 +572,10 @@ contains
     integer  :: ia, io, ioa, ipr, ipra, iSpin, mIndp, mInd, &
                 ja, jo, joa, jpr, jpra, jc
     real(dp) :: accum, cCoef_j, accum_s, accum_h
+    integer , pointer :: prim_idx(:)
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,   &
                          ioL, iCom, rowSize, rowStart, indStart, iRcv
-    integer , pointer :: prim_idx(:)
     real(dp), pointer :: buffer_p(:), buffer_e(:)
 #endif
     call timer('add_dEda', 1)
@@ -875,11 +876,12 @@ contains
     use alloc         , only : re_alloc, de_alloc
     use contract_basis, only : cont_linear_idx
     use precision     , only : dp
+    use parallel      , only : Nodes
 #ifdef MPI
     use mpi_siesta    , only : MPI_SEND, MPI_RECV, MPI_STATUS_SIZE, &
                                MPI_COMM_WORLD, MPI_INTEGER, MPI_sum, &
                                MPI_double_precision, MPI_ALLREDUCE
-    use parallel      , only : Node, Nodes
+    use parallel      , only : Node
     use parallelsubs  , only : GlobalToLocalPrim, GlobalToLocalOrb
 #endif
 
@@ -907,11 +909,10 @@ contains
     real(dp), intent(out) :: precond(prec_size)
 
     integer  :: ia, io, ioa, ipr, ipra, iSpin,  &
-                jc, jo, jpr, jpc, coef_idx
+                jc, jo, jpr, jpc, coef_idx, mInd, mIndp
 #ifdef MPI
     integer           :: MPIerror, Status(MPI_STATUS_SIZE), iio , ii, iipr,   &
-                         ioL, iCom, mInd, mIndp, rowSize, rowStart, indStart, &
-                         iRcv
+                         ioL, iCom, rowSize, rowStart, indStart, iRcv
     real(dp), pointer :: buffer_p(:), buffer_e(:)
 #endif
     call timer('add_precond', 1)
