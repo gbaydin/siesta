@@ -68,7 +68,7 @@ contains
 #endif
     implicit none
     integer               :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
-                             norbs, nCont, ioa, nscf_bak, mnscf_bak, iiatom, &
+                             norbs, nCont, ioa, joa, nscf_bak, mnscf_bak, iiatom, &
                              neig_bak, ireg
     logical               :: SCFConv_bak
     integer               :: decomp_method = 2 ! 1 = RRQR, 2 = EVD
@@ -115,14 +115,13 @@ contains
                   buffer(nOrbs*2), rcvbuffer(nOrbs*2) )
 
         do io = lasto(iatom-1)+1, lasto(iatom)
+          buffer    = 0.0_dp
           rcvbuffer = 0.0_dp
           call GlobalToLocalOrb( io, node, nodes, iio )
           ioa = iphorb(io)
 
           ! Dirty fix for parallelization, could be done better.
-          if ( iio < 1 ) then
-            buffer = 0.0_dp
-          else
+          if ( iio > 0 ) then
             do jjo = 1, numM(iio)
               mInd  = listMptr(iio) + jjo
               jo    = listM(mInd)
@@ -130,10 +129,19 @@ contains
 
               if ( jatom /= iatom ) cycle
 
+              ! We need to do some reordering given how mneighb works
+              ! sometimes...
+              mInd = mInd -1
+              do joa = 1, nOrbs
+                jo = listM( mInd + joa )
+                jo = iphorb( jo )
+
+                buffer( jo )       = Dscf( mInd + joa, 1 )
+                buffer( jo+nOrbs ) = S( mInd + joa )
+              enddo
+
               ! If we found the orbitals corresponding to the atom,
               ! we print every term Mij for a given i, and exit.
-              buffer(1       : nOrbs)   = Dscf(mInd : mInd + nOrbs -1, 1)
-              buffer(nOrbs+1 : nOrbs*2) = S(mInd : mInd + nOrbs -1)
               exit
             enddo
           endif
@@ -143,8 +151,8 @@ contains
 #else
           rcvbuffer = buffer
 #endif
-          Dcut( ioa, : ) = rcvbuffer(1       : nOrbs)
-          Scut( ioa, : ) = rcvbuffer(nOrbs+1 : nOrbs*2)
+          Dcut( :, ioa ) = rcvbuffer(1       : nOrbs)
+          Scut( :, ioa ) = rcvbuffer(nOrbs+1 : nOrbs*2)
         enddo ! io
         deallocate( buffer, rcvbuffer )
 

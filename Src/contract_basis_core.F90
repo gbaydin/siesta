@@ -214,16 +214,19 @@ function num_orbs(atom_z) result(n_cont_orbs)
 
   n_cont_orbs = 0
   select case(atom_z)
-  case ( 1,2 )
+  case ( 1, 2 )
     ! H-He, valence (s) + 1
     n_cont_orbs = 1
-  case ( 3:20, 31:38, 49:56, 81:88, 113:118 )
-    ! s and p blocks, valence (s+p)
+  case ( 3, 4, 11, 12, 19, 20, 37, 38, 55, 56, 87, 88 )
+    ! s block metals, valence (s)
+    n_cont_orbs = 1
+  case ( 5:10, 13:18, 31:36, 49:54, 81:86, 113:118 )
+    ! p block, valence (s+p)
     n_cont_orbs = 4
   case ( 21:30, 39:48, 71:80, 103:112 )
     ! transition metals, valence (s+d)
     n_cont_orbs = 6
-  case ( 57:70,89:102 )
+  case ( 57:70, 89:102 )
     ! f-block, valence (s+d+f)
     n_cont_orbs = 13
   end select
