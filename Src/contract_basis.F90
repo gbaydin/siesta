@@ -28,8 +28,9 @@ module contract_basis
   use precision      , only : dp
 
   implicit none
-  public :: doing_contractions ! Checks whether we are doing contractions.
-  public :: set_coef_tolerance ! Reads tolerance input option.
+  public :: doing_contractions   ! Checks whether we are doing contractions.
+  public :: set_coef_tolerance   ! Reads tolerance input option.
+  public :: destroy_contractions ! Deallocates arrays.
 
   ! See contract_basis_core for further information on these.
   public :: cont_coef            ! Retrieves contraction coefficient.
@@ -47,11 +48,16 @@ module contract_basis
   public :: contract_all_phi     ! Given a set of primitive functions,
                                  ! returns their contractions.
 
+  ! The following three routines are wrappers for cont_optimization_iter,
+  ! and basically control whether we are in a contraction optimization
+  ! inner step or not.
+  public :: set_contract_iter_count
+  public :: in_contraction_loops
+  public :: contraction_needs_this
+
   ! Global module variables.
-  ! Indicates the current optimisation step.
-  integer , public :: cont_optimization_iter = 0
   ! Convergence tolerance for coeffcients.
-  real(dp), public :: coef_tol               = 0.01_dp
+  real(dp), public :: coef_tol = 0.01_dp
 
   ! Analogs of sparse matrices
   integer, public :: maxnM_old = 0 ! Used in state_init.
@@ -76,6 +82,10 @@ module contract_basis
   type(dSpData2D), public :: prim_H_2D         ! Full hamiltonian
   type(zSpData2D), public :: prim_H_so_off_2D  ! Spin-orbit offsite hamiltonian
   type(dSpData2D), public :: prim_H_so_on_2D   ! Spin-orbit on-site hamiltonian
+
+  ! Indicates the current optimisation step.
+  private
+  integer :: cont_optimization_iter = 0
 contains
 
 ! Just a wrapper to avoid replacing everywhere.
@@ -197,6 +207,29 @@ function cont_linear_idx( i_at, i_orb, i_pr ) result( idx )
   if ( iua == 0 ) iua = i_at
   idx = get_cont_linear_idx_c( iua, i_orb, i_pr )
 end function cont_linear_idx
+
+subroutine set_contract_iter_count( iter_count )
+  implicit none
+  integer, intent(in) :: iter_count
+  cont_optimization_iter = iter_count
+end subroutine set_contract_iter_count
+
+function in_contraction_loops( ) result( weAre )
+  implicit none
+  logical :: weAre
+
+  weAre = .false.
+  if ( cont_optimization_iter > 0 ) weAre = .true.
+end function in_contraction_loops
+
+function contraction_needs_this( ) result( weNeed )
+  implicit none
+  logical :: weNeed
+
+  weNeed = .false.
+  if ( cont_optimization_iter < 2 ) weNeed = .true.
+end function contraction_needs_this
+
 !---------------------------------------------------------------!
 ! AtmFuncs wrappers                                             !
 !                                                               !

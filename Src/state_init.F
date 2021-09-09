@@ -93,9 +93,11 @@
       use m_ts_sparse, only : ts_sparse_init
       use m_ts_tri_init, only : ts_tri_init, ts_tri_analyze
       use files, only: slabel, label_length
-      use contract_basis  , only: doing_contractions, maxnMp, numMp,
-     &                            listMptrp, listMp, prim_s,
-     &                            cont_optimization_iter, maxnM_old
+      use contract_basis  , only: maxnMp, numMp, maxnM_old,
+     &                            listMptrp, listMp, prim_s
+      use contract_basis  , only: doing_contractions,
+     &                            in_contraction_loops,
+     &                            contraction_needs_this
       use m_contract_comm   , only : contract_matrix
       use m_contract_hsparse, only : hsparse_contracted
       use m_overlap_cont    , only : overlap_contracted
@@ -182,8 +184,8 @@
 
       call timer( 'state_init', 1 )
 
-      if ( cont_optimization_iter < 1 ) istp = istp + 1
-      if (IOnode .and. (cont_optimization_iter < 1) ) then
+      if ( .not. in_contraction_loops() ) istp = istp + 1
+      if (IOnode .and. (.not. in_contraction_loops()) ) then
       write(6,'(/,t22,a)') repeat('=',36)
       select case (idyn)
       case (0)
@@ -751,8 +753,9 @@
 !
 !     Initialize density matrix
 !     The resizing of Dscf is done inside new_dm
-      if ( ( cont_optimization_iter < 2 ) .or. (maxnM_old /= maxnh ) )
-     &   call new_DM(auxchanged, DM_history, DM_2D, EDM_2D)
+      if ( (.not. doing_contractions()) .or. ( maxnM_old /= maxnh )
+     &      .or. contraction_needs_this() )
+     &   call new_DM( auxchanged, DM_history, DM_2D, EDM_2D )
       maxnM_old = maxnh
 
       Dscf => val(DM_2D)

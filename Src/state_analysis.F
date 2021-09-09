@@ -39,7 +39,7 @@
       use m_ts_global_vars, only: TSrun
       use m_ts_options, only: N_elec, Elecs
       use ts_charge_m, only: ts_charge_print, TS_Q_INFO_FULL
-      use contract_basis, only: cont_optimization_iter
+      use contract_basis, only: in_contraction_loops
 
 #ifdef SIESTA__FLOOK
       use flook_siesta, only : slua_call, LUA_FORCES
@@ -57,7 +57,7 @@
       real(dp), external :: volcel
 
 !------------------------------------------------------------------------- BEGIN
-      if ( cont_optimization_iter > 0 ) return
+      if ( in_contraction_loops() ) return
       call timer( 'state_analysis', 1 )
 #ifdef DEBUG
       call write_debug( '  PRE state_analysis' )

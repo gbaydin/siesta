@@ -120,7 +120,7 @@
       use m_ts_electype,  only : Elec_ortho2semi_inf
       use m_ts_voltage,   only : ts_init_voltage
       use contract_basis, only : doing_contractions, rcut_contracted,
-     &                           cont_optimization_iter
+     &                           contraction_needs_this
       use atomlist    , only : iaprim, iprimit, nopr_s, lastpr, lasto
 
       implicit none
@@ -301,7 +301,7 @@ C     in each of them.
       call distriPhiOnMesh( nm, nmpl, norb, iaorb, iphorb,
      &                      isa, numphi, need_gradients_in_xc )
 
-      if ( doing_contractions().and.(cont_optimization_iter < 2) ) then
+      if ( doing_contractions() .and. contraction_needs_this() ) then
         nullify( numprim )
         call re_alloc( numprim, 1, nmpl, 'numprim', 'dhscf_init' )
 !$OMP parallel do default(shared), private(i)
@@ -360,7 +360,7 @@ C       Compute atom positions for the second data distribution
       ! have already been calculated in distriPhi/PrimOnMesh, using
       ! the uniform distribution
       if ( doing_contractions() ) then
-        if ( cont_optimization_iter < 2 ) then
+        if ( contraction_needs_this() ) then
           if (nodes == 1) then
             numprim_par => numprim
           else

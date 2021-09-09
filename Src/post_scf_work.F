@@ -41,7 +41,7 @@
       use m_compute_dm,   only : PreviousCallDiagon
       use m_eo
       use kpoint_scf_m, only: kpoint_scf, gamma_scf
-      use contract_basis, only: cont_optimization_iter
+      use contract_basis, only: in_contraction_loops
       implicit none
 
       ! MD-step, SCF-step
@@ -54,7 +54,7 @@
 
       ! If we are within contraction optimization cycles
       ! we skip this section.
-      if ( cont_optimization_iter > 0 ) return
+      if ( in_contraction_loops() ) return
 
       call timer( 'PostSCF', 1 )
 

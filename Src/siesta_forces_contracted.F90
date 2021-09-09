@@ -20,7 +20,7 @@ contains
 
 subroutine siesta_forces_contracted( istep )
   use contract_basis  , only : set_coef_tolerance, &
-                               jstep => cont_optimization_iter
+                               set_contract_iter_count
   use fdf             , only : fdf_get
   use m_contract_diis , only : coef_diis_end, set_coef_diis, do_coef_diis
   use m_contract_ig   , only : get_initial_guess
@@ -32,7 +32,8 @@ subroutine siesta_forces_contracted( istep )
 
   implicit none
   integer, intent(inout) :: istep
-  logical  :: converged, adjust_contractions
+  integer :: jstep
+  logical :: converged, adjust_contractions
 
   adjust_contractions = .true.
   ! Add a verification for istep and set the above
@@ -41,7 +42,7 @@ subroutine siesta_forces_contracted( istep )
   ! Early return if we do not need to re-
   ! calculate the contraction coefficients.
   if (SIESTA_worker) then
-    jstep = 1
+    call set_contract_iter_count( 1 )
 
     if ( not_inited ) then
       ! Decides whether we use DIIS for contraction advancement.
@@ -72,7 +73,7 @@ subroutine siesta_forces_contracted( istep )
 
     call setup_primitive_data( istep, adjust_contractions )
     if ( .not. adjust_contractions ) then
-      jstep = 0
+      call set_contract_iter_count( 0 )
       call siesta_forces( istep )
       return
     endif
@@ -84,6 +85,7 @@ subroutine siesta_forces_contracted( istep )
   jstep     = 0
   do while ( jstep < max_steps )
     jstep = jstep +1
+    call set_contract_iter_count( jstep )
 
     if ( SIESTA_worker) then
       call siesta_forces( istep )
@@ -99,8 +101,7 @@ subroutine siesta_forces_contracted( istep )
   call orthog_deinit( )
 
   ! One last step to accomodate H and D, and to calculate forces.
-  jstep  = 0
-
+  call set_contract_iter_count( 0 )
   call siesta_forces( istep )
 end subroutine siesta_forces_contracted
 
