@@ -15,9 +15,8 @@ module m_overfsm_cont
 contains
 
   subroutine overfsm_contracted( na_u, na_s, no_l, no_s, scell, xa, indxua, &
-                                 rmaxo, lasto, iphorb, lastpr, iprimit, isa,&
-                                 maxnd, numd, listdptr, listd, spin, Escf,  &
-                                 fa, stress )
+                                 rmaxo, lasto, iphorb, isa, maxnd, numd,    &
+                                 listdptr, listd, spin, Escf, fa, stress )
     ! Input:
     !   na_u                : Number of atoms in unit cell.
     !   na_s                : Number of atoms in supercell.
@@ -60,8 +59,6 @@ contains
     integer    , intent(in)    :: iphorb(no_s)
     integer    , intent(in)    :: isa(na_s)
     integer    , intent(in)    :: lasto(0:na_s)
-    integer    , intent(in)    :: lastpr(0:na_s)
-    integer    , intent(in)    :: iprimit(:)
     integer    , intent(in)    :: maxnd
     integer    , intent(in)    :: listd(maxnd)
     integer    , intent(in)    :: numd(no_l)
@@ -75,8 +72,8 @@ contains
     real(dp)   , intent(inout) :: stress(3,3)
 
     external :: timer, volcel
-    integer  :: ia, io, ioa, is, ix, ig, ipr, ipra, npri, ispin, iio, ind, &
-                ja, jo, joa, js, jx, jg, jpr, jpra, nprj, jn, jua, nnia,   &
+    integer  :: ia, io, ioa, is, ix, ig, ipra, npri, ispin, iio, ind, &
+                ja, jo, joa, js, jx, jg, jpra, nprj, jn, jua, nnia,   &
                 iInter, nInter
     real(dp) :: fij(3), grSij(3), grSij_t(3), rij, Sij, volcel, volume, ccoef
 

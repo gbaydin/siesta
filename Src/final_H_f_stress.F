@@ -284,9 +284,9 @@
       ! Orthonormalization forces
       if (doing_contractions()) then
         call overfsm_contracted( na_u, na_s, no_l, no_s, scell, xa,
-     &                           indxua, rmaxo, lasto, iphorb, lastpr,
-     &                           iprimit, isa, maxnh, numh, listhptr,
-     &                           listh, spin, Escf, fal, stressl )
+     &                           indxua, rmaxo, lasto, iphorb, isa,
+     &                           maxnh, numh, listhptr, listh, spin,
+     &                           Escf, fal, stressl )
       else
         call overfsm( na_u, na_s, no_l, no_s, scell, xa, indxua, rmaxo,
      &                lasto, iphorb, isa, maxnh, numh, listhptr, listh,

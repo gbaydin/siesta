@@ -195,11 +195,6 @@ contains
     use atmfuncs      , only : nofis, noprims
     use contract_basis, only : cont_deriv, cont_coef, set_coef
     use precision     , only : dp
-#ifdef MPI
-    use mpi_siesta, only : MPI_COMM_WORLD, MPI_ALLREDUCE, MPI_double_precision, &
-                           MPI_sum
-    use precision , only : dp
-#endif
 
     implicit none
     integer , intent(in)  :: nuat
@@ -210,10 +205,6 @@ contains
     real(dp), external :: ddot
     integer  :: ipr, ioa, is, ia, jpc
     logical  :: init_h = .false., switch_CG = .false.
-
-#ifdef MPI
-    integer :: MPI_error
-#endif
 
     call timer('advance_coefficients', 1)
 

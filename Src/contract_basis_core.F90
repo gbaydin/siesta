@@ -445,7 +445,6 @@ subroutine rms_derivs( total_rms, max_der, max_atom_idx )
   do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
   do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
     dummy     = cont_deriv_c(iatom, iorb, iprim)
-    max_der   = max(max_der, abs(dummy))
     total_rms = total_rms + dummy * dummy
 
     if ( abs(dummy) > max_der ) then
