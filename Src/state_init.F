@@ -98,7 +98,7 @@
       use contract_basis  , only: doing_contractions,
      &                            in_contraction_loops,
      &                            contraction_needs_this
-      use m_contract_comm   , only : contract_matrix
+      use m_contract_matrix , only : contract_matrix
       use m_contract_hsparse, only : hsparse_contracted
       use m_overlap_cont    , only : overlap_contracted
 #ifdef SIESTA__CHESS

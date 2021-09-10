@@ -14,20 +14,20 @@ module m_contract_end
 contains
 
   subroutine contractions_end()
-    use contract_basis     , only : destroy_contractions, doing_contractions
-    use contract_basis_c   , only : destroy_contractions_c
-    use m_contract_comm    , only : destroy_primitive_comm
-    use m_contract_comm_orb, only : destroy_orb_comm
-    use m_contract_opt     , only : cont_minimizer_end
-    use m_contract_pred    , only : predcoef_finalize
-    use meshdscf_prim      , only : resetDscfPointers_pr
+    use contract_basis   , only : destroy_contractions, doing_contractions
+    use contract_basis_c , only : destroy_contractions_c
+    use m_contract_dEda  , only : destroy_dEda_comm
+    use m_contract_matrix, only : destroy_contract_matrix
+    use m_contract_opt   , only : cont_minimizer_end
+    use m_contract_pred  , only : predcoef_finalize
+    use meshdscf_prim    , only : resetDscfPointers_pr
     implicit none
 
     call cont_minimizer_end( )
     call destroy_contractions( )
     call destroy_contractions_c( )
-    call destroy_orb_comm( )
-    call destroy_primitive_comm( )
+    call destroy_contract_matrix( )
+    call destroy_dEda_comm( )
     call predcoef_finalize( )
     call resetDscfPointers_pr( )
   end subroutine contractions_end

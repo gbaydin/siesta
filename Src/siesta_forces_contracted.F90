@@ -122,7 +122,7 @@ subroutine setup_primitive_data( istep, adjust_conts )
                                  prim_H_so_off_2D, prim_H_so_off, prim_S,     &
                                  prim_Hvkb, prim_Hkin, prim_sparse_pattern,   &
                                  prim_H_so_on, prim_H_so_on_2D
-  use m_contract_comm   , only : setup_primitive_comm
+  use m_contract_matrix , only : setup_contract_matrix
   use m_contract_ortho  , only : doing_orthog, orthogonalize_coefficients
   use m_contract_hsparse, only : hsparse_primitive
   use m_contract_pred   , only : cont_predcoef
@@ -238,8 +238,8 @@ subroutine setup_primitive_data( istep, adjust_conts )
 
   ! We could now have the following situation: the basis orbitals may not
   ! be orthogonal; as such we need to renormalize the contraction coefficients
-  call setup_primitive_comm( na_u, nopr_u, no_u, iaorb, lastpr, numMp, &
-                             listMp, listMptrp )
+  call setup_contract_matrix( na_u  , nopr_u, no_u  , iaorb     , &
+                              lastpr, numMp , listMp, listMptrp )
 
   call timer('setup_prim_data', 2)
 end subroutine setup_primitive_data
@@ -247,27 +247,27 @@ end subroutine setup_primitive_data
 subroutine calculate_dEda( istep, cont_step )
   ! This subroutine adds SCF terms to the primitive Hamiltonian and
   ! calculates derivatives.
-  use atomlist            , only : iaprim, iprimit, iaorb, iphorb, nopr_s,   &
-                                   nopr_u, nopr_l, no_u, no_l, no_s, lastpr, &
-                                   lasto, indxua
-  use class_dSpData1D     , only : val
-  use class_dSpData2D     , only : val
-  use contract_basis      , only : numMp, listMptrp, listMp, maxnMp,         &
-                                   prim_H_2D, prim_H, prim_Hkin, &
-                                   prim_Hvkb, prim_S
-  use contract_basis_c    , only : bcast_derivs, get_total_coefs
-  use m_contract_comm_orb , only : setup_orbital_comm, add_dEda, reset_dEda, &
-                                   add_precond_linear
-  use m_contract_diis     , only : do_coef_diis
-  use m_contract_opt      , only : needs_preconditioner, LinearPrec
-  use m_dftu_prim         , only : hubbard_prim
-  use m_dhscf_primit      , only : dhscf_primit_init, dhscf_primit
-  use m_ntm               , only : ntm
-  use m_spin              , only : spin
-  use precision           , only : dp
-  use siesta_geom         , only : isa, na_s, na_u, xa, scell
-  use siesta_options      , only : mix_charge
-  use sparse_matrices     , only : listh, listhptr, numh, maxnh, Dscf, Escf
+  use atomlist        , only : iaprim, iprimit, iaorb, iphorb, nopr_s,   &
+                               nopr_u, nopr_l, no_u, no_l, no_s, lastpr, &
+                               lasto, indxua
+  use class_dSpData1D , only : val
+  use class_dSpData2D , only : val
+  use contract_basis  , only : numMp, listMptrp, listMp, maxnMp, &
+                               prim_H_2D, prim_H, prim_Hkin,     &
+                               prim_Hvkb, prim_S
+  use contract_basis_c, only : bcast_derivs, get_total_coefs
+  use m_contract_dEda , only : setup_dEda_comm, add_dEda, reset_dEda, &
+                               add_precond_linear
+  use m_contract_diis , only : do_coef_diis
+  use m_contract_opt  , only : needs_preconditioner, LinearPrec
+  use m_dftu_prim     , only : hubbard_prim
+  use m_dhscf_primit  , only : dhscf_primit_init, dhscf_primit
+  use m_ntm           , only : ntm
+  use m_spin          , only : spin
+  use precision       , only : dp
+  use siesta_geom     , only : isa, na_s, na_u, xa, scell
+  use siesta_options  , only : mix_charge
+  use sparse_matrices , only : listh, listhptr, numh, maxnh, Dscf, Escf
 
   implicit none
   integer, intent(in) :: istep
@@ -304,8 +304,8 @@ subroutine calculate_dEda( istep, cont_step )
   ! both this, the overlap matrix, the density matrix and the energy density
   ! matrix to construct the coefficient derivatives.
   call reset_dEda(na_u, isa)
-  call setup_orbital_comm( na_u, nopr_u, no_u, iaprim, lasto, numh, listh, &
-                           listhptr )
+  call setup_dEda_comm( na_u , nopr_u, no_u , iaprim   , &
+                        lasto, numh  , listh, listhptr )
 
   ! Calculate the derivatives from: rho * H - Erho * S
   call add_dEda( maxnh,  numh,  listhptr,  listh, maxnMp, numMp, listMptrp,  &

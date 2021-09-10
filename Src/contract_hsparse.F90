@@ -60,8 +60,8 @@ contains
     use sparse_matrices, only : listhptr, listh, numh, xijo
 
 #ifdef MPI
-    use m_contract_comm, only : PRC, extern_pr
-    use parallelsubs   , only : GlobalToLocalPrim
+    use m_contract_matrix, only : PRC, extern_pr
+    use parallelsubs     , only : GlobalToLocalPrim
 #endif
 
     implicit none
@@ -189,13 +189,13 @@ contains
 
       ! We set up a reverse search index for primitives that are not
       ! local to the current node.
-      indStart = PRC%self_prs
+      indStart = PRC%self_funs
       iRcv     = 0
       prim_idx(1:nprS) = 0
       prim_com(1:nprS) = -1 ! 0 means we have it locally.
       do iCom = 1, PRC%comms
         if ( PRC%dst(iCom) == Node ) then
-          do jc = 1, PRC%npr(iCom)
+          do jc = 1, PRC%nfn(iCom)
             ii   = jc + indStart
             iipr = jc + iRcv
             ipr  = PRC%loc_ind(ii)
@@ -203,13 +203,13 @@ contains
             prim_idx(ipr) = iipr
             prim_com(ipr) = iCom
           enddo ! ii
-          iRcv = iRcv + PRC%npr(iCom)
+          iRcv = iRcv + PRC%nfn(iCom)
         endif ! dst == node
 
-        indStart = indStart + PRC%npr(iCom)
+        indStart = indStart + PRC%nfn(iCom)
       enddo ! iCom
 
-      do jc = 1, PRC%self_prs
+      do jc = 1, PRC%self_funs
         ipr  = PRC%loc_ind(jc)
         prim_idx(ipr) = jc
         prim_com(ipr) = 0

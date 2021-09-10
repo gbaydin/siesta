@@ -44,13 +44,13 @@ C     and initializes data structures on the grid.
       use class_dSpData1D, only: val
       use class_dSpData2D, only: val
       use class_zSpData2D, only: val
-      use contract_basis  , only : doing_contractions, maxnMp,
-     &                             numMp, listMptrp, listMp,
-     &                             prim_Hkin, prim_Hvkb,
-     &                             prim_H_so_on
-      use m_nlefsm_cont   , only : nlefsm_cont_SO_off
-      use m_contract_comm , only : contract_matrix
-      use m_contract_SO   , only : spinorb_getESO
+      use contract_basis   , only : doing_contractions, maxnMp,
+     &                              numMp, listMptrp, listMp,
+     &                              prim_Hkin, prim_Hvkb,
+     &                              prim_H_so_on
+      use m_nlefsm_cont    , only : nlefsm_cont_SO_off
+      use m_contract_matrix, only : contract_matrix
+      use m_contract_SO    , only : spinorb_getESO
 
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum

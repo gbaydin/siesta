@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_contract_comm_orb
+module m_contract_dEda
   ! This module handles the communation for those situations where contracted
   ! orbital data is needed for the primitive space or coefficient calculations.
   ! Aside from trivial routines, this module does three things:
@@ -17,64 +17,30 @@ module m_contract_comm_orb
   !
   ! This module loans heavily from contract communication, even though the
   ! purpose is entirely different.
+  use m_contract_comm, only : matrix_comm, external_data
+
   implicit none
-  public :: setup_orbital_comm        ! Sets up communication arrays.
-  public :: add_dEda                  ! Adds energy derivative terms.
-  public :: reset_dEda                ! Resets energy derivatives to 0.
-  public :: add_precond_linear
-  public :: destroy_orb_comm
+  public :: setup_dEda_comm     ! Sets up communication arrays.
+  public :: destroy_dEda_comm   ! Destroys communication arrays.
+  public :: add_dEda            ! Adds energy derivative terms.
+  public :: reset_dEda          ! Resets energy derivatives to 0.
+  public :: add_precond_linear  ! Calculates preconditioner.
 
   private
-  type orbital_comm
-    integer :: comms     = 0  ! Number of communications.
-    integer :: self_orbs = 0  ! Number of orbitals in this Node.
-    integer :: cmax_orbs = 0  ! Max. number of orbitals to send/receive.
-    integer :: tot_orbs  = 0  ! Total number of orbitals, including those
-                              ! received.
-    integer :: maxmsize  = 0  ! Max. size of matrix to send/receive.
+  type(matrix_comm)   :: ORBC
+  type(external_data) :: extern_orb
 
-    ! Buffer to contain data (size ?).
-    integer, pointer, dimension(:) :: buf
-    ! ID of source Nodes (size comms).
-    integer, pointer, dimension(:) :: src
-    ! ID of destination Nodes (size comms).
-    integer, pointer, dimension(:) :: dst
-    ! Orbitals to send/receive from each communication (size comms).
-    integer, pointer, dimension(:) :: npr
-    ! Converts received data to the local order (size matprims).
-    integer, pointer, dimension(:) :: loc_ind
-  end type orbital_comm
-
-  ! Structure used to store the orbital data needed
-  ! from other Nodes.
-  type :: ext_orbital_data
-    ! The number of orbitals needed from an external source.
-    integer :: norb = 0
-
-    integer, pointer, dimension(:) :: num
-    integer, pointer, dimension(:) :: ptr
-    integer, pointer, dimension(:) :: lst
-  end type ext_orbital_data
-
-  type(orbital_comm)     :: ORBC
-  type(ext_orbital_data) :: extern_orb
 contains
-  subroutine destroy_orb_comm()
-    use alloc, only : de_alloc
+
+  subroutine destroy_dEda_comm()
+    use m_contract_comm, only : destroy_communicator
     implicit none
 
-    call de_alloc( ORBC%buf, "ORBC%buf", "destroy_orb_comm" )
-    call de_alloc( ORBC%loc_ind, "ORBC%loc_ind", "destroy_orb_comm" )
-    nullify( ORBC%buf, ORBC%dst,  ORBC%src, ORBC%npr, ORBC%loc_ind )
+    call destroy_communicator( ORBC, extern_orb )
+  end subroutine destroy_dEda_comm
 
-    call de_alloc( extern_orb%num, "extern_orb%num", "destroy_orb_comm" )
-    call de_alloc( extern_orb%ptr, "extern_orb%ptr", "destroy_orb_comm" )
-    call de_alloc( extern_orb%lst, "extern_orb%lst", "destroy_orb_comm" )
-    nullify( extern_orb%num, extern_orb%ptr, extern_orb%lst )
-  end subroutine destroy_orb_comm
-
-  subroutine setup_orbital_comm( nAtoms, nPrims, nOrbs, iaprim, lasto, numM, &
-                                 listM, listMptr )
+  subroutine setup_dEda_comm( nAtoms, nPrims, nOrbs, iaprim  , &
+                              lasto,  numM  , listM, listMptr )
     ! This routine performs similarily to dscfcomm.
     !   We first store which orbitals are needed by each node, and thus the
     ! number of orbitals needed in an information exchange between them.
@@ -104,15 +70,8 @@ contains
     !   All outputs are within this module. This routine basically sets all of
     !   the attributes of ORBC (containing all of the node-communication related
     !   data) and extern_orb (containing all of the data needed from other nodes).
-    use alloc         , only : de_alloc, re_alloc
-    use parallel      , only : Node, Nodes
-    use parallelsubs  , only : GetNodeOrbs, GetNodePrims, GlobalToLocalOrb, &
-                               WhichNodeOrb, WhichNodePrim
-    use scheComm      , only : COMM_T, scheduleComm
-#ifdef MPI
-    use mpi_siesta    , only : MPI_GATHER, MPI_RECV, MPI_SEND, MPI_INTEGER, &
-                               MPI_COMM_WORLD, MPI_STATUS_SIZE
-#endif
+    use m_contract_comm, only : setup_communicator
+
     implicit none
     integer, intent(in) :: nAtoms
     integer, intent(in) :: nPrims
@@ -123,371 +82,13 @@ contains
     integer, intent(in) :: listM(*)
     integer, intent(in) :: listMptr(*)
 
-    integer      :: io, ii, ipr, ioL, ioG, orbsNeeded, orbNode, iNode, &
-                    NodeA, NodeB, nComm
-    type(COMM_T) :: comm
+    call timer('setup_dEda_comm', 1)
 
-#ifdef MPI
-    integer      :: iRcv, numElems, nEle, MPIerror, Status(MPI_STATUS_SIZE)
-    integer, pointer, dimension(:)   :: sndRcvBuffer
-#endif
-    integer, pointer, dimension(:)   :: hasOrbs, orbsGID, orbsGtmp, &
-                                        orbsFromNode, NodeStart
-    integer, pointer, dimension(:)   :: src, dst
-    logical, pointer, dimension(:)   :: orbAdded
-    integer, pointer, dimension(:,:) :: nOrbsExchanged
+    call setup_communicator( nAtoms, nOrbs, nPrims, iaprim, lasto, numM, &
+                             listM, listMptr, 2, ORBC, extern_orb )
 
-    if ( nodes == 1 ) return
-    call timer('setup_orbital_comm', 1)
-    call destroy_orb_comm()
-    nullify( hasOrbs, orbsGtmp, orbAdded, orbsFromNode )
-    call re_alloc( hasOrbs , 1, nOrbs , 'hasOrbs' , 'setup_orbital_comm' )
-    call re_alloc( orbsGtmp, 1, nOrbs , 'orbsGtmp', 'setup_orbital_comm' )
-    call re_alloc( orbAdded, 1, nAtoms, 'orbAdded', 'setup_orbital_comm' )
-    call re_alloc( orbsFromNode, 0, Nodes-1, 'orbsFromNode', &
-                   'setup_orbital_comm' )
-
-    ! For each orbital, we look if a primitive is needed, and if so,
-    ! we look for the Node containing that primitive. If it is in a
-    ! different Node, we store that Node and the global primitive id.
-    orbsNeeded      = 0
-    orbsFromNode(:) = 0
-    orbAdded(:)     = .false.
-
-
-    do ipr = 1, nPrims
-      call WhichNodePrim( ipr, Nodes, ii )
-      if ( ii /= Node ) cycle
-
-      ii = iaprim(ipr)
-      if ( orbAdded(ii) ) cycle
-
-      do io = lasto(ii-1) +1, lasto(ii)
-        call WhichNodeOrb( io, Nodes, orbNode )
-        orbsFromNode(orbNode) = orbsFromNode(orbNode) +1
-
-        orbsNeeded = orbsNeeded +1
-        hasOrbs(orbsNeeded)  = orbNode
-        orbsGtmp(orbsNeeded) = io
-      enddo
-
-      orbAdded(ii) = .true.
-    enddo
-
-    ! Given that we look only for those orbitals needed, this
-    ! number is much smaller then 'all of the other orbitals'.
-    orbsNeeded      = orbsNeeded
-    extern_orb%norb = orbsNeeded - orbsFromNode(Node)
-
-    ! We now sort the primitive ids according to the Node of procedence.
-    nullify( orbsGID, NodeStart )
-    call re_alloc( orbsGID  , 1, orbsNeeded, 'orbsGID'  , &
-                   'setup_orbital_comm' )
-    call re_alloc( NodeStart, 0, Nodes     , 'NodeStart', &
-                   'setup_orbital_comm' )
-
-    NodeStart(0) = 1
-    do iNode = 1, Nodes
-      NodeStart(iNode) = NodeStart(iNode-1) + orbsFromNode(iNode-1)
-    enddo
-
-    do ii = 1, orbsNeeded
-      orbNode                     = hasOrbs(ii)
-      orbsGID(NodeStart(orbNode)) = orbsGtmp(ii)
-      NodeStart(orbNode)          = NodeStart(orbNode) +1
-    enddo
-
-    ! We reset NodeStart for later usage.
-    NodeStart(0) = 1
-    do iNode = 1, Nodes
-      NodeStart(iNode) = NodeStart(iNode-1) + orbsFromNode(iNode-1)
-    enddo
-    call de_alloc( orbsGtmp, 'orbsGtmp', 'setup_orbital_comm' )
-    call de_alloc( hasOrbs , 'hasOrbs' , 'setup_orbital_comm' )
-
-    ! We send all the orbitals needed to Node 0, which acts as master
-    ! Node in order to schedule communications later.
-    nullify( nOrbsExchanged )
-    ii = 0
-    if ( Node == 0 ) ii = Nodes-1
-    call re_alloc( nOrbsExchanged, 0, ii, 0, ii, 'nOrbsExchanged', &
-                   'setup_orbital_comm' )
-
-#ifdef MPI
-    call MPI_GATHER( orbsFromNode, Nodes, MPI_INTEGER, &
-                     nOrbsExchanged(0,0), Nodes, MPI_INTEGER, 0, &
-                     MPI_COMM_WORLD, MPIerror )
-#else
-    nOrbsExchanged(0,0) =  orbsFromNode(0)
-#endif
-    call de_alloc( orbsFromNode,'orbsFromNode','setup_orbital_comm' )
-
-    ! Now we use Node 0 to schedule the communication between Nodes.
-    if (Node == 0) then
-      ! We count the number of communications needed
-      nComm = 0
-      do NodeA = 0, Nodes -1
-      do NodeB = 0, Nodes -1
-        if ( (NodeA /= NodeB) .and. (nOrbsExchanged(NodeB, NodeA) > 0) ) &
-           nComm = nComm +1
-      enddo
-      enddo
-
-      nullify( src, dst )
-      call re_alloc( src, 1, nComm, 'src', 'setup_orbital_comm' )
-      call re_alloc( dst, 1, nComm, 'dst', 'setup_orbital_comm' )
-
-      ! Compute the communications, separating them between
-      ! source (src) and destination (dst) for each communication.
-      nComm = 0
-      do NodeA = 0, Nodes-1
-      do NodeB = 0, Nodes-1
-        if ( (NodeA /= NodeB) .and. &
-           ( nOrbsExchanged(NodeB, NodeA) /= 0 ) ) then
-          nComm      = nComm +1
-          src(nComm) = NodeB +1
-          dst(nComm) = NodeA +1
-        endif
-      enddo
-      enddo
-
-      ! Call communication scheduler to optimize communications.
-      comm%np = Nodes
-      call scheduleComm( nComm, src, dst, comm )
-
-#ifdef MPI
-      nullify( sndRcvBuffer )
-      call re_alloc( sndRcvBuffer, 1, comm%ncol*3, 'sndRcvBuffer', &
-                     'setup_orbital_comm' )
-
-      ! We send the communication schedule to other Nodes. We start from
-      ! 2 instead of 1 since COMM ind array is allocated from 1 to N, and
-      ! we will deal with this Node later.
-      ! Here io and ipr do not refer to orbitals or orbitals, they are
-      ! just iterators.
-      do iNode = 2, Nodes
-        nComm = 0
-        do io = 1, comm%Ncol
-          if ( comm%Ind(io, iNode) /= 0 ) nComm = nComm +1
-        enddo
-
-        ii = 0
-        do io = 1, comm%Ncol
-          ipr = comm%Ind(io, iNode)
-          if ( ipr /= 0 ) then
-            ii    = ii +1
-            NodeA = src(ipr) -1
-            NodeB = dst(ipr) -1
-
-            sndRcvBuffer( ii           ) = NodeA
-            sndRcvBuffer( ii +   nComm ) = NodeB
-            sndRcvBuffer( ii + 2*nComm ) = nOrbsExchanged(NodeA, NodeB)
-          endif
-        enddo
-
-        ! We first send the amount of communications, then the buffer.
-        call MPI_SEND( nComm       ,       1, MPI_INTEGER, iNode-1, 1, &
-                       MPI_COMM_WORLD, MPIerror )
-        call MPI_SEND( sndRcvBuffer, nComm*3, MPI_INTEGER, iNode-1, 1, &
-                       MPI_COMM_WORLD, MPIerror )
-      enddo
-
-      call de_alloc( sndRcvBuffer, 'sndRcvBuffer', 'setup_orbital_comm' )
-#endif
-      ! Here we deal with master Node's comm scheduling.
-      nComm = 0
-      do io = 1, comm%Ncol
-        if ( comm%Ind(io, 1) /= 0 ) nComm = nComm +1
-      enddo
-      ORBC%comms = nComm
-
-      nullify(ORBC%buf)
-      call re_alloc(ORBC%buf, 1, ORBC%comms*3, 'ORBC%buf', 'setup_orbital_comm')
-
-      ORBC%src => ORBC%buf(             1:  ORBC%comms)
-      ORBC%dst => ORBC%buf(  ORBC%comms+1:2*ORBC%comms)
-      ORBC%npr => ORBC%buf(2*ORBC%comms+1:3*ORBC%comms)
-
-      ii = 0
-      do io = 1, comm%Ncol
-        ipr = comm%ind(io,1)
-        if ( ipr /= 0 ) then
-          ii = ii + 1
-          NodeA = src(ipr)-1
-          NodeB = dst(ipr)-1
-          ORBC%src(ii) = NodeA
-          ORBC%dst(ii) = NodeB
-          ORBC%npr(ii) = nOrbsExchanged(NodeA,NodeB)
-        endif
-      enddo
-
-      call de_alloc( comm%ind, 'comm%ind', 'setup_orbital_comm' )
-      call de_alloc( src     , 'src'     , 'setup_orbital_comm' )
-      call de_alloc( dst     , 'dst'     , 'setup_orbital_comm' )
-    else
-      ! We deal with the rest of the Nodes in a similar fashion.
-#ifdef MPI
-      call MPI_RECV( ORBC%comms, 1, MPI_INTEGER, 0, 1, MPI_COMM_WORLD, Status, &
-                     MPIerror )
-#endif
-      nullify( ORBC%buf )
-      call re_alloc(ORBC%buf, 1, ORBC%comms*3, 'ORBC%buf', 'setup_orbital_comm')
-
-#ifdef MPI
-      call MPI_RECV( ORBC%buf, ORBC%comms*3, MPI_INTEGER, 0, 1, MPI_COMM_WORLD, &
-                     Status, MPIerror )
-#endif
-      ORBC%src => ORBC%buf(             1:  ORBC%comms)
-      ORBC%dst => ORBC%buf(  ORBC%comms+1:2*ORBC%comms)
-      ORBC%npr => ORBC%buf(2*ORBC%comms+1:3*ORBC%comms)
-    endif
-    call de_alloc(nOrbsExchanged, 'nOrbsExchanged', 'setup_orbital_comm')
-
-    ! For now, we have set the main communication variables: number of
-    ! number of communications, sender and receiver for each communication,
-    ! and the amount of orbitals transfered in each communication.
-
-    ! We now proceed to compute the number of elements that should be transfered
-    ! between each sender and receiver, given that each orbital implies an
-    ! entire row of a given matrix (S, H, etc.)
-
-    ! First, set the total number of orbitals involved.
-    ORBC%self_orbs = NodeStart(Node +1) - NodeStart(Node)
-    ORBC%tot_orbs  = ORBC%self_orbs
-    do ii = 1, ORBC%comms
-      ORBC%tot_orbs = ORBC%tot_orbs + ORBC%npr(ii)
-    enddo
-
-    ! Store the local ID of every orbital, either received
-    ! or stored here.
-    nullify( ORBC%loc_ind )
-    call re_alloc( ORBC%loc_ind, 1, ORBC%tot_orbs, 'ORBC%loc_ind', &
-                   'setup_orbital_comm' )
-    ipr = NodeStart(Node)
-    ORBC%loc_ind( 1 : ORBC%self_orbs ) = orbsGID( ipr : ipr + ORBC%self_orbs -1 )
-
-#ifdef MPI
-    ! In this case SRC is the receiver and DST the sender. This is because SRC
-    ! needs to collect which orbitals to send to DST for later.
-    io  = ORBC%self_orbs +1
-    do ii = 1, ORBC%comms
-      if ( ORBC%src(ii) == Node ) then
-        call MPI_RECV( ORBC%loc_ind(io), ORBC%npr(ii), MPI_INTEGER, ORBC%dst(ii),&
-                       1, MPI_COMM_WORLD, Status, MPIerror )
-      else
-        ipr = NodeStart( ORBC%src(ii) )
-        ORBC%loc_ind(io : io+ORBC%npr(ii)-1) = orbsGID(ipr : ipr+ORBC%npr(ii)-1)
-
-        call MPI_SEND( orbsGID(ipr), ORBC%npr(ii), MPI_INTEGER, ORBC%src(ii), &
-                       1, MPI_COMM_WORLD, MPIerror )
-      endif
-      io = io + ORBC%npr(ii)
-    enddo
-#endif
-    call de_alloc( NodeStart, 'NodeStart', 'setup_orbital_comm' )
-    call de_alloc( orbsGID , 'orbsGID' , 'setup_orbital_comm' )
-
-    ORBC%cmax_orbs = 0
-    do ii = 1, ORBC%comms
-      ORBC%cmax_orbs = max(ORBC%cmax_orbs, ORBC%npr(ii))
-    enddo
-
-    ! Now that we have all of the communication set-up, we exchange the
-    ! required information of num, listptr, and list.
-    call re_alloc( extern_orb%num, 1, max(1,extern_orb%norb), &
-                   'extern_orb%num', 'setup_orbital_comm' )
-    call re_alloc( extern_orb%ptr, 1, max(1,extern_orb%norb), &
-                   'extern_orb%ptr', 'setup_orbital_comm' )
-
-#ifdef MPI
-    nullify( sndRcvBuffer )
-    call re_alloc( sndRcvBuffer, 1, max(1,ORBC%cmax_orbs), 'sndRcvBuffer2', &
-                  'setup_orbital_comm' )
-
-    io   = ORBC%self_orbs
-    iRcv = 0
-    do ii = 1, ORBC%comms
-      if ( ORBC%src(ii) == Node ) then
-        ! We build the buffer to send.
-        numElems = 0
-        do ipr = 1, ORBC%npr(ii)
-          ioG = ORBC%loc_ind(ipr + io)
-          call GlobalToLocalOrb( ioG, Node, Nodes, ioL )
-          sndRcvBuffer(ipr) = numM(ioL)
-          numElems = numElems + numM(ioL)
-        enddo
-
-        call MPI_SEND( sndRcvBuffer, ORBC%npr(ii), MPI_INTEGER, ORBC%dst(ii), &
-                      1, MPI_COMM_WORLD, MPIerror )
-      else
-        numElems = 0
-        call MPI_RECV( sndRcvBuffer, ORBC%npr(ii), MPI_INTEGER, ORBC%src(ii), &
-                      1, MPI_COMM_WORLD, Status, MPIerror )
-
-        do ipr = 1, ORBC%npr(ii)
-          extern_orb%num(iRcv+ipr) = sndRcvBuffer(ipr)
-          numElems = numElems + sndRcvBuffer(ipr)
-        enddo
-        iRcv = iRcv + ORBC%npr(ii)
-      endif
-      if ( numElems > ORBC%maxmsize ) ORBC%maxmsize = numElems
-      io = io + ORBC%npr(ii)
-    enddo
-#endif
-
-    ! Setting up the pointer list is relatively easy.
-    extern_orb%ptr(1) = 0
-    do ipr = 2, extern_orb%norb
-      extern_orb%ptr(ipr) = extern_orb%ptr(ipr-1) + extern_orb%num(ipr-1)
-    enddo
-
-    ! Now we finally need to exchange the "listh" analog.
-    ipr = extern_orb%ptr(extern_orb%norb) + extern_orb%num(extern_orb%norb)
-    call re_alloc( extern_orb%lst, 1, max(1,ipr), 'extern_orb%lst', &
-                  'setup_orbital_comm' )
-
-#ifdef MPI
-    nullify( sndRcvBuffer )
-    call re_alloc( sndRcvBuffer, 1, max(1,ORBC%maxmsize), 'sndRcvBuffer3', &
-                  'setup_orbital_comm' )
-
-    io   = ORBC%self_orbs
-    iRcv = 0
-    nEle = 0
-    do ii = 1, ORBC%comms
-      if ( ORBC%src(ii) == Node ) then
-        ! If this is the source Node, copy data into a buffer and send it
-        ! to the receiver.
-        numElems = 0
-        do ipr = 1, ORBC%npr(ii)
-          ioG = ORBC%loc_ind(io+ipr)
-          call GlobalToLocalOrb( ioG, Node, Nodes, ioL )
-          sndRcvBuffer(numElems+1 : numElems+numM(ioL)) = &
-                      listM(listMptr(ioL)+1: listMptr(ioL) + numM(ioL))
-          numElems = numElems + numM(ioL)
-        enddo
-
-        call MPI_SEND( sndRcvBuffer, numElems, MPI_INTEGER, ORBC%dst(ii), 1, &
-                      MPI_COMM_WORLD, MPIerror )
-      else
-        ! If this is the destination Node, receive data from source Node.
-        numElems = 0
-        do ipr = 1, ORBC%npr(ii)
-          numElems = numElems + extern_orb%num(iRcv+ipr)
-        enddo
-        call MPI_RECV( sndRcvBuffer, numElems, MPI_INTEGER, ORBC%src(ii), 1, &
-                      MPI_COMM_WORLD, Status, MPIerror )
-
-        extern_orb%lst(nEle+1 : nEle+numElems) = sndRcvBuffer(1:numElems)
-
-        iRcv = iRcv + ORBC%npr(ii)
-        nEle = nEle + numElems
-      endif
-      io = io + ORBC%npr(ii)
-    enddo
-#endif
-    call timer('setup_orbital_comm', 2)
-  end subroutine setup_orbital_comm
+    call timer('setup_dEda_comm', 2)
+  end subroutine setup_dEda_comm
 
   subroutine add_dEda( maxnM, numM, listMptr, listM, maxnMp, numMp, listMptrp, &
                        listMp, lastpr, iaorb, iphorb, iprimit, nuo, nAtm,      &
@@ -644,7 +245,7 @@ contains
     call re_alloc( buffer_e, 1, ORBC%maxmsize * nSpin, 'buffer_e', 'add_dEda' )
 
     do iSpin = 1, nSpin
-      do ioL = 1, ORBC%self_orbs
+      do ioL = 1, ORBC%self_funs
         io  = ORBC%loc_ind(ioL)
         ia  = iaorb(io)
         ioa = iphorb(io)
@@ -690,7 +291,7 @@ contains
     enddo
 
     ! Send/receive the data from/to other processes.
-    indStart = ORBC%self_orbs
+    indStart = ORBC%self_funs
     iRcv     = 0
     do iCom = 1, ORBC%comms
       if ( ORBC%dst(iCom) == Node ) then
@@ -706,7 +307,7 @@ contains
         ! And we now add the primitive components to the orbital matrix.
         ioL = 0
         do iSpin = 1, nSpin
-          do ii = 1, ORBC%npr(iCom)
+          do ii = 1, ORBC%nfn(iCom)
             io  = ORBC%loc_ind(indStart + ii)
             ia  = iaorb(io)
             ioa = iphorb(io)
@@ -753,12 +354,12 @@ contains
             ioL = ioL + extern_orb%num(iio)
           enddo
         enddo
-        iRcv = iRcv + ORBC%npr(iCom)
+        iRcv = iRcv + ORBC%nfn(iCom)
       else
         ! Here we just send the data needed by other processes.
         ioL = 0
         do iSpin = 1, nSpin
-          do ii = 1, ORBC%npr(iCom)
+          do ii = 1, ORBC%nfn(iCom)
             io  = ORBC%loc_ind(indStart + ii)
             call GlobalToLocalOrb( io, Node, Nodes, iio )
 
@@ -781,7 +382,7 @@ contains
                        MPI_COMM_WORLD, MPIerror )
       endif
 
-      indStart = indStart + ORBC%npr(iCom)
+      indStart = indStart + ORBC%nfn(iCom)
     enddo
 
     call de_alloc( buffer_p, 'buffer_p', 'add_dEda' )
@@ -966,7 +567,7 @@ contains
                    'buffer_e', 'add_precond' )
 
     do iSpin = 1, nSpin
-      do ioL = 1, ORBC%self_orbs
+      do ioL = 1, ORBC%self_funs
         io  = ORBC%loc_ind(ioL)
         ia  = iaorb(io)
         ioa = iphorb(io)
@@ -1003,7 +604,7 @@ contains
     enddo
 
     ! Send/receive the data from/to other processes.
-    indStart = ORBC%self_orbs
+    indStart = ORBC%self_funs
     iRcv     = 0
     do iCom = 1, ORBC%comms
       if ( ORBC%dst(iCom) == Node ) then
@@ -1019,7 +620,7 @@ contains
         ! And we now add the primitive components to the orbital matrix.
         ioL = 0
         do iSpin = 1, nSpin
-          do ii = 1, ORBC%npr(iCom)
+          do ii = 1, ORBC%nfn(iCom)
             io  = ORBC%loc_ind(indStart + ii)
             ia  = iaorb(io)
             ioa = iphorb(io)
@@ -1058,12 +659,12 @@ contains
             ioL = ioL + extern_orb%num(iio)
           enddo
         enddo
-        iRcv = iRcv + ORBC%npr(iCom)
+        iRcv = iRcv + ORBC%nfn(iCom)
       else
         ! Here we just send the data needed by other processes.
         ioL = 0
         do iSpin = 1, nSpin
-          do ii = 1, ORBC%npr(iCom)
+          do ii = 1, ORBC%nfn(iCom)
             io  = ORBC%loc_ind(indStart + ii)
             call GlobalToLocalOrb( io, Node, Nodes, iio )
 
@@ -1086,7 +687,7 @@ contains
                        MPI_COMM_WORLD, MPIerror )
       endif
 
-      indStart = indStart + ORBC%npr(iCom)
+      indStart = indStart + ORBC%nfn(iCom)
     enddo
     call de_alloc( buffer_e , 'buffer_e' , 'add_precond' )
     call de_alloc( buffer_p , 'buffer_p' , 'add_precond' )
@@ -1111,4 +712,4 @@ contains
     call timer('add_precond', 2)
 #endif
   end subroutine add_precond_linear
-end module m_contract_comm_orb
+end module m_contract_dEda
