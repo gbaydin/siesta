@@ -317,15 +317,14 @@ contains
     ! We keep only one atom and it's closest neighbours.
     use alloc      , only : re_alloc, de_alloc
     use atomlist   , only : iza
-    use siesta_geom, only : na_u, na_s, xa, isa
+    use siesta_geom, only : na_u, xa, isa
 
     implicit none
     integer             , intent(in)    :: this_reg
     type(geom_partition), intent(in)    :: regs
     type(struct_backup) , intent(inout) :: geom_back
 
-    integer  :: io, ia, ina, is, ikb, nna, ntot
-    real(dp) :: rmax_orb, rmax_kb, rmax
+    integer  :: ia, ina, ntot
 
     call restore_geometry( geom_back, .false. )
     call reset_siesta_vars( .false. )
