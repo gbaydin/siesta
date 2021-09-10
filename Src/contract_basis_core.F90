@@ -427,23 +427,33 @@ subroutine bcast_derivs()
 #endif
 end subroutine bcast_derivs
 
-subroutine rms_derivs( total_rms, max_der )
+subroutine rms_derivs( total_rms, max_der, max_atom_idx )
   ! Gets the total RMS of Energy derivatives with
   ! respect to coefficients. Useful for convergence checks.
   use precision, only: dp
   implicit none
-  real(dp), intent(out) :: total_rms, max_der
+  real(dp), intent(out) :: total_rms
+  real(dp), intent(out) :: max_der
+  integer , intent(out) :: max_atom_idx(3)
   integer  :: iatom, iorb, iprim
   real(dp) :: dummy
 
-  max_der   = 0.0_dp
-  total_rms = 0.0_dp
+  max_der           = 0.0_dp
+  total_rms         = 0.0_dp
+  max_atom_idx(1:3) = 0
   do iatom = 1, size(atom_contractions,1)
   do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
   do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    dummy = cont_deriv_c(iatom, iorb, iprim)
+    dummy     = cont_deriv_c(iatom, iorb, iprim)
     max_der   = max(max_der, abs(dummy))
     total_rms = total_rms + dummy * dummy
+
+    if ( abs(dummy) > max_der ) then
+      max_der         = abs(dummy)
+      max_atom_idx(1) = iatom
+      max_atom_idx(2) = iorb
+      max_atom_idx(3) = iprim
+    endif
   enddo
   enddo
   enddo

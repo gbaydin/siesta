@@ -345,12 +345,14 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
   logical, intent(in)    :: isLastStep
   logical, intent(inout) :: isConverged
 
+  integer  :: max_deriv_idx(3)
+  logical  :: linmin
   real(dp) :: deriv_sum, max_deriv
-  logical  :: linmin = .false.
 
-  call rms_derivs( deriv_sum, max_deriv )
+  call rms_derivs( deriv_sum, max_deriv, max_deriv_idx )
 
   isConverged = .false.
+  linMin      = .false.
   if ( max_deriv < coef_tol ) then
     isConverged = .true.
   else
@@ -376,6 +378,10 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
                                            "Grad. threshold = ", coef_tol
     write(*,'(3x,A13,1x,F14.7,3x,A13,5x,F14.7)') "Avg. Grad. = ", deriv_sum, &
                                                  "Max. Grad. = ", max_deriv
+
+    if ( max_deriv_idx(1) > 0 ) &
+      write(*,'(3x,A9,I5,3x,A9,I2,3x,A11,I3)') "In atom: ", max_deriv_idx(1), &
+              "Orbital: ", max_deriv_idx(2), "Primitive :", max_deriv_idx(3)
     if ( isConverged ) then
       write(*,'(1x,A53,I4,A7)') &
         "Contraction coefficients converged successfully after ", cont_step, &
