@@ -70,8 +70,9 @@ contains
     integer               :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
                              norbs, nCont, ioa, joa, nscf_bak, mnscf_bak, iiatom, &
                              neig_bak, ireg
-    logical               :: SCFConv_bak
+    logical               :: SCFConv_bak, sign_set
     integer               :: decomp_method = 2 ! 1 = RRQR, 2 = EVD
+    real(dp)              :: sign_fac
     real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:), &
                              buffer(:), rcvbuffer(:)
     type(struct_backup)   :: geom_back
@@ -167,10 +168,19 @@ contains
           call decompose_rrqr( Scut, Dcut, coefs, .true. )
         end select
 
+        ! We set the sign of the whole linear combination
+        ! according to the first non-zero coefficient.
+        sign_set = .false.
+        sign_fac = 1.0_dp
         do io = 1, nOrbs
         do jo = 1, nCont
-          if ( abs(coefs(io, jo)) < 1d-6 ) cycle
-          call set_coef_c( iiatom, jo, io, coefs(io, jo) )
+          if ( abs(coefs(io, jo)) < 1d-4 ) cycle
+          if ( .not. sign_set ) then
+            sign_set = .true.
+            if ( coefs(io, jo) < 0.0_dp ) sign_fac = -1.0_dp
+          endif
+
+          call set_coef_c( iiatom, jo, io, coefs(io, jo) * sign_fac )
         enddo
         enddo
 
