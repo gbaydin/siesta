@@ -552,7 +552,7 @@ contains
                               ! overlap another atom's orbitals.
     integer  :: ia, is, ipra, iprim, ind, inkb, iiprim, ikb,   &
                 ja, js, jpra, jprim, jnat, jb, nna, nnkb, nua, &
-                ka, ks, kna, ncells, npr, nuprtot, nuprim
+                ka, ks, kna, ncells, npr, nuprtot, nuprim, npri
 
     real(dp) :: rci, rcj, rck, rij, rik, rjk, rmaxkb, rmaxo, rmaxdftu
     logical  :: prim_connected, third_centers, debug
@@ -658,21 +658,30 @@ contains
       call order ( r2ij, 1, nna, index )
 
       is = isa(ia)
+
+      ! To be used in nlefsm. Mark atoms whose KB
+      ! projectors overlap this process's base orbitals
+      npri = noprims(is)
+      do kna = 1, nna
+        ka   = jna(kna)
+        rik  = sqrt( r2ij(kna) )
+        ks   = isa(ka)
+
+        do iprim = 1, npri
+          rci = rcut(is, iprim)
+          if ( rik < (rkbmax(ks) + rci) ) then
+            ikbour(ka) = .true.
+            exit
+          endif
+        enddo
+      enddo
+
       do iprim = lastpr(ia-1)+1, lastpr(ia) ! Loop over primitives
-        call GlobalToLocalPrim( iprim, Node, Nodes, iiprim)
+        call GlobalToLocalPrim( iprim, Node, Nodes, iiprim )
         if (iiprim < 1) cycle
 
         ipra = iprimit(iprim)
         rci  = rcut(is,ipra)
-
-        ! To be used in nlefsm. Mark atoms whose KB
-        ! projectors overlap this process's base orbitals
-        do kna = 1, nna
-          ka  = jna(kna)
-          rik = sqrt( r2ij(kna) )
-          ks  = isa(ka)
-          if ( rik < (rkbmax(ks) + rci) ) ikbour(ka) = .true.
-        enddo
 
         ! Create a list of mediating projectors
         nnkb = 0
