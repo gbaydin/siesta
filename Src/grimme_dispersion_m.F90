@@ -1,0 +1,167 @@
+!
+! Copyright (C) 1996-2016	The SIESTA group
+!  This file is distributed under the terms of the
+!  GNU General Public License: see COPYING in the top directory
+!  or http://www.gnu.org/copyleft/gpl.txt.
+! See Docs/Contributors.txt for a list of contributors.
+!
+module grimme_dispersion
+  ! This module acts as an interface for Grimme's DFT-D3 (and
+  ! soon D4) libraries.
+  use dftd3_api, only : dftd3_calc
+  use precision, only : dp
+  implicit none
+
+  public :: dftd3_initialize
+  public :: dftd3_energy_forces
+
+  private
+  interface dftd3_initialize
+    module procedure dftd3_init_from_functional
+    module procedure dftd3_init_from_parameters
+  end interface dftd3_initialize
+
+  type dftd3_data
+    real(dp) :: s6      = 1.0_dp
+    real(dp) :: rs6     = 1.0_dp
+    real(dp) :: s18     = 1.0_dp
+    real(dp) :: rs18    = 1.0_dp
+    real(dp) :: alp     = 14.0_dp
+    integer  :: version = 4
+  end type dftd3_data
+
+  type(dftd3_data) :: siesta_d3_dat
+  type(dftd3_calc) :: grimme_d3_dat
+
+contains
+
+  subroutine dftd3_init_from_functional( n_xc, fun_type, fun_author )
+    implicit none
+    integer         , intent(in) :: n_xc
+    character(len=*), intent(in) :: fun_type
+    character(len=*), intent(in) :: fun_author
+
+    if ( fun_type == 'LDA' ) &
+      call die( 'DFT-D3 functional initialization is not supported'&
+               &' for LDA.' )
+    if ( fun_type == 'VDW' ) &
+      call die( 'DFT-D3 functional initialization is not supported'&
+               &' for VDW functionals.' )
+    if ( n_xc > 1 ) &
+      call die( 'DFT-D3 functional initialization is not supported'&
+               &' for mixed functionals.'  )
+
+    select case ( fun_author )
+      ! BJ is s6 a1 s18 a2
+    case ( 'PBE', 'pbe' )
+      siesta_d3_dat%s6  = 1.0_dp
+      siesta_d3_dat%rs6 = 1.217_dp
+      siesta_d3_dat%s18 = 0.722_dp
+      ! BJ 1.000 	0.4289 	0.7875 	4.4407
+    case ( 'PBESOL', 'pbesol', 'PBEsol' )
+      siesta_d3_dat%s6  = 1.0_dp
+      siesta_d3_dat%rs6 = 1.345_dp
+      siesta_d3_dat%s18 = 0.612_dp
+      ! BJ 1.000 	0.4466 	2.9491 	6.1742
+    case ( 'REVPBE', 'revpbe', 'revPBE' )
+      siesta_d3_dat%s6  = 1.0_dp
+      siesta_d3_dat%rs6 = 0.923_dp
+      siesta_d3_dat%s18 = 1.01_dp
+      ! BJ 1.000 	0.5238 	2.3550 	3.5016
+    case ( 'BLYP', 'LYP', 'blyp', 'lyp' )
+      siesta_d3_dat%s6  = 1.0_dp
+      siesta_d3_dat%rs6 = 1.094_dp
+      siesta_d3_dat%s18 = 1.682_dp
+      ! BJ 1.000 	0.4298 	2.6996 	4.2359
+    case default
+      call die( 'This functional is not available with DFT-D3 '&
+               &'functional initialization')
+    end select
+
+    call dftd3_common_init()
+    call dftd3_init_from_parameters( .false. )
+
+  end subroutine dftd3_init_from_functional
+
+  subroutine dftd3_init_from_parameters( call_init_in )
+    use dftd3_api, only : dftd3_set_params
+    implicit none
+    logical, intent(in), optional :: call_init_in
+
+    logical  :: call_init
+    real(dp) :: param_array(5)
+
+    call_init = .true.
+    if ( present( call_init_in ) ) call_init = call_init_in
+    if ( call_init ) call dftd3_common_init()
+
+    param_array(1) = siesta_d3_dat%s6
+    param_array(2) = siesta_d3_dat%rs6
+    param_array(3) = siesta_d3_dat%s18
+    param_array(4) = siesta_d3_dat%rs18
+    param_array(5) = siesta_d3_dat%alp
+
+    call dftd3_set_params( grimme_d3_dat, param_array, siesta_d3_dat%version )
+
+  end subroutine dftd3_init_from_parameters
+
+  subroutine dftd3_common_init()
+    use dftd3_api, only : dftd3_input, dftd3_init
+
+    implicit none
+    type(dftd3_input) :: inputs
+
+    inputs%threebody = .true.
+    inputs%numgrad   = .false.
+
+    ! These should be in atomic units.
+    inputs%cutoff    = 40.0_dp
+    inputs%cutoff_cn = 10.0_dp
+
+    call dftd3_init( grimme_d3_dat, inputs )
+
+  end subroutine dftd3_common_init
+
+  subroutine dftd3_energy_forces( natoms, atm_crd, iza, lattice_vecs, &
+                                  Edisp, Gdisp, stress )
+    use alloc    , only : re_alloc, de_alloc
+    use dftd3_api, only : dftd3_pbc_dispersion
+
+    implicit none
+    integer , intent(in)    :: natoms
+    real(dp), intent(in)    :: atm_crd(natoms, 3)
+    integer , intent(in)    :: iza(natoms)
+    real(dp), intent(in)    :: lattice_vecs(3,3)
+    real(dp), intent(out)   :: Edisp
+    real(dp), intent(inout) :: Gdisp(3, natoms)
+    real(dp), intent(inout) :: stress(3,3)
+
+    integer           :: ii, jj
+    real(dp), pointer :: Gdisp_tmp(:,:), stress_tmp(:,:)
+
+    call re_alloc( Gdisp_tmp , 1, 3, 1, natoms, 'Gdisp_tmp' , &
+                   'dftd3_energy_forces' )
+    call re_alloc( stress_tmp, 1, 3, 1,      3, 'stress_tmp', &
+                   'dftd3_energy_forces' )
+
+    Edisp = 0.0_dp
+    call dftd3_pbc_dispersion( grimme_d3_dat, atm_crd, iza, lattice_vecs, &
+                               Edisp, Gdisp_tmp, stress_tmp )
+
+    do jj = 1, 3
+    do ii = 1, 3
+      stress(ii,jj) = stress(ii,jj) + stress_tmp(ii,jj)
+    enddo
+    enddo
+
+    do jj = 1, natoms
+    do ii = 1, 3
+      Gdisp(ii,jj) = Gdisp(ii,jj) + Gdisp_tmp(ii,jj)
+    enddo
+    enddo
+
+    call de_alloc( Gdisp_tmp , 'Gdisp_tmp' , 'dftd3_energy_forces' )
+    call de_alloc( stress_tmp, 'stress_tmp', 'dftd3_energy_forces' )
+  end subroutine dftd3_energy_forces
+
+end module grimme_dispersion

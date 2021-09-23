@@ -1,6 +1,6 @@
-# 
+#
 # Siesta/Src/Makefile
-# 
+#
 # Copyright (C) 1996-2016	The SIESTA group
 #  This file is distributed under the terms of the
 #  GNU General Public License: see COPYING in the top directory
@@ -226,6 +226,8 @@ OBJS += m_iterator.o m_pivot_array.o
 
 OBJS += dm_charge.o
 
+OBJS += grimme_dispersion_m.o
+
 # Pivot (of sparsity pattern) routines
 OBJS += m_pivot.o m_pivot_methods.o
 
@@ -272,7 +274,7 @@ FC_SERIAL?=$(FC_DEFAULT)
 #
 #--------------------------------------------------------------
 XMLPARSER=libxmlparser.a
-$(XMLPARSER): 
+$(XMLPARSER):
 	(cd xmlparser ; $(MAKE) -j 1 "VPATH=$(VPATH)/xmlparser" \
 	FFFLAGS="$(FFLAGS:$(IPO_FLAG)=)" module)
 
@@ -282,7 +284,7 @@ $(WXML):
 	FFFLAGS="$(FFLAGS:$(IPO_FLAG)=)" module)
 
 #--------------------------------------------------------------
-libmpi_f90.a: 
+libmpi_f90.a:
 	@(cd MPI ; $(MAKE) -j 1 \
                     "VPATH=$(VPATH)/MPI" \
                     "FPPFLAGS=$(FPPFLAGS)" \
@@ -325,7 +327,7 @@ $(XC): $(FDF)
 # This library can be found at:
 #  https://github.com/zerothi/fdict
 FDICT=libfdict.a
-$(FDICT): 
+$(FDICT):
 	(cd fdict ; rm -rf obj ; mkdir obj ; cd obj ; \
 	echo "TOP_DIR=$(VPATH)/fdict" > Makefile ; echo "include $(VPATH)/fdict/Makefile" >> Makefile ; \
 	echo "FC=$(FC_SERIAL)" > setup.make ; \
@@ -513,10 +515,10 @@ libSiestaForces.a: $(OBJS) $(SYSOBJ)
 
 siesta: what version \
                 $(MPI_INTERFACE) $(FDF) $(WXML) $(XMLPARSER) \
-		$(XC) $(MS) $(COMP_LIBS) $(ALL_OBJS) 
+		$(XC) $(MS) $(COMP_LIBS) $(ALL_OBJS)
 	$(FC) -o siesta \
 	       $(LDFLAGS) $(ALL_OBJS) $(FDF) $(WXML) $(XMLPARSER) \
-               $(XC) $(MS) $(MPI_INTERFACE) $(COMP_LIBS) $(LIBS) 
+               $(XC) $(MS) $(MPI_INTERFACE) $(COMP_LIBS) $(LIBS)
 
 # Notify users of erroneous transiesta compilation
 transiesta:
@@ -526,7 +528,7 @@ transiesta:
 	@echo " TranSiesta method is enabled in the siesta executable"
 	@echo ""
 
-clean: 
+clean:
 	@echo "==> Cleaning object, library, and executable files"
 	rm -f siesta *.o  *.a *.pcl *.pc
 	rm -f *.mod
@@ -789,6 +791,7 @@ gradient.o: alloc.o globalise.o m_mpi_utils.o onmod.o precision.o
 gradientlomem.o: alloc.o globalise.o onmod.o precision.o
 grdsam.o: alloc.o dhscf.o files.o m_mpi_utils.o m_partial_charges.o m_spin.o
 grdsam.o: parallel.o precision.o siesta_geom.o siesta_options.o sys.o units.o
+grimme_dispersion_m.o: alloc.o precision.o
 hsparse.o: alloc.o atm_types.o atmfuncs.o atomlist.o dftu_specs.o listsc.o
 hsparse.o: mneighb.o parallel.o parallelsubs.o precision.o radial.o sorting.o
 hsparse.o: sparse_matrices.o
@@ -1294,7 +1297,7 @@ siesta_analysis.o: parallel.o projected_DOS.o siesta2wannier90.o siesta_cml.o
 siesta_analysis.o: siesta_geom.o siesta_options.o sparse_matrices.o units.o
 siesta_analysis.o: write_subs.o writewave.o zmatrix.o
 siesta_cmlsubs.o: files.o m_uuid.o parallel.o siesta_cml.o timestamp.o
-siesta_cmlsubs.o: 
+siesta_cmlsubs.o:
 siesta_dicts.o: atomlist.o class_SpData1D.o files.o kpoint_scf.o m_energies.o
 siesta_dicts.o: m_forces.o m_mixing_scf.o m_steps.o m_stress.o precision.o
 siesta_dicts.o: siesta_geom.o siesta_options.o sparse_matrices.o
