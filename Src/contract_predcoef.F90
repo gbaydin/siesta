@@ -46,12 +46,17 @@ module m_contract_pred
 
   logical :: predcoef_inited = .false. ! Whether we allocated and initialised
                                        ! module arrays.
+
+  logical :: do_predcoef     = .true.  ! Whether we do coefficient prediction
+                                       ! or not.
 contains
   ! PUBLIC ROUTINES
   subroutine predcoef_finalize()
     ! Deallocates arrays and resets module variables.
     use alloc, only : de_alloc
     implicit none
+
+    if ( .not. do_predcoef ) return
     predcoef_inited = .false.
     node_coefs      = 0
     predc_calls     = 0
@@ -107,6 +112,8 @@ contains
       call predcoef_init( nuat, isa, lasto )
       predcoef_inited = .true.
     endif
+
+    if ( .not. do_predcoef ) return
 
     ! We store the contraction coefficients from the previous step.
     ! predcoef_store also resets predc_calls to 4 if it's higher.
@@ -191,6 +198,7 @@ contains
     !   coef_gindex/coef_hist are allocated and initialised.
     use alloc       , only : re_alloc
     use atmfuncs    , only : noprims
+    use fdf         , only : fdf_get
     use parallel    , only : node, nodes
     use parallelsubs, only : GlobalToLocalOrb
 
@@ -202,6 +210,10 @@ contains
     integer :: io, iio, ia, is, ipr, gIndex
 
     node_coefs = 0
+
+    do_predcoef = fdf_get( "Basis.Contraction.PredCoef", do_predcoef )
+    if ( .not. do_predcoef ) return
+
     do ia = 1, nuat
       is = isa(ia)
 

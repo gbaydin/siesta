@@ -3052,6 +3052,15 @@ regions using the \emph{Basis.Contraction.IG.nSplit} option.
   The memory size for LBFGS matrices.
 \end{fdfentry}
 
+\begin{fdflogicalT}{Basis.Contraction.Predcoef}
+  \index{basis!contraction}
+
+  Attempts to predict the contraction coefficients for the next MD step in which
+  they need to be adjusted, in order to provide a better initial guess. It often
+  reduced the amount of steps needed for convergence but sometimes it can actually
+  increase them, so toying with this setting is actively recommended for performance.
+\end{fdflogicalT}
+
 
 Below are some additional options to enforce orthogonalization between contracted basis
 orbitals belonging to same atom. Given the way the initial guess is obtained, this should
