@@ -55,11 +55,13 @@ contains
     use fdf             , only : fdf_get
     use m_siesta_forces , only : siesta_forces
     use m_steps         , only : istp
+    use m_ts_global_vars, only : TSmode
     use parallel        , only : node, nodes
     use parallelsubs    , only : GlobalToLocalOrb
     use precision       , only : dp
     use siesta_geom     , only : isa
-    use siesta_options  , only : SCFMustConverge, nscf, min_nscf, neigwanted
+    use siesta_options  , only : SCFMustConverge, nscf, min_nscf, neigwanted, &
+                                 isolve
     use sparse_matrices , only : S, Dscf, listM => listh, numM => numh, &
                                  listMptr => listhptr
 #ifdef MPI
@@ -69,8 +71,8 @@ contains
     implicit none
     integer               :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
                              norbs, nCont, ioa, joa, nscf_bak, mnscf_bak, iiatom, &
-                             neig_bak, ireg
-    logical               :: SCFConv_bak, sign_set
+                             neig_bak, ireg, isolve_bak
+    logical               :: SCFConv_bak, TS_bak, sign_set
     integer               :: decomp_method = 2 ! 1 = RRQR, 2 = EVD
     real(dp)              :: sign_fac
     real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:), &
@@ -90,9 +92,13 @@ contains
     nscf_bak    = nscf
     mnscf_bak   = min_nscf
     SCFConv_bak = SCFMustConverge
+    TS_bak      = TSmode
+    isolve_bak  = isolve
     min_nscf        = 1
     nscf            = 5
     SCFMustConverge = .false.
+    TSmode          = .false.
+    isolve          = 0
 
     do ireg = 1, geom_regions%nregions
       if ( geom_regions%reg_atoms(ireg) < 1 ) cycle
@@ -197,6 +203,8 @@ contains
     nscf            = nscf_bak
     min_nscf        = mnscf_bak
     SCFMustConverge = SCFConv_bak
+    TSmode          = TS_bak
+    isolve          = isolve_bak
     call timer('contraction_initial_guess', 2)
   end subroutine get_initial_guess
 

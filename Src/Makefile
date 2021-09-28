@@ -712,9 +712,10 @@ contract_hsparse.o: parallel.o parallelsubs.o precision.o radial.o
 contract_hsparse.o: sorting.o sparse_matrices.o
 contract_initial_guess.o: alloc.o atmfuncs.o atomlist.o contract_basis.o
 contract_initial_guess.o: kpoint_scf.o m_eo.o m_rmaxh.o m_spin.o m_steps.o
-contract_initial_guess.o: parallel.o parallelsubs.o precision.o
-contract_initial_guess.o: siesta_forces.o siesta_geom.o sparse_matrices.o
-contract_initial_guess.o: struct_init.o siesta_options.o timer.o
+contract_initial_guess.o: m_ts_global_vars.o parallel.o parallelsubs.o
+contract_initial_guess.o: precision.o siesta_forces.o siesta_geom.o
+contract_initial_guess.o: sparse_matrices.o struct_init.o siesta_options.o
+contract_initial_guess.o: timer.o
 contract_kinefsm.o: alloc.o atmfuncs.o contract_basis.o mneighb.o new_matel.o
 contract_kinefsm.o: parallel.o parallelsubs.o precision.o
 contract_matrix.o: alloc.o atomlist.o contract_basis.o contract_communicator.o
