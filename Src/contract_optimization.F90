@@ -245,7 +245,7 @@ contains
     endif
 
     ! Advance coefficients.
-    call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 1.0_dp )
+    call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 0.1_dp )
 
     ! Calculate a new search direction if needed and advance again.
     if ( minctrl%icontrol == 0 ) then
@@ -257,7 +257,7 @@ contains
       case ( 2 )
         call get_LBFGS_dir( minctrl%nelems )
       end select
-      call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 1.0_dp )
+      call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 0.1_dp )
     endif
 
     ! Store new contraction coefficients.
