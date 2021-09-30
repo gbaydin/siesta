@@ -146,12 +146,7 @@ C     Initialise MPI and set processor number
       ! Keeper for PEXSI-runs..
       PEXSINodes = Nodes
 #endif
-
       call reset_messages_file()
-<<<<<<< HEAD
-=======
-
->>>>>>> Started proper testing, overlap now works correctly.
 
 #ifdef MPI
       if (.not. fdf_parallel()) then
