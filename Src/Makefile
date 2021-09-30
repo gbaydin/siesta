@@ -1403,16 +1403,16 @@ siesta_forces.o: setup_hamiltonian.o siesta_cml.o siesta_dicts.o siesta_geom.o
 siesta_forces.o: siesta_master.o siesta_options.o sparse_matrices.o
 siesta_forces.o: state_analysis.o state_init.o sys.o timer.o ts_dq.o units.o
 siesta_forces.o: write_subs.o
-siesta_forces_contracted.o: atomlist.o contract_advance_diis.o contract_basis.o
-siesta_forces_contracted.o: contract_dEda.o contract_dftu_prim.o
-siesta_forces_contracted.o: contract_dhscf_prim.o contract_hsparse.o
-siesta_forces_contracted.o: contract_initial_guess.o contract_kinefsm.o
-siesta_forces_contracted.o: contract_matrix.o contract_nlefsm_prim.o
-siesta_forces_contracted.o: contract_optimization.o contract_orthogonalization.o
-siesta_forces_contracted.o: contract_overlap.o contract_predcoef.o
-siesta_forces_contracted.o: contract_spinorb.o m_ntm.o m_spin.o m_supercell.o
-siesta_forces_contracted.o: siesta_forces.o siesta_geom.o siesta_options.o
-siesta_forces_contracted.o: sparse_matrices.o timer.o
+siesta_forces_contracted.o: atomlist.o alloc.o contract_advance_diis.o
+siesta_forces_contracted.o: contract_basis.o contract_dEda.o
+siesta_forces_contracted.o: contract_dftu_prim.o contract_dhscf_prim.o
+siesta_forces_contracted.o: contract_hsparse.o contract_initial_guess.o
+siesta_forces_contracted.o: contract_kinefsm.o contract_matrix.o
+siesta_forces_contracted.o: contract_nlefsm_prim.o contract_optimization.o
+siesta_forces_contracted.o: contract_orthogonalization.o contract_overlap.o
+siesta_forces_contracted.o: contract_predcoef.o contract_spinorb.o m_ntm.o
+siesta_forces_contracted.o: m_spin.o m_supercell.o siesta_forces.o siesta_geom.o
+siesta_forces_contracted.o: siesta_options.o sparse_matrices.o timer.o
 siesta_geom.o: precision.o
 siesta_init.o: alloc.o atomlist.o bands.o class_Fstack_Pair_Geometry_SpData2D.o
 siesta_init.o: diag_option.o files.o flook_siesta.o ioxv.o kpoint_ldos.o

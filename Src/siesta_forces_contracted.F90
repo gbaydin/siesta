@@ -6,16 +6,30 @@
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
 module m_siesta_forces_cont
+  use precision, only : dp
   implicit none
   private
   public :: siesta_forces_contracted
 
+  logical :: print_deriv     = .false. ! Prints derivatives in stdout.
+  logical :: print_all_steps = .false. ! Prints contraction coefficients
+                                       ! in all of the steps, not just
+                                       ! the converged ones.
+  integer :: max_steps       = 1000    ! Maximum number of coefficient
+                                       ! optimization steps.
+  integer :: adjust_every    = 1       ! Only adjust contraction coefficients
+                                       ! every N molecular dynamics steps.
+
+  ! Local/utility variables
   logical :: not_inited  = .true.
 
-  logical :: print_deriv     = .false.
-  logical :: print_all_steps = .false.
-  integer :: max_steps       = 1000
-  integer :: adjust_every    = 1
+  type XC_data
+    integer                    :: N
+    character(len=20), pointer :: ftype(:)
+    character(len=20), pointer :: fauth(:)
+    real(dp)         , pointer :: wx(:)
+    real(dp)         , pointer :: wc(:)
+  end type XC_data
 contains
 
 subroutine siesta_forces_contracted( istep )
@@ -32,15 +46,15 @@ subroutine siesta_forces_contracted( istep )
 
   implicit none
   integer, intent(inout) :: istep
-  integer :: jstep
-  logical :: converged, adjust_contractions
+
+  integer       :: jstep
+  logical       :: converged, adjust_contractions
+  type(XC_data) :: XCbackup
 
   adjust_contractions = .true.
   ! Add a verification for istep and set the above
   ! variable accordingly.
 
-  ! Early return if we do not need to re-
-  ! calculate the contraction coefficients.
   if (SIESTA_worker) then
     call set_contract_iter_count( 1 )
 
@@ -52,11 +66,15 @@ subroutine siesta_forces_contracted( istep )
       if ( .not. do_coef_diis() ) call set_minimizer( )
 
       adjust_every = fdf_get( 'Basis.Contraction.AdjustEvery', adjust_every )
-      max_steps    = fdf_get( 'Basis.Contraction.MaxSteps'   , max_steps )
-      print_deriv  = fdf_get( 'Basis.Contraction.PrintDerivs', print_deriv )
+      max_steps    = fdf_get( 'Basis.Contraction.MaxSteps'   , max_steps    )
+      print_deriv  = fdf_get( 'Basis.Contraction.PrintDerivs', print_deriv  )
       if ( print_deriv ) print_all_steps = .true.
       print_all_steps = fdf_get( 'Basis.Contraction.PrintAllSteps', &
                                  print_all_steps )
+
+      ! If we are using VDW, we use GGA for the initial guess since
+      ! it doesn't really matter.
+      call xc_functional_switch( .false., XCbackup )
 
       if ( fdf_get( 'Basis.Contraction.Restart', .false. ) ) then
         call read_coef_rst( )
@@ -64,6 +82,8 @@ subroutine siesta_forces_contracted( istep )
         call get_initial_guess( )
       endif
       not_inited = .false.
+
+      call xc_functional_switch( .true., XCbackup )
     else
       call reset_minimizer( )
     endif
@@ -72,6 +92,9 @@ subroutine siesta_forces_contracted( istep )
     if ( istep == 1 ) adjust_contractions = .true.
 
     call setup_primitive_data( istep, adjust_contractions )
+
+    ! Early return if we do not need to re-calculate
+    ! the contraction coefficients.
     if ( .not. adjust_contractions ) then
       call set_contract_iter_count( 0 )
       call siesta_forces( istep )
@@ -83,6 +106,7 @@ subroutine siesta_forces_contracted( istep )
 
   converged = .false.
   jstep     = 0
+  call xc_functional_switch( .false., XCbackup )
   do while ( jstep < max_steps )
     jstep = jstep +1
     call set_contract_iter_count( jstep )
@@ -101,9 +125,59 @@ subroutine siesta_forces_contracted( istep )
   call orthog_deinit( )
 
   ! One last step to accomodate H and D, and to calculate forces.
+  call xc_functional_switch( .true., XCbackup )
   call set_contract_iter_count( 0 )
   call siesta_forces( istep )
 end subroutine siesta_forces_contracted
+
+subroutine xc_functional_switch( restore, XC_bak )
+  use alloc, only : re_alloc, de_alloc
+  use xcmod, only : getXC, setXC
+
+  implicit none
+  logical      , intent(in)    :: restore
+  type(XC_data), intent(inout) :: XC_bak
+
+  integer :: ifun
+  character(len=20), pointer :: ftype2(:), fauth2(:)
+
+  if ( restore ) then
+    call setXC( XC_bak%N, XC_bak%ftype, XC_bak%fauth, XC_bak%wx, XC_bak%wc )
+
+    call de_alloc( XC_bak%ftype, 'ftype', 'xc_functional_switch' )
+    call de_alloc( XC_bak%fauth, 'fauth', 'xc_functional_switch' )
+    call de_alloc( XC_bak%wx   , 'wx'   , 'xc_functional_switch' )
+    call de_alloc( XC_bak%wc   , 'wc'   , 'xc_functional_switch' )
+  else
+    call getXC( XC_bak%N )
+
+    nullify( XC_bak%ftype, XC_bak%fauth, XC_bak%wx, XC_bak%wc )
+    call re_alloc( XC_bak%ftype, 1, XC_bak%N, 'ftype', 'xc_functional_switch' )
+    call re_alloc( XC_bak%fauth, 1, XC_bak%N, 'fauth', 'xc_functional_switch' )
+    call re_alloc( XC_bak%wx   , 1, XC_bak%N, 'wx'   , 'xc_functional_switch' )
+    call re_alloc( XC_bak%wc   , 1, XC_bak%N, 'wc'   , 'xc_functional_switch' )
+
+    call getXC( XC_bak%N, XC_bak%ftype, XC_bak%fauth, XC_bak%wx, XC_bak%wc )
+
+    nullify( ftype2, fauth2 )
+    call re_alloc( ftype2, 1, XC_bak%N, 'ftype2', 'xc_functional_switch' )
+    call re_alloc( fauth2, 1, XC_bak%N, 'fauth2', 'xc_functional_switch' )
+
+    ftype2(:) = XC_bak%ftype(:)
+    fauth2(:) = XC_bak%fauth(:)
+    do ifun = 1, XC_bak%N
+      if ( XC_bak%ftype(ifun) == 'VDW' ) then
+        ftype2(ifun) = 'GGA'
+        fauth2(ifun) = 'PBE'
+      endif
+    enddo
+
+    call setXC( XC_bak%N, ftype2, fauth2, XC_bak%wx, XC_bak%wc )
+    call de_alloc( ftype2, 'ftype2', 'xc_functional_switch' )
+    call de_alloc( fauth2, 'fauth2', 'xc_functional_switch' )
+  endif
+
+end subroutine xc_functional_switch
 
 
 subroutine setup_primitive_data( istep, adjust_conts )
