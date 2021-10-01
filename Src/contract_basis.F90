@@ -47,6 +47,8 @@ module contract_basis
   public :: atmpopfio_contracted ! Sets atom orbital population
   public :: contract_all_phi     ! Given a set of primitive functions,
                                  ! returns their contractions.
+  public :: rms_derivs           ! Gets the RMS and maximum absolute value
+                                 ! between all of the dEda terms.
 
   ! The following three routines are wrappers for cont_optimization_iter,
   ! and basically control whether we are in a contraction optimization
@@ -55,6 +57,7 @@ module contract_basis
   public :: in_contraction_loops
   public :: contraction_needs_this
 
+  
   ! Global module variables.
   ! Convergence tolerance for coeffcients.
   real(dp), public :: coef_tol = 0.01_dp
@@ -174,6 +177,23 @@ subroutine add_deriv( i_at, i_orb, i_pr, thederiv )
   if ( iua == 0 ) iua = i_at
   call add_deriv_c( iua, i_orb, i_pr, thederiv )
 end subroutine add_deriv
+
+subroutine rms_derivs( total_rms, max_der, max_atom_idx )
+  ! Gets the total RMS of Energy derivatives with
+  ! respect to coefficients. Useful for convergence checks.
+  ! This wrapper is needed because of contract_fixed.
+  use contract_basis_c, only : rms_derivs_c
+  use contract_fixed  , only : is_atom_fixed
+  use precision       , only : dp
+  implicit none
+  real(dp), intent(out) :: total_rms
+  real(dp), intent(out) :: max_der
+  integer , intent(out) :: max_atom_idx(3)
+  integer  :: iatom, iorb, iprim
+  real(dp) :: dummy
+
+  call rms_derivs_c( total_rms, max_der, max_atom_idx, is_atom_fixed )
+end subroutine rms_derivs
 
 subroutine set_coef_tolerance()
   use fdf      , only : fdf_get

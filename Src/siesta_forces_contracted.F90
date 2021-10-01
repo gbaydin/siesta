@@ -33,6 +33,7 @@ module m_siesta_forces_cont
 contains
 
 subroutine siesta_forces_contracted( istep )
+  use atomlist        , only : iza
   use contract_basis  , only : set_coef_tolerance, &
                                set_contract_iter_count
   use fdf             , only : fdf_get
@@ -43,6 +44,7 @@ subroutine siesta_forces_contracted( istep )
   use m_siesta_forces , only : siesta_forces
   use parallel        , only : SIESTA_worker
   use precision       , only : dp
+  use siesta_geom     , only : na_u, isa
 
   implicit none
   integer, intent(inout) :: istep
@@ -63,7 +65,7 @@ subroutine siesta_forces_contracted( istep )
       call set_coef_diis( )
       call set_orthogonalization( )
       call set_coef_tolerance( )
-      if ( .not. do_coef_diis() ) call set_minimizer( )
+      if ( .not. do_coef_diis() ) call set_minimizer( na_u, isa, iza )
 
       adjust_every = fdf_get( 'Basis.Contraction.AdjustEvery', adjust_every )
       max_steps    = fdf_get( 'Basis.Contraction.MaxSteps'   , max_steps    )
@@ -403,8 +405,7 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
   ! This subroutine adds SCF terms to the primitive Hamiltonian
   ! and then advances atom coefficients.
   use atmfuncs        , only : nofis, noprims
-  use contract_basis_c, only : rms_derivs
-  use contract_basis  , only : coef_tol
+  use contract_basis  , only : coef_tol, rms_derivs
   use m_contract_diis , only : coef_diis_advance, do_coef_diis
   use m_contract_opt  , only : advance_coefficients
   use m_contract_ortho, only : doing_orthog, orthogonalize_coefficients

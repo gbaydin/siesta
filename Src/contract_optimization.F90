@@ -95,7 +95,9 @@ contains
 
   subroutine cont_minimizer_end( )
     ! Deallocates all arrays.
-    use alloc, only : de_alloc
+    use alloc         , only : de_alloc
+    use contract_fixed, only : contract_fixed_fin
+
     implicit none
     call de_alloc( Xvec       , 'Xvec'       , 'cont_minimizer_reset' )
     call de_alloc( Xvec_old   , 'Xvec_old'   , 'cont_minimizer_reset' )
@@ -106,16 +108,25 @@ contains
 
     call de_alloc( LBFGS_s    , 'LBFGS_s'    , 'cont_minimizer_reset' )
     call de_alloc( LBFGS_y    , 'LBFGS_y'    , 'cont_minimizer_reset' )
+
+    call contract_fixed_fin()
   end subroutine cont_minimizer_end
 
-  subroutine set_minimizer()
+  subroutine set_minimizer( nuat, isa, iza )
     ! Reads input options and sets up the control structure
     ! minctrl and its reset backup.
     use alloc           , only : re_alloc
     use contract_basis_c, only : get_total_coefs
+    use contract_fixed  , only : contract_fixed_init
     use fdf             , only : fdf_get
+
     implicit none
+    integer, intent(in) :: nuat
+    integer, intent(in) :: isa(*)
+    integer, intent(in) :: iza(*)
+
     integer :: CG_size
+
     minctrl%mintype  = fdf_get( "Basis.Contraction.Minimizer", 2 )
 
     if ( minctrl%mintype == 1 ) minctrl%use_prec = .false.
@@ -134,11 +145,14 @@ contains
       minctrl%init      = .true.
 
       nullify( D_direction, Xvec, Gvec, Gvec_old )
-      call re_alloc( D_direction, 1, CG_size, 'D_direction', &
-                      'set_minimizer')
-      call re_alloc( Xvec    , 1, CG_size, 'Xvec'    , 'set_minimizer' )
-      call re_alloc( Gvec    , 1, CG_size, 'Gvec'    , 'set_minimizer' )
-      call re_alloc( Gvec_old, 1, CG_size, 'Gvec_old', 'set_minimizer' )
+      call re_alloc( D_direction, 1, CG_size, 'D_direction', 'set_minimizer' )
+      call re_alloc( Xvec       , 1, CG_size, 'Xvec'       , 'set_minimizer' )
+      call re_alloc( Gvec       , 1, CG_size, 'Gvec'       , 'set_minimizer' )
+      call re_alloc( Gvec_old   , 1, CG_size, 'Gvec_old'   , 'set_minimizer' )
+      D_direction = 0.0_dp
+      Xvec        = 0.0_dp
+      Gvec        = 0.0_dp
+      Gvec_old    = 0.0_dp
 
       if ( minctrl%use_prec ) then
         call re_alloc( LinearPrec, 1, CG_size, 'LinearPrec', 'set_minimizer' )
@@ -147,10 +161,12 @@ contains
 
       if ( minctrl%mintype /= 1 ) then
         nullify( Xvec_old )
-        call re_alloc( Xvec_old, 1, CG_size, 'Xvec_old', &
-                        'set_minimizer' )
+        call re_alloc( Xvec_old, 1, CG_size, 'Xvec_old', 'set_minimizer' )
+        Xvec_old = 0.0_dp                
         call init_LBFGS( minctrl%nelems )
       endif
+      
+      call contract_fixed_init( nuat, isa, iza )
     endif
 
     minctrl_bak = minctrl
@@ -194,6 +210,7 @@ contains
     ! internally in this module.
     use atmfuncs      , only : nofis, noprims
     use contract_basis, only : cont_deriv, cont_coef, set_coef
+    use contract_fixed, only : is_contraction_fixed, contract_fixed_init
     use precision     , only : dp
 
     implicit none
@@ -204,7 +221,7 @@ contains
 
     real(dp), external :: ddot
     integer  :: ipr, ioa, is, ia, jpc
-    logical  :: init_h = .false., switch_CG = .false.
+    logical  :: init_h, switch_CG
 
     call timer('advance_coefficients', 1)
 
@@ -216,7 +233,9 @@ contains
       do ioa = 1, nofis(is)
       do ipr = 1, noprims(is)
         jpc = jpc +1
-        Xvec(jpc) =  cont_coef(ia, ioa, ipr)
+
+        if ( is_contraction_fixed(ia) ) cycle
+        Xvec(jpc) =  cont_coef( ia, ioa, ipr)
         Gvec(jpc) = -cont_deriv(ia, ioa, ipr)
       enddo
       enddo
@@ -224,6 +243,7 @@ contains
 
     ! If we are in the first step, we just perform a gradient descent.
     doing_lm = .true.
+    init_h   = .false.
     if ( minctrl%first ) then
       doing_lm      = .false.
       minctrl%first = .false.
@@ -269,6 +289,7 @@ contains
       do ipr = 1, noprims(is)
         jpc = jpc +1
 
+        if ( is_contraction_fixed(ia) ) cycle
         call set_coef(ia, ioa, ipr, Xvec(jpc))
       enddo
       enddo

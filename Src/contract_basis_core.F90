@@ -53,7 +53,7 @@ module contract_basis_c
   public :: bcast_derivs            ! Broadcasts all dEda values between nodes.
   public :: normalize_contraction   ! Normalizes the contractions of a given
                                     ! contracted orbital.
-  public :: rms_derivs              ! Gets the RMS and maximum absolute value
+  public :: rms_derivs_c            ! Gets the RMS and maximum absolute value
                                     ! between all of the dEda terms.
   private
   ! If we are using a contraction scheme...
@@ -427,11 +427,12 @@ subroutine bcast_derivs()
 #endif
 end subroutine bcast_derivs
 
-subroutine rms_derivs( total_rms, max_der, max_atom_idx )
+subroutine rms_derivs_c( total_rms, max_der, max_atom_idx, skip_atom )
   ! Gets the total RMS of Energy derivatives with
   ! respect to coefficients. Useful for convergence checks.
   use precision, only: dp
   implicit none
+  logical , intent(in)  :: skip_atom(*)
   real(dp), intent(out) :: total_rms
   real(dp), intent(out) :: max_der
   integer , intent(out) :: max_atom_idx(3)
@@ -442,21 +443,23 @@ subroutine rms_derivs( total_rms, max_der, max_atom_idx )
   total_rms         = 0.0_dp
   max_atom_idx(1:3) = 0
   do iatom = 1, size(atom_contractions,1)
-  do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
-  do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
-    dummy     = cont_deriv_c(iatom, iorb, iprim)
-    total_rms = total_rms + dummy * dummy
+    if ( skip_atom(iatom) ) cycle
 
-    if ( abs(dummy) > max_der ) then
-      max_der         = abs(dummy)
-      max_atom_idx(1) = iatom
-      max_atom_idx(2) = iorb
-      max_atom_idx(3) = iprim
-    endif
-  enddo
-  enddo
+    do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
+    do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
+      dummy     = cont_deriv_c(iatom, iorb, iprim)
+      total_rms = total_rms + dummy * dummy
+
+      if ( abs(dummy) > max_der ) then
+        max_der         = abs(dummy)
+        max_atom_idx(1) = iatom
+        max_atom_idx(2) = iorb
+        max_atom_idx(3) = iprim
+      endif
+    enddo
+    enddo
   enddo
 
   total_rms = sqrt( total_rms / get_total_coefs() )
-end subroutine rms_derivs
+end subroutine rms_derivs_c
 end module contract_basis_c

@@ -267,6 +267,7 @@ OBJS += contract_nlefsm.o contract_nlefsm_prim.o contract_optimization.o
 OBJS += contract_orthogonalization.o contract_overfsm.o contract_overlap.o
 OBJS += contract_phirphi.o contract_predcoef.o contract_spinorb.o
 OBJS += contract_vmat_prim.o siesta_forces_contracted.o
+OBJS += contract_fixed.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -690,7 +691,7 @@ contract_amn.o: m_trialorbitalclass.o matel_registry.o mneighb.o new_matel.o par
 contract_amn.o: parallelsubs.o precision.o siesta_geom.o sys.o
 contract_basis_core.o: atmfuncs.o atm_types.o precision.o
 contract_basis.o: atmfuncs.o atomlist.o class_SpData1D.o class_SpData2D.o class_Sparsity.o
-contract_basis.o: contract_basis_core.o precision.o
+contract_basis.o: contract_basis_core.o contract_fixed.o precision.o
 contract_communicator.o: alloc.o atomlist.o contract_basis.o parallel.o parallelsubs.o
 contract_communicator.o: precision.o schecomm.o timer.o
 contract_dEda.o: alloc.o atomlist.o contract_basis.o
@@ -706,6 +707,7 @@ contract_dftu_prim.o: parallelsubs.o precision.o radial.o
 contract_end.o: contract_basis.o contract_basis_core.o contract_dEda.o
 contract_end.o: contract_matrix.o contract_optimization.o
 contract_end.o: contract_predcoef.o contract_meshdscf_prim.o
+contract_fixed.o: alloc.o fdf_extra.o m_region.o parallel.o
 contract_hsparse.o: alloc.o atm_types.o atmfuncs.o contract_basis.o
 contract_hsparse.o: contract_matrix.o dftu_specs.o listsc.o mneighb.o
 contract_hsparse.o: parallel.o parallelsubs.o precision.o radial.o
@@ -729,7 +731,7 @@ contract_nlefsm_prim.o: alloc.o atm_types.o atmfuncs.o atomlist.o chemical.o
 contract_nlefsm_prim.o: mneighb.o new_matel.o parallel.o parallelsubs.o
 contract_nlefsm_prim.o: precision.o sparse_matrices.o siesta_options.o
 contract_optimization.o: alloc.o atomlist.o contract_basis.o contract_orthogonalization.o
-contract_optimization.o: parallel.o parallelsubs.o precision.o timer.o
+contract_optimization.o: contract_fixed.o parallel.o parallelsubs.o precision.o timer.o
 contract_orthogonalization.o: atmfuncs.o atm_types.o contract_basis.o
 contract_orthogonalization.o: new_matel.o precision.o
 contract_overfsm.o: alloc.o atmfuncs.o contract_basis.o m_spin.o mneighb.o
