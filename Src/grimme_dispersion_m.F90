@@ -16,111 +16,109 @@ module grimme_dispersion
   public :: dftd3_energy_forces
 
   private
-  interface dftd3_initialize
-    module procedure dftd3_init_from_functional
-    module procedure dftd3_init_from_parameters
-  end interface dftd3_initialize
 
-  type dftd3_data
-    real(dp) :: s6      = 1.0_dp
-    real(dp) :: rs6     = 1.0_dp
-    real(dp) :: s18     = 1.0_dp
-    real(dp) :: rs18    = 1.0_dp
-    real(dp) :: alp     = 14.0_dp
-    integer  :: version = 4
-  end type dftd3_data
+  type dftd3_data_t
+    real(dp) :: s6       = 1.0_dp
+    real(dp) :: rs6      = 1.0_dp
+    real(dp) :: s18      = 1.0_dp
+    real(dp) :: rs18     = 1.0_dp
+    real(dp) :: alp      = 14.0_dp
+    integer  :: version  = 4
+    logical  :: doing_d3 = .false.
+  end type dftd3_data_t
 
-  type(dftd3_data) :: siesta_d3_dat
-  type(dftd3_calc) :: grimme_d3_dat
+  type(dftd3_calc)   :: grimme_d3_dat
+  type(dftd3_data_t) :: siesta_d3_dat
 
 contains
 
-  subroutine dftd3_init_from_functional( n_xc, fun_type, fun_author )
+  subroutine dftd3_initialize( n_xc, fun_type, fun_author )
+    use dftd3_api, only : dftd3_input, dftd3_set_params, dftd3_init
+    use fdf      , only : fdf_get
+
     implicit none
     integer         , intent(in) :: n_xc
     character(len=*), intent(in) :: fun_type
     character(len=*), intent(in) :: fun_author
 
-    if ( fun_type == 'LDA' ) &
-      call die( 'DFT-D3 functional initialization is not supported'&
-               &' for LDA.' )
-    if ( fun_type == 'VDW' ) &
-      call die( 'DFT-D3 functional initialization is not supported'&
-               &' for VDW functionals.' )
-    if ( n_xc > 1 ) &
-      call die( 'DFT-D3 functional initialization is not supported'&
-               &' for mixed functionals.'  )
+    type(dftd3_input) :: inputs
+    real(dp)          :: param_array(5)
 
-    select case ( fun_author )
-      ! BJ is s6 a1 s18 a2
-    case ( 'PBE', 'pbe' )
-      siesta_d3_dat%s6  = 1.0_dp
-      siesta_d3_dat%rs6 = 1.217_dp
-      siesta_d3_dat%s18 = 0.722_dp
-      ! BJ 1.000 	0.4289 	0.7875 	4.4407
-    case ( 'PBESOL', 'pbesol', 'PBEsol' )
-      siesta_d3_dat%s6  = 1.0_dp
-      siesta_d3_dat%rs6 = 1.345_dp
-      siesta_d3_dat%s18 = 0.612_dp
-      ! BJ 1.000 	0.4466 	2.9491 	6.1742
-    case ( 'REVPBE', 'revpbe', 'revPBE' )
-      siesta_d3_dat%s6  = 1.0_dp
-      siesta_d3_dat%rs6 = 0.923_dp
-      siesta_d3_dat%s18 = 1.01_dp
-      ! BJ 1.000 	0.5238 	2.3550 	3.5016
-    case ( 'BLYP', 'LYP', 'blyp', 'lyp' )
-      siesta_d3_dat%s6  = 1.0_dp
-      siesta_d3_dat%rs6 = 1.094_dp
-      siesta_d3_dat%s18 = 1.682_dp
-      ! BJ 1.000 	0.4298 	2.6996 	4.2359
-    case default
-      call die( 'This functional is not available with DFT-D3 '&
-               &'functional initialization')
-    end select
+    if ( .not. fdf_get("DFTD3", .false.) ) return
+    siesta_d3_dat%doing_d3 = .true.
 
-    call dftd3_common_init()
-    call dftd3_init_from_parameters( .false. )
+    if ( fdf_get("DFTD3.UseXCDefaults", .true.) ) then
+      if ( fun_type == 'LDA' ) &
+        call die( 'DFT-D3 functional initialization is not supported'&
+                &' for LDA.' )
+      if ( fun_type == 'VDW' ) &
+        call die( 'DFT-D3 functional initialization is not supported'&
+                &' for VDW functionals.' )
+      if ( n_xc > 1 ) &
+        call die( 'DFT-D3 functional initialization is not supported'&
+                &' for mixed functionals.'  )
 
-  end subroutine dftd3_init_from_functional
+      select case ( fun_author )
+        ! BJ is s6 a1 s18 a2
+      case ( 'PBE', 'pbe' )
+        siesta_d3_dat%s6  = 1.0_dp
+        siesta_d3_dat%rs6 = 1.217_dp
+        siesta_d3_dat%s18 = 0.722_dp
+        ! BJ 1.000 	0.4289 	0.7875 	4.4407
+      case ( 'PBESOL', 'pbesol', 'PBEsol' )
+        siesta_d3_dat%s6  = 1.0_dp
+        siesta_d3_dat%rs6 = 1.345_dp
+        siesta_d3_dat%s18 = 0.612_dp
+        ! BJ 1.000 	0.4466 	2.9491 	6.1742
+      case ( 'REVPBE', 'revpbe', 'revPBE' )
+        siesta_d3_dat%s6  = 1.0_dp
+        siesta_d3_dat%rs6 = 0.923_dp
+        siesta_d3_dat%s18 = 1.01_dp
+        ! BJ 1.000 	0.5238 	2.3550 	3.5016
+      case ( 'BLYP', 'LYP', 'blyp', 'lyp' )
+        siesta_d3_dat%s6  = 1.0_dp
+        siesta_d3_dat%rs6 = 1.094_dp
+        siesta_d3_dat%s18 = 1.682_dp
+        ! BJ 1.000 	0.4298 	2.6996 	4.2359
+      case default
+        call die( 'This functional is not available with DFT-D3 '&
+                &'functional initialization')
+      end select
+    endif
 
-  subroutine dftd3_init_from_parameters( call_init_in )
-    use dftd3_api, only : dftd3_set_params
-    implicit none
-    logical, intent(in), optional :: call_init_in
+    ! We overwrite parameters with custom values if present in the fdf.
+    siesta_d3_dat%s6   = fdf_get('DFTD3.s6'   , siesta_d3_dat%s6  )
+    siesta_d3_dat%rs6  = fdf_get('DFTD3.rs6'  , siesta_d3_dat%rs6 )
+    siesta_d3_dat%s18  = fdf_get('DFTD3.s18'  , siesta_d3_dat%s18 )
+    siesta_d3_dat%rs18 = fdf_get('DFTD3.rs18' , siesta_d3_dat%rs18)
+    siesta_d3_dat%alp  = fdf_get('DFTD3.alpha', siesta_d3_dat%alp )
 
-    logical  :: call_init
-    real(dp) :: param_array(5)
+    ! We now set the defaults for the inputs and overwrite them in
+    ! the same manner if needed, except for numgrad.
+    inputs%threebody = .true.
+    inputs%numgrad   = .false. 
 
-    call_init = .true.
-    if ( present( call_init_in ) ) call_init = call_init_in
-    if ( call_init ) call dftd3_common_init()
+    ! These should be in atomic units.
+    inputs%cutoff    = 40.0_dp
+    inputs%cutoff_cn = 10.0_dp
 
+    inputs%threebody = fdf_get( 'DFTD3.IncludeThreeBody'  , inputs%threebody )
+    inputs%cutoff    = fdf_get( 'DFTD3.CutOff'            , inputs%cutoff    )
+    inputs%cutoff_cn = fdf_get( 'DFTD3.CoordinationCutoff', inputs%cutoff_cn )
+
+    ! We now copy values to a temporary array in order to initialize
+    ! the structures within the D3 library. grimme_d3_dat will then
+    ! contain a backup of those parameters among many other things.
     param_array(1) = siesta_d3_dat%s6
     param_array(2) = siesta_d3_dat%rs6
     param_array(3) = siesta_d3_dat%s18
     param_array(4) = siesta_d3_dat%rs18
     param_array(5) = siesta_d3_dat%alp
 
+    call dftd3_init( grimme_d3_dat, inputs )
     call dftd3_set_params( grimme_d3_dat, param_array, siesta_d3_dat%version )
 
-  end subroutine dftd3_init_from_parameters
-
-  subroutine dftd3_common_init()
-    use dftd3_api, only : dftd3_input, dftd3_init
-
-    implicit none
-    type(dftd3_input) :: inputs
-
-    inputs%threebody = .true.
-    inputs%numgrad   = .false.
-
-    ! These should be in atomic units.
-    inputs%cutoff    = 40.0_dp
-    inputs%cutoff_cn = 10.0_dp
-
-    call dftd3_init( grimme_d3_dat, inputs )
-
-  end subroutine dftd3_common_init
+  end subroutine dftd3_initialize
 
   subroutine dftd3_energy_forces( natoms, atm_crd, iza, lattice_vecs, &
                                   Edisp, Gdisp, stress )
@@ -138,6 +136,8 @@ contains
 
     integer           :: ii, jj
     real(dp), pointer :: Gdisp_tmp(:,:), stress_tmp(:,:)
+
+    if ( .not. siesta_d3_dat%doing_d3 ) return
 
     call re_alloc( Gdisp_tmp , 1, 3, 1, natoms, 'Gdisp_tmp' , &
                    'dftd3_energy_forces' )
