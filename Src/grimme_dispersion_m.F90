@@ -32,33 +32,38 @@ module grimme_dispersion
 
 contains
 
-  subroutine dftd3_initialize( n_xc, fun_type, fun_author )
+  subroutine dftd3_initialize( )
     use dftd3_api, only : dftd3_input, dftd3_set_params, dftd3_init
     use fdf      , only : fdf_get
+    use siestaXC , only : getXC
 
     implicit none
-    integer         , intent(in) :: n_xc
-    character(len=*), intent(in) :: fun_type
-    character(len=*), intent(in) :: fun_author
-
+    integer           :: n_xc
     type(dftd3_input) :: inputs
     real(dp)          :: param_array(5)
+    character(len=20), allocatable :: fun_type(:), fun_author(:)
 
     if ( .not. fdf_get("DFTD3", .false.) ) return
     siesta_d3_dat%doing_d3 = .true.
 
     if ( fdf_get("DFTD3.UseXCDefaults", .true.) ) then
-      if ( fun_type == 'LDA' ) &
-        call die( 'DFT-D3 functional initialization is not supported'&
-                &' for LDA.' )
-      if ( fun_type == 'VDW' ) &
-        call die( 'DFT-D3 functional initialization is not supported'&
-                &' for VDW functionals.' )
+
+      call getXC( n = n_xc )
       if ( n_xc > 1 ) &
         call die( 'DFT-D3 functional initialization is not supported'&
                 &' for mixed functionals.'  )
 
-      select case ( fun_author )
+      allocate( fun_type(n_xc), fun_author(n_xc) )
+      call getXC( n = n_xc, func = fun_type, auth = fun_author ) 
+
+      if ( fun_type(1) == 'LDA' ) &
+        call die( 'DFT-D3 functional initialization is not supported'&
+                &' for LDA.' )
+      if ( fun_type(1) == 'VDW' ) &
+        call die( 'DFT-D3 functional initialization is not supported'&
+                &' for VDW functionals.' )
+
+      select case ( fun_author(1) )
         ! BJ is s6 a1 s18 a2
       case ( 'PBE', 'pbe' )
         siesta_d3_dat%s6  = 1.0_dp
@@ -81,9 +86,14 @@ contains
         siesta_d3_dat%s18 = 1.682_dp
         ! BJ 1.000 	0.4298 	2.6996 	4.2359
       case default
+        if ( allocated(fun_type)   ) deallocate( fun_type   )
+        if ( allocated(fun_author) ) deallocate( fun_author )
         call die( 'This functional is not available with DFT-D3 '&
                 &'functional initialization')
       end select
+
+      if ( allocated(fun_type)   ) deallocate( fun_type   )
+      if ( allocated(fun_author) ) deallocate( fun_author )
     endif
 
     ! We overwrite parameters with custom values if present in the fdf.
