@@ -1,7 +1,6 @@
 title: Basis Set Contractions
 
 ## General Idea
-
 The basis set contraction follows the original proposal of Ozaki,
 in which calculations are performed using a contracted basis set
 {\( \phi \)} starting from a primitive set {\( \chi \)}:
@@ -107,6 +106,8 @@ For example, atom_contractions(2)%coeffs(4,13)%a is the value of \( a_{iq} \)
 for contracted orbital n°4 and primitive orbital n°13, belonging to atom n°2.
 Analogously, atom_contractions(3)%coeffs(1,8)%dEda contains the value of
 \( dE / da_{iq} \) for contracted orbital n°1 and primitive n°8 in atom n°4.
+This data structure is replicated over all calculation nodes, so all nodes
+keep all of the information from all of the contractions.
 
 The module contract_basis, instead, contains the relevant arrays that need
 to be kept separate from their regular (contracted) versions. These include
@@ -122,3 +123,105 @@ perform the same functions as iaorb, iphorb, lasto and indxuo. Also the
 variables nopr_s, nopr_u and nopr_l are analogous to no_u, no_s and no_l,
 indicating the number of primitives in a) the supercell, b) the unit cell or
 c) the current node.
+
+## Adaptations of existing routines.
+In order to avoid unnecessary complexity and leaving core parts of SIESTA
+untouched, the current implementation contains adaptations of the following
+subroutines (see contract_* files) for both primitive and contracted spaces:
+ * hsparse
+ * overlap
+ * nlefsm / nlefsm_SO_off
+ * kinefsm
+ * dftu
+
+These three have adaptations only to the primitive space:
+ * dhscf
+ * vmat / vmatsp
+ * meshdscf
+
+While following also have adaptations for the contracted space only:
+ * amn
+ * phirphi
+ * spinorb
+ * overfsm
+
+When refering to "adaptations for the primitive space", this usually means, for
+example calls to the (newly implemented) GlobalToLocalPrim instead or
+GlobalToLocalOrb, or usage of variables nopr_l instead of no_l.
+Adaptations "for the contracted space" are a bit more complex. These generally
+involve performing the calculation in the primitive space, and then adding the
+results with the corresponding contraction coefficients to get the magnitude
+in the contracted space. For example, in the case of overlap_contracted, we
+first calculate the primitive terms \( S_{pq} \) and then add them as:
+
+$$ S_{ij} = \sum_{p}\sum_{q} a_{ip} a_{jq} S_{pq} $$
+
+Of course, hsparse_contracted works a bit differently but the general principle
+is the same.
+In general, these type of adaptations in the contracted space can get costly,
+and as such are only used for post-SCF properties such as gradients. In the
+cases of S, H0, Hvkb or Hkin, which all of them involve the same type of
+operations when contracting the matrices, we have a "contract_matrix" routine
+which is much more efficient and will be mentioned in the following section.
+
+## Routines that involve data transfer between contracted and primitive spaces.
+Given the block-cyclic nature of data distribution in SIESTA, we need special
+communication routines for those cases when information from both the primitive
+and the contracted matrices are needed. These draw inspiration from meshdscf
+and m_dscfcomm; as a matter of fact, contract_communicator is a more generic
+adaptation of m_dscfcomm mixed with createLocalDscfPointers.
+
+There are two distinct cases in which the information is transferred: either
+we require primitive space data from a node that has a given contracted orbital,
+or we require contracted space data from a node that has a given primitive
+orbital. The first case corresponds to contract_matrix, while the second
+happens in contract_dEda. In both cases, the module schecomm takes care of
+setting up efficient communications, using the new contract_communicator
+interface.
+
+For contract_matrix, we basically see which nodes contain the primitives that
+we need for a given contracted orbital. We then collect the primitive space
+data (for example, a row of prim_S) to perform the summation into the
+contracted space (in this case S).
+
+For the second case, contract_dEda, what we require is the rows of the
+density matrix (and the energy-weighted version) that belong to all contracted
+orbitals in which a given primitive is involved. This means that, given a basis
+function \( \chi_{q} \) belonging to atom A, we need al the data corresponding
+to contracted orbitals belonging to that same atom A. This is done so in order
+to calculate, as the name implies, the \( dE / da_{iq} \) gradients mentioned
+before. A Hessian "preconditioner" is calculated in the same fashion in case
+the contraction coefficients are optimized using L-BFGS (optionally also in
+CG).
+## Optimizing the contraction coefficients.
+Contraction coefficients are optimized following a descent direction obtained
+either via Conjugate Grandients or L-BFGS algorithms. The loop itself is
+controlled in siesta_forces_contracted, and convergence is achieved when
+max{|dE/da|} is below a certain absolute value threshold (0.01 by default).
+
+While there are not only one but *two* existing CG modules in SIESTA, the
+specifics of this problem combined with the possibility of using LBFGS
+merited the creation of the contract_optimization module. Although the CG
+parts are similar to those found in conjgr, we also include here the
+possibility of a *diagonal* preconditioner. In the case of LBFGS, we use
+the same preconditioner mentioned before as the starting "H0".
+
+This preconditioner is calculated in a similar fashion as dEda, but
+only keeping the second part of the equation and *not* adding over all
+possible contracted orbitals \( \phi_{j} \), but rather keeping only
+the same-contraction terms:
+
+$$ H0_{iq} = - E_{ii} \left < \chi_{q} | S | \chi_{q} \right > $$
+
+It is important to notice that this H0 is a vector, or, rather, a strictly
+diagonal matrix, which makes calculations easier and avoids a large memory
+usage. In general, this preconditioner works excellently with LBFGS but not
+that much with CG. As such, it is the default in the first case and not in
+the second.
+
+A final method for contraction optimization is also present in SIESTA: DIIS.
+This version of DIIS uses the dE/da gradients as an error vector, but
+otherwise works as any other DIIS algorithm. However, results are rarely
+better than LBFGS or CG, and sometimes it might turn to be numerically
+unstable. As such, it is kept here as an experimental option and may be
+removed in the future.
