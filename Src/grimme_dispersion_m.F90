@@ -131,7 +131,7 @@ contains
   end subroutine dftd3_initialize
 
   subroutine dftd3_energy_forces( natoms, atm_crd, iza, lattice_vecs, &
-                                  Edisp, Gdisp, stress )
+                                  Edisp, Frc, stress )
     use alloc    , only : re_alloc, de_alloc
     use dftd3_api, only : dftd3_pbc_dispersion
 
@@ -141,7 +141,7 @@ contains
     integer , intent(in)    :: iza(natoms)
     real(dp), intent(in)    :: lattice_vecs(3,3)
     real(dp), intent(out)   :: Edisp
-    real(dp), intent(inout) :: Gdisp(3, natoms)
+    real(dp), intent(inout) :: Frc(3, natoms)
     real(dp), intent(inout) :: stress(3,3)
 
     integer           :: ii, jj
@@ -171,7 +171,7 @@ contains
 
     do jj = 1, natoms
     do ii = 1, 3
-      Gdisp(ii,jj) = Gdisp(ii,jj) + Gdisp_tmp(ii,jj) * 2.0_dp
+      Frc(ii,jj) = Frc(ii,jj) - Gdisp_tmp(ii,jj) * 2.0_dp
     enddo
     enddo
 
