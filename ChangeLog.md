@@ -2,6 +2,7 @@ An overview changelog for Siesta.
 
 ## MaX2 release branch
 
+* Enhancements to OMM method: spin, dual dense/sparse support in BLOMM
 * Changed the default assignment of blocksize-c in BLOMM method
 * Added 'WITH_PSOLVER' compilation support  (see Obj/README)
 
