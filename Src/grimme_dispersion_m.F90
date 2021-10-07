@@ -137,7 +137,7 @@ contains
 
     implicit none
     integer , intent(in)    :: natoms
-    real(dp), intent(in)    :: atm_crd(natoms, 3)
+    real(dp), intent(in)    :: atm_crd(3, natoms)
     integer , intent(in)    :: iza(natoms)
     real(dp), intent(in)    :: lattice_vecs(3,3)
     real(dp), intent(out)   :: Edisp
@@ -149,6 +149,7 @@ contains
 
     if ( .not. siesta_d3_dat%doing_d3 ) return
 
+    nullify( Gdisp_tmp, stress_tmp )
     call re_alloc( Gdisp_tmp , 1, 3, 1, natoms, 'Gdisp_tmp' , &
                    'dftd3_energy_forces' )
     call re_alloc( stress_tmp, 1, 3, 1,      3, 'stress_tmp', &
@@ -158,15 +159,19 @@ contains
     call dftd3_pbc_dispersion( grimme_d3_dat, atm_crd, iza, lattice_vecs, &
                                Edisp, Gdisp_tmp, stress_tmp )
 
+    ! The *2 factor is due to the conversion from Rydberg to atomic energy
+    ! units.
+    Edisp = Edisp * 2.0_dp
+
     do jj = 1, 3
     do ii = 1, 3
-      stress(ii,jj) = stress(ii,jj) + stress_tmp(ii,jj)
+      stress(ii,jj) = stress(ii,jj) + stress_tmp(ii,jj) * 2.0_dp
     enddo
     enddo
 
     do jj = 1, natoms
     do ii = 1, 3
-      Gdisp(ii,jj) = Gdisp(ii,jj) + Gdisp_tmp(ii,jj)
+      Gdisp(ii,jj) = Gdisp(ii,jj) + Gdisp_tmp(ii,jj) * 2.0_dp
     enddo
     enddo
 
