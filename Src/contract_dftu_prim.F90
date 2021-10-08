@@ -46,7 +46,7 @@ contains
     use atmfuncs    , only : rcut, orb_gindex, dftu_gindex, noprims
     use atm_types   , only : nspecies, species_info, species
     use dftu_specs  , only : dftu_shift
-    use m_dftu_cont , only : occu, maxdftu
+    use dftu_cont   , only : occu, maxdftu
     use m_new_matel , only : new_matel
     use parallel    , only : Node, Nodes
     use parallelsubs, only : LocalToGlobalPrim, GlobalToLocalPrim
