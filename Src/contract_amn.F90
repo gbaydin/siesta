@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt .
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
-module m_contract_amn
+module contract_amn
   ! This module is an adaptation of amn for the contracted
   ! orbital scheme. In the same way as similar subroutines,
   ! we first calculate primitive-space interactions and
@@ -354,4 +354,4 @@ contains
       enddo
     enddo    ! End loop on number of neighbours
   end function get_overlapping_orbitals
-end module m_contract_amn
+end module contract_amn

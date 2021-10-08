@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_contract_comm
+module contract_communicator
   ! This module handles the communication for those situations where contracted
   ! orbital data is needed for the primitive space, or vice-versa.
   ! Aside from trivial routines, this module sets up the communication between
@@ -507,4 +507,4 @@ contains
     call timer('setup_communicator', 2)
   end subroutine setup_communicator
 
-end module m_contract_comm
+end module contract_communicator

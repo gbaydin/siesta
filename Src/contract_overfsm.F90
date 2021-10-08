@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_overfsm_cont
+module overfsm_cont_m
   ! This routine calculates overlap contributions to forces and stress
   ! under a contraction scheme. It is adapted from the original overfsm().
   implicit none
@@ -205,7 +205,7 @@ contains
 
   end subroutine overfsm_contracted
 
-end module m_overfsm_cont
+end module overfsm_cont_m
 
 
 

@@ -6,7 +6,7 @@
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
 
-module m_contract_SO
+module contract_SO
   ! Contract Spin-Orbit.
   !
   ! This module contains an adaptation of spinorb for the contracted scheme.
@@ -198,4 +198,4 @@ contains
 
     call timer( 'spinorb', 2 )
   end subroutine spinorb_prim
-end module m_contract_SO
+end module contract_SO

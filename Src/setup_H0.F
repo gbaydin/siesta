@@ -48,9 +48,9 @@ C     and initializes data structures on the grid.
      &                              numMp, listMptrp, listMp,
      &                              prim_Hkin, prim_Hvkb,
      &                              prim_H_so_on
-      use m_nlefsm_cont    , only : nlefsm_cont_SO_off
-      use m_contract_matrix, only : contract_matrix
-      use m_contract_SO    , only : spinorb_getESO
+      use nlefsm_cont_m    , only : nlefsm_cont_SO_off
+      use contract_matrix_m, only : contract_matrix
+      use contract_SO      , only : spinorb_getESO
 
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum

@@ -182,7 +182,7 @@ subroutine siesta2wannier90
                                                 !   the wannierization procedure
   use m_digest_nnkp, only: number_bands_wannier ! Subroutine that computes the
                                          ! number of bands for wannierization
-  use m_contract_amn, only: amn_contracted ! Version of amn routine for basis
+  use contract_amn  , only: amn_contracted ! Version of amn routine for basis
                                            ! contraction.
   use contract_basis, only: doing_contractions
 

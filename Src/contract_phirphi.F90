@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_cont_phirphi
+module cont_phirphi
   ! Contracted Phi-r-Phi
   !
   ! This module contains adaptations of routines phirphi and phirphi_opt used
@@ -665,4 +665,4 @@ contains
 
     call timer('phirphi_opt_cont',2)
   end subroutine phirphi_opt_cont
-end module m_cont_phirphi
+end module cont_phirphi

@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_contract_opt
+module contract_opt
   !   This module contains routines to advance the contraction coefficients
   ! each coefficient minimisation step.
   !   We can do so using two possible minimisers: CG (conjugate gradients)
@@ -508,4 +508,4 @@ contains
     D_direction(:) = - D_direction(:)
     deallocate( alpha_i )
   end subroutine get_LBFGS_dir
-end module m_contract_opt
+end module contract_opt

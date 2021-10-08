@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_contract_dEda
+module contract_dEda
   ! This module handles the communation for those situations where contracted
   ! orbital data is needed for the primitive space or coefficient calculations.
   ! Aside from trivial routines, this module does three things:
@@ -17,7 +17,7 @@ module m_contract_dEda
   !
   ! This module loans heavily from contract communication, even though the
   ! purpose is entirely different.
-  use m_contract_comm, only : matrix_comm, external_data
+  use contract_communicator, only : matrix_comm, external_data
 
   implicit none
   public :: setup_dEda_comm     ! Sets up communication arrays.
@@ -33,7 +33,7 @@ module m_contract_dEda
 contains
 
   subroutine destroy_dEda_comm()
-    use m_contract_comm, only : destroy_communicator
+    use contract_communicator, only : destroy_communicator
     implicit none
 
     call destroy_communicator( ORBC, extern_orb )
@@ -70,7 +70,7 @@ contains
     !   All outputs are within this module. This routine basically sets all of
     !   the attributes of ORBC (containing all of the node-communication related
     !   data) and extern_orb (containing all of the data needed from other nodes).
-    use m_contract_comm, only : setup_communicator
+    use contract_communicator, only : setup_communicator
 
     implicit none
     integer, intent(in) :: nAtoms
@@ -712,4 +712,4 @@ contains
     call timer('add_precond', 2)
 #endif
   end subroutine add_precond_linear
-end module m_contract_dEda
+end module contract_dEda

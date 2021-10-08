@@ -16,10 +16,10 @@ contains
   subroutine contractions_end()
     use contract_basis   , only : destroy_contractions, doing_contractions
     use contract_basis_c , only : destroy_contractions_c
-    use m_contract_dEda  , only : destroy_dEda_comm
-    use m_contract_matrix, only : destroy_contract_matrix
-    use m_contract_opt   , only : cont_minimizer_end
-    use m_contract_pred  , only : predcoef_finalize
+    use contract_dEda    , only : destroy_dEda_comm
+    use contract_matrix_m, only : destroy_contract_matrix
+    use contract_opt     , only : cont_minimizer_end
+    use contract_predcoef, only : predcoef_finalize
     use meshdscf_prim    , only : resetDscfPointers_pr
     implicit none
 

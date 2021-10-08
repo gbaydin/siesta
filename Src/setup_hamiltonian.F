@@ -54,7 +54,7 @@
       use m_rhog, only: rhog_in, rhog
 
       use contract_basis, only : doing_contractions
-      use m_dftu_cont   , only : hubbard_cont
+      use dftu_cont     , only : hubbard_cont
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum
 #endif

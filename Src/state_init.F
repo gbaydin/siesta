@@ -98,9 +98,9 @@
       use contract_basis  , only: doing_contractions,
      &                            in_contraction_loops,
      &                            contraction_needs_this
-      use m_contract_matrix , only : contract_matrix
-      use m_contract_hsparse, only : hsparse_contracted
-      use m_overlap_cont    , only : overlap_contracted
+      use contract_matrix_m, only : contract_matrix
+      use contract_hsparse , only : hsparse_contracted
+      use overlap_cont_m   , only : overlap_contracted
 #ifdef SIESTA__CHESS
       use m_chess, only: CheSS_init, get_CheSS_parameter
 #endif

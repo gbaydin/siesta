@@ -6,7 +6,7 @@
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
 !
-module m_dftu_cont
+module dftu_cont
   ! This module is an adaptation of the dftu module for the contracted
   ! orbital spaces. In a similar manner to nlefsm, we first perform
   ! the operations in the primitive space and then we contract them
@@ -734,4 +734,4 @@ contains
     call re_alloc( grSki, 1,     3, 1, mDFTU, 1, mNO, 'grSki', &
                    'hubbard_cont', copyarr )
   end subroutine realloc_arrays
-end module m_dftu_cont
+end module dftu_cont

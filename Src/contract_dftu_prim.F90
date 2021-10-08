@@ -6,7 +6,7 @@
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
 !
-module m_dftu_prim
+module dftu_prim
   ! This module is an adaptation of the dftu module for the primitive
   ! orbital spaces. In this case we only calculate Hamiltonian terms.
 
@@ -288,4 +288,4 @@ contains
 
     call timer( 'hubbard_prim', 2 )
   end subroutine hubbard_prim
-end module m_dftu_prim
+end module dftu_prim

@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt .
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
-module m_siesta_forces_cont
+module cont_siesta_forces_m
   use precision, only : dp
   implicit none
   private
@@ -36,11 +36,11 @@ subroutine siesta_forces_contracted( istep )
   use atomlist        , only : iza
   use contract_basis  , only : set_coef_tolerance, &
                                set_contract_iter_count
+  use contract_diis   , only : coef_diis_end, set_coef_diis, do_coef_diis
+  use contract_ig     , only : get_initial_guess
+  use contract_opt    , only : set_minimizer, reset_minimizer
+  use contract_ortho  , only : set_orthogonalization, orthog_deinit
   use fdf             , only : fdf_get
-  use m_contract_diis , only : coef_diis_end, set_coef_diis, do_coef_diis
-  use m_contract_ig   , only : get_initial_guess
-  use m_contract_opt  , only : set_minimizer, reset_minimizer
-  use m_contract_ortho, only : set_orthogonalization, orthog_deinit
   use m_siesta_forces , only : siesta_forces
   use parallel        , only : SIESTA_worker
   use precision       , only : dp
@@ -198,16 +198,16 @@ subroutine setup_primitive_data( istep, adjust_conts )
                                  prim_H_so_off_2D, prim_H_so_off, prim_S,     &
                                  prim_Hvkb, prim_Hkin, prim_sparse_pattern,   &
                                  prim_H_so_on, prim_H_so_on_2D
-  use m_contract_matrix , only : setup_contract_matrix
-  use m_contract_ortho  , only : doing_orthog, orthogonalize_coefficients
-  use m_contract_hsparse, only : hsparse_primitive
-  use m_contract_pred   , only : cont_predcoef
-  use m_contract_SO     , only : spinorb_prim
-  use m_kinefsm_cont    , only : kinefsm_primitive
-  use m_nlefsm_primit   , only : nlefsm_prim, nlefsm_prim_SO_off
-  use m_overlap_cont    , only : overlap_primitive
+  use contract_hsparse  , only : hsparse_primitive
+  use contract_matrix_m , only : setup_contract_matrix
+  use contract_predcoef , only : cont_predcoef
+  use contract_ortho    , only : doing_orthog, orthogonalize_coefficients
+  use contract_SO       , only : spinorb_prim
+  use kinefsm_cont_m    , only : kinefsm_primitive
   use m_spin            , only : spin
   use m_supercell       , only : exact_sc_ag
+  use nlefsm_primit_m   , only : nlefsm_prim, nlefsm_prim_SO_off
+  use overlap_cont_m    , only : overlap_primitive
   use parallel          , only : Node
   use precision         , only : dp
   use siesta_geom       , only : scell, ucell, nsc, na_s, na_u, xa, isa
@@ -332,12 +332,12 @@ subroutine calculate_dEda( istep, cont_step )
                                prim_H_2D, prim_H, prim_Hkin,     &
                                prim_Hvkb, prim_S
   use contract_basis_c, only : bcast_derivs, get_total_coefs
-  use m_contract_dEda , only : setup_dEda_comm, add_dEda, reset_dEda, &
+  use contract_diis   , only : do_coef_diis
+  use contract_dEda   , only : setup_dEda_comm, add_dEda, reset_dEda, &
                                add_precond_linear
-  use m_contract_diis , only : do_coef_diis
-  use m_contract_opt  , only : needs_preconditioner, LinearPrec
-  use m_dftu_prim     , only : hubbard_prim
-  use m_dhscf_primit  , only : dhscf_primit_init, dhscf_primit
+  use contract_opt    , only : needs_preconditioner, LinearPrec
+  use dftu_prim       , only : hubbard_prim
+  use dhscf_primit_m  , only : dhscf_primit_init, dhscf_primit
   use m_ntm           , only : ntm
   use m_spin          , only : spin
   use precision       , only : dp
@@ -406,9 +406,9 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
   ! and then advances atom coefficients.
   use atmfuncs        , only : nofis, noprims
   use contract_basis  , only : coef_tol, rms_derivs
-  use m_contract_diis , only : coef_diis_advance, do_coef_diis
-  use m_contract_opt  , only : advance_coefficients
-  use m_contract_ortho, only : doing_orthog, orthogonalize_coefficients
+  use contract_diis   , only : coef_diis_advance, do_coef_diis
+  use contract_opt    , only : advance_coefficients
+  use contract_ortho  , only : doing_orthog, orthogonalize_coefficients
   use m_energies      , only : Etot
   use parallel        , only : Node
   use precision       , only : dp
@@ -564,4 +564,4 @@ subroutine read_coef_rst( )
   close( 36155 )
 end subroutine read_coef_rst
 
-end module m_siesta_forces_cont
+end module cont_siesta_forces_m

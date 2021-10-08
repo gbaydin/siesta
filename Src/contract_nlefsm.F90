@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_nlefsm_cont
+module nlefsm_cont_m
   !   This module contains adaptations of nlefsm and nlefsm_SO_off to the
   ! contracted orbitals scheme, adding matrix, forces and stress contributions
   ! due to VKB interactions.
@@ -1073,4 +1073,4 @@ contains
 
   end subroutine calc_Vj_offsiteSO
 
-end module m_nlefsm_cont
+end module nlefsm_cont_m

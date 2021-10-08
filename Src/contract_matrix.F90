@@ -5,11 +5,11 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_contract_matrix
+module contract_matrix_m
   ! This module is mainly adapted from meshdscf. The idea here is to
   ! set up communication for matrix size reduction from the primitive
   ! space to the contracted basis space.
-  use m_contract_comm, only : matrix_comm, external_data
+  use contract_communicator, only : matrix_comm, external_data
   implicit none
 
   public :: setup_contract_matrix   ! Sets up primitive communication.
@@ -23,7 +23,7 @@ module m_contract_matrix
 
 contains
   subroutine destroy_contract_matrix()
-    use m_contract_comm, only : destroy_communicator
+    use contract_communicator, only : destroy_communicator
     implicit none
 
     call destroy_communicator( PRC, extern_pr )
@@ -50,7 +50,7 @@ contains
     !   All outputs are within this module. This routine basically sets all of
     !   the attributes of PRC (containing all of the node-communication related
     !   data) and extern_pr (containing all of the data needed from other nodes).
-    use m_contract_comm, only : setup_communicator
+    use contract_communicator, only : setup_communicator
 
     implicit none
     integer, intent(in) :: nAtoms
@@ -356,4 +356,4 @@ contains
 #endif
   end subroutine contract_matrix
 
-end module m_contract_matrix
+end module contract_matrix_m

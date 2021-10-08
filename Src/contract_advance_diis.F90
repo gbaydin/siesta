@@ -6,7 +6,7 @@
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
 !
-module m_contract_diis
+module contract_diis
   ! This module contains routines to optimise orbital contraction coefficients
   ! using the Direct Inversion of the Iterative Subspace method, using the
   ! dEda gradients as the error. The original idea comes from the OpenMX
@@ -236,4 +236,4 @@ contains
       enddo
     endif
   end subroutine coef_build_diis_mat
-end module m_contract_diis
+end module contract_diis

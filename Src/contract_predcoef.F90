@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_contract_pred
+module contract_predcoef
   ! This module contains a set of subroutines to "predict" the contraction
   ! coefficients during a molecular dynamics simulation, thus improving
   ! the starting guess and accelerating convergence.
@@ -305,4 +305,4 @@ contains
       enddo
     enddo
   end subroutine predcoef_store
-end module m_contract_pred
+end module contract_predcoef

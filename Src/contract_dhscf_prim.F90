@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_dhscf_primit
+module dhscf_primit_m
   ! Calculates the grid contributions to the primitive H matrix.
   !   This module is an adaptation of the dhscf module for calculations
   ! within the primitive space. These routines are called AFTER the
@@ -128,7 +128,7 @@ contains
     use m_ts_hartree    , only : ts_hartree_fix
     use m_ts_options    , only : IsVolt
     use m_ts_voltage    , only : ts_voltage
-    use m_vmat_primit   , only : vmat_primit, vmatsp_primit
+    use vmat_primit_m   , only : vmat_primit, vmatsp_primit
     use mesh            , only : nsm, meshLim
     use moreMeshSubs    , only : setMeshDistr, distMeshData, UNIFORM, LINEAR, &
                                 QUADRATIC, TO_SEQUENTIAL, TO_CLUSTER, KEEP
@@ -543,4 +543,4 @@ contains
 
   end subroutine dhscf_primit
 
-end module m_dhscf_primit
+end module dhscf_primit_m

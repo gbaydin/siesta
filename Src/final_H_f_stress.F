@@ -76,12 +76,12 @@
 
       use contract_basis   , only : doing_contractions, numMp, listMp,
      &                              listMptrp, maxnMp, prim_H_so_on
-      use m_contract_matrix, only : contract_matrix
-      use m_contract_SO    , only : spinorb_getESO
-      use m_overfsm_cont   , only : overfsm_contracted
-      use m_kinefsm_cont   , only : kinefsm_contracted
-      use m_nlefsm_cont    , only : nlefsm_cont, nlefsm_cont_SO_off
-      use m_dftu_cont      , only : hubbard_cont
+      use contract_matrix_m, only : contract_matrix
+      use contract_SO      , only : spinorb_getESO
+      use dftu_cont        , only : hubbard_cont
+      use kinefsm_cont_m   , only : kinefsm_contracted
+      use nlefsm_cont_m    , only : nlefsm_cont, nlefsm_cont_SO_off
+      use overfsm_cont_m   , only : overfsm_contracted
 #ifdef FINAL_CHECK_HS
       use m_compute_max_diff, only: compute_max_diff
 #endif

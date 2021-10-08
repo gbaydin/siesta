@@ -80,7 +80,7 @@ C
       use alloc,         only : re_alloc, de_alloc
       USE m_ksvinit,     only : repol
       use contract_basis,only : doing_contractions
-      use m_cont_phirphi,only : phirphi_cont
+      use cont_phirphi  ,only : phirphi_cont
 
       implicit          none
 

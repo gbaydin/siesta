@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_nlefsm_primit
+module nlefsm_primit_m
   !   This module contains adaptations of nlefsm and nlefsm_SO_off to the
   ! primitive orbitals adding matrix contributions due to VKB interactions.
   use precision, only : dp
@@ -826,4 +826,4 @@ contains
     endif
   end subroutine calc_Vj_offsiteSO
 
-end module m_nlefsm_primit
+end module nlefsm_primit_m

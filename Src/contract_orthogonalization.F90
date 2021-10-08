@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_contract_ortho
+module contract_ortho
   ! This module contains routines to orthogonalise contraction coefficients
   ! within each atom, so that each contracted atomic orbital is orthogonal
   ! to each other. Both Gram-Schmidt (default) and Lowding orthogonalisations
@@ -366,4 +366,4 @@ contains
     enddo
   end subroutine orthogonalize_coefficients_Low
 
-end module m_contract_ortho
+end module contract_ortho

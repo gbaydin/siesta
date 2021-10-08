@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_contract_hsparse
+module contract_hsparse
   ! This module contains adaptations for hsparse to the contracted
   ! orbital and primitive orbital schemes, setting up the sparsity
   ! patterns accordingly. It does not yet work with non-diagon methods
@@ -60,7 +60,7 @@ contains
     use sparse_matrices, only : listhptr, listh, numh, xijo
 
 #ifdef MPI
-    use m_contract_matrix, only : PRC, extern_pr
+    use contract_matrix_m, only : PRC, extern_pr
     use parallelsubs     , only : GlobalToLocalPrim
 #endif
 
@@ -866,4 +866,4 @@ contains
 
     call timer( 'hsparse_primitive', 2 )
   end subroutine hsparse_primitive
-end module m_contract_hsparse
+end module contract_hsparse

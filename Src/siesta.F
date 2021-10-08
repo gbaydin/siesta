@@ -12,7 +12,6 @@
       use m_siesta_move
       use m_siesta_end
       use m_siesta_forces
-      use m_siesta_forces_cont
       use m_siesta_tddft
       use m_ts_global_vars, only: onlyS
       use sys, only: bye
@@ -20,6 +19,7 @@
       USE m_steps, only: inicoor, fincoor
       use alloc
       use contract_basis, only: doing_contractions
+      use cont_siesta_forces_m, only : siesta_forces_contracted
       use siesta_options, only: td_elec_dyn
 
       use parallel, only: SIESTA_worker ! whether part of Siesta's communicator

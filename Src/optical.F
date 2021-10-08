@@ -76,7 +76,7 @@ C *********************************************************************
       use files,        only : slabel, label_length
       use units,        only : pi
       use contract_basis, only : doing_contractions
-      use m_cont_phirphi, only : phirphi_opt_cont
+      use cont_phirphi  , only : phirphi_opt_cont
 #ifdef MPI
       use mpi_siesta
 #endif

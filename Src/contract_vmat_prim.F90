@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_vmat_primit
+module vmat_primit_m
   ! This module contains adaptations from vmat and vmatsp for usage in the
   ! primitive space. Both are called from dhscf_prim as part of the regular
   ! grid operations, adding grid density dependent terms to the full
@@ -999,4 +999,4 @@ contains
       ij = j * (j + 1)/2 + i + 1
     endif
   end function idx_ijl
-end module m_vmat_primit
+end module vmat_primit_m

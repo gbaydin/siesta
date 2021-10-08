@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module m_contract_ig
+module contract_ig
   !   This set of subroutines get an initial guess for the contraction
   ! coefficients starting from a decomposition (either QR or Eigenvalue)
   ! of the density matrix. This greatly accelerates the coefficient
@@ -635,4 +635,4 @@ contains
       je = je -1
     enddo
   end subroutine bubble_sort
-end module m_contract_ig
+end module contract_ig
