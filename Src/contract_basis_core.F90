@@ -56,26 +56,31 @@ module contract_basis_c
   public :: rms_derivs_c            ! Gets the RMS and maximum absolute value
                                     ! between all of the dEda terms.
   private
-  ! If we are using a contraction scheme...
+  
   logical :: do_contraction   = .false.
+    !! Indicates whether we are using a contraction scheme.
   logical :: arrays_allocated = .false.
+    !! Set to true if arrays are already allocated.
 
-  ! The contraction coefficients are two-dimensional: (j_orbital, k_primitive)
-  ! Should be careful on how this is parallelized.
   type :: contraction_coefficient
-    real(dp) :: a     = 0.0_dp ! Value of the coefficient
-    real(dp) :: dEda  = 0.0_dp ! Value of the energy derivative with respect to
-                               ! that coefficient.
+    !! Custom "contraction coefficient" structure.
+    real(dp) :: a     = 0.0_dp
+      !! Value of the coefficient
+    real(dp) :: dEda  = 0.0_dp
+      !! Value of the energy derivative with respect to that coefficient.
   end type contraction_coefficient
 
   type :: atom_contraction_base
+    !! The contraction coefficients are two-dimensional: (j_orbital, k_primitive)
     type(contraction_coefficient), allocatable :: coeffs(:,:)
+      !! Coefficient and dEda values.
   end type atom_contraction_base
 
-  ! Total orbital-primitives relations.
+  
   integer :: total_coefficients = 0
-  ! A list of contractions for each atom.
+    !! Total orbital-primitives relations.
   type(atom_contraction_base), allocatable :: atom_contractions(:)
+    !! A list of contractions for each atom.
 
 
 contains
@@ -85,81 +90,129 @@ contains
 !   These functions and subroutines just set or retrieve values !
 !   from the module's variables.                                !
 !---------------------------------------------------------------!
-function doing_contractions() result(doWeDoIt)
+function doing_contractions() result( doWeDoIt )
+  !! Returns whether we are using an orbital contraction scheme.
   implicit none
   logical :: doWeDoIt
   doWeDoIt = do_contraction
 end function doing_contractions
 
-subroutine set_do_contraction(doWeDoIt)
+subroutine set_do_contraction( doWeDoIt )
+  !! Sets a variable to indicate whether we are using an orbital
+  !! contraction scheme.
   implicit none
   logical, intent(in) :: doWeDoIt
+    !! Indicates if we are doing it (true) or not (false).
   do_contraction = doWeDoIt
 end subroutine set_do_contraction
 
-function cont_coef_c(i_at, i_orb, i_pr) result(thecoef)
+function cont_coef_c( i_at, i_orb, i_pr ) result( thecoef )
+  !! Returns a contraction coefficient for a given unit cell atom.
   implicit none
-  integer, intent(in) :: i_at, i_orb, i_pr
+  integer, intent(in) :: i_at
+    !! Atom index.
+  integer, intent(in) :: i_orb
+    !! Contracted orbital index.
+  integer, intent(in) :: i_pr
+    !! Primitive orbital index.
   real(dp)            :: thecoef
 
   thecoef = atom_contractions(i_at)%coeffs(i_orb,i_pr)%a
 end function cont_coef_c
 
-subroutine set_coef_c(i_at, i_orb, i_pr, thecoef)
+subroutine set_coef_c( i_at, i_orb, i_pr, thecoef )
+  !! Sets the value of a contraction coefficient for a given unit cell atom.
   implicit none
-  integer,  intent(in) :: i_at, i_orb, i_pr
+  integer , intent(in) :: i_at
+    !! Atom index.
+  integer , intent(in) :: i_orb
+    !! Contracted orbital index.
+  integer , intent(in) :: i_pr
+    !! Primitive orbital index.
   real(dp), intent(in) :: thecoef
+    !! Value for the contraction coefficient.
 
   atom_contractions(i_at)%coeffs(i_orb,i_pr)%a = thecoef
 end subroutine set_coef_c
 
-subroutine add_coef_c(i_at, i_orb, i_pr, thecoef)
+subroutine add_coef_c( i_at, i_orb, i_pr, thecoef )
+  !! Adds a value to a contraction coefficient for a given unit cell atom.
   implicit none
-  integer,  intent(in) :: i_at, i_orb, i_pr
+  integer , intent(in) :: i_at
+    !! Atom index.
+  integer , intent(in) :: i_orb
+    !! Contracted orbital index.
+  integer , intent(in) :: i_pr
+    !! Primitive orbital index.
   real(dp), intent(in) :: thecoef
+    !! Value to add to the contraction coefficient.
 
   atom_contractions(i_at)%coeffs(i_orb,i_pr)%a = &
       atom_contractions(i_at)%coeffs(i_orb,i_pr)%a + thecoef
 end subroutine add_coef_c
 
-function cont_deriv_c(i_at, i_orb, i_pr) result(thederiv)
+function cont_deriv_c( i_at, i_orb, i_pr ) result( thederiv )
+  !! Returns a dEda term for a given unit cell atom.
   implicit none
-  integer, intent(in) :: i_at, i_orb, i_pr
+  integer, intent(in) :: i_at
+    !! Atom index.
+  integer, intent(in) :: i_orb
+    !! Contracted orbital index.
+  integer, intent(in) :: i_pr
+    !! Primitive orbital index.
   real(dp)            :: thederiv
 
   thederiv = atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda
 end function cont_deriv_c
 
-subroutine set_deriv_c(i_at, i_orb, i_pr, thederiv)
+subroutine set_deriv_c( i_at, i_orb, i_pr, thederiv )
+  !! Sets the value of a dEda term for a given unit cell atom.
   implicit none
-  integer,  intent(in) :: i_at, i_orb, i_pr
+  integer , intent(in) :: i_at
+    !! Atom index.
+  integer , intent(in) :: i_orb
+    !! Contracted orbital index.
+  integer , intent(in) :: i_pr
+    !! Primitive orbital index.
   real(dp), intent(in) :: thederiv
+    !! Value to set for the chosen dEda.
 
   atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda = thederiv
 end subroutine set_deriv_c
 
-subroutine add_deriv_c(i_at, i_orb, i_pr, thederiv)
+subroutine add_deriv_c( i_at, i_orb, i_pr, thederiv )
+  !! Adds a value to a dEda term for a given unit cell atom.
   implicit none
-  integer,  intent(in) :: i_at, i_orb, i_pr
+  integer , intent(in) :: i_at
+    !! Atom index.
+  integer , intent(in) :: i_orb
+    !! Contracted orbital index.
+  integer , intent(in) :: i_pr
+    !! Primitive orbital index.
   real(dp), intent(in) :: thederiv
+    !! Value to add to the chosen dEda.
 
   atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda = &
        atom_contractions(i_at)%coeffs(i_orb,i_pr)%dEda + thederiv
 end subroutine add_deriv_c
 
-subroutine set_total_coefs(the_number)
+subroutine set_total_coefs( the_number )
+  !! Set the total number of contraction coefficients.
   implicit none
   integer, intent(in) :: the_number
+    !! Total number of contraction coefficients.
   total_coefficients = the_number
 end subroutine set_total_coefs
 
-function get_total_coefs() result(the_number)
+function get_total_coefs( ) result( the_number )
+  !! Get the total number of contraction coefficients.
   implicit none
   integer :: the_number
   the_number = total_coefficients
 end function get_total_coefs
 
-subroutine contractions_on()
+subroutine contractions_on( )
+  !! Enables the contraction scheme.
   use atm_types, only: species, nspecies
   implicit none
   integer :: ispec
@@ -170,7 +223,8 @@ subroutine contractions_on()
   enddo
 end subroutine contractions_on
 
-subroutine contractions_off()
+subroutine contractions_off( )
+  !! Disables the contraction scheme.
   use atm_types, only: species, nspecies
   implicit none
   integer :: ispec
@@ -180,6 +234,7 @@ subroutine contractions_off()
     species(ispec)%contracted = .false.
   enddo
 end subroutine contractions_off
+
 !---------------------------------------------------------------!
 ! Bureaucracy subroutines                                       !
 !                                                               !
@@ -187,14 +242,15 @@ end subroutine contractions_off
 !   like. Most of them require information from the atm_types   !
 !   or atmfuncs modules.                                        !
 !---------------------------------------------------------------!
-subroutine contract_orb_size(atom_type)
-  ! Recieves an atom species and sets internal variables
-  ! when doing contractions. This is called when setting up
-  ! basis set and atom information.
+subroutine contract_orb_size( atom_type )
+  !! Receives an atom species and sets internal variables
+  !! when doing contractions. This is called when setting up
+  !! basis set and atom information.
   use atm_types, only: species_info
   use fdf      , only: fdf_get
   implicit none
   type(species_info), intent(inout) :: atom_type
+    !! Current atom species to set up.
 
   if ( arrays_allocated ) return
   call set_do_contraction( fdf_get('Basis.Contraction',.false.) )
@@ -204,12 +260,13 @@ subroutine contract_orb_size(atom_type)
   atom_type%contracted = .true.
 end subroutine contract_orb_size
 
-function num_orbs(atom_z) result(n_cont_orbs)
-  ! Indicates the number of (contracted) orbitals for a given atom.
-  ! This value is somewhat arbitrary for now, chosen so that we
-  ! have at least some excited state participation in the SCF.
+function num_orbs( atom_z ) result( n_cont_orbs )
+  !! Indicates the number of (contracted) orbitals for a given atom.
+  !! This value is somewhat arbitrary for now, chosen so that we
+  !! have at least some excited state participation in the SCF.
   implicit none
   integer, intent(in)  :: atom_z
+    !! Atomic number.
   integer :: n_cont_orbs
 
   n_cont_orbs = 0
@@ -233,16 +290,18 @@ function num_orbs(atom_z) result(n_cont_orbs)
 end function num_orbs
 
 subroutine setup_contractions( atm_species, n_atoms )
-  ! Allocates the contractions array according to the atomic species
-  ! present. All nodes allocate this array in full for now, although
-  ! that should be changed for better memory management.
-  ! This is called when setting up atom lists.
+  !! Allocates the contractions array according to the atomic species
+  !! present. All nodes allocate this array in full for now, although
+  !! that should be changed for better memory management.
+  !! This is called when setting up atom lists.
   use atmfuncs, only: nofis, noprims, izofis
   use fdf     , only: fdf_get
 
   implicit none
   integer, intent(in) :: atm_species(:)
+    !! Array containing all atom species present.
   integer, intent(in) :: n_atoms
+    !! Total number of atoms in unit cell.
 
   integer :: iatom, ispec, tot_conts
 
@@ -266,10 +325,9 @@ subroutine setup_contractions( atm_species, n_atoms )
   arrays_allocated = .true.
 end subroutine setup_contractions
 
-subroutine destroy_contractions_c()
+subroutine destroy_contractions_c( )
   use alloc, only: de_alloc
-  ! Deallocates the contraction coefficients and
-  ! related structures.
+  !! Deallocates the contraction coefficients and related structures.
   implicit none
   integer :: iatom
 
@@ -285,14 +343,20 @@ subroutine destroy_contractions_c()
   arrays_allocated = .false.
 end subroutine destroy_contractions_c
 
-subroutine normalize_contraction(i_atom, i_spec, i_orb, n_term)
-  ! Multiplies all of the contraction coefficients involved in
-  ! a given orbital for a (presumably) normalization value.
-  ! This is called when coefficients normalization is required.
+subroutine normalize_contraction( i_atom, i_spec, i_orb, n_term )
+  !! Multiplies all of the contraction coefficients involved in a given orbital
+  !! using a (presumably) normalization value. This is called when coefficient
+  !! normalization is required.
   use atmfuncs, only: noprims
   implicit none
-  integer , intent(in) :: i_spec, i_atom, i_orb
+  integer , intent(in)  :: i_spec
+    !! Atom's species index (isa).
+  integer , intent(in)  :: i_orb
+    !! Contracted orbital's index within the atom.
+  integer , intent(in)  :: i_atom
+    !! Atom's unitcell index.
   real(dp), intent(in) :: n_term
+    !! Normalization value.
 
   integer  :: iprim
   real(dp) :: coef
@@ -304,9 +368,11 @@ subroutine normalize_contraction(i_atom, i_spec, i_orb, n_term)
 end subroutine normalize_contraction
 
 subroutine cpy_coefs_to_array( c_array )
+  !! Copies contraction coefficients to a linear array.
   use precision, only: dp
   implicit none
   real(dp), intent(out) :: c_array(*)
+    !! 1D array to store the contraction coefficients.
 
   integer :: iatom, iorb, iprim, iarray
 
@@ -322,9 +388,11 @@ subroutine cpy_coefs_to_array( c_array )
 end subroutine cpy_coefs_to_array
 
 subroutine cpy_deriv_to_array( c_array )
+  !! Copies dEda terms to a linear array.
   use precision, only: dp
   implicit none
   real(dp), intent(out) :: c_array(*)
+    !! 1D array to store the dEda terms.
 
   integer :: iatom, iorb, iprim, iarray
 
@@ -343,6 +411,7 @@ subroutine set_coefs_by_array( c_array )
   use precision, only: dp
   implicit none
   real(dp), intent(in) :: c_array(*)
+    !! 1D array containing the contraction coefficients.
 
   integer :: iatom, iorb, iprim, iarray
 
@@ -358,8 +427,16 @@ subroutine set_coefs_by_array( c_array )
 end subroutine set_coefs_by_array
 
 function get_cont_linear_idx_c( i_at, i_orb, i_pr ) result( idx )
+  !! Gets the "linear" index for a given contraction coefficient, i.e.
+  !! if the contraction structure was a single array, gets the 1D index
+  !! which corresponds to the tuple (atom, orbital, primitive).
   implicit none
-  integer, intent(in) :: i_at, i_orb, i_pr
+  integer , intent(in) :: i_at
+    !! Atom index in unit cell.
+  integer , intent(in) :: i_orb
+    !! Contracted orbital index.
+  integer , intent(in) :: i_pr
+    !! Primitive orbital index.
   integer :: iatom, idx
 
   idx = 0
@@ -374,10 +451,10 @@ function get_cont_linear_idx_c( i_at, i_orb, i_pr ) result( idx )
   endif
 end function get_cont_linear_idx_c
 
-subroutine bcast_derivs()
-  ! Usually each node calculates only the derivatives associated with
-  ! their local orbitals. Here we communicate all values between nodes
-  ! so that each node gets the full information.
+subroutine bcast_derivs( )
+  !! Usually each node calculates only the derivatives associated with
+  !! their local orbitals. Here we communicate all values between nodes
+  !! so that each node gets the full information.
 #ifdef MPI
   use alloc     , only : re_alloc, de_alloc
   use mpi_siesta, only : MPI_COMM_WORLD, MPI_ALLREDUCE, MPI_double_precision, &
@@ -428,14 +505,21 @@ subroutine bcast_derivs()
 end subroutine bcast_derivs
 
 subroutine rms_derivs_c( total_rms, max_der, max_atom_idx, skip_atom )
-  ! Gets the total RMS of Energy derivatives with
-  ! respect to coefficients. Useful for convergence checks.
+  !! Gets the total RMS of Energy derivatives with
+  !! respect to coefficients. Useful for convergence checks.
+  !! We do not take into account atoms which have their contraction
+  !! coefficients fixed.
   use precision, only: dp
   implicit none
   logical , intent(in)  :: skip_atom(*)
+    !! Array containing atoms with fixed contraction coefficients.
   real(dp), intent(out) :: total_rms
+    !! The dEda RMS value.
   real(dp), intent(out) :: max_der
+    !! Maximum absolute value among all |dEda|.
   integer , intent(out) :: max_atom_idx(3)
+    !! Atom, contracted orbital and primitive indices for the maximum
+    !! dEda value.
   integer  :: iatom, iorb, iprim
   real(dp) :: dummy
 

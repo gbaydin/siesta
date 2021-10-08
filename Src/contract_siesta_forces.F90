@@ -13,7 +13,7 @@ module cont_siesta_forces_m
   implicit none
   private
   public :: siesta_forces_contracted
-    !! Analogous to siesta_forces, with added functionalities.
+    ! Analogous to siesta_forces, with added functionalities.
 
   logical :: print_deriv     = .false.
     !! Prints derivatives in stdout.
@@ -47,6 +47,7 @@ contains
 
 subroutine siesta_forces_contracted( istep )
   !! Main loop of the contraction coefficient scheme. This routine:
+  !!
   !!  * Sets up necessary variables and arrays.
   !!  * Calls primitive initialization routines.
   !!  * Calls optimizer initialization routines.
