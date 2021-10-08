@@ -192,17 +192,17 @@ adaptation of [[m_dscfcomm]] mixed with createLocalDscfPointers.
 There are two distinct cases in which the information is transferred: either
 we require primitive space data from a node that has a given contracted orbital,
 or we require contracted space data from a node that has a given primitive
-orbital. The first case corresponds to [[contract_matrix]], while the second
-happens in [[m_contract_dEda]]. In both cases, the module schecomm takes care of
+orbital. The first case corresponds to [[contract_matrix_m]], while the second
+happens in [[contract_dEda]]. In both cases, the module schecomm takes care of
 setting up efficient communications, using the new contract_communicator
 interface.
 
-For [[contract_matrix]], we basically see which nodes contain the primitives
+For [[contract_matrix_m]], we basically see which nodes contain the primitives
 that we need for a given contracted orbital. We then collect the primitive space
 data (for example, a row of `prim_S`) to perform the summation into the
 contracted space (in this case `S`).
 
-For the second case, [[m_contract_dEda]], what we require is the rows of the
+For the second case, [[contract_dEda]], what we require is the rows of the
 density matrix (and the energy-weighted version) that belong to all contracted
 orbitals in which a given primitive is involved. This means that, given a basis
 function \( \chi_{q} \) belonging to atom A, we need al the data corresponding
@@ -219,7 +219,7 @@ max{|dE/da|} is below a certain absolute value threshold (0.01 by default).
 
 While there are not only one but *two* existing CG modules in SIESTA, the
 specifics of this problem combined with the possibility of using LBFGS merited
-the creation of a new [[m_contract_opt]] module. Although the CG-related
+the creation of a new [[contract_opt]] module. Although the CG-related
 parts are similar to those found in [[m_conjgr_old]], we also include here the
 possibility of a *diagonal* preconditioner. In the case of LBFGS, we use the
 same preconditioner mentioned before as the starting \(H^{0}\) (here H means

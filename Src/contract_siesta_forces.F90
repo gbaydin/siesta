@@ -6,33 +6,53 @@
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
 module cont_siesta_forces_m
+  !! This module contains the main loop for contraction coefficient optimization,
+  !! including the reading of some of the relevant input options.
+
   use precision, only : dp
   implicit none
   private
   public :: siesta_forces_contracted
+    !! Analogous to siesta_forces, with added functionalities.
 
-  logical :: print_deriv     = .false. ! Prints derivatives in stdout.
-  logical :: print_all_steps = .false. ! Prints contraction coefficients
-                                       ! in all of the steps, not just
-                                       ! the converged ones.
-  integer :: max_steps       = 1000    ! Maximum number of coefficient
-                                       ! optimization steps.
-  integer :: adjust_every    = 1       ! Only adjust contraction coefficients
-                                       ! every N molecular dynamics steps.
+  logical :: print_deriv     = .false.
+    !! Prints derivatives in stdout.
+  logical :: print_all_steps = .false.
+    !! Prints contraction coefficients in all of the steps, not just in the
+    !! converged ones.
+  integer :: max_steps       = 1000
+    !! Maximum number of coefficient optimization steps.
+  integer :: adjust_every    = 1
+    !! Only adjust contraction coefficients every N molecular dynamics steps.
 
   ! Local/utility variables
   logical :: not_inited  = .true.
+    !! Indicates whether we already initialized modules.
 
-  type XC_data
+  type XC_data_t
+    !! Datatype used to store DFT functional information, used when running
+    !! with VDW functionals.
     integer                    :: N
+      !! The amount of DFT functionals present.
     character(len=20), pointer :: ftype(:)
+      !! The type of each functional (LDA/GGA/VDW).
     character(len=20), pointer :: fauth(:)
+      !! Functional authors (e.g. PBE).
     real(dp)         , pointer :: wx(:)
+      !! Weight for exchange contributions.
     real(dp)         , pointer :: wc(:)
-  end type XC_data
+      !! Weight for correlation contributions.
+  end type XC_data_t
 contains
 
 subroutine siesta_forces_contracted( istep )
+  !! Main loop of the contraction coefficient scheme. This routine:
+  !!  * Sets up necessary variables and arrays.
+  !!  * Calls primitive initialization routines.
+  !!  * Calls optimizer initialization routines.
+  !!  * Performs the main contraction coefficient optimization loop.
+  !!  * Runs at the end an additional siesta_forces call to
+  !!    calculate forces and post-SCF properties.
   use atomlist        , only : iza
   use contract_basis  , only : set_coef_tolerance, &
                                set_contract_iter_count
@@ -48,10 +68,11 @@ subroutine siesta_forces_contracted( istep )
 
   implicit none
   integer, intent(inout) :: istep
+    !! Current MD / Geometry optimization step.
 
-  integer       :: jstep
-  logical       :: converged, adjust_contractions
-  type(XC_data) :: XCbackup
+  integer         :: jstep
+  logical         :: converged, adjust_contractions
+  type(XC_data_t) :: XCbackup
 
   adjust_contractions = .true.
   ! Add a verification for istep and set the above
@@ -133,12 +154,17 @@ subroutine siesta_forces_contracted( istep )
 end subroutine siesta_forces_contracted
 
 subroutine xc_functional_switch( restore, XC_bak )
+  !! Exchanges the current functional during coefficient optimizations
+  !! if using VDW.
   use alloc, only : re_alloc, de_alloc
   use xcmod, only : getXC, setXC
 
   implicit none
-  logical      , intent(in)    :: restore
-  type(XC_data), intent(inout) :: XC_bak
+  logical        , intent(in)    :: restore
+    !! Indicates whether we restore the original data or make a backup of
+    !! the existing data.
+  type(XC_data_t), intent(inout) :: XC_bak
+    !! Data structure containing density functional information.
 
   integer :: ifun
   character(len=20), pointer :: ftype2(:), fauth2(:)
@@ -183,8 +209,8 @@ end subroutine xc_functional_switch
 
 
 subroutine setup_primitive_data( istep, adjust_conts )
-  ! This subroutine sets up the primitive sizes, sparsity arrays, the
-  ! overlap matrix and H0 contribution to the Hamiltonian.
+  !! This subroutine sets up the primitive sizes, sparsity arrays, the
+  !! overlap matrix and H0 contribution to the Hamiltonian.
   use atomlist          , only : nopr_u, nopr_s, nopr_l, iprimit, lastpr,  &
                                  lastkb, iphkb, rmaxo, no_u, iaorb,        &
                                  in_kb_orb_u_range, superc, lasto, iphorb, &
@@ -216,7 +242,9 @@ subroutine setup_primitive_data( istep, adjust_conts )
 
   implicit none
   integer, intent(in) :: istep
+    !! Current MD / Structure optimization step.
   logical, intent(in) :: adjust_conts
+    !! Indicates whether we are optimizng the contraction coefficents later.
 
   character(len=256) :: oname
   logical            :: ill_defined
@@ -321,8 +349,8 @@ subroutine setup_primitive_data( istep, adjust_conts )
 end subroutine setup_primitive_data
 
 subroutine calculate_dEda( istep, cont_step )
-  ! This subroutine adds SCF terms to the primitive Hamiltonian and
-  ! calculates derivatives.
+  !! This subroutine adds SCF terms to the primitive Hamiltonian and
+  !! calculates derivatives.
   use atomlist        , only : iaprim, iprimit, iaorb, iphorb, nopr_s,   &
                                nopr_u, nopr_l, no_u, no_l, no_s, lastpr, &
                                lasto, indxua
@@ -347,7 +375,9 @@ subroutine calculate_dEda( istep, cont_step )
 
   implicit none
   integer, intent(in) :: istep
+    !! Current MD / Structure optimization step.
   integer, intent(in) :: cont_step
+    !! Current contraction coefficient optimization step.
 
   logical :: use_rhog
   integer :: io, ipr
@@ -402,8 +432,8 @@ subroutine calculate_dEda( istep, cont_step )
 end subroutine calculate_dEda
 
 subroutine advance_contractions( cont_step, isConverged, isLastStep )
-  ! This subroutine adds SCF terms to the primitive Hamiltonian
-  ! and then advances atom coefficients.
+  !! This subroutine advances the contraction coefficients using the
+  !! calculated derivatives and the optimization routines.
   use atmfuncs        , only : nofis, noprims
   use contract_basis  , only : coef_tol, rms_derivs
   use contract_diis   , only : coef_diis_advance, do_coef_diis
@@ -417,8 +447,11 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
 
   implicit none
   integer, intent(in)    :: cont_step
+    !! Current contraction coefficient optimization step.
   logical, intent(in)    :: isLastStep
+    !! Check if we are in the last contraction coefficient optimization step.
   logical, intent(inout) :: isConverged
+    !! Returns wheter the contraction coefficents are converged or not.
 
   integer  :: max_deriv_idx(3)
   logical  :: linmin
@@ -473,12 +506,14 @@ subroutine advance_contractions( cont_step, isConverged, isLastStep )
 end subroutine advance_contractions
 
 subroutine print_coeffs( header )
+  !! Prints coefficients to output.
   use atmfuncs      , only : nofis, noprims
   use contract_basis, only : cont_deriv, cont_coef
   use siesta_geom   , only : isa, na_u
 
   implicit none
   integer, intent(in), optional :: header
+    !! Indicates the type of header we should print.
   integer :: ia, is, io, ipr, ihead
   character(len=30) :: wfmt
 
@@ -522,6 +557,7 @@ subroutine print_coeffs( header )
 end subroutine print_coeffs
 
 subroutine write_coef_rst( )
+  !! Writes contraction coefficient restart.
   use atmfuncs      , only : nofis, noprims
   use contract_basis, only : cont_coef
   use siesta_geom   , only : isa, na_u
@@ -543,6 +579,7 @@ subroutine write_coef_rst( )
 end subroutine write_coef_rst
 
 subroutine read_coef_rst( )
+  !! Reads a contraction coefficient restart.
   use atmfuncs      , only : nofis, noprims
   use contract_basis, only : set_coef
   use precision     , only : dp
