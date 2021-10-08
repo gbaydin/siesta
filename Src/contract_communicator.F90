@@ -6,56 +6,69 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_communicator
-  ! This module handles the communication for those situations where contracted
-  ! orbital data is needed for the primitive space, or vice-versa.
-  ! Aside from trivial routines, this module sets up the communication between
-  ! nodes to pass required data from the contracted orbital space (when calculating
-  ! dE/da gradients) or the primitive space (when contracting a matrix).
+  !! This module handles the communication for those situations where contracted
+  !! orbital data is needed for the primitive space, or vice-versa.
+  !! Aside from trivial routines, this module sets up the communication between
+  !! nodes to pass required data from the contracted orbital space (when calculating
+  !! dE/da gradients) or the primitive space (when contracting a matrix).
   !
   ! This module is basically an adaptation of meshdscf.
   implicit none
   public :: setup_communicator   ! Sets up function communication.
   public :: destroy_communicator ! Resets and deallocates arrays.
-  public :: matrix_comm
-  public :: external_data
+  public :: matrix_comm_t
+  public :: external_data_t
 
   private
-  type matrix_comm
-    integer :: comms     = 0  ! Number of communications.
-    integer :: self_funs = 0  ! Number of functions in this Node.
-    integer :: cmax_funs = 0  ! Max. number of functions to send/receive.
-    integer :: tot_funs  = 0  ! Total number of functions, including those
-                              ! received.
-    integer :: maxmsize  = 0  ! Max. size of matrix to send/receive.
-
-    ! Buffer to contain data (size ?).
+  type matrix_comm_t
+    !! This structure stores the indices for the
+    !! communications performed by this node.
+    integer :: comms     = 0 
+      !! Number of communications.
+    integer :: self_funs = 0
+      !! Number of functions in this Node.
+    integer :: cmax_funs = 0
+      !! Max. number of functions to send/receive.
+    integer :: tot_funs  = 0
+      !! Total number of functions, including those received.
+    integer :: maxmsize  = 0
+      !! Maximum size (1D) of matrix to send/receive.
+    
     integer, pointer, dimension(:) :: buf
-    ! ID of source Nodes (size comms).
+      !! Buffer to contain data (size ?).
     integer, pointer, dimension(:) :: src
-    ! ID of destination Nodes (size comms).
+      !! ID of source Nodes (size comms).
     integer, pointer, dimension(:) :: dst
-    ! Functions to send/receive from each communication (size comms).
+      !! ID of destination Nodes (size comms).
     integer, pointer, dimension(:) :: nfn
-    ! Converts received data to the local order (size matprims).
+      !! Functions to send/receive from each communication (size comms).
     integer, pointer, dimension(:) :: loc_ind
-  end type matrix_comm
+      !! Converts received data to the local order (size matprims).
+  end type matrix_comm_t
 
-  ! Structure used to store the data needed from other Nodes.
-  type :: external_data
-    ! The number of functions needed from an external source.
+  type :: external_data_t
+    !! This structure is used to store the data indeces needed from
+    !! other Nodes.  
     integer :: nfun = 0
+      !! The number of functions needed from an external source.
 
     integer, pointer, dimension(:) :: num
+      !! "numh" array data coming from other nodes.
     integer, pointer, dimension(:) :: ptr
+      !! "listhptr" data coming from other nodes.
     integer, pointer, dimension(:) :: lst
-  end type external_data
+      !! "listh" data coming from other nodes.
+  end type external_data_t
 
 contains
   subroutine destroy_communicator( funComm, extFuns )
+    !! Deallocates a given communicator data pair.
     use alloc, only : de_alloc
     implicit none
-    type(matrix_comm)  , intent(inout) :: funComm
-    type(external_data), intent(inout) :: extFuns
+    type(matrix_comm_t)  , intent(inout) :: funComm
+      !! Structure containing communication data.
+    type(external_data_t), intent(inout) :: extFuns
+      !! Structure cotaining data indices coming from other nodes.
 
     call de_alloc( funComm%buf    , "funComm%buf"    , "destroy_communicator" )
     call de_alloc( funComm%loc_ind, "funComm%loc_ind", "destroy_communicator" )
@@ -70,19 +83,20 @@ contains
   subroutine setup_communicator( nAtoms, nFuncs, nFuncsB, iafunc, lastfunc, numM, &
                                  listM, listMptr, mode, funComm, extFuns )
     ! This routine performs similarily to dscfcomm.
-    !   We first store which functions are needed by each node, and thus the
-    ! number of functions needed in an information exchange between them.
-    !   Then node 0 sets up the communication via schecomm, and distributes
-    ! the relevant information to all other nodes.
-    !   Afterwards, we set up the following information:
-    !     * The number of functions that we already have in this node.
-    !     * The number of functions sent/received by each communication.
-    !     * The indices of both of those.
-    !     * The number of elements within each matrix column belonging to
-    !       that orbital, and the total for each communication. The maximum
-    !       between all communications sets the buffer size. This basically
-    !       involves exchanging the information in numh and listhptr.
-    !
+    !!   We first store which functions are needed by each node, and thus the
+    !! number of functions needed in an information exchange between them.
+    !!   Then node 0 sets up the communication via schecomm, and distributes
+    !! the relevant information to all other nodes.
+    !!   Afterwards, we set up the following information:
+    !!                             
+    !!  * The number of functions that we already have in this node.
+    !!  * The number of functions sent/received by each communication.
+    !!  * The indices of both of those.
+    !!  * The number of elements within each matrix column belonging to
+    !!    that orbital, and the total for each communication. The maximum
+    !!    between all communications sets the buffer size. This basically
+    !!    involves exchanging the information in numh and listhptr.
+    !!
     ! Input:
     !   nAtoms      : Total number of atoms in unit cell.
     !   nFuncs      : Total number of functions in unit cell that belong to
@@ -99,13 +113,14 @@ contains
     !
     ! Output:
     !   funComm     : Contains all of the node-communication related data.
-    !   extFuns: Contains all of the data needed from other nodes.
-    !
-    ! As an example:
-    !   When dealing with matrix contraction, nFuncs refer to primitives and
-    !   nFuncsB to contracted orbitals. When dealing with dEda gradients, its
-    !   the other way around. In the first case mode == 1, and in the second
-    !   mode == 2.
+    !   extFuns     : Contains all of the data needed from other nodes.
+    !!
+    !! As an example:
+    !!
+    !!   When dealing with matrix contraction, nFuncs refer to primitives and
+    !!   nFuncsB to contracted orbitals. When dealing with dEda gradients, its
+    !!   the other way around. In the first case mode == 1, and in the second
+    !!   mode == 2.
     use alloc       , only : de_alloc, re_alloc
     use parallel    , only : Node, Nodes
     use parallelsubs, only : GlobalToLocalOrb, GlobalToLocalPrim, &
@@ -117,18 +132,31 @@ contains
 #endif
 
     implicit none
-    integer, intent(in) :: nAtoms
-    integer, intent(in) :: nFuncs
-    integer, intent(in) :: nFuncsB
-    integer, intent(in) :: iafunc(nFuncsB)
-    integer, intent(in) :: lastfunc(0:nAtoms)
-    integer, intent(in) :: numM(*)
-    integer, intent(in) :: listM(*)
-    integer, intent(in) :: listMptr(*)
-    integer, intent(in) :: mode
-
-    type(matrix_comm)  , intent(inout) :: funComm
-    type(external_data), intent(inout) :: extFuns
+    integer              , intent(in)   :: nAtoms
+      !! Total number of atoms in unit cell.
+    integer              , intent(in)   :: nFuncs
+      !! Total number of functions in unit cell that belong to
+      !! the data we need to exchange.
+    integer              , intent(in)   :: nFuncsB
+      !! Total number of functions in unit cell that belong to
+      !! the data we don't need to exchange.
+    integer              , intent(in)   :: iafunc(nFuncsB)
+      !! Atom index corresponding to a given function B.
+    integer              , intent(in)    :: lastfunc(0:nAtoms)
+      !! Index of the last function corresponding to a given atom.
+    integer              , intent(in)    :: numM(*)
+      !! Number of non-zero elements in row of matrix Mat.
+    integer              , intent(in)    :: listM(*)
+      !! Pointer to start of rows in Mat.
+    integer              , intent(in)    :: listMptr(*)
+      !! Column index of Mat.
+    integer              , intent(in)    :: mode
+      !! When = 1, we transfer primitive to contracted data.
+      !! When = 2, we transfer contracted to primitive data.
+    type(matrix_comm_t)  , intent(inout) :: funComm
+      !! Contains all of the node-communication related data.
+    type(external_data_t), intent(inout) :: extFuns
+      !! extFuns     : Contains all of the data needed from other nodes.
 
     integer      :: io, ii, ifn, ifnL, ifnG, funsNeeded, funNode, iNode, &
                     NodeA, NodeB, nComm

@@ -6,18 +6,19 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_dEda
-  ! This module handles the communation for those situations where contracted
-  ! orbital data is needed for the primitive space or coefficient calculations.
-  ! Aside from trivial routines, this module does three things:
-  !   * Sets up communication between nodes to pass required data from the
-  !     contracted orbital space (intended for Dscf and Escf matrices).
-  !   * Calculates the coefficient derivatives dEda.
-  !   * Calculates a preconditioner/initial H0 for the LBFGS algorithm that
-  !     minimises contraction coefficients.
+  !! This module handles the communation for those situations where contracted
+  !! orbital data is needed for the primitive space or coefficient calculations.
+  !! Aside from trivial routines, this module does three things:
+  !!  
+  !!   * Sets up communication between nodes to pass required data from the
+  !!     contracted orbital space (intended for Dscf and Escf matrices).
+  !!   * Calculates the coefficient derivatives dEda.
+  !!   * Calculates a preconditioner/initial H0 for the LBFGS algorithm that
+  !!     minimises contraction coefficients.
   !
   ! This module loans heavily from contract communication, even though the
   ! purpose is entirely different.
-  use contract_communicator, only : matrix_comm, external_data
+  use contract_communicator, only : matrix_comm_t, external_data_t
 
   implicit none
   public :: setup_dEda_comm     ! Sets up communication arrays.
@@ -27,12 +28,15 @@ module contract_dEda
   public :: add_precond_linear  ! Calculates preconditioner.
 
   private
-  type(matrix_comm)   :: ORBC
-  type(external_data) :: extern_orb
+  type(matrix_comm_t)   :: ORBC
+    !! Contains communication data regarding contracted orbitals.
+  type(external_data_t) :: extern_orb
+    !! Contains indices for the received contracted orbital data.
 
 contains
 
   subroutine destroy_dEda_comm()
+    !! Destroys de communicator.
     use contract_communicator, only : destroy_communicator
     implicit none
 
@@ -42,22 +46,24 @@ contains
   subroutine setup_dEda_comm( nAtoms, nPrims, nOrbs, iaprim  , &
                               lasto,  numM  , listM, listMptr )
     ! This routine performs similarily to dscfcomm.
-    !   We first store which orbitals are needed by each node, and thus the
-    ! number of orbitals needed in an information exchange between them.
-    !   Then node 0 sets up the communication via schecomm, and distributes
-    ! the relevant information to all other nodes.
-    !   Afterwards, we set up the following information:
-    !     * The number of orbitals that we already have in this node.
-    !     * The number of orbitals sent/received by each communication.
-    !     * The indices of both of those.
-    !     * The number of elements within each matrix column belonging to
-    !       that orbital, and the total for each communication. The maximum
-    !       between all communications sets the buffer size. This basically
-    !       involves exchanging the information in numh and listhptr.
+    !!   We first store which orbitals are needed by each node, and thus the
+    !! number of orbitals needed in an information exchange between them.
+    !!   Then node 0 sets up the communication via schecomm, and distributes
+    !! the relevant information to all other nodes.
+    !!
+    !!   Afterwards, we set up the following information:
+    !!
+    !!     * The number of orbitals that we already have in this node.
+    !!     * The number of orbitals sent/received by each communication.
+    !!     * The indices of both of those.
+    !!     * The number of elements within each matrix column belonging to
+    !!       that orbital, and the total for each communication. The maximum
+    !!       between all communications sets the buffer size. This basically
+    !!       involves exchanging the information in numh and listhptr.
     !
     ! Input:
     !   nAtoms     : Total number of atoms in unit cell.
-    !   nPrims     : Total number of orbitals in unit cell.
+    !   nPrims     : Total number of primitives in unit cell.
     !   nOrbs      : Total number of orbitals in unit cell.
     !   iaprim(*)  : Atom index corresponding to a given primitive.
     !   lasto(*)   : Index of the last orbital corresponding to a given atom.
@@ -74,16 +80,23 @@ contains
 
     implicit none
     integer, intent(in) :: nAtoms
+      !! Total number of atoms in unit cell.
     integer, intent(in) :: nPrims
+      !! Total number of primitives in unit cell.
     integer, intent(in) :: nOrbs
+      !! Total number of orbitals in unit cell.
     integer, intent(in) :: iaprim(nPrims)
+      !! Atom index corresponding to a given primitive.
     integer, intent(in) :: lasto(0:nAtoms)
+      !! Index of the last orbital corresponding to a given atom.
     integer, intent(in) :: numM(*)
+      !! Number of non-zero elements in row of a contracted orbital matrix oMat.
     integer, intent(in) :: listM(*)
+      !! Pointer to start of rows in oMat.
     integer, intent(in) :: listMptr(*)
+      !! Column index of oMat.
 
     call timer('setup_dEda_comm', 1)
-
     call setup_communicator( nAtoms, nOrbs, nPrims, iaprim, lasto, numM, &
                              listM, listMptr, 2, ORBC, extern_orb )
 
@@ -93,30 +106,30 @@ contains
   subroutine add_dEda( maxnM, numM, listMptr, listM, maxnMp, numMp, listMptrp, &
                        listMp, lastpr, iaorb, iphorb, iprimit, nuo, nAtm,      &
                        nPrim, nSpin, hMat, pMat, sMat, eMat )
-    ! Adds terms to the derivative of the energy with respect to
-    ! contraction coefficients, according to the equation found in Ozaki, 2003:
-    !
-    !   dE/da_iq = 4 * sum_j ( < chi_q | H | phi_j > Pmat_ij -
-    !                          < chi_q | phi_j > Emat_ij )
-    !
-    ! Where chi are the primitive basis and phi the contracted ones, Pmat is the
-    ! density matrix (Dscf) and Emat is the energy density matrix (Escf). For
-    ! the purposes of this calculation, we also expand the phi_j orbitals in
-    ! terms of their basis orbitals chi_r:
-    !
-    !   phi_j = sum_r ( a_jr * chi_r )
-    !
+    !! Adds terms to the derivative of the energy with respect to
+    !! contraction coefficients, according to the equation found in Ozaki, 2003:
+    !!
+    !!   dE/da_iq = 4 * sum_j ( < chi_q | H | phi_j > Pmat_ij -
+    !!                          < chi_q | phi_j > Emat_ij )
+    !!
+    !! Where chi are the primitive basis and phi the contracted ones, Pmat is the
+    !! density matrix (Dscf) and Emat is the energy density matrix (Escf). For
+    !! the purposes of this calculation, we also expand the phi_j orbitals in
+    !! terms of their basis orbitals chi_r:
+    !!
+    !!   phi_j = sum_r ( a_jr * chi_r )
+    !!
     ! Input:
-    !   maxnM             : First dimension of oMat, indicates the
-    !                       maximum number of nonzero elements in oMat.
-    !   numM(*)           : Number of non-zero elements in row of oMat.
-    !   listMptr(*)       : Pointer to start of rows in oMat.
-    !   listM(*)          : Column index of oMat.
-    !   maxnMp            : First dimension of pMat, indicates the
-    !                       maximum number of nonzero elements in pMat.
-    !   numMp(*)          : Number of non-zero elements in row of pMat.
-    !   listMptrp(*)      : Pointer to start of rows in pMat.
-    !   listMp(*)         : Column index of pMat.
+    !   maxnM             : First dimension of pMat/eMat, indicates the
+    !                       maximum number of nonzero elements in pMat/eMat.
+    !   numM(*)           : Number of non-zero elements in row of pMat/eMat.
+    !   listMptr(*)       : Pointer to start of rows in pMat/eMat.
+    !   listM(*)          : Column index of pMat/eMat.
+    !   maxnMp            : First dimension of hMat/sMat, indicates the
+    !                       maximum number of nonzero elements in hMat/sMat.
+    !   numMp(*)          : Number of non-zero elements in row of hMat/sMat.
+    !   listMptrp(*)      : Pointer to start of rows in hMat/sMat.
+    !   listMp(*)         : Column index of hMat/sMat.
     !   lastpr(*)         : Index of the last primitive orbital
     !                       corresponding to a given atom.
     !   iaorb(*)          : Atom index corresponding to a given orbital.
@@ -150,25 +163,48 @@ contains
 
     implicit none
     integer , intent(in) :: maxnMp
+      !! First dimension of hMat/sMat, indicates the maximum number of
+      !! nonzero elements in hMat/sMat.
     integer , intent(in) :: maxnM
+      !! First dimension of pMat/eMat, indicates the maximum number of
+      !! non-zero elements in pMat/eMat.
     integer , intent(in) :: nSpin
+      !! Number of spin components.
     integer , intent(in) :: nuo
+      !! The number of contracted orbitals in unit cell.
     integer , intent(in) :: nAtm
+      !! Number of atoms in supercell.
     integer , intent(in) :: nPrim
+      !! Number of primitive orbitals in supercell.
     integer , intent(in) :: iaorb(*)
+      !! Orbital index corresponding to a given orbital within its atom.
     integer , intent(in) :: iphorb(*)
+      !! Atom index corresponding to a given orbital.
     integer , intent(in) :: iprimit(*)
+      !! Primitive index corresponding to a given primitive orbital within
+      !! its atom.
     integer , intent(in) :: lastpr(0:nAtm)
+      !! Index of the last primitive orbital corresponding to a given atom.
     integer , intent(in) :: numM(*)
+      !! Number of non-zero elements in row of pMat/eMat.
     integer , intent(in) :: listM(*)
+      !! Column index of pMat/eMat.
     integer , intent(in) :: listMptr(*)
+      !! Pointer to start of rows in pMat/eMat.
     integer , intent(in) :: numMp(*)
+      !! Number of non-zero elements in row of hMat/sMat.
     integer , intent(in) :: listMp(*)
+      !! Column index of hMat/sMat.
     integer , intent(in) :: listMptrp(*)
+      !! Pointer to start of rows in hMat/sMat.
     real(dp), intent(in) :: hMat(maxnMp,nSpin)
+      !! Hamiltonian matrix (primitive).
     real(dp), intent(in) :: pMat(maxnM ,nSpin)
+      !! Density matrix (contracted).
     real(dp), intent(in) :: sMat(maxnMp)
+      !! Overlap matrix (primitive).
     real(dp), intent(in) :: eMat(maxnM ,nSpin)
+      !! Energy density matrix (contracted).
 
     integer  :: ia, io, ioa, ipr, ipra, iSpin, mIndp, mInd, &
                 ja, jo, joa, jpr, jpra, jc
@@ -393,15 +429,17 @@ contains
 #endif
   end subroutine add_dEda
 
-  subroutine reset_dEda(n_atoms, isa)
-    ! This subroutine merely sets all dEda derivatives to zero.
+  subroutine reset_dEda( n_atoms, isa )
+    !! This subroutine merely sets all dEda derivatives to zero.
     use atmfuncs      , only : noprims, nofis
     use contract_basis, only : set_deriv
     use precision     , only : dp
 
     implicit none
     integer, intent(in) :: n_atoms
+      !! The number of atoms in the unit cell.
     integer, intent(in) :: isa(*)
+      !! Species index for each atom.
 
     integer :: is, iatom, iorb, iprim
 
@@ -424,25 +462,25 @@ contains
                                  listMptrp, listMp, lastpr, iaorb, iphorb,    &
                                  iprimit, nuo, nAtm, nSpin,  hMat, pMat, sMat,&
                                  eMat, prec_size, precond )
-    ! This subroutine adds terms to a linear preconditioner/H0 used mainly in
-    ! the LBFGS algorithm for coefficient minimization. In theory, a good
-    ! approximation could be the second derivative d^2 E/da^2 keeping the
-    ! density and energy density matrices constant (see the above routine):
-    !
-    !   d2E/(da_iq * da_jr)  = 4 < chi_q | H | chi_r > Pmat_ij -
-    !                            < chi_q | chi_r > Emat_ij
-    !                        = 4 * ( H_qr * P_ij - S_qr * E_ij )
-    !
-    ! However, keeping only the diagonal terms of the last part proved to be an
-    ! incredibly better option, even more so because it is way easier to
-    ! to calculate. Thus, we are only concerned with the following terms:
-    !
-    !                  H0_iqiq = - S_qq * Emat_ij
-    !
-    ! In all of the above, chi are the primitive basis functions, Pmat is the
-    ! density matrix (Dscf) and Emat is the energy density matrix (Escf).
-    ! Note that each node only calculates the terms involving its own local
-    ! orbitals, and then we globalize results.
+    !! This subroutine adds terms to a linear preconditioner/H0 used mainly in
+    !! the LBFGS algorithm for coefficient minimization. In theory, a good
+    !! approximation could be the second derivative d^2 E/da^2 keeping the
+    !! density and energy density matrices constant (see the above routine):
+    !!
+    !!   d2E/(da_iq * da_jr)  = 4 < chi_q | H | chi_r > Pmat_ij -
+    !!                            < chi_q | chi_r > Emat_ij
+    !!                        = 4 * ( H_qr * P_ij - S_qr * E_ij )
+    !!
+    !! However, keeping only the diagonal terms of the last part proved to be an
+    !! incredibly better option, even more so because it is way easier to
+    !! to calculate. Thus, we are only concerned with the following terms:
+    !!
+    !!                  H0_iqiq = - S_qq * Emat_ij
+    !!
+    !! In all of the above, chi are the primitive basis functions, Pmat is the
+    !! density matrix (Dscf) and Emat is the energy density matrix (Escf).
+    !! Note that each node only calculates the terms involving its own local
+    !! orbitals, and then we globalize results.
     !
     ! Input:
     !   maxnM              : First dimension of oMat, indicates the
@@ -488,26 +526,52 @@ contains
 
     implicit none
     integer , intent(in)  :: maxnMp
+      !! First dimension of hMat/sMat, indicates the maximum number of
+      !! nonzero elements in hMat/sMat.
     integer , intent(in)  :: maxnM
+      !! First dimension of pMat/eMat, indicates the maximum number of
+      !! non-zero elements in pMat/eMat.
     integer , intent(in)  :: nSpin
+      !! Number of spin components.
     integer , intent(in)  :: nuo
+      !! The number of contracted orbitals in unit cell.
     integer , intent(in)  :: nAtm
+      !! Number of atoms in supercell.
+    integer , intent(in)  :: nPrim
+      !! Number of primitive orbitals in supercell.
     integer , intent(in)  :: iaorb(*)
+      !! Orbital index corresponding to a given orbital within its atom.
     integer , intent(in)  :: iphorb(*)
+      !! Atom index corresponding to a given orbital.
     integer , intent(in)  :: iprimit(*)
+      !! Primitive index corresponding to a given primitive orbital within
+      !! its atom.
     integer , intent(in)  :: lastpr(0:nAtm)
+      !! Index of the last primitive orbital corresponding to a given atom.
     integer , intent(in)  :: numM(*)
+      !! Number of non-zero elements in row of pMat/eMat.
     integer , intent(in)  :: listM(*)
+      !! Column index of pMat/eMat.
     integer , intent(in)  :: listMptr(*)
+      !! Pointer to start of rows in pMat/eMat.
     integer , intent(in)  :: numMp(*)
+      !! Number of non-zero elements in row of hMat/sMat.
     integer , intent(in)  :: listMp(*)
+      !! Column index of hMat/sMat.
     integer , intent(in)  :: listMptrp(*)
+      !! Pointer to start of rows in hMat/sMat.
     real(dp), intent(in)  :: hMat(maxnMp,nSpin)
+      !! Hamiltonian matrix (primitive).
     real(dp), intent(in)  :: pMat(maxnM ,nSpin)
+      !! Density matrix (contracted).
     real(dp), intent(in)  :: sMat(maxnMp)
+      !! Overlap matrix (primitive).
     real(dp), intent(in)  :: eMat(maxnM ,nSpin)
+      !! Energy density matrix (contracted).
     integer , intent(in)  :: prec_size
+      !! Size (length) of the linear preconditioner.
     real(dp), intent(out) :: precond(prec_size)
+      !! Preconditioner array (diagonal preconditioner).
 
     integer  :: ia, io, ioa, ipr, ipra, iSpin,  &
                 jc, jo, jpr, jpc, coef_idx, mInd, mIndp
@@ -712,4 +776,5 @@ contains
     call timer('add_precond', 2)
 #endif
   end subroutine add_precond_linear
+
 end module contract_dEda

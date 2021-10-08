@@ -9,7 +9,7 @@ module contract_matrix_m
   ! This module is mainly adapted from meshdscf. The idea here is to
   ! set up communication for matrix size reduction from the primitive
   ! space to the contracted basis space.
-  use contract_communicator, only : matrix_comm, external_data
+  use contract_communicator, only : matrix_comm_t, external_data_t
   implicit none
 
   public :: setup_contract_matrix   ! Sets up primitive communication.
@@ -18,8 +18,8 @@ module contract_matrix_m
                                     ! primitive to the contracted space.
   private
   ! These are public since they are used by contract_hsparse.
-  type(matrix_comm)  , public :: PRC
-  type(external_data), public :: extern_pr
+  type(matrix_comm_t)  , public :: PRC
+  type(external_data_t), public :: extern_pr
 
 contains
   subroutine destroy_contract_matrix()
