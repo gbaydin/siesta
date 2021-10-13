@@ -10,6 +10,7 @@ module contract_fixed
   !! coefficients for a given atom.
   implicit none
   public :: is_contraction_fixed
+  public :: is_any_fixed
   public :: contract_fixed_init
   public :: contract_fixed_fin
 
@@ -23,15 +24,23 @@ module contract_fixed
 contains
 
   function is_contraction_fixed( ia ) result( isIt )
-    !! Returns true if we have any atoms' contraction coefficients fixed.
+    !! Returns true if we have contraction coefficients fixed for atom ia.
     implicit none
     integer, intent(in) :: ia
+      !! Current atom to check.
     logical             :: isIt 
 
     isIt = .false.
     if ( have_fixed_coefficients ) isIt = is_atom_fixed(ia)
   end function is_contraction_fixed
-  
+
+  function is_any_fixed( ) result( isIt )
+    !! Returns true if we have any atoms' contraction coefficients fixed.
+    implicit none
+    logical :: isIt
+    isIt = have_fixed_coefficients
+  end function is_any_fixed
+
   subroutine contract_fixed_init( na , isa , iza )
     !! Allocates arrays and reads input options.
     use alloc    , only : re_alloc

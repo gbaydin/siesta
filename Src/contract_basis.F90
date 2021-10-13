@@ -242,7 +242,7 @@ subroutine rms_derivs( total_rms, max_der, max_atom_idx )
   !! respect to coefficients. Useful for convergence checks.
   !! This wrapper is needed because of contract_fixed.
   use contract_basis_c, only : rms_derivs_c
-  use contract_fixed  , only : is_atom_fixed
+  use contract_fixed  , only : is_atom_fixed, is_any_fixed
   use precision       , only : dp
   implicit none
   real(dp), intent(out) :: total_rms
@@ -253,7 +253,11 @@ subroutine rms_derivs( total_rms, max_der, max_atom_idx )
     !! Atom, contracted orbital and primitive indices for the maximum
     !! dEda value.
 
-  call rms_derivs_c( total_rms, max_der, max_atom_idx, is_atom_fixed )
+  if ( is_any_fixed() ) then
+    call rms_derivs_c( total_rms, max_der, max_atom_idx, is_atom_fixed )
+  else
+    call rms_derivs_c( total_rms, max_der, max_atom_idx )
+  endif
 end subroutine rms_derivs
 
 subroutine set_coef_tolerance()

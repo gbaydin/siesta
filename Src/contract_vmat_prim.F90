@@ -622,12 +622,12 @@ contains
       !! Number of primitive basis orbitals in supercell.
     integer     , intent(in)    :: iaprim(*)
       !! Pointer to atom to which orbital belongs.
-    integer     , intent(in)    :: nspin
-      !! Number of spin components.
     integer     , intent(in)    :: iprimit(*)
       !! Orbital index within each atom.
     integer     , intent(in)    :: isa(*)
       !! Species index of all atoms.
+    integer     , intent(in)    :: nspin
+      !! Number of spin components.
     integer     , intent(in)    :: numVs(nuo)
       !! Number of non-zero elements in a row of Vs.
     integer     , intent(in)    :: listVsptr(nuo)

@@ -578,8 +578,6 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
     !! First dimension of Vs and maximum number of nonzero elements in Vs.
   integer    , intent(in)    :: maxnvl
     !! First dimension of VsL and maximum number of nonzero elements in VsL.
-  integer    , intent(in)    :: nspin
-    !! Number of spin components.
   integer    , intent(in)    :: nuo
     !! Local number of orbitals in unit cell.
   integer    , intent(in)    :: numVs(nuo)
@@ -588,7 +586,7 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
     !! Pointer to start of rows in Vs.
   real(dp)   , intent(in)    :: VsL(maxnvl,2)
     !! Mesh contribution to be added to Vs.
-  complex(dp), intent(inout) :: Vs(maxnv,nspin)
+  complex(dp), intent(inout) :: Vs(maxnv)
     !! Value of nonzero elements in each row of Vs to which the matrix
     !! elements are added up.
 

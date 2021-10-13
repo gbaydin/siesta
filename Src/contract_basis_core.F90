@@ -511,8 +511,6 @@ subroutine rms_derivs_c( total_rms, max_der, max_atom_idx, skip_atom )
   !! coefficients fixed.
   use precision, only: dp
   implicit none
-  logical , intent(in)  :: skip_atom(*)
-    !! Array containing atoms with fixed contraction coefficients.
   real(dp), intent(out) :: total_rms
     !! The dEda RMS value.
   real(dp), intent(out) :: max_der
@@ -520,15 +518,35 @@ subroutine rms_derivs_c( total_rms, max_der, max_atom_idx, skip_atom )
   integer , intent(out) :: max_atom_idx(3)
     !! Atom, contracted orbital and primitive indices for the maximum
     !! dEda value.
+  logical , intent(in), optional :: skip_atom(*)
+    !! Array containing atoms with fixed contraction coefficients.
   integer  :: iatom, iorb, iprim
   real(dp) :: dummy
 
   max_der           = 0.0_dp
   total_rms         = 0.0_dp
   max_atom_idx(1:3) = 0
-  do iatom = 1, size(atom_contractions,1)
-    if ( skip_atom(iatom) ) cycle
 
+  if ( present(skip_atom) ) then
+    do iatom = 1, size(atom_contractions,1)
+      if ( skip_atom(iatom) ) cycle
+
+      do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
+      do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
+        dummy     = cont_deriv_c(iatom, iorb, iprim)
+        total_rms = total_rms + dummy * dummy
+
+        if ( abs(dummy) > max_der ) then
+          max_der         = abs(dummy)
+          max_atom_idx(1) = iatom
+          max_atom_idx(2) = iorb
+          max_atom_idx(3) = iprim
+        endif
+      enddo
+      enddo
+    enddo
+  else 
+    do iatom = 1, size(atom_contractions,1)
     do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
     do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
       dummy     = cont_deriv_c(iatom, iorb, iprim)
@@ -542,7 +560,8 @@ subroutine rms_derivs_c( total_rms, max_der, max_atom_idx, skip_atom )
       endif
     enddo
     enddo
-  enddo
+    enddo
+  endif
 
   total_rms = sqrt( total_rms / get_total_coefs() )
 end subroutine rms_derivs_c

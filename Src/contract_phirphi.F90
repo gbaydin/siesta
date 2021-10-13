@@ -314,8 +314,6 @@ contains
       !! Number of nonzero elements of each row of the overlap matrix.
     real(dp)        , intent(in)  :: scell(3,3)
       !! Supercell vectors SCELL(IXYZ,IVECT).
-    real(dp)        , intent(in)  :: rmaxo
-      !! Maximum cutoff for atomic orbitals.
     real(dp)        , intent(in)  :: dk(3)
       !! Vector in k-space.
     real(dp)        , intent(in)  :: xa(3,na)

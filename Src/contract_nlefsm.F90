@@ -534,8 +534,6 @@ contains
       !! Only compute matrix elements, skipping forces and stress.
     integer   ,  intent(in)    :: nspin
       !! Number of spin components.
-    real(dp)   , intent(in)    :: Dscf(maxnd,nspin)
-      !! Density matrix.
     real(dp)   , intent(out)   :: Enl
       !! Non-local energy contribution.
     real(dp)   , intent(out)   :: Enl_offsiteSO

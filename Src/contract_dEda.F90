@@ -502,7 +502,6 @@ contains
     !                        primitive orbital within its atom.
     !   nuo                : The number of contracted orbitals in unit cell.
     !   nAtm               : Number of atoms in supercell.
-    !   nPrim              : Number of primitive orbitals in supercell.
     !   nSpin              : Number of spin components.
     !   hMat(maxnMp,nSpin) : Hamiltonian matrix (primitive).
     !   pMat(maxnM,nSpin)  : Density matrix (contracted).
@@ -537,8 +536,6 @@ contains
       !! The number of contracted orbitals in unit cell.
     integer , intent(in)  :: nAtm
       !! Number of atoms in supercell.
-    integer , intent(in)  :: nPrim
-      !! Number of primitive orbitals in supercell.
     integer , intent(in)  :: iaorb(*)
       !! Orbital index corresponding to a given orbital within its atom.
     integer , intent(in)  :: iphorb(*)
