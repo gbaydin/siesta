@@ -6,12 +6,12 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module vmat_primit_m
-  ! This module contains adaptations from vmat and vmatsp for usage in the
-  ! primitive space. Both are called from dhscf_prim as part of the regular
-  ! grid operations, adding grid density dependent terms to the full
-  ! hamiltonian (in this case, in the primitive space).
-  ! Although DirectPhi calculations are possible (i.e. recalculating phi
-  ! on the grid at each step) it is not recommended due to performance issues.
+  !! This module contains adaptations from vmat and vmatsp for usage in the
+  !! primitive space. Both are called from dhscf_prim as part of the regular
+  !! grid operations, adding grid density dependent terms to the full
+  !! Hamiltonian (in this case, in the primitive space).
+  !! Although DirectPhi calculations are possible (i.e. recalculating phi
+  !! on the grid at each step) it is not recommended due to performance issues.
   implicit none
 
   private
@@ -22,6 +22,7 @@ contains
 
   subroutine vmat_primit( no, np, dvol, spin, Vmesh, nvmax, numVs, listVsptr, &
                           listVs, Vmat, nuo, nuotot, iaprim, iprimit, isa )
+    !! Adds grid contributions to the Hamiltonian. Normal case.
     ! Input:
     !   no               : Number of primitive basis orbitals (local).
     !   nuo              : Number of primitive basis orbitals in unit cell.
@@ -62,25 +63,45 @@ contains
 #ifdef _OPENMP
     use omp_lib
 #endif
+
     implicit none
     integer     , intent(in)    :: no
+      !! Number of primitive basis orbitals (local).
     integer     , intent(in)    :: np
+      !! Number of columns in C (local).
     integer     , intent(in)    :: nvmax
+      !! First dimension of listV and Vs, and maximum number of nonzero
+      !! elements in any row of Vs.
     integer     , intent(in)    :: nuo
+      !! Number of primitive basis orbitals in unit cell.
     integer     , intent(in)    :: nuotot
+      !! Number of primitive basis orbitals in supercell.
     integer     , intent(in)    :: iaprim(*)
+      !! Pointer to atom to which orbital belongs.
     type(tSpin) , intent(in)    :: spin
+      !! Spin configuration information.
     integer     , intent(in)    :: iprimit(*)
+      !! Orbital index within each atom.
     integer     , intent(in)    :: isa(*)
+      !! Species index of all atoms.
     integer     , intent(in)    :: numVs(nuo)
+      !! Number of non-zero elements in a row of Vs.
     integer     , intent(in)    :: listVsptr(nuo)
+      !! Pointer to the start of rows in listVs.
     integer     , intent(in)    :: listVs(nvmax)
+      !! List of non-zero elements of Vs.
     real(grid_p), intent(in)    :: Vmesh(nsp,np,spin%Grid)
+      !! Value of the potential at the mesh points.
     real(dp)    , intent(in)    :: dvol
+      !! Volume per mesh point.
     real(dp)    , intent(inout), target :: Vmat(nvmax,spin%H)
+      !! Value of nonzero elements in each row of Vs in which the potential
+      !! matrix elements are summed up. i.e. the Hamiltonian.
 
-    integer, parameter :: minloc = 1000 ! Min buffer size
-    integer, parameter :: maxoa  = 100  ! Max # of orb/atom
+    integer, parameter :: minloc = 1000
+      !! Minimum buffer size.
+    integer, parameter :: maxoa  = 100
+      !! Maximum number of orbitals per atom.
 
     integer  :: i, ia, ic, ii, ijl, il, imp, ind, iop, ip, iphi, io, is, isp,&
                 ispin, iu, iul, j, jc, jl, last, lasta, lastop, maxloc,      &
@@ -547,6 +568,8 @@ contains
   subroutine vmatsp_primit( no, nml, nmpl, dvol, nspin, Vmesh, nvmax, numVs, &
                             listVsptr, listVs, Vmat, nuo, nuotot, iaprim,    &
                             iprimit, isa, q )
+    !! Adds grid contributions to the Hamiltonian. Spiral case. 
+    !!
     ! Input:
     !   no               : Number of primitive basis orbitals (local).
     !   nml              : Local number of mesh divisions.
@@ -585,27 +608,49 @@ contains
 
     implicit none
     integer     , intent(in)    :: no
+      !! Number of primitive basis orbitals (local).
     integer     , intent(in)    :: nml(3)
+      !! Local number of mesh divisions.
     integer     , intent(in)    :: nmpl
+      !! Number of columns in C (local).
     integer     , intent(in)    :: nvmax
+      !! First dimension of listV and Vs, and maximum number of nonzero
+      !! elements in any row of Vs.
     integer     , intent(in)    :: nuo
+      !! Number of primitive basis orbitals in unit cell.
     integer     , intent(in)    :: nuotot
+      !! Number of primitive basis orbitals in supercell.
     integer     , intent(in)    :: iaprim(*)
+      !! Pointer to atom to which orbital belongs.
     integer     , intent(in)    :: nspin
+      !! Number of spin components.
     integer     , intent(in)    :: iprimit(*)
+      !! Orbital index within each atom.
     integer     , intent(in)    :: isa(*)
+      !! Species index of all atoms.
     integer     , intent(in)    :: numVs(nuo)
+      !! Number of non-zero elements in a row of Vs.
     integer     , intent(in)    :: listVsptr(nuo)
+      !! Pointer to the start of rows in listVs.
     integer     , intent(in)    :: listVs(nvmax)
+      !! List of non-zero elements of Vs.
     real(grid_p), intent(in)    :: Vmesh(nsp,nmpl,nspin)
+      !! Value of the potential at the mesh points.
     real(dp)    , intent(in)    :: dvol
+      !! Volume per mesh point.
     real(dp)    , intent(in)    :: q(3)
+      !! Pitch wave vector for the spiral configuration.
     real(dp)    , intent(inout), target :: Vmat(nvmax,nspin)
+      !! Value of nonzero elements in each row of Vs in which the potential
+      !! matrix elements are summed up. i.e. the Hamiltonian.
 
-  ! Internal variables and arrays
-    integer, parameter :: minloc = 1000 ! Min buffer size for local copy of Dscf
-    integer, parameter :: maxoa  = 100  ! Max # of orbitals per atom
-    integer, parameter :: nsd = 2  ! spin-box size
+    ! Internal variables and arrays
+    integer, parameter :: minloc = 1000
+      !! Minimum buffer size for the local copy of Dscf.
+    integer, parameter :: maxoa  = 100
+      !! Maximum number of orbitals per atom.
+    integer, parameter :: nsd = 2
+      !! spin-box size.
     integer  :: i, ia, ic, ii, ijl, il, imp, ind, iop, ip, iphi, io, is, isp, &
                 ispin, iu, iul, ix, j, jc, jl, triang, last, lasta, lastop,   &
                 maxloc, maxloc2, nc, nlocal, nphiloc, nvmaxl, iii(3)
@@ -991,7 +1036,10 @@ contains
   ! In any case will the compiler most likely inline this
   ! small routine. So it should not pose any problem.
   pure function idx_ijl(i,j) result(ij)
-    integer, intent(in) :: i,j
+    !! Be k = max(i,j) and b = min(i,j), performs:
+    !! 
+    !! k * (k + 1) / 2 + b + 1
+    integer, intent(in) :: i, j
     integer :: ij
     if ( i > j ) then
       ij = i * (i + 1)/2 + j + 1

@@ -6,47 +6,49 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module cont_phirphi
-  ! Contracted Phi-r-Phi
-  !
-  ! This module contains adaptations of routines phirphi and phirphi_opt used
-  ! in the calculation of optical properties.
-  !
-  ! Please see the original implementations for further detail, the main
-  ! change here involves the setup of a "primitive data" calculation, followed
-  ! by the contraction itself into the contracted orbitals.
-  !
-  ! Basically, new_MATEL operations are done over the primitives and then
-  ! those results are contracted using the appropriate coefficients.
+  !! Contracted < Phi | r | Phi > 
+  !!
+  !! This module contains adaptations of routines phirphi and phirphi_opt used
+  !! in the calculation of optical properties.
+  !!
+  !! Please see the original implementations for further detail, the main
+  !! change here involves the setup of a "primitive data" calculation, followed
+  !! by the contraction itself into the contracted orbitals.
+  !!
+  !! Basically, new_MATEL operations are done over the primitives and then
+  !! those results are contracted using the appropriate coefficients.
 contains
+
   subroutine phirphi_cont( nua, na, nuo, no, scell, xa, rmaxo, maxnh, lasto, iphorb, &
                            isa, numh, listhptr, listh, dk, S )
-    ! This is the contracted version of phirphi, adapted from phirphi.F.
-    ! Finds the matrix elements of the dk*r between basis orbitals, where dk is a
-    ! given vector and r is the position operator.
-    !
-    ! S_a,b(R_a,R_b) = 0.5*( <phi_a(r-R_a)|dk*(r-R_b)|phi_b(r-R_b)>
-    !                     +  <phi_b(r-R_b)|dk*(r-R_a)|phi_a(r-R_a)> )
+    !! This is the contracted version of phirphi, adapted from phirphi.F.
+    !! Finds the matrix elements of the dk*r between basis orbitals, where dk is a
+    !! given vector and r is the position operator.
+    !!
+    !! S_a,b(R_a,R_b) = 0.5*( <phi_a(r-R_a)|dk*(r-R_b)|phi_b(r-R_b)>
+    !!                     +  <phi_b(r-R_b)|dk*(r-R_a)|phi_a(r-R_a)> )
+    !!
     ! Input:
-    !   nua          : Number of atoms in unit cell
-    !   na           : Number of atoms in supercell
-    !   nuo          : Number of basis orbitals in unit cell
-    !   no           : Number of basis orbitals
-    !   scell(3,3)   : Supercell vectors SCELL(IXYZ,IVECT)
-    !   xa(3,na)     : Atomic positions in cartesian coordinates
-    !   rmaxo        : Maximum cutoff for atomic orbitals
-    !   maxnh        : First dimension of listh
-    !   lasto(0:na)  : Last orbital index of each atom
-    !   iphorb(no)   : Orbital index of each orbital in its atom
-    !   isa(na)      : Species index of each atom
+    !   nua          : Number of atoms in unit cell.
+    !   na           : Number of atoms in supercell.
+    !   nuo          : Number of basis orbitals in unit cell.
+    !   no           : Number of basis orbitals.
+    !   scell(3,3)   : Supercell vectors SCELL(IXYZ,IVECT).
+    !   xa(3,na)     : Atomic positions in cartesian coordinates.
+    !   rmaxo        : Maximum cutoff for atomic orbitals.
+    !   maxnh        : First dimension of listh.
+    !   lasto(0:na)  : Last orbital index of each atom.
+    !   iphorb(no)   : Orbital index of each orbital in its atom.
+    !   isa(na)      : Species index of each atom.
     !   numh(nuo)    : Number of nonzero elements of each row
-    !                  of the overlap matrix
+    !                  of the overlap matrix.
     !   listhptr(nuo): Pointer to the start of each row
-    !                  of the overlap matrix
+    !                  of the overlap matrix.
     !   listh(maxnh) : Column indexes of the nonzero elements
-    !                  of each row of the overlap matrix
-    !   dk(3)        : Vector in k-space
+    !                  of each row of the overlap matrix.
+    !   dk(3)        : Vector in k-space.
     ! Output:
-    !   S(maxnh)     : Sparse overlap matrix
+    !   S(maxnh)     : Sparse overlap matrix.
     use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : rcut, orb_gindex, noprims, nofis
     use contract_basis, only : cont_coef
@@ -59,21 +61,38 @@ contains
 
     implicit none
     integer, intent(in)     :: maxnh
+      !! First dimension of listh.
     integer, intent(in)     :: na
+      !! Number of atoms in supercell.
     integer, intent(in)     :: no
+      !! Number of orbitals in supercell.
     integer, intent(in)     :: nua
+      !! Number of atoms in unit cell.
     integer, intent(in)     :: nuo
+      !! Number of orbitals in unit cell.
     integer, intent(in)     :: iphorb(no)
+      !! Orbital index of each orbital in its atom.
     integer, intent(in)     :: isa(na)
+      !! Species index of each atom.
     integer, intent(in)     :: lasto(0:na)
+      !! Last orbital index of each atom.
     integer, intent(in)     :: listh(maxnh)
+      !! Column indexes of the nonzero elements of each row of
+      !! the overlap matrix.
     integer, intent(in)     :: listhptr(nuo)
+      !! Pointer to the start of each row of the overlap matrix.
     integer, intent(in)     :: numh(nuo)
+      !! Number of nonzero elements of each row of the overlap matrix.
     real(dp), intent(in)    :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
     real(dp), intent(in)    :: rmaxo
+      !! Maximum cutoff for atomic orbitals.
     real(dp), intent(in)    :: dk(3)
+      !! Vector in k-space.
     real(dp), intent(in)    :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
     real(dp), intent(inout) :: S(maxnh)
+      !! Sparse overlap matrix.
 
     integer  :: ia, io, ioa, is, ig, ipr, npri, ind, iio, &
                 ja, jo, joa, js, jg, jpr, nprj, jn, nnia
@@ -236,7 +255,7 @@ contains
     !   xa(3,na)    : Atomic positions in cartesian coordinates.
     !   maxnh       : First dimension of listh.
     !   lasto(0:na) : Last orbital index of each atom.
-    !   lastkb(0:na): Last KB porjector index of each atom.
+    !   lastkb(0:na): Last KB projector index of each atom.
     !   iphorb(no)  : Orbital index of each orbital in its atom.
     !   iphKB(nokb) : KB proj. index of each KB proj. in its atom.
     !   isa(na)     : Species index of each atom.
@@ -265,24 +284,50 @@ contains
     use sys           , only : die
 
     implicit none
-    integer         , intent(in)   :: maxnh
-    integer         , intent(in)   :: na
-    integer         , intent(in)   :: no
-    integer         , intent(in)   :: nua
-    integer         , intent(in)   :: nuo
-    integer         , intent(in)   :: iphorb(no)
-    integer         , intent(in)   :: isa(na)
-    integer         , intent(in)   :: lasto(0:na)
-    integer         , intent(in)   :: lastkb(0:na)
-    integer         , intent(in)   :: listh(maxnh)
-    integer         , intent(in)   :: listhptr(nuo)
-    integer         , intent(in)   :: numh(nuo)
-    integer         , intent(in)   :: iphKB(*)
-    real(dp)        , intent(in)   :: scell(3,3)
-    real(dp)        , intent(in)   :: dk(3)
-    real(dp)        , intent(in)   :: xa(3,na)
-    character(len=1), intent(in)   :: matrix
-    real(dp)        , intent(out)  :: Sp(maxnh)
+
+    integer        , intent(in)   :: maxnh
+      !! First dimension of listh.
+    integer        , intent(in)   :: na
+      !! Number of atoms in supercell.
+    integer        , intent(in)   :: no
+      !! Number of orbitals in supercell.
+    integer        , intent(in)   :: nua
+      !! Number of atoms in unit cell.
+    integer        , intent(in)   :: nuo
+      !! Number of orbitals in unit cell.
+    integer        , intent(in)   :: iphorb(no)
+      !! Orbital index of each orbital in its atom.
+    integer        , intent(in)   :: iphKB(*)
+      !! Index of each KB projector in its atom.
+    integer        , intent(in)   :: isa(na)
+      !! Species index of each atom.
+    integer        , intent(in)   :: lasto(0:na)
+      !! Last orbital index of each atom.
+    integer        , intent(in)   :: lastkb(0:na)
+      !! Last KB projector index of each atom.
+    integer        , intent(in)   :: listh(maxnh)
+      !! Column indexes of the nonzero elements of each row of
+      !! the overlap matrix.
+    integer        , intent(in)   :: listhptr(nuo)
+      !! Pointer to the start of each row of the overlap matrix.
+    integer        , intent(in)   :: numh(nuo)
+      !! Number of nonzero elements of each row of the overlap matrix.
+    real(dp)        , intent(in)  :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
+    real(dp)        , intent(in)  :: rmaxo
+      !! Maximum cutoff for atomic orbitals.
+    real(dp)        , intent(in)  :: dk(3)
+      !! Vector in k-space.
+    real(dp)        , intent(in)  :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
+    character(len=1), intent(in)  :: matrix
+      !! 'R' -> for molecules or atoms, the matrix elements of
+      !!        the position operator are calculated.
+      !!
+      !! 'P' -> for solids, the matrix elements of the momentum
+      !!        operator are calculated.
+    real(dp)        , intent(out) :: Sp(maxnh)
+      !! Sparse overlap matrix.
 
     external :: intgry, intyyr
     integer  :: ia, iio, ind, io, ioa, is, ja, jn, jo, joa, js, nnia, ka,  &

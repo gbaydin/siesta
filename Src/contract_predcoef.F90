@@ -6,53 +6,51 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_predcoef
-  ! This module contains a set of subroutines to "predict" the contraction
-  ! coefficients during a molecular dynamics simulation, thus improving
-  ! the starting guess and accelerating convergence.
+  !! This module contains a set of subroutines to "predict" the contraction
+  !! coefficients during a molecular dynamics simulation, thus improving
+  !! the starting guess and accelerating convergence.
+  !!
+  !! The main routine, cont_predcoef, is only called during coefficient
+  !! adjustment steps, since not every MD step might require re-adjustment.
+  !! It uses previous converged coefficient history to estimate the next
+  !! coefficients (initial guess) as a simple polynomial:
+  !!
+  !!   X_guess = 2 * X(n-1) - 2 * X(n-2) + 2* X(n-3) - X(n-4)
+  !!
+  !! Where X is the contraction coeffcient array in a given step. This
+  !! polynomial can be derived as a simple naive approximation to first
+  !! and second derivatives as X' = DX / DT and X'' = DX' / DT. Since DT
+  !! is constant (the time between contraction adjustment steps), it is
+  !! simplified in the equation above.
   !
-  ! The main routine, cont_predcoef, is only called during coefficient
-  ! adjustment steps, since not every MD step might require re-adjustment.
-  ! It uses previous converged coefficient history to estimate the next
-  ! coefficients (initial guess) as a simple polynomial:
-  !
-  !   X_guess = 2 * X(n-1) - 2 * X(n-2) + 2* X(n-3) - X(n-4)
-  !
-  ! Where X is the contraction coeffcient array in a given step. This
-  ! polynomial can be derived as a simple naive approximation to first
-  ! and second derivatives as X' = DX / DT and X'' = DX' / DT. Since DT
-  ! is constant (the time between contraction adjustment steps), it is
-  ! simplified in the equation above.
-  !
-  ! Note that this only provides a better starting guess in a given
-  ! contraction adjustment MD step; coefficients need to then be properly
-  ! adjusted.
+  !! Note that this only provides a better starting guess in a given
+  !! contraction adjustment MD step; coefficients need to then be properly
+  !! adjusted.
   use precision, only : dp
   implicit none
   public :: predcoef_finalize   ! Deallocates arrays and resets variables.
   public :: cont_predcoef       ! Predicts next coefficients.
 
   private
-  real(dp), pointer :: coef_hist(:,:)  ! Coefficient history in the last four
-                                       ! coefficient adjustment steps.
+  real(dp), pointer :: coef_hist(:,:)
+    !! Coefficient history in the last four coefficient adjustment steps.
+  integer , pointer :: coef_gindex(:)
+    !! Coefficient global index.
+  integer :: node_coefs      = 0
+    !! Number of coefficients in this node.
+  integer :: predc_calls     = 0
+    !! Number of times the coefficient prediction was called. It is only
+    !! relevant before the 4th call, after which we have our whole scheme set up.
+  logical :: predcoef_inited = .false.
+    !! Whether we allocated and initialised, module arrays.
+  logical :: do_predcoef     = .true. 
+    !! Whether we do coefficient prediction or not.
 
-  integer , pointer :: coef_gindex(:)  ! Coefficient global index.
-
-  integer :: node_coefs      = 0       ! Number of coefficients in this node.
-
-  integer :: predc_calls     = 0       ! Number of times the coefficient
-                                       ! prediction was called. It is only
-                                       ! relevant before the 4th call , after
-                                       ! which we have our whole scheme set up.
-
-  logical :: predcoef_inited = .false. ! Whether we allocated and initialised
-                                       ! module arrays.
-
-  logical :: do_predcoef     = .true.  ! Whether we do coefficient prediction
-                                       ! or not.
 contains
+
   ! PUBLIC ROUTINES
-  subroutine predcoef_finalize()
-    ! Deallocates arrays and resets module variables.
+  subroutine predcoef_finalize( )
+    !! Deallocates arrays and resets module variables.
     use alloc, only : de_alloc
     implicit none
 
@@ -66,13 +64,13 @@ contains
   end subroutine predcoef_finalize
 
   subroutine cont_predcoef( nuat, isa, lasto, iphorb )
-    !   This routine is the main interface with upstream routines.
-    !   First, we initialise module arrays, if needed.
-    !   Then, we proceed to store the coefficients from the previous
-    ! MD step into coef_hist, in which coef_hist(:,1) is the oldest
-    ! coefficient array and coef_hist(:,2).
-    !   Finally, we perform the extrapolation to get the new (bad)
-    ! contraction coefficients.
+    !!   This routine is the main interface with upstream routines.
+    !!   First, we initialise module arrays, if needed.
+    !!   Then, we proceed to store the coefficients from the previous
+    !! MD step into coef_hist, in which coef_hist(:,1) is the oldest
+    !! coefficient array and coef_hist(:,2).
+    !!   Finally, we perform the extrapolation to get the new (bad)
+    !! contraction coefficients.
     !
     ! Input:
     !   nuat         : The number of atoms in unit cell.
@@ -96,9 +94,13 @@ contains
 #endif
     implicit none
     integer, intent(in) :: nuat
+      !! The number of atoms in unit cell.
     integer, intent(in) :: isa(nuat)
+      !! A given atom's species ID.
     integer, intent(in) :: lasto(0:nuat)
+      !! The orbital index of the last orbital belonging to a given atom.
     integer, intent(in) :: iphorb(*)
+      !! Local index of an orbital within its atom.
 
     integer           :: icoef, totcoefs, ia, is, io, ioa, ipr
     real(dp), pointer :: new_coefs(:)
@@ -187,7 +189,7 @@ contains
   end subroutine cont_predcoef
 
   subroutine predcoef_init( nuat, isa, lasto )
-    ! Initialise local variables and arrays.
+    !! Initialise local variables and arrays.
     ! Input:
     !   nuat         : The number of atoms in unit cell.
     !   isa(nuat)    : A given atom's species ID.
@@ -204,8 +206,11 @@ contains
 
     implicit none
     integer, intent(in) :: nuat
+      !! The number of atoms in unit cell.
     integer, intent(in) :: isa(nuat)
+      !! A given atom's species ID.
     integer, intent(in) :: lasto(0:nuat)
+      !! The orbital index of the last orbital belonging to a given atom.
 
     integer :: io, iio, ia, is, ipr, gIndex
 
@@ -254,6 +259,7 @@ contains
   end subroutine predcoef_init
 
   subroutine predcoef_store( nuat, isa, lasto, iphorb )
+    !! Stores the current coefficients in coef_hist.
     ! Input:
     !   nuat         : The number of atoms in unit cell.
     !   isa(nuat)    : A given atom's species ID.
@@ -270,9 +276,13 @@ contains
     use parallelsubs  , only : GlobalToLocalOrb
     implicit none
     integer, intent(in) :: nuat
+      !! The number of atoms in unit cell.
     integer, intent(in) :: isa(nuat)
+      !! A given atom's species ID.
     integer, intent(in) :: lasto(0:nuat)
+      !! The orbital index of the last orbital belonging to a given atom.
     integer, intent(in) :: iphorb(*)
+      !! Local index of an orbital within its atom.
 
     integer :: io, ipr, iio, ioa, is, ia, icoef, ihist
 
@@ -305,4 +315,5 @@ contains
       enddo
     enddo
   end subroutine predcoef_store
+  
 end module contract_predcoef

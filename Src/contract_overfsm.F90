@@ -6,8 +6,8 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module overfsm_cont_m
-  ! This routine calculates overlap contributions to forces and stress
-  ! under a contraction scheme. It is adapted from the original overfsm().
+  !! This routine calculates overlap contributions to forces and stress
+  !! under a contraction scheme. It is adapted from the original overfsm().
   implicit none
 
   private
@@ -17,10 +17,11 @@ contains
   subroutine overfsm_contracted( na_u, na_s, no_l, no_s, scell, xa, indxua, &
                                  rmaxo, lasto, iphorb, isa, maxnd, numd,    &
                                  listdptr, listd, spin, Escf, fa, stress )
+    !! Calculates overlap contributions to forces and stress.
     ! Input:
     !   na_u                : Number of atoms in unit cell.
     !   na_s                : Number of atoms in supercell.
-    !   no_l                : Number of orbitals in unit-cell (local).
+    !   no_l                : Number of orbitals in current node.
     !   no_s                : Number of orbitals in supercell.
     !   scell(3,3)          : Supercell vectors SCELL(IXYZ,IVECT).
     !   xa(3,na_s)          : Atomic positions in cartesian coordinates.
@@ -52,24 +53,43 @@ contains
 
     implicit none
     integer    , intent(in)    :: na_u
+      !! Number of atoms in unit cell.
     integer    , intent(in)    :: na_s
+      !! Number of atoms in supercell.
     integer    , intent(in)    :: no_l
+      !! Number of orbitals in current node.
     integer    , intent(in)    :: no_s
+      !! Number of orbitals in supercell.
     integer    , intent(in)    :: indxua(na_s)
+      !! Index of equivalent atom in unit cell.
     integer    , intent(in)    :: iphorb(no_s)
+      !! Orbital index of each orbital in its atom.
     integer    , intent(in)    :: isa(na_s)
+      !! Species index of each atom.
     integer    , intent(in)    :: lasto(0:na_s)
+      !! Last orbital index of each atom.
     integer    , intent(in)    :: maxnd
+      !! First dimension of Escf and listd.
     integer    , intent(in)    :: listd(maxnd)
+      !! Column indexes of the nonzero elements of each row of Escf.
     integer    , intent(in)    :: numd(no_l)
+      !! Number of nonzero elements of each row of Escf.
     integer    , intent(in)    :: listdptr(no_l)
+      !! Pointer to start of rows (-1) of Escf.
     type(tSpin), intent(in)    :: spin
+      !! Spin configuration information.
     real(dp)   , intent(in)    :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
     real(dp)   , intent(in)    :: Escf(maxnd,spin%EDM)
+      !! Energy-Density matrix.
     real(dp)   , intent(in)    :: rmaxo
+      !! Maximum cutoff for atomic orbitals.
     real(dp)   , intent(in)    :: xa(3,na_s)
+      !! Atomic positions in cartesian coordinates.
     real(dp)   , intent(inout) :: fa(3,na_u)
+      !! Atomic forces (Orthog. part added to input).
     real(dp)   , intent(inout) :: stress(3,3)
+      !! Stress tensor (Orthog. part added to input).
 
     external :: timer, volcel
     integer  :: ia, io, ioa, is, ix, ig, ipra, npri, ispin, iio, ind, &

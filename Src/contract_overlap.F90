@@ -6,9 +6,9 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module overlap_cont_m
-  ! This module contains routines to calculate both the overlap matrix in the
-  ! primitive space, and the overlap matrix and gradients in the contracted
-  ! space. The routines are an adaptation of the original overlap() subroutine.
+  !! This module contains routines to calculate both the overlap matrix in the
+  !! primitive space, and the overlap matrix and gradients in the contracted
+  !! space. The routines are an adaptation of the original overlap() subroutine.
   implicit none
 
   public :: overlap_contracted
@@ -19,6 +19,7 @@ contains
   subroutine overlap_contracted( nua, na, isa, scell, xa, rmaxo, no, no_l,   &
                                  iphorb, lasto, maxnM, numM, listMptr, listM,&
                                  S, gradS )
+    !! Calculates the overlap matrix and gradients in the contracted space.
     ! Input:
     !   nua             : Number of atoms in unit cell.
     !   na              : Number of atoms in supercell.
@@ -55,22 +56,38 @@ contains
     use precision     , only : dp
 
     implicit none
-    integer,  intent(in)  :: nua
     integer,  intent(in)  :: na
+      !! Number of atoms in supercell.
+    integer,  intent(in)  :: nua
+      !! Number of atoms in unit cell.
     integer,  intent(in)  :: isa(na)
+      !! Species index of each atom.
     real(dp), intent(in)  :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
     real(dp), intent(in)  :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
     real(dp), intent(in)  :: rmaxo
+      !! Maximum cutoff for atomic orbitals.
     integer,  intent(in)  :: no
+    !! Number of orbitals in supercell.
     integer,  intent(in)  :: no_l
+      !! Number of orbitals in current node.
     integer,  intent(in)  :: iphorb(no)
+      !! Index of each contracted orbital in its atom.
     integer,  intent(in)  :: lasto(0:na)
+      !! Last contracted orbital index of each atom.
     integer,  intent(in)  :: maxnM
+      !! First dimension of S and listM.
     integer,  intent(in)  :: numM(*)
+      !! Number of nonzero elements of each row of the overlap matrix.
     integer,  intent(in)  :: listMptr(*)
+      !! Pointer to start of rows (-1) of overlap matrix.
     integer,  intent(in)  :: listM(maxnM)
+      !! Column indexes of non-zero elements of each row of the overlap matrix.
     real(dp), intent(out) :: S(maxnM)
+      !! Sparse overlap matrix in contracted basis.
     real(dp), intent(out), optional :: gradS(3,maxnM)
+      !! Overlap gradients.
 
     external :: timer
     integer  :: ia, io, ioa, is, ig, ipra, npri, iio, ind, nnia, &
@@ -182,6 +199,7 @@ contains
 
   subroutine overlap_primitive( nua, na, isa, scell, xa, rmaxo, npr, iprimit, &
                                 lastpr, maxnM, numMp, listMptrp, listMp, S )
+    !! Calculates the overlap matrix in the primitive space.
     ! Input:
     !   nua               : Number of atoms in unit cell.
     !   na                : Number of atoms in supercell.
@@ -216,19 +234,33 @@ contains
 
     implicit none
     integer,  intent(in)  :: na
+      !! Number of atoms in supercell.
     integer,  intent(in)  :: nua
+      !! Number of atoms in unit cell.
     integer,  intent(in)  :: isa(na)
+      !! Species index of each atom.
     real(dp), intent(in)  :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
     real(dp), intent(in)  :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
     real(dp), intent(in)  :: rmaxo
+      !! Maximum cutoff for atomic orbitals.
     integer,  intent(in)  :: npr
+      !! Number of primitive orbitals in supercell.
     integer,  intent(in)  :: iprimit(npr)
+      !! Index of each primitive orbital in its atom.
     integer,  intent(in)  :: lastpr(0:na)
+      !! Last primitive orbital index of each atom.
     integer,  intent(in)  :: maxnM
+      !! First dimension of S and listMp.
     integer,  intent(in)  :: numMp(*)
+      !! Number of nonzero elements of each row of the overlap matrix.
     integer,  intent(in)  :: listMptrp(*)
+      !! Pointer to start of rows (-1) of overlap matrix.
     integer,  intent(in)  :: listMp(maxnM)
+      !! Column indexes of non-zero elements of each row of the overlap matrix.
     real(dp), intent(out) :: S(maxnM)
+      !! parse overlap matrix in primitive basis.
 
     external :: timer
     integer  :: ia, io, ioa, is, ig, iio, ind, nnia, &
