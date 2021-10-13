@@ -7,8 +7,9 @@
 ! ---
 !
 module dftu_prim
-  ! This module is an adaptation of the dftu module for the primitive
-  ! orbital spaces. In this case we only calculate Hamiltonian terms.
+  !! This module is an adaptation of the dftu module for the primitive
+  !! orbital spaces. In this case we only calculate Hamiltonian terms,
+  !! since we don't need any gradients.
 
   implicit none
   public :: hubbard_prim
@@ -18,21 +19,21 @@ contains
   subroutine hubbard_prim( scell, nua, na, isa, xa, indxua, maxnMp, lastpr,  &
                            iprimit, nopr_l, numMp, listMptrp, listMp, nspin, &
                            Hprim )
-    ! Calculates Hubbard-like U term contribution to hamiltonian matrix
-    ! elements. Adapted from hubbard_term in module dftu.F.
-    !
+    !! Calculates Hubbard-like U term contribution to hamiltonian matrix
+    !! elements. Adapted from hubbard_term in module dftu.F.
+    !!
     ! Input:
-    !   scell(3,3)     : Supercell vectors SCELL(IXYZ,IVECT)
-    !   nua            : Number of atoms in unit cell
-    !   na             : Number of atoms in supercell
-    !   isa(na)        : Species index of each atom
-    !   xa(3,na)       : Atomic positions in cartesian coordinates
-    !   indxua(na)     : Index of equivalent atom in unit cell
-    !   maxnMp         : First dimension of H and listMp
-    !   lastpr(0:na)   : Position of last orbital of each atom
-    !   iprimit(npr)   : Orbital index of each orbital in its atom,
-    !                    where no=lastpr(na)
-    !   nopr_l         : Number of orbitals (local)
+    !   scell(3,3)     : Supercell vectors SCELL(IXYZ,IVECT).
+    !   nua            : Number of atoms in unit cell.
+    !   na             : Number of atoms in supercell.
+    !   isa(na)        : Species index of each atom.
+    !   xa(3,na)       : Atomic positions in cartesian coordinates.
+    !   indxua(na)     : Index of equivalent atom in unit cell.
+    !   maxnMp         : First dimension of H and listMp.
+    !   lastpr(0:na)   : Position of last orbital of each atom.
+    !   iprimit(npr)   : Orbital index of each primitive orbital in its atom,
+    !                    where no = lastpr(na).
+    !   nopr_l         : Number of primitive orbitals in node.
     !   numMp(nupr)    : Number of nonzero elements of each row of the
     !                    hamiltonian matrix.
     !   listMptrp(nupr): Pointer to the start of each row (-1) of the
@@ -41,7 +42,7 @@ contains
     !                    indexes for each matrix row.
     !   nspin          : Number of spin components.
     ! Input/Output:
-    !   H(maxnMp,nspin): NL Hamiltonian (added to input H)
+    !   H(maxnMp,nspin): NL Hamiltonian (added to input).
     use alloc       , only : re_alloc, de_alloc
     use atmfuncs    , only : rcut, orb_gindex, dftu_gindex, noprims
     use atm_types   , only : nspecies, species_info, species
@@ -56,20 +57,35 @@ contains
 
     implicit none
     integer , intent(in)    :: maxnMp
+      !! First dimension of H and listMp.
     integer , intent(in)    :: na
+      !! Number of atoms in supercell.
     integer , intent(in)    :: nspin
+      !! Number of spin components.
     integer , intent(in)    :: nua
+      !! Number of atoms in unit cell
     integer , intent(in)    :: nopr_l
+      !! Number of primitive orbitals in node.
     integer , intent(in)    :: indxua(na)
+      !! Index of equivalent atom in unit cell
     integer , intent(in)    :: iprimit(*)
+      !! Orbital index of each primitive orbital in its atom.
     integer , intent(in)    :: isa(na)
+      !! Species index of each atom.
     integer , intent(in)    :: lastpr(0:na)
+      !! Position of last orbital of each atom.
     integer , intent(in)    :: listMp(maxnMp)
+      !! Nonzero hamiltonian-matrix element column indexes for each matrix row.
     integer , intent(in)    :: numMp(nopr_l)
+      !! Number of nonzero elements of each row of the Hamiltonian matrix.
     integer , intent(in)    :: listMptrp(nopr_l)
+      !! Pointer to the start of each row (-1) of the Hamiltonian matrix.
     real(dp), intent(in)    :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
     real(dp), intent(in)    :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
     real(dp), intent(inout) :: Hprim(maxnMp,nspin)
+      !! Non-local Hamiltonian (added to input).
 
     external :: timer
 

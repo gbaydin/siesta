@@ -7,22 +7,27 @@
 ! ---
 !
 module dftu_cont
-  ! This module is an adaptation of the dftu module for the contracted
-  ! orbital spaces. In a similar manner to nlefsm, we first perform
-  ! the operations in the primitive space and then we contract them
-  ! to the proper orbital space.
+  !! This module is an adaptation of the dftu module for the contracted
+  !! orbital spaces. In a similar manner to nlefsm, we first perform
+  !! the operations in the primitive space and then we contract them
+  !! to the proper (contracted) orbital space.
+  !!
   use precision, only: dp
 
   implicit none
   public :: hubbard_cont
   private
-  integer, public, save :: maxdftu = 0 ! Maximum number of DFT+U projectors
+  integer, public, save :: maxdftu = 0
+    !! Maximum number of DFT+U projectors
   integer        , save :: DFTU_pop_iter = 0
+    !! Iteration number for the convergence of DFTU projectors' population.
 
   ! These arrays store the occupations of the DFT+U projectors in the
   ! current and previous steps.
   real(dp), pointer, public, save :: occu(:,:,:,:)
+    !! Occupation of DFTU projectors in the current step.
   real(dp), pointer        , save :: occu_old(:,:,:,:)
+    !! Occupation of DFTU projectors in the previous step.
 
 contains
 
@@ -30,25 +35,25 @@ contains
                            lasto, iphorb, no_l, numd, listdptr, listd, numh,  &
                            listhptr, listh, nspin, Dscf, Edftu, DEdftu, Hdftu,&
                            fa, stress, H, iscf, matrix_elements_only )
-    ! Calculates Hubbard-like U term contribution to total energy, atomic
-    ! forces, stress and hamiltonian matrix elements. Adapted from hubbard_term
-    ! in module dftu.F.
+    !! Calculates Hubbard-like U term contribution to total energy, atomic
+    !! forces, stress and hamiltonian matrix elements. Adapted from hubbard_term
+    !! in module dftu.F.
     !
     ! Input:
-    !   scell(3,3)          : Supercell vectors SCELL(IXYZ,IVECT)
-    !   nua                 : Number of atoms in unit cell
-    !   na                  : Number of atoms in supercell
-    !   isa(na)             : Species index of each atom
-    !   xa(3,na)            : Atomic positions in cartesian coordinates
-    !   indxua(na)          : Index of equivalent atom in unit cell
-    !   maxnh               : First dimension of H and listh
-    !   maxnd               : Maximum number of elements of the density matrix
-    !   lasto(0:na)         : Position of last orbital of each atom
+    !   scell(3,3)          : Supercell vectors SCELL(IXYZ,IVECT).
+    !   nua                 : Number of atoms in unit cell.
+    !   na                  : Number of atoms in supercell.
+    !   isa(na)             : Species index of each atom.
+    !   xa(3,na)            : Atomic positions in cartesian coordinates.
+    !   indxua(na)          : Index of equivalent atom in unit cell.
+    !   maxnh               : First dimension of H and listh.
+    !   maxnd               : Maximum number of elements of the density matrix.
+    !   lasto(0:na)         : Position of last orbital of each atom.
     !   iphorb(no)          : Orbital index of each orbital in its atom,
-    !                         where no=lasto(na)
-    !   no_l                : Number of orbitals (local)
+    !                         where no = lasto(na).
+    !   no_l                : Number of orbitals in node.
     !   numd(nuo)           : Number of nonzero elements of each row of the
-    !                         density matrix
+    !                         density matrix.
     !   listdptr(nuo)       : Pointer to the start of each row (-1) of the
     !                         density matrix.
     !   listd(maxnd)        : Nonzero hamiltonian-matrix element column
@@ -60,19 +65,19 @@ contains
     !   listh(maxnh)        : Nonzero hamiltonian-matrix element column
     !                         indexes for each matrix row.
     !   nspin               : Number of spin components.
-    !   iscf                : Counter of the cycles of SCF iterations.
+    !   iscf                : Current SCF iteration cycle.
     !   Dscf(maxnd,nspin)   : Density matrix.
     !   matrix_elements_only: Determine whether only the matrix elements of the
     !                         Hamiltonian are computed, or also the forces and
     !                         stresses.
     ! Input/Output:
-    !   fa(3,na)            : NL forces (added to input fa)
-    !   stress(3,3)         : NL stress (added to input stress)
+    !   fa(3,na)            : Non-local forces (added to input).
+    !   stress(3,3)         : Non-local stress (added to input).
     !   H(maxnh,nspin)      : NL Hamiltonian (added to input H)
     ! Output:
-    !   Edftu               : U-Hubbard energy 1
-    !   DEdftu              : U-hubbard energy 2
-    !   Hdftu(maxnh,nspin)  : Hamiltonian elements from DFT+U
+    !   Edftu               : U-Hubbard energy 1.
+    !   DEdftu              : U-hubbard energy 2.
+    !   Hdftu(maxnh,nspin)  : Hamiltonian elements from DFT+U.
     use alloc             , only : re_alloc, de_alloc
     use atmfuncs          , only : rcut, orb_gindex, dftu_gindex, nofis, noprims
     use atm_types         , only : nspecies, species_info, species
@@ -92,32 +97,60 @@ contains
 #endif
     implicit none
     integer , intent(in)    :: maxnh
+      !! First dimension of H and listMp.
     integer , intent(in)    :: na
+      !! Number of atoms in supercell.
     integer , intent(in)    :: maxnd
+      !! Maximum number of elements of the density matrix.
     integer , intent(in)    :: nspin
+      !! Number of spin components.
     integer , intent(in)    :: nua
+      !! Number of atoms in unit cell
     integer , intent(in)    :: iscf
+      !! Current SCF iteration cycle.
     integer , intent(in)    :: no_l
+      !! Number of orbitals in node.
     integer , intent(in)    :: indxua(na)
+      !! Index of equivalent atom in unit cell.
     integer , intent(in)    :: iphorb(*)
+      !! Orbital index of each orbital in its atom, where no = lasto(na).
     integer , intent(in)    :: isa(na)
+      !! Species index of each atom.
     integer , intent(in)    :: lasto(0:na)
+      !! Position of last orbital of each atom.
     integer , intent(in)    :: listd(maxnd)
+      !! Nonzero density-matrix element column indexes for each matrix row.
     integer , intent(in)    :: listh(maxnh)
+      !! Nonzero Hamiltonian-matrix element column indexes for each matrix row.
     integer , intent(in)    :: numd(no_l)
+      !! Number of nonzero elements of each row of the density matrix.
     integer , intent(in)    :: numh(no_l)
+      !! Number of nonzero elements of each row of the Hamiltonian matrix.
     integer , intent(in)    :: listdptr(no_l)
+      !! Pointer to the start of each row (-1) of the density matrix.
     integer , intent(in)    :: listhptr(no_l)
+      !! Pointer to the start of each row (-1) of the Hamiltonian matrix.
     logical , intent(in)    :: matrix_elements_only
+      !! Whether only the matrix elements of the Hamiltonian are computed; if not,
+      !! it also calculates the forces and stresses.
     real(dp), intent(in)    :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
     real(dp), intent(in)    :: Dscf(maxnd,nspin)
+      !! Density matrix.
     real(dp), intent(in)    :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
     real(dp), intent(out)   :: Edftu
+      !! U-Hubbard energy 1.
     real(dp), intent(out)   :: DEdftu
+      !! U-Hubbard energy 2.
     real(dp), intent(inout) :: H(maxnh,nspin)
+      !! Non-local Hamiltonian (added to input).
     real(dp), intent(inout) :: Hdftu(maxnh,nspin)
+      !! Hamiltonian elements from DFT+U.
     real(dp), intent(inout) :: fa(3,nua)
+      !! Non-local forces (added to input).
     real(dp), intent(inout) :: stress(3,3)
+      !! Non-local stress (added to input).
 
     external :: timer, volcel
     real(dp) :: volcel
@@ -719,13 +752,26 @@ contains
 
   subroutine realloc_arrays( mNO, mDFTU, copyarr, iano, iono, xno, &
                              Ski, grSki )
+    !! Reallocates calculation arrays within main loop.
     use alloc    , only : re_alloc
     use precision, only : dp
     implicit none
-    integer          , intent(in)    :: mNO, mDFTU
+    integer          , intent(in)    :: mNO
+      !! Maximum number of basis orbitals overlapping a projector.
+    integer          , intent(in)    :: mDFTU
+      !! Maximum number of DFTU projectors.
     logical          , intent(in)    :: copyarr
-    integer , pointer, intent(inout) :: iano(:) , iono(:)
-    real(dp), pointer, intent(inout) :: xno(:,:), Ski(:,:), grSki(:,:,:)
+      !! Whether we should copy array contents when reallocating.
+    integer , pointer, intent(inout) :: iano(:)
+      !! Atom that owns the nth-orbital neighbouring a projector.
+    integer , pointer, intent(inout) :: iono(:)
+      !! Index of the nth-orbital neighbouring a projector.
+    real(dp), pointer, intent(inout) :: xno(:,:)
+      !! Relative center between projector and neighbouring orbital.
+    real(dp), pointer, intent(inout) :: Ski(:,:)
+      !! Overlap.
+    real(dp), pointer, intent(inout) :: grSki(:,:,:)
+      !! Overlap gradient.
 
     call re_alloc( iano , 1,   mNO, 'iano', 'hubbard_cont', copyarr )
     call re_alloc( iono , 1,   mNO, 'iono', 'hubbard_cont', copyarr )

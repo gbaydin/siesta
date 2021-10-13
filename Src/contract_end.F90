@@ -6,14 +6,15 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module m_contract_end
-  ! This module contains a single subroutines that calls all of the
-  ! de-initialisers related with the orbital contraction scheme.
+  !! This module contains a single subroutines that calls all of the
+  !! de-initialisers related with the orbital contraction scheme.
   implicit none
   public :: contractions_end
 
 contains
 
   subroutine contractions_end()
+    !! De-initialises everything.
     use contract_basis   , only : destroy_contractions, doing_contractions
     use contract_basis_c , only : destroy_contractions_c
     use contract_dEda    , only : destroy_dEda_comm

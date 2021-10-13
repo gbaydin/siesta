@@ -6,15 +6,15 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module dhscf_primit_m
-  ! Calculates the grid contributions to the primitive H matrix.
-  !   This module is an adaptation of the dhscf module for calculations
-  ! within the primitive space. These routines are called AFTER the
-  ! SCF is done, so most of the setup and calculations are already done
-  ! previously.
-  !   To facilitate the communication among dhscf_init and dhscf,
-  ! some arrays that hold data which do not change during the SCF loop
-  ! have been made into module variables. Some others are scratch,
-  ! such as nmpl, ntpl, etc
+  !! Calculates the grid contributions to the primitive H matrix.
+  !!   This module is an adaptation of the dhscf module for calculations
+  !! within the primitive space. These routines are called AFTER the
+  !! SCF is done, so most of the setup and calculations are already done
+  !! previously.
+  !!   To facilitate the communication among dhscf_init and dhscf,
+  !! some arrays that hold data which do not change during the SCF loop
+  !! have been made into module variables. Some others are scratch,
+  !! such as nmpl, or ntpl.
 
   implicit none
   private
@@ -24,9 +24,9 @@ module dhscf_primit_m
 contains
 
   subroutine dhscf_primit_init( nprimtot, numhpr, listhptrpr, listhpr )
-    ! This subroutine only works under multiple CPU parallel schemes.
-    ! It just calls the proper setup for grid-to-matrix routines in
-    ! meshdscf_prim.
+    !! This subroutine only works under multiple CPU parallel schemes.
+    !! It just calls the proper setup for grid-to-matrix routines in
+    !! meshdscf_prim.
     ! Input:
     !   nprimtot     : Number of primitives in supercell.
     !   numhpr(*)    : Number of non-zero terms in each row of a matrix.
@@ -45,9 +45,13 @@ contains
 
     implicit none
     integer, intent(in) :: nprimtot
+      !! Number of primitives in supercell.
     integer, intent(in) :: numhpr(*)
+      !! Number of non-zero terms in each row of a matrix.
     integer, intent(in) :: listhptrpr(*)
+      !! Pointer to the start of a given row in a matrix.
     integer, intent(in) :: listhpr(*)
+      !! Original orbital index (column index j) for a given matrix element.
 
     if ( nodes < 2 ) return
     call timer( 'DHSCF_Init_Prim', 1 )
@@ -98,10 +102,10 @@ contains
     !                            each matrix row.
     !  real*8  Dscf(maxnd,spin): SCF density-matrix elements.
     !  integer maxnh           : First dimension of listh and Hmat.
-    !  integer numh(nupr)      : Number of nonzero density-matrix elements for
+    !  integer numh(nupr)      : Number of nonzero Hamiltonian-matrix elements for
     !                            each matrix row.
-    !  integer listhptr(nupr)  : Pointer to start of rows of density-matrix
-    !  integer listh(maxnh)    : Nonzero-density-matrix-element column index for
+    !  integer listhptr(nupr)  : Pointer to start of rows of Hamiltonian-matrix.
+    !  integer listh(maxnh)    : Nonzero-Hamiltonian-matrix-element column index for
     !                            each matrix row.
     !  real*8  Hmat(maxnh,spin): Hamiltonian matrix in sparse form, to which are
     !                            added the matrix elements <ORB_I | DV | ORB_J>,
@@ -143,33 +147,60 @@ contains
 
     implicit none
     integer , intent(in)    :: nspin
+      !! Number of different spin components.
     integer , intent(in)    :: norb
+      !! Total number of basis orbitals in supercell.
     integer , intent(in)    :: iaorb(norb)
+      !! Atom to which each orbital belongs.
     integer , intent(in)    :: iphorb(norb)
+      !! Orbital index (within atom) of each orbital.
     integer , intent(in)    :: nuo
+      !! Number of orbitals in a unit cell in this node.
     integer , intent(in)    :: nuotot
+      !! Number of orbitals in a unit cell.
     integer , intent(in)    :: nprim
+      !! Total number of primitive orbitals in supercell.
     integer , intent(in)    :: iaprim(nprim)
+      !! Atom to which each primitive orbital belongs.
     integer , intent(in)    :: iprimit(nprim)
+      !! Primitive index (within atom) of each primitive.
     integer , intent(in)    :: nupr
+      !! Number of primitives in a unit cell in this node.
     integer , intent(in)    :: nuprtot
+      !! Number of primitives in a unit cell.
     integer , intent(in)    :: nua
+      !! Number of atoms in unit cell.
     integer , intent(in)    :: na
+      !! Number of atoms in supercell.
     integer , intent(in)    :: isa(na)
+      !! Species index of all atoms in supercell.
     integer , intent(in)    :: ntm(3)
+      !! Number of mesh divisions of each cell vector, including subgrid.
     integer , intent(in)    :: maxnd
+      !! First dimension of listd and Dscf.
     integer , intent(in)    :: numd(nuo)
+      !! Number of nonzero density-matrix elements for each matrix row.
     integer , intent(in)    :: listdptr(nuo)
+      !! Pointer to start of rows of density-matrix.
     integer , intent(in)    :: listd(maxnd)
+      !! Nonzero-density-matrix-element column indexes for each matrix row.
     integer , intent(in)    :: maxnh
+      !! First dimension of listh and Hmat.
     integer , intent(in)    :: numh(nupr)
+      !! Number of nonzero Hamiltonian-matrix elements for each matrix row.
     integer , intent(in)    :: listhptr(nupr)
+      !!  Pointer to start of rows of Hamiltonian-matrix.
     integer , intent(in)    :: listh(maxnh)
-
+      !! Nonzero-Hamiltonian-matrix-element column index for each matrix row.     
     logical , intent(in)    :: use_rhog
+      !! Whether we are doing charge-mixing.
     real(dp), intent(in)    :: Dscf(:,:)
+      !! SCF density-matrix elements.
     real(dp), intent(in)    :: xa(3,na)
+      !! Atomic positions of all atoms in supercell.
     real(dp), intent(inout) :: Hmat(:,:)
+      !! Hamiltonian matrix in sparse form, to which are added the matrix
+      !! elements <ORB_I | DV | ORB_J>.
 
     ! Routines called internally:
     !   cellxc(...)  : Finds total exch-corr energy and potential.

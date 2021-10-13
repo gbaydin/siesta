@@ -6,6 +6,8 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_fixed
+  !! This module contains everything related to "freezing" contraction
+  !! coefficients for a given atom.
   implicit none
   public :: is_contraction_fixed
   public :: contract_fixed_init
@@ -13,11 +15,15 @@ module contract_fixed
 
   private
   logical, pointer, public :: is_atom_fixed(:)
+    !! Array indicating whether a given atom has its contraction coefficients
+    !! frozen.
   logical                  :: have_fixed_coefficients = .false.
+    !! Indicates if the current simulation has any coefficient fixed.
 
 contains
 
   function is_contraction_fixed( ia ) result( isIt )
+    !! Returns true if we have any atoms' contraction coefficients fixed.
     implicit none
     integer, intent(in) :: ia
     logical             :: isIt 
@@ -27,6 +33,7 @@ contains
   end function is_contraction_fixed
   
   subroutine contract_fixed_init( na , isa , iza )
+    !! Allocates arrays and reads input options.
     use alloc    , only : re_alloc
     use fdf      , only : fdf_block, fdf_bline, fdf_bnames, fdf_bnnames, &
                           block_fdf, leqi, parsed_line
@@ -35,8 +42,11 @@ contains
 
     implicit none
     integer, intent(in) :: na
+      !! Number of atoms in unit cell.
     integer, intent(in) :: isa(na)
+      !! Atom species index.
     integer, intent(in) :: iza(na)
+      !! Atomic number for a given atom.
 
     ! Internal variables
     character(len=20)          :: namec
@@ -51,6 +61,7 @@ contains
 
     ! We allocate the array that will indicate if the atom's contraction
     ! coefficients are locked or not.
+    nullify( is_atom_fixed )
     call re_alloc( is_atom_fixed, 1, na, 'is_atom_fixed', 'contract_fixed_init' )
 
     ! First read in number of fixed atom lists.
@@ -72,7 +83,7 @@ contains
       else if ( leqi(namec, 'species-i' ) .or. leqi( namec, 'Z' ) ) then
         ! Create a list of atoms from this line.
         ! Note that fix_brange also removes duplicates
-        call fix_brange( pline, current_selection, 1000 )
+        call fix_brange( pline, current_selection, 10000 )
 
         ! Loop through and allocate the correct atoms
         if ( leqi( namec,'species-i' ) ) then
@@ -100,6 +111,7 @@ contains
   end subroutine contract_fixed_init
 
   subroutine contract_fixed_fin()
+    !! Deallocates the module array.
     use alloc    , only : de_alloc
     implicit none
 
@@ -107,6 +119,7 @@ contains
   end subroutine contract_fixed_fin
 
   subroutine fix_brange( pline, region, na )
+    !! Parses an input line to get which atoms are frozen.
     use fdf      , only : fdf_bnames, fdf_bnnames, leqi, parsed_line
     use fdf_extra, only : fdf_brange
     use m_region , only : tRgn, rgn_range, rgn_uniq, rgn_sort, &
@@ -114,8 +127,11 @@ contains
 
     implicit none
     integer                   , intent(in)    :: na
+      !! Maximum number of atoms in current range.
     type(parsed_line), pointer, intent(inout) :: pline
+      !! Input line.
     type(tRgn)                , intent(inout) :: region
+      !! Region data contaiing the selected atoms.
     
     integer           :: indx
     character(len=20) :: opt
