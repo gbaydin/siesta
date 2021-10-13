@@ -6,35 +6,38 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_opt
-  !   This module contains routines to advance the contraction coefficients
-  ! each coefficient minimisation step.
-  !   We can do so using two possible minimisers: CG (conjugate gradients)
-  ! or LBFGS (Limited memory Broyden Fletcher Goldfarb Shanno algorithm).
-  ! A very good description and fundamentation of both can be found in the
-  ! book Numerical Optimization, by Nocedal and Wright.
-  !
-  !   The routines here draw a bit from conjr module, mainly the get_deltaX
-  ! subroutine and the minctrl data structure. Essentialy, we do not change
-  ! the descent direction every step, but rather only once we found the
-  ! minimum in the previous given direction. CG and LBFGS only change the
-  ! way said descent direction is calculated, and have no power whatsoever
-  ! over how the minimum is found in that direction.
-  !
-  ! A summary of relevant input options is given below:
-  !  * Basis.Contraction.Minimizer (2) can be 2 (LBFGS), 1 (CG) or 0, which
-  !                                    starts from CG and then switches to
-  !                                    LBFGS.
-  !  * Basis.Contraction.Min.Preconditioner: indicates whether we use or not
-  !                                          the linear H0 preconditioner.
-  !                                          Defaults to true if LBFGS is
-  !                                          chosen, and to false in CG.
-  !  * Basis.Contraction.Min.CGtoN (0.1): In the case of using mixed (0)
-  !                                       minimisation, this indicates the
-  !                                       threshold value for the maximum
-  !                                       gradient at which we change CG for
-  !                                       LBFGS.
-  !  * Basis.Contraction.Min.LBFGSm (15): The amount of previous information
-  !                                       to store in LBFGS arrays.
+  !!   This module contains routines to advance the contraction coefficients
+  !! each coefficient minimisation step.
+  !!   We can do so using two possible minimisers: CG (conjugate gradients)
+  !! or LBFGS (Limited memory Broyden Fletcher Goldfarb Shanno algorithm).
+  !! A very good description and fundamentation of both can be found in the
+  !! book Numerical Optimization, by Nocedal and Wright.
+  !!
+  !!   The routines here draw a bit from conjr module, mainly the get_deltaX
+  !! subroutine and the minctrl data structure. Essentialy, we do not change
+  !! the descent direction every step, but rather only once we found the
+  !! minimum in the previous given direction. CG and LBFGS only change the
+  !! way said descent direction is calculated, and have no power whatsoever
+  !! over how the minimum is found in that direction.
+  !!
+  !! A summary of relevant input options is given below:
+  !!  * Basis.Contraction.Minimizer (2) can be 2 (LBFGS), 1 (CG) or 0, which
+  !!                                    starts from CG and then switches to
+  !!                                    LBFGS.
+  !!
+  !!  * Basis.Contraction.Min.Preconditioner: indicates whether we use or not
+  !!                                          the linear H0 preconditioner.
+  !!                                          Defaults to true if LBFGS is
+  !!                                          chosen, and to false in CG.
+  !!
+  !!  * Basis.Contraction.Min.CGtoN (0.1): In the case of using mixed (0)
+  !!                                       minimisation, this indicates the
+  !!                                       threshold value for the maximum
+  !!                                       gradient at which we change CG for
+  !!                                       LBFGS.
+  !!
+  !!  * Basis.Contraction.Min.LBFGSm (15): The amount of previous information
+  !!                                       to store in LBFGS arrays.
   use precision, only: dp
 
   implicit none
@@ -52,49 +55,74 @@ module contract_opt
                                     ! the H0 preconditioner in
                                     ! siesta_forces contracted.
 
-  real(dp), pointer, public :: LinearPrec(:) ! H0 preconditioner array
+  real(dp), pointer, public :: LinearPrec(:)
+    !! H0 preconditioner array
 
   private
-  real(dp), pointer :: Xvec(:)      ! Current coefficients
-  real(dp), pointer :: Xvec_old(:)  ! Previous step's coefficients.
-  real(dp), pointer :: Gvec(:)      ! Current "- Gradient"
-  real(dp), pointer :: Gvec_old(:)  ! Previous " - Gradient".
-
-  ! Descent direction (calculation depends on method).
+  real(dp), pointer :: Xvec(:)      
+    !! Current coefficients
+  real(dp), pointer :: Xvec_old(:)  
+    !! Previous step's coefficients.
+  real(dp), pointer :: Gvec(:)      
+    !! Current Gradient, with negative sign.
+  real(dp), pointer :: Gvec_old(:)
+    !! Previous Gradient, with negative sign.
   real(dp), pointer :: D_direction(:)
-
-  ! Only used in LBFGS
+    !! Descent direction (calculation depends on method). 
   real(dp), pointer :: LBFGS_y(:,:)
+    !! Y vector (related to gradients) in LBFGS.
   real(dp), pointer :: LBFGS_s(:,:)
+    !! S vector (related to coefficients) in LBFGS.
 
-  type min_control_base
-    logical  :: init     = .false. ! Arrays are initialised.
-    logical  :: first    = .true.  ! This is the first call.
-    logical  :: use_prec = .true.  ! Use preconditioner
-    integer  :: icontrol = 0       ! Controls get_deltaX.
-    integer  :: nelems   = 0       ! Number of coefficients.
-    integer  :: mintype  = 0       ! 0 = mixed, 1 = CG, 2 = LBFGS.
-    integer  :: LBFGSm   = 15      ! Amount LBFGS history to hold.
-    integer  :: LBFGSn   = 0       ! Current amout of LBFGS searches.
-    real(dp) :: CGtoN= 0.5_dp      ! Threshold for CG->BFGS switch.
-    real(dp) :: gmod = 0.0_dp      ! Current gradient norm. Then all
-    real(dp) :: x1   = 0.0_dp      !  of the following are basically
-    real(dp) :: x2   = 0.0_dp      !  used by get_deltaX in order to
-    real(dp) :: x0   = 0.0_dp      !  find the minimum in each direction.
+  type min_control_t
+    !! Structure to control the whole minimization process.
+    logical  :: init     = .false.
+      !! Arrays are initialised.
+    logical  :: first    = .true.
+      !! If this is the first call.
+    logical  :: use_prec = .true.
+      !! Use preconditioner.
+    integer  :: icontrol = 0
+      !! Controls get_deltaX subroutine.
+    integer  :: nelems   = 0
+      !! Total number of coefficients.
+    integer  :: mintype  = 0
+      !! Type of minimization: 0 = mixed, 1 = CG, 2 = LBFGS.
+    integer  :: LBFGSm   = 15
+      !! Amount of LBFGS history to hold.
+    integer  :: LBFGSn   = 0
+      !! Current amout of LBFGS searches.
+    real(dp) :: CGtoN= 0.5_dp
+      !! Threshold for CG->BFGS switch in mixed minimizations.
+    real(dp) :: gmod = 0.0_dp
+      !! Current gradient norm.
+    real(dp) :: x1   = 0.0_dp
+      !! Storage variable for get_deltaX.
+    real(dp) :: x2   = 0.0_dp
+      !! Storage variable for get_deltaX.
+    real(dp) :: x0   = 0.0_dp
+      !! Storage variable for get_deltaX.
     real(dp) :: y1   = 0.0_dp
+      !! Storage variable for get_deltaX.
     real(dp) :: y2   = 0.0_dp
+      !! Storage variable for get_deltaX.
     real(dp) :: hmod = 0.0_dp
+      !! Storage variable for get_deltaX.
     real(dp) :: hmax = 0.0_dp
+      !! Storage variable for get_deltaX.
     real(dp) :: dx   = 0.0_dp
-  end type min_control_base
+      !! Storage variable for get_deltaX.
+  end type min_control_t
 
-  type(min_control_base) :: minctrl     ! Minimisation control structure.
-  type(min_control_base) :: minctrl_bak ! Backup for minimisation reset.
+  type(min_control_t) :: minctrl     
+    !! Minimization control structure.
+  type(min_control_t) :: minctrl_bak
+    !! Backup used for minimization reset.
 contains
   ! PUBLIC ROUTINES
 
   subroutine cont_minimizer_end( )
-    ! Deallocates all arrays.
+    !! Deallocates all arrays.
     use alloc         , only : de_alloc
     use contract_fixed, only : contract_fixed_fin
 
@@ -113,8 +141,8 @@ contains
   end subroutine cont_minimizer_end
 
   subroutine set_minimizer( nuat, isa, iza )
-    ! Reads input options and sets up the control structure
-    ! minctrl and its reset backup.
+    !! Reads input options and sets up the control structure
+    !! minctrl and its reset backup.
     use alloc           , only : re_alloc
     use contract_basis_c, only : get_total_coefs
     use contract_fixed  , only : contract_fixed_init
@@ -122,8 +150,11 @@ contains
 
     implicit none
     integer, intent(in) :: nuat
+      !! Number of unit cell atoms.
     integer, intent(in) :: isa(*)
+      !! Atom species index.
     integer, intent(in) :: iza(*)
+      !! Atomic number for a given atom.
 
     integer :: CG_size
 
@@ -156,8 +187,12 @@ contains
 
       if ( minctrl%use_prec ) then
         call re_alloc( LinearPrec, 1, CG_size, 'LinearPrec', 'set_minimizer' )
-        LinearPrec(:) = 0.0_dp
+      else
+        ! We allocate this as a size-1 array to avoid overloading or optional
+        ! arguments in CG_dir or LBFGS_dir.
+        call re_alloc( LinearPrec, 1, 1, 'LinearPrec', 'set_minimizer' )
       endif
+      LinearPrec(:) = 0.0_dp
 
       if ( minctrl%mintype /= 1 ) then
         nullify( Xvec_old )
@@ -173,27 +208,27 @@ contains
   end subroutine set_minimizer
 
   subroutine reset_minimizer()
-    ! Just reset the minimisation process by reseting the
-    ! control structure.
+    !! Just reset the minimisation process by reseting the
+    !! control structure.
     minctrl = minctrl_bak
   end subroutine reset_minimizer
 
   function needs_preconditioner() result ( needIt )
-    ! Indicates whether we need to calculate the H0
-    ! preconditioner in siesta_forces_contracted.
+    !! Indicates whether we need to calculate the H0
+    !! preconditioner in siesta_forces_contracted.
     implicit none
     logical :: needIt
     needIt = minctrl%use_prec
   end function needs_preconditioner
 
   subroutine advance_coefficients( nuat, isa, doing_lm, max_deriv )
-    ! Performs a coefficient minimisation step.
-    !   First we store the coefficients and its gradients in the Xvec
-    ! and Gvec arrays, and set other stuff up if needed.
-    !   Then we move the coefficients according to get_deltaX. If
-    ! we already found the minimum, we get a new descent direction
-    ! and move coefficients again.
-    !   Finally, we store the new coefficients via set_coef.
+    !! Performs a coefficient minimisation step.
+    !!   First we store the coefficients and its gradients in the Xvec
+    !! and Gvec arrays, and set other stuff up if needed.
+    !!   Then we move the coefficients according to get_deltaX. If
+    !! we already found the minimum, we get a new descent direction
+    !! and move coefficients again.
+    !!   Finally, we store the new coefficients via set_coef.
     !
     ! Inputs:
     !   nuat     : Number of atoms in unit cell.
@@ -215,9 +250,15 @@ contains
 
     implicit none
     integer , intent(in)  :: nuat
+      !! Number of atoms in unit cell.
     integer , intent(in)  :: isa(*)
+      !! Array containing the atom species index for each atom.
     real(dp), intent(in)  :: max_deriv
+      !! Maximum absolute value of the gradients in this step.
     logical , intent(out) :: doing_lm
+      !! Indicates whether we just performed a linear minimisation 
+      !! moving only X (true) or if we also calculated a new
+      !! descent direction (false).
 
     real(dp), external :: ddot
     integer  :: ipr, ioa, is, ia, jpc
@@ -265,7 +306,7 @@ contains
     endif
 
     ! Advance coefficients.
-    call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 0.1_dp )
+    call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 0.1_dp, minctrl )
 
     ! Calculate a new search direction if needed and advance again.
     if ( minctrl%icontrol == 0 ) then
@@ -273,11 +314,15 @@ contains
 
       select case ( minctrl%mintype )
       case ( 0, 1 )
-        call get_CG_dir( minctrl%nelems )
+        call get_CG_dir( minctrl%nelems, Gvec, Gvec_old, D_direction, &
+                         LinearPrec, minctrl )
       case ( 2 )
-        call get_LBFGS_dir( minctrl%nelems )
+        call get_LBFGS_dir( minctrl%nelems, minctrl%LBFGSm, Gvec, Xvec,       &
+                            LinearPrec, Gvec_old, Xvec_old, LBFGS_s, LBFGS_y, &
+                            D_direction, minctrl )
       end select
-      call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 0.1_dp )
+      call get_deltaX( minctrl%nelems, Xvec, D_direction, Gvec, 0.1_dp, &
+                       minctrl )
     endif
 
     ! Store new contraction coefficients.
@@ -301,14 +346,22 @@ contains
 
   ! PRIVATE ROUTINES
 
-  subroutine get_deltaX( Nsize, x_vec, h_vec, g_vec, dxMax )
-    ! Gets the new coefficient array in a given step.
+  subroutine get_deltaX( Nsize, x_vec, h_vec, g_vec, dxMax, m_ctrl )
+    !! Gets the new coefficient array in a given step, performing
+    !! a linear search of sorts.
     implicit none
-    integer , intent(in)    :: Nsize
-    real(dp), intent(in)    :: h_vec(Nsize)
-    real(dp), intent(in)    :: g_vec(Nsize)
-    real(dp), intent(in)    :: dxMax
-    real(dp), intent(inout) :: x_vec(Nsize)
+    integer            , intent(in)    :: Nsize
+      !! Size of the independent vector.
+    real(dp)           , intent(in)    :: h_vec(Nsize)
+      !! Descent direction.
+    real(dp)           , intent(in)    :: g_vec(Nsize)
+      !! Gradient vector with negative sign.
+    real(dp)           , intent(in)    :: dxMax
+      !! Maximum allowed displacement.
+    real(dp)           , intent(inout) :: x_vec(Nsize)
+      !! Vector with the indepentent variable.
+    type(min_control_t), intent(inout) :: m_ctrl
+      !! Minimization control structure
 
     real(dp), PARAMETER :: FACTOR = 1.6D0
     real(dp) :: ddot
@@ -318,100 +371,111 @@ contains
     logical  :: get_x
     real(dp) :: xc, yc ! Current x, y
 
-
-    yc = ddot( Nsize, g_vec, 1, h_vec, 1 )
-    xc = minctrl%x0
+    yc    = ddot( Nsize, g_vec, 1, h_vec, 1 )
+    xc    = m_ctrl%x0
 
     get_x = .false.
-    select case ( minctrl%icontrol )
+    select case ( m_ctrl%icontrol )
     case (0)
       ! First call, initialize everything.
       ! Then prepare things for second call.
-      minctrl%y1 = yc
-      minctrl%x1 = 0.0_dp
-      minctrl%x0 = 0.0_dp
+      m_ctrl%y1 = yc
+      m_ctrl%x1 = 0.0_dp
+      m_ctrl%x0 = 0.0_dp
 
-      if ( abs(minctrl%dx) < 1d-16 ) minctrl%dx = dxMax
+      if ( abs(m_ctrl%dx) < 1d-16 ) m_ctrl%dx = dxMax
 
-      minctrl%hMod = sqrt( ddot(Nsize, h_vec, 1, h_vec, 1) )
+      m_ctrl%hMod = sqrt( ddot(Nsize, h_vec, 1, h_vec, 1) )
 
       do icount = 1, Nsize
-        minctrl%hMax = max( minctrl%hMax, abs( h_vec(icount) ) )
+        m_ctrl%hMax = max( m_ctrl%hMax, abs( h_vec(icount) ) )
       enddo
-      xc = min( minctrl%dx / minctrl%hMod, dxMax / minctrl%hMax )
+      xc = min( m_ctrl%dx / m_ctrl%hMod, dxMax / m_ctrl%hMax )
 
-      minctrl%icontrol = 1
+      m_ctrl%icontrol = 1
     case (1)
       ! INITIALIZE X2,Y2 ON SECOND CALL
-      minctrl%x2 = xc ; minctrl%y2 = yc
-      minctrl%icontrol = 2
+      m_ctrl%x2 = xc ; m_ctrl%y2 = yc
+      m_ctrl%icontrol = 2
       get_x = .true.
     case (2,4)
       ! SHIFT INTERVAL USING NEW POINT
-      minctrl%x1 = minctrl%x2 ; minctrl%x2 = xc
-      minctrl%y1 = minctrl%y2 ; minctrl%y2 = yc
+      m_ctrl%x1 = m_ctrl%x2 ; m_ctrl%x2 = xc
+      m_ctrl%y1 = m_ctrl%y2 ; m_ctrl%y2 = yc
       get_x = .true.
     case (3)
       ! IF ROOT WAS FOUND IN LAST CALL, ALL IS DONE NOW
-      minctrl%icontrol = 0
+      m_ctrl%icontrol = 0
     end select
 
     if ( get_x ) then
-      if ( minctrl%y2 > 0.0_dp ) then
+      if ( m_ctrl%y2 > 0.0_dp ) then
         ! ROOT NOT BRACKETED YET. TRY NEW RIGHT BRACKET
-        xc = minctrl%x2 &
-          + min( FACTOR * ( minctrl%x2 - minctrl%x1 ), dxMax / minctrl%hMax )
-        minctrl%icontrol = 4
+        xc = m_ctrl%x2 &
+          + min( FACTOR * ( m_ctrl%x2 - m_ctrl%x1 ), dxMax / m_ctrl%hMax )
+          m_ctrl%icontrol = 4
       else
         ! INTERPOLATE FOR ROOT AND RETURN TO CALCULATE LAST GRADIENT
-        xc = ( minctrl%x1 * minctrl%y2 - minctrl%x2 * minctrl%y1 ) &
-           / ( minctrl%y2 - minctrl%y1 )
-        minctrl%icontrol = 3
+        xc = ( m_ctrl%x1 * m_ctrl%y2 - m_ctrl%x2 * m_ctrl%y1 ) &
+           / ( m_ctrl%y2 - m_ctrl%y1 )
+        m_ctrl%icontrol = 3
       endif
     endif
 
     ! STORE CONTROL PARAMETERS AND SET NEW POINT
-    x_vec(:) = x_vec(:) + h_vec(:) * ( xc - minctrl%x0 )
+    x_vec(:) = x_vec(:) + h_vec(:) * ( xc - m_ctrl%x0 )
 
-    minctrl%dx = abs(xc) * minctrl%hMod
-    minctrl%x0 = xc
+    m_ctrl%dx = abs(xc) * m_ctrl%hMod
+    m_ctrl%x0 = xc
   end subroutine get_deltaX
 
-  subroutine get_CG_dir( Nsize )
-    ! Calcualtes the new CG direction using the Polak-Ribiere approach.
-    ! Also applies preconditioner if required.
+  subroutine get_CG_dir( Nsize, Gv, Gv_old, Ddir, LPrec, m_ctrl )
+    !! Calculates the new CG direction using the Polak-Ribiere approach.
+    !! Also applies preconditioner if required.
     use precision, only : dp
 
     implicit none
-    integer, intent(in) :: Nsize
+    integer            , intent(in)    :: Nsize
+      !! Size of the independent vector.
+    real(dp)           , intent(in)    :: Gv(Nsize)
+      !! Gradient vector with negative sign.
+    real(dp)           , intent(in)    :: LPrec(*)
+      !! Linear preconditioner.
+    real(dp)           , intent(inout) :: Gv_old(Nsize)
+      !! Gradient vector with negative sign from previous step.
+    real(dp)           , intent(inout) :: Ddir(Nsize)
+      !! Descent direction.
+    type(min_control_t), intent(inout) :: m_ctrl
+      !! Minimization control structure.
 
     real(dp), external :: ddot
     real(dp) :: gamma_CG, tmp
     integer  :: jpc
 
-    tmp      = ddot( Nsize, Gvec, 1, Gvec, 1 )
-    gamma_CG = ( tmp - ddot( Nsize, Gvec_old, 1, Gvec, 1 ) ) &
+    tmp      = ddot( Nsize, Gv, 1, Gv, 1 )
+    gamma_CG = ( tmp - ddot( Nsize, Gv_old, 1, Gv, 1 ) ) &
                 / minctrl%gMod
 
     if ( gamma_CG < 0.0_dp ) gamma_CG = 0.0_dp
-    minctrl%gMod   = tmp
-    D_direction(:) = Gvec(:) + gamma_CG * D_direction(:)
-    Gvec_old(:)    = Gvec(:)
+    minctrl%gMod = tmp
+    Ddir(:)      = Gv(:) + gamma_CG * Ddir(:)
+    Gv_old(:)    = Gv(:)
 
     if ( minctrl%use_prec ) then
       ! The preconditioner here is the H0 aproximation itself, which
       ! is a diagonal matrix.
       do jpc = 1, Nsize
-        D_direction(jpc) = LinearPrec(jpc) * D_direction(jpc)
+        Ddir(jpc) = LinearPrec(jpc) * Ddir(jpc)
       enddo
     endif
   end subroutine get_CG_dir
 
   subroutine init_LBFGS( Nsize )
-    ! Allocates and initialises LBFGS arrays.
+    !! Allocates and initialises LBFGS arrays.
     use alloc, only: re_alloc
     implicit none
     integer , intent(in)    :: Nsize
+      !! Size for LBFGS arrays.
 
     nullify( LBFGS_y, LBFGS_s )
     call re_alloc( LBFGS_y , 1, Nsize, 1, minctrl%LBFGSm, &
@@ -423,12 +487,36 @@ contains
     LBFGS_s(:,:) = 0.0_dp
   end subroutine init_LBFGS
 
-  subroutine get_LBFGS_dir( Nsize )
-    ! Performs the LBFGS direction calculation.
-    use precision       , only : dp
+  subroutine get_LBFGS_dir( Nsize, Msize, Gv, Xv, H0, Gv_old, Xv_old, &
+                            LBFGSs, LBFGSy, Ddir, m_ctrl )
+    !! Performs the LBFGS direction calculation. Considers H0 to be
+    !! the identity matrix unless preconditioner is enabled.
+    use precision, only : dp
 
     implicit none
-    integer , intent(in) :: Nsize
+    integer            , intent(in)    :: Nsize
+      !! Size of arrays.
+    integer            , intent(in)    :: Msize
+      !! Size of LBFGS memory.
+    real(dp)           , intent(in)    :: Gv(Nsize)
+      !! Gradient vector with negative sign.
+    real(dp)           , intent(in)    :: Xv(Nsize)
+      !! Vector with the independent variable.
+    real(dp)           , intent(in)    :: H0(*)
+      !! H0 preconditioner as a vector, meaning only
+      !! diagonal terms are present.
+    real(dp)           , intent(inout) :: Gv_old(Nsize)
+      !! Gradient vector with negative sign from previous step.
+    real(dp)           , intent(inout) :: Xv_old(Nsize)
+      !! Vector with the independent variable from previous step.
+    real(dp)           , intent(inout) :: LBFGSs(Nsize,Msize)
+      !! LBFGS S vector.
+    real(dp)           , intent(inout) :: LBFGSy(Nsize,Msize)
+      !! LBFGS Y vector.
+    real(dp)           , intent(inout) :: Ddir(Nsize)
+      !! Descent direction.
+    type(min_control_t), intent(inout) :: m_ctrl
+      !! Minimization control structure.
 
     external :: ddot
     integer  :: jpc, idim
@@ -436,44 +524,44 @@ contains
     real(dp), allocatable :: alpha_i(:)
 
     ! Update S and Y matrices.
-    if ( minctrl%LBFGSn < minctrl%LBFGSm ) then
-      minctrl%LBFGSn = minctrl%LBFGSn +1
+    if ( m_ctrl%LBFGSn < m_ctrl%LBFGSm ) then
+      m_ctrl%LBFGSn = m_ctrl%LBFGSn +1
 
       jpc = 0
       do jpc = 1, Nsize
-        LBFGS_s(jpc, minctrl%LBFGSn) = Xvec(jpc) - Xvec_old(jpc)
-        LBFGS_y(jpc, minctrl%LBFGSn) = Gvec_old(jpc) - Gvec(jpc)
+        LBFGSs(jpc, m_ctrl%LBFGSn) = Xv(jpc) - Xv_old(jpc)
+        LBFGSy(jpc, m_ctrl%LBFGSn) = Gv_old(jpc) - Gv(jpc)
       enddo
     else
-      do idim = 1, minctrl%LBFGSm -1
-        LBFGS_s(:,idim) = LBFGS_s(:,idim+1)
-        LBFGS_y(:,idim) = LBFGS_y(:,idim+1)
+      do idim = 1, m_ctrl%LBFGSm -1
+        LBFGSs(:,idim) = LBFGSs(:,idim+1)
+        LBFGSy(:,idim) = LBFGSy(:,idim+1)
       enddo
 
       do jpc = 1, Nsize
-        LBFGS_s(jpc, minctrl%LBFGSm) = Xvec(jpc) - Xvec_old(jpc)
-        LBFGS_y(jpc, minctrl%LBFGSm) = Gvec_old(jpc) - Gvec(jpc)
+        LBFGSs(jpc, m_ctrl%LBFGSm) = Xv(jpc) - Xv_old(jpc)
+        LBFGSy(jpc, m_ctrl%LBFGSm) = Gv_old(jpc) - Gv(jpc)
       enddo
     endif
 
-    Xvec_old(:) = Xvec(:)
-    Gvec_old(:) = Gvec(:)
+    Xv_old(:) = Xv(:)
+    Gv_old(:) = Gv(:)
 
-    if ( minctrl%LBFGSn == 1 ) then
-      D_direction(:) = Gvec(:)
+    if ( m_ctrl%LBFGSn == 1 ) then
+      Ddir(:) = Gv(:)
       return
     endif
 
-    allocate( alpha_i(minctrl%LBFGSn -1) )
+    allocate( alpha_i(m_ctrl%LBFGSn -1) )
 
     ! Build Q vector
-    D_direction(:) = Gvec(:)
-    do idim = minctrl%LBFGSn -1, 1, -1
-      rho_inv = ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_s(:,idim), 1 )
-      tmp     = ddot( Nsize, LBFGS_s(:,idim), 1, D_direction(:), 1 ) / rho_inv
+    Ddir(:) = Gv(:)
+    do idim = m_ctrl%LBFGSn -1, 1, -1
+      rho_inv = ddot( Nsize, LBFGSy(:,idim), 1, LBFGSs(:,idim), 1 )
+      tmp     = ddot( Nsize, LBFGSs(:,idim), 1, Ddir(:), 1 ) / rho_inv
       alpha_i(idim) = tmp
 
-      D_direction(:) = D_direction(:) - tmp * LBFGS_y(:,idim)
+      Ddir(:) = Ddir(:) - tmp * LBFGSy(:,idim)
     enddo
 
     ! In the original BFGS algorithm, we get the -Direction and use
@@ -482,30 +570,30 @@ contains
 
     ! We begin R vector as R = H0 * Q, where H0 is an approximation
     ! to the inverse Hessian.
-    if ( minctrl%use_prec ) then
+    if ( m_ctrl%use_prec ) then
       do jpc = 1, Nsize
-        D_direction(jpc)  = LinearPrec(jpc) * D_direction(jpc)
+        Ddir(jpc)  = H0(jpc) * Ddir(jpc)
       enddo
     else
       ! Without preconditioner, we choose the inverse Hessian
       ! approximation as gamma_k * I. Therefore, the result is
       ! the same as multiplying Q by an scalar gamma_k.
-      idim = minctrl%LBFGSn -1
-      tmp =   ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_y(:,idim), 1 )
-      tmp = - ddot( Nsize, LBFGS_s(:,idim), 1, LBFGS_y(:,idim), 1 ) / tmp
+      idim = m_ctrl%LBFGSn -1
+      tmp =   ddot( Nsize, LBFGSy(:,idim), 1, LBFGSy(:,idim), 1 )
+      tmp = - ddot( Nsize, LBFGSs(:,idim), 1, LBFGSy(:,idim), 1 ) / tmp
 
-      D_direction(:) = tmp * D_direction(:)
+      Ddir(:) = tmp * Ddir(:)
     endif
 
     ! We now construct the R vector in a similar way as Q.
-    do idim = 1, minctrl%LBFGSn -1
-      rho_inv = ddot( Nsize, LBFGS_y(:,idim), 1, LBFGS_s(:,idim), 1 )
-      tmp     = ddot( Nsize, LBFGS_y(:,idim), 1, D_direction(:), 1 )
+    do idim = 1, m_ctrl%LBFGSn -1
+      rho_inv = ddot( Nsize, LBFGSy(:,idim), 1, LBFGSs(:,idim), 1 )
+      tmp     = ddot( Nsize, LBFGSy(:,idim), 1, Ddir(:), 1 )
 
       tmp = alpha_i(idim) - tmp / rho_inv
-      D_direction(:) = D_direction(:) + tmp * LBFGS_s(:,idim)
+      Ddir(:) = Ddir(:) + tmp * LBFGSs(:,idim)
     enddo
-    D_direction(:) = - D_direction(:)
+    Ddir(:) = - Ddir(:)
     deallocate( alpha_i )
   end subroutine get_LBFGS_dir
 end module contract_opt
