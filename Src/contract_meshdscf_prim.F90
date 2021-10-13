@@ -14,60 +14,69 @@ module meshdscf_prim
   use precision, only: dp
   implicit none
 
-! Dscf related variables for parallel distributed form.
+!! Dscf related variables for parallel distributed form.
+!!
 ! Originally form meshdscf:
-!   int listdl(sum(numdl))       : List of non-zero elements in a row of DscfL.
-!   int listdlptr(nrowsDscfL)    : Pointer to row in listdl.
-!   int NeedDscfL(nuotot)        : Pointer as to whether a row of Dscf is
-!                                  needed in DscfL.
-!   int nrowsDscfL               : Number of rows of DscfL.
-!   int numdl(nrowsDscfL)        : Number of non-zero elements in a row of
-!                                  DscfL.
-!   real DscfL(maxndl,nrowsDscfL): Local copy of Dscf elements needed for the
-!                                  local mesh.
   integer,  public, save          :: nrowsDscfL
+    !! Number of rows of DscfL.
   integer,  public, save, pointer :: listdl(:)
+    !! List of non-zero elements in a row of DscfL (size sum(numdl)).
   integer,  public, save, pointer :: listdlptr(:)
+    !! Pointer to row in listdl (size nrowsDscfL).
   integer,  public, save, pointer :: NeedDscfL(:)
+    !! Pointer as to whether a row of Dscf is needed in DscfL (size nuotot).
   integer,  public, save, pointer :: numdl(:)
+    !! Number of non-zero elements in a row of DscfL (size nrowsDscfL).
   real(dp), public, save, pointer :: DscfL(:,:)
+    !! Local copy of Dscf elements needed for the local mesh.
+    !! Size is (maxndl, nrowsDscfL).
 
+  ! Variables for parallel communication management.
+  ! Originally from m_dscfcomm:
+  integer, save          :: DCsize
+    !! Number of communications.
+  integer, save          :: DCself
+    !! Number of orbitals that the current process keeps.
+  integer, save          :: DCtotal
+    !! Total Number of orbitals of the local matrix.
+  integer, save          :: DCmax
+    !! Maximum number of orbitals that we should send or
+    !! receive from/to another process.
+  integer, save          :: DCmaxnd
+    !! Maximum size of matrix that we should send/receive
+    !! from/to another process.
+  integer, save, pointer :: DCBuffer(:)
+    !! Buffer for information exchage between nodes.
+  integer, save, pointer :: DCsrc(:)
+    !! Process ID of the source.
+  integer, save, pointer :: DCdst(:)
+    !! Process ID of the destination.
+  integer, save, pointer :: DCsic(:)
+    !! Number of orbitals to send/receive.
+  integer, save, pointer :: DCinvp(:)
+    !! Permutation vector used to transform the received data
+    !! to the local ordering.
+
+  ! Routines and procedures.
   public :: matrixOtoM_pr, matrixMtoO_pr
   public :: CreateLocalDscfPointers_pr, resetDscfPointers_pr
 
   interface matrixMtoO_pr
+    !! Interface for complex and real cases.
     module procedure matrixMtoOR
     module procedure matrixMtoOC
   end interface matrixMtoO_pr
-
-! -----------------------------------------------------------------------------
-! Variables for parallel communication management.
-! Originally from m_dscfcomm:
-!   integer DCsize         : Number of communications.
-!   integer DCself         : Number of orbitals that the current process keeps.
-!   integer DCtotal        : Total Number of orbitals of the local matrix.
-!   integer DCmax          : Maximum number of orbitals that we should send or
-!                            receive from/to another process.
-!   integer DCmaxnd        : Maximum size of matrix that we should send/receive
-!                            from/to another process.
-!   integer DCBuffer(:)    : Buffer that contains all the data.
-!   integer DCsrc(DCsize)  : Process ID of the source.
-!   integer DCdst(DCsize)  : Process ID of the destiny.
-!   integer DCsic(DCsize)  : Number of orbitals to send/receive.
-!   integer DCinvp(DCtotal): Permutation vector used to transform the received
-!                            data to the local ordering.
-  integer, save          :: DCsize, DCself, DCtotal, DCmax, DCmaxnd
-  integer, save, pointer :: DCsrc(:), DCdst(:), DCsic(:), DCinvp(:)
 
   private :: dscfComm
 
   ! Auxiliary variables.
   private
   logical, save          :: first_time = .true.
-  integer, save, pointer :: DCBuffer(:)
-CONTAINS
+    !! First time this module is called.
+contains
 
 subroutine resetDscfPointers_pr( )
+  !! Deallocates all module arrays.
   use alloc, only : de_alloc
   implicit none
   call de_alloc( DCBuffer,  'DCBuffer',  'dscfComm' )
@@ -80,24 +89,22 @@ subroutine resetDscfPointers_pr( )
 end subroutine resetDscfPointers_pr
 
 subroutine CreateLocalDscfPointers_pr( nmpl, nuotot, numd, listdptr, listd )
-!------------------------------------------------------------------------------
-! Calculates the values of the orbitals at the mesh points. It also computes
-! the communications needed to move data ordered by orbitals to data ordered by
-! mesh (function dscfComm). All-to-all communications has been substituted by
-! point-to-point communications.
-!
-! Input :
-!   integer nmpl          : Number of mesh points in unit cell locally
-!   integer nuotot        : Total number of basis orbitals in unit cell
-!   integer numd(nuo)     : Number of nonzero Hamiltonian matrix elements for
-!                           matrix row
-!   integer listdptr(nuo) : Pointer to start of rows of Hamiltonian
-!   integer listd(maxnh)  : Nonzero-H-matrix element column indexes for each
-!                           matrix row
-!
-! Output :
-!   All output quantities are in the module meshdscf
-!------------------------------------------------------------------------------
+  !! Calculates the values of the orbitals at the mesh points. It also
+  !! computes the communications needed to move data ordered by orbitals to
+  !! data ordered by mesh (function dscfComm). 
+  !!
+  ! Input :
+  !   integer nmpl          : Number of mesh points in unit cell locally
+  !   integer nuotot        : Total number of basis orbitals in unit cell
+  !   integer numd(nuo)     : Number of nonzero Hamiltonian matrix elements for
+  !                           matrix row
+  !   integer listdptr(nuo) : Pointer to start of rows of Hamiltonian
+  !   integer listd(maxnh)  : Nonzero-H-matrix element column indexes for each
+  !                           matrix row
+  !
+  ! Output :
+  !   All output quantities are in the module meshdscf
+  !
   use alloc       , only : re_alloc, de_alloc
   use atomlist    , only : indxupr
   use meshphi     , only : endphtpr, lstphtpr
@@ -110,10 +117,15 @@ subroutine CreateLocalDscfPointers_pr( nmpl, nuotot, numd, listdptr, listd )
 
   implicit none
   integer, intent(in) :: nmpl
+    !! Number of mesh points in unit cell locally.
   integer, intent(in) :: nuotot
+    !! Total number of basis orbitals in unit cell.
   integer, intent(in) :: numd(*)
+    !! Number of nonzero Hamiltonian matrix elements for matrix row.
   integer, intent(in) :: listdptr(*)
+    !! Pointer to start of rows of Hamiltonian.
   integer, intent(in) :: listd(*)
+    !! Nonzero-H-matrix element column indexes for each matrix row.
 
   integer          :: ii, io, iio, ip, imp, iu, numdele, maxndmax, nsize, &
                       nn, mm
@@ -283,23 +295,22 @@ subroutine CreateLocalDscfPointers_pr( nmpl, nuotot, numd, listdptr, listd )
 end subroutine CreateLocalDscfPointers_pr
 
 subroutine matrixOtoM_pr( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL )
-!------------------------------------------------------------------------------
-! Transforms a matrix which is distributed by block cyclic distribution of
-! orbitals to a matrix that contains all the orbital rows needed for a mesh
-! point distribution over the nodes.
-!
-! Input:
-!   integer maxnd             : First dimension of Dscf.
-!   integer numd(nuo)         : Number of non-zero elements in row of Dscf.
-!   integer listdptr(nuo)     : Pointer to start of rows in Dscf.
-!   integer maxndl            : First dimension of DscfL.
-!   integer nuo               : Local no. of orbitals in unit cell.
-!   integer nspin             : Number of spin components.
-!   real*8  Dscf(maxnd,nspin) : Matrix in orbital distributed form.
-!
-! Output:
-!   real*8  DscfL(maxndl,nspin) : Matrix in mesh distributed form.
-!------------------------------------------------------------------------------
+  !! Transforms a matrix which is distributed by block cyclic distribution of
+  !! orbitals to a matrix that contains all the orbital rows needed for a mesh
+  !! point distribution over the nodes.
+  !
+  ! Input:
+  !   integer maxnd             : First dimension of Dscf.
+  !   integer numd(nuo)         : Number of non-zero elements in row of Dscf.
+  !   integer listdptr(nuo)     : Pointer to start of rows in Dscf.
+  !   integer maxndl            : First dimension of DscfL.
+  !   integer nuo               : Local no. of orbitals in unit cell.
+  !   integer nspin             : Number of spin components.
+  !   real*8  Dscf(maxnd,nspin) : Matrix in orbital distributed form.
+  !
+  ! Output:
+  !   real*8  DscfL(maxndl,nspin) : Matrix in mesh distributed form.
+
   use alloc       , only : re_alloc, de_alloc
   use precision   , only : dp
 #ifdef MPI
@@ -311,13 +322,21 @@ subroutine matrixOtoM_pr( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL
 
   implicit none
   integer, intent(in)  :: maxnd
+    !! First dimension of Dscf.
   integer, intent(in)  :: maxndl
+    !! First dimension of DscfL.
   integer, intent(in)  :: nspin
+    !! Number of spin components.
   integer, intent(in)  :: nuo
+    !! Local no. of orbitals in unit cell.
   integer, intent(in)  :: numd(nuo)
+    !! Number of non-zero elements in row of Dscf.
   integer, intent(in)  :: listdptr(nuo)
+    !! Pointer to start of rows in Dscf.
   real(dp),intent(in)  :: Dscf(maxnd,nspin)
+    !! Matrix in orbital distributed form.
   real(dp),intent(out) :: DscfL(maxndl,nspin)
+    !! Matrix in mesh distributed form.
 
   integer           :: io, ispin, ii
 #ifdef MPI
@@ -396,26 +415,25 @@ subroutine matrixOtoM_pr( maxnd, numd, listdptr, maxndl, nuo, nspin, Dscf, DscfL
 end subroutine matrixOtoM_pr
 
 subroutine matrixMtoOR( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
-!------------------------------------------------------------------------------
-! Transforms a matrix which is distributed by mesh points to a matrix
-! that is distributed by a block cyclic distribution over the orbitals
-! and adds it to an existing array of this form.
-!
-! Input:
-!   integer maxnvl           : First dimension of VsL and maximum number of
-!                              nonzero elements in VsL.
-!   integer maxnv            : First dimension of Vs and maximum number of
-!                              nonzero elements in Vs.
-!   integer numVs(nuo)       : Number of non-zero elements in row of Vs.
-!   integer listVsptr(nuo)   : Pointer to start of rows in Vs.
-!   integer nuo              : Local no. of orbitals in unit cell.
-!   integer nspin            : Number of spin components.
-!   real*8  VsL(maxnvl,nspin): Mesh contribution to be added to Vs.
-!
-! Input/Output:
-!   real*8  Vs(maxnv,nspin)  : Value of nonzero elements in each row of Vs to
-!                              which the matrix elements are added up.
-!------------------------------------------------------------------------------
+  !! Transforms a matrix which is distributed by mesh points to a matrix
+  !! that is distributed by a block cyclic distribution over the orbitals
+  !! and adds it to an existing array of this form.
+  !
+  ! Input:
+  !   integer maxnvl           : First dimension of VsL and maximum number of
+  !                              nonzero elements in VsL.
+  !   integer maxnv            : First dimension of Vs and maximum number of
+  !                              nonzero elements in Vs.
+  !   integer numVs(nuo)       : Number of non-zero elements in row of Vs.
+  !   integer listVsptr(nuo)   : Pointer to start of rows in Vs.
+  !   integer nuo              : Local number of orbitals in unit cell.
+  !   integer nspin            : Number of spin components.
+  !   real*8  VsL(maxnvl,nspin): Mesh contribution to be added to Vs.
+  !
+  ! Input/Output:
+  !   real*8  Vs(maxnv,nspin)  : Value of nonzero elements in each row of Vs to
+  !                              which the matrix elements are added up.
+
   use alloc       , only : re_alloc, de_alloc
   use precision   , only : dp
 
@@ -428,13 +446,22 @@ subroutine matrixMtoOR( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
 
   implicit none
   integer , intent(in)    :: maxnv
+    !! First dimension of Vs and maximum number of nonzero elements in Vs.
   integer , intent(in)    :: maxnvl
+    !! First dimension of VsL and maximum number of nonzero elements in VsL.
   integer , intent(in)    :: nspin
+    !! Number of spin components.
   integer , intent(in)    :: nuo
+    !! Local number of orbitals in unit cell.
   integer , intent(in)    :: numVs(nuo)
+    !! Number of non-zero elements in row of Vs.
   integer , intent(in)    :: listVsptr(nuo)
+    !! Pointer to start of rows in Vs.
   real(dp), intent(in)    :: VsL(maxnvl,nspin)
+    !! Mesh contribution to be added to Vs.
   real(dp), intent(inout) :: Vs(maxnv,nspin)
+    !! Value of nonzero elements in each row of Vs to which the matrix
+    !! elements are added up.
 
   integer :: i, iu, ispin
 #ifdef MPI
@@ -518,25 +545,24 @@ subroutine matrixMtoOR( maxnvl, maxnv, numVs, listVsptr, nuo, nspin, VsL, Vs )
 end subroutine matrixMtoOR
 
 subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
-!------------------------------------------------------------------------------
-! Transforms a matrix which is distributed by mesh points to a matrix that is
-! distributed by a block cyclic distribution over the orbitals and adds it to
-! an existing array of this form.
-!
-! Input:
-!   integer maxnvl          : First dimension of VsL and maximum number of
-!                             nonzero elements in VsL.
-!   integer maxnv           : First dimension of Vs and maximum number of
-!                             nonzero elements in Vs.
-!   integer numVs(nuo)      : Number of non-zero elements in row of Vs.
-!   integer listVsptr(nuo)  : Pointer to start of rows in Vs.
-!   integer nuo             : Local no. of orbitals in unit cell.
-!   real*8  VsL(maxnvl,2)   : Mesh contribution to be added to Vs.
-!
-! Input/Output:
-!   complex*8  Vs(maxnv)    : Value of nonzero elements in each row of Vs to
-!                             which the matrix elements are added up.
-!------------------------------------------------------------------------------
+  !! Transforms a matrix which is distributed by mesh points to a matrix that is
+  !! distributed by a block cyclic distribution over the orbitals and adds it to
+  !! an existing array of this form.
+  !
+  ! Input:
+  !   integer maxnvl          : First dimension of VsL and maximum number of
+  !                             nonzero elements in VsL.
+  !   integer maxnv           : First dimension of Vs and maximum number of
+  !                             nonzero elements in Vs.
+  !   integer numVs(nuo)      : Number of non-zero elements in row of Vs.
+  !   integer listVsptr(nuo)  : Pointer to start of rows in Vs.
+  !   integer nuo             : Local no. of orbitals in unit cell.
+  !   real*8  VsL(maxnvl,2)   : Mesh contribution to be added to Vs.
+  !
+  ! Input/Output:
+  !   complex*8  Vs(maxnv)    : Value of nonzero elements in each row of Vs to
+  !                             which the matrix elements are added up.
+
   use alloc       , only : re_alloc, de_alloc
   use precision   , only : dp
 
@@ -549,12 +575,23 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
 
   implicit none
   integer    , intent(in)    :: maxnv
+    !! First dimension of Vs and maximum number of nonzero elements in Vs.
   integer    , intent(in)    :: maxnvl
+    !! First dimension of VsL and maximum number of nonzero elements in VsL.
+  integer    , intent(in)    :: nspin
+    !! Number of spin components.
   integer    , intent(in)    :: nuo
+    !! Local number of orbitals in unit cell.
   integer    , intent(in)    :: numVs(nuo)
+    !! Number of non-zero elements in row of Vs.
   integer    , intent(in)    :: listVsptr(nuo)
+    !! Pointer to start of rows in Vs.
   real(dp)   , intent(in)    :: VsL(maxnvl,2)
-  complex(dp), intent(inout) :: Vs(maxnv)
+    !! Mesh contribution to be added to Vs.
+  complex(dp), intent(inout) :: Vs(maxnv,nspin)
+    !! Value of nonzero elements in each row of Vs to which the matrix
+    !! elements are added up.
+
 
   integer :: i, iu, irelim
 #ifdef MPI
@@ -641,25 +678,24 @@ subroutine matrixMtoOC( maxnvl, maxnv, numVs, listVsptr, nuo, VsL, Vs )
 end subroutine matrixMtoOC
 
 subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
-!------------------------------------------------------------------------------
-! Precomputes the needed communications to transform a matrix that is
-! distributed by orbitals to one distributed by mesh.
-!
-! INPUT:
-!   integer nuotot            : Total number of basis orbitals in unit cell.
-!   integer nrowsDscfL        : Local number of rows of matrix DSCF.
-!   integer NeedDscfL(nuotot) : Permutation vector of orbitals, global to local.
-!
-! OUTPUT:
-!   The output values are in the module.
-!
-! BEHAVIOR:
-!   Count the number of orbitals that we should receive from every process.
-!   Create a list of communications that every process should do. The process 0
-!   receives all of the communications and calls scheduleComm to planify the
-!   communication schedule. The rest of processes receive the schedule from
-!   from process 0.
-!------------------------------------------------------------------------------
+  !! Precomputes the needed communications to transform a matrix that is
+  !! distributed by orbitals to one distributed by mesh.
+  !!
+  ! INPUT:
+  !   integer nuotot           : Total number of basis orbitals in unit cell.
+  !   integer nrowsDscfL       : Local number of rows of matrix DSCF.
+  !   integer NeedDscfL(nuotot): Permutation vector of orbitals, global->local.
+  !
+  ! OUTPUT:
+  !   The output values are in the module.
+  !
+  ! BEHAVIOR:
+  !! Counts the number of orbitals that we should receive from every process.
+  !! Then creates a list of communications that every process should do. The
+  !! process 0 receives all of the communications and calls scheduleComm to
+  !! planify the communication schedule. Finally, the rest of processes receive
+  !! the schedule from process 0.
+
   use alloc       , only : re_alloc, de_alloc
   use parallel    , only : NODE, NODES
   use parallelsubs, only : WhichNodePrim
@@ -671,8 +707,11 @@ subroutine dscfComm( nuotot, nrowsDscfL, NeedDscfL )
 #endif
   implicit none
   integer, intent(in) :: nuotot
+    !! Total number of basis orbitals in unit cell.
   integer, intent(in) :: nrowsDscfL
+    !! Local number of rows of matrix DSCF.
   integer, intent(in) :: NeedDscfL(nuotot)
+    !! Permutation vector of orbitals, global to local.
 
   integer             :: ii, io, ANode, BNode, PP, ncom, com, pos, nn
   integer, pointer    :: neights(:), Gneights(:,:), src(:), dst(:), sereBUF(:),&

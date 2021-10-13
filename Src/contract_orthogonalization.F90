@@ -6,20 +6,20 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_ortho
-  ! This module contains routines to orthogonalise contraction coefficients
-  ! within each atom, so that each contracted atomic orbital is orthogonal
-  ! to each other. Both Gram-Schmidt (default) and Lowding orthogonalisations
-  ! are possible.
-  !
-  ! These is not used in standard contracted basis calculation but it can be
-  ! enabled via the "Basis.Contraction.Orthog T" boolean option.
-  !
-  ! Other relevant options are:
-  !   Basis.Contraction.Orthog.Method (1,2):
-  !           Do a Gram-Schmidt (1, default) or Lowding (2) orthogonalisation.
-  !   Basis.Contraction.Orthog.Steps N:
-  !           Orthogonalise only every N contraction minimization steps
-  !           (default 1).
+  !! This module contains routines to orthogonalise contraction coefficients
+  !! within each atom, so that each contracted atomic orbital is orthogonal
+  !! to each other. Both Gram-Schmidt (default) and Lowding orthogonalisations
+  !! are possible.
+  !!
+  !! These is not used in standard contracted basis calculation but it can be
+  !! enabled via the "Basis.Contraction.Orthog T" boolean option.
+  !!
+  !! Other relevant options are:
+  !!   Basis.Contraction.Orthog.Method (1,2):
+  !!           Do a Gram-Schmidt (1, default) or Lowding (2) orthogonalisation.
+  !!   Basis.Contraction.Orthog.Steps N:
+  !!           Orthogonalise only every N contraction minimization steps
+  !!           (default 1).
   use precision, only : dp
 
   implicit none
@@ -35,22 +35,29 @@ module contract_ortho
                                        ! variables.
   private
   logical :: initialized = .false.
+    !! If we already initialized the module.
   logical :: do_orthogonalization = .false.
-  integer :: orthog_method = 1              ! 1 = Gram-Schmidt, 2 = Lowdin.
-  integer :: orthog_steps  = 1              ! Orthogonalise every N steps.
+    !! Whether we are orthogonalizing contraction coefficients.
+  integer :: orthog_method = 1
+    !! 1 = Gram-Schmidt, 2 = Lowdin.
+  integer :: orthog_steps  = 1
+    !! Orthogonalise every N contraction-optimization steps.
 
-  ! Atomic overlaps for a given species, i.e. between orbitals of
-  ! the same atom.
-  type spec_overlaps_base
-  real(dp), allocatable :: S(:,:)
-  end type spec_overlaps_base
-  type(spec_overlaps_base), allocatable :: species_overlaps(:)
+  type spec_overlaps_t
+    !! Structure wrapper for orbital overlaps within an atom.
+    real(dp), allocatable :: S(:,:)
+      !! Matrix containing the overlaps.
+  end type spec_overlaps_t
+
+  type(spec_overlaps_t), allocatable :: species_overlaps(:)
+    !! Atomic overlaps for a given species, i.e. between orbitals of
+    !! the same atom.
 
 contains
   ! PUBLIC ROUTINES
 
   subroutine set_orthogonalization()
-    ! Sets up orthogonalisation options from the fdf file.
+    !! Sets up orthogonalisation options from the fdf file.
     use fdf, only : fdf_get
     implicit none
 
@@ -65,10 +72,11 @@ contains
   end subroutine set_orthogonalization
 
   function doing_orthog( step ) result( do_ortho )
-    ! We check if we orthogonalise contraction coefficients in this
-    ! contraction optimisation step.
+    !! We check if we orthogonalise contraction coefficients in this
+    !! contraction optimization step.
     implicit none
     integer, intent(in), optional :: step
+      !! Current contraction optimization step.
     logical :: do_ortho
 
     if ( present(step) ) then
@@ -79,13 +87,16 @@ contains
   end function doing_orthog
 
   subroutine orthogonalize_coefficients( n_atoms, isa, normalize )
-    ! Calls the normalisation routines depending on the method chosen,
-    ! defaulting to Gram-Schmidt. In that case, normalisation is optional
-    ! but usually recommended; thus there is no input option for that.
+    !! Calls the normalization routines depending on the method chosen,
+    !! defaulting to Gram-Schmidt. In that case, normalization is optional
+    !! but usually recommended; thus there is no input option for that.
     implicit none
     integer , intent(in) :: n_atoms
+      !! Number of atoms in unit cell.
     integer , intent(in) :: isa(*)
+      !! Species index for each atom.
     logical , intent(in) :: normalize
+      !! Whether we normalize in addition to orthogonalizing.
 
     if ( .not. initialized ) then
       call get_species_overlaps()
@@ -103,8 +114,8 @@ contains
   end subroutine orthogonalize_coefficients
 
   subroutine orthog_deinit()
-    ! We deallocate the array containing the overlaps
-    ! between orbitals of the same atom species.
+    !! We deallocate the array containing the overlaps
+    !! between orbitals of the same atom species.
     implicit none
     integer :: iatom
 
@@ -120,30 +131,41 @@ contains
   end subroutine orthog_deinit
 
   ! PRIVATE ROUTINES
-  subroutine set_spec_overlap(ispec, ipr, jpr, Sij)
-    ! Stores the overlaps between primitives i and j
-    ! within the same atom species.
+  subroutine set_spec_overlap( ispec, ipr, jpr, Sij )
+    !! Stores the overlaps between primitives i and j
+    !! within the same atom species.
     implicit none
-    integer , intent(in) :: ispec, ipr, jpr
+    integer , intent(in) :: ispec
+      !! Species index.
+    integer , intent(in) :: ipr
+      !! Primitive index i.
+    integer , intent(in) :: jpr
+      !! Primitive index j.
     real(dp), intent(in) :: Sij
+      !! Overlap value between i and j.
 
     species_overlaps(ispec)%S(ipr,jpr) = Sij
     species_overlaps(ispec)%S(jpr,ipr) = Sij
   end subroutine set_spec_overlap
 
-  function spec_S(ispec, ipr, jpr) result(Sij)
-    ! Returns the value of the stored overlap between
-    ! primitives i and j within the same atom species.
+  function spec_S( ispec, ipr, jpr ) result( Sij )
+    !! Returns the value of the stored overlap between
+    !! primitives i and j within the same atom species.
     implicit none
-    integer , intent(in) :: ispec, ipr, jpr
+    integer , intent(in) :: ispec
+      !! Species index.
+    integer , intent(in) :: ipr
+      !! Primitive index i.
+    integer , intent(in) :: jpr
+      !! Primitive index j.
     real(dp) :: Sij
 
     Sij = species_overlaps(ispec)%S(ipr,jpr)
   end function spec_S
 
-  subroutine get_species_overlaps()
-    ! Calculates the overlaps between primitives i and j of a given
-    ! atom species, then we store the result via set_spec_overlap.
+  subroutine get_species_overlaps( )
+    !! Calculates the overlaps between primitives i and j of a given
+    !! atom species, then we store the result via set_spec_overlap.
     use atm_types  , only : nspecies
     use atmfuncs   , only : noprims, orb_gindex
     use m_new_matel, only : new_MATEL
@@ -175,8 +197,8 @@ contains
   end subroutine get_species_overlaps
 
   subroutine orthogonalize_coefficients_GS( n_atoms, isa, normalize )
-    ! Orthogonalise using Gramm-Schmidt method. The method itself is
-    ! as follows:
+    !! Orthogonalise using Gramm-Schmidt method.
+    ! The method itself is as follows:
     !  Given a set of vectors {V}, we want othogonalised/normalised
     !  vectors {U}. We define the projector proj_u(V) as:
     !          proj_u(V) = < U | V > / < U | U > * U
@@ -199,8 +221,11 @@ contains
 
     implicit none
     integer , intent(in) :: n_atoms
+      !! Number of atoms in unit cell.
     integer , intent(in) :: isa(*)
+      !! Atomic species index.
     logical , intent(in) :: normalize
+      !! Whether we should normalize in addition to orthogonalizing.
 
     integer  :: is, ia, ipr, jpr, ioa, joa
     real(dp) :: Sterm, Unorm, tmp
@@ -268,7 +293,7 @@ contains
   end subroutine orthogonalize_coefficients_GS
 
   subroutine orthogonalize_coefficients_Low( n_atoms, isa )
-    ! Orthogonalise using Lowdin method.
+    !! Orthogonalise using Lowdin method.
     !   For this purpose, we calculate the original overlap matrix
     ! between the contracted orbitals. Then we decompose that
     ! matrix via Lowdin or eigenvalue decomoposition (DSYEV here),
@@ -286,7 +311,9 @@ contains
 
     implicit none
     integer , intent(in) :: n_atoms
+      !! Number of atoms in unit cell.
     integer , intent(in) :: isa(*)
+      !! Atomic species index.
 
     integer  :: is, ia, ipr, jpr, ioa, joa, lwork, msize, info, ielem
     real(dp) :: Sterm, tmp

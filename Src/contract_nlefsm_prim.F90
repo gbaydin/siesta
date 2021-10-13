@@ -6,8 +6,8 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module nlefsm_primit_m
-  !   This module contains adaptations of nlefsm and nlefsm_SO_off to the
-  ! primitive orbitals adding matrix contributions due to VKB interactions.
+  !! This module contains adaptations of nlefsm and nlefsm_SO_off to the
+  !! primitive orbitals adding matrix contributions due to VKB interactions.
   use precision, only : dp
 
   implicit none
@@ -19,8 +19,8 @@ contains
 
   subroutine nlefsm_prim( scell, nua, na, isa, xa, maxnM, lastkb, lastpr, &
                           iphKB, iprimit, numM, listMptr, listM, H0 )
-    ! Calculates non-local (NL) pseudopotential contribution to hamiltonian
-    ! matrix elements in the primitive basis space.
+    !! Calculates non-local (NL) pseudopotential contribution to hamiltonian
+    !! matrix elements in the primitive basis space.
     ! Adapted from nlefsm.
     !
     ! Input:
@@ -30,20 +30,20 @@ contains
     !   isa(na)      : Species index of each atom.
     !   xa(3,na)     : Atomic positions in cartesian coordinates.
     !   maxnM        : First dimension of H and listM.
-    !   lastkb(0:na) : Position of last KB projector of each atom
-    !   lastpr(0:na) : Position of last primitive orbital of each atom
+    !   lastkb(0:na) : Position of last KB projector of each atom.
+    !   lastpr(0:na) : Position of last primitive orbital of each atom.
     !   iphKB(nokb)  : Index of each KB projector in its atom,
-    !                  where nokb=lastkb(na)
+    !                  where nokb=lastkb(na).
     !   iprimit(npr) : Primitive orbital index of each orbital in its atom,
-    !                  where npr=lastpr(na)
+    !                  where npr=lastpr(na).
     !   numM(nuo)    : Number of nonzero elements of each row of the
-    !                  hamiltonian matrix
+    !                  hamiltonian matrix.
     !   listMptr(nuo): Pointer to the start of each row (-1) of the
-    !                  hamiltonian matrix
+    !                  hamiltonian matrix.
     !   listM(maxnM) : Nonzero hamiltonian-matrix element column
-    !                  indexes for each matrix row
+    !                  indexes for each matrix row.
     ! Input/Output:
-    !   H0(maxnM)    : NL Hamiltonian (added to input H)
+    !   H0(maxnM)    : Non-local Hamiltonian (added to input H).
     use alloc       , only : re_alloc, de_alloc
     use atmfuncs    , only : rcut, epskb, orb_gindex, kbproj_gindex, nkbfis, &
                               noprims
@@ -59,19 +59,33 @@ contains
 
     implicit none
     real(dp), intent(in)    :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
     integer,  intent(in)    :: na
+      !! Number of atoms in supercell.
     integer,  intent(in)    :: nua
+      !! Number of atoms in unit cell.
     real(dp), intent(in)    :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
     integer,  intent(in)    :: isa(na)
+      !! Species index of each atom.
     integer,  intent(in)    :: maxnM
+      !! First dimension of H and listM.
     integer,  intent(in)    :: lastkb(0:na)
+      !! Position of last KB projector of each atom.
     integer,  intent(in)    :: lastpr(0:na)
+      !! Position of last primitive orbital of each atom
     integer,  intent(in)    :: iphKB(*)
+      !! Index of each KB projector in its atom.
     integer,  intent(in)    :: iprimit(*)
+      !! Primitive orbital index of each orbital in its atom.
     integer,  intent(in)    :: numM(*)
+      !! Number of nonzero elements of each row of the Hamiltonian matrix.
     integer,  intent(in)    :: listMptr(*)
+      !! Pointer to the start of each row (-1) of the Hamiltonian matrix.
     integer,  intent(in)    :: listM(maxnM)
+      !! Pointer to the start of each row (-1) of the Hamiltonian matrix.
     real(dp), intent(inout) :: H0(maxnM)
+      !! Non-local Hamiltonian (added to input H).
 
     ! maxno  = maximum number of basis orbitals overlapping a KB projector
     ! This should be estimated beforehand, to avoid checks,
@@ -327,10 +341,10 @@ contains
   subroutine nlefsm_prim_SO_off( scell, nua, na, isa, xa, maxnM, lastkb, &
                                  lastpr, iphKB, iprimit, numM, listMptr, &
                                  listM, H0, H0_off, ill_defined_sr_so_split )
-    ! nlefsm_SO_off calculates the KB elements to the total Hamiltonian (including the
-    ! SO contribution) when Off-Site Spin Orbit is included in the calculation.
-    ! Calculates non-local (NL) pseudopotential contribution to Hamiltonian
-    ! matrix elements. And adapted from nlefsm_SO_off.
+    !! nlefsm_SO_off calculates the KB elements to the total Hamiltonian (including the
+    !! SO contribution) when Off-Site Spin Orbit is included in the calculation.
+    !! Calculates non-local (NL) pseudopotential contribution to Hamiltonian
+    !! matrix elements. And adapted from nlefsm_SO_off.
     !
     ! Input:
     !   scell(3,3)             : Supercell vectors SCELL(IXYZ,IVECT).
@@ -369,22 +383,38 @@ contains
     use siesta_options, only : split_sr_so
 
     implicit none
-    real(dp)   , intent(in)    :: scell(3,3)
-    integer    , intent(in)    :: na
-    integer    , intent(in)    :: nua
-    integer    , intent(in)    :: isa(na)
-    real(dp)   , intent(in)    :: xa(3,na)
-    integer    , intent(in)    :: lastkb(0:na)
-    integer    , intent(in)    :: lastpr(0:na)
-    integer    , intent(in)    :: iphKB(*)
-    integer    , intent(in)    :: iprimit(*)
-    integer    , intent(in)    :: maxnM
-    integer    , intent(in)    :: numM(*)
-    integer    , intent(in)    :: listMptr(*)
-    integer    , intent(in)    :: listM(maxnM)
-    real(dp)   , intent(inout) :: H0(maxnM)
+    real(dp), intent(in)       :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
+    integer,  intent(in)       :: na
+      !! Number of atoms in supercell.
+    integer,  intent(in)       :: nua
+      !! Number of atoms in unit cell.
+    real(dp), intent(in)       :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
+    integer,  intent(in)       :: isa(na)
+      !! Species index of each atom.
+    integer,  intent(in)       :: maxnM
+      !! First dimension of H and listM.
+    integer,  intent(in)       :: lastkb(0:na)
+      !! Position of last KB projector of each atom.
+    integer,  intent(in)       :: lastpr(0:na)
+      !! Position of last primitive orbital of each atom
+    integer,  intent(in)       :: iphKB(*)
+      !! Index of each KB projector in its atom.
+    integer,  intent(in)       :: iprimit(*)
+      !! Primitive orbital index of each orbital in its atom.
+    integer,  intent(in)       :: numM(*)
+      !! Number of nonzero elements of each row of the Hamiltonian matrix.
+    integer,  intent(in)       :: listMptr(*)
+      !! Pointer to the start of each row (-1) of the Hamiltonian matrix.
+    integer,  intent(in)       :: listM(maxnM)
+      !! Pointer to the start of each row (-1) of the Hamiltonian matrix.
+    real(dp), intent(inout)    :: H0(maxnM)
+      !! Non-local Hamiltonian (added to input H).
     complex(dp), intent(inout) :: H0_off(maxnM,4)
+      !! Non-local off-site Hamiltonian (added to input H).
     logical    , intent(out)   :: ill_defined_sr_so_split
+      !! Indicates whether we have an ill defined split for debugging purposes.
 
     external ::   timer
 
@@ -646,17 +676,20 @@ contains
 
   subroutine calc_Vj_offsiteSO( l, epskb, Ski, Skj, grSki, &
                                 V_ion, V_so, split_sr_so )
-    ! Evaluates:
-    !    <i|V_NL|j>, where V_NL= Sum_{j,mj} |V,j,mj><V,j,mj|
-    ! Constructs the NL operator from the l+/- 1/2 information, which
-    ! is passed in two blocks. Hence the re-dimensioning of the dummy
-    ! arguments:
-    !      Ski(-l:l,2) means that there are '2' blocks of 2l+1 values
-    !      and so on.
-    ! The two epskb values correspond to the l-1/2 and l+1/2 blocks,
-    ! respectively (all the projectors in a block have the same value)
-    ! On output, V_so and V_sr (V_ion) are separated, unless split_sr_so is .false.
-    ! The force contributions are not separated
+    !! Evaluates:
+    !!
+    !!    <i|V_NL|j>, where V_NL= Sum_{j,mj} |V,j,mj><V,j,mj|
+    !!
+    !! Constructs the NL operator from the l+/- 1/2 information, which
+    !! is passed in two blocks. Hence the re-dimensioning of the dummy
+    !! arguments:
+    !!      Ski(-l:l,2) means that there are '2' blocks of 2l+1 values
+    !!      and so on.
+    !! The two epskb values correspond to the l-1/2 and l+1/2 blocks,
+    !! respectively (all the projectors in a block have the same value).
+    !!
+    !! On output, V_so and V_sr (V_ion) are separated, unless split_sr_so
+    !! is false. The force contributions are not separated.
     implicit none
     integer     , intent(in)  :: l
     real(dp)    , intent(in)  :: epskb(2)

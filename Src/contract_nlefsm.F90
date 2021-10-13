@@ -6,12 +6,12 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module nlefsm_cont_m
-  !   This module contains adaptations of nlefsm and nlefsm_SO_off to the
-  ! contracted orbitals scheme, adding matrix, forces and stress contributions
-  ! due to VKB interactions.
-  !   In both cases the adaptation is pretty simple: for each atom-atom
-  ! interaction, we first calculate the primitive terms for Ski and its
-  ! gradient, and we contract them afterwards.
+  !! This module contains adaptations of nlefsm and nlefsm_SO_off to the
+  !! contracted orbitals scheme, adding matrix, forces and stress contributions
+  !! due to VKB interactions.
+  !! In both cases the adaptation is pretty simple: for each atom-atom
+  !! interaction, we first calculate the primitive terms for Ski and its
+  !! gradient, and we contract them afterwards.
 
   implicit none
   public :: nlefsm_cont
@@ -24,8 +24,8 @@ contains
                           lasto,  lastkb, iphorb, iphKB, &
                           numh, listhptr, listh, nspin, Dscf, Enl, fa,   &
                           stress, H , matrix_elements_only )
-    ! Calculates non-local (NL) pseudopotential contribution to total
-    ! energy, atomic forces, stress and hamiltonian matrix elements.
+    !! Calculates non-local (NL) pseudopotential contribution to total
+    !! energy, atomic forces, stress and hamiltonian matrix elements.
     ! Energies in Ry. Lengths in Bohr. Adapted from nlefsm.
     !
     ! Input:
@@ -80,27 +80,49 @@ contains
 
     implicit none
     real(dp), intent(in)    :: scell(3,3)
-    integer,  intent(in)    :: nua
+      !! Supercell vectors SCELL(IXYZ,IVECT).
     integer,  intent(in)    :: na
-    integer,  intent(in)    :: isa(na)
+      !! Number of atoms in supercell.
+    integer,  intent(in)    :: nua
+      !! Number of atoms in unit cell.
     real(dp), intent(in)    :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
+    integer,  intent(in)    :: isa(na)
+      !! Species index of each atom.
     integer,  intent(in)    :: indxua(na)
-    integer,  intent(in)    :: lasto(0:na)
+      !! Index of equivalent atom in unit cell.
     integer,  intent(in)    :: lastkb(0:na)
-    integer,  intent(in)    :: iphorb(*)
+      !! Position of last KB projector of each atom.
+    integer,  intent(in)    :: lasto(0:na)
+      !! Position of last orbital of each atom.
     integer,  intent(in)    :: iphKB(*)
-    integer,  intent(in)    :: maxnd
+      !! Index of each KB projector in its atom.
+    integer,  intent(in)    :: iphorb(*)
+      !! Orbital index of each orbital in its atom.
     integer,  intent(in)    :: maxnh
+      !! First dimension of H and listh.
+    integer,  intent(in)    :: maxnd
+      !! First dimension of Dscf.
     integer,  intent(in)    :: numh(*)
+      !! Number of nonzero elements of each row of the Hamiltonian matrix.
     integer,  intent(in)    :: listhptr(*)
+      !! Pointer to the start of each row (-1) of the Hamiltonian matrix.
     integer,  intent(in)    :: listh(maxnh)
+      !! Pointer to the start of each row (-1) of the Hamiltonian matrix.
     logical,  intent(in)    :: matrix_elements_only
+      !! Only compute matrix elements, skipping forces and stress.
     integer,  intent(in)    :: nspin
+      !! Number of spin components.
     real(dp), intent(in)    :: Dscf(maxnd,nspin)
-    real(dp), intent(inout) :: fa(3,nua)
-    real(dp), intent(inout) :: stress(3,3)
-    real(dp), intent(inout) :: H(maxnh,nspin)
+      !! Density matrix.
     real(dp), intent(out)   :: Enl
+      !! Non-local energy contribution.
+    real(dp), intent(inout) :: fa(3,nua)
+      !! Atomic forces.
+    real(dp), intent(inout) :: stress(3,3)
+      !! Cell stress components.
+    real(dp), intent(inout) :: H(maxnh,nspin)
+      !! Non-local Hamiltonian (added to input H).
 
     real(dp) :: volcel
     external :: timer, volcel
@@ -421,8 +443,8 @@ contains
                                  nspin, Enl, Enl_offsiteSO, fa, stress, H0,    &
                                  H0_off, matrix_elements_only, &
                                  ill_defined_sr_so_split )
-    ! Calculates non-local (NL) pseudopotential contribution to total energy,
-    ! atomic forces, stress and hamiltonian matrix elements.
+    !! Calculates non-local (NL) pseudopotential contribution to total energy,
+    !! atomic forces, stress and hamiltonian matrix elements.
     ! Adapted from nlefsm_SO_off.
     !
     ! Input:
@@ -481,28 +503,53 @@ contains
 
     implicit none
     real(dp)   , intent(in)    :: scell(3,3)
-    integer    , intent(in)    :: nua
-    integer    , intent(in)    :: na
-    integer    , intent(in)    :: isa(na)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
+    integer   ,  intent(in)    :: na
+      !! Number of atoms in supercell.
+    integer   ,  intent(in)    :: nua
+      !! Number of atoms in unit cell.
     real(dp)   , intent(in)    :: xa(3,na)
-    integer    , intent(in)    :: indxua(na)
-    integer    , intent(in)    :: lasto(0:na)
-    integer    , intent(in)    :: lastkb(0:na)
-    integer    , intent(in)    :: iphKB(*)
-    integer    , intent(in)    :: iphorb(*)
-    integer    , intent(in)    :: maxnh
-    integer    , intent(in)    :: numh(*)
-    integer    , intent(in)    :: listhptr(*)
-    integer    , intent(in)    :: listh(maxnh)
-    integer    , intent(in)    :: nspin
-    logical    , intent(in)    :: matrix_elements_only
+      !! Atomic positions in cartesian coordinates.
+    integer   ,  intent(in)    :: isa(na)
+      !! Species index of each atom.
+    integer   ,  intent(in)    :: indxua(na)
+      !! Index of equivalent atom in unit cell.
+    integer   ,  intent(in)    :: lastkb(0:na)
+      !! Position of last KB projector of each atom.
+    integer   ,  intent(in)    :: lasto(0:na)
+      !! Position of last orbital of each atom.
+    integer   ,  intent(in)    :: iphKB(*)
+      !! Index of each KB projector in its atom.
+    integer   ,  intent(in)    :: iphorb(*)
+      !! Orbital index of each orbital in its atom.
+    integer   ,  intent(in)    :: maxnh
+      !! First dimension of H and listh.
+    integer   ,  intent(in)    :: numh(*)
+      !! Number of nonzero elements of each row of the Hamiltonian matrix.
+    integer   ,  intent(in)    :: listhptr(*)
+      !! Pointer to the start of each row (-1) of the Hamiltonian matrix.
+    integer   ,  intent(in)    :: listh(maxnh)
+      !! Pointer to the start of each row (-1) of the Hamiltonian matrix.
+    logical   ,  intent(in)    :: matrix_elements_only
+      !! Only compute matrix elements, skipping forces and stress.
+    integer   ,  intent(in)    :: nspin
+      !! Number of spin components.
+    real(dp)   , intent(in)    :: Dscf(maxnd,nspin)
+      !! Density matrix.
     real(dp)   , intent(out)   :: Enl
+      !! Non-local energy contribution.
     real(dp)   , intent(out)   :: Enl_offsiteSO
+      !! Off-site non-local energy contribution.
     logical    , intent(out)   :: ill_defined_sr_so_split
+      !! Indicates whether we have an ill defined split for debugging purposes.
     real(dp)   , intent(inout) :: fa(3,nua)
+      !! Atomic forces.
     real(dp)   , intent(inout) :: stress(3,3)
+      !! Cell stress components.
     real(dp)   , intent(inout) :: H0(maxnh)
+      !! Non-local Hamiltonian (added to input H).
     complex(dp), intent(inout) :: H0_off(maxnh,4)
+      !! Off-site non-local Hamiltonian (added to input H).
 
     real(dp) :: volcel
     external :: timer, volcel
@@ -886,18 +933,20 @@ contains
 
   subroutine calc_Vj_offsiteSO( l, epskb, Ski, Skj, grSki, V_ion, &
                                 V_so, F_so, split_sr_so )
-    ! Evaluates:
-    !         <i|V_NL|j>, where V_NL= Sum_{j,mj} |V,j,mj><V,j,mj|
-    ! Constructs the NL operator from the l+/- 1/2 information, which
-    ! is passed in two blocks. Hence the re-dimensioning of the dummy
-    ! arguments:
-    !      Ski(-l:l,2) means that there are '2' blocks of 2l+1 values
-    !      and so on.
-    ! The two epskb values correspond to the l-1/2 and l+1/2 blocks,
-    ! respectively (all the projectors in a block have the same value)
-
-    ! On output, V_so and V_sr (V_ion) are separated, unless split_sr_so is .false.
-    ! The force contributions are not separated
+    !! Evaluates:
+    !!
+    !!        <i|V_NL|j>, where V_NL= Sum_{j,mj} |V,j,mj><V,j,mj|
+    !!
+    !! Constructs the NL operator from the l+/- 1/2 information, which
+    !! is passed in two blocks. Hence the re-dimensioning of the dummy
+    !! arguments:
+    !!      Ski(-l:l,2) means that there are '2' blocks of 2l+1 values
+    !!      and so on.
+    !! The two epskb values correspond to the l-1/2 and l+1/2 blocks,
+    !! respectively (all the projectors in a block have the same value).
+    !!
+    !! On output, V_so and V_sr (V_ion) are separated, unless split_sr_so
+    !! is false. The force contributions are not separated.
     use precision,      only : dp
     implicit none
     integer    , intent(in)  :: l

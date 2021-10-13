@@ -6,10 +6,10 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_hsparse
-  ! This module contains adaptations for hsparse to the contracted
-  ! orbital and primitive orbital schemes, setting up the sparsity
-  ! patterns accordingly. It does not yet work with non-diagon methods
-  ! (i.e. CHESS or similar).
+  !! This module contains adaptations for hsparse to the contracted
+  !! orbital and primitive orbital schemes, setting up the sparsity
+  !! patterns accordingly. It does not yet work with non-diagon methods
+  !! (i.e. CHESS or similar).
   use precision, only : dp
   implicit none
 
@@ -22,18 +22,18 @@ contains
   subroutine hsparse_contracted( cell, nsc, na, xa, lasto, lastpr, iphorb,  &
                                  iprimit, indxuo, nlhmax, set_xijo, folding,&
                                  diagonal_folding, debug_folding )
-    ! We set up the contracted orbital sparsity given the already present
-    ! primitive sparsity.
-    !
+    !! We set up the contracted orbital sparsity given the already present
+    !! primitive sparsity.
+    !!
     ! Input:
     !   cell(3,3)       : Supercell vectors CELL(IXYZ,IVECT).
     !   nsc(3)          : Num. of unit cells in each supercell direction.
     !   na              : Number of atoms in supercell.
     !   xa(3,na)        : Atomic positions in cartesian coordinates.
-    !   lasto(0:na)     : Last orbital of each atom in array iphorb.
-    !   lastpr(0:na)    : Last primitive of each atom in array iprimit.
+    !   lasto(0:na)     : Last orbital index of each atom.
+    !   lastpr(0:na)    : Last primitive index of each atom.
     !   iphorb(no)      : Orbital index of each orbital in its atom.
-    !   iprimit(no)     : Primitive index of each primitive in its atoms.
+    !   iprimit(no)     : Primitive index of each primitive in its atom.
     !   indxuo(no)      : Original index of each orbital in the supercell.
     !   set_xijo        : Indicates whether to set the Xijo array, which
     !                     is the vector between two orbital centers.
@@ -66,19 +66,34 @@ contains
 
     implicit none
     integer, intent(in)           :: na
+      !! Number of atoms in supercell.
     integer, intent(in)           :: iphorb(:)
+      !! Orbital index of each orbital in its atom.
     integer, intent(in)           :: iprimit(:)
+      !! Primitive index of each primitive in its atom.
     integer, intent(in)           :: indxuo(:)
+      !! Original index of each orbital in the supercell.
     integer, intent(in)           :: lasto(0:na)
+      !! Last orbital index of each atom.
     integer, intent(in)           :: lastpr(0:na)
+      !! Last primitive index of each atom.
     integer, intent(in)           :: nsc(3)
+      !! Number of unit cells in each supercell direction.
     real(dp),intent(in)           :: cell(3,3)
+      !! Supercell vectors CELL(IXYZ,IVECT).
     real(dp),intent(in)           :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
     logical, intent(in)           :: set_xijo
+      !! Indicates whether to set the Xijo array, which is the vector
+      !! between two orbital centers.
     integer, intent(out)          :: nlhmax
+      !! Maximum number of interacting contracted basis orbitals.
     logical, intent(out)          :: folding
+      !! Indicates whether we have a folding calculation.
     logical, intent(out)          :: diagonal_folding
+      !! Same as above but diagonal folding.
     logical, intent(in), optional :: debug_folding
+      !! Prints additional information in the case of folding calculations.
 
     external :: timer
     integer  :: ia, io, ioa, ipr, ipra, mInd, nna , no, nua, nuo, nuotot, iio, &
@@ -502,8 +517,8 @@ contains
 
   subroutine hsparse_primitive( negl, cell, nsc, na, isa, xa, &
                                 lastpr, iprimit, ikbour )
-    ! We set up the primitive orbital sparsity arrays.
-    !
+    !! We set up the primitive orbital sparsity arrays.
+    !!
     ! Input:
     !   negl        : Neglect interactions between non-overlaping orbitals.
     !   cell(3,3)   : Supercell vectors CELL(IXYZ,IVECT).
@@ -511,7 +526,7 @@ contains
     !   na          : Number of atoms in supercell.
     !   isa(na)     : Species index of each atom.
     !   xa(3,na)    : Atomic positions in cartesian coordinates.
-    !   lastpr(0:na): Last primitive of each atom in array iprimit.
+    !   lastpr(0:na): Last primitive index of each atom.
     !   iprimit(no) : Primitive index of each primitive in its atoms.
     !   ikbour(nkb) : Indicates whether we have primitive orbitals in
     !                 range for a given KB projector.
@@ -531,14 +546,24 @@ contains
 
     implicit none
     logical, intent(in)  :: negl
+      !! Neglect interactions between non-overlaping orbitals.
     integer, intent(in)  :: nsc(3)
+      !! Number of unit cells in each supercell direction.
     real(dp),intent(in)  :: cell(3,3)
+      !! Supercell vectors CELL(IXYZ,IVECT).
     integer, intent(in)  :: na
+      !! Number of atoms in supercell.
     integer, intent(in)  :: isa(na)
+      !! Species index of each atom.
     real(dp),intent(in)  :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
     integer, intent(in)  :: lastpr(0:na)
+      !! Last primitive index of each atom.
     integer, intent(in)  :: iprimit(:)
+      !! Primitive index of each primitive in its atoms.
     logical, intent(out) :: ikbour(:)
+      !! Indicates whether we have primitive orbitals in range for a
+      !! given KB projector.
 
     external :: timer
     real(dp), parameter  :: tol = 1.0d-8   ! tolerance

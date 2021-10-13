@@ -6,9 +6,9 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_matrix_m
-  ! This module is mainly adapted from meshdscf. The idea here is to
-  ! set up communication for matrix size reduction from the primitive
-  ! space to the contracted basis space.
+  !! This module is mainly adapted from meshdscf. The idea here is to
+  !! set up communication for matrix size reduction from the primitive
+  !! space to the contracted basis space.
   use contract_communicator, only : matrix_comm_t, external_data_t
   implicit none
 
@@ -19,10 +19,13 @@ module contract_matrix_m
   private
   ! These are public since they are used by contract_hsparse.
   type(matrix_comm_t)  , public :: PRC
+    !! Contains communication data regarding primitive orbitals.
   type(external_data_t), public :: extern_pr
+    !! Contains indices for the received primitive orbital data.
 
 contains
   subroutine destroy_contract_matrix()
+    !! Deallocates module structures.
     use contract_communicator, only : destroy_communicator
     implicit none
 
@@ -31,8 +34,7 @@ contains
 
   subroutine setup_contract_matrix( nAtoms, nPrims, nOrbs , iaorb     , &
                                     lastpr, numMp , listMp, listMptrp )
-    ! Contract a primitive-based matrix into an orbital-based matrix.
-    ! Adapted from dscfcomm.
+    !! Sets up module structures.
     !
     ! Input:
     !   nAtoms      : Total number of atoms in unit cell.
@@ -54,13 +56,21 @@ contains
 
     implicit none
     integer, intent(in) :: nAtoms
+      !! Total number of atoms in unit cell.
     integer, intent(in) :: nPrims
+      !! Total number of primitives in unit cell.
     integer, intent(in) :: nOrbs
+      !! Total number of orbitals in unit cell.
     integer, intent(in) :: iaorb(nOrbs)
+      !! Atom index corresponding to a given orbital.
     integer, intent(in) :: lastpr(0:nAtoms)
+      !! Index of the last primitive orbital corresponding to a given atom.
     integer, intent(in) :: numMp(*)
+      !! Number of non-zero elements in row of a primitive-based matrix pMat.
     integer, intent(in) :: listMp(*)
+      !! Column index of pMat.
     integer, intent(in) :: listMptrp(*)
+      !! Pointer to start of rows in pMat.
 
     call timer('setup_contract_matrix', 1)
     call setup_communicator( nAtoms, nPrims, nOrbs, iaorb, lastpr, numMp, &
@@ -74,8 +84,10 @@ contains
                               lasto, iaorb, iphorb, lastpr, iaprim, &
                               iprimit, nua, nAtm, nPrim, nSpin,     &
                               pMat, oMat, addToMat )
-    ! Contract a primitive-based matrix into an orbital-based matrix.
-    !
+    !! Contract a primitive-based matrix into an orbital-based matrix.
+    !! "p" indicates primitive, while "o" or no suffix indicates 
+    !! contracted.
+    !!
     ! Input:
     !   maxnM             : First dimension of oMat, indicates the
     !                       maximum number of nonzero elements in oMat.
@@ -117,27 +129,52 @@ contains
 
     implicit none
     integer , intent(in)    :: maxnMp
+      !! First dimension of pMat, indicates the maximum number of nonzero
+      !! elements in pMat.
     integer , intent(in)    :: maxnM
+      !! First dimension of oMat, indicates the maximum number of nonzero
+      !! elements in oMat.
     integer , intent(in)    :: nSpin
+      !! Number of spin components.
     integer , intent(in)    :: nua
+      !! Number of atoms in unit cell.
     integer , intent(in)    :: nAtm
+      !! Number of atoms in supercell.
     integer , intent(in)    :: nPrim
+      !! Number of primitives in supercell.
     integer , intent(in)    :: iaorb(*)
+      !! Atom index corresponding to a given orbital.
     integer , intent(in)    :: iphorb(*)
+      !! Orbital index corresponding to a given orbital within its atom.
     integer , intent(in)    :: iaprim(*)
+      !! Atom index corresponding to a given primitive orbital.
     integer , intent(in)    :: iprimit(*)
+      !! Primitive index corresponding to a given primitive orbital
+      !! within its atom.
     integer , intent(in)    :: lasto(0:nAtm)
+      !! Index of the last orbital corresponding to a given atom.
     integer , intent(in)    :: lastpr(0:nAtm)
+      !! Index of the last primitive corresponding to a given atom.
     integer , intent(in)    :: numM(*)
+      !! Number of non-zero elements in row of oMat.
     integer , intent(in)    :: listM(*)
+      !! Column index of oMat.
     integer , intent(in)    :: listMptr(*)
+      !! Pointer to start of rows in oMat.
     integer , intent(in)    :: numMp(*)
+      !! Number of non-zero elements in row of pMat.
     integer , intent(in)    :: listMp(*)
+      !! Column index of pMat.
     integer , intent(in)    :: listMptrp(*)
+      !! Pointer to start of rows in pMat.
     real(dp), intent(in)    :: pMat(maxnMp,nSpin)
+      !! Matrix in the primitive-basis space.
     real(dp), intent(inout) :: oMat(maxnM ,nSpin)
+      !! Matrix in the orbital-basis space.
 
     logical , intent(in), optional :: addToMat
+      !! Add components to an existing orbital-basis matrix instead of just
+      !! overwriting oMat.
 
     integer  :: ia, io, ioa, ipr, ipra, iSpin, mInd, mIndp, &
                 ja, jo, joa, jpr, jpra, jc

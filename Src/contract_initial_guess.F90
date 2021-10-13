@@ -6,25 +6,25 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_ig
-  !   This set of subroutines get an initial guess for the contraction
-  ! coefficients starting from a decomposition (either QR or Eigenvalue)
-  ! of the density matrix. This greatly accelerates the coefficient
-  ! optimization process.
-  !   We basically take the components of overlap and density matrix
-  ! belonging to a given atom, and perform the decomposition on that
-  ! square segment. We also separate atoms in "regions" to speed up
-  ! calculations, not even fully solving the SCF cycle.
-  !
-  ! Relevant input option:
-  !  * Basis.Contraction.IG.method (2): Indicates whether we perform a RRQR
-  !                                     (rank-revealing QR) when set to 1, or
-  !                                     an eigenvalue decomposition when 2.
-  !  * Basis.Contraction.IG.nSplit (1): The number of "splits" along each
-  !                                     axis. This number cubed is the final
-  !                                     number of regions used for the initial
-  !                                     guess calculation. i.e. splitting each
-  !                                     axis in 2 gives a total of 8 regions.
-  !
+  !!   This set of subroutines get an initial guess for the contraction
+  !! coefficients starting from a decomposition (either QR or Eigenvalue)
+  !! of the density matrix. This greatly accelerates the coefficient
+  !! optimization process.
+  !!   We basically take the components of overlap and density matrix
+  !! belonging to a given atom, and perform the decomposition on that
+  !! square segment. We also separate atoms in "regions" to speed up
+  !! calculations, not even fully solving the SCF cycle.
+  !!
+  !! Relevant input option:
+  !!  * Basis.Contraction.IG.method (2): Indicates whether we perform a RRQR
+  !!                                     (rank-revealing QR) when set to 1, or
+  !!                                     an eigenvalue decomposition when 2.
+  !!  * Basis.Contraction.IG.nSplit (1): The number of "splits" along each
+  !!                                     axis. This number cubed is the final
+  !!                                     number of regions used for the initial
+  !!                                     guess calculation. i.e. splitting each
+  !!                                     axis in 2 gives a total of 8 regions.
+  !!
   use precision, only : dp
   implicit none
   private
@@ -33,22 +33,33 @@ module contract_ig
   public :: reset_siesta_vars ! Resets some arrays so change between the
                               ! contracted and full-primitive calculations.
 
-  type struct_backup
+  type struct_backup_t
+    !! Datastructure to backup geometric atom data.
     integer           :: natoms
+      !! Total number of atoms.
     integer , pointer :: isa(:)
+      !! Atom species index.
     integer , pointer :: iza(:)
+      !! Atomic number for each atom.
     real(dp), pointer :: xa(:,:)
-  end type struct_backup
+      !! Atom coordinates.
+  end type struct_backup_t
 
-  type geom_partition
+  type geom_partition_t
+    !! Datastructure to store split-region information.
     integer           :: nparts
+      !! Number of partitions along each axis (X,Y,Z).
     integer           :: nregions
+      !! Total number of regions, nparts cubed.
     integer , pointer :: reg_atoms(:)
+      !! Number of atoms in each region.
     integer , pointer :: atom_idx_in_reg(:,:)
-  end type geom_partition
+      !! Atom index of atoms within each region.
+  end type geom_partition_t
 contains
 
-  subroutine get_initial_guess()
+  subroutine get_initial_guess( )
+    !! Calculates the initial guess for orbital contraction coefficients.
     use atmfuncs        , only : nofis, izofis
     use atomlist        , only : lasto, iaorb, iphorb
     use contract_basis_c, only : num_orbs, set_coef_c
@@ -69,16 +80,16 @@ contains
                                  MPI_double_precision
 #endif
     implicit none
-    integer               :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
-                             norbs, nCont, ioa, joa, nscf_bak, mnscf_bak, iiatom, &
-                             neig_bak, ireg, isolve_bak
-    logical               :: SCFConv_bak, TS_bak, sign_set
-    integer               :: decomp_method = 2 ! 1 = RRQR, 2 = EVD
-    real(dp)              :: sign_fac
-    real(dp), allocatable :: Dcut(:,:), Scut(:,:), coefs(:,:), &
-                             buffer(:), rcvbuffer(:)
-    type(struct_backup)   :: geom_back
-    type(geom_partition)  :: geom_regions
+    integer                :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
+                              norbs, nCont, ioa, joa, nscf_bak, mnscf_bak, iiatom, &
+                              neig_bak, ireg, isolve_bak
+    logical                :: SCFConv_bak, TS_bak, sign_set
+    integer                :: decomp_method = 2 ! 1 = RRQR, 2 = EVD
+    real(dp)               :: sign_fac
+    real(dp), allocatable  :: Dcut(:,:), Scut(:,:), coefs(:,:), &
+                              buffer(:), rcvbuffer(:)
+    type(struct_backup_t)  :: geom_back
+    type(geom_partition_t) :: geom_regions
 #ifdef MPI
     integer :: MPI_error
 #endif
@@ -209,8 +220,8 @@ contains
   end subroutine get_initial_guess
 
   subroutine reset_siesta_vars( contracted_space )
-    ! This routine basically resets all relevant siesta arrays to switch
-    ! between the contracted and the full primitive spaces.
+    !! This routine basically resets all relevant siesta arrays to switch
+    !! between the contracted and the full primitive spaces.
     use alloc           , only : re_alloc, de_alloc
     use atomlist        , only : initatomlists, superc, no_u, no_l, &
                                  indxua, lasto, lastkb, lastpr, qa, amass, &
@@ -229,6 +240,8 @@ contains
 
     implicit none
     logical, intent(in) :: contracted_space
+      !! Indicates whether we are resetting towards the contracted or
+      !! the primitive space.
 
     call de_alloc( indxua, 'indxua', 'reset_siesta_vars' )
     call de_alloc( lastkb, 'lastkb', 'reset_siesta_vars' )
@@ -273,13 +286,14 @@ contains
   end subroutine reset_siesta_vars
 
   subroutine backup_geometry( geom_back )
-    ! Makes a backup of the global geometry.
+    !! Makes a backup of the global geometry.
     use alloc      , only : re_alloc
     use atomlist   , only : iza
     use siesta_geom, only : na_u, xa, isa
 
     implicit none
-    type(struct_backup), intent(inout) :: geom_back
+    type(struct_backup_t), intent(inout) :: geom_back
+      !! Data structure containing atom geometry backup.
     integer :: ia
 
     geom_back%natoms = na_u
@@ -297,14 +311,16 @@ contains
   end subroutine backup_geometry
 
   subroutine restore_geometry( geom_back, erase_backup )
-    ! Makes a backup of the global geometry.
+    !! Restores data from the original geometry.
     use alloc      , only : de_alloc, re_alloc
     use atomlist   , only : iza
     use siesta_geom, only : na_u, xa, isa
 
     implicit none
-    logical            , intent(in)    :: erase_backup
-    type(struct_backup), intent(inout) :: geom_back
+    logical              , intent(in)    :: erase_backup
+      !! Whether we should delete the backup after copying.
+    type(struct_backup_t), intent(inout) :: geom_back
+      !! The structure containing the geometry backup.
 
     integer :: ia
 
@@ -332,15 +348,18 @@ contains
   end subroutine restore_geometry
 
   subroutine reduce_geometry( geom_back, regs, this_reg )
-    ! We keep only one atom and it's closest neighbours.
+    !! Reallocates arrays to those belonging to the current region.
     use alloc      , only : re_alloc, de_alloc
     use atomlist   , only : iza
     use siesta_geom, only : na_u, xa, isa
 
     implicit none
-    integer             , intent(in)    :: this_reg
-    type(geom_partition), intent(in)    :: regs
-    type(struct_backup) , intent(inout) :: geom_back
+    integer               , intent(in)    :: this_reg
+      !! Current region.
+    type(geom_partition_t), intent(in)    :: regs
+      !! Structure containing split-region data.
+    type(struct_backup_t) , intent(inout) :: geom_back
+      !! Structure containing atom geometry backup.
 
     integer  :: ia, ina, ntot
 
@@ -373,13 +392,14 @@ contains
   end subroutine reduce_geometry
 
   subroutine partition_geometry( regs )
-    ! We keep only one atom and it's closest neighbours.
+    !! Makes the regions using a geometric criterium.
     use alloc      , only : re_alloc
     use fdf        , only : fdf_get
     use siesta_geom, only : na_u, xa
 
     implicit none
-    type(geom_partition), intent(inout) :: regs
+    type(geom_partition_t), intent(inout) :: regs
+      !! Structure containing split-region data.
 
     integer  :: ireg, iatom, icrd, c_ratio(3)
     real(dp) :: c_ori(3), c_end(3), size_reg(3)
@@ -435,13 +455,18 @@ contains
   end subroutine partition_geometry
 
   subroutine decompose_rrqr( smat, themat, coefs, dec_orthog )
-    ! Perfoms the Rank-Revealing QR decomposition.
+    !! Perfoms the Rank-Revealing QR decomposition.
     use precision, only : dp
+
     implicit none
     logical , intent(in)    :: dec_orthog
+      !! Decompose in the orthogonal-basis space.
     real(dp), intent(out)   :: coefs(:,:)
+      !! Resulting eigenvector coefficients after decomposition.
     real(dp), intent(inout) :: smat(:,:)
+      !! Overlap matrix segment.
     real(dp), intent(inout) :: themat(:,:)
+      !! Density matrix segment.
 
     integer               :: msize, irow, lwork, info, topev
     real(dp), allocatable :: sinv(:,:), Umat(:,:)
@@ -486,13 +511,17 @@ contains
   end subroutine decompose_rrqr
 
   subroutine decompose_evd( smat, themat, coefs, dec_orthog )
-    ! Performs the Eigenvalue Decomposition
+    !! Performs the Eigenvalue Decomposition.
     use precision, only : dp
     implicit none
     logical , intent(in)    :: dec_orthog
+      !! Decompose in the orthogonal-basis space.
     real(dp), intent(out)   :: coefs(:,:)
+      !! Resulting eigenvector coefficients after decomposition.
     real(dp), intent(inout) :: smat(:,:)
+      !! Overlap matrix segment.
     real(dp), intent(inout) :: themat(:,:)
+      !! Density matrix segment.
 
     integer               :: msize, irow, lwork, info, topev
     real(dp), allocatable :: sinv(:,:), Umat(:,:)
@@ -544,12 +573,14 @@ contains
   end subroutine decompose_evd
 
   subroutine decomp_smat( smat_d, sinv_d )
-    ! Calculates the matrix S^(-1/2) using a Löwdin
-    ! decomposition, two convert into a semi-orthonormal basis.
+    !! Calculates the matrix S^(-1/2) using a Löwdin
+    !! decomposition, two convert into a semi-orthonormal basis.
     use precision, only : dp
     implicit none
     real(dp), intent(out)   :: sinv_d(:,:)
+      !! The S^(-1/2) matrix.
     real(dp), intent(inout) :: smat_d(:,:)
+      !! S matrix on input, S^(1/2) matrix on output.
 
     real(dp), allocatable :: work(:), eval(:), tmp(:,:)
     integer :: lwork, msize, info, ielem
@@ -583,14 +614,15 @@ contains
     deallocate( eval, tmp )
   end subroutine decomp_smat
 
-
-  subroutine bubble_sort(vec, idx)
-    ! Sorts array components from max to min according to the
-    ! absolute values of each component.
+  subroutine bubble_sort( vec, idx )
+    !! Sorts array components from max to min according to the
+    !! absolute values of each component.
     use precision, only : dp
     implicit none
-    integer     , intent(out)   :: idx(:)
+    integer , intent(out)   :: idx(:)
+      !! Sorted array indexes with respect to original indexes.
     real(dp), intent(inout) :: vec(:)
+      !! The array to sort. Becomes sorted on output.
 
     real(dp) :: tmp
     integer      :: ie, je, tmpi
@@ -635,4 +667,5 @@ contains
       je = je -1
     enddo
   end subroutine bubble_sort
+
 end module contract_ig

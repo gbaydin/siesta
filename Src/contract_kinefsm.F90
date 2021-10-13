@@ -6,10 +6,10 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module kinefsm_cont_m
-  ! This module contains the subroutines needed to calculate both the
-  ! primitive and contracted basis contributions to the kinetic energy matrix.
-  ! The contracted version, in addition, calculates contributions to forces
-  ! and stress.
+  !! This module contains the subroutines needed to calculate both the
+  !! primitive and contracted basis contributions to the kinetic energy matrix.
+  !! The contracted version, in addition, calculates contributions to forces
+  !! and stress.
   public :: kinefsm_contracted
   public :: kinefsm_primitive
 
@@ -72,30 +72,57 @@ CONTAINS
 
     implicit none
     integer , intent(in)    :: nua
+      !! Number of atoms in unit cell.
     integer , intent(in)    :: na
+      !! Number of atoms in supercell.
     integer , intent(in)    :: no
+      !! Number of orbitals in supercell.
     real(dp), intent(in)    :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
     real(dp), intent(in)    :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
     integer , intent(in)    :: indxua(na)
+      !! Index of equivalent atom in unit cell.
     real(dp), intent(in)    :: rmaxo
+      !! Maximum cutoff for atomic orbitals.
     integer , intent(in)    :: isa(na)
+      !! Species index of each atom.
     integer , intent(in)    :: lasto(0:na)
+      !! Last orbital index of each atom.
     integer , intent(in)    :: iphorb(no)
+      !! Index of each orbital in its atom.
     integer , intent(in)    :: maxnd
+      !! First dimension of Dscf and listd.
     integer , intent(in)    :: numd(*)
+      !! Number of nonzero elements of each row of the density matrix.
     integer , intent(in)    :: listdptr(*)
+      !! Pointer to the start of rows (-1) of the density matrix.
     integer , intent(in)    :: listd(maxnd)
+      !! Column indexes of the nonzero elements of each row of the density
+      !! matrix.
     integer , intent(in)    :: maxnh
+      !! First dimension of H and listh.
     integer , intent(in)    :: numh(*)
+      !! Number of nonzero elements of each row of the Hamiltonian matrix.
     integer , intent(in)    :: listhptr(*)
+      !! Pointer to the start of rows (-1) of the Hamiltonian matrix.
     integer , intent(in)    :: listh(maxnh)
+      !! Column indexes of the nonzero elements of each row of the
+      !! Hamiltonian matrix.
     integer , intent(in)    :: nspin
+      !! Number of spin components of Dscf and H.
     real(dp), intent(in)    :: Dscf(maxnd,nspin)
+      !! Density matrix. Not used if computing only matrix elements.
     logical , intent(in)    :: matrix_elements_only
+      !! Only calculate matrix elements. Skips forces and stress.
     real(dp), intent(out)   :: Ekin
+      !! Kinetic energy in unit cell.
     real(dp), intent(inout) :: fa(3,nua)
+      !! Atomic forces (Kinetic part added to input).
     real(dp), intent(inout) :: H(maxnh,nspin)
+      !! Hamiltonian (Kinetic part added to input).
     real(dp), intent(inout) :: stress(3,3)
+      !! Stress tensor (Kinetic part added to input).
 
     external :: volcel, timer
     integer  :: ia, io, ioa, ipra, is, ix, ig, iio, ind, ispin, nnia,  &
@@ -247,8 +274,8 @@ CONTAINS
 
   subroutine kinefsm_primitive( nua, na, npr, scell, xa, rmaxo, maxnh, lastpr,&
                                 iprimit, isa, numh, listhptr, listh, H )
-    ! Kinetic contribution to matrix elements in the primitive basis.
-    ! Adapted from kinefsm.
+    !! Kinetic contribution to matrix elements in the primitive basis.
+    !! Adapted from kinefsm.
     !
     ! Input:
     !   nua           : Number of atoms in unit cell.
@@ -280,19 +307,34 @@ CONTAINS
 
     implicit none
     integer , intent(in)    :: nua
+      !! Number of atoms in unit cell.
     integer , intent(in)    :: na
+      !! Number of atoms in supercell.
     integer , intent(in)    :: npr
+      !! Number of primitive orbitals in supercell.
     real(dp), intent(in)    :: scell(3,3)
+      !! Supercell vectors SCELL(IXYZ,IVECT).
     real(dp), intent(in)    :: xa(3,na)
+      !! Atomic positions in cartesian coordinates.
     real(dp), intent(in)    :: rmaxo
+      !! Maximum cutoff for atomic orbitals.
     integer , intent(in)    :: lastpr(0:na)
+      !! Last primitive index of each atom.
     integer , intent(in)    :: iprimit(:)
+      !! Index of each primitive orbital in its atom.
     integer , intent(in)    :: isa(na)
+      !! Species index of each atom.
     integer , intent(in)    :: maxnh
+      !! First dimension of H and listh.
     integer , intent(in)    :: numh(*)
+      !! Number of nonzero elements of each row of the Hamiltonian matrix.
     integer , intent(in)    :: listhptr(*)
+      !! Pointer to the start of rows (-1) of the Hamiltonian matrix.
     integer , intent(in)    :: listh(maxnh)
+      !! Column indexes of the non-zero elements of each row of the 
+      !! Hamiltonian matrix.
     real(dp), intent(inout) :: H(maxnh,1)
+      !!  Hamiltonian matrix (Kinetic part added to input).
 
     integer  :: ia, ipr, ipra, is, ig, ind, iio, nnia, &
                 ja, jpr, jpra, js, jg, jn
