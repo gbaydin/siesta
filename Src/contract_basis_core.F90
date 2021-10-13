@@ -6,21 +6,23 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module contract_basis_c
-  !   This module contains ONLY the core part of the contraction
-  ! scheme, mainly the contraction coefficient structures and the
-  ! routines and functions needed to interect with it. For more
-  ! details go to the contract_basis module.
-  !
-  !   The structure itself is accessed via the following indexes:
-  !     * the index of the atom in the unit cell.
-  !     * the index of the contracted orbital within the atom (1:n)
-  !     * the index of the primitive within the atom (1:m)
-  !   Those three indices define a single contraction coefficient
-  ! a_miq, with m an atom, i a contracted orbital and q a primitive.
-  !
-  ! The only input variable included in this module is:
-  !  * Basis.Contraction (F): When set to true, starts using the
-  !                           adaptative contraction scheme.
+  !!   This module contains only the core part of the contraction
+  !! scheme, mainly the contraction coefficient structures and the
+  !! routines and functions needed to interect with it. For more
+  !! details go to the contract_basis module.
+  !!
+  !!   The structure itself is accessed via the following indexes:
+  !!
+  !!     * the index of the atom in the unit cell.
+  !!     * the index of the contracted orbital within the atom (1:n)
+  !!     * the index of the primitive within the atom (1:m)
+  !!
+  !!   Those three indices define a single contraction coefficient
+  !! a_miq, with m an atom, i a contracted orbital and q a primitive.
+  !!
+  !! The only input variable included in this module is:
+  !!  * Basis.Contraction (F): When set to true, starts using the
+  !!                           adaptative contraction scheme.
   use precision, only : dp
 
   implicit none

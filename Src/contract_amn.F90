@@ -6,10 +6,10 @@
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
 module contract_amn
-  ! This module is an adaptation of amn for the contracted
-  ! orbital scheme. In the same way as similar subroutines,
-  ! we first calculate primitive-space interactions and
-  ! contract them afterwards.
+  !! This module is an adaptation of amn for the contracted
+  !! orbital scheme. In the same way as similar subroutines,
+  !! we first calculate primitive-space interactions and
+  !! contract them afterwards.
   use precision        , only : dp
   use trialorbitalclass, only : to=>trialorbital
 
@@ -18,33 +18,48 @@ module contract_amn
   public :: copy_orderbands_arrays
 
   private
-  type orbitallinkedlist
+  type orbitallinkedlist_t
+    !! Structure to create a recursive linked list of orbitals.
     integer  :: specie
+      !! Species of the atom containing the orbital.
     integer  :: atom
+      !! Atom index of the atom containing the orbital.
     integer  :: specieindex
+      !! Species index.
     integer  :: globalindex
+      !! Global index of orbital.
     real(dp) :: center(3)
-    type(orbitallinkedlist), pointer :: nextitem
-  end type
+      !! Coordinate center of orbital.
+    type(orbitallinkedlist_t), pointer :: nextitem
+      !! Next orbital in list.
+  end type orbitallinkedlist_t
 
   type(to), save              :: tf
+    !! Dummy trial function.
   logical , save              :: firsttime = .true.
+    !! Check if it's the first time calling, for setup.
   integer , save, allocatable :: projector_gindex(:)
-  real(dp), save, allocatable :: coords(:,:)
+    !! Global indexes of projectors.
+  real(dp), save, allocatable :: coords(:,:) 
+    !! Re-ordered atom coordinates.
 
 
   ! This are copies from m_orderbands to avoid
   ! circular dependencies.
   integer, save, pointer :: which_band_in_node(:,:)
+    !! Stablishes which bands are in which nodes.
   integer, save, pointer :: sequential_index_included_bands(:)
+    !! Index reorder for local bands.
 
 contains
   subroutine copy_orderbands_arrays( wbin, siib )
-    ! This routine is used to avoid circular dependencies within
-    ! the wannierisation part.
+    !! This routine is used to avoid circular dependencies within
+    !! the wannierisation part. It just reassigns pointers.
     implicit none
     integer, pointer, intent(in) :: wbin(:,:)
+      !! Input of which_band_in_node.
     integer, pointer, intent(in) :: siib(:)
+      !! Input of sequential_index_included_bands.
 
     nullify( which_band_in_node, sequential_index_included_bands )
     which_band_in_node              => wbin
@@ -55,9 +70,9 @@ contains
   subroutine amn_contracted( ispin, numproj, numkpoints, kpointsfrac, &
                              projections, numincbands, nincbands_loc, &
                              coeffs, Amnmat )
-    ! In this subroutine we compute the overlaps between Bloch states
-    ! onto trial localized orbitals. This is an adaptation of amn(), please
-    ! see the original routine for more details.
+    !! In this subroutine we compute the overlaps between Bloch states
+    !! onto trial localized orbitals. This is an adaptation of amn(), please
+    !! see the original routine for more details.
     !
     ! Input:
     !   ispin           : Spin component to compute.
@@ -103,14 +118,25 @@ contains
 #endif
     implicit none
     integer ,    intent(in) :: ispin
+      !! Spin component to compute.
     integer ,    intent(in) :: numproj
+      !! Total number of projectors.
     integer ,    intent(in) :: numkpoints
+      !! Total number of k-points for which the overlap of the periodic part
+      !! of the wavefunction with a neighbour k-point will be computed.
     real(dp),    intent(in) :: kpointsfrac(:,:)
+      !! List of k points relative to the reciprocal lattice vectors.
     type(to),    intent(in) :: projections(:)
+      !! Trial projection functions.
     integer ,    intent(in) :: numincbands(2)
+      !! Number of bands for wannierization after excluding bands.
     integer ,    intent(in) :: nincbands_loc
+      !! Number of bands for wannierization after excluding local bands.
     complex(dp), intent(in) :: coeffs(:,:,:)
+      !! Coefficients of the wavefunctions (orbital, band, kpoint).
     complex(dp), pointer, intent(out) :: Amnmat(:,:,:)
+      !! Matrix of the overlaps of trial projector funtions with
+      !! Eigenstates of the Hamiltonian.
 
     external    :: timer
     integer     :: ik, iproj, io, iband, nincbands, gindex,        &
@@ -123,7 +149,7 @@ contains
     real(dp)   , allocatable :: prim_amn(:)
     complex(dp), pointer     :: psiloc(:,:) => null()
     complex(dp), parameter   :: iu = cmplx( 0.0_dp, 1.0_dp, kind = dp )
-    type(orbitallinkedlist), pointer :: item
+    type(orbitallinkedlist_t), pointer :: item
 
 #ifdef MPI
     integer :: iband_global, iband_sequential, MPIerror
@@ -292,8 +318,8 @@ contains
 
   function get_overlapping_orbitals( latvec, atomrcut, trialrcut, numatoms, &
                                      atomcoords, trialcenter ) result(firstitem)
-    ! This subroutine yields a list of basis orbitals that overlap
-    ! with a given trial orb.
+    !! This subroutine yields a list of basis orbitals that overlap
+    !! with a given trial orb.
     use atomlist      , only: lasto, iphorb, indxuo
     use contract_basis, only: rcut_contracted
     use neighbour     , only: maxnna, jan, r2ij, xij, mneighb
@@ -303,18 +329,24 @@ contains
 
     implicit none
     real(dp), intent(in) :: latvec(3,3)
+      !! Lattice vectors.
     real(dp), intent(in) :: atomrcut
+      !! Cutoff radius of the atom.
     integer , intent(in) :: numatoms
+      !! Number of atoms.
     real(dp), intent(in) :: atomcoords(3,numatoms)
+      !! Atom coordinates.
     real(dp), intent(in) :: trialcenter(3)
+      !! Center of the trial function.
     real(dp), intent(in) :: trialrcut
+      !! Cutoff radius of the trial function.
 
     ! A new array containing the coordinates of the na_s atoms in the unit cell
     ! plus the position of the trial function will be required to call mneighb.
     ! This new array, coords, will have (3,na_s+1) dimensions
     integer  :: jneig, nneig, atom, specie, iorb, joa
     real(dp) :: radius, rij
-    type(orbitallinkedlist), pointer :: firstitem, newitem
+    type(orbitallinkedlist_t), pointer :: firstitem, newitem
 
     ! Initialize mneighb
     if ( .not. allocated(coords) ) then

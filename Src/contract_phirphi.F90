@@ -6,8 +6,7 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module cont_phirphi
-  !! Contracted < Phi | r | Phi > 
-  !!
+  !! Contracted < Phi | r | Phi >.
   !! This module contains adaptations of routines phirphi and phirphi_opt used
   !! in the calculation of optical properties.
   !!

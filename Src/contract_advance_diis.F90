@@ -7,26 +7,27 @@
 ! ---
 !
 module contract_diis
-  ! This module contains routines to optimise orbital contraction coefficients
-  ! using the Direct Inversion of the Iterative Subspace method, using the
-  ! dEda gradients as the error. The original idea comes from the OpenMX
-  ! software.
-  !   This method is currently NOT recommended, since CG and, in particular,
-  ! LBFGS work MUCH better. But it is kept here in case a difficult case needs
-  ! it.
-  !
-  ! Relevant input options are:
-  !   * Basis.Contraction.DIIS (false): If true, enables DIIS instead of
-  !                                     other optimisers.
-  !   * Basis.Contraction.nDIIS (5): The number of arrays to keep in the DIIS
-  !                                  history; also, the size of the DIIS
-  !                                  matrix Emat (DIIS_mat)
-  !   * Basis.Contraction.DIISstart (3): Do this number of steepest descent
-  !                                      steps before starting DIIS (minus 1).
-  !   * Basis.Contraction.DIISstep (0.5): This value moderates the derivative
-  !                                      contribution when building coefficients
-  !                                      after this. Touching it is not
-  !                                      recommended in general.
+  !! This module contains routines to optimise orbital contraction coefficients
+  !! using the Direct Inversion of the Iterative Subspace method, using the
+  !! dEda gradients as the error. The original idea comes from the OpenMX
+  !! software.
+  !!   This method is currently NOT recommended, since CG and, in particular,
+  !! LBFGS work MUCH better. But it is kept here in case a difficult case needs
+  !! it.
+  !!
+  !! Relevant input options are:
+  !!
+  !!   * Basis.Contraction.DIIS (false): If true, enables DIIS instead of
+  !!                                     other optimisers.
+  !!   * Basis.Contraction.nDIIS (5): The number of arrays to keep in the DIIS
+  !!                                  history; also, the size of the DIIS
+  !!                                  matrix Emat (DIIS_mat)
+  !!   * Basis.Contraction.DIISstart (3): Do this number of steepest descent
+  !!                                      steps before starting DIIS (minus 1).
+  !!   * Basis.Contraction.DIISstep (0.5): This value moderates the derivative
+  !!                                       contribution when building coefficients
+  !!                                       after this. Touching it is not
+  !!                                       recommended in general.
   use precision, only: dp
   implicit none
 
@@ -36,29 +37,38 @@ module contract_diis
   public :: set_coef_diis           ! Reads input options.
 
   private
-  logical :: advance_with_diis = .false.  ! Are we doing DIIS?
-  integer :: diis_dim   = 5               ! Size of the DIIS arrays.
-  integer :: diis_dim2  = 1               ! Min( n_iterations, diis_dim )
-  integer :: diis_start = 3               ! Start DIIS at this step.
-  real(dp):: diis_step  = 0.5_dp          ! Gradient contribution to final
-                                          ! coefficients.
-  integer :: coef_size  = 0               ! Total number of coefficients.
+  logical :: advance_with_diis = .false.
+    !! Are we doing DIIS?
+  integer :: diis_dim   = 5
+    !! Size of the DIIS arrays.
+  integer :: diis_dim2  = 1
+    !! Min( n_iterations, diis_dim )
+  integer :: diis_start = 3
+    !! Start DIIS at this step.
+  real(dp):: diis_step  = 0.5_dp
+    !! Gradient contribution to final coefficients.
+  integer :: coef_size  = 0
+    !! Total number of coefficients.
 
-  real(dp), pointer, dimension(:,:) :: coef_hist  ! Coefficient history.
-  real(dp), pointer, dimension(:,:) :: deriv_hist ! Derivative history.
-  real(dp), pointer, dimension(:,:) :: DIIS_mat   ! Matrix to solve.
-  real(dp), pointer, dimension(:)   :: ccoef      ! New coefficients.
+  real(dp), pointer, dimension(:,:) :: coef_hist
+    !! Coefficient history.
+  real(dp), pointer, dimension(:,:) :: deriv_hist
+    !! Derivative history.
+  real(dp), pointer, dimension(:,:) :: DIIS_mat
+    !! DIIS Matrix to solve.
+  real(dp), pointer, dimension(:)   :: ccoef
+    !! New (extrapolated) coefficients.
 
 contains
   function do_coef_diis() result( do_diis )
-    ! Checks if we are using DIIS.
+    !! Checks if we are using DIIS.
     implicit none
     logical :: do_diis
     do_diis = advance_with_diis
   end function do_coef_diis
 
   subroutine set_coef_diis()
-    ! Reads input options for DIIS.
+    !! Reads input options for DIIS.
     use fdf, only : fdf_get
     implicit none
     advance_with_diis = fdf_get( 'Basis.Contraction.DIIS', advance_with_diis )
@@ -71,7 +81,7 @@ contains
   end subroutine set_coef_diis
 
   subroutine coef_diis_end()
-    ! Deallocates all arrays and resets diis_dim2.
+    !! Deallocates all arrays and resets diis_dim2.
     use alloc, only : de_alloc
     implicit none
     diis_dim2 = 1
@@ -82,6 +92,8 @@ contains
   end subroutine coef_diis_end
 
   subroutine coef_diis_advance( )
+    !! Main subroutine, stores old coefficients and solves the
+    !! DIIS problem to obtain the new ones.
     use contract_basis_c, only : set_coefs_by_array
     use m_svd           , only : solve_with_svd
     use precision       , only : dp
@@ -149,7 +161,7 @@ contains
 
   ! PRIVATE SUBROUTINES
   subroutine coef_diis_start()
-    ! Allocates DIIS arrays and matrices.
+    !! Allocates DIIS arrays and matrices.
     use alloc           , only : re_alloc, de_alloc
     use contract_basis_c, only : get_total_coefs
     use precision       , only : dp
@@ -172,7 +184,7 @@ contains
   end subroutine coef_diis_start
 
   subroutine coef_diis_store()
-    ! We store here the current contraction coefficients.
+    !! We store here the current contraction coefficients.
     use contract_basis_c, only : cpy_coefs_to_array, cpy_deriv_to_array
     implicit none
     integer :: idim
@@ -193,8 +205,8 @@ contains
     endif
   end subroutine coef_diis_store
 
-  subroutine coef_build_diis_mat()
-    ! We build the DIIS matrix we need to solve later.
+  subroutine coef_build_diis_mat( )
+    !! We build the DIIS matrix we need to solve later.
     use precision       , only: dp
     implicit none
     integer  :: icoef, idim, jdim

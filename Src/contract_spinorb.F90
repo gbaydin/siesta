@@ -7,9 +7,8 @@
 ! ---
 
 module contract_SO
-  !! Contract Spin-Orbit.
-  !!
-  !! This module contains an adaptation of spinorb for the contracted scheme.
+  !! Contract Spin-Orbit. This module contains an adaptation of spinorb for
+  !! the contracted scheme.
   !! "spinorb_prim" calculates the Hamiltonian terms in the primitive space,
   !! so that they can be later added to the contracted Hamiltonian via
   !! the "contract_matrix" subroutine.
