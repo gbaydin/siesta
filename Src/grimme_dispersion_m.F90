@@ -22,7 +22,7 @@ module grimme_dispersion
   !! Where A,B are atoms, sn and CnAB are parameters, rAB the distance
   !! between atoms, and fn a damping function:
   !!
-  !! (4) fn(rAB) = 1 / ( 1 + 6 * ( rAB / (Srn * R0AB)^(-alp_n) )
+  !! (4) fn(rAB) = 1 / ( 1 + 6 * ( rAB / (Srn * R0AB))^(-alp_n) )
   !!
   !! Where Srn, R0AB and alp_n are more parameters. Only CnAB and R0AB
   !! depend on the atoms, while Srn, Sn, and alp_n depend only on the DFT
@@ -52,17 +52,19 @@ module grimme_dispersion
 
   type dftd3_data_t
     !! Datatype to contain all of the SIESTA
-    !! input data for D3.
+    !! input data for D3. s18 and rs18 are kept with those names
+    !! (instead of s8 and rs8) for consistency with the D3 library.
     real(dp) :: s6       = 1.0_dp
       !! S6 coefficient that pre-multiplies all
       !! of the two-body C6 terms. (eq 3)
     real(dp) :: rs6      = 1.0_dp
       !! S_{r6} prefactor in the damping factor quotient. (eq 4)
     real(dp) :: s18      = 1.0_dp
-      !! S6 coefficient that pre-multiplies all
-      !! of the two-body C8 terms. Usually just 1.0. (eq 3)
+      !! S8 coefficient that pre-multiplies all
+      !! of the two-body C8 terms. (eq 3)
     real(dp) :: rs18     = 1.0_dp
-      !! S_{r8} prefactor in the damping factor quotient. (eq 4)
+      !! S_{r8} prefactor in the damping factor quotient.
+      !! Usually set to 1.0. (eq 4)
     real(dp) :: alp      = 14.0_dp
       !! Exponent for the C6 damping factor. The C8 factor is alp + 2.0.
     integer  :: version  = 4
@@ -137,7 +139,8 @@ contains
         if ( allocated(fun_type)   ) deallocate( fun_type   )
         if ( allocated(fun_author) ) deallocate( fun_author )
         call die( 'This functional is not available with DFT-D3 '&
-                &'functional initialization')
+                &'functional initialization. Set DFTD3.UseXCDefaults '&
+                &'to false and add custom parameters for s6, rs6 and s18.')
       end select
 
       if ( allocated(fun_type)   ) deallocate( fun_type   )
@@ -145,11 +148,11 @@ contains
     endif
 
     ! We overwrite parameters with custom values if present in the fdf.
-    siesta_d3_dat%s6   = fdf_get('DFTD3.s6'   , siesta_d3_dat%s6  )
-    siesta_d3_dat%rs6  = fdf_get('DFTD3.rs6'  , siesta_d3_dat%rs6 )
-    siesta_d3_dat%s18  = fdf_get('DFTD3.s18'  , siesta_d3_dat%s18 )
-    siesta_d3_dat%rs18 = fdf_get('DFTD3.rs18' , siesta_d3_dat%rs18)
-    siesta_d3_dat%alp  = fdf_get('DFTD3.alpha', siesta_d3_dat%alp )
+    siesta_d3_dat%s6   = fdf_get( 'DFTD3.s6'   , siesta_d3_dat%s6   )
+    siesta_d3_dat%rs6  = fdf_get( 'DFTD3.rs6'  , siesta_d3_dat%rs6  )
+    siesta_d3_dat%s18  = fdf_get( 'DFTD3.s8'   , siesta_d3_dat%s18  )
+    siesta_d3_dat%rs18 = fdf_get( 'DFTD3.rs8'  , siesta_d3_dat%rs18 )
+    siesta_d3_dat%alp  = fdf_get( 'DFTD3.alpha', siesta_d3_dat%alp  )
 
     ! We now set the defaults for the inputs and overwrite them in
     ! the same manner if needed, except for numgrad.
@@ -161,8 +164,10 @@ contains
     inputs%cutoff_cn = 10.0_dp
 
     inputs%threebody = fdf_get( 'DFTD3.IncludeThreeBody'  , inputs%threebody )
-    inputs%cutoff    = fdf_get( 'DFTD3.CutOff'            , inputs%cutoff    )
-    inputs%cutoff_cn = fdf_get( 'DFTD3.CoordinationCutoff', inputs%cutoff_cn )
+    inputs%cutoff    = fdf_get( 'DFTD3.CutOff'            , inputs%cutoff    ,&
+                                'Bohr' )
+    inputs%cutoff_cn = fdf_get( 'DFTD3.CoordinationCutoff', inputs%cutoff_cn ,&
+                                'Bohr' )
 
     ! We now copy values to a temporary array in order to initialize
     ! the structures within the D3 library. grimme_d3_dat will then
