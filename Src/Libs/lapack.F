@@ -7093,6 +7093,145 @@
       WORK( 1 ) = MAXWRK
       RETURN
       END
+! SOURCE-FILE = lapack/SRC/dgeqp3.f
+      SUBROUTINE DGEQP3( M, N, A, LDA, JPVT, TAU, WORK, LWORK, INFO )
+      INTEGER            INFO, LDA, LWORK, M, N
+
+      INTEGER            JPVT( * )
+      DOUBLE PRECISION   A( LDA, * ), TAU( * ), WORK( * )
+      INTEGER            INB, INBMIN, IXOVER
+      PARAMETER          ( INB = 1, INBMIN = 2, IXOVER = 3 )
+
+      LOGICAL            LQUERY
+      INTEGER            FJB, IWS, J, JB, LWKOPT, MINMN, MINWS, NA, NB,
+     $                   NBMIN, NFXD, NX, SM, SMINMN, SN, TOPBMN
+
+      EXTERNAL           DGEQRF, DLAQP2, DLAQPS, DORMQR, DSWAP, XERBLA
+
+      INTEGER            ILAENV
+      DOUBLE PRECISION   DNRM2
+      EXTERNAL           ILAENV, DNRM2
+
+      INTRINSIC          INT, MAX, MIN
+
+      INFO = 0
+      LQUERY = ( LWORK.EQ.-1 )
+      IF( M.LT.0 ) THEN
+         INFO = -1
+      ELSE IF( N.LT.0 ) THEN
+         INFO = -2
+      ELSE IF( LDA.LT.MAX( 1, M ) ) THEN
+         INFO = -4
+      END IF
+
+      IF( INFO.EQ.0 ) THEN
+         MINMN = MIN( M, N )
+         IF( MINMN.EQ.0 ) THEN
+            IWS = 1
+            LWKOPT = 1
+         ELSE
+            IWS = 3*N + 1
+            NB = ILAENV( INB, 'DGEQRF', ' ', M, N, -1, -1 )
+            LWKOPT = 2*N + ( N + 1 )*NB
+         END IF
+         WORK( 1 ) = LWKOPT
+
+         IF( ( LWORK.LT.IWS ) .AND. .NOT.LQUERY ) THEN
+            INFO = -8
+         END IF
+      END IF
+
+      IF( INFO.NE.0 ) THEN
+         CALL XERBLA( 'DGEQP3', -INFO )
+         RETURN
+      ELSE IF( LQUERY ) THEN
+         RETURN
+      END IF
+
+      NFXD = 1
+      DO 10 J = 1, N
+         IF( JPVT( J ).NE.0 ) THEN
+            IF( J.NE.NFXD ) THEN
+               CALL DSWAP( M, A( 1, J ), 1, A( 1, NFXD ), 1 )
+               JPVT( J ) = JPVT( NFXD )
+               JPVT( NFXD ) = J
+            ELSE
+               JPVT( J ) = J
+            END IF
+            NFXD = NFXD + 1
+         ELSE
+            JPVT( J ) = J
+         END IF
+   10 CONTINUE
+      NFXD = NFXD - 1
+
+      IF( NFXD.GT.0 ) THEN
+         NA = MIN( M, NFXD )
+         CALL DGEQRF( M, NA, A, LDA, TAU, WORK, LWORK, INFO )
+         IWS = MAX( IWS, INT( WORK( 1 ) ) )
+         IF( NA.LT.N ) THEN
+            CALL DORMQR( 'Left', 'Transpose', M, N-NA, NA, A, LDA, TAU,
+     $                   A( 1, NA+1 ), LDA, WORK, LWORK, INFO )
+            IWS = MAX( IWS, INT( WORK( 1 ) ) )
+         END IF
+      END IF
+
+      IF( NFXD.LT.MINMN ) THEN
+         SM = M - NFXD
+         SN = N - NFXD
+         SMINMN = MINMN - NFXD
+         NB = ILAENV( INB, 'DGEQRF', ' ', SM, SN, -1, -1 )
+         NBMIN = 2
+         NX = 0
+
+         IF( ( NB.GT.1 ) .AND. ( NB.LT.SMINMN ) ) THEN
+            NX = MAX( 0, ILAENV( IXOVER, 'DGEQRF', ' ', SM, SN, -1,
+     $           -1 ) )
+
+            IF( NX.LT.SMINMN ) THEN
+               MINWS = 2*SN + ( SN+1 )*NB
+               IWS = MAX( IWS, MINWS )
+
+               IF( LWORK.LT.MINWS ) THEN
+                  NB = ( LWORK-2*SN ) / ( SN+1 )
+                  NBMIN = MAX( 2, ILAENV( INBMIN, 'DGEQRF', ' ', SM, SN,
+     $                    -1, -1 ) )
+               END IF
+            END IF
+         END IF
+
+         DO 20 J = NFXD + 1, N
+            WORK( J ) = DNRM2( SM, A( NFXD+1, J ), 1 )
+            WORK( N+J ) = WORK( J )
+   20    CONTINUE
+
+         IF( ( NB.GE.NBMIN ) .AND. ( NB.LT.SMINMN ) .AND.
+     $       ( NX.LT.SMINMN ) ) THEN
+            J = NFXD + 1
+               TOPBMN = MINMN - NX
+   30       CONTINUE
+
+            IF( J.LE.TOPBMN ) THEN
+               JB = MIN( NB, TOPBMN-J+1 )
+               CALL DLAQPS( M, N-J+1, J-1, JB, FJB, A( 1, J ), LDA,
+     $                      JPVT( J ), TAU( J ), WORK( J ), WORK( N+J ),
+     $                      WORK( 2*N+1 ), WORK( 2*N+JB+1 ), N-J+1 )
+               J = J + FJB
+               GO TO 30
+            END IF
+         ELSE
+            J = NFXD + 1
+         END IF
+
+         IF( J.LE.MINMN )
+     $      CALL DLAQP2( M, N-J+1, J-1, A( 1, J ), LDA, JPVT( J ),
+     $                   TAU( J ), WORK( J ), WORK( N+J ),
+     $                   WORK( 2*N+1 ) )
+      END IF
+
+      WORK( 1 ) = IWS
+      RETURN
+      END
 ! SOURCE-FILE = /home/nicpa/LA/lapack/SRC/dgeqr2.f
       SUBROUTINE DGEQR2( M, N, A, LDA, TAU, WORK, INFO )
       INTEGER            INFO, LDA, M, N
@@ -13875,6 +14014,175 @@
       ELSE
          DLAPY3 = W*SQRT( ( XABS / W )**2+( YABS / W )**2+
      $            ( ZABS / W )**2 )
+      END IF
+      RETURN
+      END
+! SOURCE-FILE = /lapack/SRC/dlaqp2.f
+      SUBROUTINE DLAQP2( M, N, OFFSET, A, LDA, JPVT, TAU, VN1, VN2,
+     $                   WORK )
+
+      INTEGER            LDA, M, N, OFFSET
+      INTEGER            JPVT( * )
+      DOUBLE PRECISION   A( LDA, * ), TAU( * ), VN1( * ), VN2( * ),
+     $                   WORK( * )
+      DOUBLE PRECISION   ZERO, ONE
+      PARAMETER          ( ZERO = 0.0D+0, ONE = 1.0D+0 )
+      INTEGER            I, ITEMP, J, MN, OFFPI, PVT
+      DOUBLE PRECISION   AII, TEMP, TEMP2, TOL3Z
+      EXTERNAL           DLARF, DLARFG, DSWAP
+      INTRINSIC          ABS, MAX, MIN, SQRT
+      INTEGER            IDAMAX
+      DOUBLE PRECISION   DLAMCH, DNRM2
+      EXTERNAL           IDAMAX, DLAMCH, DNRM2
+      MN = MIN( M-OFFSET, N )
+      TOL3Z = SQRT(DLAMCH('Epsilon'))
+
+      DO 20 I = 1, MN
+         OFFPI = OFFSET + I
+         PVT = ( I-1 ) + IDAMAX( N-I+1, VN1( I ), 1 )
+
+         IF( PVT.NE.I ) THEN
+            CALL DSWAP( M, A( 1, PVT ), 1, A( 1, I ), 1 )
+            ITEMP = JPVT( PVT )
+            JPVT( PVT ) = JPVT( I )
+            JPVT( I ) = ITEMP
+            VN1( PVT ) = VN1( I )
+            VN2( PVT ) = VN2( I )
+         END IF
+
+         IF( OFFPI.LT.M ) THEN
+            CALL DLARFG( M-OFFPI+1, A( OFFPI, I ), A( OFFPI+1, I ), 1,
+     $                   TAU( I ) )
+         ELSE
+            CALL DLARFG( 1, A( M, I ), A( M, I ), 1, TAU( I ) )
+         END IF
+         IF( I.LT.N ) THEN
+            AII = A( OFFPI, I )
+            A( OFFPI, I ) = ONE
+            CALL DLARF( 'Left', M-OFFPI+1, N-I, A( OFFPI, I ), 1,
+     $                  TAU( I ), A( OFFPI, I+1 ), LDA, WORK( 1 ) )
+            A( OFFPI, I ) = AII
+         END IF
+
+         DO 10 J = I + 1, N
+            IF( VN1( J ).NE.ZERO ) THEN
+               TEMP = ONE - ( ABS( A( OFFPI, J ) ) / VN1( J ) )**2
+               TEMP = MAX( TEMP, ZERO )
+               TEMP2 = TEMP*( VN1( J ) / VN2( J ) )**2
+               IF( TEMP2 .LE. TOL3Z ) THEN
+                  IF( OFFPI.LT.M ) THEN
+                     VN1( J ) = DNRM2( M-OFFPI, A( OFFPI+1, J ), 1 )
+                     VN2( J ) = VN1( J )
+                  ELSE
+                     VN1( J ) = ZERO
+                     VN2( J ) = ZERO
+                  END IF
+               ELSE
+                  VN1( J ) = VN1( J )*SQRT( TEMP )
+               END IF
+            END IF
+   10    CONTINUE
+   20 CONTINUE
+      RETURN
+      END
+! SOURCE-FILE = /lapack/SRC/dlaqps.f
+      SUBROUTINE DLAQPS( M, N, OFFSET, NB, KB, A, LDA, JPVT, TAU, VN1,
+     $                   VN2, AUXV, F, LDF )
+      INTEGER            KB, LDA, LDF, M, N, NB, OFFSET
+      INTEGER            JPVT( * )
+      DOUBLE PRECISION   A( LDA, * ), AUXV( * ), F( LDF, * ), TAU( * ),
+     $                   VN1( * ), VN2( * )
+      DOUBLE PRECISION   ZERO, ONE
+      PARAMETER          ( ZERO = 0.0D+0, ONE = 1.0D+0 )
+      INTEGER            ITEMP, J, K, LASTRK, LSTICC, PVT, RK
+      DOUBLE PRECISION   AKK, TEMP, TEMP2, TOL3Z
+      EXTERNAL           DGEMM, DGEMV, DLARFG, DSWAP
+      INTRINSIC          ABS, DBLE, MAX, MIN, NINT, SQRT
+      INTEGER            IDAMAX
+      DOUBLE PRECISION   DLAMCH, DNRM2
+      EXTERNAL           IDAMAX, DLAMCH, DNRM2
+      LASTRK = MIN( M, N+OFFSET )
+      LSTICC = 0
+      K = 0
+      TOL3Z = SQRT(DLAMCH('Epsilon'))
+
+   10 CONTINUE
+      IF( ( K.LT.NB ) .AND. ( LSTICC.EQ.0 ) ) THEN
+         K = K + 1
+         RK = OFFSET + K
+         PVT = ( K-1 ) + IDAMAX( N-K+1, VN1( K ), 1 )
+
+         IF( PVT.NE.K ) THEN
+            CALL DSWAP( M, A( 1, PVT ), 1, A( 1, K ), 1 )
+            CALL DSWAP( K-1, F( PVT, 1 ), LDF, F( K, 1 ), LDF )
+            ITEMP = JPVT( PVT )
+            JPVT( PVT ) = JPVT( K )
+            JPVT( K ) = ITEMP
+            VN1( PVT ) = VN1( K )
+            VN2( PVT ) = VN2( K )
+         END IF
+         IF( K.GT.1 ) THEN
+            CALL DGEMV( 'No transpose', M-RK+1, K-1, -ONE, A( RK, 1 ),
+     $                  LDA, F( K, 1 ), LDF, ONE, A( RK, K ), 1 )
+         END IF
+
+         IF( RK.LT.M ) THEN
+            CALL DLARFG( M-RK+1, A( RK, K ), A( RK+1, K ), 1, TAU( K ) )
+         ELSE
+            CALL DLARFG( 1, A( RK, K ), A( RK, K ), 1, TAU( K ) )
+         END IF
+         AKK = A( RK, K )
+         A( RK, K ) = ONE
+         IF( K.LT.N ) THEN
+            CALL DGEMV( 'Transpose', M-RK+1, N-K, TAU( K ),
+     $                  A( RK, K+1 ), LDA, A( RK, K ), 1, ZERO,
+     $                  F( K+1, K ), 1 )
+         END IF
+         DO 20 J = 1, K
+            F( J, K ) = ZERO
+   20    CONTINUE
+         IF( K.GT.1 ) THEN
+            CALL DGEMV( 'Transpose', M-RK+1, K-1, -TAU( K ), A( RK, 1 ),
+     $                  LDA, A( RK, K ), 1, ZERO, AUXV( 1 ), 1 )
+            CALL DGEMV( 'No transpose', N, K-1, ONE, F( 1, 1 ), LDF,
+     $                  AUXV( 1 ), 1, ONE, F( 1, K ), 1 )
+         END IF
+         IF( K.LT.N ) THEN
+            CALL DGEMV( 'No transpose', N-K, K, -ONE, F( K+1, 1 ), LDF,
+     $                  A( RK, 1 ), LDA, ONE, A( RK, K+1 ), LDA )
+         END IF
+         IF( RK.LT.LASTRK ) THEN
+            DO 30 J = K + 1, N
+               IF( VN1( J ).NE.ZERO ) THEN
+                  TEMP = ABS( A( RK, J ) ) / VN1( J )
+                  TEMP = MAX( ZERO, ( ONE+TEMP )*( ONE-TEMP ) )
+                  TEMP2 = TEMP*( VN1( J ) / VN2( J ) )**2
+                  IF( TEMP2 .LE. TOL3Z ) THEN
+                     VN2( J ) = DBLE( LSTICC )
+                     LSTICC = J
+                  ELSE
+                     VN1( J ) = VN1( J )*SQRT( TEMP )
+                  END IF
+               END IF
+   30       CONTINUE
+         END IF
+         A( RK, K ) = AKK
+         GO TO 10
+      END IF
+      KB = K
+      RK = OFFSET + KB
+      IF( KB.LT.MIN( N, M-OFFSET ) ) THEN
+         CALL DGEMM( 'No transpose', 'Transpose', M-RK, N-KB, KB, -ONE,
+     $               A( RK+1, 1 ), LDA, F( KB+1, 1 ), LDF, ONE,
+     $               A( RK+1, KB+1 ), LDA )
+      END IF
+   40 CONTINUE
+      IF( LSTICC.GT.0 ) THEN
+         ITEMP = NINT( VN2( LSTICC ) )
+         VN1( LSTICC ) = DNRM2( M-RK, A( RK+1, LSTICC ), 1 )
+         VN2( LSTICC ) = VN1( LSTICC )
+         LSTICC = ITEMP
+         GO TO 40
       END IF
       RETURN
       END
@@ -25553,7 +25861,7 @@
       RETURN
       END
 ! SOURCE-FILE = /home/nicpa/LA/lapack/SRC/dsyev_2stage.f
-      SUBROUTINE DSYEV_2STAGE( JOBZ, UPLO, N, A, LDA, W, WORK, LWORK, 
+      SUBROUTINE DSYEV_2STAGE( JOBZ, UPLO, N, A, LDA, W, WORK, LWORK,
      $                         INFO )
       IMPLICIT NONE
       CHARACTER          JOBZ, UPLO
@@ -25635,7 +25943,7 @@
       INDWRK  = INDHOUS + LHTRD
       LLWORK  = LWORK - INDWRK + 1
       CALL DSYTRD_2STAGE( JOBZ, UPLO, N, A, LDA, W, WORK( INDE ),
-     $                    WORK( INDTAU ), WORK( INDHOUS ), LHTRD, 
+     $                    WORK( INDTAU ), WORK( INDHOUS ), LHTRD,
      $                    WORK( INDWRK ), LLWORK, IINFO )
       IF( .NOT.WANTZ ) THEN
          CALL DSTERF( N, W, WORK( INDE ), INFO )
@@ -25875,7 +26183,7 @@
       INDWK2  = INDWRK + N*N
       LLWRK2  = LWORK - INDWK2 + 1
       CALL DSYTRD_2STAGE( JOBZ, UPLO, N, A, LDA, W, WORK( INDE ),
-     $                    WORK( INDTAU ), WORK( INDHOUS ), LHTRD, 
+     $                    WORK( INDTAU ), WORK( INDHOUS ), LHTRD,
      $                    WORK( INDWRK ), LLWORK, IINFO )
       IF( .NOT.WANTZ ) THEN
          CALL DSTERF( N, W, WORK( INDE ), INFO )
@@ -26284,7 +26592,7 @@
       INDISP = INDIBL + N
       INDIFL = INDISP + N
       INDIWO = INDIFL + N
-      CALL DSYTRD_2STAGE( JOBZ, UPLO, N, A, LDA, WORK( INDD ), 
+      CALL DSYTRD_2STAGE( JOBZ, UPLO, N, A, LDA, WORK( INDD ),
      $                    WORK( INDE ), WORK( INDTAU ), WORK( INDHOUS ),
      $                    LHTRD, WORK( INDWK ), LLWORK, IINFO )
       IF( ( ALLEIG .OR. ( INDEIG .AND. IL.EQ.1 .AND. IU.EQ.N ) ) .AND.
@@ -26749,7 +27057,7 @@
       INDHOUS = INDD + N
       INDWRK  = INDHOUS + LHTRD
       LLWORK  = LWORK - INDWRK + 1
-      CALL DSYTRD_2STAGE( JOBZ, UPLO, N, A, LDA, WORK( INDD ), 
+      CALL DSYTRD_2STAGE( JOBZ, UPLO, N, A, LDA, WORK( INDD ),
      $                    WORK( INDE ), WORK( INDTAU ), WORK( INDHOUS ),
      $                    LHTRD, WORK( INDWRK ), LLWORK, IINFO )
       TEST = .FALSE.
@@ -27524,7 +27832,7 @@
       RETURN
       END
 ! SOURCE-FILE = /home/nicpa/LA/lapack/SRC/dsytrd_2stage.f
-      SUBROUTINE DSYTRD_2STAGE( VECT, UPLO, N, A, LDA, D, E, TAU, 
+      SUBROUTINE DSYTRD_2STAGE( VECT, UPLO, N, A, LDA, D, E, TAU,
      $                          HOUS2, LHOUS2, WORK, LWORK, INFO )
       IMPLICIT NONE
       CHARACTER          VECT, UPLO
@@ -27577,14 +27885,14 @@
       LWRK  = LWORK-LDAB*N
       ABPOS = 1
       WPOS  = ABPOS + LDAB*N
-      CALL DSYTRD_SY2SB( UPLO, N, KD, A, LDA, WORK( ABPOS ), LDAB, 
+      CALL DSYTRD_SY2SB( UPLO, N, KD, A, LDA, WORK( ABPOS ), LDAB,
      $                   TAU, WORK( WPOS ), LWRK, INFO )
       IF( INFO.NE.0 ) THEN
          CALL XERBLA( 'DSYTRD_SY2SB', -INFO )
          RETURN
       END IF
-      CALL DSYTRD_SB2ST( 'Y', VECT, UPLO, N, KD, 
-     $                   WORK( ABPOS ), LDAB, D, E, 
+      CALL DSYTRD_SB2ST( 'Y', VECT, UPLO, N, KD,
+     $                   WORK( ABPOS ), LDAB, D, E,
      $                   HOUS2, LHOUS2, WORK( WPOS ), LWRK, INFO )
       IF( INFO.NE.0 ) THEN
          CALL XERBLA( 'DSYTRD_SB2ST', -INFO )
@@ -27595,7 +27903,7 @@
       RETURN
       END
 ! SOURCE-FILE = /home/nicpa/LA/lapack/SRC/dsytrd_sb2st.F
-      SUBROUTINE DSYTRD_SB2ST( STAGE1, VECT, UPLO, N, KD, AB, LDAB, 
+      SUBROUTINE DSYTRD_SB2ST( STAGE1, VECT, UPLO, N, KD, AB, LDAB,
      $                         D, E, HOUS, LHOUS, WORK, LWORK, INFO )
 #if defined(_OPENMP)
       use omp_lib
@@ -27611,17 +27919,17 @@
      $                   ZERO = 0.0D+0,
      $                   ONE  = 1.0D+0 )
       LOGICAL            LQUERY, WANTQ, UPPER, AFTERS1
-      INTEGER            I, M, K, IB, SWEEPID, MYID, SHIFT, STT, ST, 
+      INTEGER            I, M, K, IB, SWEEPID, MYID, SHIFT, STT, ST,
      $                   ED, STIND, EDIND, BLKLASTIND, COLPT, THED,
      $                   STEPERCOL, GRSIZ, THGRSIZ, THGRNB, THGRID,
      $                   NBTILES, TTYPE, TID, NTHREADS, DEBUG,
-     $                   ABDPOS, ABOFDPOS, DPOS, OFDPOS, AWPOS, 
+     $                   ABDPOS, ABOFDPOS, DPOS, OFDPOS, AWPOS,
      $                   INDA, INDW, APOS, SIZEA, LDA, INDV, INDTAU,
      $                   SIDEV, SIZETAU, LDV, LHMIN, LWMIN
       EXTERNAL           DSB2ST_KERNELS, DLACPY, DLASET, XERBLA
       INTRINSIC          MIN, MAX, CEILING, REAL
       LOGICAL            LSAME
-      INTEGER            ILAENV2STAGE 
+      INTEGER            ILAENV2STAGE
       EXTERNAL           LSAME, ILAENV2STAGE
       DEBUG   = 0
       INFO    = 0
@@ -27683,7 +27991,7 @@
           ABDPOS   = KD + 1
           ABOFDPOS = KD
       ELSE
-          APOS     = INDA 
+          APOS     = INDA
           AWPOS    = INDA + KD + 1
           DPOS     = APOS
           OFDPOS   = DPOS + 1
@@ -27738,7 +28046,7 @@
                   ST = STT
                   DO 130 SWEEPID = ST, ED
                       DO 140 K = 1, GRSIZ
-                          MYID  = (I-SWEEPID)*(STEPERCOL*GRSIZ) 
+                          MYID  = (I-SWEEPID)*(STEPERCOL*GRSIZ)
      $                           + (M-1)*GRSIZ + K
                           IF ( MYID.EQ.1 ) THEN
                               TTYPE = 1
@@ -27762,28 +28070,28 @@
                               ENDIF
                           ENDIF
 #if defined(_OPENMP)
-                          IF( TTYPE.NE.1 ) THEN      
+                          IF( TTYPE.NE.1 ) THEN
                               TID      = OMP_GET_THREAD_NUM()
-                              CALL DSB2ST_KERNELS( UPLO, WANTQ, TTYPE, 
+                              CALL DSB2ST_KERNELS( UPLO, WANTQ, TTYPE,
      $                             STIND, EDIND, SWEEPID, N, KD, IB,
-     $                             WORK ( INDA ), LDA, 
+     $                             WORK ( INDA ), LDA,
      $                             HOUS( INDV ), HOUS( INDTAU ), LDV,
      $                             WORK( INDW + TID*KD ) )
                           ELSE
                               TID      = OMP_GET_THREAD_NUM()
-                              CALL DSB2ST_KERNELS( UPLO, WANTQ, TTYPE, 
+                              CALL DSB2ST_KERNELS( UPLO, WANTQ, TTYPE,
      $                             STIND, EDIND, SWEEPID, N, KD, IB,
-     $                             WORK ( INDA ), LDA, 
+     $                             WORK ( INDA ), LDA,
      $                             HOUS( INDV ), HOUS( INDTAU ), LDV,
      $                             WORK( INDW + TID*KD ) )
                           ENDIF
 #else
-                          CALL DSB2ST_KERNELS( UPLO, WANTQ, TTYPE, 
+                          CALL DSB2ST_KERNELS( UPLO, WANTQ, TTYPE,
      $                         STIND, EDIND, SWEEPID, N, KD, IB,
-     $                         WORK ( INDA ), LDA, 
+     $                         WORK ( INDA ), LDA,
      $                         HOUS( INDV ), HOUS( INDTAU ), LDV,
      $                         WORK( INDW + TID*KD ) )
-#endif 
+#endif
                           IF ( BLKLASTIND.GE.(N-1) ) THEN
                               STT = STT + 1
                               EXIT
@@ -27811,14 +28119,14 @@
       WORK( 1 ) = LWMIN
       RETURN
       END
-      
+
 ! SOURCE-FILE = /home/nicpa/LA/lapack/SRC/dsytrd_sy2sb.f
-      SUBROUTINE DSYTRD_SY2SB( UPLO, N, KD, A, LDA, AB, LDAB, TAU, 
+      SUBROUTINE DSYTRD_SY2SB( UPLO, N, KD, A, LDA, AB, LDAB, TAU,
      $                         WORK, LWORK, INFO )
       IMPLICIT NONE
       CHARACTER          UPLO
       INTEGER            INFO, LDA, LDAB, LWORK, N, KD
-      DOUBLE PRECISION   A( LDA, * ), AB( LDAB, * ), 
+      DOUBLE PRECISION   A( LDA, * ), AB( LDAB, * ),
      $                   TAU( * ), WORK( * )
       DOUBLE PRECISION   RONE
       DOUBLE PRECISION   ZERO, ONE, HALF
@@ -27828,20 +28136,20 @@
      $                   HALF = 0.5D+0 )
       LOGICAL            LQUERY, UPPER
       INTEGER            I, J, IINFO, LWMIN, PN, PK, LK,
-     $                   LDT, LDW, LDS2, LDS1, 
+     $                   LDT, LDW, LDS2, LDS1,
      $                   LS2, LS1, LW, LT,
      $                   TPOS, WPOS, S2POS, S1POS
       EXTERNAL           XERBLA, DSYR2K, DSYMM, DGEMM, DCOPY,
      $                   DLARFT, DGELQF, DGEQRF, DLASET
       INTRINSIC          MIN, MAX
       LOGICAL            LSAME
-      INTEGER            ILAENV2STAGE 
+      INTEGER            ILAENV2STAGE
       EXTERNAL           LSAME, ILAENV2STAGE
       INFO   = 0
       UPPER  = LSAME( UPLO, 'U' )
       LQUERY = ( LWORK.EQ.-1 )
       LWMIN  = ILAENV2STAGE( 4, 'DSYTRD_SY2SB', '', N, KD, -1, -1 )
-      
+
       IF( .NOT.UPPER .AND. .NOT.LSAME( UPLO, 'L' ) ) THEN
          INFO = -1
       ELSE IF( N.LT.0 ) THEN
@@ -27866,7 +28174,7 @@
           IF( UPPER ) THEN
               DO 100 I = 1, N
                   LK = MIN( KD+1, I )
-                  CALL DCOPY( LK, A( I-LK+1, I ), 1, 
+                  CALL DCOPY( LK, A( I-LK+1, I ), 1,
      $                            AB( KD+1-LK+1, I ), 1 )
   100         CONTINUE
           ELSE
@@ -27887,7 +28195,7 @@
       TPOS   = 1
       WPOS   = TPOS  + LT
       S1POS  = WPOS  + LW
-      S2POS  = S1POS + LS1 
+      S2POS  = S1POS + LS1
       IF( UPPER ) THEN
           LDW    = KD
           LDS2   = KD
@@ -27906,10 +28214,10 @@
                 LK = MIN( KD, N-J ) + 1
                 CALL DCOPY( LK, A( J, J ), LDA, AB( KD+1, J ), LDAB-1 )
    20        CONTINUE
-             CALL DLASET( 'Lower', PK, PK, ZERO, ONE, 
+             CALL DLASET( 'Lower', PK, PK, ZERO, ONE,
      $                    A( I, I+KD ), LDA )
              CALL DLARFT( 'Forward', 'Rowwise', PN, PK,
-     $                    A( I, I+KD ), LDA, TAU( I ), 
+     $                    A( I, I+KD ), LDA, TAU( I ),
      $                    WORK( TPOS ), LDT )
              CALL DGEMM( 'Conjugate', 'No transpose', PK, PN, PK,
      $                   ONE,  WORK( TPOS ), LDT,
@@ -27924,7 +28232,7 @@
      $                         WORK( S2POS ), LDS2,
      $                   ZERO, WORK( S1POS ), LDS1 )
              CALL DGEMM( 'No transpose', 'No transpose', PK, PN, PK,
-     $                   -HALF, WORK( S1POS ), LDS1, 
+     $                   -HALF, WORK( S1POS ), LDS1,
      $                          A( I, I+KD ), LDA,
      $                   ONE,   WORK( WPOS ), LDW )
              CALL DSYR2K( UPLO, 'Conjugate', PN, PK,
@@ -27946,10 +28254,10 @@
                 LK = MIN( KD, N-J ) + 1
                 CALL DCOPY( LK, A( J, J ), 1, AB( 1, J ), 1 )
    50        CONTINUE
-             CALL DLASET( 'Upper', PK, PK, ZERO, ONE, 
+             CALL DLASET( 'Upper', PK, PK, ZERO, ONE,
      $                    A( I+KD, I ), LDA )
              CALL DLARFT( 'Forward', 'Columnwise', PN, PK,
-     $                    A( I+KD, I ), LDA, TAU( I ), 
+     $                    A( I+KD, I ), LDA, TAU( I ),
      $                    WORK( TPOS ), LDT )
              CALL DGEMM( 'No transpose', 'No transpose', PN, PK, PK,
      $                   ONE, A( I+KD, I ), LDA,
@@ -30296,7 +30604,7 @@
       RETURN
       END
 ! SOURCE-FILE = /home/nicpa/LA/lapack/SRC/iparam2stage.F
-      INTEGER FUNCTION IPARAM2STAGE( ISPEC, NAME, OPTS, 
+      INTEGER FUNCTION IPARAM2STAGE( ISPEC, NAME, OPTS,
      $                              NI, NBI, IBI, NXI )
 #if defined(_OPENMP)
       use omp_lib
@@ -30366,7 +30674,7 @@
              RETURN
          ENDIF
       ENDIF
-      IF (( ISPEC .EQ. 17 ) .OR. ( ISPEC .EQ. 18 )) THEN 
+      IF (( ISPEC .EQ. 17 ) .OR. ( ISPEC .EQ. 18 )) THEN
          IF( NTHREADS.GT.4 ) THEN
             IF( CPREC ) THEN
                KD = 128
@@ -30416,8 +30724,8 @@
          FACTOPTNB    = MAX(QROPTNB, LQOPTNB)
          IF( ALGO.EQ.'TRD' ) THEN
             IF( STAG.EQ.'2STAG' ) THEN
-               LWORK = NI*NBI + NI*MAX(NBI+1,FACTOPTNB) 
-     $              + MAX(2*NBI*NBI, NBI*NTHREADS) 
+               LWORK = NI*NBI + NI*MAX(NBI+1,FACTOPTNB)
+     $              + MAX(2*NBI*NBI, NBI*NTHREADS)
      $              + (NBI+1)*NI
             ELSE IF( (STAG.EQ.'HE2HB').OR.(STAG.EQ.'SY2SB') ) THEN
                LWORK = NI*NBI + NI*MAX(NBI,FACTOPTNB) + 2*NBI*NBI
@@ -30426,8 +30734,8 @@
             ENDIF
          ELSE IF( ALGO.EQ.'BRD' ) THEN
             IF( STAG.EQ.'2STAG' ) THEN
-               LWORK = 2*NI*NBI + NI*MAX(NBI+1,FACTOPTNB) 
-     $              + MAX(2*NBI*NBI, NBI*NTHREADS) 
+               LWORK = 2*NI*NBI + NI*MAX(NBI+1,FACTOPTNB)
+     $              + MAX(2*NBI*NBI, NBI*NTHREADS)
      $              + (NBI+1)*NI
             ELSE IF( STAG.EQ.'GE2GB' ) THEN
                LWORK = NI*NBI + NI*MAX(NBI,FACTOPTNB) + 2*NBI*NBI
@@ -35470,7 +35778,7 @@
       INDWRK  = INDHOUS + LHTRD
       LLWORK  = LWORK - INDWRK + 1
       CALL ZHETRD_2STAGE( JOBZ, UPLO, N, A, LDA, W, RWORK( INDE ),
-     $                    WORK( INDTAU ), WORK( INDHOUS ), LHTRD, 
+     $                    WORK( INDTAU ), WORK( INDHOUS ), LHTRD,
      $                    WORK( INDWRK ), LLWORK, IINFO )
       IF( .NOT.WANTZ ) THEN
          CALL DSTERF( N, W, RWORK( INDE ), INFO )
@@ -35654,7 +35962,7 @@
       EXTERNAL           LSAME, DLAMCH, ZLANHE, ILAENV2STAGE
       EXTERNAL           DSCAL, DSTERF, XERBLA, ZLACPY, ZLASCL,
      $                   ZSTEDC, ZUNMTR, ZHETRD_2STAGE
-      INTRINSIC          DBLE, MAX, SQRT 
+      INTRINSIC          DBLE, MAX, SQRT
       WANTZ = LSAME( JOBZ, 'V' )
       LOWER = LSAME( UPLO, 'L' )
       LQUERY = ( LWORK.EQ.-1 .OR. LRWORK.EQ.-1 .OR. LIWORK.EQ.-1 )
@@ -35744,7 +36052,7 @@
       INDWK2  = INDWRK + N*N
       LLWRK2  = LWORK - INDWK2 + 1
       CALL ZHETRD_2STAGE( JOBZ, UPLO, N, A, LDA, W, RWORK( INDE ),
-     $                    WORK( INDTAU ), WORK( INDHOUS ), LHTRD, 
+     $                    WORK( INDTAU ), WORK( INDHOUS ), LHTRD,
      $                    WORK( INDWRK ), LLWORK, IINFO )
       IF( .NOT.WANTZ ) THEN
          CALL DSTERF( N, W, RWORK( INDE ), INFO )
@@ -36194,9 +36502,9 @@
       INDISP = INDIBL + N
       INDIFL = INDISP + N
       INDIWO = INDIFL + N
-      CALL ZHETRD_2STAGE( JOBZ, UPLO, N, A, LDA, RWORK( INDRD ), 
+      CALL ZHETRD_2STAGE( JOBZ, UPLO, N, A, LDA, RWORK( INDRD ),
      $                    RWORK( INDRE ), WORK( INDTAU ),
-     $                    WORK( INDHOUS ), LHTRD, 
+     $                    WORK( INDHOUS ), LHTRD,
      $                    WORK( INDWK ), LLWORK, IINFO )
       TEST = .FALSE.
       IF( INDEIG ) THEN
@@ -36545,7 +36853,7 @@
       CHARACTER          ORDER
       INTEGER            I, IINFO, IMAX, INDD, INDE, INDEE, INDIBL,
      $                   INDISP, INDIWK, INDRWK, INDTAU, INDWRK, ISCALE,
-     $                   ITMP1, J, JJ, LLWORK, 
+     $                   ITMP1, J, JJ, LLWORK,
      $                   NSPLIT, LWMIN, LHTRD, LWTRD, KD, IB, INDHOUS
       DOUBLE PRECISION   ABSTLL, ANRM, BIGNUM, EPS, RMAX, RMIN, SAFMIN,
      $                   SIGMA, SMLNUM, TMP1, VLL, VUU
@@ -36680,7 +36988,7 @@
       INDWRK  = INDHOUS + LHTRD
       LLWORK  = LWORK - INDWRK + 1
       CALL ZHETRD_2STAGE( JOBZ, UPLO, N, A, LDA, RWORK( INDD ),
-     $                    RWORK( INDE ), WORK( INDTAU ), 
+     $                    RWORK( INDE ), WORK( INDTAU ),
      $                    WORK( INDHOUS ), LHTRD, WORK( INDWRK ),
      $                    LLWORK, IINFO )
       TEST = .FALSE.
@@ -37439,7 +37747,7 @@
       RETURN
       END
 ! SOURCE-FILE = /home/nicpa/LA/lapack/SRC/zhetrd_2stage.f
-      SUBROUTINE ZHETRD_2STAGE( VECT, UPLO, N, A, LDA, D, E, TAU, 
+      SUBROUTINE ZHETRD_2STAGE( VECT, UPLO, N, A, LDA, D, E, TAU,
      $                          HOUS2, LHOUS2, WORK, LWORK, INFO )
       IMPLICIT NONE
       CHARACTER          VECT, UPLO
@@ -37492,14 +37800,14 @@
       LWRK  = LWORK-LDAB*N
       ABPOS = 1
       WPOS  = ABPOS + LDAB*N
-      CALL ZHETRD_HE2HB( UPLO, N, KD, A, LDA, WORK( ABPOS ), LDAB, 
+      CALL ZHETRD_HE2HB( UPLO, N, KD, A, LDA, WORK( ABPOS ), LDAB,
      $                   TAU, WORK( WPOS ), LWRK, INFO )
       IF( INFO.NE.0 ) THEN
          CALL XERBLA( 'ZHETRD_HE2HB', -INFO )
          RETURN
       END IF
-      CALL ZHETRD_HB2ST( 'Y', VECT, UPLO, N, KD, 
-     $                   WORK( ABPOS ), LDAB, D, E, 
+      CALL ZHETRD_HB2ST( 'Y', VECT, UPLO, N, KD,
+     $                   WORK( ABPOS ), LDAB, D, E,
      $                   HOUS2, LHOUS2, WORK( WPOS ), LWRK, INFO )
       IF( INFO.NE.0 ) THEN
          CALL XERBLA( 'ZHETRD_HB2ST', -INFO )
@@ -37510,7 +37818,7 @@
       RETURN
       END
 ! SOURCE-FILE = /home/nicpa/LA/lapack/SRC/zhetrd_hb2st.F
-      SUBROUTINE ZHETRD_HB2ST( STAGE1, VECT, UPLO, N, KD, AB, LDAB, 
+      SUBROUTINE ZHETRD_HB2ST( STAGE1, VECT, UPLO, N, KD, AB, LDAB,
      $                         D, E, HOUS, LHOUS, WORK, LWORK, INFO )
 #if defined(_OPENMP)
       use omp_lib
@@ -37526,11 +37834,11 @@
      $                   ZERO = ( 0.0D+0, 0.0D+0 ),
      $                   ONE  = ( 1.0D+0, 0.0D+0 ) )
       LOGICAL            LQUERY, WANTQ, UPPER, AFTERS1
-      INTEGER            I, M, K, IB, SWEEPID, MYID, SHIFT, STT, ST, 
+      INTEGER            I, M, K, IB, SWEEPID, MYID, SHIFT, STT, ST,
      $                   ED, STIND, EDIND, BLKLASTIND, COLPT, THED,
      $                   STEPERCOL, GRSIZ, THGRSIZ, THGRNB, THGRID,
      $                   NBTILES, TTYPE, TID, NTHREADS, DEBUG,
-     $                   ABDPOS, ABOFDPOS, DPOS, OFDPOS, AWPOS, 
+     $                   ABDPOS, ABOFDPOS, DPOS, OFDPOS, AWPOS,
      $                   INDA, INDW, APOS, SIZEA, LDA, INDV, INDTAU,
      $                   SIZEV, SIZETAU, LDV, LHMIN, LWMIN
       DOUBLE PRECISION   ABSTMP
@@ -37538,7 +37846,7 @@
       EXTERNAL           ZHB2ST_KERNELS, ZLACPY, ZLASET, XERBLA
       INTRINSIC          MIN, MAX, CEILING, DBLE, REAL
       LOGICAL            LSAME
-      INTEGER            ILAENV2STAGE 
+      INTEGER            ILAENV2STAGE
       EXTERNAL           LSAME, ILAENV2STAGE
       DEBUG   = 0
       INFO    = 0
@@ -37600,7 +37908,7 @@
           ABDPOS   = KD + 1
           ABOFDPOS = KD
       ELSE
-          APOS     = INDA 
+          APOS     = INDA
           AWPOS    = INDA + KD + 1
           DPOS     = APOS
           OFDPOS   = DPOS + 1
@@ -37675,7 +37983,7 @@
                   ST = STT
                   DO 130 SWEEPID = ST, ED
                       DO 140 K = 1, GRSIZ
-                          MYID  = (I-SWEEPID)*(STEPERCOL*GRSIZ) 
+                          MYID  = (I-SWEEPID)*(STEPERCOL*GRSIZ)
      $                           + (M-1)*GRSIZ + K
                           IF ( MYID.EQ.1 ) THEN
                               TTYPE = 1
@@ -37699,28 +38007,28 @@
                               ENDIF
                           ENDIF
 #if defined(_OPENMP)
-                          IF( TTYPE.NE.1 ) THEN      
+                          IF( TTYPE.NE.1 ) THEN
                               TID      = OMP_GET_THREAD_NUM()
-                              CALL ZHB2ST_KERNELS( UPLO, WANTQ, TTYPE, 
+                              CALL ZHB2ST_KERNELS( UPLO, WANTQ, TTYPE,
      $                             STIND, EDIND, SWEEPID, N, KD, IB,
-     $                             WORK ( INDA ), LDA, 
+     $                             WORK ( INDA ), LDA,
      $                             HOUS( INDV ), HOUS( INDTAU ), LDV,
      $                             WORK( INDW + TID*KD ) )
                           ELSE
                               TID      = OMP_GET_THREAD_NUM()
-                              CALL ZHB2ST_KERNELS( UPLO, WANTQ, TTYPE, 
+                              CALL ZHB2ST_KERNELS( UPLO, WANTQ, TTYPE,
      $                             STIND, EDIND, SWEEPID, N, KD, IB,
-     $                             WORK ( INDA ), LDA, 
+     $                             WORK ( INDA ), LDA,
      $                             HOUS( INDV ), HOUS( INDTAU ), LDV,
      $                             WORK( INDW + TID*KD ) )
                           ENDIF
 #else
-                          CALL ZHB2ST_KERNELS( UPLO, WANTQ, TTYPE, 
+                          CALL ZHB2ST_KERNELS( UPLO, WANTQ, TTYPE,
      $                         STIND, EDIND, SWEEPID, N, KD, IB,
-     $                         WORK ( INDA ), LDA, 
+     $                         WORK ( INDA ), LDA,
      $                         HOUS( INDV ), HOUS( INDTAU ), LDV,
      $                         WORK( INDW + TID*KD ) )
-#endif 
+#endif
                           IF ( BLKLASTIND.GE.(N-1) ) THEN
                               STT = STT + 1
                               EXIT
@@ -37748,14 +38056,14 @@
       WORK( 1 ) = LWMIN
       RETURN
       END
-      
+
 ! SOURCE-FILE = /home/nicpa/LA/lapack/SRC/zhetrd_he2hb.f
-      SUBROUTINE ZHETRD_HE2HB( UPLO, N, KD, A, LDA, AB, LDAB, TAU, 
+      SUBROUTINE ZHETRD_HE2HB( UPLO, N, KD, A, LDA, AB, LDAB, TAU,
      $                         WORK, LWORK, INFO )
       IMPLICIT NONE
       CHARACTER          UPLO
       INTEGER            INFO, LDA, LDAB, LWORK, N, KD
-      COMPLEX*16         A( LDA, * ), AB( LDAB, * ), 
+      COMPLEX*16         A( LDA, * ), AB( LDAB, * ),
      $                   TAU( * ), WORK( * )
       DOUBLE PRECISION   RONE
       COMPLEX*16         ZERO, ONE, HALF
@@ -37765,20 +38073,20 @@
      $                   HALF = ( 0.5D+0, 0.0D+0 ) )
       LOGICAL            LQUERY, UPPER
       INTEGER            I, J, IINFO, LWMIN, PN, PK, LK,
-     $                   LDT, LDW, LDS2, LDS1, 
+     $                   LDT, LDW, LDS2, LDS1,
      $                   LS2, LS1, LW, LT,
      $                   TPOS, WPOS, S2POS, S1POS
       EXTERNAL           XERBLA, ZHER2K, ZHEMM, ZGEMM, ZCOPY,
      $                   ZLARFT, ZGELQF, ZGEQRF, ZLASET
       INTRINSIC          MIN, MAX
       LOGICAL            LSAME
-      INTEGER            ILAENV2STAGE 
+      INTEGER            ILAENV2STAGE
       EXTERNAL           LSAME, ILAENV2STAGE
       INFO   = 0
       UPPER  = LSAME( UPLO, 'U' )
       LQUERY = ( LWORK.EQ.-1 )
       LWMIN  = ILAENV2STAGE( 4, 'ZHETRD_HE2HB', '', N, KD, -1, -1 )
-      
+
       IF( .NOT.UPPER .AND. .NOT.LSAME( UPLO, 'L' ) ) THEN
          INFO = -1
       ELSE IF( N.LT.0 ) THEN
@@ -37803,7 +38111,7 @@
           IF( UPPER ) THEN
               DO 100 I = 1, N
                   LK = MIN( KD+1, I )
-                  CALL ZCOPY( LK, A( I-LK+1, I ), 1, 
+                  CALL ZCOPY( LK, A( I-LK+1, I ), 1,
      $                            AB( KD+1-LK+1, I ), 1 )
   100         CONTINUE
           ELSE
@@ -37824,7 +38132,7 @@
       TPOS   = 1
       WPOS   = TPOS  + LT
       S1POS  = WPOS  + LW
-      S2POS  = S1POS + LS1 
+      S2POS  = S1POS + LS1
       IF( UPPER ) THEN
           LDW    = KD
           LDS2   = KD
@@ -37843,10 +38151,10 @@
                 LK = MIN( KD, N-J ) + 1
                 CALL ZCOPY( LK, A( J, J ), LDA, AB( KD+1, J ), LDAB-1 )
    20        CONTINUE
-             CALL ZLASET( 'Lower', PK, PK, ZERO, ONE, 
+             CALL ZLASET( 'Lower', PK, PK, ZERO, ONE,
      $                    A( I, I+KD ), LDA )
              CALL ZLARFT( 'Forward', 'Rowwise', PN, PK,
-     $                    A( I, I+KD ), LDA, TAU( I ), 
+     $                    A( I, I+KD ), LDA, TAU( I ),
      $                    WORK( TPOS ), LDT )
              CALL ZGEMM( 'Conjugate', 'No transpose', PK, PN, PK,
      $                   ONE,  WORK( TPOS ), LDT,
@@ -37861,7 +38169,7 @@
      $                         WORK( S2POS ), LDS2,
      $                   ZERO, WORK( S1POS ), LDS1 )
              CALL ZGEMM( 'No transpose', 'No transpose', PK, PN, PK,
-     $                   -HALF, WORK( S1POS ), LDS1, 
+     $                   -HALF, WORK( S1POS ), LDS1,
      $                          A( I, I+KD ), LDA,
      $                   ONE,   WORK( WPOS ), LDW )
              CALL ZHER2K( UPLO, 'Conjugate', PN, PK,
@@ -37883,10 +38191,10 @@
                 LK = MIN( KD, N-J ) + 1
                 CALL ZCOPY( LK, A( J, J ), 1, AB( 1, J ), 1 )
    50        CONTINUE
-             CALL ZLASET( 'Upper', PK, PK, ZERO, ONE, 
+             CALL ZLASET( 'Upper', PK, PK, ZERO, ONE,
      $                    A( I+KD, I ), LDA )
              CALL ZLARFT( 'Forward', 'Columnwise', PN, PK,
-     $                    A( I+KD, I ), LDA, TAU( I ), 
+     $                    A( I+KD, I ), LDA, TAU( I ),
      $                    WORK( TPOS ), LDT )
              CALL ZGEMM( 'No transpose', 'No transpose', PN, PK, PK,
      $                   ONE, A( I+KD, I ), LDA,
