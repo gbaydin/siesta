@@ -6,8 +6,41 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 module grimme_dispersion
-  ! This module acts as an interface for Grimme's DFT-D3 (and
-  ! soon D4) libraries.
+  !! This module acts as an interface for Grimme's DFT-D3 library.
+  !! We only need to call initalization once, and then energies and
+  !! forces are calculated after SCF convergence.
+  !!
+  !! For ease of reading, we will present here three of the equations
+  !! present in Grimme's work (DOI: 10.1063/1.3382344). Equation numbers
+  !! correspond to those in the paper.
+  !!
+  !! (2) E(D3) = E(2-body) + E(3-body)
+  !!
+  !! (3) E(2-body) = sum_{A,B} ( s6 * C6AB / (rAB)^6 ) * f6(rAB)
+  !!               + sum_{A,B} ( s8 * C8AB / (rAB)^8 ) * f8(rAB)
+  !!
+  !! Where A,B are atoms, sn and CnAB are parameters, rAB the distance
+  !! between atoms, and fn a damping function:
+  !!
+  !! (4) fn(rAB) = 1 / ( 1 + 6 * ( rAB / (Srn * R0AB)^(-alp_n) )
+  !!
+  !! Where Srn, R0AB and alp_n are more parameters. Only CnAB and R0AB
+  !! depend on the atoms, while Srn, Sn, and alp_n depend only on the DFT
+  !! functional chosen.
+  !!
+  !! The 3-body term is a bit more complicated but at the same time
+  !! requires less parametrization:
+  !!
+  !! (14) E(3-body) = Sum_{A,B,C} f3(rABC) * E(ABC)
+  !!
+  !! (11) E(ABC) = C9ABC * (3* cos(Ta) * cos(Tb) * cos(Tc) + 1) /
+  !!                       (rAB * rBC * rCA)^3
+  !!
+  !! (13) C9ABC = - sqrt( C6AB * C6BC * C6AC )
+  !!
+  !! Where the value of C9ABC is, in truth, an approximation. Ta, Tb
+  !! and Tc are the angles of the triangle formed by A, B and C, and
+  !! the damping function f3 uses a value of 16 for alp and 4/3 for Sr.
   use dftd3_api, only : dftd3_calc
   use precision, only : dp
   implicit none
@@ -18,21 +51,36 @@ module grimme_dispersion
   private
 
   type dftd3_data_t
+    !! Datatype to contain all of the SIESTA
+    !! input data for D3.
     real(dp) :: s6       = 1.0_dp
+      !! S6 coefficient that pre-multiplies all
+      !! of the two-body C6 terms. (eq 3)
     real(dp) :: rs6      = 1.0_dp
+      !! S_{r6} prefactor in the damping factor quotient. (eq 4)
     real(dp) :: s18      = 1.0_dp
+      !! S6 coefficient that pre-multiplies all
+      !! of the two-body C8 terms. Usually just 1.0. (eq 3)
     real(dp) :: rs18     = 1.0_dp
+      !! S_{r8} prefactor in the damping factor quotient. (eq 4)
     real(dp) :: alp      = 14.0_dp
+      !! Exponent for the C6 damping factor. The C8 factor is alp + 2.0.
     integer  :: version  = 4
+      !! Version of D3 to use. Do not touch unless you know what you are doing.
     logical  :: doing_d3 = .false.
+      !! Whether we are using D3 corrections or not.
   end type dftd3_data_t
 
   type(dftd3_calc)   :: grimme_d3_dat
+    !! A datatype within the Grimme library that contains almost all of the
+    !! relevant data for D3, including the C6 coefficients.
   type(dftd3_data_t) :: siesta_d3_dat
+    !! All of the SIESTA input data that is passed to the D3 library.
 
 contains
 
   subroutine dftd3_initialize( )
+    !! Reads input data and initializes the D3 library.
     use dftd3_api, only : dftd3_input, dftd3_set_params, dftd3_init
     use fdf      , only : fdf_get
     use siestaXC , only : getXC
@@ -54,7 +102,7 @@ contains
                 &' for mixed functionals.'  )
 
       allocate( fun_type(n_xc), fun_author(n_xc) )
-      call getXC( n = n_xc, func = fun_type, auth = fun_author ) 
+      call getXC( n = n_xc, func = fun_type, auth = fun_author )
 
       if ( fun_type(1) == 'LDA' ) &
         call die( 'DFT-D3 functional initialization is not supported'&
@@ -106,7 +154,7 @@ contains
     ! We now set the defaults for the inputs and overwrite them in
     ! the same manner if needed, except for numgrad.
     inputs%threebody = .true.
-    inputs%numgrad   = .false. 
+    inputs%numgrad   = .false.
 
     ! These should be in atomic units.
     inputs%cutoff    = 40.0_dp
@@ -132,17 +180,25 @@ contains
 
   subroutine dftd3_energy_forces( natoms, atm_crd, iza, lattice_vecs, &
                                   Edisp, Frc, stress )
+    !! Calculates D3 corrections to energies and forces.
     use alloc    , only : re_alloc, de_alloc
     use dftd3_api, only : dftd3_pbc_dispersion
 
     implicit none
     integer , intent(in)    :: natoms
+      !! Number of atoms in unit cell.
     real(dp), intent(in)    :: atm_crd(3, natoms)
+      !! Atom coordinates.
     integer , intent(in)    :: iza(natoms)
+      !! Atomic numbers.
     real(dp), intent(in)    :: lattice_vecs(3,3)
+      !! Cell vectors.
     real(dp), intent(out)   :: Edisp
+      !! Dispersion correction to energies.
     real(dp), intent(inout) :: Frc(3, natoms)
+      !! Dispersion correction to forces.
     real(dp), intent(inout) :: stress(3,3)
+      !! Dispersion correction to stress.
 
     integer           :: ii, jj
     real(dp), pointer :: Gdisp_tmp(:,:), stress_tmp(:,:)
