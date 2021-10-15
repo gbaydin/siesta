@@ -27,7 +27,7 @@ module contract_basis_c
 
   implicit none
   ! This module's subroutines and functions
-  public :: contract_orb_size       ! For a given atom, sets the
+  public :: contract_atoms          ! For a given atom, sets the
                                     ! number of contracted orbitals.
   public :: setup_contractions      ! Sets up arrays.
   public :: destroy_contractions_c  ! Destroys the contraction structures.
@@ -57,12 +57,17 @@ module contract_basis_c
                                     ! contracted orbital.
   public :: rms_derivs_c            ! Gets the RMS and maximum absolute value
                                     ! between all of the dEda terms.
+  public :: set_primitives_coefficients ! Sets to 1 the (i,i) coefficients for
+                                        ! non-contracted atom species.
+  
   private
   
   logical :: do_contraction   = .false.
     !! Indicates whether we are using a contraction scheme.
   logical :: arrays_allocated = .false.
     !! Set to true if arrays are already allocated.
+  logical, pointer :: is_primitive(:)
+    !! Stores which species are kept in the primitive form.
 
   type :: contraction_coefficient
     !! Custom "contraction coefficient" structure.
@@ -244,23 +249,53 @@ end subroutine contractions_off
 !   like. Most of them require information from the atm_types   !
 !   or atmfuncs modules.                                        !
 !---------------------------------------------------------------!
-subroutine contract_orb_size( atom_type )
-  !! Receives an atom species and sets internal variables
-  !! when doing contractions. This is called when setting up
-  !! basis set and atom information.
-  use atm_types, only: species_info
-  use fdf      , only: fdf_get
+subroutine contract_atoms( )
+  !! Contracts atoms
+  use alloc    , only: re_alloc
+  use atm_types, only: species, nspecies
+  use fdf      , only: fdf_get, fdf_islist, fdf_list
   implicit none
-  type(species_info), intent(inout) :: atom_type
-    !! Current atom species to set up.
+
+  integer          :: nlist, ispec
+  integer, pointer :: primlist(:)
 
   if ( arrays_allocated ) return
-  call set_do_contraction( fdf_get('Basis.Contraction',.false.) )
-  if (.not. doing_contractions()) return
 
-  atom_type%n_cont_orbs = num_orbs(atom_type%z)
-  atom_type%contracted = .true.
-end subroutine contract_orb_size
+  call set_do_contraction( fdf_get('Basis.Contraction',.false.) )
+
+  nullify( is_primitive )
+  call re_alloc( is_primitive, 1, nspecies, 'is_primitive', &
+                  'contract_orb_size' )
+  is_primitive(:) = .false.
+
+  if ( fdf_islist('Basis.Contraction.KeepPrimitive') ) then
+    nlist = -1
+    call fdf_list( 'Basis.Contraction.KeepPrimitive', nlist, primlist )
+    
+    if ( nlist > 0 ) then
+      nullify( primlist )
+      call re_alloc( primlist, 1, nlist, 'primlist', 'contract_orb_size' )
+      call fdf_list( 'Basis.Contraction.KeepPrimitive', nlist, primlist )
+
+      do ispec = 1, nlist
+        if ( primlist(ispec) > nspecies ) &
+          call die("ERROR: Basis.Contraction.KeepPrimitive has a species "&
+                  &"index number higher than the total number of species.")
+        is_primitive( primlist(ispec) ) = .true.
+        enddo
+    endif
+  endif
+
+  do ispec = 1, nspecies
+    if ( is_primitive(ispec) ) then
+      species(ispec)%n_cont_orbs = species(ispec)%norbs
+      species(ispec)%contracted  = .false.
+    else
+      species(ispec)%n_cont_orbs = num_orbs(species(ispec)%z)
+      species(ispec)%contracted  = .true.
+    endif
+  enddo
+end subroutine contract_atoms
 
 function num_orbs( atom_z ) result( n_cont_orbs )
   !! Indicates the number of (contracted) orbitals for a given atom.
@@ -327,6 +362,30 @@ subroutine setup_contractions( atm_species, n_atoms )
   arrays_allocated = .true.
 end subroutine setup_contractions
 
+subroutine set_primitives_coefficients( isa )
+  !! If we have ANY atom species that is kept as primitive
+  !! this sets all of the coefficients (i,i) to unity and the
+  !! rest to zero.
+  implicit none
+  integer, intent(in) :: isa(*)
+    !! Atom species index.
+  integer :: iatom, iprim, iorb
+
+  if ( .not. do_contraction ) return
+
+  do iatom = 1, size(atom_contractions,1)
+    if ( is_primitive( isa(iatom) ) ) then
+      do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
+        do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
+          call set_coef_c(iatom, iorb, iprim, 0.0_dp)
+        enddo
+
+        call set_coef_c(iatom, iorb, iorb, 1.0_dp)
+      enddo
+    endif
+  enddo
+end subroutine set_primitives_coefficients
+
 subroutine destroy_contractions_c( )
   use alloc, only: de_alloc
   !! Deallocates the contraction coefficients and related structures.
@@ -343,6 +402,9 @@ subroutine destroy_contractions_c( )
     deallocate(atom_contractions)
   endif
   arrays_allocated = .false.
+
+  if ( associated(is_primitive) ) &
+    call de_alloc( is_primitive, 'is_primitive', 'destroy_contractions_c' )
 end subroutine destroy_contractions_c
 
 subroutine normalize_contraction( i_atom, i_spec, i_orb, n_term )

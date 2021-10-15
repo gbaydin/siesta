@@ -43,7 +43,8 @@ contains
 
   subroutine contract_fixed_init( na , isa , iza )
     !! Allocates arrays and reads input options.
-    use alloc    , only : re_alloc
+    use alloc    , only : re_alloc, de_alloc
+    use atmfuncs , only : iscontracted
     use fdf      , only : fdf_block, fdf_bline, fdf_bnames, fdf_bnnames, &
                           block_fdf, leqi, parsed_line
     use m_region , only : tRgn, rgn_delete
@@ -60,71 +61,90 @@ contains
     ! Internal variables
     character(len=20)          :: namec
     integer                    :: iat
+    logical                    :: none_fixed
     type(block_fdf)            :: bfdf
     type(parsed_line), pointer :: pline
     type(tRgn)                 :: current_selection
-
-    ! Look for constraints data block, we also allow another 
-    ! constraint block
-    if ( .not. fdf_block( 'Basis.Contraction.Fix', bfdf ) ) return
 
     ! We allocate the array that will indicate if the atom's contraction
     ! coefficients are locked or not.
     nullify( is_atom_fixed )
     call re_alloc( is_atom_fixed, 1, na, 'is_atom_fixed', 'contract_fixed_init' )
 
-    ! First read in number of fixed atom lists.
-    do while ( fdf_bline(bfdf, pline) )
-
-      ! If no names exists, we have no line
-      if ( fdf_bnnames( pline ) == 0 ) cycle
-      namec = fdf_bnames( pline, 1 )
-       
-      if ( leqi(namec, 'atom') ) then
-
-        ! Create a list of atoms from this line
-        call fix_brange( pline, current_selection, na )
-
-        do iat = 1, current_selection%n
-          is_atom_fixed( current_selection%r(iat) ) = .true.
-        enddo
-
-      else if ( leqi(namec, 'species-i' ) .or. leqi( namec, 'Z' ) ) then
-        ! Create a list of atoms from this line.
-        ! Note that fix_brange also removes duplicates
-        call fix_brange( pline, current_selection, 10000 )
-
-        ! Loop through and allocate the correct atoms
-        if ( leqi( namec,'species-i' ) ) then
-          do iat = 1, na
-            if ( any( isa(iat) == current_selection%r ) ) &
-                 is_atom_fixed( iat ) = .true. 
-          enddo
-
-        elseif ( leqi(namec,'Z') ) then
-          do iat = 1, na
-            if ( any( iza(iat) == current_selection%r ) ) &
-                 is_atom_fixed( iat ) = .true. 
-          enddo
-
-        endif
-      elseif ( IONode ) then          
-        write(*,'(2A)') &
-          'WARNING: Skipping unrecognized fixed atom list ', trim(namec)
-      endif
-
-      call rgn_delete( current_selection )
+    ! If any of the atom species are NOT contracted, those are considered fixed.
+    do iat = 1, na
+      if ( .not. iscontracted( isa(iat) ) ) is_atom_fixed = .true.
     enddo
+
+    ! Look for constraints data block, we also allow another 
+    ! constraint block
+    if ( fdf_block( 'Basis.Contraction.Fix', bfdf ) ) then
+      ! First read in number of fixed atom lists.
+      do while ( fdf_bline(bfdf, pline) )
+
+        ! If no names exists, we have no line
+        if ( fdf_bnnames( pline ) == 0 ) cycle
+        namec = fdf_bnames( pline, 1 )
+        
+        if ( leqi(namec, 'atom') ) then
+
+          ! Create a list of atoms from this line
+          call fix_brange( pline, current_selection, na )
+
+          do iat = 1, current_selection%n
+            is_atom_fixed( current_selection%r(iat) ) = .true.
+          enddo
+
+        else if ( leqi(namec, 'species-i' ) .or. leqi( namec, 'Z' ) ) then
+          ! Create a list of atoms from this line.
+          ! Note that fix_brange also removes duplicates
+          call fix_brange( pline, current_selection, 10000 )
+
+          ! Loop through and allocate the correct atoms
+          if ( leqi( namec,'species-i' ) ) then
+            do iat = 1, na
+              if ( any( isa(iat) == current_selection%r ) ) &
+                  is_atom_fixed( iat ) = .true. 
+            enddo
+
+          elseif ( leqi(namec,'Z') ) then
+            do iat = 1, na
+              if ( any( iza(iat) == current_selection%r ) ) &
+                  is_atom_fixed( iat ) = .true. 
+            enddo
+
+          endif
+        elseif ( IONode ) then          
+          write(*,'(2A)') &
+            'WARNING: Skipping unrecognized fixed atom list ', trim(namec)
+        endif
+
+        call rgn_delete( current_selection )
+      enddo
+    endif
+
+    none_fixed = .true.
+    do iat = 1, na
+      if ( is_atom_fixed(iat) ) then
+        none_fixed = .false.
+        exit
+      endif
+    enddo
+
+    if ( none_fixed ) then
+      call de_alloc( is_atom_fixed, 'is_atom_fixed', 'contract_fixed_init' )
+      return
+    endif
 
     have_fixed_coefficients = .true.
   end subroutine contract_fixed_init
 
-  subroutine contract_fixed_fin()
+  subroutine contract_fixed_fin( )
     !! Deallocates the module array.
-    use alloc    , only : de_alloc
+    use alloc, only : de_alloc
     implicit none
 
-    call de_alloc( is_atom_fixed, 'is_atom_fixed', 'contract_fixed_init' )
+    call de_alloc( is_atom_fixed, 'is_atom_fixed', 'contract_fixed_fin' )
   end subroutine contract_fixed_fin
 
   subroutine fix_brange( pline, region, na )

@@ -62,7 +62,8 @@ contains
     !! Calculates the initial guess for orbital contraction coefficients.
     use atmfuncs        , only : nofis, izofis
     use atomlist        , only : lasto, iaorb, iphorb
-    use contract_basis_c, only : num_orbs, set_coef_c
+    use contract_basis_c, only : num_orbs, set_coef_c, &
+                                 set_primitives_coefficients
     use fdf             , only : fdf_get
     use m_siesta_forces , only : siesta_forces
     use m_steps         , only : istp
@@ -208,6 +209,7 @@ contains
 
     call restore_geometry( geom_back, .true. )
     call reset_siesta_vars( .true. )
+    call set_primitives_coefficients( isa )
     istp = 0
 
     neigwanted      = neig_bak

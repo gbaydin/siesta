@@ -90,6 +90,7 @@
       use reinit_m, only: reinit, parse_command_line
       use runinfo_m, only: runinfo
       use version_info, only: prversion
+      use contract_basis_c, only: contract_atoms
 
       implicit none
 
@@ -314,6 +315,7 @@ C     Initialise MPI and set processor number
       call broadcast( ns )
 
       call broadcast_basis( )
+      call contract_atoms( )
 
       call register_rfs()
 

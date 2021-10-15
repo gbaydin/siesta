@@ -57,7 +57,6 @@
       use m_spin, only: spin
 
       use atm_types, only: species, species_info, nspecies
-      use contract_basis_c, only: contract_orb_size
 
       implicit none
       integer,         intent(out) :: ns   ! Number of species
@@ -162,8 +161,6 @@
      $                    lj_projs)
 !         Generate the projectors for the LDA+U simulations (if requested)
           call dftu_proj_gen(is)
-          ! Contract orbitals, only if required.
-          call contract_orb_size(spp)
         enddo
 
         call prinput(nsp)
