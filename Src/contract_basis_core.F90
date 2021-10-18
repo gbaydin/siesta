@@ -262,10 +262,11 @@ subroutine contract_atoms( )
   if ( arrays_allocated ) return
 
   call set_do_contraction( fdf_get('Basis.Contraction',.false.) )
+  if (.not. doing_contractions()) return
 
   nullify( is_primitive )
   call re_alloc( is_primitive, 1, nspecies, 'is_primitive', &
-                  'contract_orb_size' )
+                  'contract_atoms' )
   is_primitive(:) = .false.
 
   if ( fdf_islist('Basis.Contraction.KeepPrimitive') ) then
@@ -274,7 +275,7 @@ subroutine contract_atoms( )
     
     if ( nlist > 0 ) then
       nullify( primlist )
-      call re_alloc( primlist, 1, nlist, 'primlist', 'contract_orb_size' )
+      call re_alloc( primlist, 1, nlist, 'primlist', 'contract_atoms' )
       call fdf_list( 'Basis.Contraction.KeepPrimitive', nlist, primlist )
 
       do ispec = 1, nlist
@@ -344,9 +345,6 @@ subroutine setup_contractions( atm_species, n_atoms )
 
 
   if ( arrays_allocated ) return
-
-  ! We repeat this here to avoid broadcasting.
-  call set_do_contraction( fdf_get('Basis.Contraction',.false.) )
   if (.not. doing_contractions()) return
 
   allocate(atom_contractions(n_atoms))

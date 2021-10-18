@@ -3028,6 +3028,25 @@ regions using the \emph{Basis.Contraction.IG.nSplit} option.
   atoms into eight regions, by splitting into 2 each of the X, Y and Z axis.
 \end{fdfentry}
 
+\begin{fdfentry}{Basis.Contraction.Fix}[block]
+
+  Allows to fix the contraints of certain atoms, i.e. we do not optimize the
+  contracitions of the atoms specified here. The list of atoms in this block
+  follow the same syntax as with the \%Geometry.Constraints block, using the
+  atom, Z, or species-i options.
+\end{fdfentry}
+
+\begin{fdfentry}{Basis.Contraction.KeepPrimitive}[list]
+
+  Followed by a list of integers, indicates the species which are kept in the
+  primitive space instead of contracting them to the minimal basis possible.
+  For example, "Basis.Contraction.KeepPrimitive 1, 5, 7" keeps species 1, 5 and 7
+  in the full primitive space.
+\end{fdfentry}
+
+The following options affect the minimization method used for the optimization of
+contraction coefficients.
+
 \begin{fdfentry}{Basis.Contraction.Minimizer}[integer]<$2$>
   \index{basis!contraction optimizer}
 

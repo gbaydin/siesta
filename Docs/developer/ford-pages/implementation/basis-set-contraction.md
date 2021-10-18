@@ -244,3 +244,9 @@ otherwise works as any other DIIS algorithm. However, results are rarely
 better than LBFGS or CG, and sometimes it might turn to be numerically
 unstable. As such, it is kept here as an experimental option and may be
 removed in the future.
+
+## Mixing primtive and contracted spaces
+When some species are required to stay in the primitive space instead
+of contracting them, we just set the number of contracted orbitals to
+the number of primitives, set all (i_orbital, i_primitive) coefficients to 1,
+and do not optimize those coefficients.
