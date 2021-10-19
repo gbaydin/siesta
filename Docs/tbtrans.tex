@@ -15,8 +15,8 @@
 
 % Local command for the software version for printing
 % \unskip helps when space/newline chars are present in the
-% version.info file.
-\providecommand\softwareversion{\input{../version.info}\unskip}
+% SIESTA.version file.
+\providecommand\softwareversion{\input{../SIESTA.version}\unskip}
 
 % Title (note that \input above will fail in the title, we however
 % don't care since it is only meaningful for final publications where
@@ -53,7 +53,7 @@
 \hrulefill
 \vspace{1cm}
 
-{\Huge \textbf{T B t r a n s \, \, \softwareversion}}
+{\Huge \textbf{T B t r a n s \, \, \softwareversion}\par}
 
 \vspace{1cm}
 \hrulefill
@@ -62,7 +62,7 @@
 {\Large \printdate}
 
 \vspace{1.5cm}
-{\Large \url{https://launchpad.net/siesta}}
+{\Large \url{https://gitlab.com/siesta-project/siesta}}
 
 \end{center}
 
@@ -75,7 +75,7 @@
 \section*{Contributors to \tbtrans}
 \addcontentsline{toc}{section}{Contributors to \tbtrans}
 
-\tbtrans\ is Copyright \copyright\ 2016-2019 by Nick R. Papior. The
+\tbtrans\ is Copyright \copyright\ 2016-2021 by Nick R. Papior. The
 original \tbtrans\ code was implemented by Mads Brandbyge, Jose
 L. Mozos, Jeremy Taylor, Pablo Ordejon and Kurt Stokbro. The current
 \tbtrans\ is implemented by the following contributors:
@@ -323,6 +323,9 @@ To compile using OpenMP add this to your \file{arch.make} file
 \end{shellexample}
 change the corresponding flag according to your compiler.
 
+The minimum required version of OpenMP is 3.0
+(internally identified by the YYYYMM date string \shell{200805}).
+
 \paragraph{Running Hybrid parallel \tbtrans}
 %
 Running \tbtrans\ using hybrid parallelism is difficult due to the
@@ -440,16 +443,19 @@ for $4$ MPI-processors.
 
 \tbtrans\ has these optional flags:
 \begin{description}
-  \item[\fdf*{-h}] print a help instruction
+  \item[\fdf*{-help} \textnormal{or} \fdf*{-h}] print a help instruction and quit
 
-  \item[\fdf*{-out}] specify where all output should be written to
+  \item[\fdf*{-version} \textnormal{or} \fdf*{-v}] print \tbtrans\ version and quit
+
+  \item[\fdf*{-out} \textnormal{or} \fdf*{-o}] specify where all output should be written to
   (instead of STDOUT)
   
   \item[\fdf*{-L}] override \fdf{SystemLabel} flag
 
   \item[\fdf*{-V}] override \fdf{TBT.Voltage} flag. To denote the
   unit do as this example: \fdf*{-V 0.2:eV} which sets the voltage to
-  $0.2\,\mathrm{eV}$.
+  $0.2\,\mathrm{eV}$. A value without unit is interpreted as
+  $\mathrm{eV}$.
 
   \item[\fdf*{-D}] override \fdf{TBT.Directory} flag, all output
   of \tbtrans\ will be put in the corresponding folder (it will be
@@ -1372,17 +1378,21 @@ semi-infinite electrodes.
 It is thus important to define an energy grid for analysis of the DOS
 and transmission.
 
-\begin{fdfentry}{TBT.Contours!Eta}[energy]<$0\,\mathrm{eV}$>
-  
+\begin{fdfentry}{TBT.Contours!Eta}[energy]<$\operatorname{min}[\eta_{\mathfrak e}]/100$>
+  \fdfdepend{TBT!Elecs!Eta}%
+
   The imaginary ($\eta$) part of the Green function in the device
   region. Note that the electrodes imaginary part may be controlled
   via \fdf{TBT.Elecs!Eta}.
 
   This value controls the smearing of the DOS on the energy
-  axis. Generally will the electrode $\eta$ value contribute to a
-  smearing in the device region, while in certain situations an
-  imaginary $\eta$ is required in the device region.
-  
+  axis. Generally one need not take into account $\eta$ values
+  different from 0. However, in cases where localized states are found
+  a smearing in the device region can help numerics. Therefore it
+  defaults to $\operatorname{min}[\eta_{\mathfrak e}]/100$. This ensures
+  that the device broadening is always smaller than the electrodes
+  while allowing broadening of localized states.
+
 \end{fdfentry}
 
 \begin{fdfentry}{TBT.Contours}[block]<\emph{see note further down}>
@@ -1641,7 +1651,7 @@ is no need to specify the chemical potential
 
     It may be one of \fdf*{[-+][abc]}, \fdf*{[-+]A[123]}, \fdf*{ab},
     \fdf*{ac}, \fdf*{bc} or \fdf*{abc}. The latter four all describe a
-    real-space self-energy as described in \cite{1905.11113}.
+    real-space self-energy as described in \cite{Papior2019}.
 
 
     \note this has nothing to do with the scattering region unit cell,

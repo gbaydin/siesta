@@ -48,6 +48,7 @@
       use m_dipol
       use alloc, only: re_alloc, de_alloc
       use m_hsx, only: write_hsx
+      use sys, only: die, bye
       use m_partial_charges, only: want_partial_charges
       use files, only : filesOut_t    ! derived type for output file names
       use m_rhog, only: rhog_in, rhog
@@ -77,7 +78,6 @@
       complex(dp):: Dc
       integer :: ind, i, j
 
-      external :: bye, die
 !------------------------------------------------------------------------- BEGIN
 
       call timer('setup_H',1)
@@ -303,16 +303,6 @@
 
       want_partial_charges = .false.
       call de_alloc( fal, 'fal', 'setup_hamiltonian' ) 
-!  It is wasteful to write over and over H and S, as there are
-!  no different files.
-! Save Hamiltonian and overlap matrices ............................
-! Only in HSX format now.  Use Util/HSX/hsx2hs to generate an HS file
-
-      if (savehs .or. write_coop) then
-         call write_hsx( no_u, no_s, spin%H, indxuo,
-     &        maxnh, numh, listhptr, listh, H, S, qtot,
-     &        temp, xijo)
-      endif
 
       call timer('setup_H',2)
 #ifdef SIESTA__PEXSI
@@ -320,10 +310,19 @@
 #endif
 
       if ( h_setup_only ) then
-         call timer( 'all', 2 )  ! New call to close the tree
-         call timer( 'all', 3 )
-         call bye("H-Setup-Only requested")
-         STOP
+
+        ! Save Hamiltonian and overlap matrices ............................
+        ! Only in HSX format now.  Use Util/HSX/hsx2hs to generate an HS file
+        if (savehs .or. write_coop) then
+          call write_hsx( no_u, no_s, spin%H, indxuo,
+     &        maxnh, numh, listhptr, listh, H, S, qtot,
+     &        temp, xijo)
+        end if
+
+        call timer( 'all', 2 )  ! New call to close the tree
+        call timer( 'all', 3 )
+        call bye("H-Setup-Only requested")
+        STOP
       endif
 
 !------------------------------------------------------------------------- END

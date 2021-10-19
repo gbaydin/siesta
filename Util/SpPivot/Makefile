@@ -1,5 +1,5 @@
 # ---
-# Copyright (C) 1996-2016	The SIESTA group
+# Copyright (C) 1996-2021	The SIESTA group
 #  This file is distributed under the terms of the
 #  GNU General Public License: see COPYING in the top directory
 #  or http://www.gnu.org/copyleft/gpl.txt .
@@ -20,9 +20,10 @@ include $(ARCH_MAKE)
 
 what:
 	@echo
-	@echo "Compilation architecture to be used: $(SIESTA_SYS)"
-	@echo "If that is not what you want, give the correct"
-	@echo "value to the variable SIESTA_SYS in your shell environment."
+	@echo "Compilation architecture to be used: $(SIESTA_ARCH)"
+	@echo "Your 'arch.make' file is: $(ARCH_MAKE)"
+	@echo "You may select a different 'arch.make' file by assigning"
+	@echo "an appropriate value to OBJDIR in your make invocation."
 	@echo $(COMMENTS)
 	@echo
 
@@ -34,7 +35,7 @@ FC := $(FC_SERIAL)
 # We force the compilation of the graphviz library
 FPPFLAGS += -DGRAPHVIZ
 
-SIESTA_OBJS  = precision.o parallel.o alloc.o m_io.o
+SIESTA_OBJS  = precision.o parallel.o alloc.o m_io.o sys.o
 SIESTA_OBJS += pxf.o reclat.o io.o memory.o memory_log.o
 
 # Add specific class objects
@@ -50,18 +51,20 @@ SIESTA_OBJS += m_pivot.o m_pivot_methods.o
 SIESTA_OBJS += m_sparse.o m_sparsity_handling.o
 SIESTA_OBJS += m_region.o m_interpolate.o
 
-LOCAL_OBJS= pvtsp.o handlers.o local_sys.o
+LOCAL_OBJS= pvtsp.o handlers.o 
 
 OBJS = $(SIESTA_OBJS) $(LOCAL_OBJS)
 
 pvtsp: FPPFLAGS+=$(DEFS_PREFIX) -UMPI -UNCDF -UNCDF_4 -UNCDF_PARALLEL
 pvtsp: COMP_LIBS := $(filter-out libncdf.a,$(COMP_LIBS))
 pvtsp: COMP_LIBS := $(filter-out libfdict.a,$(COMP_LIBS))
+pvtsp: COMP_LIBS := $(filter-out libsiestaLAPACK.a,$(COMP_LIBS))
+pvtsp: COMP_LIBS := $(filter-out libsiestaBLAS.a,$(COMP_LIBS))
 pvtsp: LIBS := $(filter-out libncdf.a,$(LIBS))
 pvtsp: LIBS := $(filter-out libfdict.a,$(LIBS))
 pvtsp: $(OBJS)
 	$(FC) $(FFLAGS) $(LDFLAGS) -o pvtsp \
-              $(OBJS) $(COMP_LIBS) $(LIBS) || echo "***Please see top of Makefile"
+              $(OBJS) $(COMP_LIBS) $(LIBS)
 
 clean: 
 	@echo "==> Cleaning object, library, and executable files"
@@ -102,6 +105,8 @@ geom_helper.o: intrinsic_missing.o
 geom_helper.o: intrinsic_missing.o
 io.o: m_io.o
 io.o: m_io.o
+m_io.o: sys.o
+m_io.o: sys.o
 m_io_s.o: class_OrbitalDistribution.o class_SpData1D.o class_SpData2D.o
 m_io_s.o: class_Sparsity.o parallel.o precision.o
 m_io_s.o: class_OrbitalDistribution.o class_SpData1D.o class_SpData2D.o
@@ -131,11 +136,11 @@ m_sparsity_handling.o: class_SpData2D.o class_Sparsity.o geom_helper.o
 m_sparsity_handling.o: intrinsic_missing.o m_interpolate.o m_region.o
 m_sparsity_handling.o: precision.o
 m_ts_io.o: alloc.o class_OrbitalDistribution.o class_SpData1D.o
-m_ts_io.o: class_SpData2D.o class_Sparsity.o geom_helper.o local_sys.o m_io_s.o
-m_ts_io.o: m_os.o m_sparse.o memory_log.o parallel.o precision.o
+m_ts_io.o: class_SpData2D.o class_Sparsity.o geom_helper.o m_io_s.o m_os.o
+m_ts_io.o: m_sparse.o memory_log.o parallel.o precision.o sys.o
 m_ts_io.o: alloc.o class_OrbitalDistribution.o class_SpData1D.o
-m_ts_io.o: class_SpData2D.o class_Sparsity.o geom_helper.o local_sys.o m_io_s.o
-m_ts_io.o: m_os.o m_sparse.o memory_log.o parallel.o precision.o
+m_ts_io.o: class_SpData2D.o class_Sparsity.o geom_helper.o m_io_s.o m_os.o
+m_ts_io.o: m_sparse.o memory_log.o parallel.o precision.o sys.o
 memory.o: memory_log.o parallel.o
 memory.o: memory_log.o parallel.o
 memory_log.o: m_io.o parallel.o precision.o
@@ -166,4 +171,3 @@ class_zspdata1d.o: class_SpData1D.o
 class_zspdata2d.o: class_SpData2D.o
 m_object_debug.o: object_debug.o
 mtprng.o: m_uuid.o
-sys.o: local_sys.o
