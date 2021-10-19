@@ -11,12 +11,12 @@ MaxSCFIterations 1
 
 DFTD3 T
 DFTD3.UseXCDefaults F
-DFTD3.s6    1.0d0
-DFTD3.rs6   0.5719d0
-DFTD3.s18   0.5883d0
-DFTD3.rs18  3.6017d0
-DFTD3.cutoff 94.86d0
-DFTD3.CoordinationCutoff 40.0d0
+DFTD3.s6   1.0d0
+DFTD3.rs6  0.5719d0
+DFTD3.s8   0.5883d0
+DFTD3.rs8  3.6017d0
+DFTD3.cutoff 50.0 Ang
+DFTD3.CoordinationCutoff 21.0 Ang
 DFTD3.IncludeThreeBody F
 
 %block ChemicalSpeciesLabel

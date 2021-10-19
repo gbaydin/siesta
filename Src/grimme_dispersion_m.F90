@@ -41,7 +41,9 @@ module grimme_dispersion
   !! Where the value of C9ABC is, in truth, an approximation. Ta, Tb
   !! and Tc are the angles of the triangle formed by A, B and C, and
   !! the damping function f3 uses a value of 16 for alp and 4/3 for Sr.
+#ifdef DFTD3
   use dftd3_api, only : dftd3_calc
+#endif
   use precision, only : dp
   implicit none
 
@@ -72,10 +74,16 @@ module grimme_dispersion
     logical  :: doing_d3 = .false.
       !! Whether we are using D3 corrections or not.
   end type dftd3_data_t
+  ! A note on the variable "version". =1 and =2 equal to the older D and D2
+  ! versions of Grimme corrections. 3 to 6 equal to D3, with 3 and 5 being
+  ! zero-damping and 4/6 using BJ damping. 5 and 6 use different sets of
+  ! parameters which are technically better.
 
+#ifdef DFTD3
   type(dftd3_calc)   :: grimme_d3_dat
     !! A datatype within the Grimme library that contains almost all of the
     !! relevant data for D3, including the C6 coefficients.
+#endif
   type(dftd3_data_t) :: siesta_d3_dat
     !! All of the SIESTA input data that is passed to the D3 library.
 
@@ -83,8 +91,10 @@ contains
 
   subroutine dftd3_initialize( )
     !! Reads input data and initializes the D3 library.
-    use dftd3_api, only : dftd3_input, dftd3_set_params, dftd3_init
     use fdf      , only : fdf_get
+
+#ifdef DFTD3
+    use dftd3_api, only : dftd3_input, dftd3_set_params, dftd3_init
     use siestaXC , only : getXC
 
     implicit none
@@ -180,14 +190,22 @@ contains
 
     call dftd3_init( grimme_d3_dat, inputs )
     call dftd3_set_params( grimme_d3_dat, param_array, siesta_d3_dat%version )
+#else
+    ! When not compiled with D3 support.
+    if ( .not. fdf_get("DFTD3", .false.) ) return
 
+    call die( "ERROR: DFT-D3 calculation required, but SIESTA is not "//&
+              "compiled with D3 support.")
+#endif
   end subroutine dftd3_initialize
 
   subroutine dftd3_energy_forces( natoms, atm_crd, iza, lattice_vecs, &
                                   Edisp, Frc, stress )
     !! Calculates D3 corrections to energies and forces.
     use alloc    , only : re_alloc, de_alloc
+#ifdef DFTD3
     use dftd3_api, only : dftd3_pbc_dispersion
+#endif
 
     implicit none
     integer , intent(in)    :: natoms
@@ -206,38 +224,41 @@ contains
       !! Dispersion correction to stress.
 
     integer           :: ii, jj
-    real(dp), pointer :: Gdisp_tmp(:,:), stress_tmp(:,:)
+    real(dp), pointer :: Gdisp(:,:), Gstress(:,:)
 
     if ( .not. siesta_d3_dat%doing_d3 ) return
 
-    nullify( Gdisp_tmp, stress_tmp )
-    call re_alloc( Gdisp_tmp , 1, 3, 1, natoms, 'Gdisp_tmp' , &
+    nullify( Gdisp, Gstress )
+    call re_alloc( Gdisp  , 1, 3, 1, natoms, 'Gdisp' , &
                    'dftd3_energy_forces' )
-    call re_alloc( stress_tmp, 1, 3, 1,      3, 'stress_tmp', &
+    call re_alloc( Gstress, 1, 3, 1,      3, 'Gstress', &
                    'dftd3_energy_forces' )
 
-    Edisp = 0.0_dp
+    Edisp        = 0.0_dp
+    Gdisp(:,:)   = 0.0_dp
+    Gstress(:,:) = 0.0_dp
+
+#ifdef DFTD3
     call dftd3_pbc_dispersion( grimme_d3_dat, atm_crd, iza, lattice_vecs, &
-                               Edisp, Gdisp_tmp, stress_tmp )
-
+                               Edisp, Gdisp, Gstress )
+#endif
     ! The *2 factor is due to the conversion from Rydberg to atomic energy
     ! units.
     Edisp = Edisp * 2.0_dp
 
     do jj = 1, 3
     do ii = 1, 3
-      stress(ii,jj) = stress(ii,jj) + stress_tmp(ii,jj) * 2.0_dp
+      stress(ii,jj) = stress(ii,jj) - Gstress(ii,jj) * 2.0_dp
     enddo
     enddo
 
     do jj = 1, natoms
     do ii = 1, 3
-      Frc(ii,jj) = Frc(ii,jj) - Gdisp_tmp(ii,jj) * 2.0_dp
+      Frc(ii,jj) = Frc(ii,jj) - Gdisp(ii,jj) * 2.0_dp
     enddo
     enddo
 
-    call de_alloc( Gdisp_tmp , 'Gdisp_tmp' , 'dftd3_energy_forces' )
-    call de_alloc( stress_tmp, 'stress_tmp', 'dftd3_energy_forces' )
+    call de_alloc( Gdisp  , 'Gdisp'  , 'dftd3_energy_forces' )
+    call de_alloc( Gstress, 'Gstress', 'dftd3_energy_forces' )
   end subroutine dftd3_energy_forces
-
 end module grimme_dispersion
