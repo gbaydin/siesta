@@ -1109,6 +1109,21 @@ libraries
   To easily install \program{flook} please see the installation file:
   \shell{Docs/install\_flook.bash}.
 
+  \item[\href{https://www.chemie.uni-bonn.de/pctc/mulliken-center/software/dft-d3/}{DFT-D3}]%
+  \index{DFT-D3}%
+  \index{External library!dft-d3}%
+  This library is required in order to add Grimme's D3 dispersion corrections
+  to \siesta. You need to download the version provided by Dr. Aradi; see
+  that library's readme file for installation instructions.
+
+  Add these flags to your \file{arch.make} file in order to enable
+  \program{DFT-D3}
+\begin{shellexample}
+  LIBS     += -L</PATH/TO>/dftd3-lib-0.9/lib -ldftd3
+  INCFLAGS += -I</PATH/TO>/dftd3-lib-0.9/lib
+  FFLAGS   += -DDFTD3
+\end{shellexample}
+  \index{compile!pre-processor!-DDFTD3}
 \end{description}
 
 

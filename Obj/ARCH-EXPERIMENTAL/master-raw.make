@@ -27,6 +27,7 @@ WITH_SEPARATE_NETCDF_FORTRAN=
 WITH_NCDF=
 WITH_LEGACY_GRIDXC_INSTALL=
 WITH_GRID_SP=
+WITH_D3=
 #
 #===========================================================
 # Make sure you have the appropriate library symbols
@@ -242,6 +243,21 @@ ifdef WITH_MPI
   GRIDXC_CONFIG_PREFIX:=$(GRIDXC_CONFIG_PREFIX)_mpi
 endif
 FPPFLAGS += $(FPPFLAGS_GRID) 
+
+# ------------- FLAGS for DFTD3 -----------
+# Must set D3_ROOT to the current location of the D3 library.
+# For example:
+#  D3_ROOT=~/dftd3-lib-0.9/lib
+# 
+ifdef WITH_D3
+ ifndef D3_ROOT
+   $(error you need to define D3_ROOT in your arch.make)
+ endif
+ FFLAGS   += -DDFTD3
+ INCFLAGS += -I$(D3_ROOT)
+ LIBS     += -ldftd3 -L$(D3_ROOT)
+endif
+
 # -------------------------------------------------
 #
 #
