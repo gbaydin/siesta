@@ -73,7 +73,7 @@ contains
     use precision       , only : dp
     use siesta_geom     , only : isa
     use siesta_options  , only : SCFMustConverge, nscf, min_nscf, neigwanted, &
-                                 isolve
+                                 isolve, UseSaveDM
     use sparse_matrices , only : S, Dscf, listM => listh, numM => numh, &
                                  listMptr => listhptr
 #ifdef MPI
@@ -84,7 +84,7 @@ contains
     integer                :: iatom, jatom, is, mInd, io, jo, iio, jjo, &
                               norbs, nCont, ioa, joa, nscf_bak, mnscf_bak, iiatom, &
                               neig_bak, ireg, isolve_bak
-    logical                :: SCFConv_bak, TS_bak, sign_set
+    logical                :: SCFConv_bak, TS_bak, sign_set, UseSaveDM_bak
     integer                :: decomp_method = 2 ! 1 = RRQR, 2 = EVD
     real(dp)               :: sign_fac
     real(dp), allocatable  :: Dcut(:,:), Scut(:,:), coefs(:,:), &
@@ -100,17 +100,19 @@ contains
     call backup_geometry( geom_back )
     call partition_geometry( geom_regions )
 
-    neig_bak    = neigwanted
-    nscf_bak    = nscf
-    mnscf_bak   = min_nscf
-    SCFConv_bak = SCFMustConverge
-    TS_bak      = TSmode
-    isolve_bak  = isolve
+    neig_bak      = neigwanted
+    nscf_bak      = nscf
+    mnscf_bak     = min_nscf
+    SCFConv_bak   = SCFMustConverge
+    TS_bak        = TSmode
+    isolve_bak    = isolve
+    UseSaveDM_bak = UseSaveDM
     min_nscf        = 1
     nscf            = 5
     SCFMustConverge = .false.
     TSmode          = .false.
     isolve          = 0
+    UseSaveDM       = .false.
 
     do ireg = 1, geom_regions%nregions
       if ( geom_regions%reg_atoms(ireg) < 1 ) cycle
@@ -218,6 +220,7 @@ contains
     SCFMustConverge = SCFConv_bak
     TSmode          = TS_bak
     isolve          = isolve_bak
+    UseSaveDM       = UseSaveDM_bak
     call timer('contraction_initial_guess', 2)
   end subroutine get_initial_guess
 
