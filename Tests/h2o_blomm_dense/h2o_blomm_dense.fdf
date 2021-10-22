@@ -1,5 +1,5 @@
 SystemName          Water molecule with libOMM method (dense)
-SystemLabel         h2o_libomm
+SystemLabel         h2o_blomm_dense
 NumberOfAtoms       3
 NumberOfSpecies     2
 

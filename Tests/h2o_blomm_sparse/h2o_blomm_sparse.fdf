@@ -1,5 +1,5 @@
 SystemName          Water molecule with BLOMM method
-SystemLabel         h2o_blomm
+SystemLabel         h2o_blomm_sparse
 NumberOfAtoms       3
 NumberOfSpecies     2
 
