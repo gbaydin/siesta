@@ -1423,6 +1423,7 @@ contains
     call timer('rdiag',1)
 
 #ifdef MPI
+    nullify( Hp, Zp, Sp ) 
     ! Only re-initialize if the routine hasn't been setup.
     if ( iCTXT < 0 .and. .not. Serial ) call diag_init()
 #endif

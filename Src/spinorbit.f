@@ -8,10 +8,10 @@
 
 C *********************************************************************
 C
-C SPIN-ORBIT INTERACTION ---  ON-SITE APPROXIMATION 
+C SPIN-ORBIT INTERACTION ---  ON-SITE APPROXIMATION
 C
 C The spin-orbit hamiltonian has the form:
-C 
+C
 C                        | Lz             Lx - i Ly |
 C  <i|HSO|j> = <i| V(r)  |                          | |j>
 C                        | Lx + i Ly      - Lz      |
@@ -21,7 +21,7 @@ C  <i|HSO|j> = 0.5 M(li) |                                                    |
 C                        | -L2(li,mi,mj)-i*L3(li,mi,mj)       -i*L1(li,mi,mj) |
 C
 C where M(li) is the radial part, and Li(li,mi,mj) are the radial bits
-C 
+C
 C Hence,  <i|Lz|j> =  i L1
 C         <i|Lx|j> = -i L3
 C         <i|Ly|j> =  i L2
@@ -51,14 +51,14 @@ C
 !     kind of extra projector (with the forthcoming
 !     indexing technology)
 
-      logical, save  :: vso_setup = .false.
+      logical, public, save  :: vso_setup = .false.
 
       integer, pointer, save   :: nr(:)
       real(dp), pointer, save  :: vso(:,:,:)
       real(dp), pointer, save  :: r(:,:)
       real(dp), pointer, save  :: drdi(:,:)
 
-      public :: spinorb, int_so_ang
+      public :: spinorb, int_so_ang, init_vso, int_so_rad
       private
 
       CONTAINS
@@ -118,7 +118,7 @@ C
                vso(1:nr(is),:,is) = 0.0_dp
             endif
             r(1:nr(is),is) = p%r(:)
-            a = p%a      
+            a = p%a
             b = p%b
             rpb=b
             ea=exp(a)
@@ -136,14 +136,14 @@ C
       call broadcast(vso)
       call broadcast(r)
       call broadcast(drdi)
-      
+
       end subroutine init_vso
 
 !------------------------------------------------
 
       subroutine spinorb(no_u,no_l,iaorb,iphorb,isa,indxuo,
      $                   maxnh,numh,listhptr,listh,Dscf,H,Eso)
-     $                   
+     $
 C *********************************************************************
 C Spin-orbit contributions to matrix elements.
 C Energies in Ry. Lengths in Bohr.
@@ -185,7 +185,7 @@ C Arguments
 
 C Internal variables
 
-      integer  ::  ia, ja, ioa, is, joa, j, ind, 
+      integer  ::  ia, ja, ioa, is, joa, j, ind,
      .             li, lj, mi, mj
       integer  ::  io_l, io_u, jo_s, jo_u, ih
 
@@ -231,7 +231,7 @@ C Internal variables
             if (li /= lj) CYCLE ! Different l
             mj=mofio(is,joa)
             if (mi == mj) CYCLE ! Same m
-            
+
             call int_so_rad(is, li, joa, ioa, int_rad)
             call int_so_ang(li, mj, mi, int_ang(:))
             Hso_ji(:) = int_rad * int_ang(:)
@@ -253,7 +253,7 @@ C Internal variables
       ! Globalzie Eso
       call globalize_sum(Eso, buffer)
       Eso = buffer
-      
+
       call timer( 'spinorb', 2 )
       end subroutine spinorb
 
@@ -261,7 +261,7 @@ C Internal variables
 C *********************************************************************
 C
 C Subroutine to calculate the spin-orbit angular integral
-C Calculates L1(li,mi,mj), L2(li,mi,mj) and L3(li,mi,,mj) 
+C Calculates L1(li,mi,mj), L2(li,mi,mj) and L3(li,mi,,mj)
 C
 C *********************************************************************
 

@@ -137,6 +137,11 @@
          type(rad_func)                              ::  core
 
          logical                        :: read_from_file
+
+
+         ! Additions for contraction schemes: number of contracted orbitals.
+         integer :: n_cont_orbs = 0
+         logical :: contracted = .false.
       end type species_info
 
 !

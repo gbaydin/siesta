@@ -8,7 +8,7 @@
       subroutine automatic_cell(ucell,scell,na_u,xa,isa,charnet)
 
       use precision, only: dp
-      use atmfuncs,  only: rcut, nofis
+      use atmfuncs,  only: rcut, noprims
       use parallel,  only: IONode
       use units,     only: Ang
       use atm_types,    only : nspecies
@@ -40,7 +40,7 @@
 
       do is = 1, nspecies
          rcmax = rcut(is,0)   ! rc(Vna)
-         do io = 1, nofis(is)
+         do io = 1, noprims(is)
             rcmax = max(rcut(is,io),rcmax)
          enddo
          rcatom(is) = rcmax

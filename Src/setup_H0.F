@@ -11,7 +11,7 @@
       CONTAINS
 
       subroutine setup_H0(G2max)
-      
+
 C     Computes non-self-consistent part of the Hamiltonian
 C     and initializes data structures on the grid.
       use parallel,  only : Node
@@ -27,9 +27,9 @@ C     and initializes data structures on the grid.
       use sparse_matrices, only: listh, listhptr, numh, maxnh
       use siesta_geom
       use atmfuncs, only: uion
-      use atomlist, only: no_u, iaorb, iphkb, indxuo, datm, 
+      use atomlist, only: no_u, iaorb, iphkb, indxuo, datm,
      &                    lastkb, no_s, rmaxv, indxua, iphorb, lasto,
-     &                    rmaxo, no_l
+     &                    rmaxo, no_l, lastpr, iprimit, nopr_s, iaprim
       use metaforce, only: lMetaForce, meta
       use molecularmechanics, only : twobody
       use m_nlefsm,     only: nlefsm
@@ -45,6 +45,13 @@ C     and initializes data structures on the grid.
       use class_dSpData1D, only: val
       use class_dSpData2D, only: val
       use class_zSpData2D, only: val
+      use contract_basis   , only : doing_contractions, maxnMp,
+     &                              numMp, listMptrp, listMp,
+     &                              prim_Hkin, prim_Hvkb,
+     &                              prim_H_so_on
+      use nlefsm_cont_m    , only : nlefsm_cont_SO_off
+      use contract_matrix_m, only : contract_matrix
+      use contract_SO      , only : spinorb_getESO
 
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum
@@ -52,13 +59,13 @@ C     and initializes data structures on the grid.
 
       implicit none
       real(dp), intent(inout) :: g2max
-      
+
       real(dp) :: dummy_stress(3,3), dummy_fa(1,1), dummy_dm(1,1)
       real(dp) :: dummy_E
       integer  :: ia, is
 
       real(dp)    :: dummy_Eso
-      integer     :: ispin, i, j 
+      integer     :: i, j
       complex(dp) :: Dc
 #ifdef MPI
       real(dp) :: buffer1
@@ -68,7 +75,7 @@ C     and initializes data structures on the grid.
       complex(dp), pointer :: H_so_off(:,:)
 
       logical :: ill_defined_sr_so_split
-      
+
       real(dp)           :: lo_time
 
 #ifdef DEBUG
@@ -97,12 +104,12 @@ C     Self-energy of isolated ions
       call timer('dnaefs', 1)
       call dnaefs(na_u, na_s, scell, xa, indxua, rmaxv,
      &            isa, DEna, dummy_fa, dummy_stress,
-     &            forces_and_stress=.false.) 
+     &            forces_and_stress=.false.)
       call timer('dnaefs', 2)
 
       call timer('two-body', 1)
       Ena = Ena + DEna
- 
+
 C     Metadynamics energy
       if (lMetaForce) then
         call meta(xa,na_u,ucell,Emeta,dummy_fa,dummy_stress,
@@ -121,13 +128,20 @@ C     Add on force field contribution to energy
 !     Kinetic: matrix elements only
       H_val => val(H_kin_1D)
       H_val(:) = 0.0_dp
-      call kinefsm(na_u, na_s, no_s, scell, xa, indxua, rmaxo,
-     &             maxnh, maxnh, lasto, iphorb, isa, 
-     &             numh, listhptr, listh, numh, listhptr, listh, 
-     &             1,
-     &             dummy_dm, dummy_E, dummy_fa, dummy_stress,
-     &             H_val,
-     &             matrix_elements_only=.true.) 
+
+      if (doing_contractions()) then
+        call contract_matrix( maxnh,  numh,  listhptr,  listh,
+     &                        maxnMp, numMp, listMptrp, listMp,
+     &                        lasto, iaorb, iphorb, lastpr, iaprim,
+     &                        iprimit, na_u, na_s, nopr_s, 1,
+     &                        prim_Hkin, H_val )
+      else
+        call kinefsm(na_u, na_s, no_s, scell, xa, indxua, rmaxo,
+     &               maxnh, maxnh, lasto, iphorb, isa, numh,
+     &               listhptr, listh, numh, listhptr, listh, 1,
+     &               dummy_dm, dummy_E, dummy_fa, dummy_stress,
+     &               H_val, matrix_elements_only=.true.)
+      endif
 
 !     Non-local-pseudop:  matrix elements only
       H_val => val(H_vkb_1D)
@@ -135,25 +149,37 @@ C     Add on force field contribution to energy
       Eso = 0.0d0
 
       if ( .not.spin%SO_offsite ) then
-       call nlefsm(scell, na_u, na_s, isa, xa, indxua, 
-     &             maxnh, maxnh, lasto, lastkb, iphorb, iphKB, 
-     &             numh, listhptr, listh, numh, listhptr, listh, 
-     &             1,
-     &             dummy_dm, dummy_E, dummy_fa, dummy_stress,
-     &             H_val,
-     &             matrix_elements_only=.true.) 
+        if (doing_contractions()) then
+          call contract_matrix( maxnh,  numh,  listhptr,  listh,
+     &                          maxnMp, numMp, listMptrp, listMp,
+     &                          lasto, iaorb, iphorb, lastpr, iaprim,
+     &                          iprimit, na_u, na_s, nopr_s, 1,
+     &                          prim_Hvkb, H_val )
+        else
+          call nlefsm(scell, na_u, na_s, isa, xa, indxua, maxnh, maxnh,
+     &                lasto, lastkb, iphorb, iphKB, numh, listhptr,
+     &                listh, numh, listhptr, listh, 1, dummy_dm,
+     &                dummy_E, dummy_fa, dummy_stress, H_val,
+     &                matrix_elements_only=.true.)
+        endif
       else
         H_so_off => val(H_so_off_2D)
         H_so_off = cmplx(0._dp, 0._dp, dp)
-        call nlefsm_SO_off(scell, na_u, na_s, isa, xa, indxua,
+        if (doing_contractions()) then
+          call nlefsm_cont_SO_off( scell, na_u, na_s, isa, xa, indxua,
+     &                 maxnh, lasto, lastkb, iphorb, iphKB, numh,
+     &                 listhptr, listh, spin%Grid, dummy_E, dummy_Eso,
+     &                 dummy_fa, dummy_stress, H_val, H_so_off, .true.,
+     &                 ill_defined_sr_so_split )
+        else
+            call nlefsm_SO_off(scell, na_u, na_s, isa, xa, indxua,
      &                 maxnh, maxnh, lasto, lastkb, iphorb, iphKB,
      &                 numh, listhptr, listh, numh, listhptr, listh,
-     &                 spin%Grid,
-     &                 dummy_E, dummy_Eso, dummy_fa,
+     &                 spin%Grid, dummy_E, dummy_Eso, dummy_fa,
      &                 dummy_stress, H_val, H_so_off,
      &                 matrix_elements_only=.true.,
      &                 ill_defined_sr_so_split=ill_defined_sr_so_split)
-
+        endif
         if (ill_defined_sr_so_split) then
            if (split_sr_so) then
               call message("WARNING",
@@ -166,9 +192,9 @@ C     Add on force field contribution to energy
         endif
 
 !
-!  Dc IS NOT the dense matrix, it is just a complex number 
-! (per each io index) used as an artifact to multiply the 
-! elements of the H_SO times the corresponding elements of 
+!  Dc IS NOT the dense matrix, it is just a complex number
+! (per each io index) used as an artifact to multiply the
+! elements of the H_SO times the corresponding elements of
 ! DM in a such way that the result gives Re{Tr[H_SO*DM]}.
 !
 
@@ -190,25 +216,35 @@ C     Add on force field contribution to energy
         enddo
 
 #ifdef MPI
-! Global reduction of Eso 
+! Global reduction of Eso
       call globalize_sum(Eso,buffer1)
       Eso = buffer1
 #endif
       endif
 ! ..................
-
-
 ! If in the future the spin-orbit routine is able to compute
 ! forces and stresses, then "last" will be needed. If we are not
 ! computing forces and stresses, calling it in the first iteration
 ! should be enough
 !
       if ( spin%SO_onsite ) then
-         H_so_on => val(H_so_on_2D)
-         H_so_on(:,:) = 0._dp
-         call spinorb(no_u,no_l,iaorb,iphorb,isa,indxuo,
-     &        maxnh,numh,listhptr,listh,Dscf,H_so_on,Eso)
-      end if
+        H_so_on => val(H_so_on_2D)
+        H_so_on(:,:) = 0._dp
+
+        if ( doing_contractions() ) then
+          call contract_matrix( maxnh,  numh,  listhptr,  listh,
+     &                          maxnMp, numMp, listMptrp, listMp,
+     &                          lasto, iaorb, iphorb, lastpr, iaprim,
+     &                          iprimit, na_u, na_s, nopr_s,  spin%H-2,
+     &                          prim_H_so_on, H_so_on )
+          call spinorb_getESO( no_u, no_l, iaorb, indxuo, maxnh, numh,
+     &                         listhptr, listh, Dscf, H_so_on, Eso )
+        else
+          call spinorb( no_u, no_l, iaorb, iphorb, isa, indxuo, maxnh,
+     &                  numh, listhptr, listh, Dscf, H_so_on, Eso )
+
+        endif
+      endif
 
 C     This will take care of possible changes to the mesh and atomic-related
 C     mesh structures for geometry changes

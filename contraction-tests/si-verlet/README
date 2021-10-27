@@ -1,0 +1,4 @@
+Test usage:
+
+Run the contracted MD with "make"
+Use analizedrift.sh to get the average trajectory drift in "./compare" and compare it with the one found in reference.

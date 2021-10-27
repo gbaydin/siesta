@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -16,7 +16,7 @@
       use parallel,   only : Node, Nodes
       ! We also need to broadcast the chemical list
       use chemical, only : chemical_list
-      
+
       ! Broadcast DFT+U variables
       use dftu_specs, only: dTol_dftupop
       use dftu_specs, only: dDmax_threshold
@@ -68,7 +68,7 @@
         call MPI_Bcast(chemical_list%z(is),1,MPI_Integer,
      $        0,MPI_Comm_World,MPIerror)
 
-         
+
         spp => species(is)
         call MPI_Bcast(spp%symbol,2,MPI_character,
      $                 0,MPI_Comm_World,MPIerror)
@@ -117,6 +117,10 @@
 
         call MPI_Bcast(spp%norbs,1,MPI_integer,
      $                 0,MPI_Comm_World,MPIerror)
+        call MPI_Bcast(spp%n_cont_orbs,1,MPI_integer,
+     $                 0,MPI_Comm_World,MPIerror)
+        call MPI_Bcast(spp%contracted,1,MPI_logical,
+     $                 0,MPI_Comm_World,MPIerror)
 
         call MPI_Bcast(spp%orb_index,maxnorbs,MPI_integer,
      $                 0,MPI_Comm_World,MPIerror)
@@ -159,7 +163,7 @@
 
         call MPI_Bcast(spp%nprojsdftu,1,MPI_integer,
      $                 0,MPI_Comm_World,MPIerror)
-        
+
         call MPI_Bcast(spp%pjdftu_index,maxnprojs,MPI_integer,
      $                 0,MPI_Comm_World,MPIerror)
         call MPI_Bcast(spp%pjdftu_n,maxnprojs,MPI_integer,
@@ -176,7 +180,7 @@
            allocate(spp%pjnl(spp%n_pjnl))
            allocate(spp%pjdftu(spp%n_pjdftunl))
         endif
-        
+
         do i=1,spp%n_orbnl
            func=>spp%orbnl(i)
            call broadcast_radial(func,Node)
@@ -202,7 +206,7 @@
 !!       !! if we have read the basis information from a .ion file.
 !!       !! reduced_vlocal is not needed by Siesta, anyway, and
 !!       !! at this point is has already been written out to
-!!       !! any plotting files (or ion.nc files, which for some 
+!!       !! any plotting files (or ion.nc files, which for some
 !!       !! historical reason are more complete
 !!
 !!         func=>spp%reduced_vlocal
@@ -210,7 +214,7 @@
 
         call MPI_Bcast(spp%there_is_core,1,MPI_logical,
      $                 0,MPI_Comm_World,MPIerror)
-        
+
         func=>spp%core
         call broadcast_radial(func,Node)
       enddo
@@ -230,7 +234,7 @@
       call broadcast( dftu_init )
       call broadcast( dftu_shift )
       call broadcast( switch_dftu )
-      
+
 #ifdef DEBUG
       call write_debug( '  POS broadcast_basis' )
 #endif

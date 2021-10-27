@@ -12,7 +12,8 @@ C
       use parallel,     only : BlockSize, ProcessorY
       use parallel,     only : thisNode => Node
       use spatial,      only : lspatial, nNode, nL2G, nG2L,
-     &                         nOrbPerNode
+     &                         nOrbPerNode, nPrimPerNode, npNode, npL2G,
+     &                         npG2L
       use domain_decom, only : use_dd, use_dd_perm, dd_nuo, dd_perm,
      &                         ulimit, llimit, dd_invp, dd_nnode
       use sys,          only : die
@@ -888,4 +889,208 @@ C Compare number of orbitals against sensible number
 
       end subroutine set_blocksizedefault
 #endif
+
+      subroutine GetNodePrims(NPrims, Node, Nodes, NPrimNode)
+        use parallel, only: thisNode => Node
+        ! Copied and modified from GetNodeOrbs. Gets the number of primitives
+        ! for a given node.
+        !  Input :
+        !  integer NPrims   = The total number of orbitals in the calculation
+        !  integer Node     = The local processor
+        !  integer Nodes    = The total number of processors
+        !
+        !  Output :
+        !  integer NPrimNode = The number of orbitals stored on this Node - if zero
+        !                      on input then calculated otherwise left unchanged
+
+        ! Passed arguments
+        integer, intent(in)  :: NPrims, Node, Nodes
+        integer, intent(out) :: NPrimNode
+
+        ! Local (and saved) variables
+        integer :: Remainder, MinPerNode, RemainderBlocks
+        integer, save :: NPrimLast, NPrimNodeLast
+
+        data 
+     .    NPrimLast / 0 /
+     .    NPrimNodeLast / 0 /
+
+        if (pexsi_dist) then
+          remainder = NPrims - pexsi_bs * Nodes
+          if (Node == Nodes-1) then
+            NPrimNode = pexsi_bs + remainder
+          else
+          NPrimNode = pexsi_bs
+          endif
+          return ! Outta here
+        endif
+
+        if (NPrims == NPrimLast) then
+          ! Values are the same as last call - no need to recalculate
+          NPrimNode = NPrimNodeLast
+        else
+          if (lspatial) then ! Spatial distributions
+            call die("Contraction schemes are not compatible with " //
+     &               "spatial distributions")
+            !NPrimNode = nPrimPerNode(Node+1)
+          else if (use_dd) then
+            call die("Contraction schemes are not compatible with " //
+     &               "domain decomposition")
+           ! if (use_dd_perm) then ! We have this structure also
+           !   NPrimNode = nPrimPerNode(Node+1)
+           ! else
+           !   if (thisNode /= Node) call die("Wrong use of dd GetNodePrims")
+           !   NPrimNode = dd_nuo
+           ! endif
+          else ! Blockcyclic distribution
+            MinPerNode = NPrims / (Nodes*BlockSize) ! Min orbitals per node.
+
+            Remainder = NPrims - MinPerNode * Nodes * BlockSize ! Finds remainder orbitals.
+
+            RemainderBlocks = Remainder / BlockSize ! Find blocks for remainder.
+            Remainder = Remainder - RemainderBlocks * BlockSize
+
+            ! Get the local number of orbitals
+            NPrimNode = MinPerNode * BlockSize
+            if (Node < RemainderBlocks)  NPrimNode = NPrimNode+BlockSize
+            if (Node == RemainderBlocks) NPrimNode = NPrimNode+Remainder
+          endif
+
+          ! Save value for next call
+          NPrimNodeLast = NPrimNode
+        endif
+      end subroutine GetNodePrims
+
+      subroutine GlobalToLocalPrim(GPrim, Node, Nodes, LPrim)
+        use parallel, only: thisNode => Node
+        ! Copied from GlobalToLocalOrb
+        ! Converts an primitive orbital index in the global frame to the local
+        ! frame; if the orbital is not local to this node, the return is 0.
+
+        ! Input:
+        !   integer GPrim = global primitive orbital index
+        !   integer Node  = local processor number
+        !   integer Nodes = global number of processors
+        !
+        ! Output :
+        !   integer LPrim   = local primitive orbital index
+      
+        integer, intent(in)  :: GPrim, Node, Nodes
+        integer, intent(out) :: LPrim
+
+        integer :: OrbCheck, GBlock, LEle, LBlock
+      
+        LPrim = 0
+        if (pexsi_dist) then
+          call WhichNodePrim(GPrim, Nodes, OrbCheck)
+          
+          if (OrbCheck == Node) LPrim = GPrim - pexsi_bs * Node
+        else if (lspatial) then ! Spatial distribution
+          call die("Contraction schemes are not compatible with " //
+     &             "spatial distributions")
+          !if (Node == nNode(GPrim)) LPrim = nG2L(GPrim)
+        
+        else if (use_dd) then
+          call die("Contraction schemes are not compatible with " //
+     &             "domain decomposition")
+     
+       !     if (use_dd_perm) then
+       !       LPrim = nG2L(GPrim)
+       !     else
+       !       if ((GPrim >= llimit) .and. (GPrim < ulimit)) 
+       !&          LPrim = GPrim - llimit + 1
+       !     endif
+        else ! Blockcyclic distribution
+          GBlock = ((GPrim -1) / BlockSize) ! Global block number
+          LEle = GPrim - GBlock * BlockSize ! Substract global baseline.
+
+          LBlock = ((GBlock - Node) / Nodes) ! Find block number in local node.
+          LPrim = LEle + LBlock * Blocksize  ! Finally, local orbital pointer.
+      
+          ! Verifies consistency.
+          OrbCheck = (LBlock * Nodes + Node) * BlockSize + LEle
+          if (OrbCheck /= GPrim) LPrim = 0
+        endif
+      end subroutine GlobalToLocalPrim
+      
+      subroutine LocalToGlobalPrim(LPrim, Node, Nodes, GPrim)
+        use parallel, only: thisNode => Node
+        ! Copied from LocalToGlobalOrb.
+        ! Converts a primitive orbital index in the local frame to the global frame.
+        ! Input:
+        !   integer LPrim = local orbital index
+        !   integer Node  = local processor number
+        !   integer Nodes = global number of processors
+        !
+        ! Output:
+        !   integer GPrim = global orbital index
+
+        integer, intent(in)  :: LPrim, Node, Nodes
+        integer, intent(out) :: GPrim
+      
+        integer :: LEle, LBlock
+      
+        if (pexsi_dist) then
+          GPrim = pexsi_bs * Node + LPrim
+
+        else if (lspatial) then ! Spatial distributions
+          call die("Contraction schemes are not compatible with " //
+     &             "spatial distributions")
+          !GPrim = nL2G(LPrim, Node+1)
+
+        else if (use_dd) then
+          call die("Contraction schemes are not compatible with " //
+     &             "domain decomposition")
+          !if (use_dd_perm) then
+          !  GPrim = nL2G(LPrim, Node+1)
+          !else
+          !  if (thisNode /= Node) call die("Wrong use of dd LocalToGlobalPrim")
+          !  GPrim = LPrim + llimit - 1
+          !endif
+
+        else ! Blockcyclic distribution
+          LBlock = ((LPrim -1) / BlockSize) ! Find the local block number.
+          LEle = LPrim - LBlock * BlockSize ! Substract local baseline.
+      
+          ! Final global index.
+          GPrim = (LBlock * Nodes + Node) * BlockSize + LEle
+        endif
+      end subroutine LocalToGlobalPrim
+      
+      subroutine WhichNodePrim(GPrim, Nodes, Node)
+        ! Copied from WhichNodeOrb
+        ! Given a global primitive orbital pointer, returns the node in
+        ! which said orbital is stored.
+        ! Input:
+        !   integer GPrim = global primitive orbital index
+        !   integer Nodes = total number of Nodes
+        !
+        ! Output :
+        !    integer Node = Node where this orbital is stored locally
+        integer, intent(in)  :: GPrim, Nodes
+        integer, intent(out) :: Node
+      
+        integer :: GBlock
+      
+        if (pexsi_dist) then
+          Node = (GPrim - 1) / pexsi_bs
+          
+          ! Check for overflow: if gorb is in the "remainder" set, the above will
+          ! be incorrect (e.g. 4 (or even 5) in a {0,1,2,3} set)
+          ! (Consider the case norbs=13, pexsi_bs=2, nodes=5)
+          if (Node > Nodes-1) Node = Nodes-1
+        else if (lspatial) then ! Spatial distributions
+          call die("Contraction schemes are not compatible with " //
+     &             "spatial distributions")
+          !Node = nNode(GPrim)
+        else if (use_dd) then
+          call die("Contraction schemes are not compatible with " //
+     &             "domain decomposition")
+          !if (.not. use_dd_perm) call die("WhichNodePrim not ready in DD")
+          !Node = dd_nnode(GPrim)
+        else ! Blockcyclic distribution
+          GBlock = ((GPrim -1)/BlockSize) ! Find global block number
+          Node = mod(GBlock,Nodes)       ! Find node that has this block.
+        endif
+      end subroutine WhichNodePrim
       end module parallelsubs

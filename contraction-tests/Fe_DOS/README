@@ -1,0 +1,5 @@
+This test is designed to take a look at an open shell system and its DOS.
+
+First run the test with make, then analyze with rundos.sh. In this second
+step you'll probably get an error from mprop, but it's not relevant for
+this analysis.

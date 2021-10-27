@@ -35,8 +35,8 @@
       use m_energies
       use neighbour,   only : maxna=>maxnna   ! For plcharge...
       use m_spin,         only : nspin, h_spin_dim, spin
-      use m_spin,         only : spinor_dim 
-      use m_diagon,       only : diagon 
+      use m_spin,         only : spinor_dim
+      use m_diagon,       only : diagon
       use m_dminim,       only : dminim
       use m_zminim,       only : zminim
       use m_lib_omm,      only : omm_min_block
@@ -46,6 +46,7 @@
       use units,          only : eV
       use m_normalize_dm, only : trace_with_S
       use kpoint_scf_m, only: kpoint_scf, gamma_scf
+      use contract_basis, only: in_contraction_loops
 #ifdef SIESTA__ELSI
       use m_elsi_interface,  only: elsi_getdm
 #endif
@@ -62,6 +63,10 @@
       real(dp)              :: ef_dummy, E_bs_from_S_EDM
       real(dp)              :: Entropy_dummy
       
+      ! If we are within contraction optimization cycles
+      ! we skip this section.
+      if ( in_contraction_loops() ) return
+
       call timer( 'PostSCF', 1 )
 
 !     If converged, make one last iteration to find forces and stress
@@ -113,9 +118,9 @@
      $                "Generating Escf with a modified H..."
               endif
            endif
-          call diagon(no_s, spinor_dim, 
+          call diagon(no_s, spinor_dim,
      &                no_l, maxnh, maxnh, no_u,
-     &                numh, listhptr, listh, numh, listhptr, listh, 
+     &                numh, listhptr, listh, numh, listhptr, listh,
      &                H, S, qtot, fixspin, qtots, temp, 1.0_dp, -1.0_dp,
      &                xijo, indxuo, gamma_SCF,
      &                kpoint_scf%N, kpoint_scf%k, kpoint_scf%w,
@@ -198,12 +203,12 @@
       !! Eharrs = Etot + DEharr
       !
       ! Update the Free electronic energy with the new Etot
-      ! and the latest entropy. This is not completely 
+      ! and the latest entropy. This is not completely
       ! consistent if using a mixed DM to compute Etot, but
       ! is a reasonable approximation
       call update_FreeE( Temp )
-      
-      
+
+
       if (dumpcharge) then
         call plcharge( no_s, na_s, no_u, maxnh, maxna, h_spin_dim,
      &       isa, iphorb, indxuo, lasto,
@@ -213,12 +218,12 @@
       ! Store the density matrix to the coordinate stack
       if ( max_size(DM_history) > 0 ) then
 
-      ! In case the run is an FC run we do not 
+      ! In case the run is an FC run we do not
       ! save any additional things in the stack, thus
       ! the extraction will be the "zero" structure
       if ( (idyn==6 .or. idyn==7).and. istep > inicoor ) then
          ! do nothing, we already have the first DM
-      else            
+      else
          ! Save (geom,DM) pair to history stack
          write(msg,"(a,i0)") "step: ",istep
          call newGeometry(geom,na_u,ucell,xa,isa,
@@ -228,7 +233,7 @@
          call delete(pair)
          call delete(geom)
       end if
-      
+
       end if
 
       call timer( 'PostSCF', 2 )

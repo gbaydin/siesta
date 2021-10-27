@@ -41,6 +41,7 @@ C     different chemical species in the calculation:
       public  :: labelfis, lomaxfis, nztfl, rphiatm, lmxkbfis
       public  :: phiatm, all_phi
       public  :: pol   ! Added JMS Dec.2009
+      public  :: noprims, iscontracted
 
       public  :: orb_gindex, kbproj_gindex, vna_gindex, dftu_gindex
       private
@@ -135,8 +136,26 @@ C     different chemical species in the calculation:
       integer, intent(in) :: is            ! Species index
 
       call chk('nofis',is)
+
       nofis = species(is)%norbs
+      if (species(is)%contracted) nofis = species(is)%n_cont_orbs
       end function nofis
+
+      FUNCTION ISCONTRACTED(IS)
+      logical :: iscontracted   ! Whether this species has contractions
+      integer, intent(in) :: is ! Species index
+
+      call chk('iscontracted',is)
+      iscontracted = species(is)%contracted
+      end function iscontracted
+      
+      FUNCTION NOPRIMS(IS)
+      integer :: noprims        ! Total number of primitive basis
+      integer, intent(in) :: is ! Species index
+
+      call chk('noprims',is)
+      noprims = species(is)%norbs
+      end function noprims
 
       FUNCTION UION ( IS )
       real(dp) uion

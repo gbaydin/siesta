@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -10,7 +10,7 @@
       use precision
       use alloc
       use parallel, only: IOnode
-      use  atmfuncs, only: nofis, nkbfis, izofis, massfis,
+      use  atmfuncs, only: nofis, nkbfis, izofis, massfis, noprims,
      $                     rcut, atmpopfio, zvalfis, floating
       use atm_types, only: species
       use siesta_geom, only: na_u, na_s, xa, isa, xa_last
@@ -27,10 +27,11 @@
 ! For "supercell" (intended for k-point calcs)
       integer, save, public          :: no_s    ! Number of orbitals
       integer, save, public          :: nokb_s  ! Number of KB projs
+      integer, save, public          :: nopr_s  ! Number of primitives
 
 ! Same for "unit", or "real" cell:
-      integer, save, public          :: no_u, nokb_u
-      integer, save, public          :: no_l=1  !      Local to node
+      integer, save, public          :: no_u, nokb_u, nopr_u
+      integer, save, public          :: no_l=1, nopr_l=1 ! Local to node
 
 ! Here 'na' is a generic number. It could be na_u or na_s, depending
 ! on whether we need a supercell or not.
@@ -78,7 +79,7 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       integer, pointer, save, public  :: iphorb(:)  => null()
                          ! Orbital index of each  orbital in its atom
       real(dp), pointer, save, public :: Datm(:) => null()
-                         !  Neutral atom charge 
+                         !  Neutral atom charge
                          !  of each orbital
       real(dp), pointer, save, public :: rco(:) => null()
                          ! Cutoff radius of each orbital
@@ -93,6 +94,14 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       real(dp), pointer, save, public :: rckb(:) => null()
 !         Cutoff radius of each KB projector
 !
+      ! Position of last primitive of each atom
+      integer, pointer, save, public :: lastpr(:) => null()
+      ! Atomic index of each primitive orbital
+      integer, pointer, save, public :: iaprim(:) => null()
+      ! PRIMITIVE orbital index of each  orbital in its atom
+      integer, pointer, save, public :: iprimit(:)  => null()
+      ! Index of equivalent primitive in "u" cell
+      integer, pointer, save, public :: indxupr(:) => null()
 
       CONTAINS
 
@@ -102,10 +111,12 @@ C real*8 qa(na)             : Neutral atom charge of each atom
       use atm_types, only: species_info
       use radial, only: rad_func
       use dftu_specs, only: switch_dftu
-      
+      use contract_basis_c, only: doing_contractions,
+     &                            setup_contractions
+
 C Routine to initialize the atomic lists.
 C
-      integer  ia, io, is, nkba, noa, nol, nokbl, ioa, ikb
+      integer  ia, io, is, nkba, noa, nol, nokbl, nopr, ioa, ikb
       type(species_info), pointer :: spp
       type(rad_func), pointer :: pp
 
@@ -129,22 +140,46 @@ C
         nokb_u = nokb_u + nkba
       enddo
 
+      nopr_u = 0
+      ! Does nothing if no contractions are asked for.
+      call setup_contractions( isa, na_u )
+      if ( doing_contractions() ) then
+        no_u = 0
+        do ia = 1,na_u
+          is = isa(ia)
+          no_u = no_u + species(is)%n_cont_orbs
+          nopr_u = nopr_u + species(is)%norbs
+        enddo
+        call re_alloc( iprimit, 1, nopr_u, 'iprimit', 'atomlist' )
+        call re_alloc( iaprim , 1, nopr_u, 'iaprim' , 'atomlist' )
+        call re_alloc( indxupr, 1, nopr_u, 'indxupr', 'atomlist' )
+        call re_alloc( lastpr , 0, na_u  , 'lastpr' , 'atomlist' )
+        lastpr(0) = 0
+      endif
+
       na_s = na_u
       no_s = no_u
       nokb_s = nokb_u
+      nopr_s = nopr_u
 
       call re_alloc( iaorb, 1, no_u, 'iaorb', 'atomlist' )
       call re_alloc( indxuo, 1, no_u, 'indxuo', 'atomlist' )
       call re_alloc( iphorb, 1, no_u, 'iphorb', 'atomlist' )
-      call re_alloc( Datm, 1, no_u, 'Datm', 'atomlist' )
       call re_alloc( rco, 1, no_u, 'rco', 'atomlist' )
       call re_alloc( iaKB, 1, nokb_u, 'iaKB', 'atomlist' )
       call re_alloc( iphKB, 1, nokb_u, 'iphKB', 'atomlist' )
       call re_alloc( rckb, 1, nokb_u, 'rckb', 'atomlist' )
 
+      if ( doing_contractions() ) then
+        call re_alloc( Datm, 1, nopr_u, 'Datm', 'atomlist' )
+      else
+        call re_alloc( Datm, 1, no_u, 'Datm', 'atomlist' )
+      endif
+
 c Initialize atomic lists
       nol = 0
       nokbl = 0
+      nopr = 0
       qtot = 0._dp
       rmaxv  = 0._dp
       rmaxo  = 0._dp
@@ -166,18 +201,42 @@ c Initialize atomic lists
         iza(ia) = izofis(is)
         amass(ia) = massfis(is)
         qa(ia) = 0.0_dp
-        do io = 1,noa
-          nol = nol + 1
-          rmaxo = max( rmaxo, rcut(is,io) )
-          iaorb(nol) = ia
-          iphorb(nol) = io
-          Datm(nol) = atmpopfio(is,io)
-          qa(ia) = qa(ia) + Datm(nol)
-          qtot = qtot + Datm(nol)
-        enddo
+        if (.not. doing_contractions()) then
+          do io = 1,noa
+            nol = nol + 1
+            rmaxo = max( rmaxo, rcut(is,io) )
+            iaorb(nol) = ia
+            iphorb(nol) = io
+            Datm(nol) = atmpopfio(is,io)
+            qa(ia) = qa(ia) + Datm(nol)
+            qtot = qtot + Datm(nol)
+          enddo
+        else
+          do io = 1,noa
+            nol = nol + 1
+            iaorb(nol)  = ia
+            iphorb(nol) = io
+          enddo
+
+          lastpr(ia) = lastpr(ia-1) + noprims(is)
+          do io = 1, noprims(is)
+            nopr = nopr + 1
+            iprimit(nopr) = io
+            iaprim(nopr) = ia
+
+            ! In truth, rmaxo is would be wrong above, since
+            ! rcut is a property of the primitive. Nevertheless,
+            ! it is kept above for compatibility and we just
+            ! overwrite it here.
+            rmaxo = max( rmaxo, rcut(is,io) )
+            Datm(nopr) = atmpopfio(is,io)
+            qa(ia)     = qa(ia) + Datm(nopr)
+            qtot       = qtot + Datm(nopr)
+          enddo
+        endif
         do io = 1,nkba
           nokbl = nokbl + 1
-          rmaxkb = max( rmaxkb, rcut(is,-io) ) 
+          rmaxkb = max( rmaxkb, rcut(is,-io) )
           iaKB(nokbl) = ia
           iphKB(nokbl) = -io
         enddo
@@ -203,7 +262,7 @@ c Initialize atomic lists
           rckb(ikb) = rcut(is,ioa)
         enddo
       enddo
-      
+
       if (IOnode)
      $   write(6,'(/a,3(1x,i5))')
      $   'initatomlists: Number of atoms, orbitals, and projectors: ',
@@ -234,9 +293,15 @@ c Initialize atomic lists
       call de_alloc( iphKB, 'iphKB', 'superc' )
       call de_alloc( rckb, 'rckb', 'superc' )
 
+      call de_alloc( iaprim, 'iaprim', 'superc' )
+      call de_alloc( iprimit, 'iprimit', 'superc' )
+      call de_alloc( indxupr, 'indxupr', 'superc' )
+      call de_alloc( lastpr, 'lastpr', 'atomlist' )
+
       end subroutine reset_atomlists
 
       subroutine superc( ucell, scell, nsc)
+      use contract_basis_c, only: doing_contractions
 
 C Finds the supercell required to avoid multiple image overlaps,
 C and expands arrays from unit cell to supercell
@@ -250,7 +315,7 @@ C Written by J.M.Soler. August 1998.
 
 C Internal variables
       integer           ia, io, iua, iuo, ja, ncells,
-     $                  na, no, nokb
+     $                  na, no, nokb, npr
 
 !
 !      Find number of cells, atoms and orbitals in supercell
@@ -278,10 +343,10 @@ C Internal variables
 
       na_s  = na
 
-C Find supercell vectors and atomic coordinates in supercell 
+C Find supercell vectors and atomic coordinates in supercell
       call superx( ucell, nsc, na_u, na_s, xa, scell )
 
-C Find indxua and expand isa, iza, lasto and lastkb to supercell 
+C Find indxua and expand isa, iza, lasto and lastkb to supercell
       do ia = 1,na_s
         ja = mod(ia-1,na_u) + 1
         indxua(ia) = ja
@@ -297,13 +362,16 @@ C Find indxua and expand isa, iza, lasto and lastkb to supercell
         call re_alloc(iaorb, 1,no, routine='superc',copy=.true.)
         call re_alloc(indxuo, 1,no, routine='superc',copy=.true.)
         call re_alloc(iphorb, 1,no, routine='superc',copy=.true.)
-        call re_alloc(Datm, 1,no, routine='superc',copy=.true.)
         call re_alloc(rco, 1,no, routine='superc',copy=.true.)
+
+        if (.not. doing_contractions()) then
+          call re_alloc(Datm, 1,no, routine='superc',copy=.true.)
+        endif
       endif
 
       no_s = no
 
-C Find indxuo and expand iaorb, iphorb, and rco 
+C Find indxuo and expand iaorb, iphorb, and rco
       do io = 1,no_s
         indxuo(io) = mod(io-1,no_u) + 1
       enddo
@@ -339,6 +407,40 @@ C Expand iakb and iphKB and rckb
         enddo
       enddo
 
+
+      if (doing_contractions()) then
+
+        ! Bad comes to worse, this stays the same...
+        call re_alloc( lastpr, 0, na, 'lastpr', 'atomlist', .true. )
+        do ia = 1, na_s ! primitive indexes.
+          ja = mod(ia-1,na_u) + 1
+          lastpr(ia) = lastpr(ia-1) + lastpr(ja) - lastpr(ja-1)
+        enddo
+
+        npr = nopr_u * ncells
+        if (npr > nopr_s) then
+          call re_alloc(iprimit, 1, npr, routine='superc', copy=.true.)
+          call re_alloc(iaprim , 1, npr, routine='superc', copy=.true.)
+          call re_alloc(indxupr, 1, npr, routine='superc', copy=.true.)
+          call re_alloc(Datm   , 1, npr, routine='superc', copy=.true.)
+        endif
+
+        nopr_s = npr
+
+        ! Find indxpr.
+        do io = 1, nopr_s
+          indxupr(io) = mod(io-1,nopr_u) + 1
+        enddo
+        do ia = 1, na_s
+          do io = lastpr(ia-1)+1, lastpr(ia)
+            iuo = indxupr(io)
+            iaprim(io)  = ia
+            iprimit(io) = iprimit(iuo)
+          enddo
+        enddo
+      endif
+
+
       if (IOnode .and. ncells.gt.1) then
          write(6,'(/,a,i6,a,i6,a,i6,a,i8)')
      .    'superc: Internal auxiliary supercell:',
@@ -347,7 +449,7 @@ C Expand iakb and iphKB and rckb
          write(6,'(a,1x,i5,2(1x,i6))')
      $     'superc: Number of atoms, orbitals, and projectors: ',
      $     na_s, no_s, nokb_s
-           
+
       endif
 
       end subroutine superc

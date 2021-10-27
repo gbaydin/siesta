@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -46,7 +46,7 @@ C
 C  Modules
 C
       subroutine hsparse( negl, cell, nsc, na, isa, xa,
-     &                    lasto, lastkb, iphorb, iphkb,     
+     &                    lasto, lastkb, iphorb, iphkb,
      &                    nlhmax, gamma,
      $                    set_xijo, folding,
      $                    diagonal_folding, debug_folding,
@@ -66,8 +66,8 @@ C
       use atomlist,        only : in_kb_orb_u_range
       use sparse_matrices, only : listhptr, numh, listh, xijo
       use radial,          only : rad_func
-      use dftu_specs, only  : switch_dftu       ! Switch that determines whether
-                                                !   and LDA+U simulation is 
+      use dftu_specs,      only : switch_dftu   ! Switch that determines whether
+                                                !   and LDA+U simulation is
                                                 !   required or not
 
       implicit none
@@ -97,13 +97,13 @@ C
       real(dp), allocatable     :: rdftumax(:)! maximum LDA+U radius of each species
       real(dp), allocatable     :: rmax_projectors(:) ! maximum projector radius of each species
       integer      :: maxnkb  = 500          ! max no. of atoms with
-                                             ! KB projectors which 
+                                             ! KB projectors which
                                              ! overlap another
                                              ! atom's orbitals.
       integer
-     &  ia, iio, ikb, ind, inkb, io, ioa, is, isel, 
-     &  j, ja, jnat, jo, joa, js, 
-     &  ka, kna, ko, koa, ks, 
+     &  ia, iio, ikb, ind, inkb, io, ioa, is, isel,
+     &  j, ja, jnat, jo, joa, js,
+     &  ka, kna, ko, koa, ks,
      &  ncells, nlh, nna, nnkb, no, nua, nuo, nuotot
 
 
@@ -125,7 +125,6 @@ C
       logical :: debug
       integer :: nprints   ! for debugging
 C -------------------------------------
-
 C     Start time counter
       call timer( 'hsparse', 1 )
 
@@ -133,7 +132,7 @@ C     Start time counter
       if (present(debug_folding)) then
          debug = debug_folding
       endif
-      
+
 C     Check size of internal arrays
       ncells = nsc(1) * nsc(2) * nsc(3)
       nua = na / ncells
@@ -162,7 +161,7 @@ C     Allocate local arrays that depend on parameters
 !
 !     Find maximum radius of the KB and LDA+U projectors of each species (and total)
 !     Also for orbitals (for possible future extra optimizations)
-!     
+!
       allocate(rkbmax(nspecies),rorbmax(nspecies),rdftumax(nspecies))
       allocate(rmax_projectors(nspecies))
       rmaxo    = 0.0_dp
@@ -176,14 +175,14 @@ C     Allocate local arrays that depend on parameters
             rorbmax(is) = max(rorbmax(is),rcut(is,io)+buffer_)
          enddo
          rmaxo = max(rmaxo, rorbmax(is))
-         
+
          ! Species KB range
          rkbmax(is) = 0.0_dp
          do ikb = 1, nkbfis(is)
             rkbmax(is) = max(rkbmax(is),rcut(is,-ikb)+buffer_)
          enddo
          rmaxkb = max(rmaxkb, rkbmax(is))
-         
+
          ! Species DFTU range
          rdftumax(is) = 0.0_dp
          if ( switch_dftu ) then
@@ -197,7 +196,7 @@ C     Allocate local arrays that depend on parameters
 
       enddo
 
-      
+
       ! Now calculate an approximate range for the neighbor search
       if ( negl ) then
          ! If we neglect the KB projectors in the interaction scheme
@@ -206,7 +205,7 @@ C     Allocate local arrays that depend on parameters
          do is = 1, nspecies
             rmax_projectors(is) = rdftumax(is)
          enddo
-         third_centers = switch_dftu  
+         third_centers = switch_dftu
       else
          rmax = rmaxo + max(rmaxkb, rmaxdftu)
          do is = 1, nspecies
@@ -216,15 +215,15 @@ C     Allocate local arrays that depend on parameters
       end if
       rmax = rmax * 2._dp
 
-      
+
       isel = 0
 C     Initialize internal data structures in neighb
       call mneighb( cell, rmax, na, xa, 0, isel, nna )
 
 C     Initialize number of neighbour orbitals
-      do io = 1,nuo 
+      do io = 1,nuo
         numh(io) = 0
-      enddo 
+      enddo
 
 C     Initialize vector switch only once
       do io = 1,no
@@ -234,7 +233,7 @@ C     Initialize vector switch only once
       do ia = 1 , na
          in_kb_orb_u_range(ia) = .false.
       end do
-      
+
       folding = .false.
       diagonal_folding = .false.
 
@@ -249,7 +248,7 @@ C       Find neighbour atoms within maximum range
 C       In case neighbor arrays have expanded
         call re_alloc( index, 1, maxna, 'index', 'hsparse' )
 
-        
+
 C       Order neighbours in a well defined way
         call ordvec( tol, 3, nna, xij, index )
         call iorder( jna, 1, nna, index )
@@ -338,19 +337,19 @@ C           Restore conect array for next orbital io
 
 C     Find optimum value for nlhmax
       if (nuo .gt. 0) then
-        nlh = 0 
+        nlh = 0
         do io = 1,nuo
           nlh = nlh + numh(io)
         enddo
-      else    
-        nlh = 0 
-      endif     
+      else
+        nlh = 0
+      endif
 
       nlhmax = nlh
       ! I suspect that having nlhmax == 1 will result in errors
       ! It would be much better to not allow this "oversubscription".
       if ( nlhmax < 1 ) then
-         call die('Sparse pattern is oversubscribed with nodes, 
+         call die('Sparse pattern is oversubscribed with nodes,
      &please reduce number of nodes.')
       end if
 
@@ -409,7 +408,7 @@ C           Find overlaping KB and LDA+U projectors
                 end if
               end do
             endif
-        
+
 C           Find orbitals connected by direct overlap or
 C           through a KB or LDA+U projector
             do jnat = 1,nna
@@ -423,7 +422,7 @@ C           through a KB or LDA+U projector
 
                 ! Check connectivity
                 connected = rci + rcj > rij
-                
+
                 if ( .not. connected ) then
 
                    ! Find if jo overlaps with a projector
@@ -448,7 +447,7 @@ C           through a KB or LDA+U projector
                          if (io == indxuo(jo)) then
                             diagonal_folding = .true.
                          endif
-                       
+
                          ! If already connected and using supercell, the
                          ! latter might not be big enough...  We defer
                          ! the decision on whether to kill the program
@@ -465,9 +464,9 @@ C           through a KB or LDA+U projector
                                nprints = nprints + 1
                             endif
                          endif
-                       
+
                       else
-                     
+
                          conect(jo) = .true.
                          numh(iio) = numh(iio) + 1
                          ind = listhptr(iio)+numh(iio)
@@ -479,13 +478,13 @@ C           through a KB or LDA+U projector
                    endif
                 enddo
              enddo
-          
+
             ! Restore conect array for next orbital io
              do j = 1,numh(iio)
                 jo = listh(listhptr(iio)+j)
                 conect(jo) = .false.
              enddo
-           
+
           end if                 ! iio > 0
         end do                   ! io
       end do                     ! ia
@@ -514,7 +513,7 @@ C     Deallocate local arrays
       integer, intent(inout) :: nnkb
       integer, intent(in)    :: kna
       real(dp), intent(in)   :: rck
-      
+
       if ( nnkb ==  maxnkb ) then
          maxnkb = maxnkb + 10
          call re_alloc( knakb, 1, maxnkb, 'knakb',
@@ -533,7 +532,7 @@ C     Deallocate local arrays
       knakb(nnkb) = kna
       rckb(nnkb)  = rck
       end subroutine add_projector
-      
+
 
       end subroutine hsparse
 

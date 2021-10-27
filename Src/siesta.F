@@ -18,13 +18,15 @@
 
       USE m_steps, only: inicoor, fincoor
       use alloc
+      use contract_basis, only: doing_contractions
+      use cont_siesta_forces_m, only : siesta_forces_contracted
       use siesta_options, only: td_elec_dyn
 
       use parallel, only: SIESTA_worker ! whether part of Siesta's communicator
       use parallel, only: ionode
-#ifdef MPI      
+#ifdef MPI
       use mpi_siesta, only: mpi_comm_dft ! Includes Solver nodes
-#endif      
+#endif
       use m_mpi_utils, only: broadcast
 
 #ifdef TRACING_SOLVEONLY
@@ -40,13 +42,13 @@
       
 !
 ! A subset of nodes carries out non-Solver Siesta operations 
-! (i.e., setting up H, moving atoms, diagonalizing...). 
+! (i.e., setting up H, moving atoms, diagonalizing...).
 ! These are tagged as "SIESTA_worker" (admittedly, a bad name)
 ! All nodes are involved in the (PEXSI or ELSI) electronic-structure solver,
 ! and in the new LocalDOS computation based on selected inversion.
 !
 ! 'siesta_init', 'siesta_forces', and 'siesta_analysis' need to
-! be called by all nodes. 
+! be called by all nodes.
 !
 ! In some cases, the result of a computation by "SIESTA_worker" nodes needs
 ! to be broadcast to guarantee proper control-flow logic (for example,
@@ -59,7 +61,7 @@
 
 #ifdef TRACING_SOLVEONLY
       call extrae_shutdown
-#endif      
+#endif
 
 #ifdef SIESTA__PEXSI
       if (ionode) call memory_snapshot("after siesta_init")
@@ -82,7 +84,11 @@ C     Begin of coordinate relaxation iteration
          if ( td_elec_dyn ) then
             call siesta_tddft( istep )
          else
-            call siesta_forces( istep )
+            if (doing_contractions()) then
+               call siesta_forces_contracted( istep )
+            else
+               call siesta_forces( istep )
+            end if
          end if
 
          if ( onlyS ) then
@@ -105,7 +111,7 @@ C     Begin of coordinate relaxation iteration
 
       ENDDO
 
-C     End of coordinate-relaxation loop 
+C     End of coordinate-relaxation loop
       call siesta_analysis( relaxd )
 #ifdef SIESTA__PEXSI
       if (ionode) call memory_snapshot("after siesta_analysis")

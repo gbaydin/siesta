@@ -8,9 +8,9 @@
 module m_partial_charges
 
   implicit none
-  
+
   public :: compute_partial_charges
-  
+
   logical, public :: want_partial_charges = .false.
 
   private
@@ -21,7 +21,7 @@ contains
       nspin, iaorb, iphorb, &
       isa, nmpl,dvol)
 
-! Calculates the Hirshfeld and Voronoi charges 
+! Calculates the Hirshfeld and Voronoi charges
 ! Coded by P. Ordejon, August 2004
 ! Integrated into dhscf workflow by A. Garcia, October 2012
 ! Added spin-resolved output+NC+SOC, Nick Papior, May 2020
@@ -41,7 +41,7 @@ contains
 ! ----------------------------------------------------------------------
 ! Output : None
 ! ----------------------------------------------------------------------
-    
+
     use precision, only:  dp, grid_p
     use parallel
     use atomlist, only: indxua, indxuo, no_s, no_u, Datm
@@ -123,7 +123,7 @@ contains
       ! number of electrons as input, so we add the number of valence
       ! electrons in the 'charge' components of the generalized
       ! density array.
-      
+
       select case ( nspin )
       case ( 1 )
         do ia = 1, na_u
@@ -315,10 +315,10 @@ contains
   subroutine hirshfeld( no_s, na_s, na_u, nspin, indxuo, indxua, np, &
       Datm, rhoatm, rhoscf, iaorb, iphorb, isa, dvol, q)
 ! ********************************************************************
-! Finds the Hirshfeld atomic charges  
+! Finds the Hirshfeld atomic charges
 ! Hirshfeld, Theo Chem Acta 44, 129 (1977)
 ! See Fonseca et al, J. Comp. Chem. 25, 189 (2003)
-! 
+!
 ! Written by P.Ordejon. August'04.
 ! *********************** InpUT **************************************
 ! integer no_s              : Number of basis orbitals
@@ -344,6 +344,8 @@ contains
     use atmfuncs, only: rcut, phiatm
     use mesh, only: nsp, dxa, xdop, xdsp
     use meshphi
+    use contract_basis, only: doing_contractions, rcut_contracted, &
+                              phiatm_contracted
 
     integer :: no_s, np, nspin, na_s, na_u
     integer :: indxuo(no_s), indxua(na_s), iaorb(no_s), iphorb(no_s), isa(na_s)
@@ -374,8 +376,14 @@ contains
         ia = iaorb(i)
         iua = indxua(ia)
         is = isa(ia)
-        r2o = rcut(is,iphi)**2
         iop = listp2(kn)
+
+        if (doing_contractions()) then
+          r2o = rcut_contracted(is)**2
+        else
+          r2o = rcut(is,iphi)**2
+        endif
+
         do isp = 1,nsp
           if (abs(rhoatm(isp,ip)) <= rhoatm_tolerance) then
                 ! Atomic charge is really too small here... so
@@ -391,8 +399,11 @@ contains
           end do
           r2sp = dxsp(1)**2 + dxsp(2)**2 + dxsp(3)**2
           if ( r2sp < r2o ) then
-            call phiatm(is,iphi,dxsp,phip,gradCi)
-
+            if (doing_contractions()) then
+              call phiatm_contracted( is, iphi, ia, dxsp, phip, gradCi )
+            else
+              call phiatm( is, iphi, dxsp, phip, gradCi )
+            endif
             ! This translates to the fraction of atomic charge
             ! associated with orbital `iu` on atom `iua`
             ! i.e. rhoatm(isp,ip) = sum_atoms Datm(atom) * phip**2
@@ -424,7 +435,7 @@ contains
 ! Finds the Voronoi deformation density
 ! Bickelhaupt et al, Organometallics 15, 2923 (1996)
 ! See Fonseca et al, J. Comp. Chem. 25, 189 (2003)
-! 
+!
 ! Written by P.Ordejon. August'04.
 ! *********************** InpUT **************************************
 ! integer no_s              : Number of basis orbitals
@@ -451,7 +462,7 @@ contains
     real(grid_p) :: rhoatm(nsp,np),rhoscf(nsp,np,nspin)
 
     real(dp) :: dvol, q(nspin,na_u)
-    
+
     integer :: i, ip, isp, iu, kn, io, iop, is, ia, ix
     integer :: ispin, iua, neq, ieq
 

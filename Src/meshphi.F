@@ -11,7 +11,7 @@
 
       implicit none
 
-      public :: resetMeshPhi
+      public :: resetMeshPhi, resetMeshPr
 
 ! ----------------------------------------------------------------------
 ! Stores variables and arrays related to basis orbitals on the mesh
@@ -22,13 +22,23 @@
 ! integer listp2(ntopl) : Maps orbital-mesh point to iop
 ! integer nphi          : Length of phi array second dimension
 ! real    phi(nsp,ntopl): Basis orbitals at mesh points (sparse)
+! integer nprim          : Length of prim array second dimension
+! real    prim(nsp,nprim): Primitive orbitals at mesh points (sparse)
+! integer endphtpr(0:nmpl): Last position occupied by points in lstphtpr
+! integer lstphtpr(ntopl) : List of non-zero primitive orbitals at point
+! integer listp2pr(ntopl) : Maps primitive orbital-mesh point to iop
 ! ----------------------------------------------------------------------
       logical,                   save :: DirectPhi
       integer,                   save :: nphi
+      integer,                   save :: nprim
       integer,          pointer, save :: endpht(:)
       integer,          pointer, save :: lstpht(:)
       integer,          pointer, save :: listp2(:)
+      integer,          pointer, save :: endphtpr(:)
+      integer,          pointer, save :: lstphtpr(:)
+      integer,          pointer, save :: listp2pr(:)
       real(phi_grid_p), pointer, save :: phi(:,:)
+      real(phi_grid_p), pointer, save :: prim(:,:)
 
       CONTAINS
 
@@ -51,6 +61,24 @@
 
       end subroutine resetMeshPhi
 
+      subroutine resetMeshPr( )
+!
+! Deallocate primitive-related arrays of module meshphi if necessary
+!
+      use alloc,         only : de_alloc
+
+      implicit none
+
+      if (associated(endphtpr))
+     $     call de_alloc( endphtpr, 'endphtpr',  'PhiOnMesh' )
+      if (associated(lstphtpr))
+     $     call de_alloc( lstphtpr, 'lstphtpr',  'PhiOnMesh' )
+      if (associated(listp2pr))
+     $     call de_alloc( listp2pr, 'listp2pr',  'PhiOnMesh' )
+      if (associated(prim))
+     $     call de_alloc( prim, 'prim',  'PhiOnMesh' )
+
+      end subroutine resetMeshPr
       end module meshphi
 
 !

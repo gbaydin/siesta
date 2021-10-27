@@ -794,6 +794,11 @@ CONTAINS
                                               !   orbital of a given specie
   use atmfuncs,           only: phiatm        ! Subroutine to compute the
                                               !   atomic orbital at a point
+  use contract_basis,     only: doing_contractions ! Function, indicates
+                                              ! whether we are using orbital
+                                              ! contractions.
+  use contract_basis,     only: phiatm_contracted ! Computes the contracted
+                                              ! atomic orbital if needed.
 
 !-----------------------------------------------------------------
     integer, intent(in) :: ix, iy, iz
@@ -878,7 +883,12 @@ CONTAINS
                   iorbital0 = indxuo(iorbital)
 !                 Compute the value of the orbital at the point
 !                 \phi_{\mu} (\vec{r} - \vec{r}_{\mu} - \vec{R} )
-                  call phiatm( ispecie, iso, rvectorarg, phi, grphi )
+                  if (doing_contractions()) then
+                    call phiatm_contracted( ispecie, iso, iatom, rvectorarg, &
+                                            phi, grphi )
+                  else
+                    call phiatm( ispecie, iso, rvectorarg, phi, grphi )
+                  endif
 !                 Compute the sum that gives the periodic part of the orbital
 !                 for all bands
                   values(1:nbands) = values(1:nbands) + &

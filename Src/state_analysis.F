@@ -40,6 +40,7 @@
       use m_ts_global_vars, only: TSrun
       use m_ts_options, only: N_elec, Elecs
       use ts_charge_m, only: ts_charge_print, TS_Q_INFO_FULL
+      use contract_basis, only: in_contraction_loops
       
 #ifdef SIESTA__FLOOK
       use flook_siesta, only : slua_call, LUA_FORCES
@@ -52,22 +53,23 @@
       real(dp) :: volume
       logical  :: eggbox_block=.true. ! Read eggbox info from data file?
       real(dp) :: qspin
-      
+
       external :: eggbox, mulliken, moments
       real(dp), external :: volcel
 
 !------------------------------------------------------------------------- BEGIN
+      if ( in_contraction_loops() ) return
       call timer( 'state_analysis', 1 )
 #ifdef DEBUG
       call write_debug( '  PRE state_analysis' )
 #endif
 
       if (cml_p) then
-        call cmlStartModule(xf=mainXML, title='SCF Finalization')   
+        call cmlStartModule(xf=mainXML, title='SCF Finalization')
       endif
 
 !     Write final Kohn-Sham and Free Energy
-      
+
       FreeE       = Etot - Temp * Entropy
       FreeEHarris = Eharrs - Temp * Entropy
 
@@ -78,16 +80,16 @@
      &      write(6,"(/a,f14.4)")  'siesta: E_KS(eV) =        ', Etot/eV
         if (cml_p) then
            call cmlAddProperty(xf=mainXML, value=Etot/eV,
-     &       dictref='siesta:E_KS', units='siestaUnits:eV', 
+     &       dictref='siesta:E_KS', units='siestaUnits:eV',
      .       fmt='r6')
            call cmlAddProperty(xf=mainXML, value=FreeE/eV,
-     &       dictref='siesta:FreeE', units='siestaUnits:eV', 
+     &       dictref='siesta:FreeE', units='siestaUnits:eV',
      .       fmt='r6')
            call cmlAddProperty(xf=mainXML, value=Ebs/eV,
-     &       dictref='siesta:Ebs', units='siestaUnits:eV', 
+     &       dictref='siesta:Ebs', units='siestaUnits:eV',
      .       fmt='r6')
            call cmlAddProperty(xf=mainXML, value=Ef/eV,
-     &       dictref='siesta:E_Fermi', units='siestaUnits:eV', 
+     &       dictref='siesta:E_Fermi', units='siestaUnits:eV',
      .       fmt='r6')
         endif
       endif
@@ -100,17 +102,17 @@
         if (IOnode)
      &    write(6,"(/a,f14.4)") 'siesta: E_KS - E_eggbox = ',Etot/eV
         if (cml_p) call cmlAddProperty(xf=mainXML, value=Etot/eV,
-     &         dictref='siesta:E_KS_egg', units='siestaUnits:eV', 
+     &         dictref='siesta:E_KS_egg', units='siestaUnits:eV',
      .         fmt='r6')
       endif
 
       call update_FreeE( Temp )
       call update_FreeEHarris( Temp )
       call print_spin(qspin)
-      
+
       if (cml_p) call cmlEndPropertyList( mainXML )
 
-!     Substract egg box effect from the forces 
+!     Substract egg box effect from the forces
       if (eggbox_block) then
         call eggbox('forces',ucell,na_u,isa,ntm,xa,fa,Etot,eggbox_block)
       endif
@@ -125,7 +127,7 @@
 !        Consider intramolecular pressure-removal as another
 !        kind of constraint
          call fixed( ucell, mstress, na_u, isa, amass, xa, fa,
-     &               cstress, cfa, ntcon , 
+     &               cstress, cfa, ntcon ,
      &               magnitude_usage = idyn==0 )
       else
          call fixed( ucell, stress, na_u, isa, amass, xa, fa,
@@ -163,7 +165,7 @@
 !     Add kinetic term to stress tensor
       tstress = stress + kin_stress
 
-!     Force output 
+!     Force output
       if (IOnode) then
         call siesta_write_forces(istep)
         if ( TSrun ) then
@@ -173,7 +175,7 @@
         call wallclock('--- end of geometry step')
       endif
 
-!     Population and moment analysis 
+!     Population and moment analysis
       if ( spin%SO .and. orbmoms) then
          call moments( 1, na_u, no_u, maxnh, numh, listhptr,
      .           listh, S, Dscf, isa, lasto, iaorb, iphorb,
@@ -192,7 +194,7 @@
       end if
 
 !
-!     Call the born effective charge routine only in those steps (even) 
+!     Call the born effective charge routine only in those steps (even)
 !     in which the dx  is positive.
       if (bornz .and. (mod(istep,2) .eq. 0)) then
          call init_matel_orb_XYZ_orb()  ! Will be done only once
@@ -201,8 +203,8 @@
 
 !     End the xml module corresponding to the analysis
       if (cml_p) then
-         call cmlEndModule(mainXML)         
-      endif 
+         call cmlEndModule(mainXML)
+      endif
       call timer( 'state_analysis', 2 )
 
 !--------------------------------------------------------------------------- END

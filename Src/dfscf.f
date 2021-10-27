@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -6,9 +6,9 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
       module m_dfscf
-   
+
       public :: dfscf
-    
+
       contains
 
       subroutine dfscf( ifa, istr, na, no, nuo, nuotot, np, nspin,
@@ -57,11 +57,14 @@ C    6  10        20        30        40        50        60        7072
 C  Modules
       use precision,     only: dp, grid_p
       use atmfuncs,      only: rcut, all_phi
+      use contract_basis,only: contract_all_phi, doing_contractions,
+     $                         rcut_contracted
       use atm_types,     only: nsmax=>nspecies
-      use atomlist,      only: indxuo
+      use atomlist,      only: indxuo, indxupr, iprimit, iaprim
       use listsc_module, only: listsc
       use mesh,          only: dxa, nsp, xdop, xdsp
-      use meshphi,       only: endpht, lstpht, listp2
+      use meshphi,       only: endpht, lstpht, listp2,
+     &                         endphtpr, lstphtpr, listp2pr
       use meshdscf,      only: matrixOtoM
       use meshdscf,      only: DscfL, nrowsDscfL, needDscfL
       use meshdscf,      only: listDl, listDlPtr, numdL
@@ -73,18 +76,18 @@ C  Modules
 
       implicit none
 
-C  Passed arguments  
+C  Passed arguments
 
       integer, intent(in) ::
-     .   ifa, istr, na, no, nuo, nuotot, np, 
+     .   ifa, istr, na, no, nuo, nuotot, np,
      .   nspin,
-     .   indxua(na), isa(na), iaorb(no), iphorb(no), 
+     .   indxua(na), isa(na), iaorb(no), iphorb(no),
      .   maxnd, numd(nuo), listdptr(nuo), listd(maxnd)
 
       real(grid_p), intent(in) ::
      .   Vscf(nsp,np,nspin), Vatm(nsp,np)
 
-      real(dp), intent(in) ::  Datm(nuotot), dvol, VolCel
+      real(dp), intent(in) ::  Datm(*), dvol, VolCel
       real(dp), intent(in), target :: Dscf(:,:)
 
       real(dp), intent(inout) :: Fal(3,*), Stressl(9)
@@ -99,7 +102,7 @@ C Internal variables
      .   j, jb, jc, last, lasta, lastop, maxb, maxc, maxndl,
      .   nc, nphiloc
       real(dp)
-     .   CD(nsp), CDV(nsp), DF(12), Dji, dxsp(3,nsp),  
+     .   CD(nsp), CDV(nsp), DF(12), Dji, dxsp(3,nsp),
      .   gCi(12,nsp), grada(3,maxoa,nsp),
      .     phia(maxoa,nsp), rvol, r2sp, r2cut(nsmax)
 
@@ -112,7 +115,7 @@ C Internal variables
      .                           gC(:,:,:), xgC(:,:,:)
       logical ::           Parallel_Run, nullified=.false.
       type(allocDefaults) oldDefaults
-  
+
 
 C  Start time counter
       call timer('dfscf',1)
@@ -134,7 +137,7 @@ C  Get old allocation defaults and set new ones
          !     We could re-use similar work in rhoofd
          !     This is the relevant part of the DM in view of the structure
          !     of the potential Vscf.
-         call re_alloc(DM_spbherm,1,size(Dscf,1),1,4,"DM_spbherm")   
+         call re_alloc(DM_spbherm,1,size(Dscf,1),1,4,"DM_spbherm")
          DM_spbherm(:,1) = Dscf(:,1)
          DM_spbherm(:,2) = Dscf(:,2)
          DM_spbherm(:,3) = 0.5_dp * (Dscf(:,3)+Dscf(:,7))
@@ -145,6 +148,10 @@ C  Get old allocation defaults and set new ones
 
 C  Allocate buffers to store partial copies of Dscf and C
       maxc = maxval(endpht(1:np)-endpht(0:np-1))
+      if ( doing_contractions() ) then
+         maxb = maxval(endphtpr(1:np)-endphtpr(0:np-1))
+         maxc = max( maxb, maxc )
+      endif
       maxb = maxc + minb
       maxb = min( maxb, no )
       call re_alloc( C, 1, nsp, 1, maxc, 'C', 'dfscf' )
@@ -179,7 +186,7 @@ C Redistribute Dscf to DscfL form
 !     unroll the relevant loops below for more efficiency.
 !     Also, it might be worth unrolling some of the nsp loops below
 !     if nsp is always 8.
-      
+
 C  Find range of a single array to hold force and stress derivatives
 C  Range 1-3 for forces
       if (ifa.eq.1) then
@@ -202,12 +209,18 @@ C  Initialise variables
 
 C  Find atomic cutoff radii
       r2cut(:) = 0.0_dp
-      do i = 1,nuotot
-        ia = iaorb(i)
-        is = isa(ia)
-        io = iphorb(i)
-        r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
-      enddo
+      if (.not. doing_contractions()) then
+        do i = 1, nuotot
+          ia = iaorb(i)
+          is = isa(ia)
+          io = iphorb(i)
+          r2cut(is) = max( r2cut(is), rcut(is,io)**2 )
+        end do
+      else
+        do is = 1, nsmax
+          r2cut(is) = rcut_contracted(is)**2
+        end do
+      endif
 
 C  Evaluate constants
       rvol = 1.0_dp / VolCel
@@ -220,7 +233,7 @@ C  Find number of nonzero orbitals at this point
 
 C  iob(ib)>0 means that row ib of D must not be overwritten
 C  iob(ib)=0 means that row ib of D is empty
-C  iob(ib)<0 means that row ib of D contains a valid row of 
+C  iob(ib)<0 means that row ib of D contains a valid row of
 C             Dscf, but which is not required at this point
         do imp = 1+endpht(ip-1), endpht(ip)
           i = lstpht(imp)
@@ -306,6 +319,8 @@ C  Calculate all phi values and derivatives at all subpoints
               if (r2sp.lt.r2cut(is)) then
                 call all_phi( is,+1, dxsp(:,isp), maxoa, nphiloc,
      .                        phia(:,isp), grada(:,:,isp))
+                call contract_all_phi( ia, is, nphiloc, phia(:,isp),
+     .                                 grada(:,:,isp) )
               else
                 phia(:,isp) = 0.0_dp
                 grada(1:3,:,isp) = 0.0_dp
@@ -373,11 +388,18 @@ C  Loop on second orbital of mesh point
               CDV(isp) = CDV(isp) + CD(isp) * V(isp,ispin)
             end do
           enddo
+          if ( .not. doing_contractions() ) then
+            ! In the case of contractions we need to solve this
+            ! separately, since Datm is expressed in the primitive
+            ! basis space.
+            do isp = 1,nsp
+              CDV(isp) = CDV(isp) -
+     .                   C(isp,ic) * Datm(iu) * Vatm(isp,ip)
+            enddo
+          endif
           do isp = 1,nsp
-            CDV(isp) = CDV(isp) - 
-     .                 C(isp,ic) * Datm(iu) * Vatm(isp,ip)
             CDV(isp) = 2.0_dp * dVol * CDV(isp)
-          end do
+          enddo
 
 C  Add 2*Dscf_ij*<Cj|Vscf|gCi> to forces
           do ix = ix1,ix2
@@ -398,9 +420,97 @@ C  Add force and stress to output arrays
 C  End of first orbital loop
         enddo
 
+        if ( .not. doing_contractions() ) cycle
+        ! We now loop over primitives in order to add Datm
+        ! contributions.
+
+        ! Number of nonzero primitives at this point
+        nc = endphtpr(ip) - endphtpr(ip-1)
+
+        ! Calculate all primitive values and derivatives at all subpoints
+        lasta  = 0
+        lastop = 0
+        do ic = 1, nc
+          imp  = endphtpr(ip-1) + ic
+          i    = lstphtpr(imp)
+          iu   = indxupr(i)
+          ia   = iaprim(i)
+          iphi = iprimit(i)
+          is   = isa(ia)
+          iua  = indxua(ia)
+          iop  = listp2pr(imp)
+          if ( ia /= lasta .or. iop /= lastop) then
+            lasta  = ia
+            lastop = iop
+            do isp = 1, nsp
+              dxsp(1:3,isp) = xdop(1:3,iop)+xdsp(1:3,isp)-dxa(1:3,ia)
+              r2sp = dxsp(1,isp)**2 + dxsp(2,isp)**2 + dxsp(3,isp)**2
+              if ( r2sp < r2cut(is) ) then
+                call all_phi( is,+1, dxsp(:,isp), maxoa, nphiloc,
+     &                        phia(:,isp), grada(:,:,isp))
+              else
+                phia(:,isp)      = 0.0_dp
+                grada(1:3,:,isp) = 0.0_dp
+              endif
+            enddo
+          endif
+          C(1:nsp,ic)      = phia(iphi,1:nsp)
+          gC(1:3,1:nsp,ic) = grada(1:3,iphi,1:nsp)
+
+          if ( istr /= 1 ) cycle
+          ! If stress required. Generate stress derivatives
+          do isp = 1,nsp
+            ii = 0
+            do ix = 1,3
+            do iy = 1,3
+              ii = ii + 1
+              xgC(ii,isp,ic) = dxsp(iy,isp) * gC(ix,isp,ic) * rvol
+            enddo
+            enddo
+          enddo
+        enddo
+
+        do ic = 1, nc ! Loop over mesh point orbitals
+          imp = endphtpr(ip-1) + ic
+          i   = lstphtpr(imp)
+          iu  = indxupr(i)
+          ia  = iaprim(i)
+          iua = indxua(ia)
+
+          ! Copy force and stress gradients to a single array
+          gCi(1:3, 1:nsp) =  gC(1:3,1:nsp,ic)
+          gCi(4:12,1:nsp) = xgC(1:9,1:nsp,ic)
+
+          ! Find Sum_{j,spin}(Vscf*Dij*Cj) for every subpoint
+          CDV(1:nsp) = 0.0_dp
+          do isp = 1,nsp
+            CDV(isp) = CDV(isp) -
+     &                 C(isp,ic) * Datm(iu) * Vatm(isp,ip)
+            CDV(isp) = 2.0_dp * dVol * CDV(isp)
+          enddo
+
+          ! Add 2*Dscf_ij*<Cj|Vscf|gCi> to forces
+          do ix = ix1, ix2
+            DF(ix) = 0.0_dp
+            do isp = 1, nsp
+              DF(ix) = DF(ix) + gCi(ix,isp) * CDV(isp)
+            enddo
+          enddo
+
+          ! Add force and stress to output arrays
+          if (ifa == 1) then
+            Fal(1:3,iua) = Fal(1:3,iua) + DF(1:3)
+          endif
+          if (istr == 1) then
+            Stressl(1:9) = Stressl(1:9) + DF(4:12)
+          endif
+
+        ! End of first primitive loop
+        enddo
+
 C  End of mesh point loop
       enddo
-  
+
 C  Deallocate local memory
       call de_alloc( xgC, 'xgC', 'dfscf' )
       call de_alloc( iob, 'iob', 'dfscf' )
@@ -420,7 +530,7 @@ C  Restore old allocation defaults
       call alloc_default( restore=oldDefaults )
 
       call timer('dfscf',2)
- 
+
       end subroutine dfscf
 
       end module m_dfscf

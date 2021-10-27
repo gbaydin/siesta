@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -11,7 +11,7 @@
 ! Substantially modified by Alberto Garcia (2000)
 !
 ! The PAO and KB information can optionally be read from ASCII files
-! (those produced by a standard run of Siesta or Base, but with the extension 
+! (those produced by a standard run of Siesta or Base, but with the extension
 ! renamed to '.input' instead of '.dump'), or from NetCDF files (if NetCDF
 ! is available). Note that there must be files for *all* species.
 !
@@ -21,14 +21,14 @@
 ! The old 'USER' basis type has been removed.
 !
 ! This routine also outputs information about the basis specification
-! determined by the routines in the 'basis_specs' modules. 
+! determined by the routines in the 'basis_specs' modules.
 !
       use fdf
       use precision
       use basis_types, only: basis_specs_transfer, nsp
       use basis_types, only: deallocate_spec_arrays, initialize
-      use basis_types, only: iz, lmxkb, nkbl, 
-     &           erefkb, lmxo, nzeta, rco, 
+      use basis_types, only: iz, lmxkb, nkbl,
+     &           erefkb, lmxo, nzeta, rco,
      &           lambda, filtercut,
      &           atm_label, polorb, semic, nsemic,
      &           cnfigmx, charge, smass, basistype,
@@ -57,7 +57,7 @@
       use m_spin, only: spin
 
       use atm_types, only: species, species_info, nspecies
-      
+
       implicit none
       integer,         intent(out) :: ns   ! Number of species
 !     Internal variables ...................................................
@@ -73,7 +73,7 @@
 
 
 !     Reading input for the pseudopotentials and atomic orbitals
-      write(6,'(/2a)') 
+      write(6,'(/2a)')
      &    'initatom: Reading input for the pseudopotentials ',
      &    'and atomic orbitals ----------'
 
@@ -89,12 +89,12 @@
       ! Initialize all basis-parameters
       call read_chemical_types()
       nsp = number_of_species()
-          
+
       allocate(basis_parameters(nsp))
       do is = 1 , nsp
         call initialize(basis_parameters(is))
       end do
-      
+
       ! Check that the user can perform a legal action
       req_init_setup = req_init_setup .and.
      & ( user_basis_netcdf .or. user_basis )
@@ -102,14 +102,14 @@
          call die('Reading PAOs and KBs from NetCDF/ascii files '//
      &'is not possible with DFTU.Proj')
       end if
-      
+
       if (user_basis_netcdf) then
         write(6,'(/a)') 'Reading PAOs and KBs from NetCDF files...'
         call read_basis_netcdf(ns)
         call elec_corr_setup()
       else if (user_basis) then
 
-       if ( spin%SO_onsite ) then  
+       if ( spin%SO_onsite ) then
           ! We still need to read the pseudopotential information
           ! because the .ion files do not contain V_so information
           write(6,'(a)') ' initatom: spin-orbit-onsite with user-basis'
@@ -132,7 +132,7 @@
        write(6,'(/a)') 'Reading PAOs and KBs from ascii files...'
        call read_basis_ascii(ns)
        call elec_corr_setup()
-       
+
       else
         ! We generate PAOs and KB projectors
 !       New routines in basis_specs and basis_types.
@@ -165,19 +165,19 @@
      &                    qcoe(0:lmaxd,1:nsemx,is),
      &                    qyuk(0:lmaxd,1:nsemx,is),
      &                    qwid(0:lmaxd,1:nsemx,is),
-     &                    split_norm(0:lmaxd,1:nsemx,is), 
+     &                    split_norm(0:lmaxd,1:nsemx,is),
      &                    filtercut(0:lmaxd,1:nsemx,is), basp, spp,
      $                    lj_projs)
 !         Generate the projectors for the LDA+U simulations (if requested)
           call dftu_proj_gen(is)
-        enddo 
+        enddo
 
         call prinput(nsp)
           ! DO: call destroy(basp) !!  ?? is it safe here?
 
 !       Create the new data structures for atmfuncs.
         call populate_species_info_dftu()
-        
+
         call remove_atom_tables()
         call elec_corr_setup()
         ns = nsp               ! Set number of species for main program
@@ -185,7 +185,7 @@
         call dump_basis_ascii()
         call dump_basis_netcdf()
         call dump_basis_xml()
-        
+
       endif
 
 
