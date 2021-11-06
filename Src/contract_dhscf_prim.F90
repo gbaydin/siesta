@@ -388,7 +388,7 @@ contains
     ! Note that this routine will return immediately if no dopant is present
     call charge_add( '-', cell, ntpl, DRho(:,1) )
 
-!$OMP parallel do default(shared), private(ip),
+!$OMP parallel do default(shared), private(ip)
     do ip = 1, ntpl
      Vaux(ip) = Vaux(ip) + Vna(ip)
    enddo
