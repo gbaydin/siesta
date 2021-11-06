@@ -3,7 +3,7 @@
 	url = https://github.com/cp2k/dbcsr.git
 [submodule "ExtLibs/omm-bundle"]
 	path = ExtLibs/omm-bundle
-	url = git@gitlab.com:irina_lebedeva/omm-bundle.git
+	url = git@gitlab.com:siesta-project/libraries/omm-bundle.git
 	branch = omm_sparse
 [submodule "ExtLibs/BigDFT/psolver"]
 	path = ExtLibs/BigDFT/psolver
