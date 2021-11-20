@@ -73,7 +73,7 @@
       use m_ts_options, only : TS_HS_save
       use ts_kpoint_scf_m, only: ts_kpoint_scf, ts_gamma_scf
       use m_ts_io,      only : ts_write_TSHS,fname_TSHS, FC_index
-      use grimme_dispersion, only : dftd3_energy_forces
+      use grimme_dispersion_m, only : dftd3_energy_forces
 
 #ifdef FINAL_CHECK_HS
       use m_compute_max_diff, only: compute_max_diff

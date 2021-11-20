@@ -5,7 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module grimme_dispersion
+module grimme_dispersion_m
   !! This module acts as an interface for Grimme's DFT-D3 library.
   !! We only need to call initalization once, and then energies and
   !! forces are calculated after SCF convergence.
@@ -308,5 +308,4 @@ contains
     call de_alloc( Gdisp  , 'Gdisp'  , 'dftd3_energy_forces' )
     call de_alloc( Gstress, 'Gstress', 'dftd3_energy_forces' )
   end subroutine dftd3_energy_forces
-
-end module grimme_dispersion
+end module grimme_dispersion_m

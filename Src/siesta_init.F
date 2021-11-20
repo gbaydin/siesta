@@ -77,7 +77,7 @@
 
       use m_diag_option, only: read_diag, print_diag
       use m_diag_option, only: diag_recognizes_neigwanted
-      use grimme_dispersion, only : dftd3_initialize
+      use grimme_dispersion_m, only : dftd3_initialize
 
 #ifdef SIESTA__FLOOK
       use siesta_dicts, only : dict_populate
