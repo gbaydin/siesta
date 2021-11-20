@@ -15,9 +15,9 @@ DFTD3.s6   1.0d0
 DFTD3.rs6  0.5719d0
 DFTD3.s8   0.5883d0
 DFTD3.rs8  3.6017d0
-DFTD3.cutoff 50.0 Ang
+DFTD3.2BodyCutoff 50.0 Ang
+DFTD3.3BodyCutoff 0.01 Ang #Effectively disabled
 DFTD3.CoordinationCutoff 21.0 Ang
-DFTD3.IncludeThreeBody F
 
 %block ChemicalSpeciesLabel
  1  6 C

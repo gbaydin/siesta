@@ -41,8 +41,8 @@ module grimme_dispersion
   !! Where the value of C9ABC is, in truth, an approximation. Ta, Tb
   !! and Tc are the angles of the triangle formed by A, B and C, and
   !! the damping function f3 uses a value of 16 for alp and 4/3 for Sr.
-#ifdef DFTD3
-  use dftd3_api, only : dftd3_calc
+#ifdef SIESTA__DFTD3
+  use dftd3    , only : d3_param, rational_damping_param, zero_damping_param
 #endif
   use precision, only : dp
   implicit none
@@ -52,40 +52,51 @@ module grimme_dispersion
 
   private
 
+  logical  :: doing_d3 = .false.
+    !! Whether we are using D3 corrections or not.
+
   type dftd3_data_t
     !! Datatype to contain all of the SIESTA
-    !! input data for D3. s18 and rs18 are kept with those names
+    !! input data for D3. s8 and rs8 are kept with those names
     !! (instead of s8 and rs8) for consistency with the D3 library.
     real(dp) :: s6       = 1.0_dp
       !! S6 coefficient that pre-multiplies all
       !! of the two-body C6 terms. (eq 3)
     real(dp) :: rs6      = 1.0_dp
       !! S_{r6} prefactor in the damping factor quotient. (eq 4)
-    real(dp) :: s18      = 1.0_dp
+    real(dp) :: s8       = 1.0_dp
       !! S8 coefficient that pre-multiplies all
       !! of the two-body C8 terms. (eq 3)
-    real(dp) :: rs18     = 1.0_dp
+    real(dp) :: rs8      = 1.0_dp
       !! S_{r8} prefactor in the damping factor quotient.
       !! Usually set to 1.0. (eq 4)
+    real(dp) :: a1       = 0.4_dp
+      !! First parameter in Becke-Johnson damping
+    real(dp) :: a2       = 5.0_dp
+      !! First parameter in Becke-Johnson damping
     real(dp) :: alp      = 14.0_dp
       !! Exponent for the C6 damping factor. The C8 factor is alp + 2.0.
-    integer  :: version  = 4
-      !! Version of D3 to use. Do not touch unless you know what you are doing.
-    logical  :: doing_d3 = .false.
-      !! Whether we are using D3 corrections or not.
+    logical  :: BJ_damp  = .true.
+      !! Whether we use Becke-Johnson damping or zero damping variants.
+    real(dp) :: cutoff_cn = 10.0_dp
+      !! Cut-off for coordination.
+    real(dp) :: cutoff_2b = 60.0_dp
+      !! Cut-off for 2-body interactions.
+    real(dp) :: cutoff_3b = 40.0_dp
+      !! Cut-off for 3-body interactions.
   end type dftd3_data_t
-  ! A note on the variable "version". =1 and =2 equal to the older D and D2
-  ! versions of Grimme corrections. 3 to 6 equal to D3, with 3 and 5 being
-  ! zero-damping and 4/6 using BJ damping. 5 and 6 use different sets of
-  ! parameters which are technically better.
 
-#ifdef DFTD3
-  type(dftd3_calc)   :: grimme_d3_dat
-    !! A datatype within the Grimme library that contains almost all of the
-    !! relevant data for D3, including the C6 coefficients.
-#endif
+#ifdef SIESTA__DFTD3
+  type(d3_param)      :: grimme_d3_dat
+    !! A datatype within the external library that contains all relevant D3
+    !! parameters.
+  type(rational_damping_param) :: grimme_d3_dparam
+    !! Contains damping information in the case of rational BJ damping.
+  type(zero_damping_param) :: grimme_d3_zparam
+    !! Contains damping information in the case of zero damping.
   type(dftd3_data_t) :: siesta_d3_dat
     !! All of the SIESTA input data that is passed to the D3 library.
+#endif
 
 contains
 
@@ -93,18 +104,20 @@ contains
     !! Reads input data and initializes the D3 library.
     use fdf      , only : fdf_get
 
-#ifdef DFTD3
-    use dftd3_api, only : dftd3_input, dftd3_set_params, dftd3_init
+#ifdef SIESTA__DFTD3
+    use dftd3    , only : get_rational_damping, get_zero_damping, & 
+                          new_rational_damping, new_zero_damping
+    use mctc_env , only : error_type
     use siestaXC , only : getXC
 
     implicit none
     integer           :: n_xc
-    type(dftd3_input) :: inputs
-    real(dp)          :: param_array(5)
+    type(error_type) , allocatable :: d3_error
     character(len=20), allocatable :: fun_type(:), fun_author(:)
 
     if ( .not. fdf_get("DFTD3", .false.) ) return
-    siesta_d3_dat%doing_d3 = .true.
+    doing_d3 = .true.
+    siesta_d3_dat%BJ_damp = fdf_get( 'DFTD3.BJdamping', siesta_d3_dat%BJ_damp )
 
     if ( fdf_get("DFTD3.UseXCDefaults", .true.) ) then
 
@@ -124,72 +137,69 @@ contains
                 &' for VDW functionals.' )
 
       select case ( fun_author(1) )
-        ! BJ is s6 a1 s18 a2
+        ! BJ is s6 a1 s8 a2
       case ( 'PBE', 'pbe' )
-        siesta_d3_dat%s6  = 1.0_dp
-        siesta_d3_dat%rs6 = 1.217_dp
-        siesta_d3_dat%s18 = 0.722_dp
+        ! 1.0_dp 1.217_dp 0.722_dp
         ! BJ 1.000 	0.4289 	0.7875 	4.4407
       case ( 'PBESOL', 'pbesol', 'PBEsol' )
-        siesta_d3_dat%s6  = 1.0_dp
-        siesta_d3_dat%rs6 = 1.345_dp
-        siesta_d3_dat%s18 = 0.612_dp
+        ! 1.0_dp 1.345_dp 0.612_dp
         ! BJ 1.000 	0.4466 	2.9491 	6.1742
       case ( 'REVPBE', 'revpbe', 'revPBE' )
-        siesta_d3_dat%s6  = 1.0_dp
-        siesta_d3_dat%rs6 = 0.923_dp
-        siesta_d3_dat%s18 = 1.01_dp
+        ! 1.0_dp 0.923_dp 1.01_dp
         ! BJ 1.000 	0.5238 	2.3550 	3.5016
       case ( 'BLYP', 'LYP', 'blyp', 'lyp' )
-        siesta_d3_dat%s6  = 1.0_dp
-        siesta_d3_dat%rs6 = 1.094_dp
-        siesta_d3_dat%s18 = 1.682_dp
+        ! 1.0_dp 1.094_dp 1.682_dp
         ! BJ 1.000 	0.4298 	2.6996 	4.2359
       case default
         if ( allocated(fun_type)   ) deallocate( fun_type   )
         if ( allocated(fun_author) ) deallocate( fun_author )
         call die( 'This functional is not available with DFT-D3 '&
                 &'functional initialization. Set DFTD3.UseXCDefaults '&
-                &'to false and add custom parameters for s6, rs6 and s18.')
+                &'to false and add custom parameters for s6, rs6 and s8.')
       end select
+
+      if ( siesta_d3_dat%BJ_damp ) then
+        call get_rational_damping( grimme_d3_dat, fun_author(1), d3_error, s9 = 1.0_dp)
+      else
+        call get_zero_damping( grimme_d3_dat, fun_author(1), d3_error, s9 = 1.0_dp)
+      endif
+      if ( allocated( d3_error ) ) return
 
       if ( allocated(fun_type)   ) deallocate( fun_type   )
       if ( allocated(fun_author) ) deallocate( fun_author )
     endif
 
     ! We overwrite parameters with custom values if present in the fdf.
-    siesta_d3_dat%s6   = fdf_get( 'DFTD3.s6'   , siesta_d3_dat%s6   )
-    siesta_d3_dat%rs6  = fdf_get( 'DFTD3.rs6'  , siesta_d3_dat%rs6  )
-    siesta_d3_dat%s18  = fdf_get( 'DFTD3.s8'   , siesta_d3_dat%s18  )
-    siesta_d3_dat%rs18 = fdf_get( 'DFTD3.rs8'  , siesta_d3_dat%rs18 )
-    siesta_d3_dat%alp  = fdf_get( 'DFTD3.alpha', siesta_d3_dat%alp  )
+    siesta_d3_dat%s6  = fdf_get( 'DFTD3.s6'   , siesta_d3_dat%s6  )
+    siesta_d3_dat%rs6 = fdf_get( 'DFTD3.rs6'  , siesta_d3_dat%rs6 )
+    siesta_d3_dat%s8  = fdf_get( 'DFTD3.s8'   , siesta_d3_dat%s8  )
+    siesta_d3_dat%rs8 = fdf_get( 'DFTD3.rs8'  , siesta_d3_dat%rs8 )
+    siesta_d3_dat%a1  = fdf_get( 'DFTD3.a1'   , siesta_d3_dat%a1  )
+    siesta_d3_dat%a2  = fdf_get( 'DFTD3.a2'   , siesta_d3_dat%a2  )
+    siesta_d3_dat%alp = fdf_get( 'DFTD3.alpha', siesta_d3_dat%alp )
 
-    ! We now set the defaults for the inputs and overwrite them in
-    ! the same manner if needed, except for numgrad.
-    inputs%threebody = .true.
-    inputs%numgrad   = .false.
+    grimme_d3_dat%s6  = siesta_d3_dat%s6
+    grimme_d3_dat%rs6 = siesta_d3_dat%rs6
+    grimme_d3_dat%s8  = siesta_d3_dat%s8
+    grimme_d3_dat%rs8 = siesta_d3_dat%rs8
+    grimme_d3_dat%a1  = grimme_d3_dat%a1
+    grimme_d3_dat%a2  = grimme_d3_dat%a2
+    grimme_d3_dat%alp = grimme_d3_dat%alp
+    if ( siesta_d3_dat%BJ_damp ) then
+      call new_rational_damping( grimme_d3_dparam, grimme_d3_dat )
+    else
+      call new_zero_damping( grimme_d3_zparam, grimme_d3_dat )
+    endif
+
+
 
     ! These should be in atomic units.
-    inputs%cutoff    = 40.0_dp
-    inputs%cutoff_cn = 10.0_dp
-
-    inputs%threebody = fdf_get( 'DFTD3.IncludeThreeBody'  , inputs%threebody )
-    inputs%cutoff    = fdf_get( 'DFTD3.CutOff'            , inputs%cutoff    ,&
-                                'Bohr' )
-    inputs%cutoff_cn = fdf_get( 'DFTD3.CoordinationCutoff', inputs%cutoff_cn ,&
-                                'Bohr' )
-
-    ! We now copy values to a temporary array in order to initialize
-    ! the structures within the D3 library. grimme_d3_dat will then
-    ! contain a backup of those parameters among many other things.
-    param_array(1) = siesta_d3_dat%s6
-    param_array(2) = siesta_d3_dat%rs6
-    param_array(3) = siesta_d3_dat%s18
-    param_array(4) = siesta_d3_dat%rs18
-    param_array(5) = siesta_d3_dat%alp
-
-    call dftd3_init( grimme_d3_dat, inputs )
-    call dftd3_set_params( grimme_d3_dat, param_array, siesta_d3_dat%version )
+    siesta_d3_dat%cutoff_cn = fdf_get( 'DFTD3.CoordinationCutoff', &
+                                       siesta_d3_dat%cutoff_cn , 'Bohr' )
+    siesta_d3_dat%cutoff_2b = fdf_get( 'DFTD3.2BodyCutoff', &
+                                       siesta_d3_dat%cutoff_2b , 'Bohr' )
+    siesta_d3_dat%cutoff_3b = fdf_get( 'DFTD3.3BodyCutoff', &
+                                       siesta_d3_dat%cutoff_3b , 'Bohr' )
 #else
     ! When not compiled with D3 support.
     if ( .not. fdf_get("DFTD3", .false.) ) return
@@ -202,9 +212,12 @@ contains
   subroutine dftd3_energy_forces( natoms, atm_crd, iza, lattice_vecs, &
                                   Edisp, Frc, stress )
     !! Calculates D3 corrections to energies and forces.
-    use alloc    , only : re_alloc, de_alloc
-#ifdef DFTD3
-    use dftd3_api, only : dftd3_pbc_dispersion
+    use alloc         , only : re_alloc, de_alloc
+#ifdef SIESTA__DFTD3
+    use dftd3         , only : new_d3_model, get_dispersion, d3_model, &
+                               realspace_cutoff
+    use mctc_io       , only : structure_type, new_structure
+    use periodic_table, only : symbol
 #endif
 
     implicit none
@@ -226,7 +239,18 @@ contains
     integer           :: ii, jj
     real(dp), pointer :: Gdisp(:,:), Gstress(:,:)
 
-    if ( .not. siesta_d3_dat%doing_d3 ) return
+#ifdef SIESTA__DFTD3
+    type(realspace_cutoff)    :: cuts
+    logical                   :: isperiodic(3)
+    character(len=2), pointer :: atsyms(:)
+
+    type(structure_type) :: molec
+      !! Stores molecule information and PBC.
+    type(d3_model)       :: grimme_d3_model
+      !! Stores all coefficients and pre-calculations needed for the D3 model.
+#endif
+
+    if ( .not. doing_d3 ) return
 
     nullify( Gdisp, Gstress )
     call re_alloc( Gdisp  , 1, 3, 1, natoms, 'Gdisp' , &
@@ -238,9 +262,32 @@ contains
     Gdisp(:,:)   = 0.0_dp
     Gstress(:,:) = 0.0_dp
 
-#ifdef DFTD3
-    call dftd3_pbc_dispersion( grimme_d3_dat, atm_crd, iza, lattice_vecs, &
-                               Edisp, Gdisp, Gstress )
+
+#ifdef SIESTA__DFTD3
+    nullify( atsyms )
+    call re_alloc( atsyms, 1, natoms, 'atsyms' , 'dftd3_energy_forces' )
+    do jj = 1, natoms
+      atsyms(jj) = symbol( iza(jj) )
+    enddo
+
+    isperiodic(1:3) = .true.
+    call new_structure( molec, iza, atsyms, atm_crd, lattice = lattice_vecs, &
+                        periodic = isperiodic )
+    call new_d3_model( grimme_d3_model, molec )
+
+    cuts%cn    = siesta_d3_dat%cutoff_cn
+    cuts%disp2 = siesta_d3_dat%cutoff_2b
+    cuts%disp3 = siesta_d3_dat%cutoff_3b
+
+    if ( siesta_d3_dat%BJ_damp ) then
+      call get_dispersion( molec, grimme_d3_model, grimme_d3_dparam,        &
+                           cuts, Edisp, Gdisp, Gstress )
+    else
+      call get_dispersion( molec, grimme_d3_model, grimme_d3_zparam,        &
+                           cuts, Edisp, Gdisp, Gstress )
+    endif
+
+    call de_alloc( atsyms, 'atsyms' , 'dftd3_energy_forces' )
 #endif
     ! The *2 factor is due to the conversion from Rydberg to atomic energy
     ! units.
@@ -261,4 +308,5 @@ contains
     call de_alloc( Gdisp  , 'Gdisp'  , 'dftd3_energy_forces' )
     call de_alloc( Gstress, 'Gstress', 'dftd3_energy_forces' )
   end subroutine dftd3_energy_forces
+
 end module grimme_dispersion

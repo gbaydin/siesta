@@ -251,11 +251,14 @@ FPPFLAGS += $(FPPFLAGS_GRID)
 # 
 ifdef WITH_D3
  ifndef D3_ROOT
-   $(error you need to define D3_ROOT in your arch.make)
+   $(error you need to define D3_ROOT in your arch.make for D3)
  endif
- FFLAGS   += -DDFTD3
- INCFLAGS += -I$(D3_ROOT)
- LIBS     += -ldftd3 -L$(D3_ROOT)
+ ifndef MCTC_ROOT
+   $(error you need to define MCTC_ROOT in your arch.make for D3)
+ endif
+ FFLAGS   += -DSIESTA__DFTD3
+ INCFLAGS += -I$(D3_ROOT)/include -I$(MCTC_ROOT)/include
+ LIBS     += -ldftd3 -L$(D3_ROOT)/lib -L$(MCTC_ROOT)/lib
 endif
 
 # -------------------------------------------------

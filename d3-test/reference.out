@@ -1,14 +1,14 @@
-Siesta Version  : 5.0.0-alpha-19-g21e997739-dirty
+Siesta Version  : 5.0.0-alpha-21-g393b7edd3-dirty
 Architecture    : unknown
-Compiler version: GNU Fortran (Ubuntu 9.3.0-17ubuntu1~20.04) 9.3.0
-Compiler flags  : mpif90 -fPIC -g -O1 -DMPI_TIMING -fbacktrace -fcheck=all -pedantic -Wall -Wunused -Wuninitialized -I/home/federico/Programs/dftd3-lib-0.9/lib -DDFTD3
-PP flags        : -DFC_HAVE_ABORT -DMPI
-Libraries       :  -lscalapack-openmpi -lblas -llapack -L/home/federico/Programs/dftd3-lib-0.9/lib -ldftd3
-Directory       : /home/federico/Siesta/siesta-dftd3/d3-test/work
+Compiler version: GNU Fortran (Ubuntu 10.3.0-1ubuntu1~20.10) 10.3.0
+Compiler flags  : mpifort -fPIC -O2 -fallow-argument-mismatch -g -DMPI_TIMING -Wunused -Wuninitialized -fbacktrace -fcheck=all -DSIESTA__DFTD3
+PP flags        : -DFC_HAVE_ABORT -fallow-argument-mismatch -DMPI
+Libraries       :  -lscalapack-openmpi -llapack -lblas -L/home/ICN2/fnpedron/lib/simple-dftd3/lib/lib/x86_64-linux-gnu -l:libs-dftd3.a -fopenmp
+Directory       : /home/ICN2/fnpedron/Siesta/siesta-dftd3/d3-test/work
 PARALLEL version
 
 * Running on 2 nodes in parallel
->> Start of run:  19-OCT-2021  16:29:24
+>> Start of run:  20-NOV-2021  11:10:16
 
                            ***********************       
                            *  WELCOME TO SIESTA  *       
@@ -852,29 +852,29 @@ siesta: FreeEng =     -8962.106147
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
    scf:    1    -8969.370499    -8962.106147    -8962.106147  1.980168 -5.022153  8.032370
-timer: Routine,Calls,Time,% = IterSCF        1       0.714   0.84
+timer: Routine,Calls,Time,% = IterSCF        1       1.078   2.03
 SCF_NOT_CONV: SCF did not converge  in maximum number of steps.
 Geom step, scf iteration, dmax:    0     1     0.590364
 
 Using DM_out to compute the final energy and forces
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      60     155
 
-siesta: E_KS(eV) =            -8965.2866
+siesta: E_KS(eV) =            -8965.2320
 
-siesta: E_KS - E_eggbox =     -8965.2866
+siesta: E_KS - E_eggbox =     -8965.2320
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
    Tot   -0.156197   -1.828711   -0.156400
 ----------------------------------------
-   Max    5.937896
-   Res    1.596778    sqrt( Sum f_i^2 / 3N )
+   Max    5.938488
+   Res    1.591503    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    5.937896    constrained
+   Max    5.938488    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      -45.91        0.71      -58.53        0.19        9.48        0.89
-(Free)E + p*V (eV/cell)    -8944.5692
-Target enthalpy (eV/cell)    -8965.2866
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):   -13526.13   -35669.90   -10807.99      522.80     -882.65     -315.43
+(Free)E + p*V (eV/cell)     3019.1381
+Target enthalpy (eV/cell)    -8965.2320
 
 siesta: Program's energy decomposition (eV):
 siesta: Ebs     =     -2404.566180
@@ -896,8 +896,8 @@ siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
 siesta: Eharris =     -8969.370499
-siesta: Etot    =     -8965.286577
-siesta: FreeEng =     -8965.286577
+siesta: Etot    =     -8965.231976
+siesta: FreeEng =     -8965.231976
 
 siesta: Final energy (eV):
 siesta:  Band Struct. =   -2404.566180
@@ -912,96 +912,96 @@ siesta:   Exch.-corr. =   -2517.838420
 siesta:  Ion-electron =  -26565.506100
 siesta:       Ion-ion =    2972.778248
 siesta:       Ekinion =       0.000000
-siesta: D3 dispersion =      -3.180430
-siesta:         Total =   -8965.286577
+siesta: D3 dispersion =      -3.125829
+siesta:         Total =   -8965.231976
 siesta:         Fermi =      -5.022153
 
 siesta: Atomic forces (eV/Ang):
-siesta:      1    1.442664    0.126672    0.630739
-siesta:      2    1.201774   -0.302740    1.269285
-siesta:      3    0.172484   -0.212604    1.805686
-siesta:      4   -1.016759   -0.271383   -2.481170
-siesta:      5   -0.825214   -0.357785   -0.804892
-siesta:      6   -0.689559   -0.310335    2.647164
-siesta:      7    2.233227   -0.348621   -1.396697
-siesta:      8    1.639607    0.157732   -2.227417
-siesta:      9   -0.300123    0.126281    3.165626
-siesta:     10    2.691636   -0.104289    0.266016
-siesta:     11   -2.917129    0.048011   -2.343940
-siesta:     12    3.408554    0.097579   -0.377457
-siesta:     13    0.867112    0.096458    1.922475
-siesta:     14   -1.071477    0.114965   -0.460754
-siesta:     15    0.433050   -0.085161   -2.883313
-siesta:     16    0.083883    0.073618   -2.760276
-siesta:     17   -3.498171   -0.063922   -1.703159
-siesta:     18   -0.433758    0.082438    0.663378
-siesta:     19   -0.382932   -0.072595   -0.690569
-siesta:     20   -0.268894    0.026738    0.866767
-siesta:     21    0.379158   -0.052543   -0.022606
-siesta:     22   -4.656093   -0.126782    0.676393
-siesta:     23   -0.452088    0.085964   -0.371582
-siesta:     24    5.169729   -0.201904    4.995840
-siesta:     25   -0.442677   -0.046361    0.600835
-siesta:     26   -3.181782   -0.183333   -1.444267
-siesta:     27   -0.808460   -0.074017    0.547192
-siesta:     28   -4.650571    0.107344    1.766054
-siesta:     29   -1.920031    0.059471   -2.020134
-siesta:     30   -3.916564    0.114417   -1.149629
-siesta:     31    0.578954    0.112960    0.666574
-siesta:     32    5.937896    0.164190    3.513640
-siesta:     33   -3.467714    0.152989   -1.157326
-siesta:     34   -1.092485   -0.140932   -2.268385
-siesta:     35   -2.988579   -0.320298   -2.306046
-siesta:     36    2.185254    0.040461   -0.654367
-siesta:     37   -1.551730    0.157454   -0.480479
-siesta:     38    3.096032   -0.323708   -0.756042
-siesta:     39   -2.181241   -0.033934    1.096986
-siesta:     40    0.763727   -0.001068    0.754900
-siesta:     41   -0.122234   -0.003450   -0.248010
-siesta:     42    3.467120   -0.006148   -1.537285
-siesta:     43    0.376772   -0.012123   -1.402272
-siesta:     44    1.336665   -1.886446   -0.341709
-siesta:     45    1.278234    1.861826   -0.274241
-siesta:     46   -0.392434   -0.058866    1.479321
-siesta:     47   -0.308282   -0.007579    3.516155
-siesta:     48    0.944923   -0.002852   -0.400711
-siesta:     49   -0.063089    0.000958   -0.324755
-siesta:     50    0.003997    0.017740    1.447000
-siesta:     51    1.221984    1.613059   -0.558587
-siesta:     52    1.176514   -1.697488   -0.595168
-siesta:     53    0.013236    0.042682   -0.866007
-siesta:     54    0.547430    0.019881    3.452860
-siesta:     55    3.113507    0.017859   -2.454001
-siesta:     56   -0.077046    0.063763   -0.380602
-siesta:     57    0.076244    0.035819   -0.025122
-siesta:     58   -2.055668    0.017295    1.963202
-siesta:     59   -0.062635   -0.096199   -0.031298
-siesta:     60   -0.202144   -0.059873    0.329789
+siesta:      1    1.446062    0.121694    0.628984
+siesta:      2    1.170048   -0.299282    1.277236
+siesta:      3    0.170859   -0.203152    1.799923
+siesta:      4   -1.025046   -0.263102   -2.482584
+siesta:      5   -0.817437   -0.352943   -0.804090
+siesta:      6   -0.694914   -0.304777    2.644113
+siesta:      7    2.196486   -0.343962   -1.440957
+siesta:      8    1.613809    0.154137   -2.249714
+siesta:      9   -0.300189    0.119179    3.172802
+siesta:     10    2.685206   -0.101878    0.316001
+siesta:     11   -2.923483    0.043497   -2.340343
+siesta:     12    3.392003    0.088978   -0.379689
+siesta:     13    0.863126    0.090431    1.917618
+siesta:     14   -1.065338    0.109506   -0.460328
+siesta:     15    0.491655   -0.078020   -2.826216
+siesta:     16    0.131834    0.066731   -2.746921
+siesta:     17   -3.529017   -0.061648   -1.591680
+siesta:     18   -0.419075    0.087976    0.672665
+siesta:     19   -0.393648   -0.065094   -0.707133
+siesta:     20   -0.276214    0.018774    0.836211
+siesta:     21    0.412548   -0.043917   -0.075871
+siesta:     22   -4.641020   -0.120390    0.670798
+siesta:     23   -0.467427    0.078731   -0.381362
+siesta:     24    5.194712   -0.195409    4.901893
+siesta:     25   -0.430783   -0.048302    0.605232
+siesta:     26   -3.110262   -0.175379   -1.388240
+siesta:     27   -0.793385   -0.068652    0.479176
+siesta:     28   -4.638155    0.100022    1.758261
+siesta:     29   -1.917575    0.051831   -2.055741
+siesta:     30   -3.842469    0.109324   -1.115682
+siesta:     31    0.596702    0.108438    0.611193
+siesta:     32    5.938488    0.156272    3.413525
+siesta:     33   -3.501695    0.146788   -1.091422
+siesta:     34   -1.006791   -0.132839   -2.317741
+siesta:     35   -3.000599   -0.323809   -2.314876
+siesta:     36    2.198899    0.041607   -0.659103
+siesta:     37   -1.570201    0.159480   -0.491938
+siesta:     38    3.119627   -0.326472   -0.767660
+siesta:     39   -2.183971   -0.030026    1.094135
+siesta:     40    0.710424   -0.007600    0.691785
+siesta:     41   -0.087139   -0.009738   -0.326770
+siesta:     42    3.469552   -0.004776   -1.534387
+siesta:     43    0.375632   -0.008604   -1.400371
+siesta:     44    1.342819   -1.881463   -0.337004
+siesta:     45    1.282739    1.862779   -0.269668
+siesta:     46   -0.388714   -0.055957    1.483591
+siesta:     47   -0.301345   -0.004999    3.515054
+siesta:     48    0.822337    0.002793   -0.314035
+siesta:     49   -0.052401    0.008586   -0.246791
+siesta:     50    0.013426    0.021329    1.468273
+siesta:     51    1.237819    1.639357   -0.569479
+siesta:     52    1.188422   -1.718685   -0.604981
+siesta:     53    0.012086    0.039051   -0.864444
+siesta:     54    0.553841    0.017775    3.450563
+siesta:     55    3.116540    0.015045   -2.451198
+siesta:     56   -0.074727    0.061006   -0.386067
+siesta:     57    0.071853    0.034701   -0.030770
+siesta:     58   -2.059568    0.015831    1.963258
+siesta:     59   -0.107769   -0.103085    0.116284
+siesta:     60   -0.355397   -0.066401    0.380281
 siesta: ----------------------------------------
 siesta:    Tot   -0.156197   -1.828711   -0.156400
 
 siesta: Stress tensor (static) (eV/Ang**3):
-siesta:    -0.028653    0.000524    0.006338
-siesta:     0.000558    0.000442    0.000152
-siesta:     0.005916    0.000119   -0.036531
+siesta:    -8.442256   -0.196906   -0.550479
+siesta:    -0.196872  -22.263157    0.326339
+siesta:    -0.550902    0.326305   -6.745744
 
 siesta: Cell volume =        960.000000 Ang**3
 
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
-siesta:           0.00023504          0.00009370  Ry/Bohr**3
-siesta:           0.02158064          0.00860317  eV/Ang**3
-siesta:          34.57637221         13.78395188  kBar
-(Free)E+ p_basis*V_orbitals  =       -8951.098255
+siesta:           0.13596364          0.13581555  Ry/Bohr**3
+siesta:          12.48371880         12.47012187  eV/Ang**3
+siesta:       20001.33875167      19979.55384766  kBar
+(Free)E+ p_basis*V_orbitals  =       -8951.043654
 (Free)Eharris+ p_basis*V_orbitals  =       -8955.182177
 
 cite: Please see "h2.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-19-g21e997739-dirty
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-21-g393b7edd3-dirty
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
->> End of run:  19-OCT-2021  16:30:52
+>> End of run:  20-NOV-2021  11:11:12
 Job completed

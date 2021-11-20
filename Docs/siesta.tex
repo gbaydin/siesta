@@ -1109,21 +1109,25 @@ libraries
   To easily install \program{flook} please see the installation file:
   \shell{Docs/install\_flook.bash}.
 
-  \item[\href{https://www.chemie.uni-bonn.de/pctc/mulliken-center/software/dft-d3/}{DFT-D3}]%
+  \item[\href{https://github.com/awvwgk/simple-dftd3}{DFT-D3}]%
   \index{DFT-D3}%
   \index{External library!dft-d3}%
   This library is required in order to add Grimme's D3 dispersion corrections
-  to \siesta. You need to download the version provided by Dr. Aradi; see
-  that library's readme file for installation instructions.
+  to \siesta. See that library's readme file for installation instructions.
 
   Add these flags to your \file{arch.make} file in order to enable
   \program{DFT-D3}
 \begin{shellexample}
-  LIBS     += -L</PATH/TO>/dftd3-lib-0.9/lib -ldftd3
-  INCFLAGS += -I</PATH/TO>/dftd3-lib-0.9/lib
-  FFLAGS   += -DDFTD3
+  LIBS     += -L</PATH/TO>/simple-dftd3/lib/x86_64-linux-gnu -l:libs-dftd3.a
+  INCFLAGS += -I</PATH/TO>/simple-dftd3/include/s-dftd3/gcc-10.3.0
+  FFLAGS   += -DSIESTA__DFTD3
 \end{shellexample}
-  \index{compile!pre-processor!-DDFTD3}
+
+  Two pieces of advice. First: simple-DFTD3 uses OpenMP by default, be sure to
+  add the appropriate flags in your arch.make if that's the case. Second: 
+  simple-DFTD3 builds the mctc library as a dependency, and you need to
+  include said library's *.mod files to your INCLFAGS paths.
+  \index{compile!pre-processor!-DSIESTA__DFTD3}
 \end{description}
 
 
@@ -9778,6 +9782,13 @@ $ C_{9}^{ABC} = - \sqrt{ C_{6}^{AB} C_{6}^{BC} C_{6}^{AC} }$
 
 \end{fdflogicalT}
 
+\begin{fdflogicalT}{DFTD3.BJdamping}
+  If \fdftrue, uses the Becke-Johnson damping for D3 interaction. If not,
+  uses the zero-damping variant.
+
+\end{fdflogicalT}
+
+
 \begin{fdfentry}{DFTD3.s6}[real]<$1.0$>
   Sets the value for the s6 coefficient in the D3 model, with s6 being
   the factor that multiplies the C6 interaction terms.
@@ -9808,15 +9819,24 @@ $ C_{9}^{ABC} = - \sqrt{ C_{6}^{AB} C_{6}^{BC} C_{6}^{AC} }$
 
 \end{fdfentry}
 
-\begin{fdflogicalT}{DFTD3.IncludeThreeBody}
-  When doing D3 corrections, adds three-body interaction terms. This is
-  disabled when set to \fdffalse, but it is recommended to keep it enabled
-  since it is usually a non-negligible term.
+\begin{fdfentry}{DFTD3.a1}[real]<$0.4$>
+  Value of the a1 coefficient for Becke-Johnson damping.
 
-\end{fdflogicalT}
+\end{fdfentry}
 
-\begin{fdfentry}{DFTD3.CutOff}[length]<$40.0 bohr$>
-  Cut-off distance for dispersion interactions. Interactions corresponding
+\begin{fdfentry}{DFTD3.a2}[real]<$5.0$>
+  Value of the a2 coefficient for Becke-Johnson damping.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.2BodyCutOff}[length]<$60.0 bohr$>
+  Cut-off distance for 2-body dispersion interactions. Interactions corresponding
+  to atom pairs farther away than this distance are ignored.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.3BodyCutOff}[length]<$40.0 bohr$>
+  Cut-off distance for 3-body dispersion interactions. Interactions corresponding
   to atom pairs farther away than this distance are ignored.
 
 \end{fdfentry}
