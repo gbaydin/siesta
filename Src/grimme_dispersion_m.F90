@@ -70,6 +70,9 @@ module grimme_dispersion_m
     real(dp) :: rs8      = 1.0_dp
       !! S_{r8} prefactor in the damping factor quotient.
       !! Usually set to 1.0. (eq 4)
+    real(dp) :: s9       = 1.0_dp
+      !! Weight for 3-body interaction terms. When zero, no 3-body
+      !! terms are calculated.
     real(dp) :: a1       = 0.4_dp
       !! First parameter in Becke-Johnson damping
     real(dp) :: a2       = 5.0_dp
@@ -105,7 +108,7 @@ contains
     use fdf      , only : fdf_get
 
 #ifdef SIESTA__DFTD3
-    use dftd3    , only : get_rational_damping, get_zero_damping, & 
+    use dftd3    , only : get_rational_damping, get_zero_damping, &
                           new_rational_damping, new_zero_damping
     use mctc_env , only : error_type
     use siestaXC , only : getXC
@@ -137,19 +140,10 @@ contains
                 &' for VDW functionals.' )
 
       select case ( fun_author(1) )
-        ! BJ is s6 a1 s8 a2
-      case ( 'PBE', 'pbe' )
-        ! 1.0_dp 1.217_dp 0.722_dp
-        ! BJ 1.000 	0.4289 	0.7875 	4.4407
-      case ( 'PBESOL', 'pbesol', 'PBEsol' )
-        ! 1.0_dp 1.345_dp 0.612_dp
-        ! BJ 1.000 	0.4466 	2.9491 	6.1742
-      case ( 'REVPBE', 'revpbe', 'revPBE' )
-        ! 1.0_dp 0.923_dp 1.01_dp
-        ! BJ 1.000 	0.5238 	2.3550 	3.5016
-      case ( 'BLYP', 'LYP', 'blyp', 'lyp' )
-        ! 1.0_dp 1.094_dp 1.682_dp
-        ! BJ 1.000 	0.4298 	2.6996 	4.2359
+      case ( 'PBE', 'pbe', 'PBESOL', 'pbesol', 'PBEsol', 'REVPBE', 'revpbe',&
+             'revPBE', 'BLYP', 'LYP', 'blyp', 'lyp' )
+        write( 6, '(A)') 'DFT-D3: loading default parameters for functional ' &
+                         // trim(fun_author(1)) // '.'
       case default
         if ( allocated(fun_type)   ) deallocate( fun_type   )
         if ( allocated(fun_author) ) deallocate( fun_author )
@@ -158,10 +152,13 @@ contains
                 &'to false and add custom parameters for s6, rs6 and s8.')
       end select
 
+      siesta_d3_dat%s9 = fdf_get( 'DFTD3.s9', siesta_d3_dat%s9 )
       if ( siesta_d3_dat%BJ_damp ) then
-        call get_rational_damping( grimme_d3_dat, fun_author(1), d3_error, s9 = 1.0_dp)
+        call get_rational_damping( grimme_d3_dat, fun_author(1), d3_error, &
+                                   s9 = siesta_d3_dat%s9 )
       else
-        call get_zero_damping( grimme_d3_dat, fun_author(1), d3_error, s9 = 1.0_dp)
+        call get_zero_damping( grimme_d3_dat, fun_author(1), d3_error, &
+                               s9 = siesta_d3_dat%s9 )
       endif
       if ( allocated( d3_error ) ) return
 
@@ -177,10 +174,12 @@ contains
     siesta_d3_dat%a1  = fdf_get( 'DFTD3.a1'   , siesta_d3_dat%a1  )
     siesta_d3_dat%a2  = fdf_get( 'DFTD3.a2'   , siesta_d3_dat%a2  )
     siesta_d3_dat%alp = fdf_get( 'DFTD3.alpha', siesta_d3_dat%alp )
+    siesta_d3_dat%s9  = fdf_get( 'DFTD3.s9'   , siesta_d3_dat%s9  )
 
     grimme_d3_dat%s6  = siesta_d3_dat%s6
     grimme_d3_dat%rs6 = siesta_d3_dat%rs6
     grimme_d3_dat%s8  = siesta_d3_dat%s8
+    grimme_d3_dat%s9  = siesta_d3_dat%s9
     grimme_d3_dat%rs8 = siesta_d3_dat%rs8
     grimme_d3_dat%a1  = grimme_d3_dat%a1
     grimme_d3_dat%a2  = grimme_d3_dat%a2
@@ -190,8 +189,6 @@ contains
     else
       call new_zero_damping( grimme_d3_zparam, grimme_d3_dat )
     endif
-
-
 
     ! These should be in atomic units.
     siesta_d3_dat%cutoff_cn = fdf_get( 'DFTD3.CoordinationCutoff', &
@@ -236,43 +233,39 @@ contains
     real(dp), intent(inout) :: stress(3,3)
       !! Dispersion correction to stress.
 
-    integer           :: ii, jj
-    real(dp), pointer :: Gdisp(:,:), Gstress(:,:)
+    integer                       :: ii, jj
+    real(dp), pointer, contiguous :: Gdisp(:,:), Gstress(:,:)
 
 #ifdef SIESTA__DFTD3
-    type(realspace_cutoff)    :: cuts
-    logical                   :: isperiodic(3)
-    character(len=2), pointer :: atsyms(:)
+    type(realspace_cutoff)        :: cuts
+    logical                       :: isperiodic(3)
+    character(len=4), pointer     :: atsyms(:)
 
-    type(structure_type) :: molec
-      !! Stores molecule information and PBC.
-    type(d3_model)       :: grimme_d3_model
-      !! Stores all coefficients and pre-calculations needed for the D3 model.
+    type(structure_type)          :: molec
+      ! Stores molecule information and PBC.
+    type(d3_model)                :: grimme_d3_model
+      ! Stores all coefficients and pre-calculations needed for the D3 model.
 #endif
 
     if ( .not. doing_d3 ) return
-
     nullify( Gdisp, Gstress )
     call re_alloc( Gdisp  , 1, 3, 1, natoms, 'Gdisp' , &
                    'dftd3_energy_forces' )
     call re_alloc( Gstress, 1, 3, 1,      3, 'Gstress', &
                    'dftd3_energy_forces' )
 
-    Edisp        = 0.0_dp
-    Gdisp(:,:)   = 0.0_dp
-    Gstress(:,:) = 0.0_dp
-
-
 #ifdef SIESTA__DFTD3
     nullify( atsyms )
     call re_alloc( atsyms, 1, natoms, 'atsyms' , 'dftd3_energy_forces' )
+
     do jj = 1, natoms
-      atsyms(jj) = symbol( iza(jj) )
+      atsyms(jj) = adjustl( symbol( iza(jj) ) )
     enddo
 
     isperiodic(1:3) = .true.
     call new_structure( molec, iza, atsyms, atm_crd, lattice = lattice_vecs, &
                         periodic = isperiodic )
+
     call new_d3_model( grimme_d3_model, molec )
 
     cuts%cn    = siesta_d3_dat%cutoff_cn
@@ -281,13 +274,18 @@ contains
 
     if ( siesta_d3_dat%BJ_damp ) then
       call get_dispersion( molec, grimme_d3_model, grimme_d3_dparam,        &
-                           cuts, Edisp, Gdisp, Gstress )
+                           cuts, Edisp, gradient = Gdisp, sigma = Gstress )
     else
       call get_dispersion( molec, grimme_d3_model, grimme_d3_zparam,        &
-                           cuts, Edisp, Gdisp, Gstress )
+                           cuts, Edisp, gradient = Gdisp, sigma = Gstress )
     endif
 
     call de_alloc( atsyms, 'atsyms' , 'dftd3_energy_forces' )
+#else
+    Edisp        = 0.0_dp
+    Gdisp(:,:)   = 0.0_dp
+    Gstress(:,:) = 0.0_dp
+
 #endif
     ! The *2 factor is due to the conversion from Rydberg to atomic energy
     ! units.
