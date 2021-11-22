@@ -51,7 +51,6 @@ module grimme_dispersion_m
   public :: dftd3_energy_forces
 
   private
-
   logical  :: doing_d3 = .false.
     !! Whether we are using D3 corrections or not.
 
@@ -181,9 +180,9 @@ contains
     grimme_d3_dat%s8  = siesta_d3_dat%s8
     grimme_d3_dat%s9  = siesta_d3_dat%s9
     grimme_d3_dat%rs8 = siesta_d3_dat%rs8
-    grimme_d3_dat%a1  = grimme_d3_dat%a1
-    grimme_d3_dat%a2  = grimme_d3_dat%a2
-    grimme_d3_dat%alp = grimme_d3_dat%alp
+    grimme_d3_dat%a1  = siesta_d3_dat%a1
+    grimme_d3_dat%a2  = siesta_d3_dat%a2
+    grimme_d3_dat%alp = siesta_d3_dat%alp
     if ( siesta_d3_dat%BJ_damp ) then
       call new_rational_damping( grimme_d3_dparam, grimme_d3_dat )
     else

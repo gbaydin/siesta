@@ -1,10 +1,10 @@
-SystemName          H2 molecule
-SystemLabel         h2
+SystemName          di-tryptophan
+SystemLabel         d3-test
 NumberOfAtoms       60
 NumberOfSpecies     4
 
-PAO.BasisSize     DZP
-MeshCutoff    100 Ry
+PAO.BasisSize     SZP
+MeshCutoff        300 Ry
 
 SCF.MustConverge F
 MaxSCFIterations 1
@@ -12,13 +12,10 @@ MaxSCFIterations 1
 DFTD3 T
 DFTD3.UseXCDefaults F
 DFTD3.s6   1.0d0
-DFTD3.a1   0.5719d0
 DFTD3.s8   0.5883d0
+DFTD3.a1   0.5719d0
 DFTD3.a2   3.6017d0
-DFTD3.s9   0.0d0
-
-DFTD3.2BodyCutoff 50.0 Ang
-DFTD3.CoordinationCutoff 20.0 Ang
+DFTD3.s9   0.0d0 # Turns-off three-body contributions.
 
 %block ChemicalSpeciesLabel
  1  6 C
