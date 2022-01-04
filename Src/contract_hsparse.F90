@@ -721,7 +721,7 @@ contains
                 maxnkb = maxnkb + 10
                 call re_alloc( knakb, 1,maxnkb, 'knakb', &
                               'hsparse_primitive', .true. )
-                call re_alloc( knakb, 1,maxnkb, 'knakb', &
+                call re_alloc( rckb , 1,maxnkb, 'rckb' , &
                               'hsparse_primitive', .true. )
               endif
               nnkb        = nnkb + 1
