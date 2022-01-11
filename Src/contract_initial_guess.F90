@@ -62,7 +62,7 @@ contains
     !! Calculates the initial guess for orbital contraction coefficients.
     use atmfuncs        , only : nofis, izofis
     use atomlist        , only : lasto, iaorb, iphorb
-    use contract_basis_c, only : num_orbs, set_coef_c, &
+    use contract_basis_c, only : num_cont_orbs, set_coef_c, &
                                  set_primitives_coefficients
     use fdf             , only : fdf_get
     use m_siesta_forces , only : siesta_forces
@@ -130,7 +130,7 @@ contains
         iiatom = geom_regions%atom_idx_in_reg(iatom,ireg)
         is     = isa(iatom)
         nOrbs  = nofis(is)
-        nCont  = num_orbs( izofis(is) )
+        nCont  = num_cont_orbs( geom_back%isa(iiatom) )
 
         allocate( Dcut(nOrbs, nOrbs), Scut(nOrbs, nOrbs), &
                   buffer(nOrbs*2), rcvbuffer(nOrbs*2) )
