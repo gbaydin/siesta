@@ -303,7 +303,7 @@ subroutine contract_atoms( )
   enddo
 
   ! Finds block for custom number of contracted orbital for each species.
-  if ( fdf_block('TotalContractedOrbitals', bfdf) ) then
+  if ( fdf_block('Basis.Contraction.TotalOrbs', bfdf) ) then
     do while( fdf_bline(bfdf,pline) )
       if ( .not. fdf_bmatch(pline,'ii') ) cycle
 
@@ -311,7 +311,7 @@ subroutine contract_atoms( )
 
       if ( ispec > nspecies ) &
         call die("ERROR: contract_atoms. Species index larger than number"//&
-                 " of species in block TotalContractedOrbitals.")
+                 " of species in block Basis.Contraction.TotalOrbs.")
       ncont_spec(ispec) = fdf_bintegers(pline,2)
     enddo
   endif
@@ -326,12 +326,12 @@ subroutine contract_atoms( )
       is_primitive(ispec) = .true.
 
     if ( is_primitive(ispec) ) then
-      species(ispec)%n_cont_orbs = species(ispec)%norbs
+      ncont_spec(ispec)          = species(ispec)%norbs
       species(ispec)%contracted  = .false.
     else
-      species(ispec)%n_cont_orbs = ncont_spec(ispec)
       species(ispec)%contracted  = .true.
     endif
+    species(ispec)%n_cont_orbs = ncont_spec(ispec)
   enddo
 end subroutine contract_atoms
 

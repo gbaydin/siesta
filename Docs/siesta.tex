@@ -3031,7 +3031,7 @@ regions using the \emph{Basis.Contraction.IG.nSplit} option.
 \begin{fdfentry}{Basis.Contraction.Fix}[block]
 
   Allows to fix the contraints of certain atoms, i.e. we do not optimize the
-  contracitions of the atoms specified here. The list of atoms in this block
+  contractions of the atoms specified here. The list of atoms in this block
   follow the same syntax as with the \%Geometry.Constraints block, using the
   atom, Z, or species-i options.
 \end{fdfentry}
@@ -3042,6 +3042,30 @@ regions using the \emph{Basis.Contraction.IG.nSplit} option.
   primitive space instead of contracting them to the minimal basis possible.
   For example, "Basis.Contraction.KeepPrimitive 1, 5, 7" keeps species 1, 5 and 7
   in the full primitive space.
+\end{fdfentry}
+
+\begin{fdfentry}{Basis.Contraction.TotalOrbs}[block]
+  For each species, indicates the number of contracted orbitals for that species.
+  The input uses the species index followed by the number of contracted orbitals;
+  for example:
+
+  \begin{fdfexample}
+    1 6
+    2 7
+    3 6
+  \end{fdfexample}
+
+  Here, 1 and 3 have six contracted orbitals each, while species number 2 has a
+  total of seven contracted orbitals. The index should coincide with that of the
+  ChemicalSpeciesLabel block.
+
+  In the case the number of contracted oribitals is equal or greater than the
+  number of primitives, the former number is set equal to the number of
+  primitives, and KeepPrimitive is set to true for that particular species.
+
+  The default number of contracted orbitals are as follows: 1 for Hydrogen,
+  Helium, and s-block metals; 9 for p-block and d-block atoms (accounting for
+  potential polarization); and 13 for f-block atoms.
 \end{fdfentry}
 
 The following options affect the minimization method used for the optimization of
