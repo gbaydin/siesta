@@ -9,11 +9,12 @@ module mmforces_m
 contains
 
   subroutine mmforce( na_qm, na_mm, natot, ntpl, ntm, r, f,stress, pc, &
-                      ucell, rcut_rho, dvol, Rho, lattice_type )
+                      ucell, rcut_rho, dvol, Rho )
 
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! a cut-off scheme.
     use precision     , only : dp, grid_p
+    use qmmm_helper   , only : get_lattice_type
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
 
     implicit none
@@ -39,20 +40,20 @@ contains
       !! Volume of a point of the unit cell.
     real(grid_p), intent(in) :: Rho(ntpl)
       !! Electron density in the grid.
-    character   , intent(in) :: lattice_type
-      !! Type of cell lattice.
     real(dp)    , intent(inout) :: f(3,natot)
       !! Atomic forces.
     real(dp)    , intent(inout) :: stress(3,3)
       !! Cell stress.
 
-    integer  :: ix, iy, iz, imesh, iat, icrd, ivec, js
-    real(dp) :: drij(3), rcut_rho2, stress_fact, dist, xm, ym, zm, dE
+    character :: lattice_type
+    integer   :: ix, iy, iz, imesh, iat, icrd, ivec, js
+    real(dp)  :: drij(3), rcut_rho2, stress_fact, dist, xm, ym, zm, dE
 
     if ( num_mmvecs == 0 ) return
     rcut_rho2   = ( rcut_rho / 0.529177_dp ) ** 2
     stress_fact = 1.0_dp / ( dVol * real( ntpl, kind=dp ) )
 
+    lattice_type = get_lattice_type( ucell )
     ! For now, we put a range of orbital equals to rmax0 (bohrs).
     ! Loop over the mesh points
     do iz = 0, ntm(3) -1
@@ -117,14 +118,13 @@ contains
 
   subroutine mmforce_ewald( na_qm, na_mm, natot, ntpl, ntm ,r, f, stress, pc,  &
                             ucell, rcut_rho, ewald_alpha, kewald_cutoff, dvol, &
-                            Rho, lattice_type )
+                            Rho )
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! the Ewald method.
     use alloc         , only : re_alloc, de_alloc
-    use functions     , only : vec_norm
     use precision     , only : dp, grid_p
+    use qmmm_helper   , only : vec_norm, get_lattice_type
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
-    use qmmm_pbc      , only : reccel
     use sys           , only : die
 
     implicit none
@@ -154,19 +154,19 @@ contains
       !! Ewald coefficient in the reciprocal space.
     real(grid_p), intent(in) :: Rho(ntpl)
       !! Electron density in the grid.
-    character   , intent(in) :: lattice_type
-      !! Type of cell lattice.
     real(dp)    , intent(inout) :: f(3,natot)
       !! Atomic forces.
     real(dp)    , intent(inout) :: stress(3,3)
       !! Cell stress.
 
-    integer  :: iat, icrd, ivec, imesh, ix, iy, iz, js, n1, n2, n3, n1max, &
-                n2max, n3max
-    real(dp) :: rcut_rho2, kcell(3,3), dist, dist2, krecip(3), kronij, twopi, &
-                kr, lattice_volume, drij(3), kmod2, kcut2, qm_ewald_alpha,    &
-                qm_sqrt_ewald_alpha, stress_fact, dE, xm, ym, zm, const1,     &
-                const2, const3, const4, const6, const7, qm_kewald_cutoff
+
+    character :: lattice_type
+    integer   :: iat, icrd, ivec, imesh, ix, iy, iz, js, n1, n2, n3, n1max, &
+                 n2max, n3max
+    real(dp)  :: rcut_rho2, kcell(3,3), dist, dist2, krecip(3), kronij, twopi, &
+                 kr, lattice_volume, drij(3), kmod2, kcut2, qm_ewald_alpha,    &
+                 qm_sqrt_ewald_alpha, stress_fact, dE, xm, ym, zm, const1,     &
+                 const2, const3, const4, const6, const7, qm_kewald_cutoff
 
     integer , parameter :: ewald_nmax = 20
     real(dp), pointer   :: S_qm_real(:,:,:), S_qm_imag(:,:,:), &
@@ -176,6 +176,7 @@ contains
     rcut_rho2      = ( rcut_rho / 0.529177_dp ) ** 2
     lattice_volume = dVol * ( real( ntpl, kind=dp ) )
     stress_fact    = 1.0_dp / lattice_volume
+    lattice_type   = get_lattice_type( ucell )
 
     ! For now, we put a range of orbital equals to rmax0 (bohrs)
     qm_kewald_cutoff    = kewald_cutoff * 0.529177_dp
@@ -187,7 +188,7 @@ contains
     const2 = 2.0_dp * twopi / lattice_volume
 
     ! We calculate the reciprocal lattice vectors
-    call reccel( 3, ucell, kcell, 0 )
+    call reclat( ucell, kcell, 0 )
 
     n1max = INT( qm_kewald_cutoff / ( twopi * vec_norm( kcell(1,:), 3) ) )
     if ( n1max > ewald_nmax ) call die( 'mmforce_ewald: n1max > ewald_nmax' )

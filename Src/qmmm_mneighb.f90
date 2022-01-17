@@ -49,12 +49,11 @@ module qmmm_neighbour
 contains
 
   subroutine update_qmmm_mneighb( na_qm, na_mm, natot, r, qmcell, pc, rcut_qmmm, &
-                                  rmaxo, lattice_type )
-    use alloc    , only : re_alloc, de_alloc
-    use functions, only : vec_norm
-    use precision, only : dp
-    use qmmm_pbc , only : get_pbc_vectors, reccel
-    use sys      , only : die
+                                  rmaxo )
+    use alloc      , only : re_alloc, de_alloc
+    use precision  , only : dp
+    use qmmm_helper, only : get_pbc_vectors, vec_norm
+    use sys        , only : die
 
     !! Updates QM-MM neighbour lists. All outputs are stored in this module.
     implicit none
@@ -72,8 +71,6 @@ contains
       !! Atomic coordinates.
     real(dp)        , intent(in)    :: pc(na_mm)
       !! Partial charges of MM atoms.
-    character(len=1), intent(in)    :: lattice_type
-      !! Lattice type for the simulation cell.
     real(dp)        , intent(inout) :: qmcell(3,3)
       !! Unit cell vectors.
 
@@ -93,8 +90,7 @@ contains
     if ( dimvec > 100000000 ) &
       call die( 'Solvent Energy and Forces: "dimvec" too large!' )
 
-
-    call reccel( 3, qmcell, kcell, 0 )
+    call reclat( qmcell, kcell, 0 )
 
     ! For now, we put a range of orbital equals to rmax0 (bohrs)
     rcoor = rmaxo + ( rcut_qmmm + 2.0_dp ) / 0.529177_dp
@@ -159,8 +155,7 @@ contains
 
         drij(1:3) = qmmm_xij(1:3,in) - r(1:3,j) + r(1:3,i)
 
-        call get_pbc_vectors( lattice_type, qmcell, kcell, drij, &
-                              grid_nr_indx )
+        call get_pbc_vectors( qmcell, kcell, drij, grid_nr_indx )
 
         qmmm_veclistemp(n) = j
         qmmm_nrtemp(1,n)   = grid_nr_indx(1)
@@ -322,7 +317,6 @@ contains
     !! qmmm_r2ij(nna), which are only calculated if mode = 'FIND'.
     use alloc    , only : de_alloc, re_alloc
     use precision, only : dp
-    use qmmm_pbc , only : reccel
 
     implicit none
     character(len=4), intent(in)    :: mode
@@ -521,7 +515,7 @@ contains
       endif
 
       ! Find reciprocal cell vectors (not multiplied by 2*pi)
-      call reccel( nx, cell, rcell, 0 )
+      call reclat( cell, rcell, 0 )
 
       ! Find number of mesh divisions
       nm = 1

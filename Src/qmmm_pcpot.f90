@@ -9,10 +9,11 @@ module pcpot_m
 contains
 
   subroutine pcpot( na_qm, na_mm, natot, ntpl, ntm, r, qmcell, pc, &
-                    rcut_rho, Rho, Vqm, lattice_type )
+                    rcut_rho, Rho, Vqm )
     !! Calculates the potential using a cut-off scheme.
 
     use precision     , only : dp, grid_p
+    use qmmm_helper   , only : get_lattice_type
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
 
     implicit none
@@ -36,13 +37,12 @@ contains
       !! Cut-off radius grid point-charge interactions.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
-    character   , intent(in)  :: lattice_type
-      !! Type of cell lattice.
     real(grid_p), intent(out) :: Vqm(ntpl)
       !! Electrostatic potential for the QM region.
 
-    integer  :: ix, iy, iz, iat, js, icrd, ivec, imesh
-    real(dp) :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3)
+    character :: lattice_type
+    integer   :: ix, iy, iz, iat, js, icrd, ivec, imesh
+    real(dp)  :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3)
 
     Vqm(:) = 0.0_grid_p
 
@@ -50,6 +50,7 @@ contains
     rcut_rho_A = rcut_rho / 0.529177_dp
     rcut_rho2  = rcut_rho_A * rcut_rho_A
     rcut_rho_A = 1.0_dp / rcut_rho_A
+    lattice_type = get_lattice_type( ucell )
 
     ! Loop over the mesh points
     do iz = 0, ntm(3) -1
@@ -106,14 +107,12 @@ contains
 
   subroutine pcpot_ewald( na_qm, na_mm, natot, ntpl, ntm, r, qmcell, vol, pc, &
                           rcut_rho, ewald_alpha, kewald_cutoff, Rho, Vqm,     &
-                          lattice_type, smoothpotential, electrode_length,    &
-                          smooth_length )
+                          smoothpotential, electrode_length, smooth_length )
     !! Calculates the potential using the Ewald summation method.
     use alloc         , only : re_alloc, de_alloc
-    use functions     , only : vec_norm
     use precision     , only : dp, grid_p
+    use qmmm_helper   , only : vec_norm, get_lattice_type
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
-    use qmmm_pbc      , only : reccel
     use sys           , only : die
 
     implicit none
@@ -143,8 +142,6 @@ contains
       !! Ewald coefficient in the reciprocal space.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
-    character   , intent(in)  :: lattice_type
-      !! Type of cell lattice.
     real(dp)    , intent(in)  :: electrode_length
       !! Length of the electrode.
     real(dp)    , intent(in)  :: smooth_length
@@ -154,12 +151,13 @@ contains
     real(grid_p), intent(out) :: Vqm(ntpl)
       !! Electrostatic potential for the QM region.
 
-    integer  :: ix, iy, iz, iat, js, icrd, ivec, imesh, n1, n2, n3, &
-                n1max, n2max, n3max, Len_to_Mesh_ele, Len_to_Mesh_smth
-    real(dp) :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3),   &
-                qm_ewald_alpha, qm_sqrt_ewald_alpha, const2, kmod2, &
-                const_sin, kr, twopi, krecip(3), qm_kewald_cutoff,  &
-                kcut2, kcell(3,3), Mesh_to_Length, smooth_plus_electrode
+    character :: lattice_type
+    integer   :: ix, iy, iz, iat, js, icrd, ivec, imesh, n1, n2, n3, &
+                 n1max, n2max, n3max, Len_to_Mesh_ele, Len_to_Mesh_smth
+    real(dp)  :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3),   &
+                 qm_ewald_alpha, qm_sqrt_ewald_alpha, const2, kmod2, &
+                 const_sin, kr, twopi, krecip(3), qm_kewald_cutoff,  &
+                 kcut2, kcell(3,3), Mesh_to_Length, smooth_plus_electrode
 
     integer , parameter :: ewald_nmax = 20
     real(dp), pointer   :: S_real(:,:,:), S_imag(:,:,:)
@@ -183,7 +181,8 @@ contains
     const2 = 2.0_dp * twopi / vol
 
     ! We calculate the reciprocal lattice vectors
-    call reccel( 3, qmcell, kcell, 0 )
+    lattice_type = get_lattice_type( ucell )
+    call reclat( qmcell, kcell, 0 )
 
     n1max = INT( qm_kewald_cutoff / ( twopi * vec_norm( kcell(1,:), 3) ) )
     if ( n1max > ewald_nmax ) call die( 'mmforce_ewald: n1max > ewald_nmax' )
