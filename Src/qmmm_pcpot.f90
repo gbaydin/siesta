@@ -2,17 +2,15 @@ module pcpot_m
    !! This module contains subroutines to calculate the potential
    !! due to solvent molecules at each point of the mesh.
    implicit none
-
-   public :: pcpot
+   public :: pcpot_direct
    public :: pcpot_ewald
 
 contains
-
-  subroutine pcpot( na_qm, na_mm, natot, ntpl, ntm, r, qmcell, pc, &
-                    rcut_rho, Rho, Vqm )
+  subroutine pcpot_direct( na_qm, na_mm, r, qmcell, pc, ntpl, ntm, &
+                           Rho, Vqm )
     !! Calculates the potential using a cut-off scheme.
-
     use precision     , only : dp, grid_p
+    use qmmm_core     , only : density_rcut
     use qmmm_helper   , only : get_lattice_type
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
 
@@ -21,20 +19,16 @@ contains
       !! Number of QM atoms.
     integer     , intent(in)  :: na_mm
       !! Number of MM atoms.
-    integer     , intent(in)  :: natot
-      !! Total (QM+MM) number of atoms.
     integer     , intent(in)  :: ntpl
       !! Total number of grid points.
     integer     , intent(in)  :: ntm(3)
       !! Number of mesh points along each axis.
-    real(dp)    , intent(in)  :: r(3,natot)
+    real(dp)    , intent(in)  :: r(3,na_qm+na_mm)
       !! Atomic positions.
     real(dp)    , intent(in)  :: pc(na_mm)
       !! Atomic (classical) partial charges.
     real(dp)    , intent(in)  :: qmcell(3,3)
       !! Unit cell vectors.
-    real(dp)    , intent(in)  :: rcut_rho
-      !! Cut-off radius grid point-charge interactions.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
     real(grid_p), intent(out) :: Vqm(ntpl)
@@ -47,7 +41,7 @@ contains
     Vqm(:) = 0.0_grid_p
 
     if ( num_mmvecs == 0 ) return
-    rcut_rho_A = rcut_rho / 0.529177_dp
+    rcut_rho_A = density_rcut()
     rcut_rho2  = rcut_rho_A * rcut_rho_A
     rcut_rho_A = 1.0_dp / rcut_rho_A
     lattice_type = get_lattice_type( ucell )
@@ -103,14 +97,14 @@ contains
 
     ! Change units to Ry
     Vqm(:) = -2.0_grid_p * Vqm(:)
-  end subroutine pcpot
+  end subroutine pcpot_direct
 
-  subroutine pcpot_ewald( na_qm, na_mm, natot, ntpl, ntm, r, qmcell, vol, pc, &
-                          rcut_rho, ewald_alpha, kewald_cutoff, Rho, Vqm,     &
-                          smoothpotential, electrode_length, smooth_length )
+  subroutine pcpot_ewald( na_qm, na_mm, pc, r, qmcell, vol, ntpl, ntm, Rho, &
+                          Vqm )
     !! Calculates the potential using the Ewald summation method.
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp, grid_p
+    use qmmm_core     , only : density_rcut, qmmm_ewald, smooth_potential
     use qmmm_helper   , only : vec_norm, get_lattice_type
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
     use sys           , only : die
@@ -120,13 +114,11 @@ contains
       !! Number of QM atoms.
     integer     , intent(in)  :: na_mm
       !! Number of MM atoms.
-    integer     , intent(in)  :: natot
-      !! Total (QM+MM) number of atoms.
     integer     , intent(in)  :: ntpl
       !! Total number of grid points.
     integer     , intent(in)  :: ntm(3)
       !! Number of mesh points along each axis.
-    real(dp)    , intent(in)  :: r(3,natot)
+    real(dp)    , intent(in)  :: r(3,na_qm+na_mm)
       !! Atomic positions.
     real(dp)    , intent(in)  :: pc(na_mm)
       !! Atomic (classical) partial charges.
@@ -134,29 +126,16 @@ contains
       !! Unit cell vectors.
     real(dp)    , intent(in)  :: vol
       !! Unit cell volume.
-    real(dp)    , intent(in)  :: rcut_rho
-      !! Cut-off radius grid point-charge interactions.
-    real(dp)    , intent(in)  :: ewald_alpha
-      !! Ewald alpha factor.
-    real(dp)    , intent(in)  :: kewald_cutoff
-      !! Ewald coefficient in the reciprocal space.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
-    real(dp)    , intent(in)  :: electrode_length
-      !! Length of the electrode.
-    real(dp)    , intent(in)  :: smooth_length
-      !! Length of the smoothing region.
-    logical     , intent(in)  :: smoothpotential
-      !! Whether we smooth the potential or not.
     real(grid_p), intent(out) :: Vqm(ntpl)
       !! Electrostatic potential for the QM region.
 
     character :: lattice_type
     integer   :: ix, iy, iz, iat, js, icrd, ivec, imesh, n1, n2, n3, &
                  n1max, n2max, n3max, Len_to_Mesh_ele, Len_to_Mesh_smth
-    real(dp)  :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3),   &
-                 qm_ewald_alpha, qm_sqrt_ewald_alpha, const2, kmod2, &
-                 const_sin, kr, twopi, krecip(3), qm_kewald_cutoff,  &
+    real(dp)  :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3), &
+                 const2, kmod2, const_sin, kr, twopi, krecip(3),   &
                  kcut2, kcell(3,3), Mesh_to_Length, smooth_plus_electrode
 
     integer , parameter :: ewald_nmax = 20
@@ -170,12 +149,8 @@ contains
     call re_alloc( S_imag, -ewald_nmax, ewald_nmax, -ewald_nmax, ewald_nmax,&
                   -ewald_nmax, ewald_nmax, 'S_imag', 'pcpot_ewald' )
 
-    rcut_rho_A = rcut_rho / 0.529177_dp
+    rcut_rho_A = density_rcut()
     rcut_rho2  = rcut_rho_A * rcut_rho_A
-
-    qm_kewald_cutoff    = kewald_cutoff * 0.529177_dp
-    qm_ewald_alpha      = ewald_alpha   * 0.529177_dp * 0.529177_dp
-    qm_sqrt_ewald_alpha = sqrt( qm_ewald_alpha )
 
     twopi  = 2.0_dp * acos( -1.0_dp )
     const2 = 2.0_dp * twopi / vol
@@ -184,16 +159,16 @@ contains
     lattice_type = get_lattice_type( ucell )
     call reclat( qmcell, kcell, 0 )
 
-    n1max = INT( qm_kewald_cutoff / ( twopi * vec_norm( kcell(1,:), 3) ) )
+    n1max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( kcell(1,:), 3) ) )
     if ( n1max > ewald_nmax ) call die( 'mmforce_ewald: n1max > ewald_nmax' )
 
-    n2max = INT( qm_kewald_cutoff / ( twopi * vec_norm( kcell(2,:), 3) ) )
+    n2max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( kcell(2,:), 3) ) )
     if ( n2max > ewald_nmax ) call die( 'mmforce_ewald: n2max > ewald_nmax' )
 
-    n3max = INT( qm_kewald_cutoff / ( twopi * vec_norm( kcell(3,:), 3) ) )
+    n3max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( kcell(3,:), 3) ) )
     if ( n3max > ewald_nmax ) call die( 'mmforce_ewald: n3max > ewald_nmax' )
 
-    kcut2 = qm_kewald_cutoff * qm_kewald_cutoff
+    kcut2 = qmmm_ewald%kcut * qmmm_ewald%kcut
 
     ! Real part of the Ewald summation
     ! Loop over the mesh points
@@ -246,10 +221,10 @@ contains
           if ( dist > rcut_rho2 ) then
             dist       = sqrt( dist )
             Vqm(imesh) = Vqm(imesh) + pc(js-na_qm) * &
-                         erfc( qm_sqrt_ewald_alpha * dist ) / dist
+                         erfc( qmmm_ewald%sqalpha * dist ) / dist
           else
             Vqm(imesh) = Vqm(imesh) + pc(js-na_qm) * &
-                         erfc( qm_sqrt_ewald_alpha * rcut_rho_A ) / rcut_rho_A
+                         erfc( qmmm_ewald%sqalpha * rcut_rho_A ) / rcut_rho_A
           endif
         enddo ! at sv
       endif   ! abs(Rho(imesh)) > 0
@@ -364,7 +339,7 @@ contains
             if ( kmod2 > kcut2 ) cycle
             kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
             Vqm(imesh) = Vqm(imesh) + const2 / kmod2                 &
-                       * exp( - kmod2 / (4.0_dp * qm_ewald_alpha ) ) &
+                       * exp( - kmod2 / (4.0_dp * qmmm_ewald%alpha ) ) &
                        * ( cos(kr) * S_real(n1,n2,n3)                &
                          + sin(kr) * S_imag(n1,n2,n3) )
           enddo
@@ -387,9 +362,9 @@ contains
 
             if ( kmod2 > kcut2 ) cycle
             kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
-            Vqm(imesh) = Vqm(imesh) + const2 / kmod2                 &
-                       * exp( - kmod2 / (4.0_dp * qm_ewald_alpha ) ) &
-                       * ( cos(kr) * S_real(n1,n2,n3)                &
+            Vqm(imesh) = Vqm(imesh) + const2 / kmod2                   &
+                       * exp( - kmod2 / (4.0_dp * qmmm_ewald%alpha ) ) &
+                       * ( cos(kr) * S_real(n1,n2,n3)                  &
                          + sin(kr) * S_imag(n1,n2,n3) )
           enddo
           enddo
@@ -411,14 +386,15 @@ contains
     !    a trigonometric function (going from 0 to 1).
     !  * The potential is set strictly to zero in the electrode region.
     !  * The size of the smoothing region is half of the electrode.
-    if ( smoothpotential ) then
+    if ( smooth_potential%on ) then
       write(6,*) "siesta-qmmm: WARNING: To use the smoothing function "//&
                  "the electrodes must be in the extremes of the box."
       write(6,*)
 
-      Len_to_Mesh_ele  = electrode_length * ntm(3) / qmcell(3,3)
-      Len_to_Mesh_smth = smooth_length    * ntm(3) / qmcell(3,3)
-      smooth_plus_electrode = electrode_length + smooth_length
+      Len_to_Mesh_ele  = smooth_potential%lelectrode * ntm(3) / qmcell(3,3)
+      Len_to_Mesh_smth = smooth_potential%lsmooth    * ntm(3) / qmcell(3,3)
+      smooth_plus_electrode = smooth_potential%lelectrode + &
+                              smooth_potential%lsmooth
 
       const_sin = twopi / ( 4.0_dp * Len_to_Mesh_smth )
 !$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
@@ -432,17 +408,17 @@ contains
         Mesh_to_Length = iz * qmcell(3,3) / ntm(3)
 
         if ( ( Mesh_to_Length < smooth_plus_electrode ) .and. &
-             ( Mesh_to_Length > electrode_length      ) ) &
+             ( Mesh_to_Length > smooth_potential%lelectrode ) ) &
           Vqm(imesh) = Vqm(imesh) * ( sin( const_sin * &
                        (iz - Len_to_Mesh_ele) ) ) ** 2
 
-        if ( ( Mesh_to_Length < (qmcell(3,3) - electrode_length     ) ) .and. &
-             ( Mesh_to_Length > (qmcell(3,3) - smooth_plus_electrode) ) )     &
+        if ( ( Mesh_to_Length < (qmcell(3,3) - smooth_potential%lelectrode ) )&
+          .and. ( Mesh_to_Length > (qmcell(3,3) - smooth_plus_electrode) ) )  &
           Vqm(imesh) = Vqm(imesh) * ( sin( const_sin * &
                        (iz - ntm(3) -1 + Len_to_Mesh_ele) ) ) ** 2
 
-        if ( ( Mesh_to_Length < electrode_length ) .or. &
-             ( Mesh_to_Length > (qmcell(3,3) - electrode_length) ) ) &
+        if ( ( Mesh_to_Length < smooth_potential%lelectrode ) .or. &
+             ( Mesh_to_Length > (qmcell(3,3) - smooth_potential%lelectrode) )) &
           Vqm(imesh) = 0.0_grid_p
       enddo
       enddo
@@ -452,7 +428,7 @@ contains
       write(6,*) "siesta-qmmm: The Vext was smoothed out at the region"//&
                  " of the electrodes."
       write(6,*)
-    endif ! smoothpotential
+    endif ! smooth_potential%on
 
     ! Fix units
     Vqm(:) = -2.0_grid_p * Vqm(:)
