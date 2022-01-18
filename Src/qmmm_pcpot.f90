@@ -1,13 +1,49 @@
-module pcpot_m
+module qmmm_pcpot_m
    !! This module contains subroutines to calculate the potential
    !! due to solvent molecules at each point of the mesh.
    implicit none
-   public :: pcpot_direct
-   public :: pcpot_ewald
+   public :: qmmm_pcpot
 
+   private
 contains
-  subroutine pcpot_direct( na_qm, na_mm, r, qmcell, pc, ntpl, ntm, &
-                           Rho, Vqm )
+
+  subroutine qmmm_pcpot( na_qm, na_mm, r, qmcell, pc, ntpl, ntm, Rho, Vqm )
+    !! Calculates the potential for a set of partial charges.
+    !! This subroutine acts as an interface for the main methods of calculation.
+    use precision, only : dp, grid_p
+    use qmmm_core, only : qmmm_coulomb_type, COULOMB_EWALD, COULOMB_REAL_CUTOFF
+
+    implicit none
+    integer     , intent(in)  :: na_qm
+      !! Number of QM atoms.
+    integer     , intent(in)  :: na_mm
+      !! Number of MM atoms.
+    integer     , intent(in)  :: ntpl
+      !! Total number of grid points.
+    integer     , intent(in)  :: ntm(3)
+      !! Number of mesh points along each axis.
+    real(dp)    , intent(in)  :: r(3,na_qm+na_mm)
+      !! Atomic positions.
+    real(dp)    , intent(in)  :: pc(na_mm)
+      !! Atomic (classical) partial charges.
+    real(dp)    , intent(in)  :: qmcell(3,3)
+      !! Unit cell vectors.
+    real(grid_p), intent(in)  :: Rho(ntpl)
+      !! Electron density in the grid.
+    real(grid_p), intent(out) :: Vqm(ntpl)
+      !! Electrostatic potential for the QM region.
+
+    select case ( qmmm_coulomb_type() )
+    case ( COULOMB_EWALD )
+      call pcpot_ewald( na_qm, na_mm, r, qmcell, pc, ntpl, ntm, Rho, Vqm )
+    case ( COULOMB_REAL_CUTOFF )
+      call pcpot_direct( na_qm, na_mm, r, qmcell, pc, ntpl, ntm, Rho, Vqm )
+    case default
+      call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
+    end select
+  end subroutine qmmm_pcpot
+
+  subroutine pcpot_direct( na_qm, na_mm, r, qmcell, pc, ntpl, ntm, Rho, Vqm )
     !! Calculates the potential using a cut-off scheme.
     use precision     , only : dp, grid_p
     use qmmm_core     , only : density_rcut
@@ -104,7 +140,8 @@ contains
     !! Calculates the potential using the Ewald summation method.
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp, grid_p
-    use qmmm_core     , only : density_rcut, qmmm_ewald, smooth_potential
+    use qmmm_core     , only : density_rcut
+    use qmmm_ewald_m  , only : qmmm_ewald, smooth_potential
     use qmmm_helper   , only : vec_norm, get_lattice_type
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
     use sys           , only : die
@@ -436,4 +473,4 @@ contains
     call de_alloc( S_real, 'S_real', 'pcpot_ewald' )
     call de_alloc( S_imag, 'S_imag', 'pcpot_ewald' )
   end subroutine pcpot_ewald
-end module pcpot_m
+end module qmmm_pcpot_m

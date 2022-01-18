@@ -1,11 +1,54 @@
-module mmforces_m
+module qmmm_mmforces_m
    !! This module contains the subroutines needed to calculate
    !! electron and nuclei forces over point charges (i.e. atoms).
    implicit none
-   public :: mmforce_direct
-   public :: mmforce_ewald
+   public :: qmmm_mmforces
 
+   private
 contains
+  subroutine qmmm_mmforces( na_qm, na_mm, r, f, stress, pc, ucell, Rho, &
+                            ntpl, ntm, dvol )
+    !! Computes forces exerted by electrons and nuclei over point charges.
+    !! This subroutine is an interface for existing methods.
+    use qmmm_core, only : qmmm_coulomb_type, COULOMB_EWALD, COULOMB_REAL_CUTOFF
+    use precision, only : dp, grid_p
+
+    implicit none
+    integer     , intent(in) :: na_qm
+      !! Number of QM atoms.
+    integer     , intent(in) :: na_mm
+      !! Number of MM atoms.
+    integer     , intent(in) :: ntpl
+      !! Total number of grid points.
+    integer     , intent(in) :: ntm(3)
+      !! Number of mesh points along each axis.
+    real(dp)    , intent(in) :: r(3,na_qm+na_mm)
+      !! Atomic positions.
+    real(dp)    , intent(in) :: pc(na_mm)
+      !! Atomic (classical) partial charges.
+    real(dp)    , intent(in) :: ucell(3,3)
+      !! Unit cell vectors.
+    real(dp)    , intent(in) :: dvol
+      !! Volume of a point of the unit cell.
+    real(grid_p), intent(in) :: Rho(ntpl)
+      !! Electron density in the grid.
+    real(dp)    , intent(inout) :: f(3,na_qm+na_mm)
+      !! Atomic forces.
+    real(dp)    , intent(inout) :: stress(3,3)
+      !! Cell stress.
+
+    select case ( qmmm_coulomb_type() )
+    case ( COULOMB_EWALD )
+      call mmforce_ewald( na_qm, na_mm, r, f, stress, pc, ucell, Rho, &
+                          ntpl, ntm, dvol )
+    case ( COULOMB_REAL_CUTOFF )
+      call mmforce_direct( na_qm, na_mm, r, f, stress, pc, ucell, Rho, &
+                           ntpl, ntm, dvol )
+    case default
+      call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
+    end select
+  end subroutine qmmm_mmforces
+
   subroutine mmforce_direct( na_qm, na_mm, r, f, stress, pc, ucell, Rho, &
                              ntpl, ntm, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges using
@@ -116,7 +159,8 @@ contains
     !! the Ewald method.
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp, grid_p
-    use qmmm_core     , only : density_rcut, qmmm_ewald
+    use qmmm_core     , only : density_rcut
+    use qmmm_ewald_m  , only : qmmm_ewald
     use qmmm_helper   , only : vec_norm, get_lattice_type
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
     use sys           , only : die
@@ -517,4 +561,4 @@ contains
     call de_alloc( S_mm_real, 'S_mm_real', 'mmforce_ewald' )
     call de_alloc( S_mm_imag, 'S_mm_imag', 'mmforce_ewald' )
   end subroutine mmforce_ewald
-end module mmforces_m
+end module qmmm_mmforces_m
