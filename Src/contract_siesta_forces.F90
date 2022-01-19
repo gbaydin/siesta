@@ -17,6 +17,9 @@ module cont_siesta_forces_m
 
   logical :: print_deriv     = .false.
     !! Prints derivatives in stdout.
+  logical :: print_coef      = .false.
+    !! Prints contraction coefficients at the beginning and the end
+    !! of the contraction optimization.
   logical :: print_all_steps = .false.
     !! Prints contraction coefficients in all of the steps, not just in the
     !! converged ones.
@@ -92,6 +95,7 @@ subroutine siesta_forces_contracted( istep )
       adjust_every = fdf_get( 'Basis.Contraction.AdjustEvery', adjust_every )
       max_steps    = fdf_get( 'Basis.Contraction.MaxSteps'   , max_steps    )
       print_deriv  = fdf_get( 'Basis.Contraction.PrintDerivs', print_deriv  )
+      print_coef   = fdf_get( 'Basis.Contraction.PrintCoefs' , print_coef   )
       if ( print_deriv ) print_all_steps = .true.
       print_all_steps = fdf_get( 'Basis.Contraction.PrintAllSteps', &
                                  print_all_steps )
@@ -517,6 +521,8 @@ subroutine print_coeffs( header )
     !! Indicates the type of header we should print.
   integer :: ia, is, io, ipr, ihead
   character(len=30) :: wfmt
+
+  if ( .not. print_coef ) return
 
   ihead = 0
   if ( present(header) ) ihead = header
