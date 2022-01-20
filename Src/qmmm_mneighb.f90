@@ -21,8 +21,6 @@ module qmmm_neighbour
   private
   integer , pointer, public :: qmmm_jan(:)
     !! Atom-index of QM-MM neighbours.
-  real(dp), pointer, public :: qmmm_r2ij(:)
-    !! Vectors from atom ia to MM neighbours.
   real(dp), pointer, public :: qmmm_xij(:,:)
     !! Squared distances from atom ia to MM neighbours.
 
@@ -35,12 +33,6 @@ module qmmm_neighbour
     !! Neighbour atom index in grid.
   integer, pointer, public :: grid_nr(:,:)
     !! Grid number of neighbour (i.e. the amount of cells we have to move).
-  integer, pointer, public :: qmmm_veclist(:)
-    !! Atom list in grid.
-  integer, pointer, public :: qmmm_veclistxat(:)
-    !! Number of neighbours for each QM atom.
-  integer, pointer, public :: qmmm_nr(:,:)
-    !! Grid number of QMMM neighbour.
 
   integer , public :: MAXNNA = 200
     !! The maximum number of neighbours for a given atom.
@@ -83,8 +75,7 @@ contains
     integer  :: dimvec, grid_nr_indx(3), nna
     real(dp) :: drij(3)
     real(dp), pointer :: r_all(:)
-    integer , pointer ::  grid_veclistemp(:), grid_nrtemp(:,:), &
-                          qmmm_veclistemp(:), qmmm_nrtemp(:,:)
+    integer , pointer ::  grid_veclistemp(:), grid_nrtemp(:,:)
 
     dimvec = na_qm * 3000
     if ( dimvec > 100000000 ) &
@@ -100,37 +91,24 @@ contains
     call qmmm_mneighb( qmcell, rcoor, natot, r, 0, 1, nna )
 
     call de_alloc( qmmm_jan , 'qmmm_jan' , 'update_qmmm_mneighb' )
-    call de_alloc( qmmm_r2ij, 'qmmm_r2ij', 'update_qmmm_mneighb' )
     call de_alloc( qmmm_xij , 'qmmm_xij' , 'update_qmmm_mneighb' )
-    nullify( qmmm_jan, qmmm_r2ij, qmmm_xij )
+    nullify( qmmm_jan, qmmm_xij )
     call re_alloc( qmmm_jan , 1, MAXNNA, 'qmmm_jan' , 'update_qmmm_mneighb' )
-    call re_alloc( qmmm_r2ij, 1, MAXNNA, 'qmmm_r2ij', 'update_qmmm_mneighb' )
     call re_alloc( qmmm_xij , 1, 3, 1, MAXNNA, 'qmmm_xij' , &
                    'update_qmmm_mneighb' )
 
     call de_alloc( grid_veclist   , 'grid_veclist'   , 'update_qmmm_mneighb' )
     call de_alloc( grid_nr        , 'grid_nr'        , 'update_qmmm_mneighb' )
-    call de_alloc( qmmm_veclist   , 'qmmm_veclist'   , 'update_qmmm_mneighb' )
-    call de_alloc( qmmm_veclistxat, 'qmmm_veclistxat', 'update_qmmm_mneighb' )
-    call de_alloc( qmmm_nr        , 'qmmm_nr'        , 'update_qmmm_mneighb' )
-    nullify( grid_veclist, grid_nr, qmmm_veclist, qmmm_nr, qmmm_veclistxat )
+    nullify( grid_veclist, grid_nr )
 
-    nullify( grid_veclistemp, grid_nrtemp, qmmm_veclistemp, qmmm_nrtemp )
+    nullify( grid_veclistemp, grid_nrtemp )
     call re_alloc( grid_veclistemp, 1, dimvec, 'grid_veclistemp', &
                    'update_qmmm_mneighb' )
     call re_alloc( grid_nrtemp    , 1, 3, 1, dimvec, 'grid_nrtemp', &
                    'update_qmmm_mneighb' )
-    call re_alloc( qmmm_veclistemp, 1, dimvec, 'qmmm_veclistemp', &
-                   'update_qmmm_mneighb' )
-    call re_alloc( qmmm_veclistxat, 1, na_qm , 'qmmm_veclistxat', &
-                   'update_qmmm_mneighb' )
-    call re_alloc( qmmm_nrtemp    , 1, 3, 1, dimvec, 'qmmm_nrtemp', &
-                   'update_qmmm_mneighb' )
 
     grid_veclistemp(:) = 0
     grid_nrtemp(:,:)   = 0
-    qmmm_veclistemp(:) = 0
-    qmmm_veclistxat(:) = 0
 
     grid_nrx_max = INT( 1 + rcoor / vec_norm( qmcell(:,1), 3 ) )
     grid_nry_max = INT( 1 + rcoor / vec_norm( qmcell(:,2), 3 ) )
@@ -157,34 +135,18 @@ contains
 
         call get_pbc_vectors( qmcell, kcell, drij, grid_nr_indx )
 
-        qmmm_veclistemp(n) = j
-        qmmm_nrtemp(1,n)   = grid_nr_indx(1)
-        qmmm_nrtemp(2,n)   = grid_nr_indx(2)
-        qmmm_nrtemp(3,n)   = grid_nr_indx(3)
         n = n +1
         if ( abs(pc(j-na_qm)) > 0.0_dp ) &
           pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                   grid_nr_indx(3) ) = 1
       enddo ! End of loop over neighbour list for each atom.
 
-      qmmm_veclistxat(i) = n -1
       ! Verifies whether veclist dimension is sufficient.
-
       if ( (n-1) > dimvec ) then
         write(6,*)'Dimension Neighbour list (required, used)=', n-1, dimvec
         call die( 'update_qmmm_mneighb: Stopping Program' )
       endif
     enddo ! Loop over QM atoms.
-
-    ! Allocates the true veclist.
-    call re_alloc( qmmm_veclist , 1, n-1, 'qmmm_veclist', &
-                   'update_qmmm_mneighb' )
-    call re_alloc( qmmm_nr, 1, 3, 1, n-1, 'qmmm_nr'     , &
-                   'update_qmmm_mneighb' )
-    qmmm_veclist(1:n-1) = qmmm_veclistemp(1:n-1)
-    qmmm_nr(1:3,1:n-1)  = qmmm_nrtemp(1:3,1:n-1)
-    call de_alloc( qmmm_veclistemp, 'qmmm_veclistemp', 'update_qmmm_mneighb' )
-    call de_alloc( qmmm_nrtemp    , 'qmmm_nrtemp'    , 'update_qmmm_mneighb' )
 
     n = 1
     do j = 1, na_mm
@@ -257,10 +219,9 @@ contains
     integer :: ix, jx
 
     if ( .not. qmmm_pointers_allocated ) then
-      nullify( qmmm_jan, qmmm_r2ij, qmmm_xij )
+      nullify( qmmm_jan, qmmm_xij )
       !  Dimension arrays to initial size MAXNNA
       call re_alloc( qmmm_jan ,       1, MAXNNA, 'qmmm_jan' , 'mm_mneighb' )
-      call re_alloc( qmmm_r2ij,       1, MAXNNA, 'qmmm_r2ij', 'mm_mneighb' )
       call re_alloc( qmmm_xij , 1, 3, 1, MAXNNA, 'qmmm_xij' , 'mm_mneighb' )
       qmmm_pointers_allocated = .true.
     endif
@@ -313,8 +274,8 @@ contains
     !! Works exactly the same as mm_ranger, so see the routine above for more
     !! details.
     !!
-    !! Outputs stored in the module are: qmmm_jan(nna), qmmm_xij(3,nna) and
-    !! qmmm_r2ij(nna), which are only calculated if mode = 'FIND'.
+    !! Outputs stored in the module are: qmmm_jan(nna) and qmmm_xij(3,nna)
+    !! which are only calculated if mode = 'FIND'.
     use alloc    , only : de_alloc, re_alloc
     use precision, only : dp
 
@@ -731,15 +692,12 @@ contains
                 MAX_NNA = MAX_NNA + na
                 call re_alloc( qmmm_jan ,        1, MAX_NNA, 'qmmm_jan', &
                               'qmmm_mranger' )
-                call re_alloc( qmmm_r2ij,        1, MAX_NNA, 'qmmm_jan', &
-                              'qmmm_mranger' )
                 call re_alloc( qmmm_xij , 1, nx, 1, MAX_NNA, 'qmmm_jan', &
                               'qmmm_mranger')
               endif
 
               qmmm_jan(nna)    = ja
               qmmm_xij(:, nna) = dx(:)
-              qmmm_r2ij(nna)   = r2
             endif
           endif
           ! Take next atom in this mesh-cell and go to begining of loop
