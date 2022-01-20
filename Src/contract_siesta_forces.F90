@@ -567,45 +567,50 @@ subroutine write_coef_rst( )
   !! Writes contraction coefficient restart.
   use atmfuncs      , only : nofis, noprims
   use contract_basis, only : cont_coef
+  use m_io          , only : io_assign, io_close
   use siesta_geom   , only : isa, na_u
   implicit none
-  integer :: ia, is, io, ipr
+  integer :: ia, is, io, ipr, funit
   character(len=30) :: wfmt
 
-  open( unit = 36155, file = 'coef.rst' )
+  call io_assign( funit )
+  open( unit = funit, file = 'coef.rst' )
+
   wfmt = '(F14.7)'
   do ia = 1, na_u
     is = isa(ia)
     do io = 1, nofis(is)
       do ipr = 1, noprims(is)
-        write( 36155, wfmt ) cont_coef( ia, io, ipr )
+        write( funit, wfmt ) cont_coef( ia, io, ipr )
       enddo
     enddo
   enddo
-  close( 36155 )
+  call io_close( funit )
 end subroutine write_coef_rst
 
 subroutine read_coef_rst( )
   !! Reads a contraction coefficient restart.
   use atmfuncs      , only : nofis, noprims
   use contract_basis, only : set_coef
+  use m_io          , only : io_assign, io_close
   use precision     , only : dp
   use siesta_geom   , only : isa, na_u
   implicit none
-  integer  :: ia, is, io, ipr
+  integer  :: ia, is, io, ipr, funit
   real(dp) :: coef
 
-  open( unit = 36155, file = 'coef.rst' )
+  call io_assign( funit ) 
+  open( unit = funit, file = 'coef.rst' )
   do ia = 1, na_u
     is = isa(ia)
     do io = 1, nofis(is)
       do ipr = 1, noprims(is)
-        read( 36155, * ) coef
+        read( funit, * ) coef
         call set_coef( ia, io, ipr, coef )
       enddo
     enddo
   enddo
-  close( 36155 )
+  call io_close( funit )
 end subroutine read_coef_rst
 
 end module cont_siesta_forces_m
