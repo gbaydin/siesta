@@ -193,7 +193,7 @@ contains
     do nz = -grid_nrz_max, grid_nrz_max
       if ( pbc_condition(j, nx, ny, nz) /=1 ) cycle
 
-      grid_veclistemp(n) = na_qm +j
+      grid_veclistemp(n) = j
       grid_nrtemp(1,n)   = nx
       grid_nrtemp(2,n)   = ny
       grid_nrtemp(3,n)   = nz

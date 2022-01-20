@@ -6,7 +6,7 @@ module qmmm_mmforces_m
 
    private
 contains
-  subroutine qmmm_mmforces( na_qm, na_mm, r, f, stress, pc, ucell, Rho, &
+  subroutine qmmm_mmforces( na_mm, rmm, fmm, stress, pc, ucell, Rho, &
                             ntpl, ntm, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges.
     !! This subroutine is an interface for existing methods.
@@ -14,15 +14,13 @@ contains
     use precision, only : dp, grid_p
 
     implicit none
-    integer     , intent(in) :: na_qm
-      !! Number of QM atoms.
     integer     , intent(in) :: na_mm
       !! Number of MM atoms.
     integer     , intent(in) :: ntpl
       !! Total number of grid points.
     integer     , intent(in) :: ntm(3)
       !! Number of mesh points along each axis.
-    real(dp)    , intent(in) :: r(3,na_qm+na_mm)
+    real(dp)    , intent(in) :: rmm(3,na_mm)
       !! Atomic positions.
     real(dp)    , intent(in) :: pc(na_mm)
       !! Atomic (classical) partial charges.
@@ -32,24 +30,24 @@ contains
       !! Volume of a point of the unit cell.
     real(grid_p), intent(in) :: Rho(ntpl)
       !! Electron density in the grid.
-    real(dp)    , intent(inout) :: f(3,na_qm+na_mm)
+    real(dp)    , intent(inout) :: fmm(3,na_mm)
       !! Atomic forces.
     real(dp)    , intent(inout) :: stress(3,3)
       !! Cell stress.
 
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
-      call mmforce_ewald( na_qm, na_mm, r, f, stress, pc, ucell, Rho, &
+      call mmforce_ewald( na_mm, rmm, fmm, stress, pc, ucell, Rho, &
                           ntpl, ntm, dvol )
     case ( COULOMB_REAL_CUTOFF )
-      call mmforce_direct( na_qm, na_mm, r, f, stress, pc, ucell, Rho, &
+      call mmforce_direct( na_mm, rmm, fmm, stress, pc, ucell, Rho, &
                            ntpl, ntm, dvol )
     case default
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
     end select
   end subroutine qmmm_mmforces
 
-  subroutine mmforce_direct( na_qm, na_mm, r, f, stress, pc, ucell, Rho, &
+  subroutine mmforce_direct( na_mm, rmm, fmm, stress, pc, ucell, Rho, &
                              ntpl, ntm, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! a cut-off scheme.
@@ -59,15 +57,13 @@ contains
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
 
     implicit none
-    integer     , intent(in) :: na_qm
-      !! Number of QM atoms.
     integer     , intent(in) :: na_mm
       !! Number of MM atoms.
     integer     , intent(in) :: ntpl
       !! Total number of grid points.
     integer     , intent(in) :: ntm(3)
       !! Number of mesh points along each axis.
-    real(dp)    , intent(in) :: r(3,na_qm+na_mm)
+    real(dp)    , intent(in) :: rmm(3,na_mm)
       !! Atomic positions.
     real(dp)    , intent(in) :: pc(na_mm)
       !! Atomic (classical) partial charges.
@@ -77,7 +73,7 @@ contains
       !! Volume of a point of the unit cell.
     real(grid_p), intent(in) :: Rho(ntpl)
       !! Electron density in the grid.
-    real(dp)    , intent(inout) :: f(3,na_qm+na_mm)
+    real(dp)    , intent(inout) :: fmm(3,na_mm)
       !! Atomic forces.
     real(dp)    , intent(inout) :: stress(3,3)
       !! Cell stress.
@@ -111,13 +107,13 @@ contains
           js = grid_veclist(iat)
 
           if ( lattice_type == 'D' ) then
-            drij(1) = xm - r(1,js) + grid_nr(1,iat) * ucell(1,1)
-            drij(2) = ym - r(2,js) + grid_nr(2,iat) * ucell(2,2)
-            drij(3) = zm - r(3,js) + grid_nr(3,iat) * ucell(3,3)
+            drij(1) = xm - rmm(1,js) + grid_nr(1,iat) * ucell(1,1)
+            drij(2) = ym - rmm(2,js) + grid_nr(2,iat) * ucell(2,2)
+            drij(3) = zm - rmm(3,js) + grid_nr(3,iat) * ucell(3,3)
           else
-            drij(1) = xm - r(1,js)
-            drij(2) = ym - r(2,js)
-            drij(3) = zm - r(3,js)
+            drij(1) = xm - rmm(1,js)
+            drij(2) = ym - rmm(2,js)
+            drij(3) = zm - rmm(3,js)
 
             do icrd = 1, 3
             do ivec = 1, 3
@@ -135,15 +131,15 @@ contains
             ! If our density point and point charge are too close,
             ! this might diverge. Thus, we avoid it.
             dist = ( 1.0_dp / sqrt( dist ) ) ** 3
-            De   = -2.0_dp * dvol * Rho(imesh) * pc(js-na_qm) * dist
+            De   = -2.0_dp * dvol * Rho(imesh) * pc(js) * dist
           endif
 
           do ivec = 1, 3
-            f(ivec,js) = f(ivec,js) - De * drij(ivec)
+            fmm(ivec,js) = fmm(ivec,js) - De * drij(ivec)
 
             do icrd = 1, 3
               stress(icrd,ivec) = stress(icrd,ivec) &
-                               - stress_fact * r(icrd,js) * De * drij(ivec)
+                               - stress_fact * rmm(icrd,js) * De * drij(ivec)
             enddo
           enddo
         enddo ! MM atoms
@@ -153,7 +149,7 @@ contains
     enddo     ! grid Z
   end subroutine mmforce_direct
 
-  subroutine mmforce_ewald( na_qm, na_mm, r, f, stress, pc, ucell, Rho, ntpl, &
+  subroutine mmforce_ewald( na_mm, rmm, fmm, stress, pc, ucell, Rho, ntpl, &
                             ntm, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! the Ewald method.
@@ -166,15 +162,13 @@ contains
     use sys           , only : die
 
     implicit none
-    integer     , intent(in) :: na_qm
-      !! Number of QM atoms.
     integer     , intent(in) :: na_mm
       !! Number of MM atoms.
     integer     , intent(in) :: ntpl
       !! Total number of grid points.
     integer     , intent(in) :: ntm(3)
       !! Number of mesh points along each axis.
-    real(dp)    , intent(in) :: r(3,na_qm+na_mm)
+    real(dp)    , intent(in) :: rmm(3,na_mm)
       !! Atomic positions.
     real(dp)    , intent(in) :: pc(na_mm)
       !! Atomic (classical) partial charges.
@@ -184,11 +178,10 @@ contains
       !! Volume of a point of the unit cell.
     real(grid_p), intent(in) :: Rho(ntpl)
       !! Electron density in the grid.
-    real(dp)    , intent(inout) :: f(3,na_qm+na_mm)
+    real(dp)    , intent(inout) :: fmm(3,na_mm)
       !! Atomic forces.
     real(dp)    , intent(inout) :: stress(3,3)
       !! Cell stress.
-
 
     character :: lattice_type
     integer   :: iat, icrd, ivec, imesh, ix, iy, iz, js, n1, n2, n3, n1max, &
@@ -262,13 +255,13 @@ contains
           js = grid_veclist(iat)
 
           if ( lattice_type == 'D' ) then
-            drij(1) = xm - r(1,js) + grid_nr(1,iat) * ucell(1,1)
-            drij(2) = ym - r(2,js) + grid_nr(2,iat) * ucell(2,2)
-            drij(3) = zm - r(3,js) + grid_nr(3,iat) * ucell(3,3)
+            drij(1) = xm - rmm(1,js) + grid_nr(1,iat) * ucell(1,1)
+            drij(2) = ym - rmm(2,js) + grid_nr(2,iat) * ucell(2,2)
+            drij(3) = zm - rmm(3,js) + grid_nr(3,iat) * ucell(3,3)
           else
-            drij(1) = xm - r(1,js)
-            drij(2) = ym - r(2,js)
-            drij(3) = zm - r(3,js)
+            drij(1) = xm - rmm(1,js)
+            drij(2) = ym - rmm(2,js)
+            drij(3) = zm - rmm(3,js)
 
             do iCrd = 1, 3
             do iVec = 1, 3
@@ -285,17 +278,17 @@ contains
             ! If our density point and point charge are too close,
             ! this might diverge. Thus, we avoid it.
             dist = sqrt( dist2 )
-            De   = -2.0_dp * dvol * Rho(imesh) * pc(js-na_qm) / dist2 *   &
+            De   = -2.0_dp * dvol * Rho(imesh) * pc(js) / dist2 *   &
                    ( 2.0_dp * const1 * exp( -qmmm_ewald%alpha * dist2 ) + &
                      erfc( qmmm_ewald%sqalpha * dist ) / dist )
           endif
 
           do ivec = 1, 3
-            f(ivec,js) = f(ivec,js) - De * drij(ivec)
+            fmm(ivec,js) = fmm(ivec,js) - De * drij(ivec)
 
             do icrd = 1, 3
               stress(icrd,ivec) = stress(icrd,ivec) &
-                                - stress_fact * r(icrd,js) * De * drij(ivec)
+                                - stress_fact * rmm(icrd,js) * De * drij(ivec)
             enddo
           enddo
         enddo ! at sv
@@ -411,8 +404,8 @@ contains
 
         ! Loop over MM atoms
         do iat = 1, na_mm
-          kr = krecip(1) * r(1,iat) + krecip(2) * r(2,iat) &
-             + krecip(3) * r(3,iat)
+          kr = krecip(1) * rmm(1,iat) + krecip(2) * rmm(2,iat) &
+             + krecip(3) * rmm(3,iat)
           S_mm_real(n1,n2,n3) = S_mm_real(n1,n2,n3) + pc(iat) * cos(kr)
           S_mm_imag(n1,n2,n3) = S_mm_imag(n1,n2,n3) + pc(iat) * sin(kr)
         enddo
@@ -443,8 +436,8 @@ contains
 
         ! Loop over MM atoms
         do iat = 1, na_mm
-          kr = krecip(1) * r(1,iat) + krecip(2) * r(2,iat) &
-             + krecip(3) * r(3,iat)
+          kr = krecip(1) * rmm(1,iat) + krecip(2) * rmm(2,iat) &
+             + krecip(3) * rmm(3,iat)
           S_mm_real(n1,n2,n3) = S_mm_real(n1,n2,n3) + pc(iat) * cos(kr)
           S_mm_imag(n1,n2,n3) = S_mm_imag(n1,n2,n3) + pc(iat) * sin(kr)
         enddo
@@ -480,13 +473,13 @@ contains
         const3 = ( const2 / kmod2 ) * exp( -kmod2 / (4.0_dp * qmmm_ewald%alpha))
 
         ! Loop over MM atoms.
-        do iat = na_qm +1, na_qm+na_mm
-          kr = krecip(1) * r(1,iat) + krecip(2) * r(2,iat) &
-             + krecip(3) * r(3,iat)
+        do iat = 1, na_mm
+          kr = krecip(1) * rmm(1,iat) + krecip(2) * rmm(2,iat) &
+             + krecip(3) * rmm(3,iat)
           De = const3 * pc(iat) * ( cos(kr) * S_qm_imag(n1,n2,n3) &
                                   - sin(kr) * S_qm_real(n1,n2,n3) )
           do iCrd = 1, 3
-            f(iCrd,iat) = f(iCrd,iat) + De * krecip(iCrd)
+            fmm(iCrd,iat) = fmm(iCrd,iat) + De * krecip(iCrd)
           enddo
         enddo
 
@@ -528,13 +521,13 @@ contains
         const3 = ( const2 / kmod2 ) * exp( -kmod2 / (4.0_dp * qmmm_ewald%alpha))
 
         ! Loop over MM atoms.
-        do iat = na_qm +1, na_qm+na_mm
-          kr = krecip(1) * r(1,iat) + krecip(2) * r(2,iat) &
-             + krecip(3) * r(3,iat)
+        do iat = 1, na_mm
+          kr = krecip(1) * rmm(1,iat) + krecip(2) * rmm(2,iat) &
+             + krecip(3) * rmm(3,iat)
           De = const3 * pc(iat) * ( cos(kr) * S_qm_imag(n1,n2,n3) &
                                   - sin(kr) * S_qm_real(n1,n2,n3) )
           do iCrd = 1, 3
-            f(iCrd,iat) = f(iCrd,iat) + De * krecip(iCrd)
+            fmm(iCrd,iat) = fmm(iCrd,iat) + De * krecip(iCrd)
           enddo
         enddo
 

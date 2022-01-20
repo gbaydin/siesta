@@ -7,23 +7,21 @@ module qmmm_pcpot_m
    private
 contains
 
-  subroutine qmmm_pcpot( na_qm, na_mm, r, qmcell, pc, ntpl, ntm, Rho, Vqm )
+  subroutine qmmm_pcpot( na_mm, rmm, qmcell, pc, ntpl, ntm, Rho, Vqm )
     !! Calculates the potential for a set of partial charges.
     !! This subroutine acts as an interface for the main methods of calculation.
     use precision, only : dp, grid_p
     use qmmm_core, only : qmmm_coulomb_type, COULOMB_EWALD, COULOMB_REAL_CUTOFF
 
     implicit none
-    integer     , intent(in)  :: na_qm
-      !! Number of QM atoms.
     integer     , intent(in)  :: na_mm
       !! Number of MM atoms.
     integer     , intent(in)  :: ntpl
       !! Total number of grid points.
     integer     , intent(in)  :: ntm(3)
       !! Number of mesh points along each axis.
-    real(dp)    , intent(in)  :: r(3,na_qm+na_mm)
-      !! Atomic positions.
+    real(dp)    , intent(in)  :: rmm(3,na_mm)
+      !! MM Atomic positions.
     real(dp)    , intent(in)  :: pc(na_mm)
       !! Atomic (classical) partial charges.
     real(dp)    , intent(in)  :: qmcell(3,3)
@@ -35,15 +33,15 @@ contains
 
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
-      call pcpot_ewald( na_qm, na_mm, r, qmcell, pc, ntpl, ntm, Rho, Vqm )
+      call pcpot_ewald( na_mm, rmm, qmcell, pc, ntpl, ntm, Rho, Vqm )
     case ( COULOMB_REAL_CUTOFF )
-      call pcpot_direct( na_qm, na_mm, r, qmcell, pc, ntpl, ntm, Rho, Vqm )
+      call pcpot_direct( na_mm, rmm, qmcell, pc, ntpl, ntm, Rho, Vqm )
     case default
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
     end select
   end subroutine qmmm_pcpot
 
-  subroutine pcpot_direct( na_qm, na_mm, r, qmcell, pc, ntpl, ntm, Rho, Vqm )
+  subroutine pcpot_direct( na_mm, rmm, qmcell, pc, ntpl, ntm, Rho, Vqm )
     !! Calculates the potential using a cut-off scheme.
     use precision     , only : dp, grid_p
     use qmmm_core     , only : density_rcut
@@ -51,15 +49,13 @@ contains
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
 
     implicit none
-    integer     , intent(in)  :: na_qm
-      !! Number of QM atoms.
     integer     , intent(in)  :: na_mm
       !! Number of MM atoms.
     integer     , intent(in)  :: ntpl
       !! Total number of grid points.
     integer     , intent(in)  :: ntm(3)
       !! Number of mesh points along each axis.
-    real(dp)    , intent(in)  :: r(3,na_qm+na_mm)
+    real(dp)    , intent(in)  :: rmm(3,na_mm)
       !! Atomic positions.
     real(dp)    , intent(in)  :: pc(na_mm)
       !! Atomic (classical) partial charges.
@@ -101,13 +97,13 @@ contains
           js = grid_veclist(iat)
 
           if ( lattice_type == 'D' ) then
-            drij(1) = xm - r(1,js) + grid_nr(1,iat) * qmcell(1,1)
-            drij(2) = ym - r(2,js) + grid_nr(2,iat) * qmcell(2,2)
-            drij(3) = zm - r(3,js) + grid_nr(3,iat) * qmcell(3,3)
+            drij(1) = xm - rmm(1,js) + grid_nr(1,iat) * qmcell(1,1)
+            drij(2) = ym - rmm(2,js) + grid_nr(2,iat) * qmcell(2,2)
+            drij(3) = zm - rmm(3,js) + grid_nr(3,iat) * qmcell(3,3)
           else
-            drij(1) = xm - r(1,js)
-            drij(2) = ym - r(2,js)
-            drij(3) = zm - r(3,js)
+            drij(1) = xm - rmm(1,js)
+            drij(2) = ym - rmm(2,js)
+            drij(3) = zm - rmm(3,js)
 
             do icrd = 1, 3
             do ivec = 1, 3
@@ -121,9 +117,9 @@ contains
             ! If our density point and point charge are too close,
             ! this might diverge. Thus, we avoid it.
             dist = 1.0_dp / sqrt( dist )
-            Vqm(imesh) = Vqm(imesh) + pc(js-na_qm) * dist
+            Vqm(imesh) = Vqm(imesh) + pc(js) * dist
           else
-            Vqm(imesh) = Vqm(imesh) + pc(js-na_qm) * rcut_rho_A
+            Vqm(imesh) = Vqm(imesh) + pc(js) * rcut_rho_A
           endif
         enddo ! MM atoms
       endif   ! abs(Rho(imesh)) > 0
@@ -135,8 +131,7 @@ contains
     Vqm(:) = -2.0_grid_p * Vqm(:)
   end subroutine pcpot_direct
 
-  subroutine pcpot_ewald( na_qm, na_mm, pc, r, qmcell, vol, ntpl, ntm, Rho, &
-                          Vqm )
+  subroutine pcpot_ewald( na_mm, pc, rmm, qmcell, vol, ntpl, ntm, Rho, Vqm )
     !! Calculates the potential using the Ewald summation method.
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp, grid_p
@@ -147,15 +142,13 @@ contains
     use sys           , only : die
 
     implicit none
-    integer     , intent(in)  :: na_qm
-      !! Number of QM atoms.
     integer     , intent(in)  :: na_mm
       !! Number of MM atoms.
     integer     , intent(in)  :: ntpl
       !! Total number of grid points.
     integer     , intent(in)  :: ntm(3)
       !! Number of mesh points along each axis.
-    real(dp)    , intent(in)  :: r(3,na_qm+na_mm)
+    real(dp)    , intent(in)  :: rmm(3,na_mm)
       !! Atomic positions.
     real(dp)    , intent(in)  :: pc(na_mm)
       !! Atomic (classical) partial charges.
@@ -235,13 +228,13 @@ contains
           js = grid_veclist(iat)
 
           if ( lattice_type == 'D' ) then
-            drij(1) = xm - r(1,js) + grid_nr(1,iat) * qmcell(1,1)
-            drij(2) = ym - r(2,js) + grid_nr(2,iat) * qmcell(2,2)
-            drij(3) = zm - r(3,js) + grid_nr(3,iat) * qmcell(3,3)
+            drij(1) = xm - rmm(1,js) + grid_nr(1,iat) * qmcell(1,1)
+            drij(2) = ym - rmm(2,js) + grid_nr(2,iat) * qmcell(2,2)
+            drij(3) = zm - rmm(3,js) + grid_nr(3,iat) * qmcell(3,3)
           else
-            drij(1) = xm - r(1,js)
-            drij(2) = ym - r(2,js)
-            drij(3) = zm - r(3,js)
+            drij(1) = xm - rmm(1,js)
+            drij(2) = ym - rmm(2,js)
+            drij(3) = zm - rmm(3,js)
 
             do iCrd = 1, 3
             do iVec = 1, 3
@@ -257,10 +250,10 @@ contains
           ! Real-space sum
           if ( dist > rcut_rho2 ) then
             dist       = sqrt( dist )
-            Vqm(imesh) = Vqm(imesh) + pc(js-na_qm) * &
+            Vqm(imesh) = Vqm(imesh) + pc(js) * &
                          erfc( qmmm_ewald%sqalpha * dist ) / dist
           else
-            Vqm(imesh) = Vqm(imesh) + pc(js-na_qm) * &
+            Vqm(imesh) = Vqm(imesh) + pc(js) * &
                          erfc( qmmm_ewald%sqalpha * rcut_rho_A ) / rcut_rho_A
           endif
         enddo ! at sv
@@ -296,8 +289,8 @@ contains
 
         ! Loop over MM atoms
         do iat = 1, na_mm
-          kr = krecip(1) * r(1,iat) + krecip(2) * r(2,iat) &
-             + krecip(3) * r(3,iat)
+          kr = krecip(1) * rmm(1,iat) + krecip(2) * rmm(2,iat) &
+             + krecip(3) * rmm(3,iat)
           S_real(n1,n2,n3) = S_real(n1,n2,n3) + pc(iat) * cos(kr)
           S_imag(n1,n2,n3) = S_imag(n1,n2,n3) + pc(iat) * sin(kr)
         enddo
@@ -328,8 +321,8 @@ contains
 
         ! Loop over MM atoms
         do iat = 1, na_mm
-          kr = krecip(1) * r(1,iat) + krecip(2) * r(2,iat) &
-             + krecip(3) * r(3,iat)
+          kr = krecip(1) * rmm(1,iat) + krecip(2) * rmm(2,iat) &
+             + krecip(3) * rmm(3,iat)
           S_real(n1,n2,n3) = S_real(n1,n2,n3) + pc(iat) * cos(kr)
           S_imag(n1,n2,n3) = S_imag(n1,n2,n3) + pc(iat) * sin(kr)
         enddo
