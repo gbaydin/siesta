@@ -74,8 +74,7 @@ contains
     ! Neighbour list variables.
     integer  :: dimvec, grid_nr_indx(3), nna
     real(dp) :: drij(3)
-    real(dp), pointer :: r_all(:)
-    integer , pointer ::  grid_veclistemp(:), grid_nrtemp(:,:)
+    integer , pointer :: grid_veclistemp(:), grid_nrtemp(:,:)
 
     dimvec = na_qm * 3000
     if ( dimvec > 100000000 ) &
@@ -484,7 +483,7 @@ contains
         ixx     = 1 + nx * ( ix -1 )
         dplane  = 1.0_dp / SQRT( DDOT( nx, rcell(ixx:ixx+nx-1), 1, &
                                            rcell(ixx:ixx+nx-1), 1 ) )
-        nmx(ix) = 0.999_dp * dplane * NCR / rrange
+        nmx(ix) = NCR * INT ( 0.999_dp * dplane / rrange )
         if ( nmx(ix) <= 0 ) nmx(ix) = 1
         nm = nm * nmx(ix)
       enddo
@@ -506,7 +505,7 @@ contains
         ixx       = 1 + nx * ( ix -1 )
         dplane    = 1.0_dp / SQRT( DDOT(nx, rmcell(ixx:ixx+nx-1), 1, &
                                             rmcell(ixx:ixx+nx-1), 1) )
-        nnx(ix)   = rrange / dplane + 1
+        nnx(ix)   = INT( rrange / dplane ) +1
         j1nx(ix)  = 0
         j2nx(ix)  = 1
         i1nx(ix)  = -nnx(ix)

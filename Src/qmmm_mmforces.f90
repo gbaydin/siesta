@@ -449,7 +449,7 @@ contains
     endif ! Lattice
 
     const4 = 1.0_dp / lattice_volume
-    const6 = 1.0_dp / ( 4.0_dp * ewald_alpha )
+    const6 = 1.0_dp / ( 4.0_dp * qmmm_ewald%alpha )
 
     ! Calculate the reciprocal part of the force on classical atoms
     ! due to QM grid points

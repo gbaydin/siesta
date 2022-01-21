@@ -6,9 +6,6 @@ module qmmm_structure
 
   implicit none
 
-  type(mm_struct_t), public :: mm_charges
-    !! The main structure containing all partial charges information.
-
   private
   type mm_struct_t
     integer :: n = 0
@@ -23,6 +20,9 @@ module qmmm_structure
     procedure :: receive_rpc => read_rpc
     procedure :: send_forces => write_forces
   end type mm_struct_t
+
+  type(mm_struct_t), public :: mm_charges
+    !! The main structure containing all partial charges information.
 
 contains
 
@@ -40,7 +40,7 @@ contains
     use precision, only : dp
 
     implicit none
-    type(mm_struct_t), intent(out) :: this
+    class(mm_struct_t), intent(out) :: this
       !! The structure containing MM information.
 
     integer                    :: iCrg, stdOut
@@ -98,7 +98,7 @@ contains
     use m_io, only : io_assign, io_close
 
     implicit none
-    type(mm_struct_t), intent(in) :: this
+    class(mm_struct_t), intent(in) :: this
       !! The structure containing MM information.
 
     integer :: funit, iCrg
@@ -106,7 +106,7 @@ contains
     if ( this%n < 1 ) return
 
     call io_assign( funit )
-    call open( unit = funit, name = 'siesta.pcforces')
+    open( unit = funit, file = 'siesta.pcforces' )
 
     do iCrg = 1, this%n
       write( funit, '(F14.7,F14.7,F14.7)') &

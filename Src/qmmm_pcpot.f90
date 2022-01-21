@@ -76,7 +76,7 @@ contains
     rcut_rho_A = density_rcut()
     rcut_rho2  = rcut_rho_A * rcut_rho_A
     rcut_rho_A = 1.0_dp / rcut_rho_A
-    lattice_type = get_lattice_type( ucell )
+    lattice_type = get_lattice_type( qmcell )
 
     ! Loop over the mesh points
     do iz = 0, ntm(3) -1
@@ -131,7 +131,7 @@ contains
     Vqm(:) = -2.0_grid_p * Vqm(:)
   end subroutine pcpot_direct
 
-  subroutine pcpot_ewald( na_mm, pc, rmm, qmcell, vol, ntpl, ntm, Rho, Vqm )
+  subroutine pcpot_ewald( na_mm, rmm, qmcell, pc, ntpl, ntm, Rho, Vqm )
     !! Calculates the potential using the Ewald summation method.
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp, grid_p
@@ -154,8 +154,6 @@ contains
       !! Atomic (classical) partial charges.
     real(dp)    , intent(in)  :: qmcell(3,3)
       !! Unit cell vectors.
-    real(dp)    , intent(in)  :: vol
-      !! Unit cell volume.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
     real(grid_p), intent(out) :: Vqm(ntpl)
@@ -171,6 +169,8 @@ contains
     integer , parameter :: ewald_nmax = 20
     real(dp), pointer   :: S_real(:,:,:), S_imag(:,:,:)
 
+    real(dp), external  :: volcel
+
     Vqm(:) = 0.0_grid_p
     if ( num_mmvecs == 0 ) return
     nullify( S_real, S_imag )
@@ -183,10 +183,10 @@ contains
     rcut_rho2  = rcut_rho_A * rcut_rho_A
 
     twopi  = 2.0_dp * acos( -1.0_dp )
-    const2 = 2.0_dp * twopi / vol
+    const2 = 2.0_dp * twopi / volcel( qmcell )
 
     ! We calculate the reciprocal lattice vectors
-    lattice_type = get_lattice_type( ucell )
+    lattice_type = get_lattice_type( qmcell )
     call reclat( qmcell, kcell, 0 )
 
     n1max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( kcell(1,:), 3) ) )
@@ -421,8 +421,10 @@ contains
                  "the electrodes must be in the extremes of the box."
       write(6,*)
 
-      Len_to_Mesh_ele  = smooth_potential%lelectrode * ntm(3) / qmcell(3,3)
-      Len_to_Mesh_smth = smooth_potential%lsmooth    * ntm(3) / qmcell(3,3)
+      Len_to_Mesh_ele  = &
+        INT( smooth_potential%lelectrode * ntm(3) / qmcell(3,3) )
+      Len_to_Mesh_smth = &
+        INT( smooth_potential%lsmooth    * ntm(3) / qmcell(3,3) )
       smooth_plus_electrode = smooth_potential%lelectrode + &
                               smooth_potential%lsmooth
 

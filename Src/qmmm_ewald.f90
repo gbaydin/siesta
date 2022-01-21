@@ -6,9 +6,6 @@ module qmmm_ewald_m
   implicit none
   public :: set_qmmm_ewald
 
-  type(qmmm_ewald_t) , public :: qmmm_ewald
-  type(qmmm_smooth_t), public :: smooth_potential
-
   private
   type qmmm_ewald_t
     !! Contains all the information regarding QM-MM Ewald
@@ -43,6 +40,9 @@ module qmmm_ewald_m
   !    a trigonometric function (going from 0 to 1).
   !  * The potential is set strictly to zero in the electrode region.
   !  * The size of the smoothing region is half of the electrode.
+
+  type(qmmm_ewald_t) , public :: qmmm_ewald
+  type(qmmm_smooth_t), public :: smooth_potential
 contains
 
   subroutine set_qmmm_ewald( ewald_cutoff_in )
@@ -57,7 +57,7 @@ contains
       !! the fdf file.
 
     qmmm_ewald%rcut = fdf_get( 'QMMM.Ewald.rcut', ewald_cutoff_in, 'Bohr' )
-    qmmm_ewald%calc_coef()
+    call qmmm_ewald%calc_coef()
 
     smooth_potential%on = fdf_get( 'QMMM.SmoothElectrode', smooth_potential%on )
     if ( smooth_potential%on ) then

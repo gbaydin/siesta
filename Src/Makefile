@@ -1,6 +1,6 @@
-# 
+#
 # Siesta/Src/Makefile
-# 
+#
 # Copyright (C) 1996-2021       The SIESTA group
 #  This file is distributed under the terms of the
 #  GNU General Public License: see COPYING in the top directory
@@ -283,6 +283,10 @@ OBJS += flook_siesta.o siesta_dicts.o
 # Add citation package
 OBJS += m_cite.o
 
+# Modules for QMMM charge-density interaction.
+OBJS += qmmm_core.o qmmm_ewald.o qmmm_helpers.o qmmm_mmforces.o
+OBJS += qmmm_mneighb.o qmmm_pcpot.o qmmm_structure.o
+
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
 
@@ -296,21 +300,28 @@ FC_SERIAL?=$(FC_DEFAULT)
 # makefiles. But in some other cases they are needed: VPATH, for
 # example, needs to be passed always.
 #
+<<<<<<< HEAD
 NCPS=ncps/src/libncps.a
 $(NCPS): $(PSML)
 	(cd ncps/src ; $(MAKE) -j 1 VPATH="$(VPATH)/ncps/src" \
 	ARCH_MAKE=$(ARCH_MAKE) \
 	"PSML_INCFLAGS=$(PSML_INCFLAGS)" \
+=======
+#--------------------------------------------------------------
+XMLPARSER=libxmlparser.a
+$(XMLPARSER):
+	(cd xmlparser ; $(MAKE) -j 1 "VPATH=$(VPATH)/xmlparser" \
+>>>>>>> 2e0386052... Ensured proper compilation of the module.
 	FFFLAGS="$(FFLAGS:$(IPO_FLAG)=)" module)
 #--------------------------------------------------------------
 PSOP=psoplib/src/libpsop.a
-$(PSOP): 
+$(PSOP):
 	(cd psoplib/src ; $(MAKE) -j 1 VPATH="$(VPATH)/psoplib/src" \
 	ARCH_MAKE=$(ARCH_MAKE) \
 	FFFLAGS="$(FFLAGS:$(IPO_FLAG)=)" module)
 
 #--------------------------------------------------------------
-libmpi_f90.a: 
+libmpi_f90.a:
 	@(cd MPI ; $(MAKE) -j 1 \
                     "VPATH=$(VPATH)/MPI" \
 	             MAIN_OBJDIR=$(MAIN_OBJDIR) \
@@ -349,7 +360,7 @@ wavefunctions.o m_matdiag.o m_matswinvers.o m_inversemm.o: $(MS)
 # This library can be found at:
 #  https://github.com/zerothi/fdict
 FDICT=libfdict.a
-$(FDICT): 
+$(FDICT):
 	(cd fdict ; rm -rf obj ; mkdir obj ; cd obj ; \
 	echo "TOP_DIR=$(VPATH)/fdict" > Makefile ; echo "include $(VPATH)/fdict/Makefile" >> Makefile ; \
 	echo "FC=$(FC_SERIAL)" > setup.make ; \
@@ -523,8 +534,9 @@ libSiestaForces.a: $(OBJS) $(SYSOBJ)
 	-$(RANLIB) libSiestaForces.a
 #
 siesta: what version \
+<<<<<<< HEAD
                 $(MPI_INTERFACE) $(FDF) $(MS) $(NCPS) $(PSOP) \
-                $(COMP_LIBS) $(ALL_OBJS) 
+                $(COMP_LIBS) $(ALL_OBJS)
 	$(FC) -o siesta \
 	       $(LDFLAGS) $(ALL_OBJS) $(FDF) $(MS)  \
                $(XC) $(MPI_INTERFACE) \
@@ -536,6 +548,13 @@ siesta: what version \
 	@echo "XMLf90 libs: $(XMLF90_LIBS)"
 	@echo "GRIDXC libs: $(GRIDXC_LIBS)"
 	@echo "--- end of reference section "
+=======
+                $(MPI_INTERFACE) $(FDF) $(WXML) $(XMLPARSER) \
+		$(XC) $(MS) $(COMP_LIBS) $(ALL_OBJS)
+	$(FC) -o siesta \
+	       $(LDFLAGS) $(ALL_OBJS) $(FDF) $(WXML) $(XMLPARSER) \
+               $(XC) $(MS) $(MPI_INTERFACE) $(COMP_LIBS) $(LIBS)
+>>>>>>> 2e0386052... Ensured proper compilation of the module.
 
 # Notify users of erroneous transiesta compilation
 transiesta:
@@ -545,7 +564,7 @@ transiesta:
 	@echo " TranSiesta method is enabled in the siesta executable"
 	@echo ""
 
-clean: 
+clean:
 	@echo "==> Cleaning object, library, and executable files"
 	rm -f siesta *.o  *.a *.pcl *.pc
 	rm -f *.mod
@@ -1242,6 +1261,19 @@ projected_DOS.o: sparse_matrices.o sys.o units.o
 propor.o: precision.o sys.o
 proximity_check.o: chemical.o m_ts_global_vars.o mneighb.o parallel.o
 proximity_check.o: precision.o siesta_geom.o siesta_options.o units.o
+<<<<<<< HEAD
+=======
+pseudopotential.o: alloc.o atom_options.o interpolation.o precision.o sys.o
+qmmm_core.o: precision.o
+qmmm_ewald.o: precision.o
+qmmm_helpers.o: precision.o
+qmmm_mmforces.o: alloc.o precision.o qmmm_core.o qmmm_ewald.o qmmm_helpers.o
+qmmm_mmforces.o: qmmm_mneighb.o sys.o
+qmmm_mneighb.o: alloc.o precision.o qmmm_helpers.o sys.o
+qmmm_pcpot.o: alloc.o precision.o qmmm_core.o qmmm_ewald.o qmmm_helpers.o
+qmmm_pcpot.o: qmmm_mneighb.o sys.o
+qmmm_structure.o: alloc.o m_io.o parallel.o precision.o
+>>>>>>> 2e0386052... Ensured proper compilation of the module.
 radfft.o: alloc.o bessph.o m_fft_gpfa.o precision.o
 radial.o: alloc.o interpolation.o precision.o xml.o
 read_options.o: files.o m_charge_add.o m_chess.o m_cite.o m_hartree_add.o
