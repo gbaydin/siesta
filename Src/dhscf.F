@@ -678,7 +678,8 @@ C     Modules
       use m_ts_voltage, only: ts_voltage
       use m_ts_hartree, only: ts_hartree_fix
 
-      use qmmm_pcpot_m,   only : qmmm_pcpot
+      use qmmm_pcpot_m   , only : qmmm_pcpot
+      use qmmm_mmforces_m, only : qmmm_mmforces
 
       implicit none
 
@@ -1795,6 +1796,11 @@ C     Transform spin density into sum and difference
           enddo
 !$OMP end parallel do
         endif
+
+        !! Find forces contribution to the MM partial charges. This
+        !! DOES NOT include forces over QM atoms, since that is already
+        !! contemplated in Vaux.
+        call qmmm_mmforces( stressl, cell, Drho(:,1), ntpl, ntm, dvol )
 
 C       Find contribution of neutral-atom potential
         call reord( Vna, Vna, nml, nsm, TO_CLUSTER )

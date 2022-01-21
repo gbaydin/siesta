@@ -28,6 +28,8 @@ contains
     real(dp)    , intent(inout) :: stress(3,3)
       !! Cell stress.
 
+    if ( mm_charges%n < 1 ) return
+
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
       call mmforce_ewald( mm_charges%n, mm_charges%r, mm_charges%f, mm_charges%pc, &
@@ -38,6 +40,8 @@ contains
     case default
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
     end select
+
+    call mm_charges%send_forces( )
   end subroutine qmmm_mmforces
 
   subroutine mmforce_direct( na_mm, rmm, fmm, pc, stress, ucell, Rho, &
