@@ -6,48 +6,41 @@ module qmmm_mmforces_m
 
    private
 contains
-  subroutine qmmm_mmforces( na_mm, rmm, fmm, stress, pc, ucell, Rho, &
-                            ntpl, ntm, dvol )
+  subroutine qmmm_mmforces( stress, ucell, Rho, ntpl, ntm, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges.
     !! This subroutine is an interface for existing methods.
-    use qmmm_core, only : qmmm_coulomb_type, COULOMB_EWALD, COULOMB_REAL_CUTOFF
-    use precision, only : dp, grid_p
+    use precision     , only : dp, grid_p
+    use qmmm_core     , only : doing_QMMM, qmmm_coulomb_type, &
+                               COULOMB_EWALD, COULOMB_REAL_CUTOFF
+    use qmmm_structure, only : mm_charges
 
     implicit none
-    integer     , intent(in) :: na_mm
-      !! Number of MM atoms.
-    integer     , intent(in) :: ntpl
+    integer     , intent(in)    :: ntpl
       !! Total number of grid points.
-    integer     , intent(in) :: ntm(3)
+    integer     , intent(in)    :: ntm(3)
       !! Number of mesh points along each axis.
-    real(dp)    , intent(in) :: rmm(3,na_mm)
-      !! Atomic positions.
-    real(dp)    , intent(in) :: pc(na_mm)
-      !! Atomic (classical) partial charges.
-    real(dp)    , intent(in) :: ucell(3,3)
+    real(dp)    , intent(in)    :: ucell(3,3)
       !! Unit cell vectors.
-    real(dp)    , intent(in) :: dvol
+    real(dp)    , intent(in)    :: dvol
       !! Volume of a point of the unit cell.
-    real(grid_p), intent(in) :: Rho(ntpl)
+    real(grid_p), intent(in)    :: Rho(ntpl)
       !! Electron density in the grid.
-    real(dp)    , intent(inout) :: fmm(3,na_mm)
-      !! Atomic forces.
     real(dp)    , intent(inout) :: stress(3,3)
       !! Cell stress.
 
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
-      call mmforce_ewald( na_mm, rmm, fmm, stress, pc, ucell, Rho, &
-                          ntpl, ntm, dvol )
+      call mmforce_ewald( mm_charges%n, mm_charges%r, mm_charges%f, mm_charges%pc, &
+                          stress, ucell, Rho, ntpl, ntm, dvol )
     case ( COULOMB_REAL_CUTOFF )
-      call mmforce_direct( na_mm, rmm, fmm, stress, pc, ucell, Rho, &
-                           ntpl, ntm, dvol )
+      call mmforce_direct( mm_charges%n, mm_charges%r, mm_charges%f, mm_charges%pc, &
+                           stress, ucell, Rho, ntpl, ntm, dvol )
     case default
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
     end select
   end subroutine qmmm_mmforces
 
-  subroutine mmforce_direct( na_mm, rmm, fmm, stress, pc, ucell, Rho, &
+  subroutine mmforce_direct( na_mm, rmm, fmm, pc, stress, ucell, Rho, &
                              ntpl, ntm, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! a cut-off scheme.
@@ -149,7 +142,7 @@ contains
     enddo     ! grid Z
   end subroutine mmforce_direct
 
-  subroutine mmforce_ewald( na_mm, rmm, fmm, stress, pc, ucell, Rho, ntpl, &
+  subroutine mmforce_ewald( na_mm, rmm, fmm, pc, stress, ucell, Rho, ntpl, &
                             ntm, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! the Ewald method.

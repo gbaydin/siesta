@@ -7,41 +7,62 @@ module qmmm_pcpot_m
    private
 contains
 
-  subroutine qmmm_pcpot( na_mm, rmm, qmcell, pc, ntpl, ntm, Rho, Vqm )
+  subroutine qmmm_pcpot( qmcell, ntpl, ntm, Rho, Vqm )
     !! Calculates the potential for a set of partial charges.
     !! This subroutine acts as an interface for the main methods of calculation.
-    use precision, only : dp, grid_p
-    use qmmm_core, only : qmmm_coulomb_type, COULOMB_EWALD, COULOMB_REAL_CUTOFF
+    use alloc         , only : re_alloc, de_alloc
+    use precision     , only : dp, grid_p
+    use qmmm_core     , only : doing_QMMM, qmmm_coulomb_type, &
+                               COULOMB_EWALD, COULOMB_REAL_CUTOFF
+    use qmmm_structure, only : mm_charges
 
     implicit none
-    integer     , intent(in)  :: na_mm
-      !! Number of MM atoms.
-    integer     , intent(in)  :: ntpl
+    integer     , intent(in)    :: ntpl
       !! Total number of grid points.
-    integer     , intent(in)  :: ntm(3)
+    integer     , intent(in)    :: ntm(3)
       !! Number of mesh points along each axis.
-    real(dp)    , intent(in)  :: rmm(3,na_mm)
-      !! MM Atomic positions.
-    real(dp)    , intent(in)  :: pc(na_mm)
-      !! Atomic (classical) partial charges.
-    real(dp)    , intent(in)  :: qmcell(3,3)
+    real(dp)    , intent(in)    :: qmcell(3,3)
       !! Unit cell vectors.
-    real(grid_p), intent(in)  :: Rho(ntpl)
+    real(grid_p), intent(in)    :: Rho(ntpl)
       !! Electron density in the grid.
-    real(grid_p), intent(out) :: Vqm(ntpl)
+    real(grid_p), intent(inout) :: Vqm(ntpl)
       !! Electrostatic potential for the QM region.
+
+    integer :: ipt
+    real(grid_p), pointer :: Vcrg(:)
+
+    if ( .not. doing_QMMM() ) return
+
+    ! Updates classical partial charges distribution.
+    call mm_charges%receive_rpc()
+
+    if ( mm_charges%n < 1 ) return
+    call re_alloc( Vcrg, 1, ntpl, 'Vcrg', 'qmmm_pcpot' )
 
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
-      call pcpot_ewald( na_mm, rmm, qmcell, pc, ntpl, ntm, Rho, Vqm )
+      call pcpot_ewald( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
+                        ntpl, ntm, Rho, Vcrg )
     case ( COULOMB_REAL_CUTOFF )
-      call pcpot_direct( na_mm, rmm, qmcell, pc, ntpl, ntm, Rho, Vqm )
+      call pcpot_direct( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
+                         ntpl, ntm, Rho, Vcrg )
     case default
-      call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
+      call de_alloc( Vcrg, 'Vcrg', 'qmmm_pcpot' )
+      call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction." )
     end select
+
+!$OMP parallel default(shared), private(ipt)
+!$OMP do
+    do ipt = 1, ntpl
+      Vqm(ipt) = Vqm(ipt) + Vcrg(ipt)
+    enddo
+!$OMP end do
+!$OMP end parallel
+
+    call de_alloc( Vcrg, 'Vcrg', 'qmmm_pcpot' )
   end subroutine qmmm_pcpot
 
-  subroutine pcpot_direct( na_mm, rmm, qmcell, pc, ntpl, ntm, Rho, Vqm )
+  subroutine pcpot_direct( na_mm, rmm, pc, qmcell, ntpl, ntm, Rho, Vpc )
     !! Calculates the potential using a cut-off scheme.
     use precision     , only : dp, grid_p
     use qmmm_core     , only : density_rcut
@@ -63,14 +84,14 @@ contains
       !! Unit cell vectors.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
-    real(grid_p), intent(out) :: Vqm(ntpl)
+    real(grid_p), intent(out) :: Vpc(ntpl)
       !! Electrostatic potential for the QM region.
 
     character :: lattice_type
     integer   :: ix, iy, iz, iat, js, icrd, ivec, imesh
     real(dp)  :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3)
 
-    Vqm(:) = 0.0_grid_p
+    Vpc(:) = 0.0_grid_p
 
     if ( num_mmvecs == 0 ) return
     rcut_rho_A = density_rcut()
@@ -117,9 +138,9 @@ contains
             ! If our density point and point charge are too close,
             ! this might diverge. Thus, we avoid it.
             dist = 1.0_dp / sqrt( dist )
-            Vqm(imesh) = Vqm(imesh) + pc(js) * dist
+            Vpc(imesh) = Vpc(imesh) + pc(js) * dist
           else
-            Vqm(imesh) = Vqm(imesh) + pc(js) * rcut_rho_A
+            Vpc(imesh) = Vpc(imesh) + pc(js) * rcut_rho_A
           endif
         enddo ! MM atoms
       endif   ! abs(Rho(imesh)) > 0
@@ -128,10 +149,10 @@ contains
     enddo     ! grid Z
 
     ! Change units to Ry
-    Vqm(:) = -2.0_grid_p * Vqm(:)
+    Vpc(:) = -2.0_grid_p * Vpc(:)
   end subroutine pcpot_direct
 
-  subroutine pcpot_ewald( na_mm, rmm, qmcell, pc, ntpl, ntm, Rho, Vqm )
+  subroutine pcpot_ewald( na_mm, rmm, pc, qmcell, ntpl, ntm, Rho, Vpc )
     !! Calculates the potential using the Ewald summation method.
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp, grid_p
@@ -156,7 +177,7 @@ contains
       !! Unit cell vectors.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
-    real(grid_p), intent(out) :: Vqm(ntpl)
+    real(grid_p), intent(out) :: Vpc(ntpl)
       !! Electrostatic potential for the QM region.
 
     character :: lattice_type
@@ -171,7 +192,7 @@ contains
 
     real(dp), external  :: volcel
 
-    Vqm(:) = 0.0_grid_p
+    Vpc(:) = 0.0_grid_p
     if ( num_mmvecs == 0 ) return
     nullify( S_real, S_imag )
     call re_alloc( S_real, -ewald_nmax, ewald_nmax, -ewald_nmax, ewald_nmax,&
@@ -203,7 +224,7 @@ contains
     ! Real part of the Ewald summation
     ! Loop over the mesh points
 !$OMP  PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP. SHARED(Vqm,S_real,S_imag,Rho)
+!$OMP. SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP BARRIER
 !$OMP CRITICAL
 !$OMP END CRITICAL
@@ -250,10 +271,10 @@ contains
           ! Real-space sum
           if ( dist > rcut_rho2 ) then
             dist       = sqrt( dist )
-            Vqm(imesh) = Vqm(imesh) + pc(js) * &
+            Vpc(imesh) = Vpc(imesh) + pc(js) * &
                          erfc( qmmm_ewald%sqalpha * dist ) / dist
           else
-            Vqm(imesh) = Vqm(imesh) + pc(js) * &
+            Vpc(imesh) = Vpc(imesh) + pc(js) * &
                          erfc( qmmm_ewald%sqalpha * rcut_rho_A ) / rcut_rho_A
           endif
         enddo ! at sv
@@ -271,7 +292,7 @@ contains
 
     if ( lattice_type == 'D' ) then
 !$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(Vqm,S_real,S_imag,Rho)
+!$OMP.  SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
@@ -301,7 +322,7 @@ contains
 !$OMP END PARALLEL
     else ! Lattice
 !$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(Vqm,S_real,S_imag)
+!$OMP.  SHARED(Vpc,S_real,S_imag)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
@@ -336,7 +357,7 @@ contains
     ! Calculate the reciprocal part of the potential on QM grid points.
     ! Loop over the mesh points.
 !$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(Vqm,S_real,S_imag,Rho)
+!$OMP.  SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP.  PRIVATE(imesh)
 !$OMP DO SCHEDULE(DYNAMIC,2)
     do iz = 0, ntm(3) -1
@@ -368,7 +389,7 @@ contains
 
             if ( kmod2 > kcut2 ) cycle
             kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
-            Vqm(imesh) = Vqm(imesh) + const2 / kmod2                 &
+            Vpc(imesh) = Vpc(imesh) + const2 / kmod2                 &
                        * exp( - kmod2 / (4.0_dp * qmmm_ewald%alpha ) ) &
                        * ( cos(kr) * S_real(n1,n2,n3)                &
                          + sin(kr) * S_imag(n1,n2,n3) )
@@ -392,7 +413,7 @@ contains
 
             if ( kmod2 > kcut2 ) cycle
             kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
-            Vqm(imesh) = Vqm(imesh) + const2 / kmod2                   &
+            Vpc(imesh) = Vpc(imesh) + const2 / kmod2                   &
                        * exp( - kmod2 / (4.0_dp * qmmm_ewald%alpha ) ) &
                        * ( cos(kr) * S_real(n1,n2,n3)                  &
                          + sin(kr) * S_imag(n1,n2,n3) )
@@ -430,7 +451,7 @@ contains
 
       const_sin = twopi / ( 4.0_dp * Len_to_Mesh_smth )
 !$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(Vqm,S_real,S_imag,Rho)
+!$OMP.  SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do iz = 0, ntm(3) -1
       do iy = 0, ntm(2) -1
@@ -441,17 +462,17 @@ contains
 
         if ( ( Mesh_to_Length < smooth_plus_electrode ) .and. &
              ( Mesh_to_Length > smooth_potential%lelectrode ) ) &
-          Vqm(imesh) = Vqm(imesh) * ( sin( const_sin * &
+          Vpc(imesh) = Vpc(imesh) * ( sin( const_sin * &
                        (iz - Len_to_Mesh_ele) ) ) ** 2
 
         if ( ( Mesh_to_Length < (qmcell(3,3) - smooth_potential%lelectrode ) )&
           .and. ( Mesh_to_Length > (qmcell(3,3) - smooth_plus_electrode) ) )  &
-          Vqm(imesh) = Vqm(imesh) * ( sin( const_sin * &
+          Vpc(imesh) = Vpc(imesh) * ( sin( const_sin * &
                        (iz - ntm(3) -1 + Len_to_Mesh_ele) ) ) ** 2
 
         if ( ( Mesh_to_Length < smooth_potential%lelectrode ) .or. &
              ( Mesh_to_Length > (qmcell(3,3) - smooth_potential%lelectrode) )) &
-          Vqm(imesh) = 0.0_grid_p
+          Vpc(imesh) = 0.0_grid_p
       enddo
       enddo
       enddo
@@ -463,7 +484,7 @@ contains
     endif ! smooth_potential%on
 
     ! Fix units
-    Vqm(:) = -2.0_grid_p * Vqm(:)
+    Vpc(:) = -2.0_grid_p * Vpc(:)
 
     call de_alloc( S_real, 'S_real', 'pcpot_ewald' )
     call de_alloc( S_imag, 'S_imag', 'pcpot_ewald' )

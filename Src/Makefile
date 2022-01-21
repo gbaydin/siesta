@@ -748,7 +748,7 @@ dhscf.o: m_ncdf_siesta.o m_partial_charges.o m_rhog.o m_spin.o m_ts_electype.o
 dhscf.o: m_ts_global_vars.o m_ts_hartree.o m_ts_options.o m_ts_voltage.o mesh.o
 dhscf.o: meshdscf.o meshsubs.o moremeshsubs.o ncdf_io.o parallel.o parsing.o
 dhscf.o: precision.o rhofft.o rhoofd.o rhoofdsp.o siesta_options.o sys.o
-dhscf.o: units.o vmat.o vmatsp.o
+dhscf.o: units.o vmat.o vmatsp.o qmmm_pcpot.o
 diag.o: alloc.o diag_option.o parallel.o precision.o sys.o
 diag2g.o: fermid.o intrinsic_missing.o parallel.o parallelsubs.o precision.o
 diag2g.o: sys.o writewave.o
@@ -1268,10 +1268,10 @@ qmmm_core.o: precision.o
 qmmm_ewald.o: precision.o
 qmmm_helpers.o: precision.o
 qmmm_mmforces.o: alloc.o precision.o qmmm_core.o qmmm_ewald.o qmmm_helpers.o
-qmmm_mmforces.o: qmmm_mneighb.o sys.o
+qmmm_mmforces.o: qmmm_mneighb.o qmmm_structure.o sys.o
 qmmm_mneighb.o: alloc.o precision.o qmmm_helpers.o sys.o
 qmmm_pcpot.o: alloc.o precision.o qmmm_core.o qmmm_ewald.o qmmm_helpers.o
-qmmm_pcpot.o: qmmm_mneighb.o sys.o
+qmmm_pcpot.o: qmmm_mneighb.o qmmm_structure.o sys.o
 qmmm_structure.o: alloc.o m_io.o parallel.o precision.o
 >>>>>>> 2e0386052... Ensured proper compilation of the module.
 radfft.o: alloc.o bessph.o m_fft_gpfa.o precision.o
