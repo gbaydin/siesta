@@ -18,7 +18,7 @@ which can be downloaded from https://gitlab.com/siesta-project/libraries, and
 with optional (recommended) external ELPA library. See README_ELSI.
 
 ** Support for the PSolver library from the BigDFT project is available. See the manual
-   for intructions, and set WITH_PSOLVER=1 in the arch.make/fortran.mk files.
+   for intructions, and set WITH_PSOLVER=1 in the arch.make file.
 
 ** Steps in detail
 
@@ -37,7 +37,7 @@ with optional (recommended) external ELPA library. See README_ELSI.
   in the appropriate packages).
 
 - Go back to the Siesta building directory and create an arch.make
-  file following the instructions in Obj/README, reviewing the
+  file following the instructions in Config/mk-build/README, reviewing the
   settings of the library installation paths, and type:
 
     (sh ../Src/obj_setup.sh if you have not yet done so)
@@ -48,7 +48,7 @@ with optional (recommended) external ELPA library. See README_ELSI.
 NOTE: The structure of the arch.make file has been improved, and user
       settings are now based on setting internal options
       (e.g. WITH_MPI=1, WITH_NETCDF=1) and providing the location of
-      the needed libraries. Please read Obj/README.
+      the needed libraries. Please read Config/mk-build/README
 
       
     
