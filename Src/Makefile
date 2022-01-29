@@ -237,6 +237,7 @@ OBJS += class_OrbitalDistribution.o \
 # As the classes are based on inputs we force the dependency to alloc
 class_Sparsity.o class_Data1D.o class_Data2D.o class_TriMat.o: alloc.o
 
+class_SpData1D.o class_SpData2D.o class_SpData3D.o: class_Sparsity.o class_OrbitalDistribution.o
 OBJS += m_rhog.o rhofft.o m_diis.o compute_energies.o
 
 # Generic modules

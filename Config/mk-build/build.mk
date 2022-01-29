@@ -34,9 +34,12 @@ WITH_GRIDXC=1
 #-------------
 
 # These are  for MaX-2 Versions
-# This one mandatory
-WITH_OMM_SPARSE_BUNDLE=1
+
 WITH_PSOLVER=0
+
+# These are both mandatory until wrapped correctly
+WITH_OMM_SPARSE_BUNDLE=1
+WITH_DBCSR=1
 #------------------------------
 
 # Other options supported:
@@ -156,9 +159,6 @@ ifeq ($(WITH_OMM_SPARSE_BUNDLE),1)
    ifndef OMM_SPARSE_BUNDLE_ROOT	
      $(error you need to define OMM_SPARSE_BUNDLE_ROOT in your arch.make)
    endif
-   ifndef DBCSR_ROOT	
-     $(error you need to define DBCSR_ROOT in your arch.make)
-   endif
 
    OMMPATH = $(OMM_SPARSE_BUNDLE_ROOT)
    MSPATH = $(OMMPATH)/build_MatrixSwitch
@@ -173,13 +173,23 @@ ifeq ($(WITH_OMM_SPARSE_BUNDLE),1)
    OMMLIB = -L$(OMMLIBPATH)/lib -lOMM
    OMMINC = -I$(OMMLIBPATH)/include
 
-   DBCSR     = $(DBCSR_ROOT)
-   DBCSRINC  = -I$(DBCSR)/include
-   DBCSRLIB  = -L$(DBCSR)/lib -ldbcsr
+   FPPFLAGS += -DHAVE_LIBOMM
+   LIBS += $(OMMLIB) $(MSLIB) $(PSPLIB)
+   INCFLAGS += $(OMMINC) $(MSINC) $(PSPINC)
 
-   LIBS += $(OMMLIB) $(MSLIB) $(DBCSRLIB) $(PSPLIB)
-   INCFLAGS += $(OMMINC) $(MSINC) $(DBCSRINC) $(PSPINC)
+   ifeq ($(WITH_DBCSR),1)
 
+     ifndef DBCSR_ROOT	
+       $(error you need to define DBCSR_ROOT in your arch.make)
+     endif
+     DBCSR     = $(DBCSR_ROOT)
+     DBCSRINC  = -I$(DBCSR)/include
+     DBCSRLIB  = -L$(DBCSR)/lib -ldbcsr
+     FPPFLAGS += -DHAVE_DBCSR
+
+     LIBS += $(DBCSRLIB)
+     INCFLAGS += $(DBCSRINC)
+    endif
 endif
 
 # ---- PSOLVER configuration -----------

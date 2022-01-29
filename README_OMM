@@ -6,7 +6,8 @@ for sparse matrix multiplication.
 Installation notes
 ------------------
 
-1. Install dbcsr-2.1.0 version following instructions from
+1. For linear-scaling methods, install dbcsr-2.1.0 version following
+   instructions from
    https://cp2k.github.io/dbcsr/develop/page/2-user-guide/1-installation/index.html
 
    - Clone https://github.com/cp2k/dbcsr
@@ -39,12 +40,18 @@ OMMLIBPATH = $(OMMPATH)/build_libOMM
 OMMLIB = -L$(OMMLIBPATH)/lib -lOMM
 OMMINC = -I$(OMMLIBPATH)/include
 
+FFLAGS += -DHAVE_LIBOMM
+LIBS += $(OMMLIB) $(MSLIB) $(PSPLIB)
+INCFLAGS += $(OMMINC) $(MSINC) $(PSPINC)
+
+# If DBCSR is used, add
 DBCSR     = <path to dbcsr-2.1.0 installation directory>
 DBCSRINC  = -I$(DBCSR)/install/include
 DBCSRLIB  = -L$(DBCSR)/install/lib -ldbcsr
 
-LIBS += $(OMMLIB) $(MSLIB) $(DBCSRLIB) $(PSPLIB)
-INCFLAGS += $(OMMINC) $(MSINC) $(DBCSRINC) $(PSPINC)
+FFLAGS += -DHAVE_DBCSR
+LIBS += $(DBCSRLIB)
+INCFLAGS += $(DBCSRINC)
 
 # If DBCSR and omm-bundle are installed with the OpenMP support, also add
 LIBS += -qopenmp
@@ -68,118 +75,81 @@ Input parameters for OMM routines with libOMM library
 SolutionMethod BLOMM
 
 OMM.UseSparse true (logical)
-
   Specifies whether to use sparse matrices.
 
-OMM.Use2D true (logical)
+OMM.UseKimFunctional true (logical)
+  Specifies whether to use the Kim functional. If false, the Ordejon-Mauri functional is used.
 
+OMM.Use2D true (logical)
   Specifies whether to use 2D decomposition of matrices for parallel calculations.
 
 OMM.LongOutput true (logical)
-
   Specifies whether to provide in the detailed information on conjugate gradient
   minimization at each SCF step in libOMM.log.
 
 OMM.ReadCoeffs false (logical)
-
-  Specifies whether to read the coefficients of Localized Wave Functions
-  (LWFs) from the restart files (*.WF_COEFFS_BLOMM) at the beginning
-  of the calculation. It is not required that the parameters of the
-  new calculation (e.g. BlockSize, OMM.BlockSizeC, parallelization
-  scheme) are the same as of the one used to generate the restart
-  files. It is, however, required that the number of LWFs included in
-  the calculation is the same. For this reason, for example, it is not
-  possible to switch between Ordejon-Mauri and Kim methods. If the
-  files are not found, a random initial guess is used. It is also
-  recommended to use the restart file for the density matrix by
-  setting DM.UseSaveDM true.
+  Specifies whether to read the coefficients of Localized Wave Functions (LWFs) from the restart
+  files (*.WF_COEFFS_BLOMM) at the beginning of the calculation. It is not required that the
+  parameters of the new calculation (e.g. BlockSize, OMM.BlockSizeC, parallelization scheme)
+  are the same as of the one used to generate the restart files. It is, however, required that
+  the number of LWFs included in the calculation is the same. For this reason, for example, it
+  is not possible to switch between Ordejon-Mauri and Kim methods. If the files are not found,
+  a random initial guess is used. It is also recommended to use the restart file for the density
+  matrix by setting DM.UseSaveDM true.
 
 OMM.WriteCoeffs false (logical)
-
-  Specifies whether to write the coefficients of LWFs at the beginning
-  of the calculation and at each MD step.
+  Specifies whether to write the coefficients of LWFs at the beginning of the calculation and
+  at each MD step.
 
 OMM.RelTol 10^{-9} (real)
-
-  Relative tolerance for Kohn-Sham band energy in conjugate gradient
-  minimization.  Equivalent to ON.Etol.
+  Relative tolerance for Kohn-Sham band energy in conjugate gradient minimization. 
+  Equivalent to ON.Etol. 
 
 OMM.Eta 0.0 Ry (energy)
-
-  Fermi level parameter for the funcitonal of Kim et al. It should be
-  within the energy gap and tuned to obtain the correct number of
-  electrons. The parameter can be estimated, for example, from the
-  previous diagonalization run.
+  Fermi level parameter. It should be within the energy gap and tuned to obtain the correct 
+  number of electrons. The parameter can be estimated, for example, from the previous 
+  diagonalization run.
 
 OMM.RcLWF 9.5 Bohr (length)
-
   Localization radius for LWFs (only initial one in the case OMM.UseSparse false).
 
 OMM.RcLWFInit 0.0 Bohr (length)
+  Initial localization radius for LWFs. Is the same as OMM.RcLWF if set to 0 or negative.
 
-  Initial localization radius for LWFs. Is the same as OMM.RcLWF if
-  set to 0 or negative.
+OMM.WriteUseLib false (logical, experimental)
+  If true, the DBCSR library is used for writing the restart files for LWFs in parallel. 
+  Otherwise the output is performed by the head node only. Note that 
+  the restart files should be read in the same way as written before.
 
-OMM.WriteUseLib false (logical)
-
-  If true, the DBCSR library is used for writing the restart files for
-  LWFs in parallel. Otherwise the output is performed by the head node
-  only. Note that the restart files should be read in the same way as
-  written before.
-
-OMM.ReadUseLib false (logical)
-
-  If true, the DBCSR library is used for reading the restart files for
-  LWFs in parallel. Otherwise the files are accessed by the head node
-  only. Note that the restart files should be read in the same way as
-  written before.
+OMM.ReadUseLib false (logical, experimental)
+  If true, the DBCSR library is used for reading the restart files for LWFs in parallel. 
+  Otherwise the files are accessed by the head node only. Note that the 
+  restart files should be read in the same way as written before.
 
 OMM.BlockSizeC (BlockSize * N_wf)/N_bf (integer)
-
-  The blocksize for LWFs. The default value corresponds to BlockSize
-  multiplied by the total number of LWFs N_wf and divided by the total
-  number of basis functions N_bf.
+  The blocksize for LWFs. The default value corresponds to BlockSize multiplied
+  by the total number of LWFs N_wf and divided by the total number of basis functions N_bf.
 
 OMM.Extrapolate false (logical)
-
-  Specifies whether to estimate LWFs for the next MD step by linear
-  extrapolation based on the results of two previous MD steps. If
-  false, the same LWFs as obtained at the previous step are used for
-  the initial guess. In the case of SolutionMethod BLOMM, the change
-  in the sparsity pattern is taken into account and corresponding LWF
-  coefficients are set to zero.
+  Specifies whether to estimate LWFs for the next MD step by linear extrapolation based on the
+  results of two previous MD steps. If false, the same LWFs as obtained at the previous step are
+  used for the initial guess. When using sparse matrices, the change in the sparsity
+  pattern is taken into account and corresponding LWF coefficients are set to zero.
 
 OMM.UseCholesky false (logical)
-
-  Specifies whether to perform Cholesky factorization of the
-  generalized eigenvalue problem.  This removes the overlap matrix
-  from the problem but also destroys the sparsity of the Hamiltonian.
-  Only applicable for OMM.UseSparse false in the case when OMM.Eta is
-  set to 0.
+  Specifies whether to perform Cholesky factorization of the generalized eigenvalue problem. 
+  This removes the overlap matrix from the problem but also destroys the sparsity of the Hamiltonian.
+  Only applicable for OMM.UseSparse false in the case when OMM.UseKimFunctional false.
 
 OMM.Precon -1 (integer)
-
-  The number of SCF steps for all MD steps for which to apply a
-  preconditioning scheme based on the overlap and kinetic energy
-  matrices. For negative values, preconditioning is applied always.
-  Cannot be used with OMM.UseCholesky true. Only applicable for
-  OMM.UseSparse false.
+  The number of SCF steps for all MD steps for which to apply a preconditioning scheme based on
+  the overlap and kinetic energy matrices. For negative values, preconditioning is applied always.
+  Cannot be used with OMM.UseCholesky true. Only applicable for OMM.UseSparse false.
 
 OMM.PreconFirstStep OMM.Precon (integer)
-
-  The number of SCF steps of the first MD step for which to apply the
-  preconditioning scheme.  If present, this will overwrite the value
-  of OMM.Precon for the first MD step.  Only applicable for
-  OMM.UseSparse false.
+  The number of SCF steps of the first MD step for which to apply the preconditioning scheme.
+  If present, this will overwrite the value of OMM.Precon for the first MD step.
+  Only applicable for OMM.UseSparse false.
 
 OMM.TPreconScale 10 Ry (energy)
-
-  The scale for kinetic energy preconditioning. Only applicable for
-  OMM.UseSparse false.
-
-OMM.NumLWFs N_occ (integer)
-
-  The number of LWFs in calculations with OMM.UseSparse false. By
-  default, equals the number of occupied states, N_occ. Hovewer, can
-  be increased to use in conjunction with OMM.Eta setting the Fermi
-  level, similar to the functional of Kim et al.
+  The scale for kinetic energy preconditioning. Only applicable for OMM.UseSparse false.
