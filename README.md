@@ -45,6 +45,7 @@ It currently offers, in addition to the features in `master`:
     * Support for mixed boundary conditions through the PSolver library.
     * A re-designed OMM linear-scaling method, leveraging the DBCSR library.
     * Support for basis-set contraction.
+    * Support for the DFT-D3 dispersion model
     
 Note that the libPSML and libGridXC libraries are now
 mandatory. Please see the 'Compilation' section of the manual for

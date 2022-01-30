@@ -297,6 +297,9 @@ OBJS += contract_orthogonalization.o contract_overfsm.o contract_overlap.o
 OBJS += contract_phirphi.o contract_predcoef.o contract_siesta_forces.o
 OBJS += contract_spinorb.o contract_vmat_prim.o contract_fixed.o
 
+# DFT-D3
+OBJS += grimme_dispersion_m.o
+
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
 
@@ -872,13 +875,13 @@ final_H_f_stress.o: alloc.o atomlist.o class_SpData1D.o class_SpData2D.o
 final_H_f_stress.o: class_SpData2D.o compute_max_diff.o contract_basis.o
 final_H_f_stress.o: contract_dftu.o contract_kinefsm.o contract_matrix.o
 final_H_f_stress.o: contract_nlefsm.o contract_overfsm.o contract_spinorb.o
-final_H_f_stress.o: dftu.o dftu_specs.o dnaefs.o files.o grdsam.o io_hsx.o
-final_H_f_stress.o: kinefsm.o m_dipol.o m_energies.o m_forces.o m_mpi_utils.o
-final_H_f_stress.o: m_ncdf_siesta.o m_ntm.o m_spin.o m_stress.o m_ts_io.o
-final_H_f_stress.o: m_ts_options.o metaforce.o molecularmechanics.o naefs.o
-final_H_f_stress.o: nlefsm.o overfsm.o parallel.o siesta_geom.o
-final_H_f_stress.o: siesta_options.o sparse_matrices.o spinorbit.o sys.o
-final_H_f_stress.o: ts_kpoint_scf.o units.o
+final_H_f_stress.o: dftu.o dftu_specs.o dnaefs.o files.o grdsam.o
+final_H_f_stress.o: grimme_dispersion_m.o io_hsx.o kinefsm.o m_dipol.o
+final_H_f_stress.o: m_energies.o m_forces.o m_mpi_utils.o m_ncdf_siesta.o
+final_H_f_stress.o: m_ntm.o m_spin.o m_stress.o m_ts_io.o m_ts_options.o
+final_H_f_stress.o: metaforce.o molecularmechanics.o naefs.o nlefsm.o overfsm.o
+final_H_f_stress.o: parallel.o siesta_geom.o siesta_options.o sparse_matrices.o
+final_H_f_stress.o: spinorbit.o sys.o ts_kpoint_scf.o units.o
 find_kgrid.o: alloc.o minvec.o parallel.o precision.o units.o
 fire_optim.o: alloc.o m_fire.o m_mpi_utils.o parallel.o precision.o
 fire_optim.o: siesta_options.o units.o
@@ -898,6 +901,7 @@ gradient.o: alloc.o globalise.o m_mpi_utils.o onmod.o precision.o
 gradientlomem.o: alloc.o globalise.o onmod.o precision.o
 grdsam.o: alloc.o dhscf.o files.o m_mpi_utils.o m_partial_charges.o m_spin.o
 grdsam.o: parallel.o precision.o siesta_geom.o siesta_options.o sys.o units.o
+grimme_dispersion_m.o: alloc.o periodic_table.o precision.o
 hsparse.o: alloc.o atm_types.o atmfuncs.o atomlist.o dftu_specs.o listsc.o
 hsparse.o: mneighb.o parallel.o parallelsubs.o precision.o radial.o sorting.o
 hsparse.o: sparse_matrices.o
@@ -1452,16 +1456,16 @@ siesta_forces.o: state_init.o sys.o timer.o ts_dq.o units.o write_subs.o
 siesta_geom.o: precision.o
 siesta_init.o: alloc.o atomlist.o bands.o class_Fstack_Pair_Geometry_SpData2D.o
 siesta_init.o: contract_basis_core.o diag_option.o files.o flook_siesta.o
-siesta_init.o: ioxv.o kpoint_ldos.o kpoint_pdos.o kpoint_scf.o ksvinit.o
-siesta_init.o: local_DOS.o m_check_walltime.o m_cite.o m_energies.o m_eo.o
-siesta_init.o: m_fixed.o m_forces.o m_iostruct.o m_mpi_utils.o m_new_dm.o
-siesta_init.o: m_rmaxh.o m_spin.o m_steps.o m_supercell.o m_timer.o
-siesta_init.o: m_wallclock.o memory_log.o metaforce.o molecularmechanics.o
-siesta_init.o: object_debug.o parallel.o parallelsubs.o projected_DOS.o
-siesta_init.o: reinit_m.o runinfo_m.o siesta_cmlsubs.o siesta_dicts.o
-siesta_init.o: siesta_geom.o siesta_options.o sparse_matrices.o spin_subs.o
-siesta_init.o: struct_init.o sys.o timer.o timestamp.o ts_init.o units.o
-siesta_init.o: version.o writewave.o zmatrix.o
+siesta_init.o: grimme_dispersion_m.o ioxv.o kpoint_ldos.o kpoint_pdos.o
+siesta_init.o: kpoint_scf.o ksvinit.o local_DOS.o m_check_walltime.o m_cite.o
+siesta_init.o: m_energies.o m_eo.o m_fixed.o m_forces.o m_iostruct.o
+siesta_init.o: m_mpi_utils.o m_new_dm.o m_rmaxh.o m_spin.o m_steps.o
+siesta_init.o: m_supercell.o m_timer.o m_wallclock.o memory_log.o metaforce.o
+siesta_init.o: molecularmechanics.o object_debug.o parallel.o parallelsubs.o
+siesta_init.o: projected_DOS.o reinit_m.o runinfo_m.o siesta_cmlsubs.o
+siesta_init.o: siesta_dicts.o siesta_geom.o siesta_options.o sparse_matrices.o
+siesta_init.o: spin_subs.o struct_init.o sys.o timer.o timestamp.o ts_init.o
+siesta_init.o: units.o version.o writewave.o zmatrix.o
 siesta_master.o: iopipes.o iosockets.o precision.o sys.o
 siesta_move.o: atomlist.o broyden_optim.o cell_broyden_optim.o
 siesta_move.o: cell_fire_optim.o dynamics.o fire_optim.o flook_siesta.o ioxv.o

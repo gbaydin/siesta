@@ -81,6 +81,7 @@
 
       use m_diag_option, only: read_diag, print_diag
       use m_diag_option, only: diag_recognizes_neigwanted
+      use grimme_dispersion_m, only : dftd3_initialize
 
 #ifdef SIESTA__FLOOK
       use siesta_dicts, only : dict_populate
@@ -329,6 +330,9 @@ C     Initialise MPI and set processor number
 
 !     Initialise force field component
       call inittwobody( )
+
+!     Initialise D3 corrections module.
+      call dftd3_initialize( )
 
 !     Initialize pseudopotentials and atomic orbitals
       if (IOnode) call initatom( ns )

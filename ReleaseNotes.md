@@ -6,6 +6,7 @@ grouped under headings representing past (and upcoming) releases.
 
 ## MaX3 release branch
 
+* Added support for DFT-D3 dispersion model
 * Added support for basis contraction
 
 ## MaX2 release branch

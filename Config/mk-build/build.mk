@@ -381,6 +381,28 @@ endif
 FPPFLAGS += $(FPPFLAGS_GRID) 
 # -------------------------------------------------
 
+# ------------- DFT-D3 configuration -----------
+
+# Must set DFTD3_ROOT to the installation location of the D3 library.
+# https://github.com/awvwgk/simple-dftd3
+# 
+ifeq ($(WITH_DFTD3),1)
+
+ifndef DFTD3_ROOT
+   $(error you need to define DFTD3_ROOT in your arch.make)
+ endif
+
+FPPFLAGS_DFTD3 = $(DEFS_PREFIX)-DSIESTA__DFTD3
+
+ # pkgconfig (or pkgconf) is needed to handle this
+
+ DFTD3_INCFLAGS = $(shell PKG_CONFIG_PATH=$(DFTD3_ROOT)/lib/pkgconfig pkg-config --cflags s-dftd3 mctc-lib)
+ DFTD3_LIBS = $(shell PKG_CONFIG_PATH=$(DFTD3_ROOT)/lib/pkgconfig pkg-config --libs s-dftd3 mctc-lib)
+
+ FPPFLAGS += $(FPPFLAGS_DFTD3)
+ INCFLAGS += $(DFTD3_INCFLAGS)
+ LIBS     += $(DFTD3_LIBS)
+endif
 
 SYS=nag
 

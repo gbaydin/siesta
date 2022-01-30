@@ -31,7 +31,8 @@
       use siesta_geom
       use atomlist, only: no_u, iaorb, iphkb, qtot, indxuo, datm,
      &                    lastkb, no_s, rmaxv, indxua, iphorb, lasto,
-     &                    rmaxo, no_l, iprimit, lastpr, iaprim, nopr_s
+     &                    rmaxo, no_l, iprimit, lastpr, iaprim, nopr_s,
+     &                    iza
       use metaforce, only: lMetaForce, meta
       use molecularmechanics, only : twobody
       use m_nlefsm,     only: nlefsm, nlefsm_SO_off
@@ -73,6 +74,7 @@
       use m_ts_options, only : TS_HS_save
       use ts_kpoint_scf_m, only: ts_kpoint_scf, ts_gamma_scf
       use m_ts_io,      only : ts_write_TSHS,fname_TSHS, FC_index
+      use grimme_dispersion_m, only : dftd3_energy_forces
 
       use contract_basis   , only : doing_contractions, numMp, listMp,
      &                              listMptrp, maxnMp, prim_H_so_on
@@ -305,6 +307,10 @@
 !     Add on force field contribution if required
       call twobody( na_u, xa, isa, ucell, Emm,
      &              ifa=1, fa=fa, istr=1, stress=stress )
+
+!     Add D3 corrections to forces and energy (if required)
+      call dftd3_energy_forces( na_u, xa, iza, ucell, Evdw_d3, fa,
+     &                          stress )
 
 #ifdef MPI
 !     Global reduction of forces and stresses

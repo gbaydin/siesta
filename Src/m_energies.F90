@@ -46,6 +46,7 @@ module m_energies
   real(dp):: Uscf       ! SCF hartree electron energy,  calculated in dhscf
   real(dp):: Ebs        ! Band-structure energy, Tr(DM*H), calculated in compute_dm
   real(dp):: Eso        ! Spin-orbit energy
+  real(dp):: Evdw_d3    ! Grimme's D3 energy corrections.
   real(dp):: Edftu      
   real(dp):: DEdftu
 
@@ -98,6 +99,7 @@ contains
     Uscf = 0._dp
     Ebs = 0._dp
     Eso = 0._dp
+    Evdw_d3 = 0._dp
     Edftu = 0._dp      
     DEdftu = 0._dp
 
@@ -136,7 +138,7 @@ contains
     ! DUext (external electric field) -- should it be in or out?
     Etot = Ena + Ekin + Enl + Eso - Eions + &
         DEna + DUscf + DUext + Exc + &
-        Ecorrec + Emad + Emm + Emeta + Edftu
+        Ecorrec + Emad + Emm + Emeta + Edftu + Evdw_d3
 
     if ( TSrun ) then
       NEGF_Etot = Ena + NEGF_Ekin + NEGF_Enl - Eions + &
