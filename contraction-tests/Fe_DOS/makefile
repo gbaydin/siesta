@@ -21,7 +21,7 @@ variant=contracted
 completed:
 	@echo ">>>> Running $(name) test..."
 	@if [ -d $(variant) ] ; then rm -rf $(variant) ; fi; mkdir $(variant)
-	@cp -f Si.psf $(variant)/.
+	@cp -f Fe.psf $(variant)/.
 	@echo "    ==> Running SIESTA as $(MPI) $(SIESTA) -fdf ../$(name)_$(variant).fdf "
 	@(cd $(variant) ; $(MPI) $(SIESTA) ../$(name)_$(variant).fdf 2>&1 > $(name).out )
 

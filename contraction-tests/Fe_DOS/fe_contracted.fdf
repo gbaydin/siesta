@@ -18,14 +18,16 @@ NumberOfAtoms          1
   1  26  Fe
 %endblock ChemicalSpeciesLabel
 
-COOP.Write T
+COOP.Write F
 WFS.EnergyMax 10.0 eV
 Diag.ParallelOverK T
 
 
 # Basis
 Basis.Contraction T
-Basis.Contraction.Tol 0.01
+%block TotalContractedOrbitals
+ 1 10
+%endblock TotalContractedOrbitals
 
 PAO.EnergyShift       50 meV
 PAO.BasisSize         DZP

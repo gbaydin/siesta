@@ -759,9 +759,9 @@ contract_siesta_forces.o: contract_kinefsm.o contract_matrix.o
 contract_siesta_forces.o: contract_nlefsm_prim.o contract_optimization.o
 contract_siesta_forces.o: contract_orthogonalization.o contract_overlap.o
 contract_siesta_forces.o: contract_predcoef.o contract_spinorb.o m_energies.o
-contract_siesta_forces.o: m_ntm.o m_spin.o m_supercell.o parallel.o precision.o
-contract_siesta_forces.o: siesta_forces.o siesta_geom.o siesta_options.o
-contract_siesta_forces.o: sparse_matrices.o units.o
+contract_siesta_forces.o: m_io.o m_ntm.o m_spin.o m_supercell.o parallel.o
+contract_siesta_forces.o: precision.o siesta_forces.o siesta_geom.o
+contract_siesta_forces.o: siesta_options.o sparse_matrices.o units.o
 contract_spinorb.o: atmfuncs.o m_mpi_utils.o parallel.o parallelsubs.o
 contract_spinorb.o: precision.o spinorbit.o
 contract_vmat_prim.o: alloc.o atm_types.o atmfuncs.o atomlist.o

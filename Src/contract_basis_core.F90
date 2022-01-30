@@ -36,8 +36,8 @@ module contract_basis_c
                                     ! contraction coefficients.
   public :: contractions_on         ! Turns on contractions.
   public :: contractions_off        ! Turns off contractions.
-  public :: num_orbs                ! Returns the number of contracted
-                                    ! orbitals for a given atomic number.
+  public :: num_cont_orbs           ! Returns the number of contracted
+                                    ! orbitals for a given species.
   public :: cont_coef_c             ! Returns a contraction coefficient.
   public :: cont_deriv_c            ! Returns a single dEda value.
   public :: set_coef_c              ! Sets a contraction coefficient.
@@ -59,15 +59,17 @@ module contract_basis_c
                                     ! between all of the dEda terms.
   public :: set_primitives_coefficients ! Sets to 1 the (i,i) coefficients for
                                         ! non-contracted atom species.
-  
+
   private
-  
+
   logical :: do_contraction   = .false.
     !! Indicates whether we are using a contraction scheme.
   logical :: arrays_allocated = .false.
     !! Set to true if arrays are already allocated.
   logical, pointer :: is_primitive(:)
     !! Stores which species are kept in the primitive form.
+  integer, pointer :: ncont_spec(:)
+    !! Number of contracted orbitals for a given species.
 
   type :: contraction_coefficient
     !! Custom "contraction coefficient" structure.
@@ -83,7 +85,7 @@ module contract_basis_c
       !! Coefficient and dEda values.
   end type atom_contraction_base
 
-  
+
   integer :: total_coefficients = 0
     !! Total orbital-primitives relations.
   type(atom_contraction_base), allocatable :: atom_contractions(:)
@@ -251,13 +253,17 @@ end subroutine contractions_off
 !---------------------------------------------------------------!
 subroutine contract_atoms( )
   !! Contracts atoms
-  use alloc    , only: re_alloc
+  use alloc    , only: re_alloc, de_alloc
   use atm_types, only: species, nspecies
-  use fdf      , only: fdf_get, fdf_islist, fdf_list
+  use fdf      , only: fdf_get, fdf_islist, fdf_list, fdf_block, fdf_bline, &
+                       fdf_bmatch, fdf_bintegers, block_fdf, parsed_line
   implicit none
 
   integer          :: nlist, ispec
   integer, pointer :: primlist(:)
+
+  type(block_fdf)            :: bfdf
+  type(parsed_line), pointer :: pline
 
   if ( arrays_allocated ) return
 
@@ -272,7 +278,7 @@ subroutine contract_atoms( )
   if ( fdf_islist('Basis.Contraction.KeepPrimitive') ) then
     nlist = -1
     call fdf_list( 'Basis.Contraction.KeepPrimitive', nlist, primlist )
-    
+
     if ( nlist > 0 ) then
       nullify( primlist )
       call re_alloc( primlist, 1, nlist, 'primlist', 'contract_atoms' )
@@ -283,18 +289,49 @@ subroutine contract_atoms( )
           call die("ERROR: Basis.Contraction.KeepPrimitive has a species "&
                   &"index number higher than the total number of species.")
         is_primitive( primlist(ispec) ) = .true.
-        enddo
+      enddo
+
+      call de_alloc( primlist, 'primlist', 'contract_atoms' )
     endif
   endif
 
+  nullify( ncont_spec )
+  call re_alloc( ncont_spec, 1, nspecies, 'ncont_spec', &
+                 'contract_atoms' )
   do ispec = 1, nspecies
+    ncont_spec(ispec) = num_orbs(species(ispec)%z)
+  enddo
+
+  ! Finds block for custom number of contracted orbital for each species.
+  if ( fdf_block('Basis.Contraction.TotalOrbs', bfdf) ) then
+    do while( fdf_bline(bfdf,pline) )
+      if ( .not. fdf_bmatch(pline,'ii') ) cycle
+
+      ispec = fdf_bintegers(pline,1)
+
+      if ( ispec > nspecies ) &
+        call die("ERROR: contract_atoms. Species index larger than number"//&
+                 " of species in block Basis.Contraction.TotalOrbs.")
+      ncont_spec(ispec) = fdf_bintegers(pline,2)
+    enddo
+  endif
+
+  do ispec = 1, nspecies
+    ! Here we avoid having more contractions than primitives, which
+    ! wouldn't make any sense.
+    if ( ncont_spec(ispec) > species(ispec)%norbs ) &
+      ncont_spec(ispec) = species(ispec)%norbs
+
+    if ( species(ispec)%norbs == ncont_spec(ispec) ) &
+      is_primitive(ispec) = .true.
+
     if ( is_primitive(ispec) ) then
-      species(ispec)%n_cont_orbs = species(ispec)%norbs
+      ncont_spec(ispec)          = species(ispec)%norbs
       species(ispec)%contracted  = .false.
     else
-      species(ispec)%n_cont_orbs = num_orbs(species(ispec)%z)
       species(ispec)%contracted  = .true.
     endif
+    species(ispec)%n_cont_orbs = ncont_spec(ispec)
   enddo
 end subroutine contract_atoms
 
@@ -316,16 +353,25 @@ function num_orbs( atom_z ) result( n_cont_orbs )
     ! s block metals, valence (s)
     n_cont_orbs = 1
   case ( 5:10, 13:18, 31:36, 49:54, 81:86, 113:118 )
-    ! p block, valence (s+p)
-    n_cont_orbs = 4
+    ! p block, valence (s+p) with polarization (d).
+    n_cont_orbs = 9
   case ( 21:30, 39:48, 71:80, 103:112 )
-    ! transition metals, valence (s+d)
-    n_cont_orbs = 6
+    ! transition metals, valence (s+d) with polarization (p).
+    n_cont_orbs = 9
   case ( 57:70, 89:102 )
     ! f-block, valence (s+d+f)
     n_cont_orbs = 13
   end select
 end function num_orbs
+
+function num_cont_orbs( ispec ) result( n_cont_orbs )
+  implicit none
+  integer, intent(in)  :: ispec
+    !! Atomic number.
+  integer :: n_cont_orbs
+
+  n_cont_orbs = ncont_spec(ispec)
+end function num_cont_orbs
 
 subroutine setup_contractions( atm_species, n_atoms )
   !! Allocates the contractions array according to the atomic species
@@ -403,6 +449,8 @@ subroutine destroy_contractions_c( )
 
   if ( associated(is_primitive) ) &
     call de_alloc( is_primitive, 'is_primitive', 'destroy_contractions_c' )
+  if ( associated(ncont_spec) ) &
+    call de_alloc( ncont_spec  , 'ncont_spec'  , 'destroy_contractions_c' )
 end subroutine destroy_contractions_c
 
 subroutine normalize_contraction( i_atom, i_spec, i_orb, n_term )
@@ -607,7 +655,7 @@ subroutine rms_derivs_c( total_rms, max_der, max_atom_idx, skip_atom )
       enddo
       enddo
     enddo
-  else 
+  else
     do iatom = 1, size(atom_contractions,1)
     do iorb  = 1, size(atom_contractions(iatom)%coeffs,1)
     do iprim = 1, size(atom_contractions(iatom)%coeffs,2)
