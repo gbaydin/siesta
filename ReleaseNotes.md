@@ -4,6 +4,10 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+## MaX3 release branch
+
+* Added support for basis contraction
+
 ## MaX2 release branch
 
 * Enhancements to OMM method: spin, dual dense/sparse support in BLOMM

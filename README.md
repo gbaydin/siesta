@@ -27,7 +27,7 @@ Alternatively, manuals in pdf can be found in the Documentation section of the m
 For bug reports, and other code suggestions, please follow the guidelines
 in the file Docs/REPORTING_BUGS
 
-### MaX2 branch
+### MaX3 branch
 This is a special branch that contains all the features currently
 implemented within the [MaX Center of
 Excellence](http://www.max-centre.eu) EU H2020 project. It is
@@ -44,6 +44,7 @@ It currently offers, in addition to the features in `master`:
     * Extra optimizations to the parallel operation.
     * Support for mixed boundary conditions through the PSolver library.
     * A re-designed OMM linear-scaling method, leveraging the DBCSR library.
+    * Support for basis-set contraction.
     
 Note that the libPSML and libGridXC libraries are now
 mandatory. Please see the 'Compilation' section of the manual for
