@@ -37,7 +37,10 @@ WITH_GRIDXC=1
 
 WITH_PSOLVER=0
 
-# These are both mandatory until wrapped correctly
+# These are both mandatory until wrapped correctly.
+# In particular, the omm-bundle provides MatrixSwitch,
+# needed also for TD-DFT.
+#
 WITH_OMM_SPARSE_BUNDLE=1
 WITH_DBCSR=1
 #------------------------------

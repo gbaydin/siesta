@@ -49,6 +49,9 @@ Note that the libPSML and libGridXC libraries are now
 mandatory. Please see the 'Compilation' section of the manual for
 installation instructions and extra building advice.
 
+In this version, the use of the OMM-bundle is mandatory, as it contains
+the MatrixSwitch library which is needed for the TD-DFT subsystem.
+
 The ELSI library (and ELPA) are recommended. 
 
 Please see 000_INSTALL for installation instructions, and README_ELSI
