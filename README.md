@@ -28,7 +28,6 @@ For bug reports, and other code suggestions, please follow the guidelines
 in the file Docs/REPORTING_BUGS
 
 ### MaX2 branch
-
 This is a special branch that contains all the features currently
 implemented within the [MaX Center of
 Excellence](http://www.max-centre.eu) EU H2020 project. It is
@@ -45,6 +44,15 @@ It currently offers, in addition to the features in `master`:
     * Extra optimizations to the parallel operation.
     * Support for mixed boundary conditions through the PSolver library.
     * A re-designed OMM linear-scaling method, leveraging the DBCSR library.
+    
+Note that the libPSML and libGridXC libraries are now
+mandatory. Please see the 'Compilation' section of the manual for
+installation instructions and extra building advice.
+
+In this version, the use of the OMM-bundle is mandatory, as it contains
+the MatrixSwitch library which is needed for the TD-DFT subsystem.
+
+The ELSI library (and ELPA) are recommended. 
 
 Please see 000_INSTALL for installation instructions, and README_ELSI
 and README_OMM for important information.
