@@ -16,15 +16,64 @@ module qmmm_structure
       !! The value of the partial charge in e-.
     real(dp), pointer :: f(:,:) => null()
       !! The forces acting over said charges.
+    real(dp), pointer :: Vpc(:) => null()
+      !! The electrostatic potential on grid generated
+      !! by the MM partial charges.
   contains
+    procedure :: update      => update_charges
     procedure :: receive_rpc => read_rpc
     procedure :: send_forces => write_forces
+    procedure :: add_potential
+    procedure :: subtract_potential
   end type mm_struct_t
 
   type(mm_struct_t), public :: mm_charges
     !! The main structure containing all partial charges information.
 
 contains
+
+  subroutine update_charges( this, na_qm, rqm, rmaxo, ucell )
+    use alloc         , only : re_alloc, de_alloc
+    use precision     , only : dp
+    use qmmm_core     , only : qmmm_cutoff, doing_QMMM
+    use qmmm_neighbour, only : update_qmmm_mneighb
+
+    !! Reads input QMMM charges and updates neighbour lists.
+    implicit none
+    class(mm_struct_t), intent(out)   :: this
+      !! The structure containing MM information.
+    integer           , intent(in)    :: na_qm
+      !! Number of QM atoms.
+    real(dp)          , intent(in)    :: rqm(3,na_qm)
+      !! Positions of QM atoms.
+    real(dp)          , intent(in)    :: rmaxo
+      !! Maximum orbital radius.
+    real(dp)          , intent(inout) :: ucell(3,3)
+      !! Periodic unit cell.
+
+    integer  :: ntot
+    real(dp) :: qmmmcut
+    real(dp), pointer :: rtot(:,:)
+
+    if ( .not. doing_QMMM() ) return
+
+    call this%receive_rpc( )
+    if ( this%n < 1 ) return
+
+    ntot = na_qm + this%n
+
+    nullify( rtot )
+    call re_alloc( rtot, 1, 3, 1, ntot, 'rtot', 'update_charges' )
+
+    rtot(1:3,1:na_qm)      = rqm(1:3,1:na_qm)
+    rtot(1:3,na_qm+1:ntot) = this%r(1:3,1:this%n)
+
+    qmmmcut = qmmm_cutoff( )
+    call update_qmmm_mneighb( na_qm, this%n, ntot, rtot, ucell, &
+                              this%pc, qmmmcut, rmaxo )
+
+    call de_alloc( rtot, 'rtot', 'update_charges' )
+  end subroutine update_charges
 
   subroutine read_rpc( this )
     !! Reads the total number of partial charges, their positions
@@ -38,6 +87,8 @@ contains
     use m_io     , only : io_getout
     use parallel , only : IOnode
     use precision, only : dp
+    use sys      , only : die
+    use units    , only : Ang
 
     implicit none
     class(mm_struct_t), intent(out) :: this
@@ -67,7 +118,7 @@ contains
     endif
     if ( IOnode ) &
       write( stdOut,'(A31,I7,A16)' ) 'Running QM/MM calculation with ',&
-                                     this%n, 'partial charges.'
+                                     this%n, ' partial charges.'
 
     ! Allocates and initalises arrays to zero.
     call re_alloc( this%r , 1, 3, 1, this%n, 'r' , 'read_rpc' )
@@ -86,16 +137,17 @@ contains
       if ( iCrg > this%n ) &
         call die( 'Error while reading PartialCharges block.' )
 
-      this%r(1,iCrg) = fdf_breals( pline, 1 )
-      this%r(2,iCrg) = fdf_breals( pline, 2 )
-      this%r(3,iCrg) = fdf_breals( pline, 3 )
+      this%r(1,iCrg) = fdf_breals( pline, 1 ) * Ang
+      this%r(2,iCrg) = fdf_breals( pline, 2 ) * Ang
+      this%r(3,iCrg) = fdf_breals( pline, 3 ) * Ang
       this%pc(iCrg)  = fdf_breals( pline, 4 )
     enddo
   end subroutine read_rpc
 
   subroutine write_forces( this )
     !! Writes forces acting over partial charges to an output file.
-    use m_io, only : io_assign, io_close
+    use m_io , only : io_assign, io_close
+    use units, only : Ang, eV
 
     implicit none
     class(mm_struct_t), intent(in) :: this
@@ -110,10 +162,71 @@ contains
 
     do iCrg = 1, this%n
       write( funit, '(F14.7,F14.7,F14.7)') &
-        this%f(1,iCrg), this%f(2,iCrg), this%f(3,iCrg)
+        this%f(1,iCrg) * Ang / eV, this%f(2,iCrg) * Ang / eV, &
+        this%f(3,iCrg) * Ang / eV
     enddo
 
     call io_close( funit )
   end subroutine write_forces
+
+  subroutine add_potential( this, ntpl, nspin, V_scf )
+    !! Adds the partial charges grid potential to a potential
+    !! depending on both the grid and spin.
+    use precision, only : dp
+
+    implicit none
+    class(mm_struct_t), intent(in)    :: this
+      !! The structure containing MM information.
+    integer           , intent(in)    :: ntpl
+      !! Total number of points in grid.
+    integer           , intent(in)    :: nspin
+      !! Number of spin coordinates.
+    real(dp)          , intent(inout) :: V_scf(ntpl, nspin)
+      !! The grid potential over which the partial charges potential
+      !! is added.
+
+    integer :: ip, ispin
+
+    if ( this%n < 1 ) return
+!$OMP parallel default(shared), private(ip,ispin)
+    do ispin = 1, nspin
+!$OMP do
+      do ip = 1, ntpl
+        V_scf(ip,ispin) = V_scf(ip,ispin) + this%Vpc(ip)
+      enddo
+!$OMP end do
+    enddo
+!$OMP end parallel
+  end subroutine add_potential
+
+  subroutine subtract_potential( this, ntpl, nspin, V_scf )
+    !! Subtract the partial charges grid potential from a potential
+    !! depending on both the grid and spin.
+    use precision, only : dp
+
+    implicit none
+    class(mm_struct_t), intent(in)    :: this
+      !! The structure containing MM information.
+    integer           , intent(in)    :: ntpl
+      !! Total number of points in grid.
+    integer           , intent(in)    :: nspin
+      !! Number of spin coordinates.
+    real(dp)          , intent(inout) :: V_scf(ntpl, nspin)
+      !! The grid potential from which the partial charges potential
+      !! is subtracted.
+
+    integer :: ip, ispin
+
+    if ( this%n < 1 ) return
+!$OMP parallel default(shared), private(ip,ispin)
+    do ispin = 1, nspin
+!$OMP do
+      do ip = 1, ntpl
+        V_scf(ip,ispin) = V_scf(ip,ispin) - this%Vpc(ip)
+      enddo
+!$OMP end do
+    enddo
+!$OMP end parallel
+  end subroutine subtract_potential
 
 end module qmmm_structure

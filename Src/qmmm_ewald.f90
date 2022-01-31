@@ -10,7 +10,7 @@ module qmmm_ewald_m
   type qmmm_ewald_t
     !! Contains all the information regarding QM-MM Ewald
     !! summation for Coulomb interactions.
-    real(dp) :: rcut  = 10.0_dp
+    real(dp) :: rcut  = 20.0_dp
       !! Ewald radius that separates direct and reciprocal
       !! summations. Used to set alpha and k-cutoff.
     real(dp) :: alpha = 0.0_dp
@@ -45,18 +45,14 @@ module qmmm_ewald_m
   type(qmmm_smooth_t), public :: smooth_potential
 contains
 
-  subroutine set_qmmm_ewald( ewald_cutoff_in )
+  subroutine set_qmmm_ewald( )
     !! Initialises Ewald summation variables and reads inputs.
     use fdf      , only : fdf_get
     use precision, only : dp
 
     implicit none
-    real(dp), intent(in) :: ewald_cutoff_in
-      !! Ewald cutoff for the separation between direct and reciprocal
-      !! space sums. It is overwritten if the option is also present in
-      !! the fdf file.
 
-    qmmm_ewald%rcut = fdf_get( 'QMMM.Ewald.rcut', ewald_cutoff_in, 'Bohr' )
+    qmmm_ewald%rcut = fdf_get( 'QMMM.Ewald.rcut', qmmm_ewald%rcut, 'Bohr' )
     call qmmm_ewald%calc_coef()
 
     smooth_potential%on = fdf_get( 'QMMM.SmoothElectrode', smooth_potential%on )

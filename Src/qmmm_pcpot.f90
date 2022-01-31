@@ -7,7 +7,7 @@ module qmmm_pcpot_m
    private
 contains
 
-  subroutine qmmm_pcpot( qmcell, ntpl, ntm, Rho, Vqm )
+  subroutine qmmm_pcpot( qmcell, ntpl, ntm, nml, nsm, Rho )
     !! Calculates the potential for a set of partial charges.
     !! This subroutine acts as an interface for the main methods of calculation.
     use alloc         , only : re_alloc, de_alloc
@@ -21,52 +21,42 @@ contains
       !! Total number of grid points.
     integer     , intent(in)    :: ntm(3)
       !! Number of mesh points along each axis.
+    integer     , intent(in)    :: nml(3)
+    integer     , intent(in)    :: nsm
     real(dp)    , intent(in)    :: qmcell(3,3)
       !! Unit cell vectors.
     real(grid_p), intent(in)    :: Rho(ntpl)
       !! Electron density in the grid.
-    real(grid_p), intent(inout) :: Vqm(ntpl)
-      !! Electrostatic potential for the QM region.
-
-    integer :: ipt
-    real(grid_p), pointer :: Vcrg(:)
 
     if ( .not. doing_QMMM() ) return
-
-    ! Updates classical partial charges distribution.
-    call mm_charges%receive_rpc()
-
     if ( mm_charges%n < 1 ) return
-    call re_alloc( Vcrg, 1, ntpl, 'Vcrg', 'qmmm_pcpot' )
+
+    if ( associated( mm_charges%Vpc ) ) &
+      call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
+
+    nullify( mm_charges%Vpc )
+    call re_alloc( mm_charges%Vpc, 1, ntpl, 'Vpc', 'qmmm_pcpot' )
 
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
       call pcpot_ewald( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
-                        ntpl, ntm, Rho, Vcrg )
+                        ntpl, ntm, Rho, mm_charges%Vpc )
     case ( COULOMB_REAL_CUTOFF )
       call pcpot_direct( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
-                         ntpl, ntm, Rho, Vcrg )
+                         ntpl, ntm, Rho, mm_charges%Vpc )
     case default
-      call de_alloc( Vcrg, 'Vcrg', 'qmmm_pcpot' )
+      call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction." )
     end select
 
-!$OMP parallel default(shared), private(ipt)
-!$OMP do
-    do ipt = 1, ntpl
-      Vqm(ipt) = Vqm(ipt) + Vcrg(ipt)
-    enddo
-!$OMP end do
-!$OMP end parallel
-
-    call de_alloc( Vcrg, 'Vcrg', 'qmmm_pcpot' )
+    !call reord( mm_charges%Vpc, mm_charges%Vpc, nml, nsm, -1 )
   end subroutine qmmm_pcpot
 
   subroutine pcpot_direct( na_mm, rmm, pc, qmcell, ntpl, ntm, Rho, Vpc )
     !! Calculates the potential using a cut-off scheme.
     use precision     , only : dp, grid_p
     use qmmm_core     , only : density_rcut
-    use qmmm_helper   , only : get_lattice_type
+    use qmmm_helper   , only : get_lattice_type, pbc_displ_vector
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
 
     implicit none
@@ -89,21 +79,24 @@ contains
 
     character :: lattice_type
     integer   :: ix, iy, iz, iat, js, icrd, ivec, imesh
-    real(dp)  :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3)
+    real(dp)  :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3), kcell(3,3)
 
     Vpc(:) = 0.0_grid_p
 
     if ( num_mmvecs == 0 ) return
+
     rcut_rho_A = density_rcut()
     rcut_rho2  = rcut_rho_A * rcut_rho_A
     rcut_rho_A = 1.0_dp / rcut_rho_A
     lattice_type = get_lattice_type( qmcell )
+    call reclat( qmcell, kcell, 0 )
 
     ! Loop over the mesh points
     do iz = 0, ntm(3) -1
+      imesh = ntm(1) * ntm(2) * iz
     do iy = 0, ntm(2) -1
     do ix = 0, ntm(1) -1
-      imesh = 1 + ix + ntm(1) * iy + ntm(1) * ntm(2) * iz
+      imesh = 1 + imesh
 
       ! Only for grid points where there is density of charge
       if ( abs( Rho(imesh) ) > 0.0_dp ) then
@@ -132,6 +125,7 @@ contains
             enddo
             enddo
           endif
+          call pbc_displ_vector( qmcell, kcell, drij )
           dist = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
 
           if ( dist > rcut_rho2 ) then
@@ -158,7 +152,7 @@ contains
     use precision     , only : dp, grid_p
     use qmmm_core     , only : density_rcut
     use qmmm_ewald_m  , only : qmmm_ewald, smooth_potential
-    use qmmm_helper   , only : vec_norm, get_lattice_type
+    use qmmm_helper   , only : vec_norm, get_lattice_type, pbc_displ_vector
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
     use sys           , only : die
 
@@ -210,13 +204,16 @@ contains
     lattice_type = get_lattice_type( qmcell )
     call reclat( qmcell, kcell, 0 )
 
-    n1max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( kcell(1,:), 3) ) )
+    drij(:) = kcell(1,:)
+    n1max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( drij, 3) ) )
     if ( n1max > ewald_nmax ) call die( 'mmforce_ewald: n1max > ewald_nmax' )
 
-    n2max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( kcell(2,:), 3) ) )
+    drij(:) = kcell(2,:)
+    n2max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( drij, 3) ) )
     if ( n2max > ewald_nmax ) call die( 'mmforce_ewald: n2max > ewald_nmax' )
 
-    n3max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( kcell(3,:), 3) ) )
+    drij(:) = kcell(3,:)
+    n3max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( drij, 3) ) )
     if ( n3max > ewald_nmax ) call die( 'mmforce_ewald: n3max > ewald_nmax' )
 
     kcut2 = qmmm_ewald%kcut * qmmm_ewald%kcut
@@ -263,6 +260,7 @@ contains
             enddo
             enddo
           endif
+          call pbc_displ_vector( qmcell, kcell, drij )
           dist = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
 
           ! Calculation of the external potential due to point charges plus

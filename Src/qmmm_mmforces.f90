@@ -50,7 +50,7 @@ contains
     !! a cut-off scheme.
     use precision     , only : dp, grid_p
     use qmmm_core     , only : density_rcut
-    use qmmm_helper   , only : get_lattice_type
+    use qmmm_helper   , only : get_lattice_type, pbc_displ_vector
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
 
     implicit none
@@ -77,11 +77,13 @@ contains
 
     character :: lattice_type
     integer   :: ix, iy, iz, imesh, iat, icrd, ivec, js
-    real(dp)  :: drij(3), rcut_rho2, stress_fact, dist, xm, ym, zm, dE
+    real(dp)  :: drij(3), rcut_rho2, stress_fact, dist, xm, ym, zm, dE, &
+                 kcell(3,3)
 
     if ( num_mmvecs == 0 ) return
     rcut_rho2   = ( density_rcut() ) ** 2
     stress_fact = 1.0_dp / ( dVol * real( ntpl, kind=dp ) )
+    call reclat( ucell, kcell, 0 )
 
     lattice_type = get_lattice_type( ucell )
     ! For now, we put a range of orbital equals to rmax0 (bohrs).
@@ -118,6 +120,7 @@ contains
             enddo
             enddo
           endif
+          call pbc_displ_vector( ucell, kcell, drij )
           dist = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
 
 
@@ -154,7 +157,7 @@ contains
     use precision     , only : dp, grid_p
     use qmmm_core     , only : density_rcut
     use qmmm_ewald_m  , only : qmmm_ewald
-    use qmmm_helper   , only : vec_norm, get_lattice_type
+    use qmmm_helper   , only : vec_norm, get_lattice_type, pbc_displ_vector
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
     use sys           , only : die
 
@@ -204,13 +207,16 @@ contains
     ! We calculate the reciprocal lattice vectors
     call reclat( ucell, kcell, 0 )
 
-    n1max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( kcell(1,:), 3) ) )
+    drij(:) = kcell(1,:)
+    n1max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( drij, 3) ) )
     if ( n1max > ewald_nmax ) call die( 'mmforce_ewald: n1max > ewald_nmax' )
 
-    n2max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( kcell(2,:), 3) ) )
+    drij(:) = kcell(2,:)
+    n2max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( drij, 3) ) )
     if ( n2max > ewald_nmax ) call die( 'mmforce_ewald: n2max > ewald_nmax' )
 
-    n3max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( kcell(3,:), 3) ) )
+    drij(:) = kcell(3,:)
+    n3max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( drij, 3) ) )
     if ( n3max > ewald_nmax ) call die( 'mmforce_ewald: n3max > ewald_nmax' )
 
     kcut2 = qmmm_ewald%kcut * qmmm_ewald%kcut
@@ -266,6 +272,7 @@ contains
             enddo
             enddo
           endif
+          call pbc_displ_vector( ucell, kcell, drij )
           dist2 = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
 
 

@@ -11,6 +11,7 @@ module qmmm_core
   public :: set_qmmm_cutoff
   public :: qmmm_coulomb_type
   public :: set_qmmm_coulomb_type
+  public :: initialize_qmmm
 
   ! These constants are used for reference in qmmm_coulomb.
   integer, public, parameter :: COULOMB_EWALD       = 1
@@ -95,27 +96,21 @@ contains
     qmmm_coulomb = coulomb_in
   end subroutine set_qmmm_coulomb_type
 
-  subroutine initialize_qmmm( qmmm_cut_in, ewald_cut_in )
+  subroutine initialize_qmmm( )
     !! Initializes the QMMM module and Ewald summation if necessary.
-    use fdf      , only : fdf_get
-    use precision, only : dp
+    use fdf         , only : fdf_get
+    use precision   , only : dp
+    use qmmm_ewald_m, only : set_qmmm_ewald
 
     implicit none
-    real(dp), intent(in) :: qmmm_cut_in
-      !! Input value for the QM-MM interaction cut-off.
-      !! Overwritten if present in the fdf.
-    real(dp), intent(in) :: ewald_cut_in
-      !! Input value for the Ewald cut-off for summations in the
-      !! direct space. Overwritten if present in the fdf.
 
-    !! If this is called, it means we ARE in a QM/MM calculation.
-    QMMM_on = .true.
+    QMMM_on = fdf_get( 'QMMM.Enabled', QMMM_on )
 
     qmmm_coulomb = fdf_get( 'QMMM.CoulombType', qmmm_coulomb )
     qmmm_cut     = fdf_get( 'QMMM.Cutoff'     , qmmm_cut    , 'Bohr' )
     rho_rcut     = fdf_get( 'QMMM.DensityCut' , rho_rcut    , 'Bohr' )
 
-    if ( qmmm_coulomb == COULOMB_EWALD ) call set_qmmm_ewald( ewald_cut_in )
+    if ( qmmm_coulomb == COULOMB_EWALD ) call set_qmmm_ewald( )
 
   end subroutine initialize_qmmm
 end module qmmm_core

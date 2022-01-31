@@ -5,6 +5,7 @@ module qmmm_helper
   public :: scalar_vec
   public :: get_lattice_type
   public :: get_pbc_vectors
+  public :: pbc_displ_vector
 
 contains
 
@@ -97,4 +98,42 @@ contains
                        drij(3) * kcell(3,3) )
     endif
   end subroutine get_pbc_vectors
+
+  subroutine pbc_displ_vector( cell, kcell, drij )
+    !! Readequates a distance vector drij taking into account periodic
+    !! boundary conditions.
+
+    use precision, only: dp
+    implicit none
+    real(dp), intent(in)    :: cell(3,3)
+      !! The direct cell vectors.
+    real(dp), intent(in)    :: kcell(3,3)
+      !! The reciprocal cell vectors.
+    real(dp), intent(inout) :: drij(3)
+      !! The input vector used for scanning.
+
+    character :: lattice_type
+    integer   :: iCrd, iVec, nk
+
+    lattice_type = get_lattice_type( cell )
+    if ( lattice_type == 'D' ) then
+      do iCrd = 1, 3
+        drij(iCrd) = drij(iCrd) - ANINT( drij(iCrd) / cell(iCrd,iCrd)) &
+                                * cell(iCrd,iCrd)
+      enddo
+    else
+      do iCrd = 1, 3
+        ! Here it is assumed that kcell is matrix of the reciprocal vectors
+        ! without 2*pi factor.
+        nk = ANINT( drij(1) * kcell(iCrd,1) + drij(2) * kcell(iCrd,2) &
+                  + drij(3) * kcell(iCrd,3) )
+        if ( nk == 0 ) cycle
+
+        do iVec = 1,3
+          drij(iCrd) = drij(iCrd) - cell(iVec,iCrd) * nk
+        enddo
+      enddo
+    endif
+  end subroutine pbc_displ_vector
+
 end module qmmm_helper

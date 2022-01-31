@@ -300,18 +300,11 @@ FC_SERIAL?=$(FC_DEFAULT)
 # makefiles. But in some other cases they are needed: VPATH, for
 # example, needs to be passed always.
 #
-<<<<<<< HEAD
 NCPS=ncps/src/libncps.a
 $(NCPS): $(PSML)
 	(cd ncps/src ; $(MAKE) -j 1 VPATH="$(VPATH)/ncps/src" \
 	ARCH_MAKE=$(ARCH_MAKE) \
 	"PSML_INCFLAGS=$(PSML_INCFLAGS)" \
-=======
-#--------------------------------------------------------------
-XMLPARSER=libxmlparser.a
-$(XMLPARSER):
-	(cd xmlparser ; $(MAKE) -j 1 "VPATH=$(VPATH)/xmlparser" \
->>>>>>> 2e0386052... Ensured proper compilation of the module.
 	FFFLAGS="$(FFLAGS:$(IPO_FLAG)=)" module)
 #--------------------------------------------------------------
 PSOP=psoplib/src/libpsop.a
@@ -534,7 +527,6 @@ libSiestaForces.a: $(OBJS) $(SYSOBJ)
 	-$(RANLIB) libSiestaForces.a
 #
 siesta: what version \
-<<<<<<< HEAD
                 $(MPI_INTERFACE) $(FDF) $(MS) $(NCPS) $(PSOP) \
                 $(COMP_LIBS) $(ALL_OBJS)
 	$(FC) -o siesta \
@@ -548,13 +540,6 @@ siesta: what version \
 	@echo "XMLf90 libs: $(XMLF90_LIBS)"
 	@echo "GRIDXC libs: $(GRIDXC_LIBS)"
 	@echo "--- end of reference section "
-=======
-                $(MPI_INTERFACE) $(FDF) $(WXML) $(XMLPARSER) \
-		$(XC) $(MS) $(COMP_LIBS) $(ALL_OBJS)
-	$(FC) -o siesta \
-	       $(LDFLAGS) $(ALL_OBJS) $(FDF) $(WXML) $(XMLPARSER) \
-               $(XC) $(MS) $(MPI_INTERFACE) $(COMP_LIBS) $(LIBS)
->>>>>>> 2e0386052... Ensured proper compilation of the module.
 
 # Notify users of erroneous transiesta compilation
 transiesta:
@@ -748,7 +733,7 @@ dhscf.o: m_ncdf_siesta.o m_partial_charges.o m_rhog.o m_spin.o m_ts_electype.o
 dhscf.o: m_ts_global_vars.o m_ts_hartree.o m_ts_options.o m_ts_voltage.o mesh.o
 dhscf.o: meshdscf.o meshsubs.o moremeshsubs.o ncdf_io.o parallel.o parsing.o
 dhscf.o: precision.o rhofft.o rhoofd.o rhoofdsp.o siesta_options.o sys.o
-dhscf.o: units.o vmat.o vmatsp.o qmmm_pcpot.o qmmm_mmforces.o
+dhscf.o: units.o vmat.o vmatsp.o qmmm_pcpot.o qmmm_mmforces.o qmmm_structure.o
 diag.o: alloc.o diag_option.o parallel.o precision.o sys.o
 diag2g.o: fermid.o intrinsic_missing.o parallel.o parallelsubs.o precision.o
 diag2g.o: sys.o writewave.o
@@ -1261,10 +1246,7 @@ projected_DOS.o: sparse_matrices.o sys.o units.o
 propor.o: precision.o sys.o
 proximity_check.o: chemical.o m_ts_global_vars.o mneighb.o parallel.o
 proximity_check.o: precision.o siesta_geom.o siesta_options.o units.o
-<<<<<<< HEAD
-=======
-pseudopotential.o: alloc.o atom_options.o interpolation.o precision.o sys.o
-qmmm_core.o: precision.o
+qmmm_core.o: precision.o qmmm_ewald.o
 qmmm_ewald.o: precision.o
 qmmm_helpers.o: precision.o
 qmmm_mmforces.o: alloc.o precision.o qmmm_core.o qmmm_ewald.o qmmm_helpers.o
@@ -1272,8 +1254,8 @@ qmmm_mmforces.o: qmmm_mneighb.o qmmm_structure.o sys.o
 qmmm_mneighb.o: alloc.o precision.o qmmm_helpers.o sys.o
 qmmm_pcpot.o: alloc.o precision.o qmmm_core.o qmmm_ewald.o qmmm_helpers.o
 qmmm_pcpot.o: qmmm_mneighb.o qmmm_structure.o sys.o
-qmmm_structure.o: alloc.o m_io.o parallel.o precision.o
->>>>>>> 2e0386052... Ensured proper compilation of the module.
+qmmm_structure.o: alloc.o m_io.o parallel.o precision.o qmmm_core.o
+qmmm_structure.o: qmmm_mneighb.o sys.o
 radfft.o: alloc.o bessph.o m_fft_gpfa.o precision.o
 radial.o: alloc.o interpolation.o precision.o xml.o
 read_options.o: files.o m_charge_add.o m_chess.o m_cite.o m_hartree_add.o
@@ -1381,8 +1363,13 @@ siesta_init.o: m_spin.o m_steps.o m_supercell.o m_timer.o m_wallclock.o
 siesta_init.o: memory_log.o metaforce.o molecularmechanics.o object_debug.o
 siesta_init.o: parallel.o parallelsubs.o projected_DOS.o reinit_m.o runinfo_m.o
 siesta_init.o: siesta_cmlsubs.o siesta_dicts.o siesta_geom.o siesta_options.o
+<<<<<<< HEAD
 siesta_init.o: sparse_matrices.o spin_subs.o struct_init.o sys.o timer.o
 siesta_init.o: timestamp.o ts_init.o units.o version.o writewave.o zmatrix.o
+=======
+siesta_init.o: sparse_matrices.o struct_init.o sys.o timer.o timestamp.o
+siesta_init.o: ts_init.o units.o version.o writewave.o zmatrix.o qmmm_core.o
+>>>>>>> de83987c1... Finished first version of QMMM module. Forces are wrong.
 siesta_master.o: iopipes.o iosockets.o precision.o sys.o
 siesta_move.o: atomlist.o broyden_optim.o cell_broyden_optim.o
 siesta_move.o: cell_fire_optim.o dynamics.o fire_optim.o flook_siesta.o ioxv.o
