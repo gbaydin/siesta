@@ -7,7 +7,7 @@ module qmmm_pcpot_m
    private
 contains
 
-  subroutine qmmm_pcpot( qmcell, ntpl, ntm, nml, nsm, Rho )
+  subroutine qmmm_pcpot( na_qm, r_qm, rcut_max, qmcell, ntpl, ntm, nml, nsm )
     !! Calculates the potential for a set of partial charges.
     !! This subroutine acts as an interface for the main methods of calculation.
     use alloc         , only : re_alloc, de_alloc
@@ -17,6 +17,12 @@ contains
     use qmmm_structure, only : mm_charges
 
     implicit none
+    integer     , intent(in)    :: na_qm
+      !! Number of QM atoms.
+    real(dp)    , intent(in)    :: r_qm(3,na_qm)
+      !! Atom cartesian positions.
+    real(dp)    , intent(in)    :: rcut_max
+      !! Highest rcut (i.e. orbital length) for all atoms.
     integer     , intent(in)    :: ntpl
       !! Total number of grid points.
     integer     , intent(in)    :: ntm(3)
@@ -25,8 +31,8 @@ contains
     integer     , intent(in)    :: nsm
     real(dp)    , intent(in)    :: qmcell(3,3)
       !! Unit cell vectors.
-    real(grid_p), intent(in)    :: Rho(ntpl)
-      !! Electron density in the grid.
+
+    real(grid_p), pointer :: dummyRho(:)
 
     if ( .not. doing_QMMM() ) return
     if ( mm_charges%n < 1 ) return
@@ -34,22 +40,26 @@ contains
     if ( associated( mm_charges%Vpc ) ) &
       call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
 
-    nullify( mm_charges%Vpc )
-    call re_alloc( mm_charges%Vpc, 1, ntpl, 'Vpc', 'qmmm_pcpot' )
+    nullify( mm_charges%Vpc, dummyRho )
+    call re_alloc( mm_charges%Vpc, 1, ntpl, 'Vpc'     , 'qmmm_pcpot' )
+    call re_alloc( dummyRho      , 1, ntpl, 'dummyRho', 'qmmm_pcpot' )
+    dummyRho(:) = 0.0_grid_p
+
+    call fill_auxrho( na_qm, qmcell, r_qm, ntm, ntpl, rcut_max, dummyRho )
 
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
       call pcpot_ewald( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
-                        ntpl, ntm, Rho, mm_charges%Vpc )
+                        ntpl, ntm, dummyRho, mm_charges%Vpc )
     case ( COULOMB_REAL_CUTOFF )
       call pcpot_direct( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
-                         ntpl, ntm, Rho, mm_charges%Vpc )
+                         ntpl, ntm, dummyRho, mm_charges%Vpc )
     case default
       call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction." )
     end select
 
-    !call reord( mm_charges%Vpc, mm_charges%Vpc, nml, nsm, -1 )
+    call de_alloc( dummyRho, 'dummyRho', 'qmmm_pcpot' )
   end subroutine qmmm_pcpot
 
   subroutine pcpot_direct( na_mm, rmm, pc, qmcell, ntpl, ntm, Rho, Vpc )
@@ -487,4 +497,85 @@ contains
     call de_alloc( S_real, 'S_real', 'pcpot_ewald' )
     call de_alloc( S_imag, 'S_imag', 'pcpot_ewald' )
   end subroutine pcpot_ewald
+
+
+  subroutine fill_auxrho( na_siesta, qmcell, rclas, ntm, ntpl, atm_rcut, &
+                          auxrho )
+
+    !! Fills an auxiliary electronic density on the grid, essentially filling
+    !! all of a given atom's "volume".
+    use precision, only : dp, grid_p
+    use sys      , only : die
+    implicit none
+
+    integer     , intent(in)    :: na_siesta
+      !! Total number of atoms.
+    real(dp)    , intent(in)    :: qmcell(3,3)
+      !! Unit cell size.
+    real(dp)    , intent(in)    :: rclas(3,na_siesta)
+      !! Atomic cartesian positions.
+    integer     , intent(in)    :: ntm(3)
+      !! Total number of points along each axis.
+    integer     , intent(in)    :: ntpl
+      !! Total number of grid points.
+    real(dp)    , intent(in)    :: atm_rcut
+      !! Maximum rcut for basis functions in all atoms.
+    real(grid_p), intent(inout) :: auxrho(ntpl)
+      !! Electronic density on grid.
+
+    integer  :: ia, ivec, imesh, ix, iy, iz, pix, piy, piz, nx, ny, nz, &
+                ipiv(3), icr(3), info
+    real(dp) :: rix, riy, riz, Bvec(3), A(3,3)
+
+    do ia = 1, na_siesta
+      Bvec(1:3) = rclas(1:3,ia)
+      do ivec = 1,3
+        A(1:3,ivec) = qmcell(1:3,ivec) / ntm(ivec)
+      enddo
+
+      call dgesv( 3, 1, A, 3, ipiv, Bvec, 3, info )
+
+      if ( info /= 0 ) &
+        call die( 'fill_auxrho: Failed to solve first system of equations.' )
+
+      icr(1) = int( Bvec(1) )
+      icr(2) = int( Bvec(2) )
+      icr(3) = int( Bvec(3) )
+
+      Bvec(1:3) = atm_rcut
+      do ivec = 1,3
+        A(1:3,ivec) = qmcell(1:3,ivec) / ntm(ivec)
+      enddo
+
+      call dgesv( 3, 1, A, 3, ipiv, Bvec, 3, info )
+      if ( info /= 0 ) &
+        call die( 'fill_auxrho: Failed to solve second system of equations.' )
+
+      nx = int( Bvec(1) ) +1
+      ny = int( Bvec(2) ) +1
+      nz = int( Bvec(3) ) +1
+
+      do iz = -nz, nz
+      do iy = -ny, ny
+      do ix = -nx, nx
+        rix = real( ix, kind = dp ) / real( nx, kind = dp )
+        riy = real( iy, kind = dp ) / real( ny, kind = dp )
+        riz = real( iz, kind = dp ) / real( nz, kind = dp )
+
+        if ( (rix*rix + riy*riy + riz*riz) > 1.0_dp ) cycle
+        pix   = icr(1) + ix
+        piy   = icr(2) + iy
+        piz   = icr(3) + iz
+        pix   = modulo( pix, ntm(1) )
+        piy   = modulo( piy, ntm(2) )
+        piz   = modulo( piz, ntm(3) )
+
+        imesh = 1 + pix + ntm(1) * piy + ntm(1) * ntm(2) * piz
+        auxrho(imesh) = 1.0_grid_p
+      enddo
+      enddo
+      enddo
+    enddo
+  end subroutine fill_auxrho
+
 end module qmmm_pcpot_m

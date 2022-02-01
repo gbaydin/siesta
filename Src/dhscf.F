@@ -406,7 +406,7 @@ C     Create Rhoatm using UNIFORM distr, in sequential form
       !! Here rhoatm is only used as a check for which are the relevant
       !! density points.
       call timer( 'QMMM Potential', 1 )
-      call qmmm_pcpot( cell, ntpl, ntm, nml, nsm, rhoatm )
+      call qmmm_pcpot( na, xa, rmax, cell, ntpl, ntm, nml, nsm )
       call timer( 'QMMM Potential', 2 )
 
 C     Allocate Temporal array
@@ -1607,6 +1607,8 @@ C ----------------------------------------------------------------------
       Exc =  Ex +  Ec
       Dxc = DEx + DEc
 
+      call mm_charges%add_potential( ntpl, nsd, Vaux )
+
 !     Vscf contains only Vxc, and is UNIFORM and sequential
 !     Now we add up the other contributions to it, at
 !     the same time that we get DRho back to true DeltaRho form
@@ -1632,8 +1634,6 @@ C ----------------------------------------------------------------------
         endif
       enddo
 !$OMP end parallel
-
-      call mm_charges%add_potential( ntpl, nsd, Vscf )
 
 C ----------------------------------------------------------------------
 C     Save total potential
@@ -1825,11 +1825,15 @@ C       Find contribution of neutral-atom potential
         call reord( Vna, Vna, nml, nsm, TO_SEQUENTIAL )
 
         if ( mm_charges%n > 0 ) then
+          call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
+     &                TO_CLUSTER )
           call PcPotOnMesh( na, isa, ntpl, indxua, dvol, Drho, rhoatm,
-     &                      mm_charges%Vpc, Uscf, fal )
+     &                      mm_charges%Vpc(:), Uscf, fal )
+          call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
+     &                TO_SEQUENTIAL )
 
-        ! Here we subtract the QMMM potential for forces calculation.
-          call mm_charges%subtract_potential( ntpl, nsd, Vscf )
+          ! Here we subtract the QMMM potential for forces calculation.
+          call mm_charges%subtract_potential( ntpl, nsd, Vaux )
         endif
 
         if (nodes.gt.1) then

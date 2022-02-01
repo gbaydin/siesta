@@ -83,7 +83,7 @@ contains
     call reclat( qmcell, kcell, 0 )
 
     ! For now, we put a range of orbital equals to rmax0 (bohrs)
-    rcoor = rmaxo + ( rcut_qmmm + 2.0_dp ) / 0.529177_dp
+    rcoor = rmaxo + rcut_qmmm
 
     ! Initialize routine for neighbour search. This call creates the cells.
 

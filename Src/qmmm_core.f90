@@ -25,7 +25,7 @@ module qmmm_core
     !! Used to avoid summing density points that are too close to
     !! partial charges; if not, summations might diverge.
 
-  real(dp) :: qmmm_cut = 30.0_dp
+  real(dp) :: qmmm_cut = 20.0_dp
     !! Cut-off for real-space QM/MM interactions.
 
   integer  :: qmmm_coulomb = COULOMB_EWALD

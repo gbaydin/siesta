@@ -1525,6 +1525,9 @@ C       It does nothing if we use synchronous communications.
       dfa = 0.0_dp
 
       do ia = 1, na
+        ! If atomic sphere does not intersec my Box
+        if ( ipa(ia) == 0 ) cycle
+
         iua = indxua(ia)
         is = isa(ia)
         func => species(is)%chlocal
@@ -1534,13 +1537,13 @@ C       It does nothing if we use synchronous communications.
         do iop = 1,mop
           ip0 = indexp( ipa(ia) + idop(iop) )
 
-          if (ip0 .gt. 0) then
+          if ( ip0 > 0 ) then
             ! Loop over sub-points
-            do isp = 1,nsp
+            do isp = 1, nsp
               dx(1:3) = xdop(1:3,iop) + xdsp(1:3,isp) - dxa(1:3,ia)
               r = sqrt( dot_product(dx,dx) )
 
-              if (r .lt. ra) then
+              if ( r < ra ) then
                 ip = isp + nsp * (ip0 - 1)
                 call psch( is, dx, pschloc, grpsch )
 
@@ -1548,7 +1551,7 @@ C       It does nothing if we use synchronous communications.
 
                 ! Forces calculation
                 do icrd = 1, 3
-                  dfa(icrd) = dvol * Vext(ip) * grpsch(icrd)
+                  dfa(icrd)     = dvol * Vext(ip) * grpsch(icrd)
                   fal(icrd,iua) = fal(icrd,iua) + dfa(icrd)
                 enddo
               endif
@@ -1569,10 +1572,10 @@ C       It does nothing if we use synchronous communications.
 #ifdef MPI
       ! Global reduction of DUext
       eloc = duext
-      call MPI_AllReduce(eloc,duext,1,MPI_double_precision,MPI_Sum,
-     .  MPI_Comm_World,MPIerror)
+      call MPI_AllReduce( eloc, duext, 1, MPI_double_precision,
+     .                    MPI_Sum, MPI_Comm_World, MPIerror )
 #endif
-      deallocate(totchar)
+      deallocate( totchar )
 
       end subroutine PcPotOnMesh
 
