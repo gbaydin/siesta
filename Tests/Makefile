@@ -63,7 +63,7 @@ tests = 32_h2o ag anneal-cont ar2_vdw batio3 benzene bessel bessel-rich \
 	si_coop	sic-slab si_fatbands sih sih_fire sih-mrrr sih_op_broyden \
 	sinw sinw_2 si-optical si_pdos_gamma si_pdos_kgrid \
 	var_cell wannier zmatrix \
-	TDDFT_h2o TDDFT_Ge
+	TDDFT_h2o TDDFT_Ge h2o_qmmm
 
 # Tests that won't work with more than a few processors
 tests_mpi_max2 = h2_bessel h_chain h_chain2 \
