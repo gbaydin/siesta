@@ -43,8 +43,8 @@ contains
     nullify( mm_charges%Vpc, dummyRho )
     call re_alloc( mm_charges%Vpc, 1, ntpl, 'Vpc'     , 'qmmm_pcpot' )
     call re_alloc( dummyRho      , 1, ntpl, 'dummyRho', 'qmmm_pcpot' )
-    dummyRho(:) = 0.0_grid_p
 
+    dummyRho(:) = 0.0_grid_p
     call fill_auxrho( na_qm, qmcell, r_qm, ntm, ntpl, rcut_max, dummyRho )
 
     select case ( qmmm_coulomb_type() )
@@ -58,7 +58,6 @@ contains
       call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction." )
     end select
-
     call de_alloc( dummyRho, 'dummyRho', 'qmmm_pcpot' )
   end subroutine qmmm_pcpot
 
@@ -103,10 +102,9 @@ contains
 
     ! Loop over the mesh points
     do iz = 0, ntm(3) -1
-      imesh = ntm(1) * ntm(2) * iz
     do iy = 0, ntm(2) -1
     do ix = 0, ntm(1) -1
-      imesh = 1 + imesh
+      imesh = 1 + ix + ntm(1) * iy + ntm(1) * ntm(2) * iz
 
       ! Only for grid points where there is density of charge
       if ( abs( Rho(imesh) ) > 0.0_dp ) then
@@ -148,6 +146,7 @@ contains
           endif
         enddo ! MM atoms
       endif   ! abs(Rho(imesh)) > 0
+
     enddo     ! grid X
     enddo     ! grid Y
     enddo     ! grid Z

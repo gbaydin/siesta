@@ -406,7 +406,7 @@ C     Create Rhoatm using UNIFORM distr, in sequential form
       !! Here rhoatm is only used as a check for which are the relevant
       !! density points.
       call timer( 'QMMM Potential', 1 )
-      call qmmm_pcpot( na, xa, rmax, cell, ntpl, ntm, nml, nsm )
+      call qmmm_pcpot( nua, xa, rmax, cell, ntpl, ntm, nml, nsm )
       call timer( 'QMMM Potential', 2 )
 
 C     Allocate Temporal array
@@ -1442,6 +1442,9 @@ C ----------------------------------------------------------------------
 ! ----------------------------------------------------------------------
       call hartree_add( cell, ntpl, Vaux )
 
+      ! Adds QMMM partial charges-generated electrostatic potential.
+      call mm_charges%add_potential( ntpl, 1, Vaux )
+
 C ----------------------------------------------------------------------
 C     Save electrostatic potential
 C ----------------------------------------------------------------------
@@ -1606,8 +1609,6 @@ C ----------------------------------------------------------------------
 
       Exc =  Ex +  Ec
       Dxc = DEx + DEc
-
-      call mm_charges%add_potential( ntpl, nsd, Vaux )
 
 !     Vscf contains only Vxc, and is UNIFORM and sequential
 !     Now we add up the other contributions to it, at
@@ -1821,20 +1822,27 @@ C       Find contribution of neutral-atom potential
         call NeutralAtomOnMesh( na, isa, ntpl, Vna, indxua, dvol,
      &                          volume, DRho, Fal, stressl,
      &                          ifa.ne.0, istr.ne.0 )
-        call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
-        call reord( Vna, Vna, nml, nsm, TO_SEQUENTIAL )
 
         if ( mm_charges%n > 0 ) then
+          ! Here we add the forces due to partial charge - atom core
+          ! interactions.
           call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
      &                TO_CLUSTER )
+          call reord( rhoatm, rhoatm, nml, nsm, TO_CLUSTER )
+
           call PcPotOnMesh( na, isa, ntpl, indxua, dvol, Drho, rhoatm,
-     &                      mm_charges%Vpc(:), Uscf, fal )
+     &                      mm_charges%Vpc(:), DUext, fal )
+
+          call reord( rhoatm, rhoatm, nml, nsm, TO_SEQUENTIAL )
           call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
      &                TO_SEQUENTIAL )
 
           ! Here we subtract the QMMM potential for forces calculation.
-          call mm_charges%subtract_potential( ntpl, nsd, Vaux )
+          call mm_charges%subtract_potential( ntpl, 1, Vaux )
         endif
+
+        call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
+        call reord( Vna, Vna, nml, nsm, TO_SEQUENTIAL )
 
         if (nodes.gt.1) then
            call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
