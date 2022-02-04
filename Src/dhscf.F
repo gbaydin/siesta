@@ -1809,14 +1809,6 @@ C     Transform spin density into sum and difference
 !$OMP end parallel do
         endif
 
-        !! Find forces contribution to the MM partial charges. This
-        !! DOES NOT include forces over QM atoms, since that is already
-        !! contemplated in Vaux.
-        call timer( 'QMMM MM Forces', 1 )
-        call qmmm_mmforces( stressl, cell, Drho(:,1), ntpl, ntml,
-     &                      ntm, dvol )
-        call timer( 'QMMM MM Forces', 2 )
-
 C       Find contribution of neutral-atom potential
         call reord( Vna, Vna, nml, nsm, TO_CLUSTER )
         call reord( DRho, DRho, nml, nsm, TO_CLUSTER )
@@ -1825,6 +1817,7 @@ C       Find contribution of neutral-atom potential
      &                          ifa.ne.0, istr.ne.0 )
 
         if ( mm_charges%n > 0 ) then
+          call timer( 'QMMM QM Forces', 1 )
           ! Here we add the forces due to partial charge - atom core
           ! interactions.
           call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
@@ -1840,6 +1833,15 @@ C       Find contribution of neutral-atom potential
 
           ! Here we subtract the QMMM potential for forces calculation.
           call mm_charges%subtract_potential( ntpl, 1, Vaux )
+          call timer( 'QMMM QM Forces', 2 )
+
+          !! Find forces contribution to the MM partial charges. This
+          !! DOES NOT include forces over QM atoms, since that is already
+          !! contemplated in Vaux.
+          call timer( 'QMMM MM Forces', 1 )
+          call qmmm_mmforces( stressl, cell, Drho(:,1), ntpl, ntml,
+     &                        ntm, dvol )
+          call timer( 'QMMM MM Forces', 2 )
         endif
 
         call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
