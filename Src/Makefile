@@ -1249,11 +1249,11 @@ proximity_check.o: precision.o siesta_geom.o siesta_options.o units.o
 qmmm_core.o: precision.o qmmm_ewald.o
 qmmm_ewald.o: precision.o
 qmmm_helpers.o: precision.o
-qmmm_mmforces.o: alloc.o precision.o qmmm_core.o qmmm_ewald.o qmmm_helpers.o
-qmmm_mmforces.o: qmmm_mneighb.o qmmm_structure.o sys.o
+qmmm_mmforces.o: alloc.o mesh.o precision.o qmmm_core.o qmmm_ewald.o
+qmmm_mmforces.o: qmmm_helpers.o qmmm_mneighb.o qmmm_structure.o sys.o
 qmmm_mneighb.o: alloc.o precision.o qmmm_helpers.o sys.o
-qmmm_pcpot.o: alloc.o precision.o qmmm_core.o qmmm_ewald.o qmmm_helpers.o
-qmmm_pcpot.o: qmmm_mneighb.o qmmm_structure.o sys.o
+qmmm_pcpot.o: alloc.o mesh.o precision.o qmmm_core.o qmmm_ewald.o
+qmmm_pcpot.o: qmmm_helpers.o qmmm_mneighb.o qmmm_structure.o sys.o
 qmmm_structure.o: alloc.o m_io.o parallel.o precision.o qmmm_core.o
 qmmm_structure.o: qmmm_mneighb.o sys.o
 radfft.o: alloc.o bessph.o m_fft_gpfa.o precision.o

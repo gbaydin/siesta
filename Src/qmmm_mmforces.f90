@@ -6,17 +6,20 @@ module qmmm_mmforces_m
 
    private
 contains
-  subroutine qmmm_mmforces( stress, ucell, Rho, ntpl, ntm, dvol )
+  subroutine qmmm_mmforces( stress, ucell, Rho, ntpl, ntml, ntm, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges.
     !! This subroutine is an interface for existing methods.
     use precision     , only : dp, grid_p
+    use mesh          , only : meshLim, nsm
     use qmmm_core     , only : doing_QMMM, qmmm_coulomb_type, &
                                COULOMB_EWALD, COULOMB_REAL_CUTOFF
     use qmmm_structure, only : mm_charges
 
     implicit none
     integer     , intent(in)    :: ntpl
-      !! Total number of grid points.
+      !! Total number of grid points for this node.
+    integer     , intent(in)    :: ntml(3)
+      !! Number of mesh points along each axis for this node.
     integer     , intent(in)    :: ntm(3)
       !! Number of mesh points along each axis.
     real(dp)    , intent(in)    :: ucell(3,3)
@@ -28,15 +31,21 @@ contains
     real(dp)    , intent(inout) :: stress(3,3)
       !! Cell stress.
 
+    integer :: box_offset(3)
+
     if ( mm_charges%n < 1 ) return
+
+    box_offset(:) = ( meshLim(1,:) -1 ) * nsm +1
 
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
-      call mmforce_ewald( mm_charges%n, mm_charges%r, mm_charges%f, mm_charges%pc, &
-                          stress, ucell, Rho, ntpl, ntm, dvol )
+      call mmforce_ewald( mm_charges%n, mm_charges%r, mm_charges%f,      &
+                          mm_charges%pc, stress, ucell, Rho, ntpl, ntml, &
+                          ntm, box_offset, dvol )
     case ( COULOMB_REAL_CUTOFF )
-      call mmforce_direct( mm_charges%n, mm_charges%r, mm_charges%f, mm_charges%pc, &
-                           stress, ucell, Rho, ntpl, ntm, dvol )
+      call mmforce_direct( mm_charges%n, mm_charges%r, mm_charges%f,      &
+                           mm_charges%pc, stress, ucell, Rho, ntpl, ntml, &
+                           ntm, box_offset, dvol )
     case default
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
     end select
@@ -45,7 +54,7 @@ contains
   end subroutine qmmm_mmforces
 
   subroutine mmforce_direct( na_mm, rmm, fmm, pc, stress, ucell, Rho, &
-                             ntpl, ntm, dvol )
+                             ntpl, ntml, ntm, box0, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! a cut-off scheme.
     use precision     , only : dp, grid_p
@@ -58,8 +67,12 @@ contains
       !! Number of MM atoms.
     integer     , intent(in) :: ntpl
       !! Total number of grid points.
+    integer     , intent(in) :: ntml(3)
+      !! Number of mesh points along each axis for this node.
     integer     , intent(in) :: ntm(3)
       !! Number of mesh points along each axis.
+    integer     , intent(in) :: box0(3)
+      !! The starting mesh cell index for this node.
     real(dp)    , intent(in) :: rmm(3,na_mm)
       !! Atomic positions.
     real(dp)    , intent(in) :: pc(na_mm)
@@ -76,7 +89,7 @@ contains
       !! Cell stress.
 
     character :: lattice_type
-    integer   :: ix, iy, iz, imesh, iat, icrd, ivec, js
+    integer   :: ix, iy, iz, imesh, iat, icrd, ivec, js, ix0, iy0, iz0
     real(dp)  :: drij(3), rcut_rho2, stress_fact, dist, xm, ym, zm, dE, &
                  kcell(3,3)
 
@@ -88,13 +101,17 @@ contains
     lattice_type = get_lattice_type( ucell )
     ! For now, we put a range of orbital equals to rmax0 (bohrs).
     ! Loop over the mesh points
-    do iz = 0, ntm(3) -1
-    do iy = 0, ntm(2) -1
-    do ix = 0, ntm(1) -1
-      imesh = 1 + ix + ntm(1) * iy + ntm(1) * ntm(2) * iz
+    do iz0 = 0, ntml(3) -1
+    do iy0 = 0, ntml(2) -1
+    do ix0 = 0, ntml(1) -1
+      imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
 
       ! We use only grid points where there is density of charge.
       if ( abs( Rho(imesh) ) > 0.0_dp ) then
+        ix = ix0 + box0(1)
+        iy = iy0 + box0(2)
+        iz = iz0 + box0(3)
+
         xm = ucell(1,1) * ix / ntm(1) + ucell(1,2) * iy / ntm(2) &
            + ucell(1,3) * iz / ntm(3)
         ym = ucell(2,1) * ix / ntm(1) + ucell(2,2) * iy / ntm(2) &
@@ -150,7 +167,7 @@ contains
   end subroutine mmforce_direct
 
   subroutine mmforce_ewald( na_mm, rmm, fmm, pc, stress, ucell, Rho, ntpl, &
-                            ntm, dvol )
+                            ntml, ntm, box0, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! the Ewald method.
     use alloc         , only : re_alloc, de_alloc
@@ -166,8 +183,12 @@ contains
       !! Number of MM atoms.
     integer     , intent(in) :: ntpl
       !! Total number of grid points.
+    integer     , intent(in) :: ntml(3)
+      !! Number of mesh points along each axis for this node.
     integer     , intent(in) :: ntm(3)
       !! Number of mesh points along each axis.
+    integer     , intent(in)  :: box0(3)
+      !! The starting mesh cell index for this node.
     real(dp)    , intent(in) :: rmm(3,na_mm)
       !! Atomic positions.
     real(dp)    , intent(in) :: pc(na_mm)
@@ -185,7 +206,7 @@ contains
 
     character :: lattice_type
     integer   :: iat, icrd, ivec, imesh, ix, iy, iz, js, n1, n2, n3, n1max, &
-                 n2max, n3max
+                 n2max, n3max, ix0, iy0, iz0
     real(dp)  :: rcut_rho2, kcell(3,3), dist, dist2, krecip(3), kronij, twopi, &
                  kr, lattice_volume, drij(3), kmod2, kcut2, stress_fact, dE,   &
                  xm, ym, zm, const1, const2, const3, const4, const6, const7
@@ -239,13 +260,17 @@ contains
 !$OMP BARRIER
 
 !$OMP DO SCHEDULE(DYNAMIC,2)
-    do iz = 0, ntm(3) -1
-    do iy = 0, ntm(2) -1
-    do ix = 0, ntm(1) -1
-      imesh = 1 + ix + ntm(1) * iy + ntm(1) * ntm(2) * iz
+    do iz0 = 0, ntml(3) -1
+    do iy0 = 0, ntml(2) -1
+    do ix0 = 0, ntml(1) -1
+      imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
 
       ! We use only grid points where there is density of charge.
       if ( abs(Rho(imesh)) > 0.0_dp ) then
+        ix = ix0 + box0(1)
+        iy = iy0 + box0(2)
+        iz = iz0 + box0(3)
+
         xm = ucell(1,1) * ix / ntm(1) + ucell(1,2) * iy / ntm(2) &
            + ucell(1,3) * iz / ntm(3)
         ym = ucell(2,1) * ix / ntm(1) + ucell(2,2) * iy / ntm(2) &
@@ -314,13 +339,17 @@ contains
 !$OMP. SHARED(S_qm_real,S_qm_imag,Rho)
 !$OMP. PRIVATE(imesh)
 !$OMP DO SCHEDULE(DYNAMIC,2)
-    do iz = 0, ntm(3) -1
-    do iy = 0, ntm(2) -1
-    do ix = 0, ntm(1) -1
-      imesh = 1 + ix + ntm(1) * iy + ntm(1) * ntm(2) * iz
+    do iz0 = 0, ntml(3) -1
+    do iy0 = 0, ntml(2) -1
+    do ix0 = 0, ntml(1) -1
+      imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
 
       ! We use only grid points where there is density of charge.
       if ( abs(Rho(imesh)) > 0.0_dp ) then
+        ix = ix0 + box0(1)
+        iy = iy0 + box0(2)
+        iz = iz0 + box0(3)
+
         xm = ucell(1,1) * ix / ntm(1) + ucell(1,2) * iy / ntm(2) &
            + ucell(1,3) * iz / ntm(3)
         ym = ucell(2,1) * ix / ntm(1) + ucell(2,2) * iy / ntm(2) &

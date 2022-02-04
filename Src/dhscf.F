@@ -406,7 +406,7 @@ C     Create Rhoatm using UNIFORM distr, in sequential form
       !! Here rhoatm is only used as a check for which are the relevant
       !! density points.
       call timer( 'QMMM Potential', 1 )
-      call qmmm_pcpot( nua, xa, rmax, cell, ntpl, ntm, nml, nsm )
+      call qmmm_pcpot( cell, ntpl, ntml, ntm, rhoatm )
       call timer( 'QMMM Potential', 2 )
 
 C     Allocate Temporal array
@@ -1813,7 +1813,8 @@ C     Transform spin density into sum and difference
         !! DOES NOT include forces over QM atoms, since that is already
         !! contemplated in Vaux.
         call timer( 'QMMM MM Forces', 1 )
-        call qmmm_mmforces( stressl, cell, Drho(:,1), ntpl, ntm, dvol )
+        call qmmm_mmforces( stressl, cell, Drho(:,1), ntpl, ntml,
+     &                      ntm, dvol )
         call timer( 'QMMM MM Forces', 2 )
 
 C       Find contribution of neutral-atom potential

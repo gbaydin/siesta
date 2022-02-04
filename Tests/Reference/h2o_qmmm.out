@@ -1,4 +1,4 @@
-Siesta Version  : 5.0.0-alpha-36-g91e4ca16d-dirty
+Siesta Version  : 5.0.0-alpha-37-ga3dfe4fe1-dirty
 Architecture    : unknown
 Compiler version: GNU Fortran (Ubuntu 9.3.0-17ubuntu1~20.04) 9.3.0
 Compiler flags  : mpif90 -fPIC -g -O1 -DMPI_TIMING -fbacktrace -fcheck=all -pedantic -Wall -Wunused -Wuninitialized
@@ -8,8 +8,8 @@ Parallelisations: MPI
 
 Runtime information:
 * Directory : /home/federico/Siesta/siesta-qmmm/Tests/h2o_qmmm/work
-* Running in serial mode (only 1 MPI rank).
->> Start of run:   4-FEB-2022  11:54:41
+* Running on 2 nodes in parallel.
+>> Start of run:   4-FEB-2022  12:04:35
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
@@ -396,10 +396,10 @@ Size of DM history Fstack: 1
 Total number of electrons:     8.000000
 Total ionic charge:     8.000000
 
-* ProcessorY, Blocksize:    1  24
+* ProcessorY, Blocksize:    2  12
 
 
-* Orbital distribution balance (max,min):    23    23
+* Orbital distribution balance (max,min):    12    11
 
 
 siesta: k-grid: Number of k-points =         1
@@ -408,8 +408,8 @@ siesta: k-point is Gamma-only
 diag: Algorithm                                     = D&C
 diag: Parallel over k                               =   F
 diag: Use parallel 2D distribution                  =   F
-diag: Parallel block-size                           = 24
-diag: Parallel distribution                         =     1 x     1
+diag: Parallel block-size                           = 12
+diag: Parallel distribution                         =     1 x     2
 diag: Used triangular part                          = Lower
 diag: Absolute tolerance                            =  0.100E-15
 diag: Orthogonalization factor                      =  0.100E-05
@@ -440,16 +440,16 @@ outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
 outcell: Cell volume (Ang**3)        :   8000.0000
 <dSpData1D:S at geom step 0
   <sparsity:sparsity for geom step 0
-    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 7>
-  <dData1D:(new from dSpData1D) n=529, refcount: 1>
+    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 7>
+  <dData1D:(new from dSpData1D) n=276, refcount: 1>
 refcount: 1>
 new_DM -- step:     1
 Initializing Density Matrix...
 DM filled with atomic data:
 <dSpData2D:DM initialized from atoms
   <sparsity:sparsity for geom step 0
-    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 8>
-  <dData2D:DM n=529 m=1, refcount: 1>
+    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 8>
+  <dData2D:DM n=276 m=1, refcount: 1>
 refcount: 1>
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 Running QM/MM calculation with       3 partial charges
@@ -457,6 +457,9 @@ Running QM/MM calculation with       3 partial charges
 InitMesh: MESH = 150 x 150 x 150 = 3375000
 InitMesh: Mesh cutoff (required, used) =   150.000   155.462 Ry
 New grid distribution [1]: sub = 2
+New grid distribution [2]: sub = 2
+New grid distribution [3]: sub = 2
+Setting up quadratic distribution...
 
 stepf: Fermi-Dirac step function
 
@@ -485,7 +488,7 @@ siesta: FreeEng =      -464.707852
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
    scf:    1     -466.355490     -464.707852     -464.707852  1.438391 -3.301512  7.776446
-timer: Routine,Calls,Time,% = IterSCF        1       2.125  23.72
+timer: Routine,Calls,Time,% = IterSCF        1       1.029  18.13
    scf:    2     -465.393138     -465.072206     -465.072206  0.022262 -2.890762  6.283040
    scf:    3     -465.851141     -465.751252     -465.751252  0.079191 -1.142472  0.468361
    scf:    4     -465.584233     -465.693497     -465.693497  0.061283 -1.426794  1.808388
@@ -521,8 +524,8 @@ siesta: Atomic forces (eV/Ang):
 ----------------------------------------
    Max    1.117224    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -1.80       -2.07       -1.61        0.01        0.01       -0.01
-(Free)E + p*V (eV/cell)     -456.8259
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -1.80       -2.07       -1.61        0.03        0.01       -0.03
+(Free)E + p*V (eV/cell)     -456.8232
 Target enthalpy (eV/cell)     -465.9576
 
 siesta: Program's energy decomposition (eV):
@@ -572,17 +575,17 @@ siesta: ----------------------------------------
 siesta:    Tot    0.000000    0.119323    0.000000
 
 siesta: Stress tensor (static) (eV/Ang**3):
-siesta:    -0.001123   -0.000010    0.000000
-siesta:    -0.000009   -0.001295   -0.000000
-siesta:     0.000004    0.000009   -0.001007
+siesta:    -0.001124   -0.000021   -0.000000
+siesta:    -0.000016   -0.001294   -0.000000
+siesta:     0.000009    0.000018   -0.001007
 
 siesta: Cell volume =       8000.000000 Ang**3
 
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
-siesta:           0.00001243          0.00001190  Ry/Bohr**3
-siesta:           0.00114146          0.00109240  eV/Ang**3
-siesta:           1.82883378          1.75022982  kBar
+siesta:           0.00001244          0.00001190  Ry/Bohr**3
+siesta:           0.00114180          0.00109274  eV/Ang**3
+siesta:           1.82939116          1.75078721  kBar
 (Free)E+ p_basis*V_orbitals  =        -465.372425
 (Free)Eharris+ p_basis*V_orbitals  =        -465.183637
 
@@ -590,78 +593,12 @@ siesta: Electric dipole (a.u.)  =    0.000000    0.647831   -0.000000
 siesta: Electric dipole (Debye) =    0.000000    1.646623   -0.000000
 
 cite: Please see "h2o_qmmm.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-36-g91e4ca16d-dirty
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-37-ga3dfe4fe1-dirty
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
-timer: Elapsed wall time (sec) =      34.953
-timer: CPU execution times (sec):
-
-Routine            Calls   Time/call    Tot.time        %
-siesta                 1      39.149      39.149   100.00
-Setup                  1       0.116       0.116     0.30
-MPI_COMM_RANK          3       0.000       0.000     0.00
-MPI_BCAST             29       0.000       0.000     0.00
-bands                  1       0.000       0.000     0.00
-KSV_init               1       0.000       0.000     0.00
-IterGeom               1      39.030      39.030    99.69
-geom_init              1       6.716       6.716    17.15
-state_init             1       0.379       0.379     0.97
-hsparse                1       0.000       0.000     0.00
-MPI_ALLREDUCE        195       0.000       0.001     0.00
-overlap                1       0.377       0.377     0.96
-Setup_H0               1       4.515       4.515    11.53
-naefs                  2       0.001       0.002     0.01
-MolMec                 2       0.000       0.000     0.00
-kinefsm                2       0.194       0.387     0.99
-nlefsm                 2       1.180       2.361     6.03
-DHSCF_Init             1       1.767       1.767     4.51
-DHSCF1                 1       0.029       0.029     0.07
-INITMESH               1       0.000       0.000     0.00
-DHSCF2                 1       1.738       1.738     4.44
-REMESH                 1       0.008       0.008     0.02
-REORD                 44       0.029       1.279     3.27
-PHION                  1       0.051       0.051     0.13
-COMM_BSC              67       0.020       1.341     3.43
-QMMM Potential         1       0.053       0.053     0.13
-POISON                17       1.579      26.843    68.57
-fft                   34       0.708      24.074    61.49
-MPI_COMM_SPLIT         2       0.000       0.000     0.00
-MPI_COMM_SIZE          2       0.000       0.000     0.00
-setup_H               15       2.129      31.941    81.59
-DHSCF                 16       2.129      34.056    86.99
-DHSCF3                16       2.106      33.703    86.09
-rhoofd                16       0.059       0.940     2.40
-XC                    16       0.076       1.222     3.12
-GXC-CellXC            16       0.039       0.630     1.61
-cellXC                16       0.039       0.630     1.61
-vmat                  16       0.012       0.197     0.50
-IterSCF               14       2.153      30.143    77.00
-compute_dm            14       0.001       0.017     0.04
-diagon                14       0.001       0.016     0.04
-r-eigvec              14       0.001       0.014     0.04
-r-buildHS             14       0.000       0.000     0.00
-rdiag                 14       0.001       0.014     0.03
-rdiag1                14       0.000       0.000     0.00
-rdiag2                14       0.000       0.002     0.01
-rdiag3                14       0.001       0.011     0.03
-rdiag4                14       0.000       0.001     0.00
-r-buildD              14       0.000       0.002     0.00
-MPI_ALLGATHER         14       0.000       0.000     0.00
-MIXER                 13       0.000       0.001     0.00
-PostSCF                1       2.169       2.169     5.54
-DHSCF4                 1       0.353       0.353     0.90
-QMMM MM Forces         1       0.014       0.014     0.03
-dfscf                  1       0.128       0.128     0.33
-overfsm                1       0.000       0.000     0.00
-state_analysis         1       0.001       0.001     0.00
-siesta_move            1       0.000       0.000     0.00
-Analysis               1       0.002       0.002     0.01
-optical                1       0.000       0.000     0.00
-  
-
->> End of run:   4-FEB-2022  11:55:16
+>> End of run:   4-FEB-2022  12:04:55
 Job completed
