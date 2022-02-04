@@ -1494,7 +1494,6 @@ C       It does nothing if we use synchronous communications.
       use atm_types, only : species
       use radial   , only : rad_func
       use mesh     , only : dxa, idop, indexp, ipa, mop, nsp, xdop, xdsp
-      use parallel , only : Node
 #ifdef MPI
       use mpi_siesta
 #endif
@@ -1510,7 +1509,7 @@ C       It does nothing if we use synchronous communications.
 
       ! Internal variables
       real(grid_p), dimension(:), allocatable::  totchar
-      integer ip, ia, iz, iua, is, iop, isp, icrd, ip0
+      integer ip, ia, iua, is, iop, isp, icrd, ip0
       real(grid_p) :: dx(3), dfa(3), r, grpsch(3), ra, pschloc
       type(rad_func), pointer :: func
 #ifdef MPI

@@ -81,22 +81,24 @@ contains
       !! The number of cells scanned by the input vector.
 
     character :: lattice_type
+    real(dp)  :: nr_r(3)
 
     lattice_type = get_lattice_type( cell )
     if ( lattice_type == 'D' ) then
-      nr(1) = - ANINT( drij(1) / cell(1,1) )
-      nr(2) = - ANINT( drij(2) / cell(2,2) )
-      nr(3) = - ANINT( drij(3) / cell(3,3) )
+      nr_r(1) = ANINT( drij(1) / cell(1,1) )
+      nr_r(2) = ANINT( drij(2) / cell(2,2) )
+      nr_r(3) = ANINT( drij(3) / cell(3,3) )
     else
       ! Here it is assumed that kcell is matrix of the
       ! reciprocal vectors without 2*pi factor.
-      nr(1) = - ANINT( drij(1) * kcell(1,1) + drij(2) * kcell(1,2) + &
+      nr_r(1) = ANINT( drij(1) * kcell(1,1) + drij(2) * kcell(1,2) + &
                        drij(3) * kcell(1,3) )
-      nr(2) = - ANINT( drij(1) * kcell(2,1) + drij(2) * kcell(2,2) + &
+      nr_r(2) = ANINT( drij(1) * kcell(2,1) + drij(2) * kcell(2,2) + &
                        drij(3) * kcell(2,3) )
-      nr(3) = - ANINT( drij(1) * kcell(3,1) + drij(2) * kcell(3,2) + &
+      nr_r(3) = ANINT( drij(1) * kcell(3,1) + drij(2) * kcell(3,2) + &
                        drij(3) * kcell(3,3) )
     endif
+    nr(:) = - INT( nr_r(:) )
   end subroutine get_pbc_vectors
 
   subroutine pbc_displ_vector( cell, kcell, drij )
@@ -125,8 +127,8 @@ contains
       do iCrd = 1, 3
         ! Here it is assumed that kcell is matrix of the reciprocal vectors
         ! without 2*pi factor.
-        nk = ANINT( drij(1) * kcell(iCrd,1) + drij(2) * kcell(iCrd,2) &
-                  + drij(3) * kcell(iCrd,3) )
+        nk = INT( ANINT( drij(1) * kcell(iCrd,1) + drij(2) * kcell(iCrd,2) &
+                  + drij(3) * kcell(iCrd,3) ) )
         if ( nk == 0 ) cycle
 
         do iVec = 1,3
