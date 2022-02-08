@@ -1,5 +1,5 @@
 ! ---
-! Copyright (C) 1996-2016	The SIESTA group
+! Copyright (C) 1996-2021	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
 !  or http://www.gnu.org/copyleft/gpl.txt .
@@ -23,7 +23,9 @@
       use units,              only: Kelvin
       use siesta_options
       use timer_options,      only: use_tree_timer, use_parallel_timer
-      use sparse_matrices
+      use timer_options,      only: time_mpi_calls
+      use timer_options,      only: use_walltime
+      use sparse_matrices,    only: dm_history
       use class_Fstack_Pair_Geometry_dSpData2D, only: new, max_size
       use siesta_geom
       use atomlist,           only: no_u, rmaxkb, amass, lasto, qtot,
@@ -32,10 +34,12 @@
      &                              initatomlists, no_l, rmaxdftu
       use fdf
       use sys,                only: die, bye
+      use gridxc,             only: gridxc_init
       use molecularmechanics, only: inittwobody
       use metaforce,          only: initmeta
       use m_mpi_utils,        only: broadcast
-      use alloc,              only: re_alloc, alloc_report
+      use alloc,              only: re_alloc
+      use memory_log,         only: memory_report
       use parallelsubs,       only: getnodeorbs
       use m_iostruct,         only: write_struct, read_struct
       use zmatrix,            only: lUseZmatrix
@@ -50,8 +54,8 @@
       use parallel,           only: SIESTA_Group, SIESTA_Comm
       use m_energies
       use m_steps
-      use m_spin,             only: init_spin, spin
-      use m_spin,             only: init_spiral
+      use m_spin,             only: spin
+      use spin_subs_m,        only: init_spin, init_spiral
       use m_rmaxh
       use m_forces 
       use m_eo
@@ -87,28 +91,10 @@
 #ifdef NCDF_4
       use netcdf_ncdf
 #endif
-#ifdef _OPENMP
-      use omp_lib, only : omp_get_num_threads
-      use omp_lib, only : omp_get_nested, omp_set_nested
-      use omp_lib, only : omp_get_max_active_levels
-      use omp_lib, only : omp_get_schedule, omp_set_schedule
-#if _OPENMP >= 201307
-      ! The above value should correspond to OMP-4.0
-      use omp_lib, only : omp_get_proc_bind
-      use omp_lib, only : OMP_PROC_BIND_FALSE, OMP_PROC_BIND_TRUE
-      use omp_lib, only : OMP_PROC_BIND_MASTER
-      use omp_lib, only : OMP_PROC_BIND_CLOSE, OMP_PROC_BIND_SPREAD
-#endif
-      use omp_lib, only : OMP_SCHED_STATIC, OMP_SCHED_DYNAMIC
-      use omp_lib, only : OMP_SCHED_GUIDED, OMP_SCHED_AUTO
-#else
-!$    use omp_lib, only : omp_get_num_threads
-!$    use omp_lib, only : omp_get_nested, omp_get_max_active_levels
-!$    use omp_lib, only : omp_get_max_active_levels
-!$    use omp_lib, only : omp_get_schedule, omp_set_schedule
-!$    use omp_lib, only : OMP_SCHED_STATIC, OMP_SCHED_DYNAMIC
-!$    use omp_lib, only : OMP_SCHED_GUIDED, OMP_SCHED_AUTO
-#endif
+
+      use reinit_m, only: reinit, parse_command_line
+      use runinfo_m, only: runinfo
+      use version_info, only: prversion
 
       implicit none
 
@@ -151,23 +137,31 @@ C     Initialise MPI and set processor number
         call MPItrace_shutdown( )
 #endif
       endif ! (.not.initialized)
-      
+
       call MPI_Comm_Rank( MPI_Comm_World, Node, MPIerror )
+#endif
+
+      ! As soon as each node knows its rank,
+      ! deal with info command options
+      call parse_command_line(info=.true.)
+
+#ifdef MPI
       call MPI_Comm_Size( MPI_Comm_World, Nodes, MPIerror )
       
       ! Keeper for PEXSI-runs..
       PEXSINodes = Nodes
+#endif
 
       call reset_messages_file()
-      
 
+#ifdef MPI
       if (.not. fdf_parallel()) then
         call die('siesta_init: ERROR: FDF module ' //
      &           'doesn''t have parallel support')
       endif
-#else
-      call reset_messages_file()
 #endif
+
+
       if (Node==0) then
          ! Make sure we delete this sentinel file
          open(unit=1,file="0_NORMAL_EXIT",status="unknown")
@@ -184,85 +178,21 @@ C     Initialise MPI and set processor number
       call setDebugOutputUnit()
 #endif /* DEBUG_XC */
 
-      ! We have to immediately write out the options used to compile SIESTA
+      ! We have to immediately write out the options used
+      ! to compile and run SIESTA
       if ( Node == 0 ) then
-         ! Print version information
-         call prversion()
-#ifdef MPI
-         ! Sadly PEXSI workers can only be determined after
-         ! fdf has been opened, so we can't print-out that information
-         ! (for now)
-         if ( Nodes > 1 ) then
-            write(6,'(/,a,i0,a)')
-     &           '* Running on ', Nodes, ' nodes in parallel'
-         else
-            write(6,'(/,a)') '* Running in serial mode with MPI'
-         endif
-#else
-         write(6,'(/,a)') '* Running in serial mode'
-#endif
-!$OMP parallel default(shared)
-!$OMP master
-!$    i = omp_get_num_threads()
-!$    write(*,'(a,i0,a)') '* Running ',i,' OpenMP threads.'
-!$    write(*,'(a,i0,a)') '* Running ',Nodes*i,' processes.'
-#ifdef _OPENMP
-!$    write(*,'(a,i0)') '* OpenMP version ', _OPENMP
-#endif
-#if _OPENMP >= 201307
-!$    i = omp_get_proc_bind()
-!$    select case ( i )
-!$    case ( OMP_PROC_BIND_FALSE ) 
-!$    write(*,'(a)') '* OpenMP NOT bound (please bind threads!)'
-!$    case ( OMP_PROC_BIND_TRUE ) 
-!$    write(*,'(a)') '* OpenMP bound'
-!$    case ( OMP_PROC_BIND_MASTER ) 
-!$    write(*,'(a)') '* OpenMP bound (master)'
-!$    case ( OMP_PROC_BIND_CLOSE ) 
-!$    write(*,'(a)') '* OpenMP bound (close)'
-!$    case ( OMP_PROC_BIND_SPREAD ) 
-!$    write(*,'(a)') '* OpenMP bound (spread)'
-!$    case default
-!$    write(*,'(a)') '* OpenMP bound (unknown)'
-!$    end select
-#endif
-!$    call omp_get_schedule(i,is)
-!$    select case ( i )
-!$    case ( OMP_SCHED_STATIC ) 
-!$    write(*,'(a,i0)') '* OpenMP runtime schedule STATIC, chunks ',is
-!$    case ( OMP_SCHED_DYNAMIC ) 
-!$    write(*,'(a,i0)') '* OpenMP runtime schedule DYNAMIC, chunks ',is
-!$    if ( is == 1 ) then
-!$     ! this is the default scheduling, probably the user
-!$     ! have not set the value, predefine it to 32
-!$     is = 32
-!$     write(*,'(a,i0)')'** OpenMP runtime schedule DYNAMIC, chunks ',is
-!$    end if
-!$    case ( OMP_SCHED_GUIDED ) 
-!$    write(*,'(a,i0)') '* OpenMP runtime schedule GUIDED, chunks ',is
-!$    case ( OMP_SCHED_AUTO ) 
-!$    write(*,'(a,i0)') '* OpenMP runtime schedule AUTO, chunks ',is
-!$    case default
-!$    write(*,'(a,i0)') '* OpenMP runtime schedule UNKNOWN, chunks ',is
-!$    end select
-!     Now write out about nested levels
-!$    if ( omp_get_nested() ) then
-!$       ns = omp_get_max_active_levels()
-!$    else
-!$       write(*,'(a)') '** OpenMP (trying to FORCE nesting)'
-!$       call omp_set_nested(.true.)
-!$       ns = omp_get_max_active_levels()
-!$    end if
-!$    write(*,'(a,i0,a)') '* OpenMP allows ',ns,' nested levels.'
-!$OMP end master
-!$OMP end parallel
-!$    call omp_set_schedule(i,is)
+
+         ! Print version and other compilation information.
+         call prversion
+
+         ! Print parallelisation runtime information.
+         call runinfo
 
          ! Write time-stamp at the top of the output
          call timestamp('Start of run')
       end if
       
-      ! Initialise input/output...........................................
+      ! Initialise input
       call reinit( sname )
 
 #ifdef MPI
@@ -316,7 +246,6 @@ C     Initialise MPI and set processor number
       call ncdf_IONode( IONode )
 #endif
 
-!     Print version information
       if ( IOnode ) then
 #ifdef MPI
          if ( PEXSINodes /= Nodes ) then
@@ -346,9 +275,8 @@ C     Initialise MPI and set processor number
       call siesta_cml_init( )
 
 ! Set timer report file and threshold .................................
-      threshold = fdf_get('timer_report_threshold', 0._dp)
       call timer_report( file=trim(slabel)//'.times', 
-     .                   threshold=threshold )
+     .        threshold=fdf_get('timer_report_threshold', 0._dp))
       ! Note that the parallel timer might be inefficient for reports
       ! when large numbers of processors are used
       if ( PEXSINodes /= Nodes ) then
@@ -357,11 +285,13 @@ C     Initialise MPI and set processor number
       else
          use_parallel_timer = fdf_get('UseParallelTimer', .true.)
          use_tree_timer = fdf_get('UseTreeTimer', .false.)
+
       end if
       ! Enable tree-timer for this case
       if (fdf_get("timing-split-scf-steps",.false.)) then
          use_tree_timer = fdf_get('UseTreeTimer', .true.)
       endif
+      use_walltime = fdf_get('use-walltime', use_tree_timer)
 
 !     Start time counter
 !     Note new placement of this first use, so that
@@ -372,16 +302,19 @@ C     Initialise MPI and set processor number
       call timer( 'Setup', 1 )
 
 ! Set allocation report level .........................................
-! variables level and threshold imported from module siesta_options
-      level = fdf_get('alloc_report_level', 0)
-      threshold = fdf_get('alloc_report_threshold', 0._dp)
-      call alloc_report( level=level, file=trim(slabel)//'.alloc',
-     .                   threshold=threshold,
-     &                   printNow=.false. )
+      call memory_report( level=fdf_get('alloc_report_level',0),
+     $           file=trim(slabel)//'.alloc',
+     .           threshold=fdf_get('alloc_report_threshold', 0._dp),
+     &           printNow=.false. )
       
 
 !     Initialise exchange-correlation functional information
       call read_xc_info()
+#ifdef MPI
+      call gridxc_init(comm=MPI_Comm_World)
+#else
+      call gridxc_init()
+#endif
 
 !     Initialise force field component
       call inittwobody( )
@@ -704,7 +637,7 @@ C     Initialise MPI and set processor number
      &    call vmb( na_u, tempinit, amass, xa, isa, va )
 
       istp = 0
-      
+
       call ts_init(spin%Grid,ucell,na_u,xa,lasto,no_u,inicoor,fincoor)
 
 #ifdef SIESTA__FLOOK
@@ -729,8 +662,8 @@ C     Initialise MPI and set processor number
 
       call timer( 'Setup', 2 )
 
-!--------------------------------------------------------------------------- END
-
       END subroutine siesta_init
+
+!--------------------------------------------------------------------------- END
 
       END MODULE m_siesta_init
