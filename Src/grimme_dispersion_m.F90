@@ -110,7 +110,7 @@ contains
     use dftd3    , only : get_rational_damping, get_zero_damping, &
                           new_rational_damping, new_zero_damping
     use mctc_env , only : error_type
-    use siestaXC , only : getXC
+    use gridXC   , only : getXC=>gridxc_getXC
 
     implicit none
     integer           :: n_xc
