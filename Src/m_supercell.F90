@@ -1,14 +1,14 @@
 module m_supercell
 
 ! Calculates the supercell factors by examining all atoms.
-  
+
   use precision, only : dp
-  
+
   implicit none
-  
+
   public :: exact_sc_ag
   private
-  
+
 contains
 
   !> Calculate the exact super-cell size based on the
@@ -22,12 +22,13 @@ contains
   !>
   !> Since this routine calculates explicitly the atom connections,
   !> the resulting super-cell size will be exact.
-  
+
   subroutine exact_sc_ag(negl,ucell,na_u,isa,xa,nsc)
 
     use class_iSpData2D
-    
+
     use atom_graph
+    use contract_basis, only: do_increase_nsc
 
 #ifdef MPI
     use class_OrbitalDistribution
@@ -108,6 +109,10 @@ contains
     ! Hence, the correct number of super-cells is:
     nsc(:) = nsc(:) * 2 + 1
 
+    ! Due to the way things are set up, we might need an even bigger supercell
+    ! when using contractions.
+    if ( do_increase_nsc() ) nsc(:) = nsc(:) + 1
+
   end subroutine exact_sc_ag
-  
+
 end module m_supercell

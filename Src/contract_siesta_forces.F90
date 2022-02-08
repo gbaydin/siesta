@@ -59,7 +59,7 @@ subroutine siesta_forces_contracted( istep )
   !!    calculate forces and post-SCF properties.
   use atomlist        , only : iza
   use contract_basis  , only : set_coef_tolerance, &
-                               set_contract_iter_count
+                               set_contract_iter_count, set_contracted_supercell
   use contract_diis   , only : coef_diis_end, set_coef_diis, do_coef_diis
   use contract_ig     , only : get_initial_guess
   use contract_opt    , only : set_minimizer, reset_minimizer
@@ -90,6 +90,7 @@ subroutine siesta_forces_contracted( istep )
       call set_coef_diis( )
       call set_orthogonalization( )
       call set_coef_tolerance( )
+      call set_contracted_supercell( )
       if ( .not. do_coef_diis() ) call set_minimizer( na_u, isa, iza )
 
       adjust_every = fdf_get( 'Basis.Contraction.AdjustEvery', adjust_every )
@@ -599,7 +600,7 @@ subroutine read_coef_rst( )
   integer  :: ia, is, io, ipr, funit
   real(dp) :: coef
 
-  call io_assign( funit ) 
+  call io_assign( funit )
   open( unit = funit, file = 'coef.rst' )
   do ia = 1, na_u
     is = isa(ia)

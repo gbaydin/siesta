@@ -52,6 +52,10 @@ module contract_basis
   public :: rms_derivs           ! Gets the RMS and maximum absolute value
                                  ! between all of the dEda terms.
 
+  public :: set_contracted_supercell ! Reads option for bigger supercell.
+  public :: do_increase_nsc      ! Asks for an increase in supercell size
+                                 ! to avoid calculation problems.
+
   ! The following three routines are wrappers for cont_optimization_iter,
   ! and basically control whether we are in a contraction optimization
   ! inner step or not.
@@ -59,7 +63,7 @@ module contract_basis
   public :: in_contraction_loops
   public :: contraction_needs_this
 
-  
+
   ! Global module variables.
   real(dp), public :: coef_tol = 0.01_dp
     !! Convergence tolerance for coeffcients.
@@ -69,7 +73,7 @@ module contract_basis
     !! Primitive analog for maxnh, the maximum number of non-zero values.
   integer, public :: maxnM_old = 0
     !! Same as above, used for a check in state_init.
-  
+
   integer, public, pointer :: listMp(:)    => null()
     !! Column indices in the CSR matrix (local to MPI Node).
   integer, public, pointer :: listMptrp(:) => null()
@@ -109,6 +113,9 @@ module contract_basis
   private
   integer :: cont_optimization_iter = 0
     !! Indicates the current optimisation step.
+  logical :: use_bigger_superc = .false.
+    !! Indicates whether we should use a slightly bigger supercell.
+
 contains
 function doing_contractions( ) result( doWeDoIt )
   !! Wrapper, works as a interface for contract_basis_c.
@@ -117,6 +124,15 @@ function doing_contractions( ) result( doWeDoIt )
   logical :: doWeDoIt
   doWeDoIt = doingc()
 end function doing_contractions
+
+function do_increase_nsc() result( do_increase )
+  !! Indicates whether we should increase supercell size. Basically
+  !! an interface for use_bigger_superc.
+  implicit none
+  logical :: do_increase
+
+  do_increase = use_bigger_superc
+end function do_increase_nsc
 
 ! The meat of this module is here.
 function cont_coef( i_at, i_orb, i_pr ) result( thecoef )
@@ -259,6 +275,16 @@ subroutine rms_derivs( total_rms, max_der, max_atom_idx )
     call rms_derivs_c( total_rms, max_der, max_atom_idx )
   endif
 end subroutine rms_derivs
+
+subroutine set_contracted_supercell( )
+  !! Sets up option for bigger supercell when using contracted basis.
+  use fdf, only : fdf_get
+  implicit none
+
+  use_bigger_superc = fdf_get( 'Basis.Contraction.BigSuperCell', &
+                               use_bigger_superc )
+
+end subroutine set_contracted_supercell
 
 subroutine set_coef_tolerance()
   !! Sets the convergence threshold for contraction coefficients.
