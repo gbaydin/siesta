@@ -40,7 +40,6 @@ libraries and other modules developed within MaX.
 It currently offers, in addition to the features in `master`:
 
     * An interface to the [ELSI](http://www.elsi-interchange.org) solver library.
-    * Support for PSML pseudopotentials.
     * Extra optimizations to the parallel operation.
     * Support for mixed boundary conditions through the PSolver library.
     * A re-designed OMM linear-scaling method, leveraging the DBCSR library.
