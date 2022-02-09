@@ -3426,6 +3426,17 @@ regions using the \emph{Basis.Contraction.IG.nSplit} option.
   threshold, the contraction coefficients are converged.
 \end{fdfentry}
 
+\begin{fdflogicalF}{Basis.Contraction.BigSuperCell}
+  \index{}
+
+  The default \siesta\ supercell estimation may result in unexpected
+  interruptions when applying the contraction due to difference in
+  sparsity patterns. If \siesta\ crashes with \emph{Inadequate auxiliary
+  supercell} when applying contractions to a given system, enable this
+  option to ensure that the auxiliary supercell is big enough.
+
+\end{fdflogicalF}
+
 \begin{fdflogicalF}{Basis.Contraction.Restart}
   \index{basis!contraction}
 
