@@ -56,18 +56,20 @@ grouped under headings representing past (and upcoming) releases.
 
 * The HSX file format has changed to reduce disk-space and increase precision.
 
+* Mixtures of exchange-correlation functionals should now be specified in the XC.mix block
+
 ### Changes
 
 * Added support for PSML pseudopotential files:
 
-   * An external LibGridXC replaces the built-in SiestaXC
-   * Libxc support provided through libGridXC
-   * New mandatory dependencies: xmlf90, libpsml, libgridxc (libxc)
    * Changes to offer more information about PAO generation, and to implement
      new features such as automatic handling of semicore states.
    * New psoplib and ncps libraries in Libs handle KB generation and 'Froyen' interface
    * New stand-alone program Pseudo/vnl-operator/psop to generate PSML files with Siesta-style KB  projectors
    * New program Pseudo/converters/psml2psf
+   * An external LibGridXC replaces the built-in SiestaXC
+   * Libxc support provided through libGridXC (with xc specs in XC.mix block)
+   * New mandatory dependencies: xmlf90, libpsml, libgridxc (with optional libxc)
    * Alloc module revamped to make logging work with external libraries
    * Memory logging revamped
    * Streamlined 'Util' makefiles with much smaller dependency lists
