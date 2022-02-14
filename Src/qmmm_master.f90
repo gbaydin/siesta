@@ -17,6 +17,14 @@ module qmmm_interface
   !!   1 - pipes
   !!   2 - sockets
 
+  implicit none
+  public :: qmmm_communication_setup
+  public :: qmmm_communication_close
+  public :: qmmm_get_qm_coords
+  public :: qmmm_get_partialcharges
+  public :: qmmm_send_forces
+
+  private
   type qmmm_comm_t
     integer            :: ctyp = 2
       !! Communication type for MM program-SIESTA interactions.
@@ -46,8 +54,8 @@ module qmmm_interface
       !! Socket host address.
     integer             :: sport  = 10002
       !! Socket port.
-    character(len=32)   :: stype  = 'inet'
-      !! Socket type, usually 'inet' but might be 'unix'.
+    integer             :: stype  = 1
+      !! Socket type, usually 'inet' (=1) but might be 'unix' (=0).
   end type qmmm_comm_t
 
   type(qmmm_comm_t) :: qmmm_comm
@@ -56,25 +64,125 @@ contains
 
   subroutine qmmm_communication_setup( )
     !! Sets up all the data needed for QM-MM communicators.
+    use parallel  , only : IONode
+    use f90sockets, only : open_socket
+
     implicit none
 
+    ! We first read the inputs from FDF.
+    call qmmm_communication_inputs( )
 
-    ! if (leqi(stype,'unix')) then
-    !   inet = 0
-    ! elseif (leqi(stype,'inet')) then
-    !   inet = 1
-    ! else
-    !   call die(myName//'ERROR: unknown socket type '//trim(stype))
-    ! endif
+    select case ( qmmm_comm%ctyp )
+    case (1)
+      if ( IONode ) then
+        ! Open pipe for QM coordinates and cell vectors.
+        call io_assign( qmmm_comm%qm_uid )
+        open( unit = qmmm_comm%qm_uid, file = qmmm_comm%qmfile, &
+              form = 'formatted', status = 'old', position = 'asis' )
 
-    ! if (IOnode) then
-    !   write(*,'(/,a,i4,i8,2x,a)') &
-    !       myName//'opening socket: inet,port,host=',inet,port,trim(host)
-    !   call open_socket(socket, inet, port, host)
-    ! endif
+        ! Open pipe for MM coordinates and charges.
+        call io_assign( qmmm_comm%pc_uid )
+        open( unit = qmmm_comm%pc_uid, file = qmmm_comm%pcfile, &
+              form = 'formatted', status = 'old', position = 'asis' )
 
+        ! Open pipe for forces and stress output.
+        call io_assign( qmmm_comm%fr_uid )
+        open( unit = qmmm_comm%fr_uid, file = qmmm_comm%frfile, &
+              form = 'formatted', status = 'old', position = 'asis' )
+      endif
+
+    case (2)
+      if ( IONode ) then
+        write(*,'(/,a,i4,i8,2x,a)') &
+          ' QMMM - opening socket: inet, port, host = ', &
+          qmmm_comm%stype, qmmm_comm%sport, trim( qmmm_comm%shost )
+
+        call open_socket( qmmm_comm%socket, qmmm_comm%stype, &
+                          qmmm_comm%sport , qmmm_comm%shost )
+      endif
+
+    case default
+      call die( 'ERROR: qmmm_communication_setup '//&
+                '- wrong type of communication.' )
+
+    end select
 
   end subroutine qmmm_communication_setup
+
+  subroutine qmmm_communication_close( )
+    !! Closes all sockets or pipes used for QMMM communication.
+    use parallel  , only : IONode
+    use f90sockets, only : close_socket
+
+    implicit none
+
+    select case ( qmmm_comm%ctyp )
+    case (1)
+      if ( IONode ) then
+        write(*,'(/,a,i4,i8,2x,a)') ' QMMM - closing pipes.'
+        close( qmmm_comm%qm_uid )
+        close( qmmm_comm%pc_uid )
+        close( qmmm_comm%fr_uid )
+
+      endif
+
+    case (2)
+      if ( IONode ) then
+        write(*,'(/,a,i4,i8,2x,a)') ' QMMM - closing socket.'
+        call close_socket( qmmm_comm%socket )
+      endif
+
+    case default
+      call die( 'ERROR: qmmm_communication_setup '//&
+                '- wrong type of communication.' )
+
+    end select
+
+
+  end subroutine qmmm_communication_close
+
+  subroutine qmmm_communication_inputs( )
+    !! Reads input variables and stores them in qmmm_comm
+    use fdf, only : fdf_get, leqi
+    use sys, only : die
+
+    implicit none
+    character(len=224) :: inp_str
+
+    qmmm_comm%driver = fdf_get( 'QMMM.Driver'     , qmmm_comm%driver )
+    inp_str          = fdf_get( 'QMMM.Driver.Type', 'socket'   )
+
+    if ( leqi( inp_str, 'socket' ) .or. leqi( inp_str, 'sockets' ) ) then
+      qmmm_comm%ctyp = 2
+    else if  ( leqi( inp_str, 'pipe' ) .or. leqi( inp_str, 'pipes' ) ) then
+      qmmm_comm%ctyp = 1
+    endif
+
+    select case ( qmmm_comm%ctyp )
+    case (1)
+      qmmm_comm%qmfile = fdf_get( 'QMMM.Driver.QMRegionFile', qmmm_comm%qmfile )
+      qmmm_comm%pcfile = fdf_get( 'QMMM.Driver.MMChargeFile', qmmm_comm%pcfile )
+      qmmm_comm%frfile = fdf_get( 'QMMM.Driver.ForceOutFile', qmmm_comm%frfile )
+
+    case (2)
+      qmmm_comm%shost = fdf_get( 'QMMM.Driver.Address'   , qmmm_comm%shost )
+      qmmm_comm%sport = fdf_get( 'QMMM.Driver.Port'      , qmmm_comm%sport )
+      inp_str         = fdf_get( 'QMMM.Driver.SocketType', 'inet' )
+
+      if ( leqi( inp_str, 'unix' ) ) then
+        qmmm_comm%stype = 0
+      else if ( leqi( inp_str, 'inet' ) ) then
+        qmmm_comm%stype = 1
+      else
+        call die( 'ERROR: qmmm_communication_inputs - unrecognized socket type')
+      endif
+
+    case default
+      call die( 'ERROR: qmmm_communication_inputs - wrong QMMM.DriverType.' )
+
+    end select
+
+  end subroutine qmmm_communication_inputs
 
   subroutine qmmm_get_qm_coords( n_qm, qm_crd, ucell )
     !! Gets the coordinates for QM atoms in a QMMM simulation.
