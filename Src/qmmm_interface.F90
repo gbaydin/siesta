@@ -184,26 +184,34 @@ contains
 
   end subroutine qmmm_communication_inputs
 
-  subroutine qmmm_get_qm_coords( n_qm, qm_crd, ucell )
+  subroutine qmmm_get_qm_coords( n_qm, qm_crd, ucell, istep, maxstep )
     !! Gets the coordinates for QM atoms in a QMMM simulation.
     use f90sockets, only : readbuffer
+    use fdf       , only : leqi
     use parallel  , only : IONode
     use precision , only : dp
     use sys       , only : die
 #ifdef MPI
-    use mpi_siesta, only : MPI_Double_Precision, MPI_Comm_World
+    use mpi_siesta, only : MPI_Double_Precision, MPI_Logical, MPI_Comm_World
 #endif
 
     implicit none
     integer , intent(in)    :: n_qm
       !! Total number of QM atoms.
+    integer , intent(in)    :: maxstep
+      !! Maximum possible number of MD steps. Used to end the simulation on
+      !! SIESTA's side.
+    integer , intent(inout) :: istep
+      !! Current SIESTA step. Used to end the simulation on SIESTA's side.
     real(dp), intent(inout) :: qm_crd(3,n_qm)
       !! QM atom coordinates.
     real(dp), intent(inout) :: ucell(3,3)
       !! Simulation box.
 
-    integer  :: nat_in
-    real(dp) :: cell_in(9)
+    character(len=4) :: last_buffer
+    integer          :: nat_in
+    logical          :: is_last_step
+    real(dp)         :: cell_in(9)
     real(dp), allocatable :: crd_in(:)
 #ifdef MPI
     integer :: MPIerror
@@ -218,12 +226,17 @@ contains
         if ( nat_in /= n_qm ) &
           call die( 'ERROR: qmmm_get_qm_coords - unexpected number of atoms.' )
         read( qmmm_comm%qm_uid, * ) qm_crd
+
+        read( qmmm_comm%qm_uid, * ) last_buffer
+        if ( leqi(last_buffer, 'last')) is_last_step = .true.
       endif
 
 #ifdef MPI
-      call MPI_Bcast( ucell(1,1) , 9   , MPI_Double_Precision, 0, &
+      call MPI_Bcast( ucell(1,1)  ,      9, MPI_Double_Precision, 0, &
                       MPI_Comm_World, MPIerror )
-      call MPI_Bcast( qm_crd(1,1), 3*n_qm, MPI_Double_Precision, 0, &
+      call MPI_Bcast( qm_crd(1,1) , 3*n_qm, MPI_Double_Precision, 0, &
+                      MPI_Comm_World, MPIerror )
+      call MPI_Bcast( is_last_step,      1, MPI_Logical         , 0, &
                       MPI_Comm_World, MPIerror )
 #endif
 
@@ -244,10 +257,15 @@ contains
 
       ! Read and broadcast atomic coordinates
       allocate( crd_in(3*n_qm) )
-      if ( IONode ) call readbuffer( qmmm_comm%socket, crd_in, 3*n_qm)
+      if ( IONode ) call readbuffer( qmmm_comm%socket, crd_in     , 3*n_qm )
+      if ( IONode ) call readbuffer( qmmm_comm%socket, last_buffer,      4 )
+
+      if ( leqi(last_buffer, 'last')) is_last_step = .true.
 #ifdef MPI
-      call MPI_Bcast( crd_in, 3*n_qm, MPI_Double_Precision, 0, MPI_Comm_World, &
-                      MPIerror )
+      call MPI_Bcast( crd_in,  3*n_qm, MPI_Double_Precision, 0, &
+                      MPI_Comm_World, MPIerror )
+      call MPI_Bcast( is_last_step, 1, MPI_Logical, 0, &
+                      MPI_Comm_World, MPIerror )
 #endif
       qm_crd = reshape( crd_in, (/3, n_qm/) )
       deallocate( crd_in )
@@ -256,6 +274,9 @@ contains
       call die( 'ERROR: qmmm_get_qm_coords - wrong type of communication.' )
 
     end select
+
+    ! Here we guarantee that this will be the last step in SIESTA too.
+    if ( is_last_step ) istep = maxstep
 
     ! Print for verification.
     if ( IONode ) then
@@ -267,8 +288,9 @@ contains
 
   subroutine qmmm_get_partialcharges( n_pc, pc_crd, pc_chrg )
     !! Gets the coordinates and charge values for classical partial
-    !! charges in a QMMM simulation.
-    use alloc     , only : de_alloc, re_alloc
+    !! charges in a QMMM simulation. Pointers to pc_crd and pc_chrg
+    !! should be already deallocated.
+    use alloc     , only : re_alloc
     use f90sockets, only : readbuffer
     use parallel  , only : IONode
     use precision , only : dp
@@ -303,13 +325,7 @@ contains
 #ifdef MPI
       call MPI_Bcast( n_pc, 1, MPI_Integer, 0, MPI_Comm_World, MPIerror )
 #endif
-
-      if ( associated(pc_crd) ) &
-        call de_alloc( pc_crd, 'pc_crd', 'qmmm_get_partialcharges')
-      if ( associated(pc_chrg) ) &
-        call de_alloc( pc_chrg, 'pc_chrg', 'qmmm_get_partialcharges')
       nullify( pc_crd, pc_chrg )
-
       call re_alloc( pc_crd, 1, 3, 1, n_pc, 'pc_crd', &
                      'qmmm_get_partialcharges' )
       call re_alloc( pc_chrg,      1, n_pc, 'pc_chrg', &
@@ -341,13 +357,7 @@ contains
 #ifdef MPI
       call MPI_Bcast( n_pc, 1, MPI_Integer, 0, MPI_Comm_World, MPIerror )
 #endif
-
-      if ( associated(pc_crd) ) &
-        call de_alloc( pc_crd, 'pc_crd', 'qmmm_get_partialcharges')
-      if ( associated(pc_chrg) ) &
-        call de_alloc( pc_chrg, 'pc_chrg', 'qmmm_get_partialcharges')
       nullify( pc_crd, pc_chrg )
-
       call re_alloc( pc_crd, 1, 3, 1, n_pc, 'pc_crd', &
                      'qmmm_get_partialcharges' )
       call re_alloc( pc_chrg,      1, n_pc, 'pc_chrg', &

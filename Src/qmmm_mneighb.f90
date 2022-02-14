@@ -81,9 +81,7 @@ contains
       call die( 'Solvent Energy and Forces: "dimvec" too large!' )
 
     call reclat( qmcell, kcell, 0 )
-
-    ! For now, we put a range of orbital equals to rmax0 (bohrs)
-    rcoor = rmaxo + rcut_qmmm
+    rcoor = rcut_qmmm
 
     ! Initialize routine for neighbour search. This call creates the cells.
 

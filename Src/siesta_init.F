@@ -598,7 +598,7 @@ C     Initialise MPI and set processor number
         fincoor = (ia2-ia1+1)*3*2
       else if (idyn .eq. 7) then
         call die( "'PHONON' support is deprecated" )
-      else if (idyn .eq. 8) then
+      else if ( (idyn == 8) .or. (idyn == 11) ) then
         inicoor = 0
         fincoor = huge(1)
 #ifdef NCDF_4
@@ -638,7 +638,7 @@ C     Initialise MPI and set processor number
       call ts_init(spin%Grid,ucell,na_u,xa,lasto,no_u,inicoor,fincoor)
 
       ! Initialize QMMM module.
-      call initialize_qmmm( )
+      call initialize_qmmm( idyn == 11 )
 
 #ifdef SIESTA__FLOOK
 

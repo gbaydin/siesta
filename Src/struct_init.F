@@ -8,7 +8,7 @@
       module m_struct_init
       private
       public :: struct_init
-      
+
       CONTAINS
 
       subroutine struct_init()
@@ -29,8 +29,8 @@
       use files,          only : slabel
       use zmatrix,        only : lUseZmatrix
       use parallel,       only : IOnode
+      use m_steps,        only : inicoor, fincoor
 #ifdef NCDF_4
-      use m_steps, only : inicoor, fincoor
       use m_exp_coord, only : read_exp_coord_options
       use m_exp_coord, only : exp_coord_init
       use m_exp_coord, only : exp_coord_next
@@ -39,12 +39,14 @@
       use siesta_master,  only: setPropertyForMaster  ! Set a property to be
                                                       ! sent to master program
       use siesta_master,  only: siesta_server         ! Is siesta a server?
+      use qmmm_core     , only: using_external_driver
+      use qmmm_interface, only: qmmm_get_qm_coords
 
       implicit none
 
       real(dp), external :: volcel
       external :: automatic_cell, bonds, iozm, shaper
-      
+
       character(len=80) :: dummy_str
       logical           :: foundxv, foundzm
       real(dp)          :: local_charnet
@@ -73,7 +75,7 @@
       endif
       ucell = tmp_cell  ! initialize module variable
 
-!     Prepare iza here: it might be needed by ioxv      
+!     Prepare iza here: it might be needed by ioxv
       nullify( iza, va )
       call re_alloc( iza, 1, na_u, 'iza', 'struct_init' )
       call re_alloc( va, 1, 3, 1, na_u, 'va', 'struct_init' )
@@ -92,7 +94,7 @@
                 if (.not.foundzm) then
                    write(6,'(/,a)') 'siesta: WARNING: ZM file not found'
                 else
-                    write(6,'(/,a)') 
+                    write(6,'(/,a)')
      .        "! Info in XV file prevails over previous structure input"
                 endif
             endif
@@ -162,7 +164,7 @@
               if (.not. found_restart) then
                  ! dt_default = 1.0 (fs)
                  ! The user should not rely on the default here...
-                 ! The parameter dt_default is private to read_options 
+                 ! The parameter dt_default is private to read_options
                  dt = fdf_get('MD.LengthTimeStep',1.0_dp,'fs')
                  xa=xa-dt*va
                  if (IOnode) then
@@ -187,11 +189,16 @@
 
 ! Read cell shape and atomic positions from driver program
       if (siesta_server) then
-        call setPropertyForMaster('atomic_numbers', 
+        call setPropertyForMaster('atomic_numbers',
      .                             na_u, real(iza(:),dp), ' ')
         call coordsFromMaster( na_u, xa, ucell )
       end if
 ! .....................
+      ! Special case for external QMMM drivers.
+      if ( using_external_driver() ) then
+        call qmmm_get_qm_coords( na_u, xa, ucell, inicoor, fincoor )
+      endif
+
 
 ! Dump initial coordinates to output ..................................
       if ( writic.and.(IOnode) ) then
@@ -248,9 +255,9 @@
      .       coords=xa/Ang, elements=elem, atomRefs=cisa)
         call de_alloc( xang, 'xang', 'struct_init' )
 
-        call cmlAddLattice(xf=mainXML, cell=ucell, 
+        call cmlAddLattice(xf=mainXML, cell=ucell,
      .       units='siestaUnits:angstrom', dictref='siesta:ucell')
-        call cmlAddProperty(xf=mainXML, value=trim(shape), 
+        call cmlAddProperty(xf=mainXML, value=trim(shape),
      .       dictref='siesta:shape')
         call cmlEndModule(xf=mainXML)
       endif

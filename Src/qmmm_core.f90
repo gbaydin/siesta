@@ -5,6 +5,7 @@ module qmmm_core
 
   implicit none
   public :: doing_QMMM
+  public :: using_external_driver
   public :: set_QMMM
   public :: density_rcut
   public :: qmmm_cutoff
@@ -20,6 +21,9 @@ module qmmm_core
   private
   logical :: QMMM_on = .false.
     !! Whether we are doing a QM/MM calculation.
+
+  logical :: QMMM_driver = .false.
+    !! Whether we are using an external MM program as driver.
 
   real(dp) :: rho_rcut = 1.0e-6_dp
     !! Used to avoid summing density points that are too close to
@@ -41,6 +45,14 @@ contains
 
     areWe = QMMM_on
   end function doing_QMMM
+
+  function using_external_driver() result( areWe )
+    !! Returns whether we are using an external MM driver for MD.
+    implicit none
+    logical :: areWe
+
+    areWe = QMMM_driver
+  end function using_external_driver
 
   subroutine set_QMMM( QMMM_input )
     !! Sets whether we are doing a QMMM calculation.
@@ -96,14 +108,21 @@ contains
     qmmm_coulomb = coulomb_in
   end subroutine set_qmmm_coulomb_type
 
-  subroutine initialize_qmmm( )
+  subroutine initialize_qmmm( use_external_driver )
     !! Initializes the QMMM module and Ewald summation if necessary.
-    use fdf         , only : fdf_get
-    use precision   , only : dp
-    use qmmm_ewald_m, only : set_qmmm_ewald
+    use fdf           , only : fdf_get
+    use precision     , only : dp
+    use qmmm_interface, only : qmmm_communication_setup
+    use qmmm_ewald_m  , only : set_qmmm_ewald
 
     implicit none
+    logical, intent(in) :: use_external_driver
 
+    if ( use_external_driver ) then
+      QMMM_on     = .true.
+      QMMM_driver = .true.
+      call qmmm_communication_setup( )
+    endif
     QMMM_on = fdf_get( 'QMMM.Enabled', QMMM_on )
 
     qmmm_coulomb = fdf_get( 'QMMM.CoulombType', qmmm_coulomb )

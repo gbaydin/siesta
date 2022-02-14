@@ -81,14 +81,16 @@ contains
     !! arrays.
     !!
     !! Input coordinates must be in Bohr and charges in e-.
-    use alloc    , only : de_alloc, re_alloc
-    use fdf      , only : block_fdf, parsed_line, fdf_bline , fdf_block, &
-                          fdf_block_linecount   , fdf_bmatch, fdf_breals
-    use m_io     , only : io_getout
-    use parallel , only : IOnode
-    use precision, only : dp
-    use sys      , only : die
-    use units    , only : Ang
+    use alloc         , only : de_alloc, re_alloc
+    use fdf           , only : block_fdf, parsed_line, fdf_bline , fdf_block, &
+                               fdf_block_linecount   , fdf_bmatch, fdf_breals
+    use m_io          , only : io_getout
+    use parallel      , only : IOnode
+    use precision     , only : dp
+    use qmmm_core     , only : using_external_driver
+    use qmmm_interface, only : qmmm_get_partialcharges
+    use sys           , only : die
+    use units         , only : Ang
 
     implicit none
     class(mm_struct_t), intent(out) :: this
@@ -103,45 +105,54 @@ contains
     if ( associated(this%pc) ) call de_alloc( this%r, 'pc', 'read_rpc' )
     nullify( this%r, this%f, this%pc )
 
-    ! Counts the number of partial charges found.
-    this%n = 0
-    if ( fdf_block( 'PartialCharges', bfdf ) ) then
-      this%n = fdf_block_linecount( 'PartialCharges', 'rrrr' )
-    endif
+    if ( using_external_driver() ) then
+      ! Early return when using an external driver.
+      call qmmm_get_partialcharges( this%n, this%r, this%pc )
 
-    call io_getout( stdOut )
-    if ( this%n < 1 ) then
+    else
+      ! Counts the number of partial charges found.
+      this%n = 0
+      if ( fdf_block( 'PartialCharges', bfdf ) ) then
+        this%n = fdf_block_linecount( 'PartialCharges', 'rrrr' )
+      endif
+
+      call io_getout( stdOut )
+      if ( this%n < 1 ) then
+        if ( IOnode ) &
+          write( stdOut,'(A)' ) 'WARNING: QM/MM calculation requested '//&
+                                'but no partial charges found.'
+        return
+      endif
       if ( IOnode ) &
-        write( stdOut,'(A)' ) 'WARNING: QM/MM calculation requested '//&
-                              'but no partial charges found.'
-      return
+        write( stdOut,'(A31,I7,A16)' ) 'Running QM/MM calculation with ',&
+                                       this%n, ' partial charges.'
+
+      ! Allocates and initalises arrays to zero.
+      call re_alloc( this%r , 1, 3, 1, this%n, 'r' , 'read_rpc' )
+      call re_alloc( this%pc,       1, this%n, 'pc', 'read_rpc' )
+      this%r(:,:) = 0.0_dp
+      this%pc(:)  = 0.0_dp
+
+      iCrg = 0
+      do while( fdf_bline( bfdf, pline ) )
+        if ( .not. fdf_bmatch( pline, 'rrrr' ) ) cycle
+
+        iCrg = iCrg +1
+        if ( iCrg > this%n ) &
+          call die( 'Error while reading PartialCharges block.' )
+
+        this%r(1,iCrg) = fdf_breals( pline, 1 ) * Ang
+        this%r(2,iCrg) = fdf_breals( pline, 2 ) * Ang
+        this%r(3,iCrg) = fdf_breals( pline, 3 ) * Ang
+        this%pc(iCrg)  = fdf_breals( pline, 4 )
+      enddo
+
     endif
-    if ( IOnode ) &
-      write( stdOut,'(A31,I7,A16)' ) 'Running QM/MM calculation with ',&
-                                     this%n, ' partial charges.'
 
-    ! Allocates and initalises arrays to zero.
-    call re_alloc( this%r , 1, 3, 1, this%n, 'r' , 'read_rpc' )
+    ! Allocates forces array.
     call re_alloc( this%f , 1, 3, 1, this%n, 'f' , 'read_rpc' )
-    call re_alloc( this%pc,       1, this%n, 'pc', 'read_rpc' )
-
-    this%r(:,:) = 0.0_dp
     this%f(:,:) = 0.0_dp
-    this%pc(:)  = 0.0_dp
 
-    iCrg = 0
-    do while( fdf_bline( bfdf, pline ) )
-      if ( .not. fdf_bmatch( pline, 'rrrr' ) ) cycle
-
-      iCrg = iCrg +1
-      if ( iCrg > this%n ) &
-        call die( 'Error while reading PartialCharges block.' )
-
-      this%r(1,iCrg) = fdf_breals( pline, 1 ) * Ang
-      this%r(2,iCrg) = fdf_breals( pline, 2 ) * Ang
-      this%r(3,iCrg) = fdf_breals( pline, 3 ) * Ang
-      this%pc(iCrg)  = fdf_breals( pline, 4 )
-    enddo
   end subroutine read_rpc
 
   subroutine write_forces( this )

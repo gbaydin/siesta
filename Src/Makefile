@@ -1256,7 +1256,7 @@ qmmm_mneighb.o: alloc.o precision.o qmmm_helpers.o sys.o
 qmmm_pcpot.o: alloc.o mesh.o precision.o qmmm_core.o qmmm_ewald.o
 qmmm_pcpot.o: qmmm_helpers.o qmmm_mneighb.o qmmm_structure.o sys.o
 qmmm_structure.o: alloc.o m_io.o parallel.o precision.o qmmm_core.o
-qmmm_structure.o: qmmm_mneighb.o sys.o
+qmmm_structure.o: qmmm_interface.o qmmm_mneighb.o sys.o
 radfft.o: alloc.o bessph.o m_fft_gpfa.o precision.o
 radial.o: alloc.o interpolation.o precision.o xml.o
 read_options.o: files.o m_charge_add.o m_chess.o m_cite.o m_hartree_add.o
@@ -1362,15 +1362,10 @@ siesta_init.o: m_check_walltime.o m_cite.o m_energies.o m_eo.o m_fixed.o
 siesta_init.o: m_forces.o m_iostruct.o m_mpi_utils.o m_new_dm.o m_rmaxh.o
 siesta_init.o: m_spin.o m_steps.o m_supercell.o m_timer.o m_wallclock.o
 siesta_init.o: memory_log.o metaforce.o molecularmechanics.o object_debug.o
-siesta_init.o: parallel.o parallelsubs.o projected_DOS.o reinit_m.o runinfo_m.o
+siesta_init.o: parallel.o parallelsubs.o projected_DOS.o qmmm_core.o reinit_m.o runinfo_m.o
 siesta_init.o: siesta_cmlsubs.o siesta_dicts.o siesta_geom.o siesta_options.o
-<<<<<<< HEAD
 siesta_init.o: sparse_matrices.o spin_subs.o struct_init.o sys.o timer.o
 siesta_init.o: timestamp.o ts_init.o units.o version.o writewave.o zmatrix.o
-=======
-siesta_init.o: sparse_matrices.o struct_init.o sys.o timer.o timestamp.o
-siesta_init.o: ts_init.o units.o version.o writewave.o zmatrix.o qmmm_core.o
->>>>>>> de83987c1... Finished first version of QMMM module. Forces are wrong.
 siesta_master.o: iopipes.o iosockets.o precision.o sys.o
 siesta_move.o: atomlist.o broyden_optim.o cell_broyden_optim.o
 siesta_move.o: cell_fire_optim.o dynamics.o fire_optim.o flook_siesta.o ioxv.o
@@ -1379,6 +1374,7 @@ siesta_move.o: m_kinetic.o m_mpi_utils.o m_steps.o m_stress.o m_target_stress.o
 siesta_move.o: parallel.o siesta_cml.o siesta_dicts.o siesta_geom.o
 siesta_move.o: siesta_master.o siesta_options.o sys.o units.o write_subs.o
 siesta_move.o: zm_broyden_optim.o zm_fire_optim.o zmatrix.o
+siesta_move.o: qmmm_core.o qmmm_interface.o
 siesta_tddft.o: alloc.o atomlist.o compute_energies.o final_H_f_stress.o
 siesta_tddft.o: kpoint_scf.o m_energies.o m_eo.o m_evolve.o m_initwf.o
 siesta_tddft.o: m_iotddft.o m_mpi_utils.o m_spin.o m_steps.o overfsm.o
@@ -1419,8 +1415,8 @@ state_init.o: siesta_options.o sparse_matrices.o sys.o ts_dq.o ts_kpoint_scf.o
 state_init.o: units.o write_subs.o zmatrix.o
 struct_init.o: alloc.o atmfuncs.o atomlist.o files.o iotdxv.o ioxv.o
 struct_init.o: m_exp_coord.o m_iostruct.o m_mpi_utils.o m_steps.o parallel.o
-struct_init.o: periodic_table.o siesta_cml.o siesta_geom.o siesta_master.o
-struct_init.o: siesta_options.o units.o zmatrix.o
+struct_init.o: periodic_table.o qmmm_interface.o siesta_cml.o siesta_geom.o
+struct_init.o: siesta_master.o siesta_options.o units.o zmatrix.o
 timer.o: extrae_eventllist.o extrae_module.o m_timer.o parallel.o sys.o
 timer.o: timer_tree.o
 timer_tree.o: m_walltime.o
