@@ -209,7 +209,7 @@ contains
     integer :: MPIerror
 #endif
 
-    select case( qmmm_comm%typ )
+    select case( qmmm_comm%ctyp )
     case (1) ! Pipes
       if ( IONode ) then
         read( qmmm_comm%qm_uid, * ) ucell
@@ -278,22 +278,25 @@ contains
 #endif
 
     implicit none
-    integer , intent(out) :: n_pc
+    integer          , intent(out) :: n_pc
       !! Total number of classical partial charges.
-    real(dp), intent(out) :: pc_crd(:,:)
+    real(dp), pointer, intent(out) :: pc_crd(:,:)
       !! Partial charges' coordinates.
-    real(dp), intent(out) :: pc_chrg(:)
+    real(dp), pointer, intent(out) :: pc_chrg(:)
       !! Partial charges' values.
 
     integer :: icrg
     real(dp), allocatable :: pc_data(:)
+#ifdef MPI
+    integer :: MPIerror
+#endif
 
-    select case( qmmm_comm%typ )
+    select case( qmmm_comm%ctyp )
     case (1) ! Pipes
       if ( IONode ) then
         read( qmmm_comm%pc_uid, * ) n_pc
 
-        if ( n_pc < 0 ) call die( ' ERROR: qmmm_get_partialcharges - number '//
+        if ( n_pc < 0 ) call die( ' ERROR: qmmm_get_partialcharges - number '//&
                                   'of partial charges cannot be less than 1.' )
       endif
 
@@ -331,7 +334,7 @@ contains
       if ( IONode ) then
         read( qmmm_comm%pc_uid, * ) n_pc
 
-        if ( n_pc < 0 ) call die( ' ERROR: qmmm_get_partialcharges - number '//
+        if ( n_pc < 0 ) call die( ' ERROR: qmmm_get_partialcharges - number '//&
                                   'of partial charges cannot be less than 1.' )
       endif
 
@@ -404,7 +407,7 @@ contains
     integer :: iat
     real(dp), allocatable :: str_v(:), qmf_v(:), pcf_v(:)
 
-    select case( qmmm_comm%typ )
+    select case( qmmm_comm%ctyp )
     case (1) ! Pipes
       if ( IONode )then
         write( qmmm_comm%fr_uid, * ) Etot

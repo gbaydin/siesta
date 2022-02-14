@@ -285,7 +285,7 @@ OBJS += m_cite.o
 
 # Modules for QMMM charge-density interaction.
 OBJS += qmmm_core.o qmmm_ewald.o qmmm_helpers.o qmmm_mmforces.o
-OBJS += qmmm_mneighb.o qmmm_pcpot.o qmmm_structure.o
+OBJS += qmmm_mneighb.o qmmm_pcpot.o qmmm_structure.o qmmm_interface.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -1249,6 +1249,7 @@ proximity_check.o: precision.o siesta_geom.o siesta_options.o units.o
 qmmm_core.o: precision.o qmmm_ewald.o
 qmmm_ewald.o: precision.o
 qmmm_helpers.o: precision.o
+qmmm_interface.o: alloc.o f90sockets.o parallel.o precision.o sys.o
 qmmm_mmforces.o: alloc.o mesh.o precision.o qmmm_core.o qmmm_ewald.o
 qmmm_mmforces.o: qmmm_helpers.o qmmm_mneighb.o qmmm_structure.o sys.o
 qmmm_mneighb.o: alloc.o precision.o qmmm_helpers.o sys.o
