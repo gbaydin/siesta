@@ -32,7 +32,7 @@ module qmmm_structure
 
 contains
 
-  subroutine update_charges( this, na_qm, rqm, rmaxo, ucell )
+  subroutine update_charges( this, na_qm, rqm, ucell )
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp
     use qmmm_core     , only : qmmm_cutoff, doing_QMMM
@@ -46,8 +46,6 @@ contains
       !! Number of QM atoms.
     real(dp)          , intent(in)    :: rqm(3,na_qm)
       !! Positions of QM atoms.
-    real(dp)          , intent(in)    :: rmaxo
-      !! Maximum orbital radius.
     real(dp)          , intent(inout) :: ucell(3,3)
       !! Periodic unit cell.
 
@@ -70,7 +68,7 @@ contains
 
     qmmmcut = qmmm_cutoff( )
     call update_qmmm_mneighb( na_qm, this%n, ntot, rtot, ucell, &
-                              this%pc, qmmmcut, rmaxo )
+                              this%pc, qmmmcut )
 
     call de_alloc( rtot, 'rtot', 'update_charges' )
   end subroutine update_charges

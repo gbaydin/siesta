@@ -1246,7 +1246,7 @@ projected_DOS.o: sparse_matrices.o sys.o units.o
 propor.o: precision.o sys.o
 proximity_check.o: chemical.o m_ts_global_vars.o mneighb.o parallel.o
 proximity_check.o: precision.o siesta_geom.o siesta_options.o units.o
-qmmm_core.o: precision.o qmmm_ewald.o
+qmmm_core.o: precision.o qmmm_ewald.o qmmm_interface.o
 qmmm_ewald.o: precision.o
 qmmm_helpers.o: precision.o
 qmmm_interface.o: alloc.o f90sockets.o parallel.o precision.o sys.o

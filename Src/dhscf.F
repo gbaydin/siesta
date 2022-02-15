@@ -194,7 +194,7 @@ C     Start time counter for mesh initialization
       call timer( 'DHSCF1', 1 )
 
       ! Updates partial charge distribution for QM/MM (if needed)
-      call mm_charges%update( na, xa, rmax, ucell )
+      call mm_charges%update( na, xa, ucell )
 
 C ----------------------------------------------------------------------
 C     Unit cell handling

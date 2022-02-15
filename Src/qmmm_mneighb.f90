@@ -40,8 +40,7 @@ module qmmm_neighbour
     !! Maximum distance for neighbours.
 contains
 
-  subroutine update_qmmm_mneighb( na_qm, na_mm, natot, r, qmcell, pc, rcut_qmmm, &
-                                  rmaxo )
+  subroutine update_qmmm_mneighb( na_qm, na_mm, natot, r, qmcell, pc, rcut_qmmm )
     use alloc      , only : re_alloc, de_alloc
     use precision  , only : dp
     use qmmm_helper, only : get_pbc_vectors, vec_norm
@@ -57,8 +56,6 @@ contains
       !! Total number of atoms (QM+MM).
     real(dp)        , intent(in)    :: rcut_qmmm
       !! Cut-off radius for QM-MM interactions.
-    real(dp)        , intent(in)    :: rmaxo
-      !! Maximum orbital range.
     real(dp)        , intent(in)    :: r(3,natot)
       !! Atomic coordinates.
     real(dp)        , intent(in)    :: pc(na_mm)
