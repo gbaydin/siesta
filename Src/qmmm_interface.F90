@@ -60,6 +60,9 @@ module qmmm_interface
 
   type(qmmm_comm_t) :: qmmm_comm
     !! Structure containing communication information for QMMM.
+
+  logical :: is_last_step = .false.
+    !! Whether we are in the last step.
 contains
 
   subroutine qmmm_communication_setup( )
@@ -138,7 +141,6 @@ contains
 
     end select
 
-
   end subroutine qmmm_communication_close
 
   subroutine qmmm_communication_inputs( )
@@ -198,7 +200,7 @@ contains
     implicit none
     integer , intent(in)    :: n_qm
       !! Total number of QM atoms.
-    integer , intent(in)    :: maxstep
+    integer , intent(inout)    :: maxstep
       !! Maximum possible number of MD steps. Used to end the simulation on
       !! SIESTA's side.
     integer , intent(inout) :: istep
@@ -208,10 +210,9 @@ contains
     real(dp), intent(inout) :: ucell(3,3)
       !! Simulation box.
 
-    character(len=4) :: last_buffer
-    integer          :: nat_in
-    logical          :: is_last_step
-    real(dp)         :: cell_in(9)
+    character(len=4)      :: last_buffer
+    integer               :: nat_in
+    real(dp)              :: cell_in(9)
     real(dp), allocatable :: crd_in(:)
 #ifdef MPI
     integer :: MPIerror
@@ -276,7 +277,7 @@ contains
     end select
 
     ! Here we guarantee that this will be the last step in SIESTA too.
-    if ( is_last_step ) istep = maxstep
+    if ( is_last_step ) maxstep = 0
 
     ! Print for verification.
     if ( IONode ) then
@@ -348,7 +349,7 @@ contains
 
     case (2) ! Sockets
       if ( IONode ) then
-        read( qmmm_comm%pc_uid, * ) n_pc
+        call readbuffer( qmmm_comm%socket, n_pc )
 
         if ( n_pc < 0 ) call die( ' ERROR: qmmm_get_partialcharges - number '//&
                                   'of partial charges cannot be less than 1.' )
@@ -466,7 +467,6 @@ contains
       call die( 'ERROR: qmmm_send_forces - wrong type of communication.' )
 
     end select
-
   end subroutine qmmm_send_forces
 
 end module qmmm_interface

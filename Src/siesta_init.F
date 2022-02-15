@@ -93,7 +93,9 @@
 
       use reinit_m, only: reinit, parse_command_line
       use runinfo_m, only: runinfo
-      use qmmm_core, only: initialize_qmmm
+      use qmmm_core     , only: initialize_qmmm
+      use qmmm_interface, only: qmmm_get_qm_coords
+      use qmmm_structure, only: mm_charges
       use version_info, only: prversion
 
       implicit none
@@ -113,6 +115,9 @@
       integer :: npSIESTA
       external :: read_options
       external :: reset_messages_file
+
+      real(dp), external :: volcel
+      external :: automatic_cell
 
 !---------------------------------------------------------------------- BEGIN
 ! Initialise MPI unless siesta is running as a subroutine
@@ -639,6 +644,16 @@ C     Initialise MPI and set processor number
 
       ! Initialize QMMM module.
       call initialize_qmmm( idyn == 11 )
+      if ( idyn == 11 ) then
+        ! If we are using an external driver, we need to reset
+        ! coordinates.
+        call qmmm_get_qm_coords( na_u, xa, ucell, inicoor, fincoor )
+        if ( volcel(ucell) < 1.0e-8_dp )
+     &     call automatic_cell( ucell, scell, na_u, xa, isa, charnet )
+
+        ! Updates partial charge distribution for QM/MM (if needed)
+        call mm_charges%update( na_u, xa, ucell )
+      endif
 
 #ifdef SIESTA__FLOOK
 

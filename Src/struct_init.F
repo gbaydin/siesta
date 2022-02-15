@@ -39,8 +39,6 @@
       use siesta_master,  only: setPropertyForMaster  ! Set a property to be
                                                       ! sent to master program
       use siesta_master,  only: siesta_server         ! Is siesta a server?
-      use qmmm_core     , only: using_external_driver
-      use qmmm_interface, only: qmmm_get_qm_coords
 
       implicit none
 
@@ -194,11 +192,6 @@
         call coordsFromMaster( na_u, xa, ucell )
       end if
 ! .....................
-      ! Special case for external QMMM drivers.
-      if ( using_external_driver() ) then
-        call qmmm_get_qm_coords( na_u, xa, ucell, inicoor, fincoor )
-      endif
-
 
 ! Dump initial coordinates to output ..................................
       if ( writic.and.(IOnode) ) then

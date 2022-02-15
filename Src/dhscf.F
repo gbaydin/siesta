@@ -118,7 +118,6 @@
       use m_ts_electype,  only : Elec_ortho2semi_inf
       use m_ts_voltage,   only : ts_init_voltage
 
-      use qmmm_structure, only : mm_charges
       use qmmm_pcpot_m  , only : qmmm_pcpot
 
       implicit none
@@ -192,9 +191,6 @@ C     Find the maximum orbital radius
 
 C     Start time counter for mesh initialization
       call timer( 'DHSCF1', 1 )
-
-      ! Updates partial charge distribution for QM/MM (if needed)
-      call mm_charges%update( na, xa, ucell )
 
 C ----------------------------------------------------------------------
 C     Unit cell handling

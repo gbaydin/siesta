@@ -437,9 +437,15 @@
      &                          mm_charges%f, Etot, cstress )
 
          relaxd = .false.
-         call qmmm_get_qm_coords( na_u, xa, ucell, istep, fincoor )
-         if ( volcel(ucell) < 1.0e-8_dp )
-     &     call automatic_cell( ucell, scell, na_u, xa, isa, charnet )
+
+         if ( istep < fincoor ) then
+           call qmmm_get_qm_coords( na_u, xa, ucell, istep, fincoor )
+           if ( volcel(ucell) < 1.0e-8_dp )
+     &       call automatic_cell( ucell, scell, na_u, xa, isa, charnet )
+
+           ! Updates partial charge distribution for QM/MM (if needed)
+           call mm_charges%update( na_u, xa, ucell )
+         endif
        end select
 
 ! Output memory use at the end of this geometry step
