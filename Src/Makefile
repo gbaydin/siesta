@@ -1339,7 +1339,7 @@ siesta_end.o: m_io.o m_io_yaml.o m_mixing_scf.o m_rhog.o m_wallclock.o
 siesta_end.o: memory_log.o meshdscf.o meshphi.o moremeshsubs.o new_matel.o
 siesta_end.o: parallel.o precision.o siesta_cml.o siesta_cmlsubs.o
 siesta_end.o: siesta_master.o siesta_options.o sparse_matrices.o timestamp.o
-siesta_end.o: ts_kpoint_scf.o version.o
+siesta_end.o: ts_kpoint_scf.o version.o qmmm_structure.o qmmm_core.o
 siesta_forces.o: atomlist.o class_Fstack_Data1D.o class_SpData2D.o compute_dm.o
 siesta_forces.o: compute_energies.o compute_max_diff.o densematrix.o
 siesta_forces.o: dm_charge.o files.o final_H_f_stress.o flook_siesta.o

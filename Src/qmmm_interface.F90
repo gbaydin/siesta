@@ -420,7 +420,7 @@ contains
 
     select case( qmmm_comm%ctyp )
     case (1) ! Pipes
-      if ( IONode )then
+      if ( IONode ) then
         write( qmmm_comm%fr_uid, * ) Etot
 
         do iat = 1,3
@@ -441,26 +441,28 @@ contains
       endif
 
     case (2) ! Sockets
-      allocate( str_v(9), qmf_v(3*n_qm) )
+      if ( IONode ) then
+        allocate( str_v(9), qmf_v(3*n_qm) )
 
-      qmf_v(:) = reshape( qm_frc, (/3*n_qm/) )
-      str_v(:) = reshape( stress, (/9/) )
+        qmf_v(:) = reshape( qm_frc, (/3*n_qm/) )
+        str_v(:) = reshape( stress, (/9/) )
 
-      call writebuffer( qmmm_comm%socket, Etot )
-      call writebuffer( qmmm_comm%socket, str_v, 9 )
-      call writebuffer( qmmm_comm%socket, n_qm )
-      call writebuffer( qmmm_comm%socket, qmf_v, 3*n_qm )
+        call writebuffer( qmmm_comm%socket, Etot )
+        call writebuffer( qmmm_comm%socket, str_v, 9 )
+        call writebuffer( qmmm_comm%socket, n_qm )
+        call writebuffer( qmmm_comm%socket, qmf_v, 3*n_qm )
 
-      deallocate( str_v, qmf_v )
+        deallocate( str_v, qmf_v )
 
-      if ( n_pc > 0 ) then
-        allocate( pcf_v(3*n_pc) )
-        pcf_v = reshape( pc_frc, (/3*n_pc/) )
+        if ( n_pc > 0 ) then
+          allocate( pcf_v(3*n_pc) )
+          pcf_v = reshape( pc_frc, (/3*n_pc/) )
 
-        call writebuffer( qmmm_comm%socket, n_pc )
-        call writebuffer( qmmm_comm%socket, pcf_v, 3*n_pc )
+          call writebuffer( qmmm_comm%socket, n_pc )
+          call writebuffer( qmmm_comm%socket, pcf_v, 3*n_pc )
 
-        deallocate( pcf_v )
+          deallocate( pcf_v )
+        endif
       endif
 
     case default

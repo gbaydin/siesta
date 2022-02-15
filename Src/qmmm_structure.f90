@@ -23,6 +23,7 @@ module qmmm_structure
     procedure :: update      => update_charges
     procedure :: receive_rpc => read_rpc
     procedure :: send_forces => write_forces
+    procedure :: clean       => clean_structure
     procedure :: add_potential
     procedure :: subtract_potential
   end type mm_struct_t
@@ -98,9 +99,9 @@ contains
     type(block_fdf)            :: bfdf
     type(parsed_line), pointer :: pline
 
-    if ( associated(this%r)  ) call de_alloc( this%r, 'r' , 'read_rpc' )
-    if ( associated(this%f)  ) call de_alloc( this%f, 'f' , 'read_rpc' )
-    if ( associated(this%pc) ) call de_alloc( this%r, 'pc', 'read_rpc' )
+    if ( associated(this%r)  ) call de_alloc( this%r , 'r' , 'read_rpc' )
+    if ( associated(this%f)  ) call de_alloc( this%f , 'f' , 'read_rpc' )
+    if ( associated(this%pc) ) call de_alloc( this%pc, 'pc', 'read_rpc' )
     nullify( this%r, this%f, this%pc )
 
     if ( using_external_driver() ) then
@@ -238,4 +239,22 @@ contains
 !$OMP end parallel
   end subroutine subtract_potential
 
+  subroutine clean_structure( this )
+    !! Clears all pointers within the structure.
+    use alloc, only : de_alloc
+
+    implicit none
+    class(mm_struct_t), intent(inout) :: this
+      !! The structure containing MM information.
+
+    if ( associated(this%r)   ) &
+      call de_alloc( this%r  , 'r'  , 'clean_structure' )
+    if ( associated(this%f)   ) &
+      call de_alloc( this%f  , 'f'  , 'clean_structure' )
+    if ( associated(this%pc)  ) &
+      call de_alloc( this%pc , 'pc' , 'clean_structure' )
+    if ( associated(this%Vpc) ) &
+      call de_alloc( this%Vpc, 'Vpc', 'clean_structure' )
+
+  end subroutine clean_structure
 end module qmmm_structure

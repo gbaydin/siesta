@@ -13,6 +13,7 @@ module qmmm_core
   public :: qmmm_coulomb_type
   public :: set_qmmm_coulomb_type
   public :: initialize_qmmm
+  public :: qmmm_end
 
   ! These constants are used for reference in qmmm_coulomb.
   integer, public, parameter :: COULOMB_EWALD       = 1
@@ -132,4 +133,13 @@ contains
     if ( qmmm_coulomb == COULOMB_EWALD ) call set_qmmm_ewald( )
 
   end subroutine initialize_qmmm
+
+  subroutine qmmm_end( )
+    !! Closes all interface pipes/sockets and deallocates arrays in
+    !! structures.
+    use qmmm_interface, only : qmmm_communication_close
+    implicit none
+
+    call qmmm_communication_close( )
+  end subroutine qmmm_end
 end module qmmm_core

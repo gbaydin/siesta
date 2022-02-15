@@ -51,6 +51,6 @@ check-only:
 	@echo "    ==> Running check for system $(name)"
 	@REFERENCE_DIR=$(REFERENCE_DIR) sh $(REFERENCE_CHECKER) $(name).out
 
-clean:
+clean::
 	@echo ">>>> Cleaning $(name) test..."
 	rm -rf $(label) completed_$(label) $(name).out $(name).xml

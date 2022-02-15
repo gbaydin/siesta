@@ -69,6 +69,9 @@
       use m_new_matel,     only : new_MATEL
       use listsc_module,   only : LISTSC_RESET
 
+      use qmmm_core     , only : qmmm_end
+      use qmmm_structure, only : mm_charges
+
       implicit none
 
       real(dp) :: R12(3), S12, DSDR(3)
@@ -126,7 +129,9 @@
           call CheSS_finalize()
       end if
 #endif
-      
+      call mm_charges%clean( )
+      call qmmm_end( )
+
 !     Output memory use up to the end of the program
 !!      call printmemory( 6, 1 )
 
@@ -163,7 +168,7 @@
       if (cml_p) then
         call cmlEndModule(mainXML)
         call siesta_cml_exit()
-      endif      
+      endif
       endif  ! SIESTA_worker
 
 ! Finalize MPI, unless siesta is running as a subroutine
