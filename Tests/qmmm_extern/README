@@ -1,0 +1,8 @@
+Simulates the call to SIESTA from an external driver using sockets. Results
+in the *.out files should be the same.
+
+Due to the unusual nature of this test, it is highly recommended you run it
+with the script provided here.
+
+In case you receive any socket-related error, remember to clear the used
+socket in /tmp/ipi_localhost
