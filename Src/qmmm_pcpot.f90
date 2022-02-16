@@ -237,8 +237,7 @@ contains
 
     ! Real part of the Ewald summation
     ! Loop over the mesh points
-!$OMP  PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP. SHARED(Vpc,S_real,S_imag,Rho)
+!$OMP  PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP BARRIER
 !$OMP CRITICAL
 !$OMP END CRITICAL
@@ -310,8 +309,7 @@ contains
     S_imag(:,:,:) = 0.0_dp
 
     if ( lattice_type == 'D' ) then
-!$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(Vpc,S_real,S_imag,Rho)
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
@@ -340,8 +338,7 @@ contains
 !$OMP END DO
 !$OMP END PARALLEL
     else ! Lattice
-!$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(Vpc,S_real,S_imag)
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
@@ -375,9 +372,8 @@ contains
 
     ! Calculate the reciprocal part of the potential on QM grid points.
     ! Loop over the mesh points.
-!$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(Vpc,S_real,S_imag,Rho)
-!$OMP.  PRIVATE(imesh)
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag,Rho) &
+!$OMP& PRIVATE(imesh)
 !$OMP DO SCHEDULE(DYNAMIC,2)
     do iz0 = 0, ntml(3) -1
     do iy0 = 0, ntml(2) -1
@@ -473,8 +469,7 @@ contains
                               smooth_potential%lsmooth
 
       const_sin = twopi / ( 4.0_dp * Len_to_Mesh_smth )
-!$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(Vpc,S_real,S_imag,Rho)
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do iz0 = 0, ntml(3) -1
       do iy0 = 0, ntml(2) -1

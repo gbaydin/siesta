@@ -1834,13 +1834,15 @@ C       Find contribution of neutral-atom potential
           !! Find forces contribution to the MM partial charges. This
           !! DOES NOT include forces over QM atoms, since that is already
           !! contemplated in Vaux.
+          !! Rho needs to be in sequential form for this calculation.
+          call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
           call timer( 'QMMM MM Forces', 1 )
           call qmmm_mmforces( stressl, cell, Drho(:,1), ntpl, ntml,
      &                        ntm, dvol )
           call timer( 'QMMM MM Forces', 2 )
+        else
+          call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
         endif
-
-        call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
         call reord( Vna, Vna, nml, nsm, TO_SEQUENTIAL )
 
         if (nodes.gt.1) then

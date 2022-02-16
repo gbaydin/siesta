@@ -35,7 +35,7 @@ contains
 
     if ( mm_charges%n < 1 ) return
 
-    box_offset(:) = ( meshLim(1,:) -1 ) * nsm +1
+    box_offset(:) = ( meshLim(1,:) -1 ) * nsm
 
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
@@ -133,23 +133,21 @@ contains
 
             do icrd = 1, 3
             do ivec = 1, 3
-               drij(icrd) = drij(icrd) + grid_nr(ivec,iat) * ucell(icrd,ivec)
+              drij(icrd) = drij(icrd) + grid_nr(ivec,iat) * ucell(icrd,ivec)
             enddo
             enddo
           endif
           call pbc_displ_vector( ucell, kcell, drij )
           dist = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
 
-
           ! Forces exerted on point charges by electrons.
           De = 0.0_dp
-          if ( dist > rcut_rho2 ) then
+          if ( dist < rcut_rho2 ) cycle
 
-            ! If our density point and point charge are too close,
-            ! this might diverge. Thus, we avoid it.
-            dist = ( 1.0_dp / sqrt( dist ) ) ** 3
-            De   = -2.0_dp * dvol * Rho(imesh) * pc(js) * dist
-          endif
+          ! If our density point and point charge are too close,
+          ! this might diverge. Thus, we avoid it.
+          dist = ( 1.0_dp / sqrt( dist ) ) ** 3
+          De   = -2.0_dp * dvol * Rho(imesh) * pc(js) * dist
 
           do ivec = 1, 3
             fmm(ivec,js) = fmm(ivec,js) - De * drij(ivec)
@@ -254,9 +252,7 @@ contains
 
     ! Real part of the Ewald summation
     ! Loop over the mesh points
-!$OMP PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP. SHARED(Rho)
-!$OMP. PRIVATE(imesh)
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Rho) PRIVATE(imesh)
 !$OMP BARRIER
 
 !$OMP DO SCHEDULE(DYNAMIC,2)
@@ -335,9 +331,8 @@ contains
     S_qm_real(:,:,:) = 0.0_dp
     S_qm_imag(:,:,:) = 0.0_dp
 
-!$OMP PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP. SHARED(S_qm_real,S_qm_imag,Rho)
-!$OMP. PRIVATE(imesh)
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(S_qm_real,S_qm_imag,Rho) &
+!$OMP& PRIVATE(imesh)
 !$OMP DO SCHEDULE(DYNAMIC,2)
     do iz0 = 0, ntml(3) -1
     do iy0 = 0, ntml(2) -1
@@ -418,8 +413,7 @@ contains
 
     ! Reciprocal-space sum depends on the lattice type.
     if ( lattice_type == 'D' ) then
-!$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(S_mm_real,S_mm_imag,Rho)
+!$OMP   PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(S_mm_real,S_mm_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
@@ -448,8 +442,7 @@ contains
 !$OMP END DO
 !$OMP END PARALLEL
     else ! Lattice
-!$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(S_mm_real,S_mm_imag,Rho)
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(S_mm_real,S_mm_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
@@ -487,8 +480,8 @@ contains
     ! Calculate the reciprocal part of the force on classical atoms
     ! due to QM grid points
     if ( lattice_type == 'D' ) then
-!$OMP   PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP.  SHARED(S_qm_real,S_qm_imag,S_mm_real,S_mm_imag,Rho)
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) &
+!$OMP& SHARED(S_qm_real,S_qm_imag,S_mm_real,S_mm_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
@@ -533,8 +526,8 @@ contains
 !$OMP END DO
 !$OMP END PARALLEL
     else ! Lattice
-!$OMP PARALLEL DEFAULT(FIRSTPRIVATE)
-!$OMP. SHARED(S_qm_real,S_qm_imag,S_mm_real,S_mm_imag,Rho)
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) &
+!$OMP& SHARED(S_qm_real,S_qm_imag,S_mm_real,S_mm_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
