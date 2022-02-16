@@ -186,7 +186,7 @@ contains
 
   end subroutine qmmm_communication_inputs
 
-  subroutine qmmm_get_qm_coords( n_qm, qm_crd, ucell, istep, maxstep )
+  subroutine qmmm_get_qm_coords( n_qm, qm_crd, ucell, maxstep )
     !! Gets the coordinates for QM atoms in a QMMM simulation.
     use f90sockets, only : readbuffer
     use fdf       , only : leqi
@@ -203,8 +203,6 @@ contains
     integer , intent(inout)    :: maxstep
       !! Maximum possible number of MD steps. Used to end the simulation on
       !! SIESTA's side.
-    integer , intent(inout) :: istep
-      !! Current SIESTA step. Used to end the simulation on SIESTA's side.
     real(dp), intent(inout) :: qm_crd(3,n_qm)
       !! QM atom coordinates.
     real(dp), intent(inout) :: ucell(3,3)
@@ -282,8 +280,10 @@ contains
     ! Print for verification.
     if ( IONode ) then
       write(*,'(A)') 'QM/MM cell and QM coordinates received (Bohr).'
-      write(*,'(/,4a,/,(3f12.6))') 'cell ='  , ucell
-      write(*,'(4a,/,(3f12.6))')   'coords =', crd_in
+      write(*,'(A)') 'Cell (Bohr) ='
+      write(*,'(3f12.6)') ucell
+      write(*,'(A)') 'QM Coordinates (Bohr) ='
+      write(*,'((3f12.6))') qm_crd
     end if
   end subroutine qmmm_get_qm_coords
 

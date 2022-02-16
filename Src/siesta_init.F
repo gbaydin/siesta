@@ -93,7 +93,7 @@
 
       use reinit_m, only: reinit, parse_command_line
       use runinfo_m, only: runinfo
-      use qmmm_core     , only: initialize_qmmm
+      use qmmm_core     , only: initialize_QMMM, doing_QMMM
       use qmmm_interface, only: qmmm_get_qm_coords
       use qmmm_structure, only: mm_charges
       use version_info, only: prversion
@@ -643,17 +643,16 @@ C     Initialise MPI and set processor number
       call ts_init(spin%Grid,ucell,na_u,xa,lasto,no_u,inicoor,fincoor)
 
       ! Initialize QMMM module.
-      call initialize_qmmm( idyn == 11 )
+      call initialize_QMMM( idyn == 11 )
       if ( idyn == 11 ) then
         ! If we are using an external driver, we need to reset
         ! coordinates.
-        call qmmm_get_qm_coords( na_u, xa, ucell, inicoor, fincoor )
+        call qmmm_get_qm_coords( na_u, xa, ucell, fincoor )
         if ( volcel(ucell) < 1.0e-8_dp )
      &     call automatic_cell( ucell, scell, na_u, xa, isa, charnet )
-
-        ! Updates partial charge distribution for QM/MM (if needed)
-        call mm_charges%update( na_u, xa, ucell )
       endif
+      ! Updates partial charge distribution for QM/MM (if needed)
+      if ( doing_QMMM() ) call mm_charges%update( na_u, xa, ucell )
 
 #ifdef SIESTA__FLOOK
 
