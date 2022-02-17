@@ -320,7 +320,7 @@ contains
         read( qmmm_comm%pc_uid, * ) n_pc
 
         if ( n_pc < 0 ) call die( ' ERROR: qmmm_get_partialcharges - number '//&
-                                  'of partial charges cannot be less than 1.' )
+                                  'of partial charges cannot be less than 0.' )
       endif
 
 #ifdef MPI
@@ -352,7 +352,7 @@ contains
         call readbuffer( qmmm_comm%socket, n_pc )
 
         if ( n_pc < 0 ) call die( ' ERROR: qmmm_get_partialcharges - number '//&
-                                  'of partial charges cannot be less than 1.' )
+                                  'of partial charges cannot be less than 0.' )
       endif
 
 #ifdef MPI

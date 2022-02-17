@@ -41,7 +41,7 @@ contains
 
     !! Reads input QMMM charges and updates neighbour lists.
     implicit none
-    class(mm_struct_t), intent(out)   :: this
+    class(mm_struct_t), intent(inout) :: this
       !! The structure containing MM information.
     integer           , intent(in)    :: na_qm
       !! Number of QM atoms.
@@ -92,7 +92,7 @@ contains
     use units         , only : Ang
 
     implicit none
-    class(mm_struct_t), intent(out) :: this
+    class(mm_struct_t), intent(inout) :: this
       !! The structure containing MM information.
 
     integer                    :: iCrg, stdOut

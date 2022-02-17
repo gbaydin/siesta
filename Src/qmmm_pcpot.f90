@@ -38,7 +38,7 @@ contains
       call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
 
     nullify( mm_charges%Vpc )
-    call re_alloc( mm_charges%Vpc, 1, ntpl, 'Vpc'     , 'qmmm_pcpot' )
+    call re_alloc( mm_charges%Vpc, 1, ntpl, 'Vpc', 'qmmm_pcpot' )
 
     box_offset(:) = ( meshLim(1,:) -1 ) * nsm
 
@@ -53,6 +53,7 @@ contains
       call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction." )
     end select
+
   end subroutine qmmm_pcpot
 
   subroutine pcpot_direct( na_mm, rmm, pc, qmcell, ntpl, ntml, ntm, box0, &
