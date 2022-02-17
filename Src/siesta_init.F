@@ -647,7 +647,7 @@ C     Initialise MPI and set processor number
       if ( idyn == 11 ) then
         ! If we are using an external driver, we need to reset
         ! coordinates.
-        call qmmm_get_qm_coords( na_u, xa, ucell, fincoor )
+        call qmmm_get_qm_coords( na_u, xa, ucell )
         if ( volcel(ucell) < 1.0e-8_dp )
      &     call automatic_cell( ucell, scell, na_u, xa, isa, charnet )
       endif

@@ -434,12 +434,12 @@
 #endif
        case (11)
          call qmmm_send_forces( na_u, mm_charges%n, cfa,
-     &                          mm_charges%f, Etot, cstress )
+     &                          mm_charges%f, Etot, cstress, fincoor )
 
          relaxd = .false.
 
-         if ( istep < fincoor ) then
-           call qmmm_get_qm_coords( na_u, xa, ucell, fincoor )
+         if ( istep <= fincoor ) then
+           call qmmm_get_qm_coords( na_u, xa, ucell )
            if ( volcel(ucell) < 1.0e-8_dp )
      &       call automatic_cell( ucell, scell, na_u, xa, isa, charnet )
 

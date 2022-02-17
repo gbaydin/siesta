@@ -186,7 +186,7 @@ contains
 
   end subroutine qmmm_communication_inputs
 
-  subroutine qmmm_get_qm_coords( n_qm, qm_crd, ucell, maxstep )
+  subroutine qmmm_get_qm_coords( n_qm, qm_crd, ucell )
     !! Gets the coordinates for QM atoms in a QMMM simulation.
     use f90sockets, only : readbuffer
     use fdf       , only : leqi
@@ -200,9 +200,6 @@ contains
     implicit none
     integer , intent(in)    :: n_qm
       !! Total number of QM atoms.
-    integer , intent(inout)    :: maxstep
-      !! Maximum possible number of MD steps. Used to end the simulation on
-      !! SIESTA's side.
     real(dp), intent(inout) :: qm_crd(3,n_qm)
       !! QM atom coordinates.
     real(dp), intent(inout) :: ucell(3,3)
@@ -273,9 +270,6 @@ contains
       call die( 'ERROR: qmmm_get_qm_coords - wrong type of communication.' )
 
     end select
-
-    ! Here we guarantee that this will be the last step in SIESTA too.
-    if ( is_last_step ) maxstep = 0
 
     ! Print for verification.
     if ( IONode ) then
@@ -394,7 +388,8 @@ contains
 
   end subroutine qmmm_get_partialcharges
 
-  subroutine qmmm_send_forces( n_qm, n_pc, qm_frc, pc_frc, Etot, stress )
+  subroutine qmmm_send_forces( n_qm, n_pc, qm_frc, pc_frc, Etot, stress, &
+                               maxstep )
     !! Sends forces over QM atoms and over classical partial charges
     !! to the MM program, in addition to cell stress and total energy.
     use f90sockets, only : writebuffer
@@ -402,21 +397,27 @@ contains
     use precision , only : dp
 
     implicit none
-    integer , intent(in) :: n_qm
+    integer , intent(in)    :: n_qm
       !! Total number of QM atoms.
-    integer , intent(in) :: n_pc
+    integer , intent(in)    :: n_pc
       !! Total number of classical partial charges.
-    real(dp), intent(in) :: qm_frc(3,n_qm)
+    real(dp), intent(in)    :: qm_frc(3,n_qm)
       !! Forces over QM atoms.
-    real(dp), intent(in) :: pc_frc(3,n_pc)
+    real(dp), intent(in)    :: pc_frc(3,n_pc)
       !! Forces over classical partial charges.
-    real(dp), intent(in) :: Etot
+    real(dp), intent(in)    :: Etot
       !! Total energy.
-    real(dp), intent(in) :: stress(3,3)
+    real(dp), intent(in)    :: stress(3,3)
       !! Cell stress.
+    integer , intent(inout) :: maxstep
+      !! Maximum possible number of MD steps. Used to end the simulation on
+      !! SIESTA's side.
 
     integer :: iat
     real(dp), allocatable :: str_v(:), qmf_v(:), pcf_v(:)
+
+    ! Here we guarantee that this will be the last step in SIESTA too.
+    if ( is_last_step ) maxstep = 0
 
     select case( qmmm_comm%ctyp )
     case (1) ! Pipes
