@@ -1364,14 +1364,9 @@ siesta_init.o: m_spin.o m_steps.o m_supercell.o m_timer.o m_wallclock.o
 siesta_init.o: memory_log.o metaforce.o molecularmechanics.o object_debug.o
 siesta_init.o: parallel.o parallelsubs.o projected_DOS.o qmmm_core.o reinit_m.o runinfo_m.o
 siesta_init.o: siesta_cmlsubs.o siesta_dicts.o siesta_geom.o siesta_options.o
-<<<<<<< HEAD
-siesta_init.o: sparse_matrices.o spin_subs.o struct_init.o sys.o timer.o
-siesta_init.o: timestamp.o ts_init.o units.o version.o writewave.o zmatrix.o
-=======
-siesta_init.o: sparse_matrices.o struct_init.o sys.o timer.o timestamp.o
+siesta_init.o: sparse_matrices.o spin_subs.o struct_init.o sys.o timer.o timestamp.o
 siesta_init.o: ts_init.o units.o version.o writewave.o zmatrix.o
 siesta_init.o: qmmm_core.o qmmm_interface.o qmmm_structure.o automatic_cell.o
->>>>>>> aa5211134... Minor rearrangement for proper interface functionality.
 siesta_master.o: iopipes.o iosockets.o precision.o sys.o
 siesta_move.o: atomlist.o broyden_optim.o cell_broyden_optim.o
 siesta_move.o: cell_fire_optim.o dynamics.o fire_optim.o flook_siesta.o ioxv.o
