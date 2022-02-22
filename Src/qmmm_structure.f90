@@ -156,6 +156,7 @@ contains
 
   subroutine write_forces( this )
     !! Writes forces acting over partial charges to an output file.
+    use files, only : slabel
     use m_io , only : io_assign, io_close
     use units, only : Ang, eV
 
@@ -168,7 +169,7 @@ contains
     if ( this%n < 1 ) return
 
     call io_assign( funit )
-    open( unit = funit, file = 'siesta.pcforces' )
+    open( unit = funit, file = trim(slabel)//'.FAPC' )
 
     do iCrg = 1, this%n
       write( funit, '(F14.7,F14.7,F14.7)') &

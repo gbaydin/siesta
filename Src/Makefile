@@ -1255,7 +1255,7 @@ qmmm_mmforces.o: qmmm_helpers.o qmmm_mneighb.o qmmm_structure.o sys.o
 qmmm_mneighb.o: alloc.o precision.o qmmm_helpers.o sys.o
 qmmm_pcpot.o: alloc.o mesh.o precision.o qmmm_core.o qmmm_ewald.o
 qmmm_pcpot.o: qmmm_helpers.o qmmm_mneighb.o qmmm_structure.o sys.o
-qmmm_structure.o: alloc.o m_io.o parallel.o precision.o qmmm_core.o
+qmmm_structure.o: alloc.o files.o m_io.o parallel.o precision.o qmmm_core.o
 qmmm_structure.o: qmmm_interface.o qmmm_mneighb.o sys.o
 radfft.o: alloc.o bessph.o m_fft_gpfa.o precision.o
 radial.o: alloc.o interpolation.o precision.o xml.o
