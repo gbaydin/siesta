@@ -1837,7 +1837,23 @@ C       Find contribution of neutral-atom potential
           !! Rho needs to be in sequential form for this calculation.
           call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
           call timer( 'QMMM MM Forces', 1 )
-          call qmmm_mmforces( cell, Drho(:,1), ntpl, ntml, ntm, dvol )
+
+          ! Here we need to add also de diffuse ionic charge for proper forces.
+          if ( associated(Chlocal) )
+     &      call de_alloc( Chlocal, 'Chlocal', 'dhscf' )
+
+          nullify( Chlocal )
+          call re_alloc( Chlocal, 1, ntpl, 'Chlocal', 'dhscf' )
+          call LocalChargeOnMesh( na, isa, ntpl, Chlocal, indxua )
+
+          ! We accumulate the total density in chlocal temporarily.
+          do ispin = 1, nsd
+            Chlocal(1:ntpl) = Chlocal(1:ntpl) + DRho(1:ntpl,ispin)
+          enddo
+
+          call qmmm_mmforces( cell, Chlocal, ntpl, ntml, ntm, dvol )
+          call de_alloc( Chlocal, 'Chlocal', 'dhscf' )
+
           call timer( 'QMMM MM Forces', 2 )
         else
           call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
