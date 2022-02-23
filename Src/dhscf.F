@@ -1845,11 +1845,13 @@ C       Find contribution of neutral-atom potential
           nullify( Chlocal )
           call re_alloc( Chlocal, 1, ntpl, 'Chlocal', 'dhscf' )
           call LocalChargeOnMesh( na, isa, ntpl, Chlocal, indxua )
+          call reord( Chlocal, Chlocal, nml, nsm, TO_SEQUENTIAL )
 
           ! We accumulate the total density in chlocal temporarily.
-          do ispin = 1, nsd
-            Chlocal(1:ntpl) = Chlocal(1:ntpl) + DRho(1:ntpl,ispin)
-          enddo
+          Chlocal(1:ntpl) = Chlocal(1:ntpl) + rhoatm(1:ntpl)
+     &                    + DRho(1:ntpl,1)
+          if ( npcc == 1 )
+     &       Chlocal(1:ntpl) = Chlocal(1:ntpl) + rhopcc(1:ntpl)
 
           call qmmm_mmforces( cell, Chlocal, ntpl, ntml, ntm, dvol )
           call de_alloc( Chlocal, 'Chlocal', 'dhscf' )
