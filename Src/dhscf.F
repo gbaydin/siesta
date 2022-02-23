@@ -34,7 +34,7 @@
       use precision,      only : dp, grid_p
       use m_dfscf,        only : dfscf
       use sys,            only : die, bye
-      
+
       implicit none
 
       real(grid_p),   pointer :: rhopcc(:), rhoatm(:), Vna(:)
@@ -1837,8 +1837,7 @@ C       Find contribution of neutral-atom potential
           !! Rho needs to be in sequential form for this calculation.
           call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
           call timer( 'QMMM MM Forces', 1 )
-          call qmmm_mmforces( stressl, cell, Drho(:,1), ntpl, ntml,
-     &                        ntm, dvol )
+          call qmmm_mmforces( cell, Drho(:,1), ntpl, ntml, ntm, dvol )
           call timer( 'QMMM MM Forces', 2 )
         else
           call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )

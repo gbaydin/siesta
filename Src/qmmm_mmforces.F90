@@ -6,7 +6,7 @@ module qmmm_mmforces_m
 
    private
 contains
-  subroutine qmmm_mmforces( stress, ucell, Rho, ntpl, ntml, ntm, dvol )
+  subroutine qmmm_mmforces( ucell, Rho, ntpl, ntml, ntm, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges.
     !! This subroutine is an interface for existing methods.
     use precision     , only : dp, grid_p
@@ -14,6 +14,12 @@ contains
     use qmmm_core     , only : doing_QMMM, qmmm_coulomb_type, &
                                COULOMB_EWALD, COULOMB_REAL_CUTOFF
     use qmmm_structure, only : mm_charges
+#ifdef MPI
+    use alloc         , only : re_alloc, de_alloc
+    use mpi_siesta    , only : MPI_AllReduce, MPI_double_precision, &
+                               MPI_sum, MPI_Comm_World
+#endif
+
 
     implicit none
     integer     , intent(in)    :: ntpl
@@ -28,10 +34,12 @@ contains
       !! Volume of a point of the unit cell.
     real(grid_p), intent(in)    :: Rho(ntpl)
       !! Electron density in the grid.
-    real(dp)    , intent(inout) :: stress(3,3)
-      !! Cell stress.
 
     integer :: box_offset(3)
+#ifdef MPI
+    integer :: MPIerr
+    real(dp), pointer :: flocal(:,:), stresslocal(:,:)
+#endif
 
     if ( mm_charges%n < 1 ) return
 
@@ -40,17 +48,35 @@ contains
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
       call mmforce_ewald( mm_charges%n, mm_charges%r, mm_charges%f,      &
-                          mm_charges%pc, stress, ucell, Rho, ntpl, ntml, &
-                          ntm, box_offset, dvol )
+                          mm_charges%pc, mm_charges%stress, ucell, Rho,  &
+                          ntpl, ntml, ntm, box_offset, dvol )
     case ( COULOMB_REAL_CUTOFF )
       call mmforce_direct( mm_charges%n, mm_charges%r, mm_charges%f,      &
-                           mm_charges%pc, stress, ucell, Rho, ntpl, ntml, &
-                           ntm, box_offset, dvol )
+                           mm_charges%pc, mm_charges%stress, ucell, Rho,  &
+                           ntpl, ntml, ntm, box_offset, dvol )
     case default
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
     end select
 
+#ifdef MPI
+    nullify( flocal, stresslocal )
+
+    call re_alloc( flocal, 1, 3, 1, mm_charges%n, 'flocal', 'qmmm_mmforces' )
+    call re_alloc( stresslocal, 1, 3, 1, 3,  'stresslocal', 'qmmm_mmforces' )
+
+    flocal(:,:)      = mm_charges%f(:,:)
+    stresslocal(:,:) = mm_charges%stress(:,:)
+    call MPI_AllReduce( flocal(1,1), mm_charges%f(1,1), 3*mm_charges%n, &
+                        MPI_double_precision, MPI_sum, MPI_Comm_World, MPIerr )
+    call MPI_AllReduce( stresslocal(1,1), mm_charges%stress(1,1), 9, &
+                        MPI_double_precision, MPI_sum, MPI_Comm_World, MPIerr )
+
+    call de_alloc( flocal     ,      'flocal', 'qmmm_mmforces' )
+    call de_alloc( stresslocal, 'stresslocal', 'qmmm_mmforces' )
+#endif
+
     call mm_charges%send_forces( )
+
   end subroutine qmmm_mmforces
 
   subroutine mmforce_direct( na_mm, rmm, fmm, pc, stress, ucell, Rho, &

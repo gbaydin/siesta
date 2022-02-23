@@ -16,6 +16,8 @@ module qmmm_structure
       !! The value of the partial charge in e-.
     real(dp), pointer :: f(:,:) => null()
       !! The forces acting over said charges.
+    real(dp), pointer :: stress(:,:) => null()
+      !! Components added to the MM stress.
     real(dp), pointer :: Vpc(:) => null()
       !! The electrostatic potential on grid generated
       !! by the MM partial charges.
@@ -98,6 +100,12 @@ contains
     integer                    :: iCrg, stdOut
     type(block_fdf)            :: bfdf
     type(parsed_line), pointer :: pline
+
+    if ( .not. associated(this%stress) ) then
+      nullify( this%stress )
+      call re_alloc( this%stress, 1, 3, 1, 3, 'stress' , 'read_rpc' )
+    endif
+
 
     if ( associated(this%r)  ) call de_alloc( this%r , 'r' , 'read_rpc' )
     if ( associated(this%f)  ) call de_alloc( this%f , 'f' , 'read_rpc' )
