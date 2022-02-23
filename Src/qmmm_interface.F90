@@ -433,10 +433,12 @@ contains
           write( qmmm_comm%fr_uid, * ) qm_frc(:,iat)
         end do
 
-        write( qmmm_comm%fr_uid, * ) n_pc
-        do iat = 1, n_pc
-          write( qmmm_comm%fr_uid, * ) pc_frc(:,iat)
-        end do
+        if ( n_pc > 0 ) then
+          write( qmmm_comm%fr_uid, * ) n_pc
+          do iat = 1, n_pc
+            write( qmmm_comm%fr_uid, * ) pc_frc(:,iat)
+          enddo
+        endif
 
         call pxfflush( qmmm_comm%fr_uid )
       endif

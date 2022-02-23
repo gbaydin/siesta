@@ -433,10 +433,15 @@
           end if
 #endif
        case (11)
-         call qmmm_send_forces( na_u, mm_charges%n, cfa,
-     &                          mm_charges%f, Etot, cstress, fincoor )
+         ! We temporarily add MM stress contributions to send to the
+         ! MM program.
+         cstress(:,:) = cstress(:,:) + mm_charges%stress(:,:)
+
+         call qmmm_send_forces( na_u, mm_charges%n, cfa, mm_charges%f,
+     &                          Etot, cstress, fincoor )
 
          relaxd = .false.
+         cstress(:,:) = cstress(:,:) - mm_charges%stress(:,:)
 
          if ( istep <= fincoor .and. (.not. (fincoor == 0)) ) then
            call qmmm_get_qm_coords( na_u, xa, ucell )
