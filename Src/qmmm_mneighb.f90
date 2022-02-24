@@ -71,7 +71,8 @@ contains
     ! Neighbour list variables.
     integer  :: dimvec, grid_nr_indx(3), nna
     real(dp) :: drij(3)
-    integer , pointer :: grid_veclistemp(:), grid_nrtemp(:,:)
+    integer, pointer :: grid_veclistemp(:), grid_nrtemp(:,:)
+    logical, pointer :: mm_present(:)
 
     dimvec = na_qm * 3000
     if ( dimvec > 100000000 ) &
@@ -142,24 +143,33 @@ contains
       endif
     enddo ! Loop over QM atoms.
 
+    nullify( mm_present )
+    call re_alloc( mm_present, 1, na_mm, 'mm_present' , 'update_qmmm_mneighb' )
+    mm_present(:) = .false.
+
     n = 1
     do j = 1, na_mm
     do nx = -grid_nrx_max, grid_nrx_max
     do ny = -grid_nry_max, grid_nry_max
     do nz = -grid_nrz_max, grid_nrz_max
-      if ( pbc_condition(j, nx, ny, nz) /=1 ) cycle
+      if ( pbc_condition(j, nx, ny, nz) /= 1 ) cycle
+      if ( mm_present(j) ) cycle
 
       grid_veclistemp(n) = j
       grid_nrtemp(1,n)   = nx
       grid_nrtemp(2,n)   = ny
       grid_nrtemp(3,n)   = nz
       n = n +1
+
+      mm_present(j) = .true.
     enddo
     enddo
     enddo
     enddo
     deallocate( pbc_condition )
     nullify( pbc_condition )
+
+    call de_alloc( mm_present, 'mm_present' , 'update_qmmm_mneighb' )
 
     ! Allocates the true veclist.
     call re_alloc( grid_veclist , 1, n-1, 'grid_veclist', &
