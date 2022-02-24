@@ -25,9 +25,9 @@ Diag.ParallelOverK T
 
 # Basis
 Basis.Contraction T
-%block TotalContractedOrbitals
+%block Basis.Contraction.TotalOrbs
  1 10
-%endblock TotalContractedOrbitals
+%endblock Basis.Contraction.TotalOrbs
 
 PAO.EnergyShift       50 meV
 PAO.BasisSize         DZP
