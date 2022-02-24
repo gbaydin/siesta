@@ -14,12 +14,6 @@ contains
     use qmmm_core     , only : doing_QMMM, qmmm_coulomb_type, &
                                COULOMB_EWALD, COULOMB_REAL_CUTOFF
     use qmmm_structure, only : mm_charges
-#ifdef MPI
-    use alloc         , only : re_alloc, de_alloc
-    use mpi_siesta    , only : MPI_AllReduce, MPI_double_precision, &
-                               MPI_sum, MPI_Comm_World
-#endif
-
 
     implicit none
     integer     , intent(in)    :: ntpl
@@ -36,15 +30,13 @@ contains
       !! Electron density in the grid.
 
     integer :: box_offset(3)
-#ifdef MPI
-    integer :: MPIerr
-    real(dp), pointer :: flocal(:,:), stresslocal(:,:)
-#endif
 
     if ( mm_charges%n < 1 ) return
 
     box_offset(:) = ( meshLim(1,:) -1 ) * nsm
 
+    mm_charges%f(:,:)      = 0.0_dp
+    mm_charges%stress(:,:) = 0.0_dp
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
       call mmforce_ewald( mm_charges%n, mm_charges%r, mm_charges%f,      &
@@ -58,23 +50,6 @@ contains
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
     end select
 
-#ifdef MPI
-    nullify( flocal, stresslocal )
-
-    call re_alloc( flocal, 1, 3, 1, mm_charges%n, 'flocal', 'qmmm_mmforces' )
-    call re_alloc( stresslocal, 1, 3, 1, 3,  'stresslocal', 'qmmm_mmforces' )
-
-    flocal(:,:)      = mm_charges%f(:,:)
-    stresslocal(:,:) = mm_charges%stress(:,:)
-    call MPI_AllReduce( flocal(1,1), mm_charges%f(1,1), 3*mm_charges%n, &
-                        MPI_double_precision, MPI_sum, MPI_Comm_World, MPIerr )
-    call MPI_AllReduce( stresslocal(1,1), mm_charges%stress(1,1), 9, &
-                        MPI_double_precision, MPI_sum, MPI_Comm_World, MPIerr )
-
-    call de_alloc( flocal     ,      'flocal', 'qmmm_mmforces' )
-    call de_alloc( stresslocal, 'stresslocal', 'qmmm_mmforces' )
-#endif
-
     call mm_charges%send_forces( )
 
   end subroutine qmmm_mmforces
@@ -87,6 +62,11 @@ contains
     use qmmm_core     , only : density_rcut
     use qmmm_helper   , only : get_lattice_type, pbc_displ_vector
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
+#ifdef MPI
+    use alloc         , only : re_alloc, de_alloc
+    use mpi_siesta    , only : MPI_AllReduce, MPI_double_precision, &
+                               MPI_sum, MPI_Comm_World
+#endif
 
     implicit none
     integer     , intent(in) :: na_mm
@@ -118,6 +98,10 @@ contains
     integer   :: ix, iy, iz, imesh, iat, icrd, ivec, js, ix0, iy0, iz0
     real(dp)  :: drij(3), rcut_rho2, stress_fact, dist, xm, ym, zm, dE, &
                  kcell(3,3)
+#ifdef MPI
+    integer :: MPIerr
+    real(dp), pointer :: flocal(:,:), stresslocal(:,:)
+#endif
 
     if ( num_mmvecs == 0 ) return
     rcut_rho2   = ( density_rcut() ) ** 2
@@ -188,6 +172,27 @@ contains
     enddo     ! grid X
     enddo     ! grid Y
     enddo     ! grid Z
+
+#ifdef MPI
+    nullify( flocal, stresslocal )
+
+    call re_alloc( flocal, 1, 3, 1, na_mm, 'flocal', 'mmforce_direct' )
+    call re_alloc( stresslocal, 1, 3, 1, 3,  'stresslocal', 'mmforce_direct' )
+
+    flocal(:,:)      = fmm(:,:)
+    stresslocal(:,:) = stress(:,:)
+
+    fmm(:,:)    = 0.0_dp
+    stress(:,:) = 0.0_dp
+    call MPI_AllReduce( flocal(1,1), fmm(1,1), 3*na_mm, MPI_double_precision, &
+                        MPI_sum, MPI_Comm_World, MPIerr )
+    call MPI_AllReduce( stresslocal(1,1), stress(1,1), 9, MPI_double_precision,&
+                        MPI_sum, MPI_Comm_World, MPIerr )
+
+    call de_alloc( flocal     , 'flocal'     , 'mmforce_direct' )
+    call de_alloc( stresslocal, 'stresslocal', 'mmforce_direct' )
+#endif
+
   end subroutine mmforce_direct
 
   subroutine mmforce_ewald( na_mm, rmm, fmm, pc, stress, ucell, Rho, ntpl, &
@@ -201,6 +206,11 @@ contains
     use qmmm_helper   , only : vec_norm, get_lattice_type, pbc_displ_vector
     use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
     use sys           , only : die
+#ifdef MPI
+    use alloc         , only : re_alloc, de_alloc
+    use mpi_siesta    , only : MPI_AllReduce, MPI_double_precision, &
+                               MPI_sum, MPI_Comm_World
+#endif
 
     implicit none
     integer     , intent(in) :: na_mm
@@ -238,6 +248,11 @@ contains
     integer , parameter :: ewald_nmax = 20
     real(dp), pointer   :: S_qm_real(:,:,:), S_qm_imag(:,:,:), &
                            S_mm_real(:,:,:), S_mm_imag(:,:,:)
+
+#ifdef MPI
+    integer :: MPIerr
+    real(dp), pointer :: frc_buf(:,:), str_buf(:,:), S_buffer(:,:,:)
+#endif
 
     if ( num_mmvecs == 0 ) return
     rcut_rho2      = ( density_rcut() ) ** 2
@@ -349,6 +364,26 @@ contains
     enddo     ! grid Z
 !$OMP END DO
 !$OMP END PARALLEL
+
+#ifdef MPI
+    nullify( frc_buf, str_buf )
+
+    call re_alloc( frc_buf, 1, 3, 1, na_mm, 'frc_buf', 'mmforce_ewald' )
+    call re_alloc( str_buf, 1, 3, 1,     3, 'str_buf', 'mmforce_ewald' )
+
+    frc_buf(:,:) = fmm(:,:)
+    str_buf(:,:) = stress(:,:)
+
+    fmm(:,:)    = 0.0_dp
+    stress(:,:) = 0.0_dp
+    call MPI_AllReduce( frc_buf(1,1), fmm(1,1), 3*na_mm, MPI_double_precision,&
+                        MPI_sum, MPI_Comm_World, MPIerr )
+    call MPI_AllReduce( str_buf(1,1), stress(1,1),    9, MPI_double_precision,&
+                        MPI_sum, MPI_Comm_World, MPIerr )
+
+    call de_alloc( frc_buf, 'frc_buf', 'mmforce_ewald' )
+    call de_alloc( str_buf, 'str_buf', 'mmforce_ewald' )
+#endif
 
     ! Reciprocal space part of the ewald summation.
 
@@ -499,6 +534,41 @@ contains
 !$OMP END DO
 !$OMP END PARALLEL
     endif ! Lattice
+
+#ifdef MPI
+    nullify( S_buffer )
+
+    iat = ewald_nmax
+    call re_alloc( S_buffer, -iat, iat, -iat, iat, -iat, iat, &
+                   'S_buffer', 'mmforce_ewald' )
+    iat = -ewald_nmax
+
+    S_buffer(:,:,:)  = S_qm_real(:,:,:)
+    S_qm_real(:,:,:) = 0.0_dp
+    call MPI_AllReduce( S_buffer(iat,iat,iat), S_qm_real(iat,iat,iat), &
+                        3*na_mm, MPI_double_precision, MPI_sum, &
+                        MPI_Comm_World, MPIerr )
+
+    S_buffer(:,:,:)  = S_qm_imag(:,:,:)
+    S_qm_imag(:,:,:) = 0.0_dp
+    call MPI_AllReduce( S_buffer(iat,iat,iat), S_qm_imag(iat,iat,iat), &
+                        3*na_mm, MPI_double_precision, MPI_sum, &
+                        MPI_Comm_World, MPIerr )
+
+    S_buffer(:,:,:)  = S_mm_real(:,:,:)
+    S_mm_real(:,:,:) = 0.0_dp
+    call MPI_AllReduce( S_buffer(iat,iat,iat), S_mm_real(iat,iat,iat), &
+                        3*na_mm, MPI_double_precision, MPI_sum, &
+                        MPI_Comm_World, MPIerr )
+
+    S_buffer(:,:,:)  = S_mm_imag(:,:,:)
+    S_mm_imag(:,:,:) = 0.0_dp
+    call MPI_AllReduce( S_buffer(iat,iat,iat), S_mm_imag(iat,iat,iat), &
+                        3*na_mm, MPI_double_precision, MPI_sum, &
+                        MPI_Comm_World, MPIerr )
+
+    call de_alloc( S_buffer, 'S_buffer', 'mmforce_ewald' )
+#endif
 
     const4 = 1.0_dp / lattice_volume
     const6 = 1.0_dp / ( 4.0_dp * qmmm_ewald%alpha )
