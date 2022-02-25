@@ -14440,10 +14440,10 @@ Please see the separate \tbtrans\ manual
  \siesta\ is ready to work as a QM-engine for hybrid Quantum Mechanics/
  Molecular Mechanics (QM/MM) simulations, using an external molecular
  mechanics software as a driver.
- For this purpose, you must run \siesta\ independently, since communication
- is done via either pipes or sockets; which is to say, you must have your
+ For this purpose, you should run \siesta\ independently, since communication
+ is done via either pipes or sockets; which is to say, you must have both your
  MM code and \siesta\ running simultaneously. You will need all of the
- normal components of a \siesta\ calculation, but atomic positions for the
+ regular components of a \siesta\ calculation, but atomic positions for the
  QM region (and cell dimensions) will be overwritten with data coming from
  the MM driver.
 
@@ -14452,10 +14452,11 @@ Please see the separate \tbtrans\ manual
  test for a reference implementation.
 
  It is also possible to run a stand-alone calculation using only \siesta\,
- giving a set of point charges and their coordinates in the fdf files.
+ providing a set of point charges and their coordinates in the fdf files.
  After calculation, \siesta\ will output the forces on the point charges in
- the .FAPC file. The following options refer to both the stand-alone
- calculations and when used as a QM engine for an external driver program.
+ a .FAPC file. The following options refer to both the stand-alone
+ calculations and when \siesta\ isused as a QM engine for an external driver
+ program.
 
  \begin{fdflogicalF}{QMMM.Enabled}
   Enables the application of an external potential created by point charges
@@ -14467,13 +14468,13 @@ Please see the separate \tbtrans\ manual
   When set to 1 (default), uses Ewald summations for the electrostatic
   interaction between QM and MM regions.
   Setting this variable to 2 switches this scheme to just real space
-  distance cut-off, but this is not recommended and it's kept only for
-  testing purposes.
+  distance cut-off. This is not recommended, and the option is kept only
+  for testing purposes.
  \end{fdfentry}
 
  \begin{fdfentry}{QMMM.CutOff}[length]<$20\,\mathrm{Bohr}$>
-  Cut-off distance for QM-MM interactions. This magnitude is used only
-  in the real part of the Ewald summation, or in the cutoff scheme.
+  Cut-off distance for QM-MM interactions. This magnitude is only relevant
+  in the real part of the Ewald summation, or in the entire cutoff scheme.
   It is highly advisable that this magnitude does not go above one half
   of the simulation box's shortest side.
 
@@ -14491,7 +14492,8 @@ Please see the separate \tbtrans\ manual
   QMMM.CutOff apply here, and it is usually a good idea to keep of
   them in similar magnitudes if not the same.
 
-  This radius is also used to set the value of the Ewald alpha coefficient.
+  This radius is also used to set the value of the Ewald alpha coefficient,
+  and the reciprocal space summation cut-off.
 
  \end{fdfentry}
 
@@ -14512,7 +14514,7 @@ Please see the separate \tbtrans\ manual
 
  The following options are experimental and enable some form of
  smoothing potential along the Z-axis when dealing with electrodes.
- Use this only if you know exactly what you're doing.
+ Use these only if you know exactly what you're doing.
 
  \begin{fdflogicalF}{QMMM.SmoothElectrode}
   Enables potential smoothing.
