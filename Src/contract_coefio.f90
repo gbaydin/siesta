@@ -1,0 +1,246 @@
+module contract_coefio_m
+  !! This module contains subroutines for contraction coefficents I/O.
+
+  implicit none
+  public :: print_coeffs
+  public :: read_coef_rst
+  public :: write_coef_rst
+  public :: write_coef_traj
+  public :: close_coef_traj
+
+  private
+  logical :: print_deriv     = .false.
+    !! Prints derivatives in stdout.
+  logical :: print_coef      = .false.
+    !! Prints contraction coefficients at the beginning and the end
+    !! of the contraction optimization.
+  logical :: print_all_steps = .false.
+    !! Prints contraction coefficients in all of the steps, not just in the
+    !! converged ones.
+  logical :: print_coef_traj = .false.
+    !! Saves contraction coefficients for each MD step.
+  integer :: traj_uid = 0
+    !! File unit for coefficients printed in MD.
+
+  logical :: options_read = .false.
+    !! Whether we already read input options.
+contains
+
+  subroutine setup_coef_io()
+    !! Sets up contraction coefficient IO options.
+    !! This is called by all routines in this module, just in case, but
+    !! options are read only once.
+    use fdf, only: fdf_get
+
+    implicit none
+    if ( options_read ) return
+
+    print_deriv  = fdf_get( 'Basis.Contraction.PrintDerivs', print_deriv  )
+    print_coef   = fdf_get( 'Basis.Contraction.PrintCoefs' , print_coef   )
+    if ( print_deriv ) print_all_steps = .true.
+    print_all_steps = fdf_get( 'Basis.Contraction.PrintAllSteps', &
+                            print_all_steps )
+
+    print_coef_traj = fdf_get( 'Basis.Contraction.PrintCoefTrajectory', &
+                               print_coef_traj )
+
+    options_read = .true.
+  end subroutine setup_coef_io
+
+  subroutine print_coeffs( header, isa, na_u )
+    !! Prints coefficients to output.
+    use atmfuncs      , only : nofis, noprims
+    use contract_basis, only : cont_deriv, cont_coef
+    use fdf           , only : leqi
+
+    implicit none
+    character(len=*), intent(in) :: header
+      !! Indicates the type of header we should print.
+    integer         , intent(in) :: isa(*)
+      !! Array containing each atom's species index.
+    integer         , intent(in) :: na_u
+      !! Total number of atoms in unit cell.
+
+    integer :: ia, is, io, ipr, ihead
+    character(len=30) :: wfmt
+
+    if ( .not. print_coef ) return
+    call setup_coef_io( )
+
+    ihead = 0
+    if ( leqi( trim(header), 'start' ) ) then
+      ihead = 1
+    elseif ( leqi( trim(header), 'end' ) ) then
+      ihead = 2
+    else
+      if ( .not. print_all_steps ) return
+    endif
+
+    write(*,*) ""
+    select case ( ihead )
+    case ( 1 )
+      write(*,'(A)') " Starting Contraction Coefficients"
+    case ( 2 )
+      write(*,'(A)') " Final Contraction Coefficients"
+    case default
+      write(*,'(A)') " Current Contraction Coefficients"
+    end select
+
+    write(*,'(A)') " Atom   Orb.   Primit.   Coefficient "
+    wfmt = '(i5,4x,i2,5x,i3,2x,F14.7)'
+    do ia = 1, na_u
+      is = isa(ia)
+      do io = 1, nofis(is)
+        do ipr = 1, noprims(is)
+          write(*,wfmt) ia, io, ipr, cont_coef( ia, io, ipr )
+        enddo
+      enddo
+    enddo
+
+    ! We never print derivatives before the first step.
+    if ( ( .not. print_deriv ) .or. ( ihead /= 0 ) ) return
+    write(*,*) ""
+    write(*,'(A)') "Current dEda Gradient"
+    write(*,'(A)') " Atom   Orb.   Primit.   Derivative "
+    wfmt = '(i5,4x,i2,5x,i3,2x,F14.7)'
+    do ia = 1, na_u
+      is = isa(ia)
+      do io = 1, nofis(is)
+        do ipr = 1, noprims(is)
+          write(*,wfmt) ia, io, ipr, cont_deriv( ia, io, ipr )
+        enddo
+      enddo
+    enddo
+  end subroutine print_coeffs
+
+  subroutine write_coef_rst( isa, na_u )
+    !! Writes contraction coefficient restart.
+    use atmfuncs      , only : nofis, noprims
+    use contract_basis, only : cont_coef
+    use files         , only : slabel
+    use m_io          , only : io_assign, io_close
+
+    implicit none
+    integer, intent(in) :: isa(*)
+      !! Array containing each atom's species index.
+    integer, intent(in) :: na_u
+      !! Total number of atoms in unit cell.
+
+    integer :: ia, is, io, ipr, funit
+    character(len=30) :: wfmt
+
+    call setup_coef_io( )
+    call io_assign( funit )
+    open( unit = funit, file = trim(slabel)//'.coef.rst' )
+
+    wfmt = '(F14.7)'
+    do ia = 1, na_u
+      is = isa(ia)
+      do io = 1, nofis(is)
+        do ipr = 1, noprims(is)
+          write( funit, wfmt ) cont_coef( ia, io, ipr )
+        enddo
+      enddo
+    enddo
+    call io_close( funit )
+  end subroutine write_coef_rst
+
+  subroutine read_coef_rst( isa, na_u )
+    !! Reads a contraction coefficient restart.
+    use atmfuncs      , only : nofis, noprims
+    use contract_basis, only : set_coef
+    use files         , only : slabel
+    use m_io          , only : io_assign, io_close
+    use precision     , only : dp
+    use sys           , only : die
+
+    implicit none
+    integer, intent(in) :: isa(*)
+      !! Array containing each atom's species index.
+    integer, intent(in) :: na_u
+      !! Total number of atoms in unit cell.
+
+    integer  :: ia, is, io, ipr, funit, ios
+    logical  :: file_exists
+    real(dp) :: coef
+    character(len=100) :: errmsg
+
+    call setup_coef_io( )
+
+    file_exists = .true.
+    inquire( file = trim(slabel)//'.coef.rst', exist = file_exists )
+    if ( .not. file_exists ) &
+      call die( 'Contraction coefficient restart file does not exist.' )
+
+    call io_assign( funit )
+    open( unit = funit, file = trim(slabel)//'.coef.rst' )
+    ios = 0
+
+    do ia = 1, na_u
+      is = isa(ia)
+      do io = 1, nofis(is)
+        do ipr = 1, noprims(is)
+          read( funit, *, iostat = ios ) coef
+          if ( ios /= 0 ) then
+            write(errmsg, '(I5)') ios
+            errmsg = 'Error while reading coefficient restart. IOSTAT = '//&
+                     trim(errmsg)
+            call die( errmsg )
+          endif
+          call set_coef( ia, io, ipr, coef )
+        enddo
+      enddo
+    enddo
+    call io_close( funit )
+  end subroutine read_coef_rst
+
+  subroutine write_coef_traj( isa, na_u )
+    !! Writes contraction coefficient trajectory along an MD.
+    use atmfuncs      , only : nofis, noprims
+    use contract_basis, only : cont_coef
+    use files         , only : slabel
+    use m_io          , only : io_assign
+
+    implicit none
+    integer, intent(in) :: isa(*)
+      !! Array containing each atom's species index.
+    integer, intent(in) :: na_u
+      !! Total number of atoms in unit cell.
+
+    integer :: ia, is, io, ipr
+    logical :: traj_open
+    character(len=100) :: wfmt
+
+    call setup_coef_io( )
+    if ( .not. print_coef_traj ) return
+
+    inquire( file = trim(slabel)//'.coef.TRAJ', opened = traj_open )
+    if ( .not. traj_open ) then
+      call io_assign( traj_uid )
+      open( unit = traj_uid, file = trim(slabel)//'.coef.TRAJ' )
+      write( traj_uid, '(A)' ) "Coefficient Trajectory"
+    endif
+
+    wfmt = '(F14.7)'
+    do ia = 1, na_u
+      is = isa(ia)
+      do io = 1, nofis(is)
+        do ipr = 1, noprims(is)
+          write( traj_uid, wfmt ) cont_coef( ia, io, ipr )
+        enddo
+      enddo
+    enddo
+  end subroutine write_coef_traj
+
+  subroutine close_coef_traj( )
+    !! Finishes the coefficient trajectory file.
+    use m_io, only : io_close
+
+    implicit none
+
+    if ( .not. print_coef_traj ) return
+
+    write( traj_uid, '(A)' ) "End of coefficient trajectory"
+    call io_close( traj_uid )
+  end subroutine close_coef_traj
+end module contract_coefio_m

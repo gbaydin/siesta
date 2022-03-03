@@ -267,6 +267,7 @@ OBJS += contract_nlefsm.o contract_nlefsm_prim.o contract_optimization.o
 OBJS += contract_orthogonalization.o contract_overfsm.o contract_overlap.o
 OBJS += contract_phirphi.o contract_predcoef.o contract_siesta_forces.o
 OBJS += contract_spinorb.o contract_vmat_prim.o contract_fixed.o
+OBJS += contract_coefio.o
 
 # Special dependency that sfmakedepend cannot grasp for now
 m_pexsi.o m_pexsi_driver.o m_pexsi_dos.o m_pexsi_local_dos.o: f_ppexsi_interface.o
@@ -744,7 +745,7 @@ contract_phirphi.o: new_matel.o phirphi.o phirphi_opt.o  sys.o
 contract_predcoef.o: alloc.o atmfuncs.o contract_basis.o contract_basis_core.o
 contract_predcoef.o: parallel.o parallelsubs.o precision.o
 contract_siesta_forces.o: atomlist.o alloc.o contract_advance_diis.o
-contract_siesta_forces.o: contract_basis.o contract_dEda.o
+contract_siesta_forces.o: contract_basis.o contract_coefio.o contract_dEda.o
 contract_siesta_forces.o: contract_dftu_prim.o contract_dhscf_prim.o
 contract_siesta_forces.o: contract_hsparse.o contract_initial_guess.o
 contract_siesta_forces.o: contract_kinefsm.o contract_matrix.o
@@ -1399,7 +1400,7 @@ siesta_end.o: m_dscfcomm.o m_fixed.o m_io.o m_io_yaml.o m_mixing_scf.o m_rhog.o
 siesta_end.o: m_wallclock.o meshdscf.o meshphi.o moremeshsubs.o new_matel.o
 siesta_end.o: parallel.o precision.o siesta_cml.o siesta_cmlsubs.o
 siesta_end.o: siesta_master.o siesta_options.o sparse_matrices.o timestamp.o
-siesta_end.o: ts_kpoint_scf.o version.o contract_end.o
+siesta_end.o: ts_kpoint_scf.o version.o contract_end.o contract_coefio.o
 siesta_forces.o: atomlist.o class_Fstack_Data1D.o class_SpData2D.o compute_dm.o
 siesta_forces.o: compute_energies.o compute_max_diff.o densematrix.o
 siesta_forces.o: dm_charge.o files.o final_H_f_stress.o flook_siesta.o

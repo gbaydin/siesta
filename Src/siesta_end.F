@@ -68,7 +68,8 @@
       use atomlist,        only : reset_atomlists
       use m_new_matel,     only : new_MATEL
       use listsc_module,   only : LISTSC_RESET
-      use m_contract_end,  only : contractions_end
+      use m_contract_end   , only : contractions_end
+      use contract_coefio_m, only : close_coef_traj
 
       implicit none
 
@@ -122,8 +123,10 @@
       ! Clean diagonalization
       call diag_exit()
 
-      ! Deallocate contraction-related arrays.
-      call contractions_end()
+      ! Deallocate contraction-related arrays and close
+      ! coefficient trajectory file.
+      call contractions_end( )
+      call close_coef_traj( )
 
 #ifdef SIESTA__CHESS
       if (isolve == SOLVE_CHESS) then
