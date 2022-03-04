@@ -52,7 +52,7 @@ subroutine siesta_forces_contracted( istep )
   use contract_basis   , only : set_coef_tolerance, set_contracted_supercell, &
                                 set_contract_iter_count
   use contract_diis    , only : coef_diis_end, set_coef_diis, do_coef_diis
-  use contract_coefio_m, only : write_coef_rst, read_coef_rst
+  use contract_coefio_m, only : write_coef_rst, read_coef_rst, write_coef_traj
   use contract_ig      , only : get_initial_guess
   use contract_opt     , only : set_minimizer, reset_minimizer
   use contract_ortho   , only : set_orthogonalization, orthog_deinit
@@ -139,6 +139,9 @@ subroutine siesta_forces_contracted( istep )
   ! This does nothing when not using DIIS or not orthogonalising.
   call coef_diis_end( )
   call orthog_deinit( )
+
+  ! Adds current step's contraction coefficients to the coefficent trajectory.
+  call write_coef_traj( isa, na_u, istep )
 
   ! One last step to accomodate H and D, and to calculate forces.
   call xc_functional_switch( .true., XCbackup )

@@ -194,42 +194,94 @@ contains
     call io_close( funit )
   end subroutine read_coef_rst
 
-  subroutine write_coef_traj( isa, na_u )
+  subroutine write_coef_traj( isa, na_u, mdstep )
     !! Writes contraction coefficient trajectory along an MD.
     use atmfuncs      , only : nofis, noprims
     use contract_basis, only : cont_coef
     use files         , only : slabel
     use m_io          , only : io_assign
+    use precision     , only : dp
 
     implicit none
     integer, intent(in) :: isa(*)
       !! Array containing each atom's species index.
     integer, intent(in) :: na_u
       !! Total number of atoms in unit cell.
+    integer, intent(in) :: mdstep
+      !! Current MD step.
 
-    integer :: ia, is, io, ipr
-    logical :: traj_open
-    character(len=100) :: wfmt
+    integer  :: ia, is, io, ipr, max_pr, nspec
+    logical  :: traj_open
+
+    character(len=255)    :: wfmt
+    integer , allocatable :: nindex(:)
+    real(dp), allocatable :: contracts(:)
 
     call setup_coef_io( )
     if ( .not. print_coef_traj ) return
+
+    nspec = maxval( isa(1:na_u), 1 )
 
     inquire( file = trim(slabel)//'.coef.TRAJ', opened = traj_open )
     if ( .not. traj_open ) then
       call io_assign( traj_uid )
       open( unit = traj_uid, file = trim(slabel)//'.coef.TRAJ' )
       write( traj_uid, '(A)' ) "Coefficient Trajectory"
+
+      allocate( nindex(nspec) )
+      wfmt = '('
+      do is = 1, nspec
+        wfmt = trim(wfmt)//'I5,'
+        nindex(is) = noprims(is)
+      enddo
+      wfmt = trim(wfmt)//'1x)'
+
+      write( traj_uid, '(A)' ) "Primitives per species:"
+      write( traj_uid, wfmt ) nindex(:)
+
+      wfmt = '('
+      do is = 1, nspec
+        wfmt = trim(wfmt)//'I5,'
+        nindex(is) = nofis(is)
+      enddo
+      wfmt = trim(wfmt)//'1x)'
+
+      write( traj_uid, '(A)' ) "Contracted orbitals per species:"
+      write( traj_uid, wfmt ) nindex(:)
+
+      deallocate( nindex )
+
+      wfmt = '(15I5)'
+      write( traj_uid, '(A)' ) "Atom species:"
+      write( traj_uid, wfmt ) isa(1:na_u)
     endif
 
-    wfmt = '(F14.7)'
+    write( traj_uid, '(A)' ) "  "
+    write( traj_uid, '(A24,I10)' ) "Coefficients at MD step ", mdstep
+    max_pr = 0
+    do is = 1, nspec
+      max_pr = max( max_pr, noprims(is) )
+    enddo
+
+    allocate( contracts(max_pr) )
+    contracts(:) = 0.0_dp
+
     do ia = 1, na_u
       is = isa(ia)
+
       do io = 1, nofis(is)
+        wfmt = '('
         do ipr = 1, noprims(is)
-          write( traj_uid, wfmt ) cont_coef( ia, io, ipr )
+          contracts(ipr) = cont_coef( ia, io, ipr )
+          wfmt = trim(wfmt)//'F9.5,'
         enddo
+        wfmt = trim(wfmt)//'1x)'
+        write( traj_uid, wfmt ) contracts( 1:noprims(is) )
+
       enddo
     enddo
+
+    deallocate( contracts )
   end subroutine write_coef_traj
 
   subroutine close_coef_traj( )
