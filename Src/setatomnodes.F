@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016       The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -7,7 +7,7 @@
 !
       subroutine setatomnodes(na,lasto,Node,Nodes)
 C
-C  Sets up the distribution of atoms over nodes for a 
+C  Sets up the distribution of atoms over nodes for a
 C  spatial decomposition in parallel.
 C
 C  On entry :
@@ -35,7 +35,7 @@ C  maxAtomPerNode             = max(nAtomsPerNode)
 C  nOrbPerNode(nodes)         = no. orbitals per node
 C  nCellPerNode(nodes)        = no. cells per node
 C  maxCellPerNode             = max(nCellPerNode)
-C 
+C
 C  Julian Gale, NRI, Curtin University, March 2004
 C
 C
@@ -194,7 +194,7 @@ C
           natomsG2L(ii) = ii
         enddo
 C
-C  Build dummy lists linking orbitals with parallel structure 
+C  Build dummy lists linking orbitals with parallel structure
 C
         maxorb = lasto(na)
         call re_alloc( nL2G, 1, maxorb,1, Nodes, 'nL2G',
@@ -277,7 +277,7 @@ C
      .                (nspcell(2)-2*nbuffery)*
      .                (nspcell(3)-2*nbufferz)
           pratio = real(n,dp)/real(Nodes,dp)
-          ratiox = pratio - (nspcell(1)-2*nbufferx)/spcelltot 
+          ratiox = pratio - (nspcell(1)-2*nbufferx)/spcelltot
           ratioy = pratio - (nspcell(2)-2*nbuffery)/spcelltot
           ratioz = pratio - (nspcell(3)-2*nbufferz)/spcelltot
           ratiox = abs(ratiox)
@@ -359,7 +359,7 @@ C
  999    continue
 
         if (ldebug) then
-          write(6,'(/,''  Processor grid = '',3(i4,1x))') 
+          write(6,'(/,''  Processor grid = '',3(i4,1x))')
      .      (npgrid(n),n=1,3)
         endif
 C
@@ -382,7 +382,7 @@ C
      &                 'setatomnodes' )
 C
 C
-C Now count cells, and divide them in x, y, and z 
+C Now count cells, and divide them in x, y, and z
 C according to number of nodes available in each direction
 
         npgridxptr(0) = nbufferx
@@ -485,7 +485,7 @@ C
               if (Node.eq.n-1) then
 C Calculate maximum & minimum number of cells that this node
 C will get in each direction:
-                nspmax(1) = npgridxptr(ix) 
+                nspmax(1) = npgridxptr(ix)
                 nspmin(1) = npgridxptr(ix-1)
                 nspmax(2) = npgridyptr(iy)
                 nspmin(2) = npgridyptr(iy-1)
@@ -557,14 +557,14 @@ C The lok[xyz] variable below are only necessary when using buffers.
             enddo
           enddo
         enddo
-        
+
         if (ionode) then
           nullify( ncellpernodelist )
-          call re_alloc( ncellpernodelist, 1, nodes , 
+          call re_alloc( ncellpernodelist, 1, nodes ,
      &                   'ncellpernodelist', 'setatomnodes' )
         else
           nullify( ncellpernodelist )
-          call re_alloc( ncellpernodelist, 0, 0, 
+          call re_alloc( ncellpernodelist, 0, 0,
      &                   'ncellpernodelist', 'setatomnodes' )
         endif
 #ifdef MPI
@@ -577,7 +577,7 @@ C The lok[xyz] variable below are only necessary when using buffers.
         if (ionode) then
            write(6,*)
            do i=0,nodes-1
-              write(6,'(''  Cells per Processor = '',2(i8,1x))') 
+              write(6,'(''  Cells per Processor = '',2(i8,1x))')
      .             i,ncellpernodelist(i+1)
            enddo
            if (any(ncellpernodelist==0)) then
@@ -624,11 +624,11 @@ C
 
         if (ionode) then
           nullify( natompernodelist )
-          call re_alloc( natompernodelist, 1, nodes , 
+          call re_alloc( natompernodelist, 1, nodes ,
      &                   'natompernodelist', 'setatomnodes' )
         else
           nullify( natompernodelist )
-          call re_alloc( natompernodelist, 0, 0 , 
+          call re_alloc( natompernodelist, 0, 0 ,
      &                   'natompernodelist', 'setatomnodes' )
         endif
 #ifdef MPI
@@ -641,7 +641,7 @@ C
         if (ionode) then
           write(6,*)
           do i = 0,nodes-1
-            write(6,'(''  Atoms per Processor = '',2(i8,1x))') 
+            write(6,'(''  Atoms per Processor = '',2(i8,1x))')
      .             i,natompernodelist(i+1)
           enddo
           if (any(natompernodelist==0)) then
@@ -685,7 +685,7 @@ C
      .    MPI_Comm_World,MPIerror)
 #endif
 C
-C  Build lists linking orbitals with parallel structure 
+C  Build lists linking orbitals with parallel structure
 C
         ! Instead of maxorb, nL2G's first dimension could
         ! be max(no_l)
@@ -710,8 +710,8 @@ C
                 nL2G(nOrbPerNode(Node+1),Node+1) = j
                 nG2L(j) = nOrbPerNode(Node+1)
                 nNode(j) = Node
-              enddo         
-            enddo         
+              enddo
+            enddo
           endif
         enddo
 C
@@ -728,7 +728,7 @@ C
         ntmp(1:maxorb) = nNode(1:maxorb)
         call MPI_AllReduce(ntmp,nNode,maxorb,MPI_integer,MPI_max,
      .    MPI_Comm_World,MPIerror)
-        ! 
+        !
         do ii = 1,Nodes
           ntmp(1:maxorb) = nL2G(1:maxorb,ii)
           call MPI_AllReduce(ntmp,nL2G(1,ii),maxorb,MPI_integer,
@@ -751,15 +751,15 @@ C
             call io_assign(iu)
             open(unit=iu,file="SPATIAL_INDEXES",form="formatted")
             write(iu,*) "nl2g"
-            do Lorb = 1, no_u   
+            do Lorb = 1, no_u
                write(iu, "(i6,8i9)") Lorb, (nL2G(Lorb,j),j=1,Nodes)
             enddo
             write(iu,*) "nNode"
-            do Gorb = 1, no_u   
+            do Gorb = 1, no_u
                write(iu, "(i6,i5)") Gorb, nNode(Gorb)
             enddo
             write(iu,*) "nG2L (node 0)"
-            do Gorb = 1, no_u   
+            do Gorb = 1, no_u
                write(iu, "(i6,i5)") Gorb, nG2L(Gorb)
             enddo
             write(iu,*) "nOrbPerNode"
@@ -779,3 +779,136 @@ C
       endif
       return
       end
+
+      subroutine distribute_primitives( na, lastpr, node, nodes )
+        !! Redistributes primitive indexes according to the spatial
+        !! distribution assigned in the previous routine, setatomnodes.
+        use alloc     , only : re_alloc, de_alloc
+        use parallel  , only : ionode
+        use precision , only : dp
+        use spatial   , only : nCellPerNode, ncellnodeptr, nspcell,
+     &                         nspcellat, nspcellatptr, lbuffercell,
+     &                         npL2G, npG2L, nPrimPerNode, npNode,
+     &                         lspatial
+        use sys       , only : die
+#ifdef MPI
+        use mpi_siesta, only : mpi_comm_world, MPI_AllReduce,
+     &                         mpi_integer, mpi_max
+#endif
+        implicit none
+        integer, intent(in) :: na
+        integer, intent(in) :: lastpr(0:na)
+        integer, intent(in) :: node
+        integer, intent(in) :: nodes
+
+        integer :: ii, ispcell, jpr, iu, ia, maxpr, ind
+#ifdef MPI
+        integer          :: MPIerror
+        integer, pointer :: ntmp(:)
+#endif
+        if ( .not. lspatial ) return
+
+        maxpr = lastpr(na)
+        if ( associated(npNode) )
+     &    call de_alloc( npNode, 'npNode', 'setatomnodes' )
+        if ( associated(npG2L) )
+     &    call de_alloc( npG2L , 'npG2L' , 'setatomnodes' )
+        if ( associated(npL2G) )
+     &    call de_alloc( npL2G , 'npL2G' , 'setatomnodes' )
+        if ( associated(nPrimPerNode) )
+     &    call de_alloc( nPrimPerNode, 'nPrimPerNode', 'setatomnodes' )
+
+        nullify( npNode, npG2L, npL2G, nPrimPerNode )
+        call re_alloc( npNode,       1, maxpr, 'npNode',
+     &                 'setatomnodes' )
+        call re_alloc( nPrimPerNode, 1, nodes, 'nPrimPerNode',
+     &                 'setatomnodes' )
+        call re_alloc( npG2L,        1, maxpr, 'npG2L' ,
+     &                 'setatomnodes' )
+        call re_alloc( npL2G,        1, maxpr, 1, nodes, 'npL2G',
+     &                 'setatomnodes' )
+
+        npNode(1:maxpr)        = 0
+        nPrimPerNode(1:nodes)  = 0
+        npL2G(1:maxpr,1:nodes) = 0
+        npG2L(1:maxpr)         = 0
+
+        do ii = 1, ncellpernode
+          if ( lbuffercell(ii) ) cycle
+
+          ind = ncellnodeptr(ii)
+          do ispcell = 1, nspcellat(ind)
+            ia = nspcellatptr(ispcell,ind)
+
+            do jpr = lastpr(ia-1)+1, lastpr(ia)
+              nPrimPerNode(node+1) = nPrimPerNode(node+1) + 1
+              npL2G(nPrimPerNode(node+1),node+1) = jpr
+              npG2L(jpr)  = nPrimPerNode(node+1)
+              npNode(jpr) = node
+            enddo
+          enddo
+        enddo
+
+#ifdef MPI
+        ! Globalise data
+        ! Comment copied from the above subroutine:
+        !    This is a crude use of allreduce with mpi_max.
+        !    It is based on the fact that "non-assigned" slots are
+        !    zero, so upon the reduction the global array will contain
+        !    the data from all processors. It would be more clear to
+        !    use mpi_all_gather.
+        !
+        ! While the above statement is true, using allgather may
+        ! complicate matters needlessly due to the ordering of the
+        ! arrays, probably needing sorting before or after communication
+        ! Refer to the meshdscf module for samples.
+        nullify( ntmp )
+        call re_alloc( ntmp, 1, max(nodes,maxpr), 'ntmp',
+     &                 'setatomnodes' )
+
+        ntmp(1:maxpr) = npNode(1:maxpr)
+        call MPI_AllReduce( ntmp, npNode, maxpr, MPI_integer, MPI_max,
+     &                      MPI_Comm_World, MPIerror )
+
+        do ii = 1, nodes
+          ntmp(1:maxpr) = npL2G(1:maxpr,ii)
+          call MPI_AllReduce( ntmp, npL2G(1,ii), maxpr, MPI_integer,
+     &                        MPI_max, MPI_Comm_World, MPIerror )
+        enddo
+
+        ntmp(1:nodes) = nPrimPerNode(1:nodes)
+        call MPI_AllReduce( ntmp, nPrimPerNode, nodes, MPI_integer,
+     &                      MPI_max, MPI_Comm_World, MPIerror )
+
+        call de_alloc( ntmp, 'ntmp', 'setatomnodes' )
+#endif
+
+        if ( ionode ) then
+          call io_assign( iu )
+          open( unit = iu, file = "SPATIAL_PRIM_INDEX",
+     &          form = "formatted" )
+
+          write( iu, * ) "npL2G"
+          do ii = 1, maxpr
+            write(iu, "(i6,8i9)") ii,
+     &                          ( npL2G(ii,jpr), jpr = 1, nodes )
+          enddo
+
+          write( iu, * ) "npNode"
+          do jpr = 1, maxpr
+            write( iu, "(i6,i5)" ) jpr, npNode(jpr)
+          enddo
+
+          write( iu, * ) "npG2L (node 0)"
+          do jpr = 1, maxpr
+            write( iu, "(i6,i5)" ) jpr, npG2L(jpr)
+          enddo
+
+          write( iu, * ) "nPrimPerNode"
+          do jpr = 1, nodes
+            write( iu, "(i6,i8)" ) jpr-1, nPrimPerNode(jpr)
+          enddo
+
+          call io_close( iu )
+         endif
+      end subroutine distribute_primitives

@@ -277,6 +277,12 @@ contains
 
     call initatomlists()
     call initparallel( no_u, na_u, lasto, xa, ucell, rmaxh )
+
+    ! This routine only does something when using spatial
+    ! distributions.
+    if ( contracted_space ) &
+      call distribute_primitives( na_u, lastpr, node, nodes )
+
     call GetNodeOrbs( no_u, node, nodes, no_l )
     call superc( ucell, scell, nsc )
     neigwanted = no_u
