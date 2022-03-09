@@ -6,7 +6,7 @@ module qmmm_mmforces_m
 
    private
 contains
-  subroutine qmmm_mmforces( ucell, Rho, ntpl, ntml, ntm, dvol )
+  subroutine qmmm_mmforces( ucell, Rho, ntpl, ntml, ntm, dvol, lattice_volume )
     !! Computes forces exerted by electrons and nuclei over point charges.
     !! This subroutine is an interface for existing methods.
     use precision     , only : dp, grid_p
@@ -26,6 +26,8 @@ contains
       !! Unit cell vectors.
     real(dp)    , intent(in)    :: dvol
       !! Volume of a point of the unit cell.
+    real(dp)    , intent(in)    :: lattice_volume
+      !! Total lattice volume.
     real(grid_p), intent(in)    :: Rho(ntpl)
       !! Electron density in the grid.
 
@@ -41,11 +43,11 @@ contains
     case ( COULOMB_EWALD )
       call mmforce_ewald( mm_charges%n, mm_charges%r, mm_charges%f,      &
                           mm_charges%pc, mm_charges%stress, ucell, Rho,  &
-                          ntpl, ntml, ntm, box_offset, dvol )
+                          ntpl, ntml, ntm, box_offset, lattice_volume, dvol )
     case ( COULOMB_REAL_CUTOFF )
       call mmforce_direct( mm_charges%n, mm_charges%r, mm_charges%f,      &
                            mm_charges%pc, mm_charges%stress, ucell, Rho,  &
-                           ntpl, ntml, ntm, box_offset, dvol )
+                           ntpl, ntml, ntm, box_offset, lattice_volume, dvol )
     case default
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
     end select
@@ -55,7 +57,7 @@ contains
   end subroutine qmmm_mmforces
 
   subroutine mmforce_direct( na_mm, rmm, fmm, pc, stress, ucell, Rho, &
-                             ntpl, ntml, ntm, box0, dvol )
+                             ntpl, ntml, ntm, box0, lattice_volume, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! a cut-off scheme.
     use precision     , only : dp, grid_p
@@ -87,6 +89,8 @@ contains
       !! Unit cell vectors.
     real(dp)    , intent(in) :: dvol
       !! Volume of a point of the unit cell.
+    real(dp)    , intent(in) :: lattice_volume
+      !! Total lattice volume.
     real(grid_p), intent(in) :: Rho(ntpl)
       !! Electron density in the grid.
     real(dp)    , intent(inout) :: fmm(3,na_mm)
@@ -105,7 +109,7 @@ contains
 
     if ( num_mmvecs == 0 ) return
     rcut_rho2   = ( density_rcut() ) ** 2
-    stress_fact = 1.0_dp / ( dVol * real( ntpl, kind=dp ) )
+    stress_fact = 1.0_dp / lattice_volume
     call reclat( ucell, kcell, 0 )
 
     lattice_type = get_lattice_type( ucell )
@@ -196,7 +200,7 @@ contains
   end subroutine mmforce_direct
 
   subroutine mmforce_ewald( na_mm, rmm, fmm, pc, stress, ucell, Rho, ntpl, &
-                            ntml, ntm, box0, dvol )
+                            ntml, ntm, box0, lattice_volume, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! the Ewald method.
     use alloc         , only : re_alloc, de_alloc
@@ -221,7 +225,7 @@ contains
       !! Number of mesh points along each axis for this node.
     integer     , intent(in) :: ntm(3)
       !! Number of mesh points along each axis.
-    integer     , intent(in)  :: box0(3)
+    integer     , intent(in) :: box0(3)
       !! The starting mesh cell index for this node.
     real(dp)    , intent(in) :: rmm(3,na_mm)
       !! Atomic positions.
@@ -231,6 +235,8 @@ contains
       !! Unit cell vectors.
     real(dp)    , intent(in) :: dvol
       !! Volume of a point of the unit cell.
+    real(dp)    , intent(in) :: lattice_volume
+      !! Total lattice volume.
     real(grid_p), intent(in) :: Rho(ntpl)
       !! Electron density in the grid.
     real(dp)    , intent(inout) :: fmm(3,na_mm)
@@ -242,8 +248,8 @@ contains
     integer   :: iat, icrd, ivec, imesh, ix, iy, iz, js, n1, n2, n3, n1max, &
                  n2max, n3max, ix0, iy0, iz0
     real(dp)  :: rcut_rho2, kcell(3,3), dist, dist2, krecip(3), kronij, twopi, &
-                 kr, lattice_volume, drij(3), kmod2, kcut2, stress_fact, dE,   &
-                 xm, ym, zm, const1, const2, const3, const4, const6, const7
+                 kr, drij(3), kmod2, kcut2, stress_fact, dE, xm, ym, zm,       &
+                 const1, const2, const3, const4, const6, const7
 
     integer , parameter :: ewald_nmax = 20
     real(dp), pointer   :: S_qm_real(:,:,:), S_qm_imag(:,:,:), &
@@ -256,7 +262,6 @@ contains
 
     if ( num_mmvecs == 0 ) return
     rcut_rho2      = ( density_rcut() ) ** 2
-    lattice_volume = dVol * ( real( ntpl, kind=dp ) )
     stress_fact    = 1.0_dp / lattice_volume
     lattice_type   = get_lattice_type( ucell )
 
@@ -293,7 +298,8 @@ contains
 
     ! Real part of the Ewald summation
     ! Loop over the mesh points
-!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Rho) PRIVATE(imesh)
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Rho,fmm,stress) PRIVATE(imesh) &
+!$OMP& REDUCTION(-:fmm) REDUCTION(-:stress)
 !$OMP BARRIER
 
 !$OMP DO SCHEDULE(DYNAMIC,2)
@@ -474,7 +480,7 @@ contains
 
     ! Reciprocal-space sum depends on the lattice type.
     if ( lattice_type == 'D' ) then
-!$OMP   PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(S_mm_real,S_mm_imag,Rho)
+!$OMP  PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(S_mm_real,S_mm_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
@@ -556,18 +562,6 @@ contains
                         buff_size, MPI_double_precision, MPI_sum, &
                         MPI_Comm_World, MPIerr )
 
-    S_buffer  = S_mm_real
-    S_mm_real = 0.0_dp
-    call MPI_AllReduce( S_buffer(iat,iat,iat), S_mm_real(iat,iat,iat), &
-                        buff_size, MPI_double_precision, MPI_sum, &
-                        MPI_Comm_World, MPIerr )
-
-    S_buffer  = S_mm_imag
-    S_mm_imag = 0.0_dp
-    call MPI_AllReduce( S_buffer(iat,iat,iat), S_mm_imag(iat,iat,iat), &
-                        buff_size, MPI_double_precision, MPI_sum, &
-                        MPI_Comm_World, MPIerr )
-
     call de_alloc( S_buffer, 'S_buffer', 'mmforce_ewald' )
 #endif
 
@@ -578,7 +572,8 @@ contains
     ! due to QM grid points
     if ( lattice_type == 'D' ) then
 !$OMP PARALLEL DEFAULT(FIRSTPRIVATE) &
-!$OMP& SHARED(S_qm_real,S_qm_imag,S_mm_real,S_mm_imag,Rho)
+!$OMP& SHARED(S_qm_real,S_qm_imag,S_mm_real,S_mm_imag,Rho,fmm,stress) &
+!$OMP& REDUCTION(-:fmm) REDUCTION(-:stress)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
@@ -624,7 +619,8 @@ contains
 !$OMP END PARALLEL
     else ! Lattice
 !$OMP PARALLEL DEFAULT(FIRSTPRIVATE) &
-!$OMP& SHARED(S_qm_real,S_qm_imag,S_mm_real,S_mm_imag,Rho)
+!$OMP& SHARED(S_qm_real,S_qm_imag,S_mm_real,S_mm_imag,Rho,fmm,stress) &
+!$OMP& REDUCTION(-:fmm) REDUCTION(-:stress)
 !$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max

@@ -1853,7 +1853,8 @@ C       Find contribution of neutral-atom potential
           if ( npcc == 1 )
      &       Chlocal(1:ntpl) = Chlocal(1:ntpl) + rhopcc(1:ntpl)
 
-          call qmmm_mmforces( cell, Chlocal, ntpl, ntml, ntm, dvol )
+          call qmmm_mmforces( cell, Chlocal, ntpl, ntml, ntm, dvol,
+     &                        volume )
           call de_alloc( Chlocal, 'Chlocal', 'dhscf' )
 
           call timer( 'QMMM MM Forces', 2 )
