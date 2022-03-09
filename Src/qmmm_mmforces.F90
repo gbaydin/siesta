@@ -250,7 +250,7 @@ contains
                            S_mm_real(:,:,:), S_mm_imag(:,:,:)
 
 #ifdef MPI
-    integer :: MPIerr
+    integer :: MPIerr, buff_size
     real(dp), pointer :: frc_buf(:,:), str_buf(:,:), S_buffer(:,:,:)
 #endif
 
@@ -537,34 +537,35 @@ contains
 
 #ifdef MPI
     nullify( S_buffer )
+    buff_size = 8 * ewald_nmax * ewald_nmax * ewald_nmax
 
     iat = ewald_nmax
     call re_alloc( S_buffer, -iat, iat, -iat, iat, -iat, iat, &
                    'S_buffer', 'mmforce_ewald' )
     iat = -ewald_nmax
 
-    S_buffer(:,:,:)  = S_qm_real(:,:,:)
-    S_qm_real(:,:,:) = 0.0_dp
+    S_buffer  = S_qm_real
+    S_qm_real = 0.0_dp
     call MPI_AllReduce( S_buffer(iat,iat,iat), S_qm_real(iat,iat,iat), &
-                        3*na_mm, MPI_double_precision, MPI_sum, &
+                        buff_size, MPI_double_precision, MPI_sum, &
                         MPI_Comm_World, MPIerr )
 
-    S_buffer(:,:,:)  = S_qm_imag(:,:,:)
-    S_qm_imag(:,:,:) = 0.0_dp
+    S_buffer  = S_qm_imag
+    S_qm_imag = 0.0_dp
     call MPI_AllReduce( S_buffer(iat,iat,iat), S_qm_imag(iat,iat,iat), &
-                        3*na_mm, MPI_double_precision, MPI_sum, &
+                        buff_size, MPI_double_precision, MPI_sum, &
                         MPI_Comm_World, MPIerr )
 
-    S_buffer(:,:,:)  = S_mm_real(:,:,:)
-    S_mm_real(:,:,:) = 0.0_dp
+    S_buffer  = S_mm_real
+    S_mm_real = 0.0_dp
     call MPI_AllReduce( S_buffer(iat,iat,iat), S_mm_real(iat,iat,iat), &
-                        3*na_mm, MPI_double_precision, MPI_sum, &
+                        buff_size, MPI_double_precision, MPI_sum, &
                         MPI_Comm_World, MPIerr )
 
-    S_buffer(:,:,:)  = S_mm_imag(:,:,:)
-    S_mm_imag(:,:,:) = 0.0_dp
+    S_buffer  = S_mm_imag
+    S_mm_imag = 0.0_dp
     call MPI_AllReduce( S_buffer(iat,iat,iat), S_mm_imag(iat,iat,iat), &
-                        3*na_mm, MPI_double_precision, MPI_sum, &
+                        buff_size, MPI_double_precision, MPI_sum, &
                         MPI_Comm_World, MPIerr )
 
     call de_alloc( S_buffer, 'S_buffer', 'mmforce_ewald' )
