@@ -1576,7 +1576,7 @@ C ----------------------------------------------------------------------
      &                myBox(1,3), myBox(2,3), nspin,
      &                DRho_gga, Ex, Ec, DEx, DEc, stressXC, Vscf_gga,
      &                keep_input_distribution = .true. )
-   !     Vscf is still sequential after the call to JMS's cellxc
+!     Vscf is still sequential after the call to JMS's cellxc
          stress = stress + stressXC
          call timer("GXC-CellXC",2)
 
@@ -1849,9 +1849,7 @@ C       Find contribution of neutral-atom potential
 
           ! We accumulate the total density in chlocal temporarily.
           Chlocal(1:ntpl) = Chlocal(1:ntpl) + rhoatm(1:ntpl)
-     &                    + DRho(1:ntpl,1)
-          if ( npcc == 1 )
-     &       Chlocal(1:ntpl) = Chlocal(1:ntpl) + rhopcc(1:ntpl)
+     &                      + DRho(1:ntpl,1)
 
           call qmmm_mmforces( cell, Chlocal, ntpl, ntml, ntm, dvol,
      &                        volume )
