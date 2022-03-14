@@ -298,11 +298,6 @@ contains
 
     ! Real part of the Ewald summation
     ! Loop over the mesh points
-!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Rho,fmm,stress) PRIVATE(imesh) &
-!$OMP& REDUCTION(-:fmm) REDUCTION(-:stress)
-!$OMP BARRIER
-
-!$OMP DO SCHEDULE(DYNAMIC,2)
     do iz0 = 0, ntml(3) -1
     do iy0 = 0, ntml(2) -1
     do ix0 = 0, ntml(1) -1
@@ -368,8 +363,6 @@ contains
     enddo     ! grid X
     enddo     ! grid Y
     enddo     ! grid Z
-!$OMP END DO
-!$OMP END PARALLEL
 
 #ifdef MPI
     nullify( frc_buf, str_buf )
@@ -392,7 +385,6 @@ contains
 #endif
 
     ! Reciprocal space part of the ewald summation.
-
     ! Calculate structure factors for QM atoms.
     ! We first initialize and then loop over mesh points.
     S_qm_real(:,:,:) = 0.0_dp
@@ -571,10 +563,6 @@ contains
     ! Calculate the reciprocal part of the force on classical atoms
     ! due to QM grid points
     if ( lattice_type == 'D' ) then
-!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) &
-!$OMP& SHARED(S_qm_real,S_qm_imag,S_mm_real,S_mm_imag,Rho,fmm,stress) &
-!$OMP& REDUCTION(-:fmm) REDUCTION(-:stress)
-!$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
       do n3 = -n3max, n3max
@@ -615,13 +603,7 @@ contains
       enddo
       enddo
       enddo
-!$OMP END DO
-!$OMP END PARALLEL
     else ! Lattice
-!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) &
-!$OMP& SHARED(S_qm_real,S_qm_imag,S_mm_real,S_mm_imag,Rho,fmm,stress) &
-!$OMP& REDUCTION(-:fmm) REDUCTION(-:stress)
-!$OMP DO SCHEDULE(DYNAMIC,2)
       do n1 = -n1max, n1max
       do n2 = -n2max, n2max
       do n3 = -n3max, n3max
@@ -664,8 +646,6 @@ contains
       enddo
       enddo
       enddo
-!$OMP END DO
-!$OMP END PARALLEL
     endif ! Lattice
 
     call de_alloc( S_qm_real, 'S_qm_real', 'mmforce_ewald' )
