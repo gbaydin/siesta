@@ -1379,12 +1379,12 @@ C ----------------------------------------------------------------------
 C ----------------------------------------------------------------------
 C Add potential from external electric field (if present)
 C ----------------------------------------------------------------------
+      DUext = 0._dp
       if ( acting_efield ) then
         select case ( SLABDIPOLECORR )
         case ( SLABDIPOLECORR_NONE )
           ! No dipole correction
           field(:) = 0._dp
-          DUext = 0._dp
 
         case default
           ! some kind of dipole correction
