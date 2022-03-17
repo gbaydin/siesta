@@ -105,9 +105,9 @@ contains
     grid_veclistemp(:) = 0
     grid_nrtemp(:,:)   = 0
 
-    grid_nrx_max = INT( 1 + rcoor / vec_norm( qmcell(:,1), 3 ) )
-    grid_nry_max = INT( 1 + rcoor / vec_norm( qmcell(:,2), 3 ) )
-    grid_nrz_max = INT( 1 + rcoor / vec_norm( qmcell(:,3), 3 ) )
+    grid_nrx_max = 1 + INT( 2.0_dp * rcoor / vec_norm( qmcell(:,1), 3 ) )
+    grid_nry_max = 1 + INT( 2.0_dp * rcoor / vec_norm( qmcell(:,2), 3 ) )
+    grid_nrz_max = 1 + INT( 2.0_dp * rcoor / vec_norm( qmcell(:,3), 3 ) )
 
     nullify( pbc_condition )
     allocate( pbc_condition( na_mm, -grid_nrx_max:grid_nrx_max, &
