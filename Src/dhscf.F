@@ -1855,6 +1855,8 @@ C       Find contribution of neutral-atom potential
      &                        volume )
           call de_alloc( Chlocal, 'Chlocal', 'dhscf' )
 
+          if ( node == 0 )  call mm_charges%send_forces( )
+
           call timer( 'QMMM MM Forces', 2 )
         else
           call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )

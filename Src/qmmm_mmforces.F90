@@ -52,8 +52,6 @@ contains
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
     end select
 
-    call mm_charges%send_forces( )
-
   end subroutine qmmm_mmforces
 
   subroutine mmforce_direct( na_mm, rmm, fmm, pc, stress, ucell, Rho, &
