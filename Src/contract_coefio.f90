@@ -52,6 +52,7 @@ contains
     use atmfuncs      , only : nofis, noprims
     use contract_basis, only : cont_deriv, cont_coef
     use fdf           , only : leqi
+    use parallel      , only : IOnode
 
     implicit none
     character(len=*), intent(in) :: header
@@ -65,6 +66,7 @@ contains
     character(len=30) :: wfmt
 
     if ( .not. print_coef ) return
+    if ( .not. IOnode ) return
     call setup_coef_io( )
 
     ihead = 0
@@ -119,6 +121,7 @@ contains
     use contract_basis, only : cont_coef
     use files         , only : slabel
     use m_io          , only : io_assign, io_close
+    use parallel      , only : IOnode
 
     implicit none
     integer, intent(in) :: isa(*)
@@ -130,6 +133,7 @@ contains
     character(len=30) :: wfmt
 
     call setup_coef_io( )
+    if ( .not. IOnode ) return
     call io_assign( funit )
     open( unit = funit, file = trim(slabel)//'.coef.rst' )
 
@@ -147,12 +151,20 @@ contains
 
   subroutine read_coef_rst( isa, na_u )
     !! Reads a contraction coefficient restart.
+    use alloc         , only : re_alloc, de_alloc
     use atmfuncs      , only : nofis, noprims
     use contract_basis, only : set_coef
     use files         , only : slabel
     use m_io          , only : io_assign, io_close
+    use parallel      , only : IOnode, node
     use precision     , only : dp
     use sys           , only : die
+#ifdef MPI
+    use contract_basis_c, only : cpy_coefs_to_array, set_coefs_by_array, &
+                                 get_total_coefs
+    use mpi_siesta      , only : MPI_COMM_WORLD, MPI_BCAST, &
+                                 MPI_double_precision
+#endif
 
     implicit none
     integer, intent(in) :: isa(*)
@@ -165,33 +177,56 @@ contains
     real(dp) :: coef
     character(len=100) :: errmsg
 
+#ifdef MPI
+    integer :: MPIerror, src_node
+    real(dp), pointer :: coef_arr(:)
+#endif
+
     call setup_coef_io( )
+    if ( IOnode ) then
+      file_exists = .true.
+      inquire( file = trim(slabel)//'.coef.rst', exist = file_exists )
+      if ( .not. file_exists ) &
+        call die( 'Contraction coefficient restart file does not exist.' )
 
-    file_exists = .true.
-    inquire( file = trim(slabel)//'.coef.rst', exist = file_exists )
-    if ( .not. file_exists ) &
-      call die( 'Contraction coefficient restart file does not exist.' )
+      call io_assign( funit )
+      open( unit = funit, file = trim(slabel)//'.coef.rst' )
+      ios = 0
 
-    call io_assign( funit )
-    open( unit = funit, file = trim(slabel)//'.coef.rst' )
-    ios = 0
-
-    do ia = 1, na_u
-      is = isa(ia)
-      do io = 1, nofis(is)
-        do ipr = 1, noprims(is)
-          read( funit, *, iostat = ios ) coef
-          if ( ios /= 0 ) then
-            write(errmsg, '(I5)') ios
-            errmsg = 'Error while reading coefficient restart. IOSTAT = '//&
-                     trim(errmsg)
-            call die( errmsg )
-          endif
-          call set_coef( ia, io, ipr, coef )
+      do ia = 1, na_u
+        is = isa(ia)
+        do io = 1, nofis(is)
+          do ipr = 1, noprims(is)
+            read( funit, *, iostat = ios ) coef
+            if ( ios /= 0 ) then
+              write(errmsg, '(I5)') ios
+              errmsg = 'Error while reading coefficient restart. IOSTAT = '//&
+                      trim(errmsg)
+              call die( errmsg )
+            endif
+            call set_coef( ia, io, ipr, coef )
+          enddo
         enddo
       enddo
-    enddo
-    call io_close( funit )
+      call io_close( funit )
+    endif
+
+#ifdef MPI
+    ipr = get_total_coefs()
+    call re_alloc( coef_arr, 1, ipr, 'coef_arr', 'read_coef_rst' )
+
+    if ( IOnode ) then
+      src_node = node
+      call cpy_coefs_to_array( coef_arr )
+    endif
+
+    call MPI_BCAST( coef_arr, ipr, MPI_double_precision, src_node, &
+                    MPI_Comm_World, MPIerror )
+
+    call set_coefs_by_array( coef_arr )
+    call de_alloc( coef_arr, 'coef_arr', 'read_coef_rst' )
+#endif
+
   end subroutine read_coef_rst
 
   subroutine write_coef_traj( isa, na_u, mdstep )
@@ -200,6 +235,7 @@ contains
     use contract_basis, only : cont_coef
     use files         , only : slabel
     use m_io          , only : io_assign
+    use parallel      , only : IOnode
     use precision     , only : dp
 
     implicit none
@@ -219,6 +255,7 @@ contains
 
     call setup_coef_io( )
     if ( .not. print_coef_traj ) return
+    if ( .not. IOnode ) return
 
     nspec = maxval( isa(1:na_u), 1 )
 
@@ -286,11 +323,13 @@ contains
 
   subroutine close_coef_traj( )
     !! Finishes the coefficient trajectory file.
-    use m_io, only : io_close
+    use m_io    , only : io_close
+    use parallel, only : IOnode
 
     implicit none
 
     if ( .not. print_coef_traj ) return
+    if ( .not. IOnode ) return
 
     write( traj_uid, '(A)' ) "End of coefficient trajectory"
     call io_close( traj_uid )

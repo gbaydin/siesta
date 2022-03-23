@@ -692,7 +692,8 @@ contract_amn.o: parallelsubs.o precision.o siesta_geom.o sys.o
 contract_basis_core.o: atmfuncs.o atm_types.o precision.o
 contract_basis.o: atmfuncs.o atomlist.o class_SpData1D.o class_SpData2D.o class_Sparsity.o
 contract_basis.o: contract_basis_core.o contract_fixed.o precision.o
-contract_coefio.o: atmfuncs.o contract_basis.o precision.o files.o m_io.o sys.o
+contract_coefio.o: atmfuncs.o contract_basis.o contract_basis_core.o
+contract_coefio.o: parallel.o precision.o files.o m_io.o sys.o
 contract_communicator.o: alloc.o atomlist.o contract_basis.o parallel.o parallelsubs.o
 contract_communicator.o: precision.o schecomm.o timer.o
 contract_dEda.o: alloc.o atomlist.o contract_basis.o
