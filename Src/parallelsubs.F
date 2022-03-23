@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -19,7 +19,7 @@ C
       use sys,          only : die
       implicit none
 
-      logical, public, save :: pexsi_dist 
+      logical, public, save :: pexsi_dist
       integer, public, save :: pexsi_bs
 
       contains
@@ -75,7 +75,7 @@ C Saved variables
          else
             NorbNode = pexsi_bs
          endif
-         
+
          RETURN
       endif
 
@@ -147,7 +147,7 @@ C
 C  From parallel.h :
 C
 C  integer BlockSize = blocking size for orbital distribution across
-C                      the nodes. Choice of value affects the 
+C                      the nodes. Choice of value affects the
 C                      performance of the Scalapack routines
 C
 C  Output :
@@ -170,8 +170,8 @@ C  Local variables
          else
             lorb = 0
          endif
-         
-      else if (lspatial) then 
+
+      else if (lspatial) then
 C-------------------------
 C  Spatial distribution  -
 C-------------------------
@@ -233,7 +233,7 @@ C
 C  From parallel.h :
 C
 C  integer BlockSize = blocking size for orbital distribution across
-C                      the nodes. Choice of value affects the 
+C                      the nodes. Choice of value affects the
 C                      performance of the Scalapack routines
 C
 C  Output :
@@ -252,9 +252,9 @@ C  Local variables
       if (pexsi_dist) then
          gorb = pexsi_bs*Node + lorb
 
-      else if (lspatial) then 
+      else if (lspatial) then
 C-------------------------
-C  Spatial distribution  - 
+C  Spatial distribution  -
 C-------------------------
         GOrb = nL2G(LOrb,Node+1)
 
@@ -269,7 +269,7 @@ C-------------------------
 
           GOrb = LOrb + llimit - 1
         endif
-      else   
+      else
 C-----------------------------
 C  Blockcyclic distribution  -
 C-----------------------------
@@ -300,7 +300,7 @@ C
 C  From parallel.h :
 C
 C  integer BlockSize = blocking size for orbital distribution across
-C                      the nodes. Choice of value affects the 
+C                      the nodes. Choice of value affects the
 C                      performance of the Scalapack routines
 C
 C  Output :
@@ -314,14 +314,14 @@ C  Local variables
 
       if (pexsi_dist) then
          Node = (Gorb-1)/pexsi_bs
-         ! Check for overflow: if gorb is in the "remainder" set, 
+         ! Check for overflow: if gorb is in the "remainder" set,
          ! the above will be incorrect (e.g. 4 (or even 5) in a {0,1,2,3} set)
          ! (Consider the case norbs=13, pexsi_bs=2, nodes=5)
          if (Node > Nodes-1) Node = Nodes-1
 
-      else if (lspatial) then 
+      else if (lspatial) then
 C-------------------------
-C  Spatial distribution  - 
+C  Spatial distribution  -
 C-------------------------
         Node = nNode(GOrb)
       else if (use_dd) then
@@ -330,7 +330,7 @@ C-------------------------
          endif
         Node = dd_nnode(GOrb)
         !! Node = nNode(GOrb)
-      else   
+      else
 C-----------------------------
 C  Blockcyclic distribution  -
 C-----------------------------
@@ -367,7 +367,7 @@ C  Passed variables
       integer GMesh, Nxyz(3), Node, Nodes
 
 C  Local variables
-      integer 
+      integer
      .  Gy, Gz, Mesh(3)
 
 C  Trap zero mesh case
@@ -404,9 +404,9 @@ C  integer Nodes   = global number of processors
 C
 C  From parallel.h :
 C
-C  integer ProcessorY = second dimension of processor grid - 
+C  integer ProcessorY = second dimension of processor grid -
 C                      must be a factor of the number of processors
-C                      being used. 
+C                      being used.
 C
 C  Output :
 C
@@ -419,7 +419,7 @@ C  Passed variables
       integer Nxyz(3), Node, Nodes, NMeshPN, NxyzL(3)
 
 C  Local variables
-      integer 
+      integer
      .  BlockSizeY, BlockSizeZ, NRemY, NRemZ, Py, Pz,
      .  ProcessorZ
 
@@ -488,7 +488,7 @@ C  Passed variables
       integer GMesh, Nxyz(3), Node, Nodes, LMesh
 
 C  Local variables
-      integer 
+      integer
      .  Mesh(3), MeshL(3), NxyzL(3), Gx, Gy, Gz, NMeshPN
 
 C  Trap zero mesh size case
@@ -519,7 +519,7 @@ C  Find dimensions of local mesh so that we can work out pointer
       call HowManyMeshPerNode(Nxyz, Node, Nodes, NMeshPN, NxyzL)
 
 C  Generate the local mesh pointer based on the local element and blocks
-      LMesh = (MeshL(3)-1)*(Nxyz(1)*NxyzL(2)) + 
+      LMesh = (MeshL(3)-1)*(Nxyz(1)*NxyzL(2)) +
      .        (MeshL(2)-1)*Nxyz(1) + Gx
 
       end  subroutine GlobalToLocalMesh
@@ -540,9 +540,9 @@ C  integer Nodes   = total number of Nodes
 C
 C  From parallel.h :
 C
-C  integer ProcessorY = second dimension of processor grid - 
+C  integer ProcessorY = second dimension of processor grid -
 C                      must be a factor of the number of processors
-C                      being used. 
+C                      being used.
 C
 C  Output :
 C
@@ -553,7 +553,7 @@ C  Passed variables
       integer Mesh(3), Nxyz(3), Node, Nodes
 
 C  Local variables
-      integer 
+      integer
      .  ProcessorZ, PGy, PGz, BlockSizeY, BlockSizeZ,
      .  GSplitY, GSplitZ, NRemY, NRemZ
 
@@ -591,7 +591,7 @@ C  Find processor grid coordinates for this point
       else
         PGz = (Mesh(3) - 1 - GSplitZ)/(BlockSizeZ) + NRemZ + 1
       endif
-      
+
 C  Calculate processor number for this grid point
       Node = (PGy - 1)*ProcessorZ + PGz - 1
 
@@ -617,9 +617,9 @@ C  integer Nodes   = global number of processors
 C
 C  From parallel.h :
 C
-C  integer ProcessorY = second dimension of processor grid - 
+C  integer ProcessorY = second dimension of processor grid -
 C                      must be a factor of the number of processors
-C                      being used. 
+C                      being used.
 C
 C  Output :
 C
@@ -630,7 +630,7 @@ C  Passed variables
       integer Mesh(3), Nxyz(3), Node, Nodes, LMesh(3)
 
 C  Local variables
-      integer 
+      integer
      .  ProcessorZ, Py, Pz, PGy, PGz, BlockSizeY, BlockSizeZ,
      .  GSplitY, GSplitZ, NRemY, NRemZ
 
@@ -673,7 +673,7 @@ C  Find processor grid coordinates for this point
       else
         PGz = (Mesh(3) - 1 - GSplitZ)/(BlockSizeZ) + NRemZ + 1
       endif
-      
+
 C  If this node isn't the local one then set pointer to zero and return
       if (Py.ne.PGy.or.Pz.ne.PGz) then
         LMesh(1) = 0
@@ -833,7 +833,7 @@ C Choose default value as lowest of Nx and Ny
 C
 C Finds a sensible default value for the blocksize default.
 C When the number of orbitals is less than the blocksize
-C typically used then lower the blocksize to ensure that 
+C typically used then lower the blocksize to ensure that
 C some work is done on all nodes.
 C
 C Input :
@@ -884,7 +884,7 @@ C Compare number of orbitals against sensible number
                exit
             endif
          enddo
-               
+
       endif
 
       end subroutine set_blocksizedefault
@@ -911,7 +911,7 @@ C Compare number of orbitals against sensible number
         integer :: Remainder, MinPerNode, RemainderBlocks
         integer, save :: NPrimLast, NPrimNodeLast
 
-        data 
+        data
      .    NPrimLast / 0 /
      .    NPrimNodeLast / 0 /
 
@@ -930,19 +930,11 @@ C Compare number of orbitals against sensible number
           NPrimNode = NPrimNodeLast
         else
           if (lspatial) then ! Spatial distributions
-            call die("Contraction schemes are not compatible with " //
-     &               "spatial distributions")
-            !NPrimNode = nPrimPerNode(Node+1)
-          else if (use_dd) then
-            call die("Contraction schemes are not compatible with " //
-     &               "domain decomposition")
-           ! if (use_dd_perm) then ! We have this structure also
-           !   NPrimNode = nPrimPerNode(Node+1)
-           ! else
-           !   if (thisNode /= Node) call die("Wrong use of dd GetNodePrims")
-           !   NPrimNode = dd_nuo
-           ! endif
+            NPrimNode = nPrimPerNode(Node+1)
           else ! Blockcyclic distribution
+            ! Blockcyclic is also used when contracted orbitals follow
+            ! the domain decomposition distribution.
+
             MinPerNode = NPrims / (Nodes*BlockSize) ! Min orbitals per node.
 
             Remainder = NPrims - MinPerNode * Nodes * BlockSize ! Finds remainder orbitals.
@@ -974,45 +966,35 @@ C Compare number of orbitals against sensible number
         !
         ! Output :
         !   integer LPrim   = local primitive orbital index
-      
+
         integer, intent(in)  :: GPrim, Node, Nodes
         integer, intent(out) :: LPrim
 
         integer :: OrbCheck, GBlock, LEle, LBlock
-      
+
         LPrim = 0
         if (pexsi_dist) then
           call WhichNodePrim(GPrim, Nodes, OrbCheck)
-          
+
           if (OrbCheck == Node) LPrim = GPrim - pexsi_bs * Node
         else if (lspatial) then ! Spatial distribution
-          call die("Contraction schemes are not compatible with " //
-     &             "spatial distributions")
-          !if (Node == nNode(GPrim)) LPrim = nG2L(GPrim)
-        
-        else if (use_dd) then
-          call die("Contraction schemes are not compatible with " //
-     &             "domain decomposition")
-     
-       !     if (use_dd_perm) then
-       !       LPrim = nG2L(GPrim)
-       !     else
-       !       if ((GPrim >= llimit) .and. (GPrim < ulimit)) 
-       !&          LPrim = GPrim - llimit + 1
-       !     endif
+          if (Node == nNode(GPrim)) LPrim = nG2L(GPrim)
         else ! Blockcyclic distribution
+          ! Blockcyclic is also used when contracted orbitals follow
+          ! the domain decomposition distribution.
+
           GBlock = ((GPrim -1) / BlockSize) ! Global block number
           LEle = GPrim - GBlock * BlockSize ! Substract global baseline.
 
           LBlock = ((GBlock - Node) / Nodes) ! Find block number in local node.
           LPrim = LEle + LBlock * Blocksize  ! Finally, local orbital pointer.
-      
+
           ! Verifies consistency.
           OrbCheck = (LBlock * Nodes + Node) * BlockSize + LEle
           if (OrbCheck /= GPrim) LPrim = 0
         endif
       end subroutine GlobalToLocalPrim
-      
+
       subroutine LocalToGlobalPrim(LPrim, Node, Nodes, GPrim)
         use parallel, only: thisNode => Node
         ! Copied from LocalToGlobalOrb.
@@ -1027,36 +1009,27 @@ C Compare number of orbitals against sensible number
 
         integer, intent(in)  :: LPrim, Node, Nodes
         integer, intent(out) :: GPrim
-      
+
         integer :: LEle, LBlock
-      
+
         if (pexsi_dist) then
           GPrim = pexsi_bs * Node + LPrim
 
         else if (lspatial) then ! Spatial distributions
-          call die("Contraction schemes are not compatible with " //
-     &             "spatial distributions")
-          !GPrim = nL2G(LPrim, Node+1)
-
-        else if (use_dd) then
-          call die("Contraction schemes are not compatible with " //
-     &             "domain decomposition")
-          !if (use_dd_perm) then
-          !  GPrim = nL2G(LPrim, Node+1)
-          !else
-          !  if (thisNode /= Node) call die("Wrong use of dd LocalToGlobalPrim")
-          !  GPrim = LPrim + llimit - 1
-          !endif
+          GPrim = nL2G(LPrim, Node+1)
 
         else ! Blockcyclic distribution
+          ! Blockcyclic is also used when contracted orbitals follow
+          ! the domain decomposition distribution.
+
           LBlock = ((LPrim -1) / BlockSize) ! Find the local block number.
           LEle = LPrim - LBlock * BlockSize ! Substract local baseline.
-      
+
           ! Final global index.
           GPrim = (LBlock * Nodes + Node) * BlockSize + LEle
         endif
       end subroutine LocalToGlobalPrim
-      
+
       subroutine WhichNodePrim(GPrim, Nodes, Node)
         ! Copied from WhichNodeOrb
         ! Given a global primitive orbital pointer, returns the node in
@@ -1069,26 +1042,23 @@ C Compare number of orbitals against sensible number
         !    integer Node = Node where this orbital is stored locally
         integer, intent(in)  :: GPrim, Nodes
         integer, intent(out) :: Node
-      
+
         integer :: GBlock
-      
+
         if (pexsi_dist) then
           Node = (GPrim - 1) / pexsi_bs
-          
+
           ! Check for overflow: if gorb is in the "remainder" set, the above will
           ! be incorrect (e.g. 4 (or even 5) in a {0,1,2,3} set)
           ! (Consider the case norbs=13, pexsi_bs=2, nodes=5)
           if (Node > Nodes-1) Node = Nodes-1
+
         else if (lspatial) then ! Spatial distributions
-          call die("Contraction schemes are not compatible with " //
-     &             "spatial distributions")
-          !Node = nNode(GPrim)
-        else if (use_dd) then
-          call die("Contraction schemes are not compatible with " //
-     &             "domain decomposition")
-          !if (.not. use_dd_perm) call die("WhichNodePrim not ready in DD")
-          !Node = dd_nnode(GPrim)
+          Node = nNode(GPrim)
+
         else ! Blockcyclic distribution
+          ! Blockcyclic is also used when contracted orbitals follow
+          ! the domain decomposition distribution.
           GBlock = ((GPrim -1)/BlockSize) ! Find global block number
           Node = mod(GBlock,Nodes)       ! Find node that has this block.
         endif

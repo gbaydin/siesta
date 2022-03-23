@@ -296,6 +296,7 @@ OBJS += contract_nlefsm.o contract_nlefsm_prim.o contract_optimization.o
 OBJS += contract_orthogonalization.o contract_overfsm.o contract_overlap.o
 OBJS += contract_phirphi.o contract_predcoef.o contract_siesta_forces.o
 OBJS += contract_spinorb.o contract_vmat_prim.o contract_fixed.o
+OBJS += contract_coefio.o
 
 # DFT-D3
 OBJS += grimme_dispersion_m.o
@@ -706,6 +707,8 @@ contract_basis.o: atmfuncs.o atomlist.o class_SpData1D.o class_SpData2D.o
 contract_basis.o: class_SpData2D.o class_Sparsity.o contract_basis_core.o
 contract_basis.o: contract_fixed.o precision.o
 contract_basis_core.o: alloc.o atm_types.o atmfuncs.o parallel.o precision.o
+contract_coefio.o: alloc.o atmfuncs.o contract_basis.o contract_basis_core.o
+contract_coefio.o: files.o m_io.o parallel.o precision.o sys.o
 contract_communicator.o: alloc.o parallel.o parallelsubs.o schecomm.o
 contract_dEda.o: alloc.o atmfuncs.o contract_basis.o contract_communicator.o
 contract_dEda.o: parallel.o parallelsubs.o precision.o
@@ -730,11 +733,11 @@ contract_hsparse.o: alloc.o atm_types.o atmfuncs.o contract_basis.o
 contract_hsparse.o: contract_matrix.o dftu_specs.o listsc.o mneighb.o
 contract_hsparse.o: parallel.o parallelsubs.o precision.o radial.o sorting.o
 contract_hsparse.o: sparse_matrices.o
-contract_initial_guess.o: alloc.o atmfuncs.o atomlist.o contract_basis_core.o
-contract_initial_guess.o: kpoint_scf.o m_eo.o m_rmaxh.o m_spin.o m_steps.o
-contract_initial_guess.o: m_ts_global_vars.o parallel.o parallelsubs.o
-contract_initial_guess.o: precision.o siesta_forces.o siesta_geom.o
-contract_initial_guess.o: siesta_options.o sparse_matrices.o
+contract_initial_guess.o: alloc.o atmfuncs.o atomlist.o contract_basis.o
+contract_initial_guess.o: contract_basis_core.o kpoint_scf.o m_eo.o m_rmaxh.o
+contract_initial_guess.o: m_spin.o m_steps.o m_ts_global_vars.o parallel.o
+contract_initial_guess.o: parallelsubs.o precision.o siesta_forces.o
+contract_initial_guess.o: siesta_geom.o siesta_options.o sparse_matrices.o
 contract_kinefsm.o: alloc.o atmfuncs.o contract_basis.o matel_mod.o mneighb.o
 contract_kinefsm.o: parallel.o parallelsubs.o precision.o
 contract_matrix.o: alloc.o contract_basis.o contract_communicator.o parallel.o
@@ -764,16 +767,17 @@ contract_predcoef.o: parallel.o parallelsubs.o precision.o
 contract_siesta_forces.o: alloc.o atmfuncs.o atomlist.o class_SpData1D.o
 contract_siesta_forces.o: class_SpData2D.o class_SpData2D.o class_Sparsity.o
 contract_siesta_forces.o: contract_advance_diis.o contract_basis.o
-contract_siesta_forces.o: contract_basis_core.o contract_dEda.o
-contract_siesta_forces.o: contract_dftu_prim.o contract_dhscf_prim.o
-contract_siesta_forces.o: contract_hsparse.o contract_initial_guess.o
-contract_siesta_forces.o: contract_kinefsm.o contract_matrix.o
-contract_siesta_forces.o: contract_nlefsm_prim.o contract_optimization.o
-contract_siesta_forces.o: contract_orthogonalization.o contract_overlap.o
-contract_siesta_forces.o: contract_predcoef.o contract_spinorb.o m_energies.o
-contract_siesta_forces.o: m_io.o m_ntm.o m_spin.o m_supercell.o parallel.o
-contract_siesta_forces.o: precision.o siesta_forces.o siesta_geom.o
-contract_siesta_forces.o: siesta_options.o sparse_matrices.o units.o
+contract_siesta_forces.o: contract_basis_core.o contract_coefio.o
+contract_siesta_forces.o: contract_dEda.o contract_dftu_prim.o
+contract_siesta_forces.o: contract_dhscf_prim.o contract_hsparse.o
+contract_siesta_forces.o: contract_initial_guess.o contract_kinefsm.o
+contract_siesta_forces.o: contract_matrix.o contract_nlefsm_prim.o
+contract_siesta_forces.o: contract_optimization.o contract_orthogonalization.o
+contract_siesta_forces.o: contract_overlap.o contract_predcoef.o
+contract_siesta_forces.o: contract_spinorb.o m_energies.o m_ntm.o m_spin.o
+contract_siesta_forces.o: m_supercell.o parallel.o precision.o siesta_forces.o
+contract_siesta_forces.o: siesta_geom.o siesta_options.o sparse_matrices.o
+contract_siesta_forces.o: units.o
 contract_spinorb.o: atmfuncs.o m_mpi_utils.o parallel.o parallelsubs.o
 contract_spinorb.o: precision.o spinorbit.o
 contract_vmat_prim.o: alloc.o atm_types.o atmfuncs.o atomlist.o
@@ -1431,14 +1435,14 @@ siesta_cmlsubs.o: version.o
 siesta_dicts.o: atomlist.o class_SpData1D.o files.o kpoint_scf.o m_energies.o
 siesta_dicts.o: m_forces.o m_mixing_scf.o m_steps.o m_stress.o precision.o
 siesta_dicts.o: siesta_geom.o siesta_options.o sparse_matrices.o
-siesta_end.o: atomlist.o bands.o contract_end.o densematrix.o diag.o
-siesta_end.o: extrae_eventllist.o flook_siesta.o kpoint_dos.o kpoint_ldos.o
-siesta_end.o: kpoint_pdos.o kpoint_scf.o listsc.o m_chess.o m_cite.o
-siesta_end.o: m_dscfcomm.o m_fixed.o m_io.o m_io_yaml.o m_mixing_scf.o m_rhog.o
-siesta_end.o: m_wallclock.o memory_log.o meshdscf.o meshphi.o moremeshsubs.o
-siesta_end.o: parallel.o precision.o siesta_cml.o siesta_cmlsubs.o
-siesta_end.o: siesta_master.o siesta_options.o sparse_matrices.o timestamp.o
-siesta_end.o: ts_kpoint_scf.o version.o
+siesta_end.o: atomlist.o bands.o contract_coefio.o contract_end.o densematrix.o
+siesta_end.o: diag.o extrae_eventllist.o flook_siesta.o kpoint_dos.o
+siesta_end.o: kpoint_ldos.o kpoint_pdos.o kpoint_scf.o listsc.o m_chess.o
+siesta_end.o: m_cite.o m_dscfcomm.o m_fixed.o m_io.o m_io_yaml.o m_mixing_scf.o
+siesta_end.o: m_rhog.o m_wallclock.o memory_log.o meshdscf.o meshphi.o
+siesta_end.o: moremeshsubs.o parallel.o precision.o siesta_cml.o
+siesta_end.o: siesta_cmlsubs.o siesta_master.o siesta_options.o
+siesta_end.o: sparse_matrices.o timestamp.o ts_kpoint_scf.o version.o
 siesta_forces.o: atomlist.o class_Fstack_Data1D.o class_SpData2D.o compute_dm.o
 siesta_forces.o: compute_energies.o compute_max_diff.o densematrix.o
 siesta_forces.o: dm_charge.o files.o final_H_f_stress.o flook_siesta.o
@@ -1455,17 +1459,17 @@ siesta_forces.o: siesta_options.o sparse_matrices.o state_analysis.o
 siesta_forces.o: state_init.o sys.o timer.o ts_dq.o units.o write_subs.o
 siesta_geom.o: precision.o
 siesta_init.o: alloc.o atomlist.o bands.o class_Fstack_Pair_Geometry_SpData2D.o
-siesta_init.o: contract_basis_core.o diag_option.o files.o flook_siesta.o
-siesta_init.o: grimme_dispersion_m.o ioxv.o kpoint_ldos.o kpoint_pdos.o
-siesta_init.o: kpoint_scf.o ksvinit.o local_DOS.o m_check_walltime.o m_cite.o
-siesta_init.o: m_energies.o m_eo.o m_fixed.o m_forces.o m_iostruct.o
-siesta_init.o: m_mpi_utils.o m_new_dm.o m_rmaxh.o m_spin.o m_steps.o
-siesta_init.o: m_supercell.o m_timer.o m_wallclock.o memory_log.o metaforce.o
-siesta_init.o: molecularmechanics.o object_debug.o parallel.o parallelsubs.o
-siesta_init.o: projected_DOS.o reinit_m.o runinfo_m.o siesta_cmlsubs.o
-siesta_init.o: siesta_dicts.o siesta_geom.o siesta_options.o sparse_matrices.o
-siesta_init.o: spin_subs.o struct_init.o sys.o timer.o timestamp.o ts_init.o
-siesta_init.o: units.o version.o writewave.o zmatrix.o
+siesta_init.o: contract_basis.o contract_basis_core.o diag_option.o files.o
+siesta_init.o: flook_siesta.o grimme_dispersion_m.o ioxv.o kpoint_ldos.o
+siesta_init.o: kpoint_pdos.o kpoint_scf.o ksvinit.o local_DOS.o
+siesta_init.o: m_check_walltime.o m_cite.o m_energies.o m_eo.o m_fixed.o
+siesta_init.o: m_forces.o m_iostruct.o m_mpi_utils.o m_new_dm.o m_rmaxh.o
+siesta_init.o: m_spin.o m_steps.o m_supercell.o m_timer.o m_wallclock.o
+siesta_init.o: memory_log.o metaforce.o molecularmechanics.o object_debug.o
+siesta_init.o: parallel.o parallelsubs.o projected_DOS.o reinit_m.o runinfo_m.o
+siesta_init.o: siesta_cmlsubs.o siesta_dicts.o siesta_geom.o siesta_options.o
+siesta_init.o: sparse_matrices.o spin_subs.o struct_init.o sys.o timer.o
+siesta_init.o: timestamp.o ts_init.o units.o version.o writewave.o zmatrix.o
 siesta_master.o: iopipes.o iosockets.o precision.o sys.o
 siesta_move.o: atomlist.o broyden_optim.o cell_broyden_optim.o
 siesta_move.o: cell_fire_optim.o dynamics.o fire_optim.o flook_siesta.o ioxv.o
@@ -1623,6 +1627,7 @@ class_ztrimat.o: class_TriMat.o
 cont_phirphi.o: contract_phirphi.o
 cont_siesta_forces_m.o: contract_siesta_forces.o
 contract_basis_c.o: contract_basis_core.o
+contract_coefio_m.o: contract_coefio.o
 contract_diis.o: contract_advance_diis.o
 contract_ig.o: contract_initial_guess.o
 contract_matrix_m.o: contract_matrix.o

@@ -64,6 +64,7 @@ contains
     use atomlist        , only : lasto, iaorb, iphorb
     use contract_basis_c, only : num_cont_orbs, set_coef_c, &
                                  set_primitives_coefficients
+    use contract_basis  , only : set_contract_iter_count
     use fdf             , only : fdf_get
     use m_siesta_forces , only : siesta_forces
     use m_steps         , only : istp
@@ -113,6 +114,9 @@ contains
     TSmode          = .false.
     isolve          = 0
     UseSaveDM       = .false.
+
+    ! This is done to avoid post-scf work during initial guess calculation.
+    call set_contract_iter_count( 10 )
 
     do ireg = 1, geom_regions%nregions
       if ( geom_regions%reg_atoms(ireg) < 1 ) cycle
@@ -212,6 +216,8 @@ contains
     call restore_geometry( geom_back, .true. )
     call reset_siesta_vars( .true. )
     call set_primitives_coefficients( isa )
+    call set_contract_iter_count( 0 )
+
     istp = 0
 
     neigwanted      = neig_bak
@@ -277,6 +283,12 @@ contains
 
     call initatomlists()
     call initparallel( no_u, na_u, lasto, xa, ucell, rmaxh )
+
+    ! This routine only does something when using spatial
+    ! distributions.
+    if ( contracted_space ) &
+      call distribute_primitives( na_u, lastpr, node, nodes )
+
     call GetNodeOrbs( no_u, node, nodes, no_l )
     call superc( ucell, scell, nsc )
     neigwanted = no_u

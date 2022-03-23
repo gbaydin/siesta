@@ -29,7 +29,7 @@
       use class_Fstack_Pair_Geometry_dSpData2D, only: new, max_size
       use siesta_geom
       use atomlist,           only: no_u, rmaxkb, amass, lasto, qtot,
-     &                              qtots, nopr_l, nopr_u,
+     &                              qtots, nopr_l, nopr_u, lastpr,
      &                              iza, rmaxo, zvaltot, superc,
      &                              initatomlists, no_l, rmaxdftu
       use fdf
@@ -96,6 +96,7 @@
       use runinfo_m, only: runinfo
       use version_info, only: prversion
       use contract_basis_c, only: contract_atoms
+      use contract_basis  , only: doing_contractions
 
       implicit none
 
@@ -515,6 +516,10 @@ C     Initialise MPI and set processor number
 
 !     Parallel initialisation
       call initparallel( no_u, na_u, lasto, xa, ucell, rmaxh )
+      ! The following routine only does something when
+      ! using spatial distributions with contractions.
+      if ( doing_contractions() )
+     &  call distribute_primitives( na_u, lastpr, node, nodes )
       if (IOnode) call show_distribution( )
 
 !     Find number of locally stored orbitals and allocated related arrays
