@@ -381,7 +381,7 @@ contains
 !$OMP END DO
 !$OMP END PARALLEL
 
-!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(stress_atom,stress) &
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(stress_atom,stress)
 !$OMP DO SCHEDULE(DYNAMIC,2)
     do ivec = 1, 3
     do icrd = 1, 3
