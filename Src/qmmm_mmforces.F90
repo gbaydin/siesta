@@ -247,11 +247,13 @@ contains
                  n2max, n3max, ix0, iy0, iz0
     real(dp)  :: rcut_rho2, kcell(3,3), dist, dist2, krecip(3), kronij, twopi, &
                  kr, drij(3), kmod2, kcut2, stress_fact, dE, xm, ym, zm,       &
-                 const1, const2, const3, const4, const6, const7
+                 const1, const2, const3, const4, const6, const7, drij0(3),     &
+                 fterm(3)
 
     integer , parameter :: ewald_nmax = 20
     real(dp), pointer   :: S_qm_real(:,:,:), S_qm_imag(:,:,:), &
-                           S_mm_real(:,:,:), S_mm_imag(:,:,:)
+                           S_mm_real(:,:,:), S_mm_imag(:,:,:), &
+                           stress_atom(:,:,:)
 
 #ifdef MPI
     integer :: MPIerr, buff_size
@@ -294,73 +296,105 @@ contains
     call re_alloc( S_mm_imag, -ewald_nmax, ewald_nmax, -ewald_nmax, ewald_nmax,&
                    -ewald_nmax, ewald_nmax, 'S_mm_imag', 'mmforce_ewald' )
 
+    ! We use this to store each MM atom's contribution to stress, to then
+    ! add it up properly in a reduction.
+    nullify( stress_atom )
+    call re_alloc( stress_atom, 1, num_mmvecs, 1, 3, 1, 3, 'stress_atom', &
+                   'mmforce_ewald' )
+    stress_atom(:,:,:) = 0.0_dp
+
     ! Real part of the Ewald summation
     ! Loop over the mesh points
-    do iz0 = 0, ntml(3) -1
-    do iy0 = 0, ntml(2) -1
-    do ix0 = 0, ntml(1) -1
-      imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Rho,fmm,stress_atom) &
+!$OMP& PRIVATE(imesh,js,ix,iy,iz,iz0,iy0,ix0)
+!$OMP DO SCHEDULE(DYNAMIC,2)
+    do iat = 1, num_mmvecs
+      js = grid_veclist(iat)
 
-      ! We use only grid points where there is density of charge.
-      if ( abs(Rho(imesh)) > 0.0_dp ) then
-        ix = ix0 + box0(1)
-        iy = iy0 + box0(2)
-        iz = iz0 + box0(3)
+      if ( lattice_type == 'D' ) then
+        drij0(1) = rmm(1,js) - grid_nr(1,iat) * ucell(1,1)
+        drij0(2) = rmm(2,js) - grid_nr(2,iat) * ucell(2,2)
+        drij0(3) = rmm(3,js) - grid_nr(3,iat) * ucell(3,3)
+      else
+        drij0(1) = rmm(1,js)
+        drij0(2) = rmm(2,js)
+        drij0(3) = rmm(3,js)
 
-        xm = ucell(1,1) * ix / ntm(1) + ucell(1,2) * iy / ntm(2) &
-           + ucell(1,3) * iz / ntm(3)
-        ym = ucell(2,1) * ix / ntm(1) + ucell(2,2) * iy / ntm(2) &
-           + ucell(2,3) * iz / ntm(3)
-        zm = ucell(3,1) * ix / ntm(1) + ucell(3,2) * iy / ntm(2) &
-           + ucell(3,3) * iz / ntm(3)
+        do iCrd = 1, 3
+        do iVec = 1, 3
+          drij0(iCrd) = drij0(iCrd) - grid_nr(iVec,iat) * ucell(iCrd,iVec)
+        enddo
+        enddo
+      endif
+      fterm(:) = 0.0_dp
 
-        ! Loop over MM atoms
-        do iat = 1, num_mmvecs
-          js = grid_veclist(iat)
+      do iz0 = 0, ntml(3) -1
+      do iy0 = 0, ntml(2) -1
+      do ix0 = 0, ntml(1) -1
+        imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
 
-          if ( lattice_type == 'D' ) then
-            drij(1) = xm - rmm(1,js) + grid_nr(1,iat) * ucell(1,1)
-            drij(2) = ym - rmm(2,js) + grid_nr(2,iat) * ucell(2,2)
-            drij(3) = zm - rmm(3,js) + grid_nr(3,iat) * ucell(3,3)
-          else
-            drij(1) = xm - rmm(1,js)
-            drij(2) = ym - rmm(2,js)
-            drij(3) = zm - rmm(3,js)
+        ! We use only grid points where there is density of charge.
+        if ( abs(Rho(imesh)) > 0.0_dp ) then
+          ix = ix0 + box0(1)
+          iy = iy0 + box0(2)
+          iz = iz0 + box0(3)
 
-            do iCrd = 1, 3
-            do iVec = 1, 3
-              drij(iCrd) = drij(iCrd) + grid_nr(iVec,iat) * ucell(iCrd,iVec)
-            enddo
-            enddo
-          endif
+          xm = ucell(1,1) * ix / ntm(1) + ucell(1,2) * iy / ntm(2) &
+             + ucell(1,3) * iz / ntm(3)
+          ym = ucell(2,1) * ix / ntm(1) + ucell(2,2) * iy / ntm(2) &
+             + ucell(2,3) * iz / ntm(3)
+          zm = ucell(3,1) * ix / ntm(1) + ucell(3,2) * iy / ntm(2) &
+             + ucell(3,3) * iz / ntm(3)
+
+          drij(1) = xm - drij0(1)
+          drij(2) = ym - drij0(2)
+          drij(3) = zm - drij0(3)
           call pbc_displ_vector( ucell, kcell, drij )
           dist2 = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
 
-
           ! Forces exerted on point charges by electrons.
           De = 0.0_dp
-          if ( dist2 > rcut_rho2 ) then
-            ! If our density point and point charge are too close,
-            ! this might diverge. Thus, we avoid it.
-            dist = sqrt( dist2 )
-            De   = -2.0_dp * dvol * Rho(imesh) * pc(js) / dist2 *   &
-                   ( 2.0_dp * const1 * exp( -qmmm_ewald%alpha * dist2 ) + &
-                     erfc( qmmm_ewald%sqalpha * dist ) / dist )
-          endif
+          if ( dist2 < rcut_rho2 ) cycle
 
-          do ivec = 1, 3
-            fmm(ivec,js) = fmm(ivec,js) - De * drij(ivec)
+          ! If our density point and point charge are too close,
+          ! this might diverge. Thus, we avoid it.
+          dist = sqrt( dist2 )
+          De   = -2.0_dp * dvol * Rho(imesh) * pc(js) / dist2 *   &
+                 ( 2.0_dp * const1 * exp( -qmmm_ewald%alpha * dist2 ) + &
+                erfc( qmmm_ewald%sqalpha * dist ) / dist )
 
-            do icrd = 1, 3
-              stress(icrd,ivec) = stress(icrd,ivec) &
-                                - stress_fact * rmm(icrd,js) * De * drij(ivec)
-            enddo
-          enddo
-        enddo ! at sv
-      endif   ! abs(Rho(imesh)) > 0
-    enddo     ! grid X
-    enddo     ! grid Y
-    enddo     ! grid Z
+          fterm(:) = fterm(:) + De * drij(:)
+        endif   ! abs(Rho(imesh)) > 0
+      enddo     ! grid X
+      enddo     ! grid Y
+      enddo     ! grid Z
+
+      do ivec = 1, 3
+        fmm(ivec,js) = fmm(ivec,js) - fterm(ivec)
+
+        do icrd = 1, 3
+          stress_atom(iat,icrd,ivec) = stress_atom(iat,icrd,ivec) &
+                                     - stress_fact * rmm(icrd,js) * fterm(ivec)
+        enddo
+      enddo
+    enddo ! at sv
+!$OMP END DO
+!$OMP END PARALLEL
+
+!$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(stress_atom,stress) &
+!$OMP DO SCHEDULE(DYNAMIC,2)
+    do ivec = 1, 3
+    do icrd = 1, 3
+      De = 0.0_dp
+      do iat = 1, num_mmvecs
+        De = De + stress_atom(iat,icrd,ivec)
+      enddo
+      stress(icrd,ivec) = stress(icrd,ivec) + De
+    enddo
+    enddo
+!$OMP END DO
+!$OMP END PARALLEL
+    call de_alloc( stress_atom, 'stress_atom', 'mmforce_ewald' )
 
 #ifdef MPI
     nullify( frc_buf, str_buf )
@@ -391,76 +425,58 @@ contains
 !$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(S_qm_real,S_qm_imag,Rho) &
 !$OMP& PRIVATE(imesh)
 !$OMP DO SCHEDULE(DYNAMIC,2)
-    do iz0 = 0, ntml(3) -1
-    do iy0 = 0, ntml(2) -1
-    do ix0 = 0, ntml(1) -1
-      imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
+    do n1 = -n1max, n1max
+    do n2 = -n2max, n2max
+    do n3 = -n3max, n3max
+      if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
 
-      ! We use only grid points where there is density of charge.
-      if ( abs(Rho(imesh)) > 0.0_dp ) then
-        ix = ix0 + box0(1)
-        iy = iy0 + box0(2)
-        iz = iz0 + box0(3)
+      if ( lattice_type == 'D' ) then
+        krecip(1) = n1 * twopi * kcell(1,1)
+        krecip(2) = n2 * twopi * kcell(2,2)
+        krecip(3) = n3 * twopi * kcell(3,3)
+      else
+        krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
+                  + n3 * kcell(3,1) )
+        krecip(2) = twopi * ( n1 * kcell(1,2) + n2 * kcell(2,2) &
+                  + n3 * kcell(3,2) )
+        krecip(3) = twopi * ( n1 * kcell(1,3) + n2 * kcell(2,3) &
+                  + n3 * kcell(3,3) )
+      endif
 
-        xm = ucell(1,1) * ix / ntm(1) + ucell(1,2) * iy / ntm(2) &
-           + ucell(1,3) * iz / ntm(3)
-        ym = ucell(2,1) * ix / ntm(1) + ucell(2,2) * iy / ntm(2) &
-           + ucell(2,3) * iz / ntm(3)
-        zm = ucell(3,1) * ix / ntm(1) + ucell(3,2) * iy / ntm(2) &
-           + ucell(3,3) * iz / ntm(3)
+      kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
+            + krecip(3) * krecip(3)
+      if ( kmod2 > kcut2 ) cycle
 
-        !  Reciprocal-space sum, depends on the lattice.
-        if ( lattice_type == 'D' ) then
-          do n1 = -n1max, n1max
-          do n2 = -n2max, n2max
-          do n3 = -n3max, n3max
-            if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
+      do iz0 = 0, ntml(3) -1
+      do iy0 = 0, ntml(2) -1
+      do ix0 = 0, ntml(1) -1
+        imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
 
-            krecip(1) = n1 * twopi * kcell(1,1)
-            krecip(2) = n2 * twopi * kcell(2,2)
-            krecip(3) = n3 * twopi * kcell(3,3)
-            kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
-                  + krecip(3) * krecip(3)
+        ! We use only grid points where there is density of charge.
+        if ( abs(Rho(imesh)) > 0.0_dp ) then
+          ix = ix0 + box0(1)
+          iy = iy0 + box0(2)
+          iz = iz0 + box0(3)
 
-            if ( kmod2 > kcut2 ) cycle
-            kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
-            S_qm_real(n1,n2,n3) = S_qm_real(n1,n2,n3) + &
-                                  2.0_dp * dvol * Rho(imesh) * cos(kr)
-            S_qm_imag(n1,n2,n3) = S_qm_imag(n1,n2,n3) + &
-                                  2.0_dp * dvol * Rho(imesh) * sin(kr)
-          enddo
-          enddo
-          enddo
-        else
-          ! Reciprocal-space sum
-          do n1 = -n1max, n1max
-          do n2 = -n2max, n2max
-          do n3 = -n3max, n3max
-            if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
+          xm = ucell(1,1) * ix / ntm(1) + ucell(1,2) * iy / ntm(2) &
+              + ucell(1,3) * iz / ntm(3)
+          ym = ucell(2,1) * ix / ntm(1) + ucell(2,2) * iy / ntm(2) &
+              + ucell(2,3) * iz / ntm(3)
+          zm = ucell(3,1) * ix / ntm(1) + ucell(3,2) * iy / ntm(2) &
+              + ucell(3,3) * iz / ntm(3)
 
-            krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
-                                + n3 * kcell(3,1) )
-            krecip(2) = twopi * ( n1 * kcell(1,2) + n2 * kcell(2,2) &
-                                + n3 * kcell(3,2) )
-            krecip(3) = twopi * ( n1 * kcell(1,3) + n2 * kcell(2,3) &
-                                + n3 * kcell(3,3) )
-            kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
-                  + krecip(3) * krecip(3)
-
-            if ( kmod2 > kcut2 ) cycle
-            kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
-            S_qm_real(n1,n2,n3) = S_qm_real(n1,n2,n3) + &
-                                  2.0_dp * dvol * Rho(imesh) * cos(kr)
-            S_qm_imag(n1,n2,n3) = S_qm_imag(n1,n2,n3) + &
-                                  2.0_dp * dvol * Rho(imesh) * sin(kr)
-          enddo
-          enddo
-          enddo
-        endif ! Lattice type
-      endif   ! abs(Rho(imesh)) > 0
-    enddo     ! grid X
-    enddo     ! grid Y
-    enddo     ! grid Z
+          kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
+          S_qm_real(n1,n2,n3) = S_qm_real(n1,n2,n3) + &
+                                2.0_dp * dvol * Rho(imesh) * cos(kr)
+          S_qm_imag(n1,n2,n3) = S_qm_imag(n1,n2,n3) + &
+                                2.0_dp * dvol * Rho(imesh) * sin(kr)
+        endif
+      enddo
+      enddo
+      enddo
+    enddo
+    enddo
+    enddo
 !$OMP END DO
 !$OMP END PARALLEL
 
