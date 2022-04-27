@@ -26,7 +26,7 @@ module qmmm_interface
 
   private
   type qmmm_comm_t
-    integer            :: ctyp = 2
+    integer            :: ctyp = 1
       !! Communication type for MM program-SIESTA interactions.
       !! 1 for pipes, 2 for sockets.
     character(len=224) :: driver = 'unknown'
