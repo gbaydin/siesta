@@ -12,9 +12,9 @@ program f2fmaster
   ! This should be the IP address or fully-qualified host name on which the
   ! master is running in order to use UNIX sockets, this should be the name
   ! of the socket on which master will listen.
-  character(len=1024)  :: shost='localhost'
-  integer              :: inet = 0   ! 0 for UNIX socket, 1 for TCP/IP
-  integer              :: port=21212 ! port number, only used for TCP/IP sockets
+  character(len=1024)  :: shost = 'localhost'
+  integer              :: inet  = 0     ! 0 for UNIX socket, 1 for TCP/IP
+  integer              :: port  = 21212 ! port number, only used for TCP/IP sockets
   integer              :: socket
 
   integer      :: nat = 3, npc = 3
@@ -95,6 +95,8 @@ program f2fmaster
     "      ", mm_frc(:,3) * ANG / EV
 
   close( 36155 )
+
+  call system( 'unlink /tmp/ipi_'//trim(shost) )
 
 end program f2fmaster
 
