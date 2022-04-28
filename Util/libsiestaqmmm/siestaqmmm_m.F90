@@ -64,18 +64,12 @@ contains
   subroutine open_communicators( )
     !! Opens pipes and/or sockets used.
     use f90sockets, only : create_socket
-
     implicit none
-    integer             :: id, inet, port
-    character(len=1024) :: host
 
     if ( using_sockets ) then
-      host = trim( qmmm_socket%host )//achar(0)
-      inet = qmmm_socket%inet
-      port = qmmm_socket%port
-      call create_socket( id, inet, port, host )
+      call create_socket( qmmm_socket%id, qmmm_socket%inet, &
+                          qmmm_socket%port, qmmm_socket%host )
 
-      qmmm_socket%id = id
     else
       call system( 'rm -f '//trim(qmmm_pipes%qm_name) )
       call system( 'rm -f '//trim(qmmm_pipes%pc_name) )
@@ -92,6 +86,8 @@ contains
       open( unit = qmmm_pipes%fr_uid, file = qmmm_pipes%fr_name, &
             form = "formatted", status = "old", position = "asis" )
     endif
+
+    write(*,'(A)') "Communicators opened."
   end subroutine open_communicators
 
   subroutine close_communicators( )
@@ -109,6 +105,8 @@ contains
       close( qmmm_pipes%fr_uid )
 
     endif
+
+    write(*,'(A)') "Communicators closed."
   end subroutine close_communicators
 
   subroutine init_siesta( )
@@ -175,11 +173,12 @@ contains
     endif
     call fdf_shutdown( )
 
-    call open_communicators( )
-    write(*,'(A)') "Communicators opened."
+    !! For pipes, pipes must be created before the call to SIESTA.
+    !! However, when using sockets, we must be sure SIESTA is already running.
+    if ( .not. using_sockets ) call open_communicators( )
 
     if ( is_serial ) then
-      call system( 'siesta < ' // trim(siesta_input) // ' > siestaqmmm.out' )
+      call system( 'siesta < ' // trim(siesta_input) // ' > siestaqmmm.out &' )
 
     else
       write( inp_str, * ) n_tasks
@@ -187,6 +186,8 @@ contains
                    ' siesta < ' // trim(siesta_input) // ' > siestaqmmm.out &' )
 
     endif
+
+    if ( using_sockets ) call open_communicators( )
 
     siesta_launched = .true.
   end subroutine init_siesta
