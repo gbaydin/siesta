@@ -27,13 +27,13 @@ module siestaqmmm_m
 
   type socket_t
     !! Variables for socket interface.
-    character(len=1024)  :: shost = 'localhost'
+    character(len=1024) :: host = 'localhost'
       !! Socket host address.
-    integer              :: inet  = 0
+    integer             :: inet = 0
       !! Type of socket, 0 for UNIX socket, 1 for TCP/IP.
-    integer              :: port  = 10002
+    integer             :: port = 10002
       !! Port number, only used for TCP/IP sockets.
-    integer              :: id
+    integer             :: id
       !! Socket identifier.
   end type socket_t
 
@@ -42,7 +42,7 @@ module siestaqmmm_m
   logical :: using_sockets   = .false.
     !! Indicates whether we are using the socket interface
     !! (if not, pipes).
-  character(len=256) :: input_fname = 'siestaqmmm.fdf'
+  character(len=256) :: input_fname = "siestaqmmm.fdf"
     !! The name of the input file for this library.
 
   type(pipes_t)  :: qmmm_pipes
@@ -63,17 +63,27 @@ contains
 
   subroutine open_communicators( )
     !! Opens pipes and/or sockets used.
-    use f90sockets, only : open_socket
+    use f90sockets, only : create_socket
 
     implicit none
-    if ( using_sockets ) then
-      call open_socket( qmmm_socket%id, qmmm_socket%inet, qmmm_socket%port, &
-                        qmmm_socket%shost )
+    integer             :: id, inet, port
+    character(len=1024) :: host
 
+    if ( using_sockets ) then
+      host = trim( qmmm_socket%host )//achar(0)
+      inet = qmmm_socket%inet
+      port = qmmm_socket%port
+      call create_socket( id, inet, port, host )
+
+      qmmm_socket%id = id
     else
       call system( 'rm -f '//trim(qmmm_pipes%qm_name) )
       call system( 'rm -f '//trim(qmmm_pipes%pc_name) )
       call system( 'rm -f '//trim(qmmm_pipes%fr_name) )
+
+      call system( 'mkfifo '//trim(qmmm_pipes%qm_name) )
+      call system( 'mkfifo '//trim(qmmm_pipes%pc_name) )
+      call system( 'mkfifo '//trim(qmmm_pipes%fr_name) )
 
       open( unit = qmmm_pipes%qm_uid, file = qmmm_pipes%qm_name, &
             form = "formatted", status = "old", position = "asis" )
@@ -91,7 +101,7 @@ contains
     implicit none
     if ( using_sockets ) then
       call close_socket( qmmm_socket%id )
-      call system( 'unlink /tmp/ipi_'//trim(qmmm_socket%shost) )
+      call system( 'unlink /tmp/ipi_'//trim(qmmm_socket%host) )
 
     else
       close( qmmm_pipes%qm_uid )
@@ -112,7 +122,10 @@ contains
     integer            :: n_tasks
     logical            :: is_serial
 
-    call fdf_init( input_fname )
+
+    write(*,'(A)') "Using "//trim(input_fname)//&
+                  " as input file for the QMMM library."
+    call fdf_init( trim(input_fname) )
 
     run_command  = fdf_get( 'ParallelCommand', 'mpirun' )
     siesta_input = fdf_get( 'SiestaInput'    , 'INPUT_DEBUG' )
@@ -121,8 +134,10 @@ contains
 
     call fdf_shutdown( )
 
+    write(*,'(A)') "Using "//trim(siesta_input)//&
+                   " as input file for SIESTA."
     !! Checks the original siesta file for pipe/sockets information.
-    call fdf_init( siesta_input )
+    call fdf_init( trim(siesta_input) )
 
     inp_str = fdf_get( 'QMMM.Driver.Type', 'socket' )
     if ( leqi( inp_str, 'socket' ) .or. leqi( inp_str, 'sockets' ) ) then
@@ -135,10 +150,11 @@ contains
     endif
 
     if ( using_sockets ) then
-      qmmm_socket%shost = fdf_get( 'QMMM.Driver.Address'   , qmmm_socket%shost )
-      qmmm_socket%port  = fdf_get( 'QMMM.Driver.Port'      , qmmm_socket%port )
-      inp_str           = fdf_get( 'QMMM.Driver.SocketType', 'inet' )
+      qmmm_socket%host = fdf_get( 'QMMM.Driver.Address'   , qmmm_socket%host )
+      qmmm_socket%port = fdf_get( 'QMMM.Driver.Port'      , qmmm_socket%port )
+      inp_str          = fdf_get( 'QMMM.Driver.SocketType', 'inet' )
 
+      qmmm_socket%host = trim(qmmm_socket%host)//achar(0)
       if ( leqi( inp_str, 'unix' ) ) then
         qmmm_socket%inet = 0
       else if ( leqi( inp_str, 'inet' ) ) then
@@ -160,13 +176,15 @@ contains
     call fdf_shutdown( )
 
     call open_communicators( )
+    write(*,'(A)') "Communicators opened."
+
     if ( is_serial ) then
-      call system( 'siesta < ' // trim(input_fname) // ' > siestaqmmm.out' )
+      call system( 'siesta < ' // trim(siesta_input) // ' > siestaqmmm.out' )
 
     else
       write( inp_str, * ) n_tasks
       call system( trim(run_command) // ' -np ' // inp_str //&
-                   ' siesta < ' // trim(input_fname) // ' > siestaqmmm.out' )
+                   ' siesta < ' // trim(siesta_input) // ' > siestaqmmm.out &' )
 
     endif
 
@@ -239,9 +257,9 @@ contains
       endif
       call flush( qmmm_pipes%qm_uid )
 
-      write( qmmm_pipes%qm_uid, * ) n_mm
+      write( qmmm_pipes%mm_uid, * ) n_mm
       do iat = 1, n_mm
-        write( qmmm_pipes%qm_uid, * ) r_mm(:,iat), pc(iat)
+        write( qmmm_pipes%mm_uid, * ) r_mm(:,iat), pc(iat)
       enddo
       call flush( qmmm_pipes%mm_uid )
     endif
