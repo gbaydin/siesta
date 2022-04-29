@@ -8,9 +8,11 @@
 program sampledriver
   implicit none
   integer      :: nat = 3, npc = 3
-  logical      :: is_last = .true.
+  logical      :: is_last
   real(kind=8) :: ucell(3,3), qm_crd(3,3), mm_crd(3,3), mm_crg(3), &
                   Etot, qm_frc(3,3), mm_frc(3,3), stress(3,3)
+
+  integer :: istep
 
   real(kind=8), parameter :: ANG = 1.0d0 / 0.529177d0
   real(kind=8), parameter :: EV  = 1.0d0 / 13.60580d0
@@ -32,7 +34,7 @@ program sampledriver
   mm_crg(:) = (/-0.834d0, 0.417d0, 0.417d0/)
 
   write( *, '(A)') "Calling SIESTA as QMMM subroutine for a single step."
-
+  is_last = .true.
   call get_siesta_forces_and_stress( nat, npc, qm_crd, mm_crd, mm_crg,    &
                                      ucell, qm_frc, mm_frc, stress, Etot, &
                                      is_last )
@@ -60,5 +62,20 @@ program sampledriver
 
   close( 36155 )
 
+  write( *, '(A)') "Calling SIESTA as QMMM subroutine for a five steps."
+
+  is_last = .false.
+  do istep = 1, 5
+    if ( istep == 5 ) is_last = .true.
+    call get_siesta_forces_and_stress( nat, npc, qm_crd, mm_crd, mm_crg,    &
+                                       ucell, qm_frc, mm_frc, stress, Etot, &
+                                       is_last )
+
+    write( *, '(A12,I2,A12,F16.6,A3)') &
+      "==> Step no.", istep, " - Energy = ", Etot, " eV"
+    qm_crd(:,:) = qm_crd(:,:) + 0.1d0 * qm_frc(:,:)
+    mm_crd(:,:) = mm_crd(:,:) + 0.1d0 * mm_frc(:,:)
+    ucell(:,:)  = ucell(:,:)  + 0.1d0 * stress(:,:)
+  enddo
 end program sampledriver
 

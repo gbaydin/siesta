@@ -106,6 +106,7 @@ contains
 
     endif
 
+    siesta_launched = .false.
     write(*,'(A)') "Communicators closed."
   end subroutine close_communicators
 
