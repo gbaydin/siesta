@@ -8,9 +8,8 @@
 !
 ! Relevant data for SIESTA launch is read from a siestaqmmm.fdf file
 ! within the working directory.
-subroutine get_siesta_forces_and_stress( n_qm, n_mm, r_qm, r_mm, pc, &
-                                         cell, f_qm, f_mm, stress,   &
-                                         energy, last )
+subroutine get_siesta_forces_and_stress( n_qm, n_mm, r_qm, r_mm, pc, cell, &
+                                         last, energy, f_qm, f_mm, stress  )
   !! This subroutine acts as the main interfaces with other MM software.
   !! WARNING: Forces and stressses are strict outputs, meaning that they
   !!          will be overwritten.
@@ -30,16 +29,16 @@ subroutine get_siesta_forces_and_stress( n_qm, n_mm, r_qm, r_mm, pc, &
     !! Classical partial charges of atoms in the MM region.
   real(dp), intent(in)  :: cell(3,3)
     !! Size of the unit cell.
+  logical , intent(in)  :: last
+    !! Indicates whether this is the last MD step.
+  real(dp), intent(out) :: energy
+    !! QM/MM energy.
   real(dp), intent(out) :: f_qm(3,1:n_qm)
     !! Forces over QM atoms.
   real(dp), intent(out) :: f_mm(3,1:n_mm)
     !! Forces over MM atoms.
   real(dp), intent(out) :: stress(3,3)
-    !! Forces over MM atoms.
-  real(dp), intent(out) :: energy
-    !! QM/MM energy.
-  logical , intent(in)  :: last
-    !! Indicates whether this is the last MD step.
+    !! Cell stress.
 
   ! Sends coordinates to SIESTA.
   ! This routine also launches SIESTA if necessary.

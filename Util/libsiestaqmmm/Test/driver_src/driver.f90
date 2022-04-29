@@ -36,11 +36,11 @@ program sampledriver
   write( *, '(A)') "Calling SIESTA as QMMM subroutine for a single step."
   is_last = .true.
   call get_siesta_forces_and_stress( nat, npc, qm_crd, mm_crd, mm_crg,    &
-                                     ucell, qm_frc, mm_frc, stress, Etot, &
-                                     is_last )
+                                     ucell, is_last, Etot, qm_frc, mm_frc,&
+                                     stress )
 
   open( unit = 36155, file = "driver_results.out" )
-  write( 36155,'(A,F17.6)' ) "Total Energy (eV) = ", Etot
+  write( 36155,'(A,F17.6)' ) "Total Energy (eV) = ", Etot / EV
   write( 36155,'(/,A,3(/,A,3F12.6))' ) "Stress tensor (eV/Ang**3):", &
     "      ", stress(:,1) * ANG * ANG * ANG / EV, &
     "      ", stress(:,2) * ANG * ANG * ANG / EV, &
@@ -68,11 +68,11 @@ program sampledriver
   do istep = 1, 5
     if ( istep == 5 ) is_last = .true.
     call get_siesta_forces_and_stress( nat, npc, qm_crd, mm_crd, mm_crg,    &
-                                       ucell, qm_frc, mm_frc, stress, Etot, &
-                                       is_last )
+                                       ucell, is_last, Etot, qm_frc, mm_frc,&
+                                       stress )
 
     write( *, '(A12,I2,A12,F16.6,A3)') &
-      "==> Step no.", istep, " - Energy = ", Etot, " eV"
+      "==> Step no.", istep, " - Energy = ", Etot / EV, " eV"
     qm_crd(:,:) = qm_crd(:,:) + 0.1d0 * qm_frc(:,:)
     mm_crd(:,:) = mm_crd(:,:) + 0.1d0 * mm_frc(:,:)
     ucell(:,:)  = ucell(:,:)  + 0.1d0 * stress(:,:)
