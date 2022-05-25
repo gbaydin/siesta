@@ -183,7 +183,7 @@ contains
 
     else
       write( inp_str, * ) n_tasks
-      call system( trim(run_command) // ' -np ' // inp_str //&
+      call system( trim(run_command) // ' -n ' // inp_str //&
                    ' siesta < ' // trim(siesta_input) // ' > siestaqmmm.out &' )
 
     endif
