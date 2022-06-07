@@ -1299,6 +1299,9 @@ C ----------------------------------------------------------------------
          write(*,debug_fmt) Node,'Poisson',sqrt(sum(Vaux(:)**2))
       end if
 
+      ! Adds QMMM partial charges-generated electrostatic potential.
+      call mm_charges%add_potential( ntpl, 1, Vaux )
+
       ! Vscf is in the UNIFORM, sequential form, and only using
       ! the first spin index
 
@@ -1436,9 +1439,6 @@ C ----------------------------------------------------------------------
 ! Add potential from user defined geometries (if present)
 ! ----------------------------------------------------------------------
       call hartree_add( cell, ntpl, Vaux )
-
-      ! Adds QMMM partial charges-generated electrostatic potential.
-      call mm_charges%add_potential( ntpl, 1, Vaux )
 
 C ----------------------------------------------------------------------
 C     Save electrostatic potential
