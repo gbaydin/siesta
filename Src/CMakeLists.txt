@@ -420,6 +420,14 @@ set(libsiesta_sources
   psml_die.F90
   pspltm1.F
   pxf.F90
+  qmmm_core.f90
+  qmmm_ewald.f90
+  qmmm_helpers.f90
+  qmmm_interface.F90
+  qmmm_mmforces.F90
+  qmmm_mneighb.f90
+  qmmm_pcpot.f90
+  qmmm_structure.f90
   qsort.F
   radfft.f
   radial.f
