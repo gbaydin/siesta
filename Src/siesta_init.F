@@ -67,6 +67,9 @@
      &                              setup_wf_kpoints
       use m_new_dm,           only: get_allowed_history_depth
       use m_object_debug,     only: set_object_debug_level
+      use siesta_cml
+      use gridXC,  only : getXC=>gridxc_getXC   ! Returns the XC functional to be used
+
 #ifdef DEBUG_XC
       USE siestaXC, only: setDebugOutputUnit
 #endif /* DEBUG_XC */
@@ -81,7 +84,9 @@
 
       use m_diag_option, only: read_diag, print_diag
       use m_diag_option, only: diag_recognizes_neigwanted
-
+#ifdef SIESTA__DFTD3
+      use grimme_dispersion_m, only : dftd3_initialize
+#endif
 #ifdef SIESTA__FLOOK
       use siesta_dicts, only : dict_populate
       use flook_siesta, only : slua_init, slua_call, LUA_INITIALIZE
@@ -115,9 +120,16 @@
       integer :: npSIESTA
       external :: read_options
       external :: reset_messages_file
-
-      real(dp), external :: volcel
       external :: automatic_cell
+      real(dp), external :: volcel
+
+      integer :: nf, nXCfunc
+      integer, parameter :: MaxFunc = 10
+      character(len=20) :: XCauth(MaxFunc)
+      character(len=20) :: XCfunc(MaxFunc)
+      real(dp) :: XCweightX(MaxFunc)
+      real(dp) :: XCweightC(MaxFunc)
+      character(len=2) :: idx_string
 
 !---------------------------------------------------------------------- BEGIN
 ! Initialise MPI unless siesta is running as a subroutine
@@ -313,8 +325,31 @@ C     Initialise MPI and set processor number
       call gridxc_init()
 #endif
 
+!     Write exchange-correlation functional to .cml file
+      call getXC( nXCfunc, XCfunc, XCauth, XCweightX, XCweightC )
+
+      if ( cml_p ) then
+        call cmlStartPropertyList(xf=mainXML, title='XC.Mix',
+     .                              dictRef='siesta:xc')
+        do nf = 1,nXCfunc
+          write(idx_string, "(I0.2)") nf
+          call cmlStartPropertyList(mainXML, id=idx_string)
+          call cmlAddProperty(xf=mainXML, dictRef='siesta:xc_func',
+     .                    title='Functional', value=trim(XCfunc(nf)))
+          call cmlAddProperty(xf=mainXML, dictRef='siesta:xc_auth',
+     .                    title='Authors', value=trim(XCauth(nf)))
+          call cmlAddProperty(xf=mainXML, dictRef='siesta:weight_ex',
+     .                    title='Weight(Ex)', value=XCweightX(nf))
+          call cmlAddProperty(xf=mainXML, dictRef='siesta:weight_ec',
+     .                    title='Weight(Ec)', value=XCweightC(nf))
+          call cmlEndPropertyList(xf=mainXML)
+        enddo
+        call cmlEndPropertyList(xf=mainXML)
+      endif
+
 !     Initialise force field component
       call inittwobody( )
+
 
 !     Initialize pseudopotentials and atomic orbitals
       if (IOnode) call initatom( ns )
@@ -389,6 +424,15 @@ C     Initialise MPI and set processor number
 
 !     Read simulation data
       call read_options( na_u, ns, spin%H )
+
+#ifdef SIESTA__DFTD3
+      if (want_dftd3_dispersion) then
+         !     Initialise D3 corrections module.
+         if (IOnode) then
+            call dftd3_initialize( )
+         endif
+      endif
+#endif
 
       call get_allowed_history_depth(n_dm_items)
       call new(DM_history,n_dm_items,"(DM history stack)")

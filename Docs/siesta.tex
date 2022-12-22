@@ -279,6 +279,7 @@ Frederico Dutilh Novaes,
 Micael Oliveira,
 Magnus Paulsson,
 Oscar Paz,
+Federico Pedron,
 Andrei Postnikov,
 Roberto Robles,
 Tristana Sondon,
@@ -616,7 +617,6 @@ In addition, compilations with \shell{-pedantic} flag are no longer possible.
 \footnote{For more details on this, see the
 \href{https://gitlab.com/siesta-project/siesta/-/issues/130}
 {issue discussion in the SIESTA project}. }
-
 
 \subsection{Debug options}
 \label{sec:build:debug}
@@ -1105,16 +1105,34 @@ libraries
 
   Add these flags to your \file{arch.make} file to enable \program{flook}
 \begin{shellexample}
-  LIBS += -L/opt/flook/lib -lflookall -ldl
-  COMP_LIBS += libfdict.a
-  FPPFLAGS += -DSIESTA__FLOOK
+  WITH_FLOOK=1
+  FLOOK_ROOT=/path/to/flook_installation  # perhaps set in the environment
 \end{shellexample}
   \index{compile!pre-processor!-DSIESTA\_\_FLOOK}
 
   See \program{Tests/h2o\_lua}\index{Tests} for an example on the LUA interface.
 
-  To easily install \program{flook} please see the installation file:
+  If using the CMake framework, the \program{flook} library can be
+  installed on the fly (see \shell{INSTALL.CMake}). Alternatively,
+  to easily install \program{flook} please see the installation file:
   \shell{Docs/install\_flook.bash}.
+
+  \item[\href{https://github.com/awvwgk/simple-dftd3}{DFT-D3}]%
+  \index{DFT-D3}%
+  \index{External library!dft-d3}%
+  This library is required in order to add Grimme's D3 dispersion corrections
+  to \siesta. See that library's readme file for installation instructions.
+
+  Add these flags to your \file{arch.make} file in order to enable
+  \program{DFT-D3}:
+\begin{shellexample}
+  WITH_DFTD3=1
+  DFTD3_ROOT=/path/to/dftd3_installation  # perhaps set in the environment
+\end{shellexample}
+\index{compile!pre-processor!-DSIESTA\_\_DFTD3}
+
+  If using the CMake framework, the \program{DFT-D3} library can be
+  installed on the fly (see \shell{INSTALL.CMake}).
 
 \end{description}
 
@@ -10123,8 +10141,137 @@ used for that.
 \end{fdfentry}
 
 
-\subsection{Parallel options}
+\subsection{Grimme's DFT-D3 dispersion model}
+\label{DFT-D3}
+\fdfindex{DFTD3}
 
+The current implementation has the possibility of adding D3 corrections to DFT
+calculations (See Grimme, J. Chem. Phys. 132 (2010), 154104. DOI:
+10.1063/1.3382344). The following options provide a great deal of fine-tuning
+within this model; see in the above reference for
+insight on the parameters Sn, rSn and alpha, which correspond to the following
+equations:
+
+\begin{centering}
+
+$ E_{D3} = E_{2body} + E_{3body} $
+
+$ E_{2body} = \sum_{A,B} \frac{ s_{6} C_{6}^{AB}}{ (r_{AB})^6 } f_{6}(r_{AB})
+            + \sum_{A,B} \frac{ s_{8} C_{8}^{AB}}{ (r_{AB})^8 } f_{8}(r_{AB})$ ;
+$ f_{n}(r_{AB}) = \frac{ 1}{
+    1 + 6 \left (\frac{r_{AB}}{Sr_{n} R_{0}^{AB}} \right )^{-\alpha_{n}} } $
+
+\end{centering}
+
+The 3-body interaction is also calculated but there are no input parameters
+involved except for enabling or disabling it entirely. In this case, the value
+of $\alpha$ is always 16 and the value of $S_{r}$ is 4/3.
+
+\begin{centering}
+
+$ E_{3body} = \sum_{A,B,C} f_{3}(r_{ABC}) E_{ABC} $
+
+$ E_{ABC} = \frac{ 1 + 3 cos(\theta_{ABC}) cos(\theta_{BCA}) cos(\theta_{ACB})
+            }{ ( r_{AB} r_{BC} r_{AC} ) ^{3} } C_{9}^{ABC} $ ;
+$ C_{9}^{ABC} = - \sqrt{ C_{6}^{AB} C_{6}^{BC} C_{6}^{AC} }$
+
+\end{centering}
+
+\begin{fdflogicalF}{DFTD3}
+  If \fdftrue, D3 corrections are enabled for the current calculation.
+
+\end{fdflogicalF}
+
+\begin{fdflogicalT}{DFTD3.UseXCDefaults}
+  When doing D3 corrections, SIESTA may use default parameters for the D3
+  model which where already available for some functionals. At the moment
+  this covers only PBE, PBESol, RevPBE, RPBE, LYP, BLYP, but more of them
+  may be added in the future. With LIBXC, HS6 and PBE0 are also available.
+
+\end{fdflogicalT}
+
+\begin{fdflogicalT}{DFTD3.BJdamping}
+  If \fdftrue, uses the Becke-Johnson damping for D3 interaction. If not,
+  uses the zero-damping variant.
+
+\end{fdflogicalT}
+
+\begin{fdfentry}{DFTD3.s6}[real]<$1.0$>
+  Sets the value for the s6 coefficient in the D3 model, with s6 being
+  the factor that multiplies the C6 interaction terms.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.rs6}[real]<$1.0$>
+  Sets the value for the rs6, which is the prefactor present in the
+  C6 damping function.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.s8}[real]<$1.0$>
+  Sets the value for the s8 coefficient in the D3 model, with s8 being
+  the factor that multiplies the C8 interaction terms.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.rs8}[real]<$1.0$>
+  Sets the value for the rs8, which is the prefactor present in the
+  C8 damping function. This is usually set to 1.0 and not changed.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.alpha}[real]<$14.0$>
+  Sets the value for the the exponent in the C6 damping function. The C8
+  damping function automatically takes the value of alpha + 2.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.a1}[real]<$0.4$>
+  Value of the a1 coefficient for Becke-Johnson damping.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.a2}[real]<$5.0$>
+  Value of the a2 coefficient for Becke-Johnson damping.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.2BodyCutOff}[length]<$60.0 bohr$>
+  Cut-off distance for 2-body dispersion interactions. Interactions corresponding
+  to atom pairs farther away than this distance are ignored.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.3BodyCutOff}[length]<$40.0 bohr$>
+  Cut-off distance for 3-body dispersion interactions. Interactions corresponding
+  to atom pairs farther away than this distance are ignored.
+
+\end{fdfentry}
+
+\begin{fdfentry}{DFTD3.CoordinationCutoff}[length]<$10.0 bohr$>
+  Cut-off distance for coordination number calculation (i.e. first neighbours
+  count). This is relevant for the correct calculation of the C6 and C8 factors.
+
+\end{fdfentry}
+
+\subsubsection{ A note on LIBXC functionals }
+SIESTA has now LIBXC functionality enabled via GRIDXC. However, not
+every single one of the posibilities provided by that library are present
+in the standard D3 model. Most of the one that are already present, are
+already the standard SIESTA GGA functionals. So in case you want to try
+something different, we recommend referring to the following webpage for
+already existing D3 parameters:
+
+\href{
+  https://www.chemie.uni-bonn.de/pctc/mulliken-center/software/dft-d3/dft-d3
+}{
+  https://www.chemie.uni-bonn.de/pctc/mulliken-center/software/dft-d3/dft-d3
+}
+
+Don't forget to set \shell{DFTD3.UseXCDefaults} to \shell{F} when adding
+external parameters.
+
+\subsection{Parallel options}
 
 \begin{fdfentry}{BlockSize}[integer]<\nonvalue{automatic}>
 
