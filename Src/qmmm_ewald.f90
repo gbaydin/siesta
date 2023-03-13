@@ -19,8 +19,21 @@ module qmmm_ewald_m
       !! Squared root of the Ewald alpha exponential coefficient.
     real(dp) :: kcut  = 0.0_dp
       !! Ewald cut-off radius in the reciprocal space.
+    integer  :: k_nmax = 30
+      !! Maximum number of points in the reciprocal space.
+    integer  :: n_kbox(3)  = 0
+      !! Total number of points in the reciprocal space.
+    integer  :: n_kpoints  = 0
+      !! Total number of non-zero points for the reciprocal summation.
+    integer, pointer :: point_x(:)
+      !! X coordinates (integer) for the reciprocal points.
+    integer, pointer :: point_y(:)
+      !! Y coordinates (integer) for the reciprocal points.
+    integer, pointer :: point_z(:)
+      !! Z coordinates (integer) for the reciprocal points.
   contains
     procedure :: calc_coef => calc_ewald_coef
+    procedure :: set_kgrid => set_ewald_grid
   end type qmmm_ewald_t
 
   type qmmm_smooth_t
@@ -82,6 +95,116 @@ contains
     this%kcut    = 2.0_dp * sfactor * this%sqalpha
   end subroutine calc_ewald_coef
 
-  !! TO-DO: En el input de variables, tener cuidado de que esté todo en
-  !! bohr, en particular el cutoff de ewald y el de density.
+  subroutine set_ewald_grid( this, kcell, lattice_type )
+    !! Calculates those points that belong to the reciprocal grid and stores
+    !! their integer coordinates. The output is stored within this same
+    !! module.
+    use alloc      , only : de_alloc, re_alloc
+    use parallel   , only : IOnode
+    use precision  , only : dp
+    use qmmm_helper, only : vec_norm
+    use units      , only : pi
+
+    implicit none
+    class(qmmm_ewald_t), intent(inout) :: this
+
+    real(dp) , intent(in) :: kcell(3,3)
+    character, intent(in) :: lattice_type
+
+    integer  :: n1, n2, n3, n1m, n2m, n3m, npoint
+    real(dp) :: krecip(3), drij(3), twopi, kmod2, kcut2
+
+    kcut2 = this%kcut * this%kcut
+    twopi = 2.0_dp * pi
+
+    drij(:) = kcell(1,:)
+    n1m = INT( qmmm_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
+    if ( n1m > this%k_nmax ) call message( "WARNING", &
+      'Ewald n1 > 30. Increasing the Ewald cut-off might be advisable.' )
+
+    drij(:) = kcell(2,:)
+    n2m = INT( qmmm_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
+    if ( n2m > this%k_nmax ) call message( "WARNING", &
+      'Ewald n2 > 30. Increasing the Ewald cut-off might be advisable.' )
+
+    drij(:) = kcell(3,:)
+    n3m = INT( qmmm_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
+    if ( n3m > this%k_nmax ) call message( "WARNING", &
+      'Ewald n3 > 30. Increasing the Ewald cut-off might be advisable.' )
+
+    if ( IOnode ) &
+      write(*,*) "Number of Ewald reciprocal points: ", n1m, n2m, n3m
+    this%n_kbox(1) = n1m
+    this%n_kbox(2) = n2m
+    this%n_kbox(3) = n3m
+
+    npoint = 0
+    do n1 = -n1m, n1m
+    do n2 = -n2m, n2m
+    do n3 = -n3m, n3m
+      if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
+
+      if ( lattice_type == 'D' ) then
+        krecip(1) = n1 * twopi * kcell(1,1)
+        krecip(2) = n2 * twopi * kcell(2,2)
+        krecip(3) = n3 * twopi * kcell(3,3)
+      else
+        krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
+                            + n3 * kcell(3,1) )
+        krecip(2) = twopi * ( n1 * kcell(1,2) + n2 * kcell(2,2) &
+                            + n3 * kcell(3,2) )
+        krecip(3) = twopi * ( n1 * kcell(1,3) + n2 * kcell(2,3) &
+                            + n3 * kcell(3,3) )
+      endif
+      kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
+            + krecip(3) * krecip(3)
+
+      if ( kmod2 > kcut2 ) cycle
+      npoint = npoint +1
+    enddo
+    enddo
+    enddo
+
+    this%n_kpoints = npoint
+
+    call de_alloc(this%point_x, 'point_x', 'set_ewald_grid')
+    call de_alloc(this%point_y, 'point_y', 'set_ewald_grid')
+    call de_alloc(this%point_z, 'point_z', 'set_ewald_grid')
+
+    nullify( this%point_x, this%point_y, this%point_z )
+    call re_alloc(this%point_x, 1, this%n_kpoints, 'point_x', 'set_ewald_grid')
+    call re_alloc(this%point_y, 1, this%n_kpoints, 'point_y', 'set_ewald_grid')
+    call re_alloc(this%point_z, 1, this%n_kpoints, 'point_z', 'set_ewald_grid')
+
+    npoint = 0
+    do n1 = -n1m, n1m
+    do n2 = -n2m, n2m
+    do n3 = -n3m, n3m
+      if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
+
+      if ( lattice_type == 'D' ) then
+        krecip(1) = n1 * twopi * kcell(1,1)
+        krecip(2) = n2 * twopi * kcell(2,2)
+        krecip(3) = n3 * twopi * kcell(3,3)
+      else
+        krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
+                            + n3 * kcell(3,1) )
+        krecip(2) = twopi * ( n1 * kcell(1,2) + n2 * kcell(2,2) &
+                            + n3 * kcell(3,2) )
+        krecip(3) = twopi * ( n1 * kcell(1,3) + n2 * kcell(2,3) &
+                            + n3 * kcell(3,3) )
+      endif
+      kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
+            + krecip(3) * krecip(3)
+
+      if ( kmod2 > kcut2 ) cycle
+      npoint = npoint +1
+      this%point_x(npoint) = n1
+      this%point_y(npoint) = n2
+      this%point_z(npoint) = n3
+    enddo
+    enddo
+    enddo
+
+  end subroutine set_ewald_grid
 end module qmmm_ewald_m

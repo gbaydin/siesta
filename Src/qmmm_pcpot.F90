@@ -10,12 +10,18 @@ contains
   subroutine qmmm_pcpot( qmcell, ntpl, ntml, ntm, rhoatm )
     !! Calculates the potential for a set of partial charges.
     !! This subroutine acts as an interface for the main methods of calculation.
+    !
+    ! Dev Note: An MPI barrier is called at the end of the routine to
+    ! properly compute timings in cases where grid distribution is unbalanced.
     use alloc         , only : re_alloc, de_alloc
     use mesh          , only : meshLim, nsm
     use precision     , only : dp, grid_p
     use qmmm_core     , only : doing_QMMM, qmmm_coulomb_type, &
                                COULOMB_EWALD, COULOMB_REAL_CUTOFF
     use qmmm_structure, only : mm_charges
+#ifdef MPI
+    use mpi_siesta    , only : MPI_Barrier, MPI_Comm_World
+#endif
 
     implicit none
     integer     , intent(in) :: ntpl
@@ -30,6 +36,9 @@ contains
       !! Atomic density matrix, used to fill the potential grid.
 
     integer :: box_offset(3)
+#ifdef MPI
+    integer :: MPIerr
+#endif
 
     if ( .not. doing_QMMM() ) return
     if ( mm_charges%n < 1 ) return
@@ -54,6 +63,9 @@ contains
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction." )
     end select
 
+#ifdef MPI
+    call MPI_Barrier( MPI_COMM_WORLD, MPIerr)
+#endif
   end subroutine qmmm_pcpot
 
   subroutine pcpot_direct( na_mm, rmm, pc, qmcell, ntpl, ntml, ntm, box0, &
@@ -193,24 +205,17 @@ contains
       !! Electrostatic potential for the QM region.
 
     character :: lattice_type
-    integer   :: ix, iy, iz, iat, js, icrd, ivec, imesh, n1, n2, n3, ix0, iy0, &
-                 iz0, n1max, n2max, n3max, Len_to_Mesh_ele, Len_to_Mesh_smth
+    integer   :: ix, iy, iz, iat, js, icrd, ivec, imesh, n1, n2, n3, ix0, iy0,&
+                 iz0, ikew, ntot(3), Len_to_Mesh_ele, Len_to_Mesh_smth
+
     real(dp)  :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3), &
                  const2, kmod2, const_sin, kr, twopi, krecip(3),   &
-                 kcut2, kcell(3,3), Mesh_to_Length, smooth_plus_electrode
-
-    integer , parameter :: ewald_nmax = 20
-    real(dp), pointer   :: S_real(:,:,:), S_imag(:,:,:)
-
+                 kcell(3,3), Mesh_to_Length, smooth_plus_electrode
+    real(dp), pointer   :: S_real(:), S_imag(:)
     real(dp), external  :: volcel
 
     Vpc(:) = 0.0_grid_p
     if ( num_mmvecs == 0 ) return
-    nullify( S_real, S_imag )
-    call re_alloc( S_real, -ewald_nmax, ewald_nmax, -ewald_nmax, ewald_nmax,&
-                  -ewald_nmax, ewald_nmax, 'S_real', 'pcpot_ewald' )
-    call re_alloc( S_imag, -ewald_nmax, ewald_nmax, -ewald_nmax, ewald_nmax,&
-                  -ewald_nmax, ewald_nmax, 'S_imag', 'pcpot_ewald' )
 
     rcut_rho_A = density_rcut()
     rcut_rho2  = rcut_rho_A * rcut_rho_A
@@ -222,27 +227,19 @@ contains
     lattice_type = get_lattice_type( qmcell )
     call reclat( qmcell, kcell, 0 )
 
-    drij(:) = kcell(1,:)
-    n1max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( drij, 3) ) )
-    if ( n1max > ewald_nmax ) call die( 'mmforce_ewald: n1max > ewald_nmax' )
+    call qmmm_ewald%set_kgrid( kcell, lattice_type )
+    ntot(:) = qmmm_ewald%n_kbox
 
-    drij(:) = kcell(2,:)
-    n2max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( drij, 3) ) )
-    if ( n2max > ewald_nmax ) call die( 'mmforce_ewald: n2max > ewald_nmax' )
-
-    drij(:) = kcell(3,:)
-    n3max = INT( qmmm_ewald%kcut / ( twopi * vec_norm( drij, 3) ) )
-    if ( n3max > ewald_nmax ) call die( 'mmforce_ewald: n3max > ewald_nmax' )
-
-    kcut2 = qmmm_ewald%kcut * qmmm_ewald%kcut
+    nullify( S_real, S_imag )
+    call re_alloc( S_real, 1, qmmm_ewald%n_kpoints, 'S_real', &
+                   'pcpot_ewald' )
+    call re_alloc( S_imag, 1, qmmm_ewald%n_kpoints, 'S_imag', &
+                   'pcpot_ewald' )
 
     ! Real part of the Ewald summation
     ! Loop over the mesh points
 !$OMP  PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP BARRIER
-!$OMP CRITICAL
-!$OMP END CRITICAL
-
 !$OMP DO SCHEDULE(DYNAMIC,2)
     do iz0 = 0, ntml(3) -1
     do iy0 = 0, ntml(2) -1
@@ -306,45 +303,38 @@ contains
 
     ! Reciprocal part of the Ewald summation.
     ! Calculate structure factors for atoms.
-    S_real(:,:,:) = 0.0_dp
-    S_imag(:,:,:) = 0.0_dp
+    S_real(:) = 0.0_dp
+    S_imag(:) = 0.0_dp
 
     if ( lattice_type == 'D' ) then
 !$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
-      do n1 = -n1max, n1max
-      do n2 = -n2max, n2max
-      do n3 = -n3max, n3max
-        if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
+      do ikew = 1, qmmm_ewald%n_kpoints
+        n1 = qmmm_ewald%point_x(ikew)
+        n2 = qmmm_ewald%point_y(ikew)
+        n3 = qmmm_ewald%point_z(ikew)
 
-        ! Loop over MM atoms
         krecip(1) = n1 * twopi * kcell(1,1)
         krecip(2) = n2 * twopi * kcell(2,2)
         krecip(3) = n3 * twopi * kcell(3,3)
-        kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
-              + krecip(3) * krecip(3)
-
-        if ( kmod2 > kcut2 ) cycle
 
         ! Loop over MM atoms
         do iat = 1, na_mm
           kr = krecip(1) * rmm(1,iat) + krecip(2) * rmm(2,iat) &
              + krecip(3) * rmm(3,iat)
-          S_real(n1,n2,n3) = S_real(n1,n2,n3) + pc(iat) * cos(kr)
-          S_imag(n1,n2,n3) = S_imag(n1,n2,n3) + pc(iat) * sin(kr)
+          S_real(ikew) = S_real(ikew) + pc(iat) * cos(kr)
+          S_imag(ikew) = S_imag(ikew) + pc(iat) * sin(kr)
         enddo
-      enddo
-      enddo
       enddo
 !$OMP END DO
 !$OMP END PARALLEL
     else ! Lattice
 !$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag)
 !$OMP DO SCHEDULE(DYNAMIC,2)
-      do n1 = -n1max, n1max
-      do n2 = -n2max, n2max
-      do n3 = -n3max, n3max
-        if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
+      do ikew = 1, qmmm_ewald%n_kpoints
+        n1 = qmmm_ewald%point_x(ikew)
+        n2 = qmmm_ewald%point_y(ikew)
+        n3 = qmmm_ewald%point_z(ikew)
 
         krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
                             + n3 * kcell(3,1) )
@@ -352,20 +342,14 @@ contains
                             + n3 * kcell(3,2) )
         krecip(3) = twopi * ( n1 * kcell(1,3) + n2 * kcell(2,3) &
                             + n3 * kcell(3,3) )
-        kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
-              + krecip(3) * krecip(3)
-
-        if ( kmod2 > kcut2 ) cycle
 
         ! Loop over MM atoms
         do iat = 1, na_mm
           kr = krecip(1) * rmm(1,iat) + krecip(2) * rmm(2,iat) &
              + krecip(3) * rmm(3,iat)
-          S_real(n1,n2,n3) = S_real(n1,n2,n3) + pc(iat) * cos(kr)
-          S_imag(n1,n2,n3) = S_imag(n1,n2,n3) + pc(iat) * sin(kr)
+          S_real(ikew) = S_real(ikew) + pc(iat) * cos(kr)
+          S_imag(ikew) = S_imag(ikew) + pc(iat) * sin(kr)
         enddo
-      enddo
-      enddo
       enddo
 !$OMP END DO
 !$OMP END PARALLEL
@@ -396,10 +380,10 @@ contains
 
 
         if ( lattice_type == 'D' ) then
-          do n1 = -n1max, n1max
-          do n2 = -n2max, n2max
-          do n3 = -n3max, n3max
-            if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
+          do ikew = 1, qmmm_ewald%n_kpoints
+            n1 = qmmm_ewald%point_x(ikew)
+            n2 = qmmm_ewald%point_y(ikew)
+            n3 = qmmm_ewald%point_z(ikew)
 
             krecip(1) = n1 * twopi * kcell(1,1)
             krecip(2) = n2 * twopi * kcell(2,2)
@@ -407,20 +391,16 @@ contains
             kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
                   + krecip(3) * krecip(3)
 
-            if ( kmod2 > kcut2 ) cycle
             kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
             Vpc(imesh) = Vpc(imesh) + const2 / kmod2                 &
                        * exp( - kmod2 / (4.0_dp * qmmm_ewald%alpha ) ) &
-                       * ( cos(kr) * S_real(n1,n2,n3)                &
-                         + sin(kr) * S_imag(n1,n2,n3) )
-          enddo
-          enddo
+                       * ( cos(kr) * S_real(ikew) + sin(kr) * S_imag(ikew) )
           enddo
         else ! Lattice
-          do n1 = -n1max, n1max
-          do n2 = -n2max, n2max
-          do n3 = -n3max, n3max
-            if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
+          do ikew = 1, qmmm_ewald%n_kpoints
+            n1 = qmmm_ewald%point_x(ikew)
+            n2 = qmmm_ewald%point_y(ikew)
+            n3 = qmmm_ewald%point_z(ikew)
 
             krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
                                 + n3 * kcell(3,1) )
@@ -431,14 +411,10 @@ contains
             kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
                   + krecip(3) * krecip(3)
 
-            if ( kmod2 > kcut2 ) cycle
             kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
             Vpc(imesh) = Vpc(imesh) + const2 / kmod2                   &
                        * exp( - kmod2 / (4.0_dp * qmmm_ewald%alpha ) ) &
-                       * ( cos(kr) * S_real(n1,n2,n3)                  &
-                         + sin(kr) * S_imag(n1,n2,n3) )
-          enddo
-          enddo
+                       * ( cos(kr) * S_real(ikew) + sin(kr) * S_imag(ikew) )
           enddo
         endif ! Lattice
       endif   ! abs(Rho(imesh)) > 0
