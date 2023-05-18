@@ -1,0 +1,32 @@
+Neighbors of:     1 O at:   0.0000  0.0000  0.0000
+    3 H                     0.9573  Ang. Really at:  -1.4305  1.1074  0.0000
+    2 H                     0.9573  Ang. Really at:   1.4305  1.1074  0.0000
+    4 MM                    2.5000  Ang. Really at:   0.0000  4.7243  0.0000
+Neighbors of:     2 H at:   1.4305  1.1074  0.0000
+    1 O                     0.9573  Ang. Really at:   0.0000  0.0000  0.0000
+    3 H                     1.5140  Ang. Really at:  -1.4305  1.1074  0.0000
+    4 MM                    2.0583  Ang. Really at:   0.0000  4.7243  0.0000
+    5 MM                    2.5000  Ang. Really at:   1.4305  5.8317  0.0000
+    6 MM                    2.9227  Ang. Really at:  -1.4305  5.8317  0.0000
+Neighbors of:     3 H at:  36.3640  1.1074  0.0000
+    1 O                     0.9573  Ang. Really at:  37.7945  0.0000  0.0000
+    2 H                     1.5140  Ang. Really at:  39.2251  1.1074  0.0000
+    4 MM                    2.0583  Ang. Really at:  37.7945  4.7243  0.0000
+    6 MM                    2.5000  Ang. Really at:  36.3640  5.8317  0.0000
+    5 MM                    2.9227  Ang. Really at:  39.2251  5.8317  0.0000
+Neighbors of:     4 MM at:   0.0000  4.7243  0.0000
+    5 MM                    0.9573  Ang. Really at:   1.4305  5.8317  0.0000
+    6 MM                    0.9573  Ang. Really at:  -1.4305  5.8317  0.0000
+    3 H                     2.0583  Ang. Really at:  -1.4305  1.1074  0.0000
+    2 H                     2.0583  Ang. Really at:   1.4305  1.1074  0.0000
+    1 O                     2.5000  Ang. Really at:   0.0000 -0.0000  0.0000
+Neighbors of:     5 MM at:   1.4305  5.8317  0.0000
+    4 MM                    0.9573  Ang. Really at:   0.0000  4.7243  0.0000
+    6 MM                    1.5140  Ang. Really at:  -1.4305  5.8317  0.0000
+    2 H                     2.5000  Ang. Really at:   1.4305  1.1074  0.0000
+    3 H                     2.9227  Ang. Really at:  -1.4305  1.1074  0.0000
+Neighbors of:     6 MM at:  -1.4305  5.8317  0.0000
+    4 MM                    0.9573  Ang. Really at:   0.0000  4.7243  0.0000
+    5 MM                    1.5140  Ang. Really at:   1.4305  5.8317  0.0000
+    3 H                     2.5000  Ang. Really at:  -1.4305  1.1074  0.0000
+    2 H                     2.9227  Ang. Really at:   1.4305  1.1074  0.0000

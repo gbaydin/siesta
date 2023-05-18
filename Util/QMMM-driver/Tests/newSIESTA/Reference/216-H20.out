@@ -1,0 +1,1000 @@
+QMMM-driver Version:                                        qmmm-driver-3.1-1
+Siesta Library Version: SIESTA_VERSION
+Architecture  : unknown
+Compiler flags: gfortran  -fPIC -O2 -DMPI_TIMING -Wunused -Wuninitialized  -pedantic -fopenmp 
+SERIAL version
+
+siesta-qmmm: Running in serial mode
+>> Start of run:  24-FEB-2022  16:09:25
+
+                           ****************************  
+                           *  WELCOME TO SIESTA-QMMM  *  
+                           ****************************  
+
+qmmm_reinit: Reading from standard input
+************************** Dump of input data file.****************************
+#!
+SystemName       1 QM + 215 MM water molecules
+SystemLabel      216-H20
+NumberOfAtoms    3
+NumberOfSpecies  2
+NetCharge 0.0
+WriteForces T
+NumberOfSolventAtoms 3
+CoulombType ewald
+#CoulombType cut-off
+QMMM.IncludeQmQmVDW .false.
+LaunchSiesta .true.
+NewSIESTA .true.
+%block ChemicalSpeciesLabel
+ 1   1  H
+ 2   8  O
+%endblock ChemicalSpeciesLabel
+AtomicCoordinatesFormat  Ang
+LatticeConstant   1.0 Ang
+%block LatticeVectors
+ 20.0   0.0    0.0
+  0.0  20.0    0.0
+  0.0   0.0   20.0
+%endblock LatticeVectors
+%block AtomicCoordinatesAndAtomicSpecies
+   0.000  0.000  0.000     2
+   0.757  0.586  0.000     1
+  -0.757  0.586  0.000     1
+%endblock AtomicCoordinatesAndAtomicSpecies
+%block SoluteAtomTypes
+OW
+HW
+HW
+%endblock SoluteAtomTypes
+MeshCutoff           150 Ry
+DM.MixingWeight      0.08
+DM.NumberPulay       3
+MD.TypeOfRun         verlet
+MD.FinalTimeStep     5
+MD.InitialTemperature 300.0 K
+%block CutOffRadius
+QM 1E-6
+QMMM 8.0
+MM 8.0
+BLO 100.0
+%endblock CutOffRadius
+ # Output variables
+WriteMDHistory T
+WriteDenchar .true.
+%block SolventInput
+ATOM      1  O   HOH     1      0.000  2.500  0.000
+ATOM      2  H1  HOH     1      0.757  3.086  0.000
+ATOM      3  H2  HOH     1     -0.757  3.086  0.000
+%endblock SolventInput
+************************** End of input data file.*****************************
+
+qmmm_reinit: -----------------------------------------------------------------------
+qmmm_reinit: System Name: 1 QM + 215 MM water molecules
+qmmm_reinit: -----------------------------------------------------------------------
+qmmm_reinit: System Label: 216-H20                                                     
+qmmm_reinit: -----------------------------------------------------------------------
+
+read: *************************************************************************
+
+read: *************************************************************************
+qmmm_read: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
+qmmm_read: Total number of electrons        =     8
+mm_assign: SolventConnectivity block not found.
+read: Write coordinates each           =     1  steps
+read: MM x QM steps                    =     1
+read: *************************************************************************
+write_input_debug: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
+
+ --- Initializing libsiesta data structures --- 
+
+
+* Running in serial mode.
+
+                           ***********************       
+                           *  WELCOME TO SIESTA  *       
+                           ***********************       
+WARNING: Siesta is reading its input from file INPUT_DEBUG
+************************** Dump of input data file ****************************
+LatticeConstant   1.0   Bohr
+%block LatticeVectors
+     37.794538      0.000000      0.000000
+      0.000000     37.794538      0.000000
+      0.000000      0.000000     37.794538
+%endblock LatticeVectors
+#!
+SystemName  216-H20
+SystemLabel      216-H20
+NumberOfAtoms         6
+NumberOfSpecies         3
+NetCharge 0.0
+WriteForces T
+CoulombType ewald
+#CoulombType cut-off
+QMMM.IncludeQmQmVDW .false.
+LaunchSiesta .true.
+NewSIESTA .true.
+%block ChemicalSpeciesLabel
+ 1   1  H
+ 2   8  O
+ 3  -1  MM
+%endblock ChemicalSpeciesLabel
+%block AtomicCoordinatesAndAtomicSpecies
+     0.000000    0.000000    0.000000   2
+     0.757000    0.586000    0.000000   1
+    19.243000    0.586000    0.000000   1
+     0.000000    2.500000    0.000000   3
+     0.757000    3.086000    0.000000   3
+    -0.757000    3.086000    0.000000   3
+%endblock AtomicCoordinatesAndAtomicSpecies
+AtomicCoordinatesFormat  Ang
+MeshCutoff           150 Ry
+DM.MixingWeight      0.08
+DM.NumberPulay       3
+MD.TypeOfRun         verlet
+MD.FinalTimeStep     5
+MD.InitialTemperature 300.0 K
+ # Output variables
+WriteMDHistory T
+WriteDenchar .true.
+%block PAO.Basis
+MM    0    0.00000
+%endblock PAO.Basis
+WriteXML .false.
+MD.UseSaveXV .false.
+DM.UseSaveDM .false.
+************************** End of input data file *****************************
+
+reinit: -----------------------------------------------------------------------
+reinit: System Name: 216-H20
+reinit: -----------------------------------------------------------------------
+reinit: System Label: 216-H20                                                     
+reinit: -----------------------------------------------------------------------
+
+initatom: Reading input for the pseudopotentials and atomic orbitals ----------
+ Species number:            1  Label: H Atomic number:           1
+ Species number:            2  Label: O Atomic number:           8
+ Species number:            3  Label: MM Atomic number:          -1  (floating PAOs)
+Ground state valence configuration:   1s01
+Reading pseudopotential information in formatted form from H.psf
+
+Valence configuration for pseudopotential generation:
+1s( 1.00) rc: 1.25
+2p( 0.00) rc: 1.25
+3d( 0.00) rc: 1.25
+4f( 0.00) rc: 1.25
+Ground state valence configuration:   2s02  2p04
+Reading pseudopotential information in formatted form from O.psf
+
+Valence configuration for pseudopotential generation:
+2s( 2.00) rc: 1.14
+2p( 4.00) rc: 1.14
+3d( 0.00) rc: 1.14
+4f( 0.00) rc: 1.14
+Ground state valence configuration:   1s01
+Reading pseudopotential information in formatted form from MM.psf
+
+Valence configuration for pseudopotential generation:
+1s( 1.00) rc: 1.25
+2p( 0.00) rc: 1.25
+3d( 0.00) rc: 1.25
+4f( 0.00) rc: 1.25
+For H, standard SIESTA heuristics set lmxkb to 2
+ (one more than the basis l, including polarization orbitals).
+Use PS.lmax or PS.KBprojectors blocks to override.
+For O, standard SIESTA heuristics set lmxkb to 3
+ (one more than the basis l, including polarization orbitals).
+Use PS.lmax or PS.KBprojectors blocks to override.
+
+<basis_specs>
+===============================================================================
+H                    Z=   1    Mass=  1.0100        Charge= 0.17977+309
+Lmxo=0 Lmxkb= 2    BasisType=split      Semic=F
+L=0  Nsemic=0  Cnfigmx=1
+          n=1  nzeta=2  polorb=1
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+                rcs:    0.0000      0.0000    
+            lambdas:    1.0000      1.0000    
+-------------------------------------------------------------------------------
+L=0  Nkbl=1  erefs: 0.17977+309
+L=1  Nkbl=1  erefs: 0.17977+309
+L=2  Nkbl=1  erefs: 0.17977+309
+===============================================================================
+</basis_specs>
+
+atom: Called for H                     (Z =   1)
+
+read_vps: Pseudopotential generation method:
+read_vps: ATM3      Troullier-Martins                       
+Total valence charge:    1.00000
+
+xc_check: Exchange-correlation functional:
+xc_check: Ceperley-Alder
+V l=0 = -2*Zval/r beyond r=  1.2343
+V l=1 = -2*Zval/r beyond r=  1.2189
+V l=2 = -2*Zval/r beyond r=  1.2189
+All V_l potentials equal beyond r=  1.2343
+This should be close to max(r_c) in ps generation
+All pots = -2*Zval/r beyond r=  1.2343
+
+VLOCAL1: 99.0% of the norm of Vloc inside     28.493 Ry
+VLOCAL1: 99.9% of the norm of Vloc inside     64.935 Ry
+atom: Maximum radius for 4*pi*r*r*local-pseudopot. charge    1.45251
+atom: Maximum radius for r*vlocal+2*Zval:    1.21892
+GHOST: No ghost state for L =  0
+GHOST: No ghost state for L =  1
+GHOST: No ghost state for L =  2
+
+KBgen: Kleinman-Bylander projectors: 
+   l= 0   rc=  1.364359   el= -0.467325   Ekb= -2.005361   kbcos= -0.336422
+   l= 1   rc=  1.434438   el=  0.001430   Ekb= -0.501708   kbcos= -0.021697
+   l= 2   rc=  1.470814   el=  0.002365   Ekb= -0.190555   kbcos= -0.002281
+
+KBgen: Total number of  Kleinman-Bylander projectors:    9
+atom: -------------------------------------------------------------------------
+
+atom: SANKEY-TYPE ORBITALS:
+atom: Selected multiple-zeta basis: split     
+
+SPLIT: Orbitals with angular momentum L= 0
+
+SPLIT: Basis orbitals for state 1s
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.020000 Ry
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    4.828263
+                 energy =   -0.449375
+                kinetic =    0.929372
+    potential(screened) =   -1.378747
+       potential(ionic) =   -1.915047
+
+   izeta = 2
+                 rmatch =    3.854947
+              splitnorm =    0.150000
+                 energy =   -0.336153
+                kinetic =    1.505294
+    potential(screened) =   -1.841447
+       potential(ionic) =   -2.413582
+
+POLgen: Perturbative polarization orbital with L=  1
+
+POLgen: Polarization orbital for state 1s
+
+   izeta = 1
+                     rc =    4.828263
+                 energy =    0.706972
+                kinetic =    1.396397
+    potential(screened) =   -0.689424
+       potential(ionic) =   -1.169792
+atom: Total number of Sankey-type orbitals:  5
+
+atm_pop: Valence configuration (for local Pseudopot. screening):
+ 1s( 1.00)                                                            
+Vna: chval, zval:    1.00000   1.00000
+
+Vna:  Cut-off radius for the neutral-atom potential:   4.828263
+
+atom: _________________________________________________________________________
+
+<basis_specs>
+===============================================================================
+O                    Z=   8    Mass=  16.000        Charge= 0.17977+309
+Lmxo=1 Lmxkb= 3    BasisType=split      Semic=F
+L=0  Nsemic=0  Cnfigmx=2
+          n=1  nzeta=2  polorb=0
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+                rcs:    0.0000      0.0000    
+            lambdas:    1.0000      1.0000    
+L=1  Nsemic=0  Cnfigmx=2
+          n=1  nzeta=2  polorb=1
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+                rcs:    0.0000      0.0000    
+            lambdas:    1.0000      1.0000    
+-------------------------------------------------------------------------------
+L=0  Nkbl=1  erefs: 0.17977+309
+L=1  Nkbl=1  erefs: 0.17977+309
+L=2  Nkbl=1  erefs: 0.17977+309
+L=3  Nkbl=1  erefs: 0.17977+309
+===============================================================================
+</basis_specs>
+
+atom: Called for O                     (Z =   8)
+
+read_vps: Pseudopotential generation method:
+read_vps: ATM3      Troullier-Martins                       
+Total valence charge:    6.00000
+
+xc_check: Exchange-correlation functional:
+xc_check: Ceperley-Alder
+V l=0 = -2*Zval/r beyond r=  1.1278
+V l=1 = -2*Zval/r beyond r=  1.1278
+V l=2 = -2*Zval/r beyond r=  1.1278
+V l=3 = -2*Zval/r beyond r=  1.1138
+All V_l potentials equal beyond r=  1.1278
+This should be close to max(r_c) in ps generation
+All pots = -2*Zval/r beyond r=  1.1278
+
+VLOCAL1: 99.0% of the norm of Vloc inside     34.126 Ry
+VLOCAL1: 99.9% of the norm of Vloc inside     77.774 Ry
+atom: Maximum radius for 4*pi*r*r*local-pseudopot. charge    1.37759
+atom: Maximum radius for r*vlocal+2*Zval:    1.18566
+GHOST: No ghost state for L =  0
+GHOST: No ghost state for L =  1
+GHOST: No ghost state for L =  2
+GHOST: No ghost state for L =  3
+
+KBgen: Kleinman-Bylander projectors: 
+   l= 0   rc=  1.294105   el= -1.742414   Ekb=  9.135903   kbcos=  0.326910
+   l= 1   rc=  1.294105   el= -0.676589   Ekb= -8.124878   kbcos= -0.395047
+   l= 2   rc=  1.448233   el=  0.002386   Ekb= -2.039267   kbcos= -0.003484
+   l= 3   rc=  1.561052   el=  0.003508   Ekb= -0.799141   kbcos= -0.000344
+
+KBgen: Total number of  Kleinman-Bylander projectors:   16
+atom: -------------------------------------------------------------------------
+
+atom: SANKEY-TYPE ORBITALS:
+atom: Selected multiple-zeta basis: split     
+
+SPLIT: Orbitals with angular momentum L= 0
+
+SPLIT: Basis orbitals for state 2s
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.020000 Ry
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    3.305093
+                 energy =   -1.723766
+                kinetic =    1.614911
+    potential(screened) =   -3.338677
+       potential(ionic) =  -11.304675
+
+   izeta = 2
+                 rmatch =    2.510382
+              splitnorm =    0.150000
+                 energy =   -1.471299
+                kinetic =    2.446434
+    potential(screened) =   -3.917732
+       potential(ionic) =  -12.476133
+
+SPLIT: Orbitals with angular momentum L= 1
+
+SPLIT: Basis orbitals for state 2p
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.020000 Ry
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    3.937239
+                 energy =   -0.658841
+                kinetic =    5.005986
+    potential(screened) =   -5.664827
+       potential(ionic) =  -13.452360
+
+   izeta = 2
+                 rmatch =    2.541963
+              splitnorm =    0.150000
+                 energy =   -0.367441
+                kinetic =    7.530509
+    potential(screened) =   -7.897949
+       potential(ionic) =  -16.611953
+
+POLgen: Perturbative polarization orbital with L=  2
+
+POLgen: Polarization orbital for state 2p
+
+   izeta = 1
+                     rc =    3.937239
+                 energy =    2.398520
+                kinetic =    4.716729
+    potential(screened) =   -2.318209
+       potential(ionic) =   -8.603170
+atom: Total number of Sankey-type orbitals: 13
+
+atm_pop: Valence configuration (for local Pseudopot. screening):
+ 2s( 2.00)                                                            
+ 2p( 4.00)                                                            
+Vna: chval, zval:    6.00000   6.00000
+
+Vna:  Cut-off radius for the neutral-atom potential:   3.937239
+
+atom: _________________________________________________________________________
+
+<basis_specs>
+===============================================================================
+MM                   Z=  -1    Mass= 0.10000E+41    Charge=  0.0000    
+Lmxo=0 Lmxkb=-1    BasisType=split      Semic=F
+L=0  Nsemic=0  Cnfigmx=1
+-------------------------------------------------------------------------------
+===============================================================================
+</basis_specs>
+
+atom: Called for MM                    (Z =  -1) ( Floating basis ) 
+
+read_vps: Pseudopotential generation method:
+read_vps: ATM3      Troullier-Martins                       
+Total valence charge:    1.00000
+
+xc_check: Exchange-correlation functional:
+xc_check: Ceperley-Alder
+xc_check: WARNING: Pseudopotential generated with GGA Perdew, Burke & Ernzerhof 1996 functional
+atom: -------------------------------------------------------------------------
+
+atom: SANKEY-TYPE ORBITALS:
+atom: Total number of Sankey-type orbitals:  0
+
+atom: _________________________________________________________________________
+
+prinput: Basis input ----------------------------------------------------------
+
+PAO.BasisType split     
+
+%block ChemicalSpeciesLabel
+    1    1 H                       # Species index, atomic number, species label
+    2    8 O                       # Species index, atomic number, species label
+    3   -1 MM                      # Species index, atomic number, species label
+%endblock ChemicalSpeciesLabel
+
+%block PAO.Basis                 # Define Basis set
+H                     1                    # Species label, number of l-shells
+ n=1   0   2 P   1                   # n, l, Nzeta, Polarization, NzetaPol
+   4.828      3.855   
+   1.000      1.000   
+O                     2                    # Species label, number of l-shells
+ n=2   0   2                         # n, l, Nzeta 
+   3.305      2.510   
+   1.000      1.000   
+ n=2   1   2 P   1                   # n, l, Nzeta, Polarization, NzetaPol
+   3.937      2.542   
+   1.000      1.000   
+MM                    0                    # Species label, number of l-shells
+%endblock PAO.Basis
+
+prinput: ----------------------------------------------------------------------
+
+coor:   Atomic-coordinates input format  =     Cartesian coordinates
+coor:                                          (in Angstroms)
+
+siesta: Atomic coordinates (Bohr) and species
+siesta:      0.00000   0.00000   0.00000  2        1
+siesta:      1.43052   1.10738   0.00000  1        2
+siesta:     36.36401   1.10738   0.00000  1        3
+siesta:      0.00000   4.72432   0.00000  3        4
+siesta:      1.43052   5.83170   0.00000  3        5
+siesta:     -1.43052   5.83170   0.00000  3        6
+
+siesta: System type = chain     
+
+initatomlists: Number of atoms, orbitals, and projectors:      6    23    34
+
+siesta: ******************** Simulation parameters ****************************
+siesta:
+siesta: The following are some of the parameters of the simulation.
+siesta: A complete list of the parameters used, including default values,
+siesta: can be found in file out.fdf
+siesta:
+redata: Non-Collinear-spin run           =     F
+redata: SpinPolarized (Up/Down) run      =     F
+redata: Number of spin components        =     1
+redata: Long output                      =     F
+redata: Number of Atomic Species         =        3
+redata: Charge density info will appear in .RHO file
+redata: Write Mulliken Pop.              =     NO
+redata: Mesh Cutoff                      =   150.0000  Ry
+redata: Net charge of the system         =     0.0000 |e|
+redata: Max. number of SCF Iter          =       50
+redata: Performing Pulay mixing using    =     3 iterations
+redata: Mix DM in first SCF step ?       =     F
+redata: Write Pulay info on disk?        =     F
+redata: Discard 1st Pulay DM after  kick =     F
+redata: New DM Mixing Weight             =     0.0800
+redata: New DM Occupancy tolerance       = 0.000000000001
+redata: No kicks to SCF
+redata: DM Mixing Weight for Kicks       =     0.5000
+redata: DM Tolerance for SCF             =     0.000100
+redata: Require Energy convergence for SCF =     F
+redata: DM Energy tolerance for SCF      =     0.000100 eV
+redata: Require Harris convergence for SCF =     F
+redata: DM Harris energy tolerance for SCF =     0.000100 eV
+redata: Using Saved Data (generic)   =     F
+redata: Use continuation files for DM    =     F
+redata: Neglect nonoverlap interactions  =     F
+redata: Method of Calculation            =     Diagonalization
+redata: Divide and Conquer               =     T
+redata: Electronic Temperature           =     0.0019  Ry
+redata: Fix the spin of the system       =     F
+redata: Dynamics option                  =     Verlet MD run
+redata: Initial MD time step             =        1
+redata:   Final MD time step             =        5
+redata: Length of MD time step           =     1.0000  fs
+redata: Initial Temperature of MD run    =   300.0000  K
+redata: Perform a MD quench              =     F
+redata: ***********************************************************************
+Total number of electrons:     8.000000
+Total ionic charge:     8.000000
+ Kpoints in:            1 . Kpoints trimmed:            1
+
+siesta: k-grid: Number of k-points =     1
+siesta: k-grid: Cutoff (effective) =    10.000 Ang
+siesta: k-grid: Supercell and displacements
+siesta: k-grid:    1   0   0      0.000
+siesta: k-grid:    0   1   0      0.000
+siesta: k-grid:    0   0   1      0.000
+
+* Maximum dynamic memory allocated =     3 MB
+
+qm-mm: cut off radius QM-MM (Ang):    8.000000
+
+qm-mm: Number of QM-MM interacting atoms:      3
+
+qm-mm: Warning Block cutoff too large.
+
+siesta-qmmm: Total Free (Unconstrained) Atoms:      6
+
+InitMesh: MESH =   150 x   150 x   150 =     3375000
+InitMesh: Mesh cutoff (required, used) =   150.000   155.462 Ry
+write_lab: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
+siesta-qmmm: unit cell vectors (Ang) from siesta run:    
+   20.000000    0.000000    0.000000
+    0.000000   20.000000    0.000000
+    0.000000    0.000000   20.000000
+
+* Maximum dynamic memory allocated =   141 MB
+
+
+       ********************************
+         siesta-qmmm:  Begin Step=        1
+       ********************************
+
+
+
+siesta_send_coordinates: label = ./216-H20.siesta
+siesta_send_coordinates: cell (Bohr) =
+   37.794538    0.000000    0.000000
+    0.000000   37.794538    0.000000
+    0.000000    0.000000   37.794538
+siesta_send_coordinates: rqm (Bohr) =
+    0.000000    0.000000    0.000000
+    1.430523    1.107380    0.000000
+   36.364014    1.107380    0.000000
+siesta_send_coordinates: rlink (Bohr) =
+
+ ##################################################
+SIESTA has been launched on    1 procs
+
+siesta_receive_forces: label = ./216-H20.siesta
+ ##################################################
+siesta_receive_forces: energy (Ry) =  -34.247144
+siesta_receive_forces: stress (Ry/Bohr**3) =
+   -0.000012   -0.000000   -0.000000
+   -0.000000   -0.000014   -0.000000
+   -0.000000    0.000000   -0.000011
+siesta_receive_forces: forces (Ry/Bohr) =
+   -0.000000   -0.043712    0.000000
+    0.012701    0.024206   -0.000000
+   -0.012701    0.024206   -0.000000
+   -0.000000   -0.011977   -0.000000
+   -0.000120    0.003068    0.000000
+    0.000120    0.003068    0.000000
+ energy=   -34.247143818667524        1.0000000000000000       -34.247143818667524     
+
+
+siesta-qmmm: Energy Decomposition (eV):
+Esiesta:       -465.959789
+Elj:              0.317724
+Esolv:           -0.001115
+Etot:         -465.643180
+
+siesta: Atomic forces (eV/Ang):
+     1   -0.000008   -2.902522    0.000000
+     2    0.326559    0.622363   -0.000000
+     3   -0.326551    0.622356   -0.000000
+     4   -0.000000    1.475549   -0.000000
+     5   -0.006474    0.076455    0.000000
+     6    0.006474    0.076455    0.000000
+----------------------------------------
+   Tot   -0.000000   -0.029344    0.000000
+----------------------------------------
+   Max    2.902522
+   Res    0.802828    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    2.902522    constrained
+
+Stress-tensor-Voigt (kbar):       -1.80       -1.28       -1.63        0.02       -0.01        0.01
+(Free)E + p*V (eV/cell)        7.8397
+Target enthalpy (eV/cell)        0.0000
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.001114   -0.000000   -0.000000
+        -0.000000   -0.000783   -0.000000
+        -0.000000    0.000000   -0.000994
+
+siesta: Pressure (static):          1.54438279  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.001122    0.000011    0.000006
+         0.000011   -0.000799   -0.000006
+         0.000006   -0.000006   -0.001019
+
+siesta: Pressure (total):          1.57008255  kBar
+
+siesta: Temp_ion =     300.000 K
+
+* Maximum dynamic memory allocated =   141 MB
+
+siesta-qmmm: Kinetic Energy (eV):    0.193882
+
+siesta-qmmm: Total Energy + Kinetic (eV): -465.449298
+
+siesta-qmmm: System Temperature:     300.000 K
+
+InitMesh: MESH =   150 x   150 x   150 =     3375000
+InitMesh: Mesh cutoff (required, used) =   150.000   155.462 Ry
+
+
+       ********************************
+         siesta-qmmm:  Begin Step=        2
+       ********************************
+
+
+
+siesta_send_coordinates: label = ./216-H20.siesta
+siesta_send_coordinates: cell (Bohr) =
+   37.794538    0.000000    0.000000
+    0.000000   37.794538    0.000000
+    0.000000    0.000000   37.794538
+siesta_send_coordinates: rqm (Bohr) =
+    0.005821   -0.012237   -0.002662
+    1.423235    1.128184   -0.004340
+   36.371412    1.101681   -0.024499
+siesta_send_coordinates: rlink (Bohr) =
+
+ ##################################################
+
+siesta_receive_forces: label = ./216-H20.siesta
+ ##################################################
+siesta_receive_forces: energy (Ry) =  -34.261927
+siesta_receive_forces: stress (Ry/Bohr**3) =
+   -0.000012    0.000000   -0.000000
+    0.000000   -0.000014    0.000000
+   -0.000000   -0.000000   -0.000011
+siesta_receive_forces: forces (Ry/Bohr) =
+    0.006334   -0.031875    0.000453
+    0.006785    0.016635    0.000177
+   -0.013542    0.021080   -0.000218
+    0.000300   -0.012650   -0.000236
+   -0.000097    0.003183   -0.000018
+    0.000023    0.003073    0.000134
+ energy=   -34.261927474992454        1.0000000000000000       -34.261927474992454     
+
+
+siesta-qmmm: Energy Decomposition (eV):
+Esiesta:       -466.160933
+Elj:              0.299531
+Esolv:            0.007550
+Etot:         -465.853851
+
+siesta: Atomic forces (eV/Ang):
+     1    0.165883   -2.497491    0.009780
+     2    0.174443    0.427718    0.004558
+     3   -0.348194    0.542003   -0.005597
+     4   -0.691091    2.081758    0.028395
+     5    0.104432   -0.014404   -0.005305
+     6    0.589437   -0.553812   -0.024332
+----------------------------------------
+   Tot   -0.005090   -0.014228    0.007499
+----------------------------------------
+   Max    2.497491
+   Res    0.829039    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    2.497491    constrained
+
+Stress-tensor-Voigt (kbar):       -1.72       -1.23       -1.64       -0.05       -0.01        0.00
+(Free)E + p*V (eV/cell)        7.6366
+Target enthalpy (eV/cell)        0.0000
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.001064   -0.000039   -0.000004
+        -0.000041   -0.000750    0.000003
+        -0.000004    0.000002   -0.001002
+
+siesta: Pressure (static):          1.50370505  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.001071   -0.000028    0.000002
+        -0.000030   -0.000766   -0.000003
+         0.000002   -0.000004   -0.001026
+
+siesta: Pressure (total):          1.52940482  kBar
+
+siesta: Temp_ion =     329.728 K
+
+* Maximum dynamic memory allocated =   141 MB
+
+siesta-qmmm: Kinetic Energy (eV):    0.213095
+
+siesta-qmmm: Total Energy + Kinetic (eV): -465.640756
+
+siesta-qmmm: System Temperature:     329.728 K
+
+
+       ********************************
+         siesta-qmmm:  Begin Step=        3
+       ********************************
+
+
+
+siesta_send_coordinates: label = ./216-H20.siesta
+siesta_send_coordinates: cell (Bohr) =
+   37.794538    0.000000    0.000000
+    0.000000   37.794538    0.000000
+    0.000000    0.000000   37.794538
+siesta_send_coordinates: rqm (Bohr) =
+    0.011831   -0.027300   -0.005313
+    1.419073    1.156654   -0.008599
+   36.372569    1.105696   -0.049099
+siesta_send_coordinates: rlink (Bohr) =
+
+ ##################################################
+
+siesta_receive_forces: label = ./216-H20.siesta
+ ##################################################
+siesta_receive_forces: energy (Ry) =  -34.277489
+siesta_receive_forces: stress (Ry/Bohr**3) =
+   -0.000012    0.000000   -0.000000
+    0.000000   -0.000014   -0.000000
+   -0.000000   -0.000000   -0.000011
+siesta_receive_forces: forces (Ry/Bohr) =
+    0.008669   -0.005568    0.000395
+   -0.005403    0.003138    0.000462
+   -0.004032    0.009559   -0.000034
+    0.000560   -0.013478   -0.000464
+   -0.000068    0.003336   -0.000038
+   -0.000066    0.003141    0.000267
+ energy=   -34.277488682559962        1.0000000000000000       -34.277488682559962     
+
+
+siesta-qmmm: Energy Decomposition (eV):
+Esiesta:       -466.372656
+Elj:              0.278039
+Esolv:            0.020666
+Etot:         -466.073950
+
+siesta: Atomic forces (eV/Ang):
+     1    0.228811   -1.702426    0.006728
+     2   -0.138924    0.080692    0.011889
+     3   -0.103656    0.245777   -0.000875
+     4   -1.064090    2.397588    0.091653
+     5    0.157612   -0.095442   -0.015972
+     6    0.911514   -0.922903   -0.078303
+----------------------------------------
+   Tot   -0.008734    0.003287    0.015122
+----------------------------------------
+   Max    2.397588
+   Res    0.804840    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    2.397588    constrained
+
+Stress-tensor-Voigt (kbar):       -1.59       -1.17       -1.65       -0.09        0.00       -0.01
+(Free)E + p*V (eV/cell)        7.3244
+Target enthalpy (eV/cell)        0.0000
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.000986   -0.000062   -0.000009
+        -0.000065   -0.000705    0.000008
+        -0.000010    0.000006   -0.001003
+
+siesta: Pressure (static):          1.43864182  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.000992   -0.000051   -0.000005
+        -0.000054   -0.000728    0.000003
+        -0.000005    0.000001   -0.001027
+
+siesta: Pressure (total):          1.46688825  kBar
+
+siesta: Temp_ion =     357.915 K
+
+* Maximum dynamic memory allocated =   141 MB
+
+siesta-qmmm: Kinetic Energy (eV):    0.231311
+
+siesta-qmmm: Total Energy + Kinetic (eV): -465.842639
+
+siesta-qmmm: System Temperature:     357.915 K
+
+
+       ********************************
+         siesta-qmmm:  Begin Step=        4
+       ********************************
+
+
+
+siesta_send_coordinates: label = ./216-H20.siesta
+siesta_send_coordinates: cell (Bohr) =
+   37.794538    0.000000    0.000000
+    0.000000   37.794538    0.000000
+    0.000000    0.000000   37.794538
+siesta_send_coordinates: rqm (Bohr) =
+    0.018098   -0.044289   -0.007957
+    1.412422    1.186571   -0.012645
+   36.371869    1.114116   -0.073714
+siesta_send_coordinates: rlink (Bohr) =
+
+ ##################################################
+
+siesta_receive_forces: label = ./216-H20.siesta
+ ##################################################
+siesta_receive_forces: energy (Ry) =  -34.292968
+siesta_receive_forces: stress (Ry/Bohr**3) =
+   -0.000011    0.000000   -0.000000
+    0.000000   -0.000013   -0.000000
+   -0.000000   -0.000000   -0.000011
+siesta_receive_forces: forces (Ry/Bohr) =
+    0.006199    0.024403   -0.000268
+   -0.015979   -0.010630    0.000856
+    0.008591   -0.005370    0.000668
+    0.000715   -0.014449   -0.000652
+   -0.000026    0.003503   -0.000063
+   -0.000150    0.003267    0.000406
+ energy=   -34.292967605446499        1.0000000000000000       -34.292967605446499     
+
+
+siesta-qmmm: Energy Decomposition (eV):
+Esiesta:       -466.583259
+Elj:              0.254506
+Esolv:            0.018690
+Etot:         -466.310063
+
+siesta: Atomic forces (eV/Ang):
+     1    0.168051   -0.802293   -0.011620
+     2   -0.410834   -0.273300    0.022016
+     3    0.220885   -0.138072    0.017184
+     4   -0.937487    2.258536    0.123793
+     5    0.143719   -0.150737   -0.023935
+     6    0.798950   -0.875491   -0.103089
+----------------------------------------
+   Tot   -0.016716    0.018643    0.024350
+----------------------------------------
+   Max    2.258536
+   Res    0.684703    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    2.258536    constrained
+
+Stress-tensor-Voigt (kbar):       -1.50       -1.13       -1.63       -0.08        0.01       -0.02
+(Free)E + p*V (eV/cell)        7.0954
+Target enthalpy (eV/cell)        0.0000
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.000932   -0.000055   -0.000011
+        -0.000058   -0.000677    0.000009
+        -0.000012    0.000006   -0.000995
+
+siesta: Pressure (static):          1.39035888  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.000937   -0.000043   -0.000010
+        -0.000047   -0.000706    0.000007
+        -0.000011    0.000005   -0.001018
+
+siesta: Pressure (total):          1.42101995  kBar
+
+siesta: Temp_ion =     392.622 K
+
+* Maximum dynamic memory allocated =   141 MB
+
+siesta-qmmm: Kinetic Energy (eV):    0.253742
+
+siesta-qmmm: Total Energy + Kinetic (eV): -466.056321
+
+siesta-qmmm: System Temperature:     392.622 K
+
+
+       ********************************
+         siesta-qmmm:  Begin Step=        5
+       ********************************
+
+
+
+siesta_send_coordinates: label = ./216-H20.siesta
+siesta_send_coordinates: cell (Bohr) =
+   37.794538    0.000000    0.000000
+    0.000000   37.794538    0.000000
+    0.000000    0.000000   37.794538
+siesta_send_coordinates: rqm (Bohr) =
+    0.024557   -0.062186   -0.010614
+    1.398407    1.211589   -0.016296
+   36.375127    1.120061   -0.098022
+siesta_send_coordinates: rlink (Bohr) =
+
+ ##################################################
+
+siesta_receive_forces: label = ./216-H20.siesta
+ ##################################################
+siesta_receive_forces: energy (Ry) =  -34.308455
+siesta_receive_forces: stress (Ry/Bohr**3) =
+   -0.000010    0.000000   -0.000000
+    0.000000   -0.000012   -0.000000
+   -0.000000   -0.000000   -0.000011
+siesta_receive_forces: forces (Ry/Bohr) =
+    0.001263    0.047770   -0.001296
+   -0.019438   -0.020191    0.001358
+    0.016625   -0.018108    0.001584
+    0.000607   -0.015401   -0.000707
+    0.000032    0.003659   -0.000092
+   -0.000236    0.003426    0.000553
+ energy=   -34.308454912452973        1.0000000000000000       -34.308454912452973     
+
+
+siesta-qmmm: Energy Decomposition (eV):
+Esiesta:       -466.793976
+Elj:              0.230505
+Esolv:            0.005676
+Etot:         -466.557795
+
+siesta: Atomic forces (eV/Ang):
+     1    0.043576   -0.069842   -0.039073
+     2   -0.499788   -0.519134    0.034907
+     3    0.427454   -0.465570    0.040715
+     4   -0.380379    1.698136    0.072331
+     5    0.077141   -0.161980   -0.022726
+     6    0.302485   -0.451894   -0.050177
+----------------------------------------
+   Tot   -0.029510    0.029716    0.035978
+----------------------------------------
+   Max    1.698136
+   Res    0.488447    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    1.698136    constrained
+
+Stress-tensor-Voigt (kbar):       -1.50       -1.15       -1.60       -0.02        0.00       -0.01
+(Free)E + p*V (eV/cell)        7.0699
+Target enthalpy (eV/cell)        0.0000
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.000929   -0.000023   -0.000005
+        -0.000025   -0.000680    0.000002
+        -0.000007    0.000001   -0.000979
+
+siesta: Pressure (static):          1.38228941  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.000935   -0.000009   -0.000007
+        -0.000012   -0.000715    0.000003
+        -0.000009    0.000002   -0.001002
+
+siesta: Pressure (total):          1.41592370  kBar
+
+siesta: Temp_ion =     428.195 K
+
+* Maximum dynamic memory allocated =   141 MB
+
+siesta-qmmm: Kinetic Energy (eV):    0.276731
+
+siesta-qmmm: Total Energy + Kinetic (eV): -466.281063
+
+siesta-qmmm: System Temperature:     428.195 K
+
+timer: CPU execution times (min):
+timer:  Routine       Calls   Time/call    Tot.time        %
+timer:  Siesta-qmm        1       2.108       2.108   100.00
+timer:  Setup             1       0.004       0.004     0.21
+timer:  IterMD            5       0.421       2.103    99.74
+timer:  Siesta            5       0.421       2.103    99.74
+timer:  QM-MMcoupl        5       0.000       0.000     0.00
+timer:  MMenergy          5       0.000       0.000     0.00
+  
+
+* Maximum dynamic memory allocated =   141 MB
+>> End of run:  24-FEB-2022  16:11:32

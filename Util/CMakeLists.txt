@@ -33,6 +33,7 @@
   add_subdirectory("SiestaSubroutine/ProtoNEB/Src")
   add_subdirectory("sies2arc")
   add_subdirectory("Contrib/APostnikov")
+  add_subdirectory("QMMM-driver/Src")
 
 if(FFTW_DOUBLE_LIB_FOUND)
   add_subdirectory("STM/ol-stm/Src")

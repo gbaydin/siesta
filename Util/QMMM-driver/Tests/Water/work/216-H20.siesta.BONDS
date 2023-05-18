@@ -1,0 +1,9 @@
+Neighbors of:     1 O-pbe-pcec at:  20.0500 16.3083 17.3874
+    2 H-pbe                 0.9971  Ang. Really at:  19.2771 14.9118 18.3889
+    3 H-pbe                 1.0042  Ang. Really at:  21.2613 17.2740 18.4834
+Neighbors of:     2 H-pbe at:  19.2771 14.9118 18.3889
+    1 O-pbe-pcec            0.9971  Ang. Really at:  20.0500 16.3083 17.3874
+    3 H-pbe                 1.6332  Ang. Really at:  21.2613 17.2740 18.4834
+Neighbors of:     3 H-pbe at:  21.2613 17.2740 18.4834
+    1 O-pbe-pcec            1.0042  Ang. Really at:  20.0500 16.3083 17.3874
+    2 H-pbe                 1.6332  Ang. Really at:  19.2771 14.9118 18.3889

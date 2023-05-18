@@ -1,0 +1,60 @@
+#
+# Compiled objects
+OBJS = assignation.o
+OBJS += centerall.o
+OBJS += dgesv.o
+OBJS += elecfield.o
+OBJS += ewald_coeff.o
+OBJS += fsiesta.o
+OBJS += functions.o
+OBJS += graphite.o
+OBJS += ioxvconstr.o
+OBJS += libsiesta_init.o
+OBJS += linkatoms.o
+OBJS += ljef.o
+OBJS += m_fill_auxrho.o
+OBJS += m_qmmm_fdf.o
+OBJS += mm_assign.o
+OBJS += mm_ene_fce.o
+OBJS += mmforce.o
+OBJS += pbc.o
+OBJS += pcpot.o
+OBJS += qmmm_psml_die.o
+OBJS += qmmm_fixed.o
+OBJS += qmmm_ioxv.o
+OBJS += qmmm_lst_blk.o
+OBJS += qmmm_mneighb.o
+OBJS += qmmm_reinit.o
+OBJS += qmmm_timer.o
+OBJS += readall.o
+OBJS += siesta_qmmm.o
+OBJS += siesta_qmmm_options.o
+OBJS += subconstr.o
+OBJS += writeall.o
+OBJS += compinfo.o
+
+# Dependiencies
+assignation.o: m_qmmm_fdf.o
+elecfied.o: m_qmmm_fdf.o
+fsiesta.o: linkatoms.o siesta_qmmm_options.o
+functions.o: pbc.o
+linkatoms.o: functions.o pbc.o siesta_qmmm_options.o
+ljef.o: qmmm_mneighb.o
+mm_assign.o: functions.o m_qmmm_fdf.o pbc.o
+mm_ene_fce.o: functions.o pbc.o qmmm_mneighb.o
+mmforce.o: functions.o qmmm_mneighb.o
+psml_die.o:
+pcpot.o: functions.o pbc.o qmmm_mneighb.o
+qmmm_fixed.o: functions.o qmmm_mneighb.o
+qmmm_lst_blk.o: functions.o
+qmmm_mneighb.o: functions.o pbc.o
+qmmm_reinit.o: m_qmmm_fdf.o
+readall.o: m_qmmm_fdf.o
+siesta_qmmm_options.o: m_qmmm_fdf.o
+subconstr.o: m_qmmm_fdf.o functions.o pbc.o
+writeall.o: m_qmmm_fdf.o linkatoms.o siesta_qmmm_options.o
+siesta_qmmm.o: assignation.o centerall.o elecfield.o ewald_coeff.o ioxvconstr.o
+siesta_qmmm.o: linkatoms.o ljef.o m_fill_auxrho.o mm_assign.o mm_ene_fce.o
+siesta_qmmm.o: mmforce.o m_qmmm_fdf.o pcpot.o readall.o qmmm_fixed.o pbc.o
+siesta_qmmm.o: qmmm_ioxv.o qmmm_lst_blk.o qmmm_mneighb.o qmmm_reinit.o
+siesta_qmmm.o: qmmm_timer.o writeall.o subconstr.o siesta_qmmm_options.o

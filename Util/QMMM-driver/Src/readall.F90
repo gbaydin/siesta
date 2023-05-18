@@ -1,0 +1,273 @@
+module qm_read
+  !! Handles the input of QM system information and coordinates.
+  implicit none
+  public :: read_qm
+  public :: readcrd
+
+  private
+contains
+
+  subroutine read_qm( na_qm, nesp, isa_qm, iza_qm, rqm, atsym )
+    !! Reads the information for the QM subsystem.
+    use fdf       , only : fdf_string, fdf_double
+    use m_qmmm_fdf, only : fdf_block_qmmm, leqi
+    use precision , only : dp
+    use sys       , only : die
+
+    implicit none
+    integer         , intent(in)  :: na_qm
+      !! Number of QM atoms.
+    integer         , intent(in)  :: nesp
+      !! Total number of species.
+    integer         , intent(out) :: isa_qm(na_qm)
+      !! Species index for each QM atom.
+    integer         , intent(out) :: iza_qm(na_qm)
+      !! Atomic number for each QM atom.
+    real(dp)        , intent(out) :: rqm(3,na_qm)
+      !! Cartesian positions for QM atoms.
+    character(len=2), intent(out) :: atsym(nesp)
+      !! Atomic symbol for each QM atom species.
+
+    character(len=80)    :: acf
+    integer              :: iat, isp, iunit, iscale, nelec, charge, ios
+    real(dp)             :: charnet
+    integer, allocatable :: atnum(:)
+
+    ! Unit format of atomic coordinates.
+    iscale = 0
+    acf    = 'Ang'
+    acf    = fdf_string( 'AtomicCoordinatesFormat', acf )
+
+    if ( leqi( acf, 'NotScaledCartesianBohr' ) .or. leqi(acf,'Bohr') ) then
+      iscale = 0
+      write( 6, '(a,a)' ) 'read_qm: Atomic-coordinates input format  = ', &
+                          '    Cartesian coordinates (in Bohr)'
+
+    elseif ( leqi( acf, 'NotScaledCartesianAng' ) .or. leqi( acf, 'Ang' ) ) then
+      iscale = 1
+      write( 6, '(a,a)' ) 'qmmm_read: Atomic-coordinates input format  = ', &
+                          '    Cartesian coordinates (in Ang)'
+
+    else
+      write( 6, "(/,'qmmm_read: ',73(1h*))" )
+      write( 6, "('qmmm_read:                  INPUT ERROR')" )
+      write( 6, '(2a)' ) 'qmmm_read: You must use one of the following', &
+                         'coordinate options:'
+      write( 6, '(a)' ) 'qmmm_read:     - NotScaledCartesianBohr (or Bohr)'
+      write( 6, '(a)' ) 'qmmm_read:     - NotScaledCartesianAng (or Ang)'
+      write( 6, "('qmmm_read: ',73(1h*))" )
+      call die( 'qmmm_read: Wrong input units.' )
+    endif
+
+    ! Read atomic coordinates and species
+    ios = 0
+    if ( fdf_block_qmmm( 'AtomicCoordinatesAndAtomicSpecies', iunit ) ) then
+      do iat = 1, na_qm
+        read( iunit, *, iostat = ios ) rqm(1,iat), rqm(2,iat), rqm(3,iat), &
+                                       isa_qm(iat)
+        if ( ios /= 0 ) &
+          call die('qmmm_read: problem reading QM region coordinates.')
+      enddo
+    else
+      call die( "qmmm_read: You must specify the atomic coordinates." )
+    endif
+
+    ! Change coordinates to Siesta's units.
+    ! iscale = 0 => Do nothing
+    ! iscale = 1 => Multiply by 1./0.529177 (Ang --> Bohr)
+    if ( iscale == 1 ) then
+      rqm(1:3,1:na_qm) = rqm(1:3,1:na_qm) / 0.529177_dp
+    endif
+
+    ! Read the atomic labels
+    allocate( atnum(nesp) )
+    if ( fdf_block_qmmm( 'ChemicalSpeciesLabel', iunit ) ) then
+      do iat = 1, nesp
+        read( iunit, *, iostat = ios) isp, atnum(iat), atsym(iat)
+
+        if ( ios /= 0 ) then
+          deallocate( atnum )
+          call die('qmmm_read: problem reading QM region species labels.')
+        endif
+
+        ! change sign of atnum if there are ghost atoms
+        if ( atnum(iat) < 0) atnum(iat) = - atnum(iat)
+      enddo
+    else
+      deallocate( atnum )
+      call die("qmmm_read: You must specify the atomic labels.")
+    endif
+
+    ! Assigns atomic number (iza_qm)
+    iza_qm(:) = 0
+    do iat = 1, na_qm
+      do isp = 1, nesp
+        if ( isa_qm(iat) == isp ) iza_qm(iat) = atnum(isp)
+      enddo
+
+      if ( iza_qm(iat) == 0 ) then
+        deallocate( atnum )
+        call die( "qmmm_read: There are atomos without atomic number.")
+      endif
+    enddo
+    deallocate( atnum )
+
+    ! Calculates the total number of electrons
+    charnet = 0.0_dp
+    charnet = fdf_double( 'NetCharge', charnet )
+    charge  = int( charnet )
+
+    nelec = 0
+    do iat = 1, na_qm
+      select case( iza_qm(iat) )
+      case (1)
+        nelec = nelec + iza_qm(iat)
+      case (3:9)
+        nelec = nelec + iza_qm(iat) - 2
+      case (11:17)
+        nelec = nelec + iza_qm(iat) - 10
+      case (19:35)
+        nelec = nelec + iza_qm(iat) - 18
+      case default
+        write( 6, * ) "Warning: atomic number considered as 0 ", &
+                      iza_qm(iat)
+      end select
+    enddo
+    nelec = nelec - charge
+
+    write(6,'(a,i5)') 'qmmm_read: Total number of electrons        = ', nelec
+  end subroutine read_qm
+
+  subroutine readcrd( na_qm, na_mm, masst, rat, vat, foundcrd, foundvat )
+    !! Reads coordinates from a previous run.
+
+    use fdf      , only : fdf_string
+    use precision, only : dp
+    use sys      , only : die
+
+
+    implicit none
+    integer , intent(in)    :: na_qm
+      !! Number of QM atoms.
+    integer , intent(in)    :: na_mm
+      !! Number of MM atoms.
+    real(dp), intent(in)    :: masst(na_qm+na_mm)
+      !! Atomic masses.
+    real(dp), intent(inout) :: rat(3,na_qm+na_mm)
+      !! Cartesian positions for atoms.
+    real(dp), intent(inout) :: vat(3,na_qm+na_mm)
+      !! Cartesian velocities for atoms.
+    logical , intent(out)   :: foundcrd
+      !! Whether we found a coordinate file.
+    logical , intent(out)   :: foundvat
+      !! Whether we found velocities within the file.
+
+    integer            :: iat, ltop, natoms, iu, ios
+    real(dp)           :: time
+    character(len=164) :: sname
+    character(len=255) :: fname
+    character(len=30)  :: title
+    character(len=4)   :: ch
+
+    ! Externals
+    external :: io_assign, io_close
+
+    foundcrd = .false.
+    sname = fdf_string( 'SystemLabel', 'siesta' )
+    fname = trim(sname) // '.mdcrd'
+
+    inquire( file = fname, exist = foundcrd )
+
+    if ( foundcrd ) then
+      ios = 0
+      call io_assign( iu )
+      open( iu, file = fname, status = 'old' )
+      read( iu, iostat = ios, fmt = '(a30)' ) title
+      call readcrd_check_ios( ios )
+
+      ch = title(1:4)
+      if ( ch == 'File' ) then
+        foundcrd = .false.
+      else
+        read( iu, *, iostat = ios ) natoms, time
+        call readcrd_check_ios( ios )
+
+        if ( natoms /= (na_qm + na_mm) ) &
+          call die( 'readcrd: Wrong number of atoms!!!' )
+
+
+        ! AMBER rst files have the following structure, assumming an odd
+        ! number of atoms:
+        !
+        ! r11 r12 r13 r21 r22 r23
+        ! ...
+        ! rn1 rn2 rn3
+        ! v11 v12 v13 v21 v22 v23
+        ! ...
+        ! vn1 vn2 vn3
+        !
+        ! We should have special care whether the system has an odd or even
+        ! number of atoms to read things properly.
+
+        ltop = natoms
+        if ( mod(natoms, 2) == 0 ) ltop = ltop -1
+        do iat = 1, natoms, 2
+          read( iu, iostat = ios, fmt = '(6f12.7)') &
+            rat(1,iat)  , rat(2,iat)  , rat(3,iat)  ,&
+            rat(1,iat+1), rat(2,iat+1), rat(3,iat+1)
+          call readcrd_check_ios( ios )
+        enddo
+
+        if ( mod(natoms, 2) == 0 ) then
+          read( iu, iostat = ios, fmt = '(3f12.7)') &
+            rat(1,natoms), rat(2,natoms), rat(3,natoms)
+          call readcrd_check_ios( ios )
+        endif
+
+        do iat = 1, natoms, 2
+          read( iu, iostat = ios, fmt = '(6f12.7)') &
+            vat(1,iat)  , vat(2,iat)  , vat(3,iat)  ,&
+            vat(1,iat+1), vat(2,iat+1), vat(3,iat+1)
+          call readcrd_check_ios( ios )
+        enddo
+
+        if ( mod(natoms, 2) == 0 ) then
+          read( iu, iostat = ios, fmt = '(3f12.7)') &
+            vat(1,natoms), vat(2,natoms), vat(3,natoms)
+          call readcrd_check_ios( ios )
+        endif
+
+        ! Unit corrections.
+        rat( 1:3, 1:natoms ) = rat( 1:3, 1:natoms ) / 0.5291772_dp
+        vat( 1:3, 1:natoms ) = vat( 1:3, 1:natoms ) / 0.5291772_dp * 0.020455_dp
+
+        write( 6, '(/a)' ) &
+          'readcrd: Reading Coordinates and Velocities from CRD file.'
+
+        ! Change velocities if using deuterium.
+        do iat = 1, na_qm + na_mm
+          if ( abs(masst(iat) - 2.0_dp) > 1e-14_dp ) &
+            vat(1:3,iat) = vat(1:3,iat) / sqrt(2.0_dp)
+        enddo
+      endif
+      call io_close( iu )
+    endif !foundcrd
+
+    ! Check if velocities are non-zero
+    do iat = 1,na_qm+na_mm
+    do iu  = 1, 3
+      if ( abs(vat(iu,iat)) > 0.0_dp ) foundvat = .true.
+    enddo
+    enddo
+  end subroutine readcrd
+
+  subroutine readcrd_check_ios( ios )
+    !! Dies if there are errors within input read.
+    use sys, only : die
+    implicit none
+    integer, intent(in) :: ios
+      !! Result of iostat when reading.
+    if ( ios /= 0 ) call die('readcrd: problem reading coordinate file.' )
+  end subroutine readcrd_check_ios
+
+end module qm_read

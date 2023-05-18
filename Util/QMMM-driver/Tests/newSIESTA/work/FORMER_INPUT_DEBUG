@@ -1,0 +1,48 @@
+LatticeConstant   1.0   Bohr
+%block LatticeVectors
+     37.79453755548711      0.00000000000000      0.00000000000000
+      0.00000000000000     37.79453755548711      0.00000000000000
+      0.00000000000000      0.00000000000000     37.79453755548711
+%endblock LatticeVectors
+
+#!
+SystemName  216-H20                                                                                                                                                                                                                         
+SystemLabel      216-H20
+NumberOfAtoms         6
+NumberOfSpecies         3
+NetCharge 0.0
+WriteForces T
+CoulombType ewald
+#CoulombType cut-off
+QMMM.IncludeQmQmVDW .false.
+LaunchSiesta .true.
+NewSIESTA .true.
+%block ChemicalSpeciesLabel
+ 1   1  H
+ 2   8  O
+ 3  -1  MM
+%endblock ChemicalSpeciesLabel
+%block AtomicCoordinatesAndAtomicSpecies
+     0.00000000000000    0.00000000000000    0.00000000000000   2
+     0.75700000000000    0.58600000000000    0.00000000000000   1
+    19.24300000000000    0.58600000000000    0.00000000000000   1
+     0.00000000000000    2.50000000000000    0.00000000000000   3
+     0.75700000000000    3.08600000000000    0.00000000000000   3
+    -0.75700000000000    3.08600000000000    0.00000000000000   3
+%endblock AtomicCoordinatesAndAtomicSpecies
+AtomicCoordinatesFormat  Ang
+MeshCutoff           150 Ry
+DM.MixingWeight      0.08
+DM.NumberPulay       3
+MD.TypeOfRun         verlet
+MD.FinalTimeStep     5
+MD.InitialTemperature 300.0 K
+ # Output variables
+WriteMDHistory T
+WriteDenchar .true.
+%block PAO.Basis
+MM    0    0.00000
+%endblock PAO.Basis
+WriteXML .false.
+MD.UseSaveXV .false.
+DM.UseSaveDM .false.

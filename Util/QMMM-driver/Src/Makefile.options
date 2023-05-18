@@ -1,0 +1,14 @@
+#
+# Set this variable to 1 in order to enable OMP within the
+# QMMM driver.
+#WITH_QMMM_OMP=1
+WITH_QMMM_OMP=
+
+# Set this variable to 1 in order to enable compilation with
+# newer versions of siesta. Set SIESTA_DIR to the path containing
+# SIESTA/Obj
+#WITH_MODERN_SIESTA=1
+#SIESTA_DIR = /PATH/TO/SIESTA
+WITH_MODERN_SIESTA=1
+SIESTA_DIR = /home/ICN2/fnpedron/Siesta/qmmm-siesta/Obj
+
