@@ -427,7 +427,7 @@ set(libsiesta_sources
   qmmm_interface.F90
   qmmm_mmforces.F90
   qmmm_mneighb.f90
-  qmmm_pcpot.f90
+  qmmm_pcpot.F90
   qmmm_structure.f90
   qsort.F
   radfft.f
