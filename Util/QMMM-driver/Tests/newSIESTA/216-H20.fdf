@@ -9,11 +9,9 @@ WriteForces T
 NumberOfSolventAtoms 3
 
 CoulombType ewald
-#CoulombType cut-off
 QMMM.IncludeQmQmVDW .false.
 
 LaunchSiesta .true.
-NewSIESTA .true.
 
 %block ChemicalSpeciesLabel
  1   1  H
@@ -54,7 +52,6 @@ MM 8.0
 BLO 100.0
 %endblock CutOffRadius
 
- # Output variables
 WriteMDHistory T
 WriteDenchar .true.
 

@@ -2,6 +2,9 @@
 # Single-test makefile template
 #
 # You can edit the SIESTA macro here, or pass it on the command line
+# You may also need to export the following environment variable
+# on some installations:
+#   export PMIX_MCA_gds=hash
 
 name=216-H20
 
