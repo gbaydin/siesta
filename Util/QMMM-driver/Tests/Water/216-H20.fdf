@@ -11,7 +11,7 @@ Deuterium T
 
 QMMM.IncludeQmQmVDW .true.
 
-#NumberMPInodes  1
+NumberMPInodes  1
 LaunchSiesta .true.
 
 %block ChemicalSpeciesLabel

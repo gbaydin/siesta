@@ -5,7 +5,7 @@
 
 name=216-H20
 
-MPI=#mpirun -np 2
+MPI=mpirun -np 2
 
 SIESTA=../../../siesta-qmmm
 

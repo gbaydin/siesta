@@ -12,7 +12,10 @@ contains
   subroutine libsiesta_init()
     !! Calls SIESTA data structure initializations.
     use alloc             , only : re_alloc
-    use atomlist          , only : amass, qtot, iza, zvaltot, initatomlists
+    use atomlist          , only : amass, qtot, iza, zvaltot, initatomlists, &
+                                   qtots
+    use atm_types         , only : species, nspecies
+    use chemical          , only : read_chemical_types, number_of_species
     use files             , only : slabel
     use m_energies        , only : DUext, Eharrs, Eions, Ekinion,   &
                                    Emad, Emeta, Emm, Entropy, FreeE
@@ -34,26 +37,21 @@ contains
     use siesta_options    , only : atmonly, idyn, struct_only, tempinit,  &
                                    rcoor, sname, nmove, neigwanted, negl, &
                                    charnet, do_pdos, fixspin, ia1, ia2,   &
-                                   ifinal, isolve, istart
+                                   ifinal, isolve, istart, total_spin
     use sys               , only : die, bye
     use zmatrix           , only : lUseZmatrix, &
                                    write_canonical_ucell_and_Zmatrix
 #ifdef MPI
     use mpi_siesta        , only : mpi_comm_world
 #endif
-
-    use atomlist          , only : qtots
     use fdf               , only : fdf_get
     use m_spin            , only : spin
     use memory_log        , only : memory_report
     use reinit_m          , only : reinit
-    use siesta_options    , only : total_spin
     use spin_subs_m       , only : init_spin
 
-
     implicit none
-    integer  :: iCrd, ispin, neigmin, nspec
-    integer :: nspin, maxk
+    integer :: iCrd, ispin, neigmin, ispec, nspin, maxk
     logical :: gamma, use_aux_cell
 
 
@@ -102,9 +100,12 @@ contains
     call inittwobody( )
 
     ! Initialize pseudopotentials and atomic orbitals
-    if ( IOnode ) call initatom( nspec )
-    call broadcast( nspec )
-    call broadcast_basis( )
+    call read_chemical_types( )
+    nspecies = number_of_species()
+    allocate( species(nspecies) )
+    do ispec = 1, nspecies
+      species(ispec)%vna%cutoff = 10.0_dp
+    enddo
 
     atmonly = fdf_get( 'Atom-Setup-Only', .false. )
     if ( atmonly ) call bye("End of atom setup")
@@ -144,7 +145,7 @@ contains
     call init_spin()
 
     nspin = spin%H
-    call read_options( na_u, nspec, nspin )
+    call read_options( na_u, nspecies, nspin )
 
     qtot = qtot - charnet ! qtot set in initatomlists, charnet set in redata
 
