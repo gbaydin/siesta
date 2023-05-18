@@ -1,7 +1,7 @@
 program SIESTA_QMMM
 
 !! Program for QM-MM calculations. It uses the SIESTA code to treat at
-!! DFT level the QM subsystem, and an in-house implementation of the
+!! DFT leVel the QM subsystem, and an in-house implementation of the
 !! Amber99 forcefield parametrization to treat the MM subsystem.
 !!
 !! Original idea by D. Scherlis, D. Estrin and P. Ordejon. 2001.
@@ -11,7 +11,7 @@ program SIESTA_QMMM
 !! Solvent implementation using the Amber99 force field parametrization
 !! by A. Crespo and M. Marti. subroutines by M. Marti. 2003.
 !! Further modifications of QM-MM Siesta by A. Crespo and P. Ordejon. 2004.
-!! Developing of SIESTA-QMMM: programf or QM-MM calculations using the SIESTA
+!! DeVeloping of SIESTA-QMMM: programf or QM-MM calculations using the SIESTA
 !! as SUBROUTINE by A. Crespo and P. Ordejon. 2004.
 !! Crespo, May 2005.
 !!
@@ -22,16 +22,14 @@ program SIESTA_QMMM
 
   !! Modules that come from SIESTA.
   use alloc               , only : re_alloc
-  use atmfuncs            , only : nofis, rcut
-  use atomlist            , only : rmaxo, no_s, iaorb, iphorb, amass, datm, &
-                                   indxua
-  use fdf                 , only : fdf_boolean, fdf_integer, fdf_physical, &
-                                   fdf_string
+  use atomlist            , only : amass
+  use fdf                 , only : fdf_shutdown, fdf_get
   use files               , only : slabel
   use qmmm_fsiesta        , only : siesta_units, siesta_quit, create_fifos, &
                                    siesta_send_coordinates, &
                                    siesta_receive_forces
   use m_energies          , only : Ekinion, Etot
+  use m_fixed             , only : fixed
   use m_forces            , only : fa, cfa, ntcon
   use m_intramol_pressure , only : remove_intramol_pressure
   use m_kinetic           , only : tempion
@@ -39,20 +37,23 @@ program SIESTA_QMMM
   use m_steps             , only : inicoor, fincoor, istp
   use m_stress            , only : cstress, kin_stress, mstress, tstress, stress
   use m_timestamp         , only : timestamp
-  use parallel            , only : Node, IOnode
+  use parallel            , only : Node, IOnode, Nodes
   use precision           , only : dp
-  use siesta_geom         , only : na_s, na_u, ucell, &
-                                   vcell, xa, va, isa, volume_of_some_cell
+  use siesta_geom         , only : na_u, ucell, vcell, xa, va, isa, &
+                                   volume_of_some_cell
   use sys                 , only : die
   use siesta_cml          , only : cml_p
-  use siesta_options      , only : bulkm, charnet, dt, g2cut, sname, strtol, &
-                                   RemoveIntraMolecularPressure, usesavedm,  &
-                                   usesavexv, tp, tempinit
-  use units               , only : amu, ang, ev
+  use siesta_options      , only : bulkm, charnet, dt, sname, strtol, usesavexv, &
+                                   RemoveIntraMolecularPressure, tp, tempinit
+  use units               , only : amu, Ang, eV
   use write_subs          , only : siesta_write_forces, &
                                    siesta_write_stress_pressure
   use zmatrix             , only : lUseZmatrix, iofaZmat, &
                                    CartesianForce_to_ZmatForce
+#ifdef MPI
+  use mpi_siesta          , only : MPI_Comm_World, MPI_Init, MPI_Comm_Rank, &
+                                   MPI_Comm_Size, MPI_Finalize
+#endif
 
   ! Modules from this QMMM implementation.
   use assign_qmmm         , only : assign_atoms
@@ -63,7 +64,7 @@ program SIESTA_QMMM
   use linkatoms           , only : linkatom, numlink, linkmm, linkmm2, linkqm, &
                                    fa_link, elink, distl, kch, rch, pclinkmm,  &
                                    Emlink, parametro, link_bondeq, link_kbond, &
-                                   link_kangle, num_linkqm, num_linkmm,        &
+                                   link_kAngle, num_linkqm, num_linkmm,        &
                                    linkqmtype, num_resonances, resonance, rlink
   use linkatoms           , only : link1, link2, link3, get_link_ff_parameters,&
                                    get_numlink
@@ -89,31 +90,23 @@ program SIESTA_QMMM
                                    siesta_qmmm_usesavexv, fc_idyn, therm_idyn, &
                                    include_qmqm_vdw, read_siesta_qmmm_options, &
                                    mmsteps, wricoord
-  use fdf     , only : fdf_shutdown
-  use m_fixed , only : fixed
-
   implicit none
 
-
   ! General variables.
-  integer  :: i, ia, io, noa, istep, iunit, ix, j, jx, nspec, is, step, &
-              ntplext, nspinext, nm(3), nml(3), ntml(3), nmpl, ntm(3),  &
-              ntpl, resonance_id
-  logical  :: overflow, found, foundxv, relaxd, qm , mm, IsDiag
+  integer  :: i, ia, io, noa, istep, ix, j, jx, nspec, is, step, &
+              resonance_id, iunit
+  logical  :: found, foundxv, relaxd, qm, mm
   real(dp) :: alat, ewald_alpha, kewald_cutoff, volume, &
               electrode_length, smooth_length, cell(3,3)
 
   character(len=80) :: coulombtype
   character(len=224):: siesta_qmmmslabel
   character(len=40) :: siestaslabel
-  character(len=45) :: filerho, filevqm
 
   ! These should probably have their initialisations elsewhere.
-  integer :: restart_istep = 0
-  logical :: harrisdens           = .false., &
-             killvext             = .false., &
-             null_mm_charges      = .true. , &
-             smoothpotential      = .false.
+  integer :: restart_istep   = 0
+  logical :: null_mm_charges = .true. , &
+             smoothpotential = .false.
 
   ! Allocatables should be changed to pointers for consistency.
   integer         , allocatable :: isa_qm(:), iza_qm(:)
@@ -127,30 +120,30 @@ program SIESTA_QMMM
   character(len=4) , allocatable, save :: atname(:), aaname(:), &
                                           attype(:), qmattype(:)
   character(len=5) , allocatable, save :: bondtype(:)
-  character(len=8) , allocatable, save :: angletype(:)
+  character(len=8) , allocatable, save :: Angletype(:)
   character(len=11), allocatable, save :: dihetype(:), imptype(:)
 
 
-  integer , allocatable, save :: atange(:,:,:), atangm(:,:,:), atdihe(:,:,:), &
+  integer , allocatable, save :: atAnge(:,:,:), atAngm(:,:,:), atdihe(:,:,:), &
                                  atdihm(:,:,:), atimp(:,:,:) , ng1(:,:)     , &
                                  aanum(:)     , multidihe(:) , multiimp(:)  , &
-                                 bondxat(:)   , angexat(:)   , dihexat(:)   , &
-                                 dihmxat(:)   , angmxat(:)   , impxat(:)    , &
+                                 bondxat(:)   , Angexat(:)   , dihexat(:)   , &
+                                 dihmxat(:)   , Angmxat(:)   , impxat(:)    , &
                                  izs(:)       , qmstep(:)    , &
                                  graphite_layer_no(:)
-  real(dp), allocatable, save :: kbond(:), bondeq(:), kangle(:) , angleeq(:), &
+  real(dp), allocatable, save :: kbond(:), bondeq(:), kAngle(:) , Angleeq(:), &
                                  kdihe(:), diheeq(:), perdihe(:), kimp(:)   , &
                                  impeq(:), perimp(:), rmm(:,:)  , masst(:)  , &
                                  Em(:)   , Rm(:)    , pc(:)     , rqm(:,:)  , &
                                  rclas(:,:), fce_amber(:,:)
 
-  integer  :: na_qm, na_mm, natot, nfree, nparm, imm, nroaa, nbond, nangle, &
+  integer  :: na_qm, na_mm, natot, nfree, nparm, imm, nroaa, nbond, nAngle, &
               ndihe, nimp, atxres(20000), totcoor, ncount, int_dummy, nrestr
   logical  :: constropt, actualiz, free, water, foundcrd, &
               foundvat, foundva, writeipl, debug
   real(dp) :: Etots, Etot_amber, sfc, kcal, rcorteqm, rcortemm, &
               Elj, Eelec, stress_amber(3,3), fovermp, kin, tempe, &
-              mscell(3,3),scell(3,3)
+              mscell(3,3), scell(3,3), rmaxvec
 
   ! Constrained optimization variables
   integer  :: nstepconstr, istepconstr, istep_mv
@@ -170,6 +163,15 @@ program SIESTA_QMMM
   ! Format strings
   character(len=50) :: fmt1, fmtIERR, fmt2
 
+#ifdef MPI
+    integer  :: MPIerror  ! Return error code in MPI routines
+
+    ! Initialise MPI and set processor number
+    call MPI_Init( MPIerror )
+    call MPI_Comm_Rank( MPI_Comm_World, Node , MPIerror )
+    call MPI_Comm_Size( MPI_Comm_World, Nodes, MPIerror )
+#endif
+
   fmt1    = '(/,"siesta-qmmm: ",71(1h*))'
   fmt2    = '("siesta-qmmm: ",71(1h*))'
   fmtIERR = '("siesta-qmmm:                  INPUT ERROR")'
@@ -178,8 +180,8 @@ program SIESTA_QMMM
   relaxd   = .false.; qm = .true.; mm = .true.
   ntcon    = 0
   tempion  = 0.0_dp; tp    = 0.0_dp; vcell = 0.0_dp;
-  strtol   = 0.0_dp; bulkm = 0.0_dp
-  nml(1:3) = 1 ; ntm = 0; ntpl = 1 ; nparm = 500
+  strtol   = 0.0_dp; bulkm = 0.0_dp; nparm = 500
+  rmaxvec  = 10.0_dp
   lattice_type = 'D'
 
   ! So far only serial version of siesta-qmmm
@@ -203,17 +205,16 @@ program SIESTA_QMMM
   call wri_set_filenames( siesta_qmmmslabel )
 
   ! Read the number of QM atoms. Some of this options are re-read in SIESTA.
-  na_qm = fdf_integer( 'NumberOfAtoms', 0 )
+  na_qm = fdf_get( 'NumberOfAtoms', 0 )
   if ( na_qm == 0 ) then
     write(6,'(/a)') 'siesta-qmmm: Running with no QM atoms.'
     qm = .false.
   else
-    ! Initialize slabel, filerho and filevqm
     siestaslabel = trim(siesta_qmmmslabel) // '.siesta'
   endif
 
   ! Read the number of species
-  nspec = fdf_integer( 'NumberOfSpecies', 0 )
+  nspec = fdf_get( 'NumberOfSpecies', 0 )
   allocate( atsym(1), isa_qm(1) )
   if ( qm ) then
     if ( nspec == 0) &
@@ -239,7 +240,7 @@ program SIESTA_QMMM
 
 
   ! Read the number of MM atoms
-  na_mm = fdf_integer( 'NumberOfSolventAtoms', 0 )
+  na_mm = fdf_get( 'NumberOfSolventAtoms', 0 )
   if ( na_mm == 0 ) then
     write(6,'(/a)') 'siesta-qmmm: Running with no MM atoms'
     mm = .false.
@@ -257,8 +258,8 @@ program SIESTA_QMMM
               listqmmm(na_mm), fce_amber(3,na_mm) )
     call memory( 'A', 'D', 12*na_mm, 'siesta-qmmm' )
 
-    allocate( kbond(nparm), bondeq(nparm), bondtype(nparm), kangle(nparm), &
-              angleeq(nparm), angletype(nparm)  )
+    allocate( kbond(nparm), bondeq(nparm), bondtype(nparm), kAngle(nparm), &
+              Angleeq(nparm), Angletype(nparm)  )
     call memory( 'A', 'D', 6*nparm, 'siesta-qmmm' )
 
     allocate( kdihe(nparm)  , diheeq(nparm), dihetype(nparm), multidihe(nparm),&
@@ -266,12 +267,12 @@ program SIESTA_QMMM
               multiimp(nparm), perimp(nparm) )
     call memory( 'A', 'D', 10*nparm, 'siesta-qmmm' )
 
-    allocate( atange(na_mm,25,2), atangm(na_mm,25,2), atdihe(na_mm,100,3), &
+    allocate( atAnge(na_mm,25,2), atAngm(na_mm,25,2), atdihe(na_mm,100,3), &
               atdihm(na_mm,100,3) )
     call memory( 'A', 'D', 300*na_mm, 'siesta-qmmm' )
 
-    allocate( bondxat(na_mm), angexat(na_mm), dihexat(na_mm), dihmxat(na_mm), &
-              angmxat(na_mm), impxat(na_mm) , atimp(na_mm,25,4) )
+    allocate( bondxat(na_mm), Angexat(na_mm), dihexat(na_mm), dihmxat(na_mm), &
+              Angmxat(na_mm), impxat(na_mm) , atimp(na_mm,25,4) )
     call memory( 'A', 'D', 106*na_mm, 'siesta-qmmm' )
 
     allocate( Em(na_qm+na_mm), Rm(na_qm+na_mm) )
@@ -283,9 +284,9 @@ program SIESTA_QMMM
     nparm     = 500
 
     call mm_assign( na_qm, na_mm, nroaa, Em, Rm, attype, pc, ng1, bondxat,  &
-                    angexat, atange, angmxat, atangm, dihexat, atdihe,      &
+                    Angexat, atAnge, Angmxat, atAngm, dihexat, atdihe,      &
                     dihmxat, atdihm, impxat, atimp, nbond, kbond, bondeq,   &
-                    bondtype, nangle, kangle, angleeq, angletype, ndihe,    &
+                    bondtype, nAngle, kAngle, Angleeq, Angletype, ndihe,    &
                     kdihe, diheeq, dihetype, multidihe, perdihe, nimp, kimp,&
                     impeq, imptype, multiimp, perimp, nparm, aaname, atname,&
                     aanum, qmattype, rmm, graphite_layer_no, rcorteqmmm,    &
@@ -303,7 +304,7 @@ program SIESTA_QMMM
     if ( abs(charnet) < 0.001 ) charnet = 0.0_dp
   endif ! mm
 
-  debug = fdf_boolean( 'SolventDebug', .false. )
+  debug = fdf_get( 'SolventDebug', .false. )
   linkatom = .false.
 
   if ( qm .and. (.not. mm) ) then
@@ -355,7 +356,7 @@ program SIESTA_QMMM
       allocate( parametro(num_resonances,numlink,25,4),&
                 link_bondeq(num_resonances,numlink),   &
                 link_kbond(num_resonances,numlink),    &
-                link_kangle(num_resonances,numlink,3)  )
+                link_kAngle(num_resonances,numlink,3)  )
       call memory( 'A', 'I', 100*num_resonances*numlink, 'siesta-qmmm' )
       call memory( 'A', 'D',   5*num_resonances*numlink, 'siesta-qmmm' )
 
@@ -371,9 +372,9 @@ program SIESTA_QMMM
       ! Sets parameters for all LinkAtoms
       call link1( ng1, na_qm, na_mm, attype, qmattype, nparm, nbond, bondtype, &
                   bondeq, rqm, rmm, nspec, debug, ucell, lattice_type )
-      call get_link_ff_parameters( na_mm, nparm, nbond, nangle, ndihe,       &
-                                   bondtype, angletype, dihetype, linkqmtype,&
-                                   attype, kbond, bondeq, kangle, kdihe )
+      call get_link_ff_parameters( na_mm, nparm, nbond, nAngle, ndihe,       &
+                                   bondtype, Angletype, dihetype, linkqmtype,&
+                                   attype, kbond, bondeq, kAngle, kdihe )
       ! Sets to zero Em for HL and CQM
       do i = 1, numlink
         Em(linkqm(i,1:num_linkqm(i))) = 0.0_dp
@@ -408,15 +409,14 @@ program SIESTA_QMMM
   nfree = natot ; blocklist = 0 ; step = 0; nstepconstr = 0
   constropt = .false.; free = .false.; foundvat = .false.
 
-  constropt = fdf_block_qmmm( 'ConstrainedOpt', iunit   )
-  free      = fdf_block_qmmm( 'FreeEnergy'    , iunit   )
-  writeipl  = fdf_boolean(    'WriteIniParLas', .false. )
+  constropt = fdf_block_qmmm( 'ConstrainedOpt', iunit )
+  free      = fdf_get( 'FreeEnergy'    , .false.   )
+  writeipl  = fdf_get( 'WriteIniParLas', .false. )
 
   ! Variables related to the smooth of the MM potential
-  killvext         = fdf_boolean( 'KillAfterVEXT'  , .false. )
-  smoothpotential  = fdf_boolean( 'SmoothPotential', .false. )
-  electrode_length = fdf_physical( 'ElectrodeLength', 5.0_dp, 'Bohr' )
-  smooth_length    = fdf_physical( 'SmoothLength'   , 5.0_dp, 'Bohr' )
+  smoothpotential  = fdf_get( 'SmoothPotential', .false. )
+  electrode_length = fdf_get( 'ElectrodeLength', 5.0_dp, 'Bohr' )
+  smooth_length    = fdf_get( 'SmoothLength'   , 5.0_dp, 'Bohr' )
 
   ! Read simulation data
   call read_siesta_qmmm_options( )
@@ -453,7 +453,7 @@ program SIESTA_QMMM
 
   ! Read the Coulomb type cut-off (non-periodic) or ewald (periodic) for the MM
   ! potential and QM/MM interaction calculation.
-  coulombtype = fdf_string( 'Coulombtype', 'cut-off' )
+  coulombtype = fdf_get( 'Coulombtype', 'cut-off' )
   call ewald_coeff( rcortemm, ewald_alpha, kewald_cutoff )
   if ( (.not. qm) .and. mm ) then
     call write_input_debug( na_mm, na_qm, nspec, isa_qm, rclas, ucell, .true. )
@@ -467,7 +467,7 @@ program SIESTA_QMMM
   ! from INPUT_DEBUG rather than from STANDARD INPUT.
   call libsiesta_init()
 
-  ! Now the file 'INPUT_DEBUG' must be removed to prevent the SIESTA program
+  ! Now the file 'INPUT_DEBUG' must be removed to preVent the SIESTA program
   ! to read from this file.
   call rename( "INPUT_DEBUG", "FORMER_INPUT_DEBUG" )
 
@@ -506,7 +506,7 @@ program SIESTA_QMMM
     ! Build initial velocities according to Maxwell-Bolzmann distribution
     call vmb( na_u, tempinit, amass, xa, isa, va )
 
-    ! Impose constraints to atomic movements by changing forces
+    ! Impose constraints to atomic movements by chAnging forces
     call qmmm_fixed2( na_qm, na_mm, na_u, nfree, blocklist, blockqmmm, fa, &
                       cfa, va )
     call add_siesta_qmmm_ntcon( ucell, na_qm, na_mm, isa, amass, xa, blocklist,&
@@ -662,7 +662,7 @@ program SIESTA_QMMM
       write(6,'(9x,a,2x,i6)')'siesta-qmmm:  Begin Step= ',istep
       write(6,'(7x,A,2/)')    '********************************'
 
-      ! Update the Neb list every mneigh_freq steps
+      ! Update the Neb list eVery mneigh_freq steps
       actualiz = .false.
       if ( (mod(istep,mneigh_freq) == 0) .or. (istep == inicoor) ) &
         actualiz = .true.
@@ -677,7 +677,7 @@ program SIESTA_QMMM
 
       if ( qm .and. mm .and. actualiz ) &
         call update_qmmm_mneighb( na_qm, na_mm, na_u, atname, aaname, xa,&
-                                  ucell, pc, rcorteqmmm, rmaxo, actualiz,&
+                                  ucell, pc, rcorteqmmm, rmaxvec, actualiz,&
                                   lattice_type, include_qmqm_vdw )
 
       ! Calculate Energy and Forces using Siesta as Subroutine
@@ -724,12 +724,12 @@ program SIESTA_QMMM
           call qmmm_timer( 'MMenergy', 1 )
           call mm_ene_fce( na_u, na_qm, na_mm, ng1, xa, Em, Rm, pc,     &
                            Etot_amber, fce_amber, stress_amber, attype, &
-                           nbond, nangle, ndihe, nimp, multidihe,       &
-                           multiimp, kbond, bondeq, kangle, angleeq,    &
+                           nbond, nAngle, ndihe, nimp, multidihe,       &
+                           multiimp, kbond, bondeq, kAngle, Angleeq,    &
                            kdihe, diheeq, kimp, impeq, perdihe, perimp, &
-                           bondtype, angletype, dihetype, imptype,      &
-                           bondxat, angexat, angmxat, dihexat, dihmxat, &
-                           impxat, atange, atangm, atdihe, atdihm,      &
+                           bondtype, Angletype, dihetype, imptype,      &
+                           bondxat, Angexat, Angmxat, dihexat, dihmxat, &
+                           impxat, atAnge, atAngm, atdihe, atdihm,      &
                            atimp, nparm, graphite_layer_no, actualiz,   &
                            rcortemm, atname, aaname, sfc, water, amass, &
                            ucell, lattice_type, coulombtype, ewald_alpha,&
@@ -754,7 +754,7 @@ program SIESTA_QMMM
         ! Calculation of LinkAtom Energy and Forces
         if ( qm .and. mm .and. linkatom ) then
           call link2( xa, na_u, na_mm, fa, stress, nparm, ndihe, &
-                      multidihe, kbond, bondeq, kangle, angleeq, &
+                      multidihe, kbond, bondeq, kAngle, Angleeq, &
                       kdihe, diheeq, perdihe, Elink, lattice_type, ucell )
           ! Set again link atmos parameters to zero for next step
           do i = 1, numlink
@@ -816,7 +816,7 @@ program SIESTA_QMMM
         ! Compute stress without internal molecular pressure
         call remove_intramol_pressure( ucell, stress, na_u, xa, fa, mstress)
 
-        ! Impose constraints to atomic movements by changing forces
+        ! Impose constraints to atomic movements by chAnging forces
         if ( RemoveIntraMolecularPressure ) then
           ! Consider intramolecular pressure-removal as another
           ! kind of constraint
@@ -827,7 +827,7 @@ program SIESTA_QMMM
                       cfa, ntcon )
         endif
 
-        ! Impose constraints to atomic movements by changing forces
+        ! Impose constraints to atomic movements by chAnging forces
         call qmmm_fixed2( na_qm, na_mm, na_u, nfree, blocklist, blockqmmm,&
                           fa, cfa, va )
         call add_siesta_qmmm_ntcon( ucell, na_qm, na_mm, isa, amass, xa, &
@@ -939,5 +939,9 @@ program SIESTA_QMMM
   call qmmm_timer( 'Siesta-qmmm', 2 )
   call qmmm_timer( 'all', 3 )
   call timestamp('End of run')
+
+#if MPI
+  call MPI_Finalize( MPIerror )
+#endif
 
 end program SIESTA_QMMM

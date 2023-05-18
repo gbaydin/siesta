@@ -39,7 +39,7 @@ contains
 
   subroutine read_siesta_qmmm_options( )
     !! Reads the input QMMM options.
-    use fdf       , only : fdf_boolean, fdf_integer, fdf_string
+    use fdf       , only : fdf_get
     use m_qmmm_fdf, only : fdf_block_qmmm, leqi
     use sys       , only : die
 
@@ -49,25 +49,25 @@ contains
     logical           :: default
 
     ! Write coordinate variable
-    wricoord = fdf_integer( 'WriteCoordinates', 1 )
+    wricoord = fdf_get( 'WriteCoordinates', 1 )
     write( 6,'(a,i5,a)' ) &
       'read: Write coordinates each           = ', wricoord, '  steps'
 
     ! MMxQM steps
-    mmsteps = fdf_integer( 'MD.MMxQMsteps', 1 )
+    mmsteps = fdf_get( 'MD.MMxQMsteps', 1 )
     write(6,'(a,i5)') &
          'read: MM x QM steps                    = ', mmsteps
 
-    launch_siesta_flag    = fdf_boolean( 'LaunchSiesta'  , .false. )
-    new_siesta            = fdf_boolean( 'NewSiesta'     , .false. )
-    parallel_command      = fdf_string(  'MPICommand'    , 'mpirun')
+    launch_siesta_flag    = fdf_get( 'LaunchSiesta'  , .false. )
+    new_siesta            = fdf_get( 'NewSiesta'     , .false. )
+    parallel_command      = fdf_get(  'MPICommand'    , 'mpirun')
 
     ! Options readed here instead of siesta_options
-    default               = fdf_boolean( 'UseSaveData'   , .false. )
-    siesta_qmmm_usesavexv = fdf_boolean( 'MD.UseSaveXV'  , default )
-    mneigh_freq           = fdf_integer( 'NebListFreq'   , 10      )
-    center_qm_system      = fdf_boolean( 'CenterQmSystem', .false. )
-    dyntype               = fdf_string(  'MD.TypeOfRun'  ,'cg'     )
+    default               = fdf_get( 'UseSaveData'   , .false. )
+    siesta_qmmm_usesavexv = fdf_get( 'MD.UseSaveXV'  , default )
+    mneigh_freq           = fdf_get( 'NebListFreq'   , 10      )
+    center_qm_system      = fdf_get( 'CenterQmSystem', .false. )
+    dyntype               = fdf_get(  'MD.TypeOfRun'  ,'cg'     )
 
     if ( leqi(dyntype,'cg') .or. leqi(dyntype,'broyden') .or. &
          leqi(dyntype,'fire') ) then
@@ -78,7 +78,7 @@ contains
       therm_idyn = .true.
     endif
 
-    include_qmqm_vdw = fdf_boolean( 'QMMM.IncludeQmQmVDW', .false. )
+    include_qmqm_vdw = fdf_get( 'QMMM.IncludeQmQmVDW', .false. )
 
     if ( include_qmqm_vdw ) then
       if ( fdf_block_qmmm( 'MM.Potentials', iunit ) ) &

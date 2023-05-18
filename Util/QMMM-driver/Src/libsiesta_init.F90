@@ -12,59 +12,38 @@ contains
   subroutine libsiesta_init()
     !! Calls SIESTA data structure initializations.
     use alloc             , only : re_alloc
-    use atomlist          , only : amass, qtot, iza, zvaltot, initatomlists, &
-                                   qtots
+    use atomlist          , only : initatomlists, amass, qtot, iza, zvaltot
     use atm_types         , only : species, nspecies
     use chemical          , only : read_chemical_types, number_of_species
     use files             , only : slabel
+    use fdf               , only : fdf_get
     use m_energies        , only : DUext, Eharrs, Eions, Ekinion,   &
                                    Emad, Emeta, Emm, Entropy, FreeE
     use m_forces          , only : fa, cfa
-    use m_iostruct        , only : write_struct, read_struct
+    use m_iostruct        , only : write_struct
     use m_ioxv            , only : xv_file_read
-    use m_mpi_utils       , only : broadcast
     use m_steps           , only : inicoor, fincoor, istp
     use m_struct_init     , only : struct_init
-    use m_timestamp       , only : timestamp
-    use m_wallclock       , only : wallclock
+    use memory_log        , only : memory_report
     use metaforce         , only : initmeta
     use molecularmechanics, only : inittwobody
     use parallel          , only : Node, Nodes, IOnode
     use precision         , only : dp
+    use reinit_m          , only : reinit
     use siesta_cmlsubs    , only : siesta_cml_init
-    use siesta_geom       , only : na_u, ucell, scell, shape, mscell, xa, &
-                                   va, isa
-    use siesta_options    , only : atmonly, idyn, struct_only, tempinit,  &
-                                   rcoor, sname, nmove, neigwanted, negl, &
-                                   charnet, do_pdos, fixspin, ia1, ia2,   &
-                                   ifinal, isolve, istart, total_spin
+    use siesta_geom       , only : na_u, ucell, shape, xa, va, isa
+    use siesta_options    , only : idyn, tempinit, sname, nmove, &
+                                   charnet, ia1, ia2, ifinal, istart
     use sys               , only : die, bye
     use zmatrix           , only : lUseZmatrix, &
                                    write_canonical_ucell_and_Zmatrix
-#ifdef MPI
-    use mpi_siesta        , only : mpi_comm_world
-#endif
-    use fdf               , only : fdf_get
-    use m_spin            , only : spin
-    use memory_log        , only : memory_report
-    use reinit_m          , only : reinit
-    use spin_subs_m       , only : init_spin
 
     implicit none
-    integer :: iCrd, ispin, neigmin, ispec, nspin, maxk
-    logical :: gamma, use_aux_cell
-
-
-#ifdef MPI
-    integer  :: MPIerror  ! Return error code in MPI routines
-
-    ! Initialise MPI and set processor number
-    call MPI_Init( MPIerror )
-    call MPI_Comm_Rank( MPI_Comm_World, Node , MPIerror )
-    call MPI_Comm_Size( MPI_Comm_World, Nodes, MPIerror )
-#endif
+    integer :: ispec
+    logical :: atmonly, struct_only
 
     IOnode = ( Node == 0 )
+
     ! Print version information
     if ( IOnode ) then
       write(6,"(/,a,/)") " --- Initializing libsiesta data structures --- "
@@ -117,7 +96,7 @@ contains
     ! Early exit if only checking the structure.
     struct_only = fdf_get( 'Output-Structure-Only', .false. )
 
-    if ( IONode ) then
+    if ( IOnode ) then
       call write_struct( ucell, na_u, isa, iza, xa )
       if ( lUseZmatrix ) &
         call write_canonical_ucell_and_Zmatrix( filename = &
@@ -126,7 +105,7 @@ contains
     if ( struct_only ) call bye( "End of structure processing." )
     ! End of Initial Structure Processing.
 
-    if ( Node == 0 ) then
+    if ( IOnode ) then
       write(6,'(/,a,20("*"),a,28("*"))') "siesta: ", " Simulation parameters "
       write(6,'(a)') 'siesta:'
       write(6,'(a)') 'siesta: The following are some of the parameters'//&
@@ -141,11 +120,7 @@ contains
     nullify( fa, cfa )
     call re_alloc( fa , 1, 3, 1, na_u, "fa" , "siesta_init" )
     call re_alloc( cfa, 1, 3, 1, na_u, "cfa", "siesta_init" )
-
-    call init_spin()
-
-    nspin = spin%H
-    call read_options( na_u, nspecies, nspin )
+    call read_options( na_u, nspecies, 1 )
 
     qtot = qtot - charnet ! qtot set in initatomlists, charnet set in redata
 
@@ -163,26 +138,9 @@ contains
       endif
     endif
 
-    ! Calculate spin populations for fixed spin case...
-    if ( fixspin ) then
-      if ( .not.spin%Col ) call die( 'siesta: ERROR: ' //&
-             'You can only fix the spin of the system' //&
-             ' for collinear spin polarized calculations.' )
-
-      qtots(1) = (qtot + total_spin) * 0.5_dp
-      qtots(2) = (qtot - total_spin) * 0.5_dp
-      if ( IOnode ) then
-        write(6,"(a,f12.6)") 'Total number of UP electrons: '  , qtots(1)
-        write(6,"(a,f12.6)") 'Total number of DOWN electrons: ', qtots(2)
-      endif
-    else
-      ! Distribute electrons equally per spin
-      ! (For spin%spinor = 1, qtots(2) should not be referenced)
-      qtots(:) = qtot / spin%spinor
-    endif
-
     ! Madelung correction for charged systems.
-    if ( abs(charnet) > 1.0e-10_dp) call madelung( ucell, shape, charnet, Emad )
+    if ( abs(charnet) > 1.0e-10_dp) &
+      call madelung( ucell, shape, charnet, Emad )
 
     ! Initialise metadynamic forces if required
     call initmeta( )
@@ -212,7 +170,7 @@ contains
 
     istp = 0
     call timer( 'Setup', 2 )
-    if ( ionode ) call pxfflush( 6 )
+    if ( IOnode ) call pxfflush( 6 )
 
   end subroutine libsiesta_init
 end module m_libsiesta_init
