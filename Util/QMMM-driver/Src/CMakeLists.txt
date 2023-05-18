@@ -12,13 +12,10 @@ set(sources
   libsiesta_init.F90
   linkatoms.F90
   ljef.F90
-  m_fill_auxrho.f90
   mm_assign.f90
   mm_ene_fce.f90
-  mmforce.f90
   m_qmmm_fdf.f90
   pbc.f90
-  pcpot.f90
   qmmm_fixed.F90
   qmmm_fsiesta.F90
   qmmm_ioxv.f90
