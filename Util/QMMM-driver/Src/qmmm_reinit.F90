@@ -17,7 +17,8 @@ contains
     character(len=*), intent(out) :: sname
       !! System name.
 
-    character(len=20)  :: tstring, filein, fileout, sname_default, slabel_default
+    character(len=20)  :: tstring, fileout, sname_default, slabel_default
+    character(len=255) :: filein
     character(len=150) :: line
     integer            :: count, length, lun, lun_tmp, lun_block_tmp, ios
     logical            :: debug_input, file_exists
@@ -88,7 +89,7 @@ contains
       endif
 
       fileout = 'fdf.log'
-      call fdf_init( filein, fileout )
+      call fdf_init( trim(filein), fileout )
 
       ! Defile Name of the system ...
       sname_default = 'SiestaSystem'

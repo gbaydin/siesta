@@ -93,11 +93,10 @@ program SIESTA_QMMM
   implicit none
 
   ! General variables.
-  integer  :: i, ia, io, noa, istep, ix, j, jx, nspec, is, step, &
-              resonance_id, iunit
-  logical  :: found, foundxv, relaxd, qm, mm
+  integer  :: i, ia, istep, ix, j, jx, nspec, step, iunit
+  logical  :: foundxv, relaxd, qm, mm
   real(dp) :: alat, ewald_alpha, kewald_cutoff, volume, &
-              electrode_length, smooth_length, cell(3,3)
+              electrode_length, smooth_length
 
   character(len=80) :: coulombtype
   character(len=224):: siesta_qmmmslabel
@@ -143,7 +142,7 @@ program SIESTA_QMMM
               foundvat, foundva, writeipl, debug
   real(dp) :: Etots, Etot_amber, sfc, kcal, rcorteqm, rcortemm, &
               Elj, Eelec, stress_amber(3,3), fovermp, kin, tempe, &
-              mscell(3,3), scell(3,3), rmaxvec
+              mscell(3,3), scell(3,3)
 
   ! Constrained optimization variables
   integer  :: nstepconstr, istepconstr, istep_mv
@@ -181,7 +180,6 @@ program SIESTA_QMMM
   ntcon    = 0
   tempion  = 0.0_dp; tp    = 0.0_dp; vcell = 0.0_dp;
   strtol   = 0.0_dp; bulkm = 0.0_dp; nparm = 500
-  rmaxvec  = 10.0_dp
   lattice_type = 'D'
 
   ! So far only serial version of siesta-qmmm
@@ -677,7 +675,7 @@ program SIESTA_QMMM
 
       if ( qm .and. mm .and. actualiz ) &
         call update_qmmm_mneighb( na_qm, na_mm, na_u, atname, aaname, xa,&
-                                  ucell, pc, rcorteqmmm, rmaxvec, actualiz,&
+                                  ucell, pc, rcorteqmmm, actualiz,       &
                                   lattice_type, include_qmqm_vdw )
 
       ! Calculate Energy and Forces using Siesta as Subroutine

@@ -44,7 +44,7 @@ contains
     use sys       , only : die
 
     implicit none
-    character(len=22) :: dyntype
+    character(len=80) :: dyntype
     integer           :: iunit
     logical           :: default
 

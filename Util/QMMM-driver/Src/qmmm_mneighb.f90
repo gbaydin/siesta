@@ -62,8 +62,8 @@ module qmmm_mm_neighbour
     !! Maximum distance for neighbours.
 contains
 
-  subroutine update_qmmm_mneighb( na_qm, na_mm, natot, noat, noaa, r,     &
-                                  qmcell, pc, rcut_qmmm, rmaxo, do_update,&
+  subroutine update_qmmm_mneighb( na_qm, na_mm, natot, noat, noaa, r, &
+                                  qmcell, pc, rcut_qmmm, do_update,   &
                                   lattice_type, include_qmqm_vdw )
     use alloc    , only : re_alloc, de_alloc
     use functions, only : vec_norm
@@ -85,8 +85,6 @@ contains
       !! MM residue names.
     real(dp)        , intent(in)    :: rcut_qmmm
       !! Cut-off radius for QM-MM interactions.
-    real(dp)        , intent(in)    :: rmaxo
-      !! Maximum orbital range.
     real(dp)        , intent(in)    :: r(3,natot)
       !! Atomic coordinates.
     real(dp)        , intent(in)    :: pc(na_mm)
@@ -764,7 +762,7 @@ contains
         ixx     = 1 + nx * ( ix -1 )
         dplane  = 1.0_dp / SQRT( DDOT( nx, rcell(ixx:ixx+nx-1), 1, &
                                            rcell(ixx:ixx+nx-1), 1 ) )
-        nmx(ix) = 0.999_dp * dplane * NCR / rrange
+        nmx(ix) = INT( 0.999_dp * dplane * NCR / rrange )
         if ( nmx(ix) <= 0 ) nmx(ix) = 1
         nm = nm * nmx(ix)
       enddo
@@ -786,7 +784,7 @@ contains
         ixx       = 1 + nx * ( ix -1 )
         dplane    = 1.0_dp / SQRT( DDOT(nx, rmcell(ixx:ixx+nx-1), 1, &
                                             rmcell(ixx:ixx+nx-1), 1) )
-        nnx(ix)   = rrange / dplane + 1
+        nnx(ix)   = INT(rrange / dplane) + 1
         j1nx(ix)  = 0
         j2nx(ix)  = 1
         i1nx(ix)  = -nnx(ix)
@@ -1308,7 +1306,7 @@ contains
         ixx     = 1 + nx * ( ix -1 )
         dplane  = 1.0_dp / SQRT( DDOT( nx, rcell(ixx:ixx+nx-1), 1, &
                                            rcell(ixx:ixx+nx-1), 1 ) )
-        nmx(ix) = 0.999_dp * dplane * NCR / rrange
+        nmx(ix) = INT(0.999_dp * dplane * NCR / rrange)
         if ( nmx(ix) <= 0 ) nmx(ix) = 1
         nm = nm * nmx(ix)
       enddo
@@ -1330,7 +1328,7 @@ contains
         ixx       = 1 + nx * ( ix -1 )
         dplane    = 1.0_dp / SQRT( DDOT(nx, rmcell(ixx:ixx+nx-1), 1, &
                                             rmcell(ixx:ixx+nx-1), 1) )
-        nnx(ix)   = rrange / dplane + 1
+        nnx(ix)   = INT(rrange / dplane) + 1
         j1nx(ix)  = 0
         j2nx(ix)  = 1
         i1nx(ix)  = -nnx(ix)

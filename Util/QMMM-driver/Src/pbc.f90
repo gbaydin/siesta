@@ -115,7 +115,7 @@ contains
       if (lattice_type=='D') then
 
          do k=1,3
-            dr(k) = dr(k) - ANINT(dr(k)/cell(k,k))*cell(k,k)
+            dr(k) = dr(k) - INT(ANINT(dr(k)/cell(k,k))*cell(k,k))
          enddo
 
       else
@@ -123,7 +123,7 @@ contains
          do k=1,3
 !     Here it is assumed that kcell is matrix of the reciprocal vectors
 !     without 2*pi factor
-            nk=ANINT(dr(1)*kcell(k,1)+dr(2)*kcell(k,2)+dr(3)*kcell(k,3))
+            nk=INT(ANINT(dr(1)*kcell(k,1)+dr(2)*kcell(k,2)+dr(3)*kcell(k,3)))
             if (nk.ne.0) then
                do l=1,3
                   dr(k)=dr(k)-cell(l,k)*nk
@@ -153,14 +153,14 @@ contains
 
       if (lattice_type=='D') then
          do k=1,3
-            nr(k) = -ANINT(drij(k)/cell(k,k))
+            nr(k) = -INT(ANINT(drij(k)/cell(k,k)))
          enddo
       else
          do k=1,3
 !     Here it is assumed that kcell is matrix of the reciprocal vectors
 !     without 2*pi factor
-            nr(k)=-ANINT(drij(1)*kcell(k,1)+ &
-                 drij(2)*kcell(k,2)+drij(3)*kcell(k,3))
+            nr(k)=-INT(ANINT(drij(1)*kcell(k,1)+ &
+                 drij(2)*kcell(k,2)+drij(3)*kcell(k,3)))
          enddo
       endif
 

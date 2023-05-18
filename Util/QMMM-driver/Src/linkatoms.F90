@@ -60,7 +60,7 @@ contains
     integer :: i, j
     real(dp) :: total_weight
 
-    character :: acf*22, acf_default*22
+    character(len=80) :: acf, acf_default
     integer :: iscale, iunit
 
     ! Format of atomic coordinates
@@ -274,7 +274,7 @@ contains
 
     if (numlink==0) return
 
-    default_link_symbol=fdf_string('DefaultLinkSymbol','H?')
+    default_link_symbol=trim(fdf_string('DefaultLinkSymbol','H?'))
 
     default_link_isa = 0
     default_link_iza = 0
@@ -1162,8 +1162,8 @@ contains
     real(dp) :: dx, dy, dz, volcel
     real(dp) dx12, dy12, dz12, dx32, dy32, dz32
 
-    integer :: resonance_id
-    real :: stress_fact
+    integer  :: resonance_id
+    real(dp) :: stress_fact
 
     ! numerical variables to indicate the parameters
     ! last value eq 0, 1 dihedral, eq 1 more than 1 dihedral

@@ -369,7 +369,7 @@ contains
 
     character(len=255) :: fileout
     character(len=150) :: lineaux
-    character(len=22)  :: acf
+    character(len=80)  :: acf
     integer            :: nlines, unit, iunit, ios, iat, ireson, &
                           iline, local_ia1, local_ia2
     real(dp)           :: fscale
@@ -700,7 +700,7 @@ contains
     character(len=11)  :: chsl, chmdx
     character(len=12)  :: chtr
     character(len=13)  :: chna
-    character(len=22)  :: acf
+    character(len=80)  :: acf
     character(len=23)  :: chlv
     character(len=40)  :: chcas
     character(len=150) :: lineaux
