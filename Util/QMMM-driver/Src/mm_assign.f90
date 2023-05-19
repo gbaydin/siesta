@@ -577,6 +577,7 @@ contains
   subroutine paramats( nroaa, resname, atnamea, attypea, nataa, &
                        na_mm, atxres, pc, attype )
     !! Returns the atomic types and charges.
+    use alloc    , only : re_alloc, de_alloc
     use precision, only : dp
     use sys      , only : die
 
@@ -600,15 +601,28 @@ contains
     character(len=4), intent(out) :: attype(na_mm)
       !! MM atom types.
 
-    real(dp)        , allocatable :: qaa(:,:), pcoord(:,:,:), pqaa(:,:)
-    character(len=4), allocatable :: paanamea(:), patnamea(:,:), pattype(:,:)
-    integer         , allocatable :: pnataa(:,:), patmas(:,:), patxres(:)
-
     character(len=12) :: option
     integer           :: n1, n2, n3, pnaas, ios, ui, iaas, iat, ires, jat
     logical           :: search
+    real(dp), pointer :: qaa(:,:)
 
     external :: io_assign, io_close
+
+    ! These data structures are used to simplify I/O operations.
+    type temp_atom
+      character(len=4) :: name   = ""
+      character(len=4) :: type   = ""
+      integer          :: idx    = 0
+      integer          :: z      = 0
+      real(dp)         :: chrg   = 0.0_dp
+    end type temp_atom
+
+    type temp_residue
+      integer          :: natoms = 0
+      character(len=4) :: name   = ""
+      type(temp_atom), allocatable :: atoms(:)
+    endtype temp_residue
+    type(temp_residue), allocatable :: ff_residues(:)
 
     call io_assign( ui )
     open( unit = ui, file = "amber.parm" )
@@ -627,18 +641,21 @@ contains
         read( ui, *, iostat = ios ) pnaas
         if ( ios /= 0 ) call check_ios_mm( ios, 1, 1 )
 
-        allocate( patnamea(pnaas,100), pcoord(pnaas,100,3), pattype(pnaas,100),&
-                  patxres(pnaas)     , paanamea(pnaas)    , patmas(pnaas,100) ,&
-                  pqaa(pnaas,100)    , pnataa(pnaas,100)  , qaa(nroaa,100) )
-
+        allocate( ff_residues(pnaas) )
         do iaas = 1, pnaas
-          read( ui, *, iostat = ios ) paanamea(iaas), patxres(iaas)
+          read( ui, *, iostat = ios ) ff_residues(iaas)%name, &
+                                      ff_residues(iaas)%natoms
           if ( ios /= 0 ) call check_ios_mm( ios, 1, 2, iaas )
 
-          do iat = 1, patxres(iaas)
-            read( ui, *, iostat = ios ) patnamea(iaas,iat), pattype(iaas,iat),&
-                                        n1, n2, n3, pnataa(iaas,iat),         &
-                                        patmas(iaas,iat), pqaa(iaas,iat)
+          allocate( ff_residues(iaas)%atoms(ff_residues(iaas)%natoms) )
+
+          do iat = 1, ff_residues(iaas)%natoms
+            read( ui, *, iostat = ios ) ff_residues(iaas)%atoms(iat)%name, &
+                                        ff_residues(iaas)%atoms(iat)%type, &
+                                        n1, n2, n3, &
+                                        ff_residues(iaas)%atoms(iat)%idx , &
+                                        ff_residues(iaas)%atoms(iat)%z   , &
+                                        ff_residues(iaas)%atoms(iat)%chrg
             if ( ios /= 0 ) call check_ios_mm( ios, 1, 3, iat )
           enddo
         enddo
@@ -647,25 +664,28 @@ contains
       endif
     enddo
     call io_close( ui )
-    deallocate( pcoord, patmas )
 
     ! Assigns charges and atom types according to the AMBER forcefield.
-    qaa = 100.0_dp
-    do ires = 1, nroaa
-    do iaas = 1, pnaas
-      if ( .not. (resname(ires) == paanamea(iaas)) ) cycle
+    nullify( qaa )
+    call re_alloc( qaa, 1, nroaa, 1 , 100, 'qaa', 'paramats' )
+    qaa = 100.0_dp ! Used as an internal check.
 
-      do iat =1, patxres(iaas)
-      do jat =1, patxres(iaas)
-        if ( .not. (atnamea(ires,iat) == patnamea(iaas,jat)) ) cycle
-        qaa(ires,iat)     = pqaa(iaas,jat)
-        attypea(ires,iat) = pattype(iaas,jat)
-        nataa(ires,iat)   = pnataa(iaas,jat)
+    do iaas = 1, pnaas
+      do ires = 1, nroaa
+        if ( .not. (resname(ires) == ff_residues(iaas)%name) ) cycle
+
+        do iat =1, ff_residues(iaas)%natoms
+        do jat =1, ff_residues(iaas)%natoms
+          if ( .not. (atnamea(ires,iat) == ff_residues(iaas)%atoms(jat)%name) )&
+            cycle
+          qaa(ires,iat)     = ff_residues(iaas)%atoms(jat)%chrg
+          attypea(ires,iat) = ff_residues(iaas)%atoms(jat)%type
+          nataa(ires,iat)   = ff_residues(iaas)%atoms(jat)%idx
+        enddo
+        enddo
       enddo
-      enddo
+      deallocate( ff_residues(iaas)%atoms )
     enddo
-    enddo
-    deallocate( patnamea, pattype, patxres, paanamea, pqaa, pnataa )
 
     jat = 1
     do ires = 1, nroaa
@@ -689,11 +709,12 @@ contains
     enddo
     enddo
 
-    deallocate( qaa )
+    call de_alloc( qaa, 'qaa', 'paramats' )
   end subroutine paramats
 
   subroutine read_lj( nroaa, attypea, na_qm, na_mm, Em, Rm, qmattype, atxres )
     !! Assigns Lennard-Jones parameters according to the atom types in attypea.
+    use alloc    , only : re_alloc, de_alloc
     use precision, only : dp
     use sys      , only : die
 
@@ -719,15 +740,20 @@ contains
     logical           :: search
     character(len=12) :: option
 
-    real(dp)        , allocatable :: pEm(:), pRm(:), Ema(:,:), Rma(:,:)
-    character(len=4), allocatable :: ljtype(:)
+    real(dp), pointer :: Ema(:,:), Rma(:,:)
+    type temp_lj
+      real(dp)         :: Em
+      real(dp)         :: Rm
+      character(len=4) :: type
+    end type temp_lj
+    type(temp_lj), allocatable :: ff_ljparm(:)
 
     external :: io_assign, io_close
 
     Rm(:) = 0.0_dp
     Em(:) = 0.0_dp
 
-    allocate( pEm(MAX_TYPE_RES), pRm(MAX_TYPE_RES), ljtype(MAX_TYPE_RES) )
+    allocate( ff_ljparm(MAX_TYPE_RES) )
 
     ! Opens and reads the parameter files.
     call io_assign( ui )
@@ -746,7 +772,8 @@ contains
         if ( nlj > MAX_TYPE_RES ) &
           call die( 'lj: LJ parameters must not exeed MAX_TYPE_RES.' )
         do ilj = 1, nlj
-          read ( ui, *, iostat = ios ) ljtype(ilj), pRm(ilj), pEm(ilj)
+          read ( ui, *, iostat = ios ) ff_ljparm(ilj)%type, &
+                    ff_ljparm(ilj)%Rm, ff_ljparm(ilj)%Em
           call check_ios_mm( ios, 2, 2, ilj )
         enddo
 
@@ -757,12 +784,15 @@ contains
 
     ! Converts units.
     do ilj = 1, nlj
-      pRm(ilj) = 2.0_dp*pRm(ilj) / ( 0.529177_dp * (2.0_dp)**(1.0_dp/6.0_dp) ) 
-      pEm(ilj) = pEm(ilj) / 627.5108_dp
+      ff_ljparm(ilj)%Rm = ff_ljparm(ilj)%Rm * 2.0_dp / &
+                          ( 0.529177_dp * (2.0_dp)**(1.0_dp/6.0_dp) )
+      ff_ljparm(ilj)%Em = ff_ljparm(ilj)%Em / 627.5108_dp
     enddo
 
     ! Assigns the LJ parameters corresponding to MM atom types.
-    allocate( Ema(nroaa,100), Rma(nroaa,100) )
+    nullify( Ema, Rma )
+    call re_alloc( Ema, 1, nroaa, 1, 100, 'Ema', 'read_lj'  )
+    call re_alloc( Rma, 1, nroaa, 1, 100, 'Rma', 'read_lj'  )
 
     do ires = 1, nroaa
     do iat  = 1, atxres(ires)
@@ -776,9 +806,9 @@ contains
            (attypea(ires,iat) == 'CY') .or. (attypea(ires,iat) == 'CD') ) then
 
         do ilj = 1, nlj
-          if ( .not. (ljtype(ilj) == 'C') ) cycle
-          Rma(ires,iat) = pRm(ilj)
-          Ema(ires,iat) = pEm(ilj)
+          if ( .not. (ff_ljparm(ilj)%type == 'C') ) cycle
+          Rma(ires,iat) = ff_ljparm(ilj)%Rm
+          Ema(ires,iat) = ff_ljparm(ilj)%Em
         enddo
 
       elseif ((attypea(ires,iat) == 'N' ) .or. (attypea(ires,iat) == 'NA') .or.&
@@ -787,16 +817,16 @@ contains
               (attypea(ires,iat) == 'NO') .or. (attypea(ires,iat) == 'NP')) then
 
         do ilj = 1, nlj
-          if ( .not. (ljtype(ilj) == 'N') ) cycle
-          Rma(ires,iat) = pRm(ilj)
-          Ema(ires,iat) = pEm(ilj)
+          if ( .not. (ff_ljparm(ilj)%type == 'N') ) cycle
+          Rma(ires,iat) = ff_ljparm(ilj)%Rm
+          Ema(ires,iat) = ff_ljparm(ilj)%Em
         enddo
 
       else
         do ilj = 1, nlj
-        if ( attypea(ires,iat) == ljtype(ilj) ) then
-            Rma(ires,iat) = pRm(ilj)
-            Ema(ires,iat) = pEm(ilj)
+        if ( attypea(ires,iat) == ff_ljparm(ilj)%type ) then
+            Rma(ires,iat) = ff_ljparm(ilj)%Rm
+            Ema(ires,iat) = ff_ljparm(ilj)%Em
         endif
         enddo
 
@@ -813,7 +843,8 @@ contains
       ilj = ilj +1
     enddo
     enddo
-    deallocate( Ema, Rma )
+    call de_alloc( Ema, 'Ema', 'read_lj'  )
+    call de_alloc( Rma, 'Rma', 'read_lj'  )
 
     ! Assigns the LJ parameters corresponding to QM atom types.
     do iat  = 1, na_qm
@@ -827,9 +858,9 @@ contains
            (qmattype(iat) == 'CY') .or. (qmattype(iat) == 'CD') ) then
 
         do ilj = 1, nlj
-          if ( .not. (ljtype(ilj) == 'C') ) cycle
-          Rm(iat) = pRm(ilj)
-          Em(iat) = pEm(ilj)
+          if ( .not. (ff_ljparm(ilj)%type == 'C') ) cycle
+          Rm(iat) = ff_ljparm(ilj)%Rm
+          Em(iat) = ff_ljparm(ilj)%Em
         enddo
 
       elseif ( (qmattype(iat) == 'N' ) .or. (qmattype(iat) == 'NA') &
@@ -839,28 +870,27 @@ contains
           ) then
 
         do ilj = 1, nlj
-          if ( .not. (ljtype(ilj) == 'N') ) cycle
-          Rm(iat) = pRm(ilj)
-          Em(iat) = pEm(ilj)
+          if ( .not. (ff_ljparm(ilj)%type == 'N') ) cycle
+          Rm(iat) = ff_ljparm(ilj)%Rm
+          Em(iat) = ff_ljparm(ilj)%Em
         enddo
 
       else
         do ilj = 1, nlj
-        if ( qmattype(iat) == ljtype(ilj) ) then
-          Rm(iat) = pRm(ilj)
-          Em(iat) = pEm(ilj)
+        if ( qmattype(iat) == ff_ljparm(ilj)%type ) then
+          Rm(iat) = ff_ljparm(ilj)%Rm
+          Em(iat) = ff_ljparm(ilj)%Em
         endif
         enddo
-
       endif
     enddo
-
-    deallocate( pEm, pRm, ljtype )
+    deallocate( ff_ljparm )
   end subroutine read_lj
 
   subroutine amber_ng1( na_mm, nataa, nroaa, atxres, atnu, resname, ng1, &
                         atnamea, ncon, con, rmm, mmcell, lattice_type )
     !! Assigns first neighbours accodring to connectivity.
+    use alloc    , only : re_alloc, de_alloc
     use functions, only : dist_v2
     use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector, reccel
@@ -901,10 +931,19 @@ contains
     logical           :: search
     real(dp)          :: kcell(3,3), dx, dy, dz, rij
 
-    character(len=4), allocatable :: presname(:)
-    integer         , allocatable :: png1(:,:,:), bondxres(:)
-
     external :: io_assign, io_close
+
+    type temp_bond
+      integer :: atom1 = 0
+      integer :: atom2 = 0
+    end type temp_bond
+
+    type temp_residue
+      integer          :: nbonds = 0
+      character(len=4) :: name   = ""
+      type(temp_bond), allocatable :: bonds(:)
+    endtype temp_residue
+    type(temp_residue), allocatable :: ff_residues(:)
 
     call io_assign( ui )
     open( unit = ui, file = "amber.parm" )
@@ -919,14 +958,17 @@ contains
         read( ui, *, iostat = ios ) nresid
         call check_ios_mm( ios, 1 )
 
-        allocate( presname(nresid), bondxres(nresid), png1(nresid,100,2) )
-
+        allocate( ff_residues(nresid) )
         do ires = 1, nresid
-          read( ui, *, iostat = ios ) presname(ires), bondxres(ires)
+          read( ui, *, iostat = ios ) ff_residues(ires)%name, &
+                                      ff_residues(ires)%nbonds
           call check_ios_mm( ios, 2, ires )
 
-          do iat = 1, bondxres(ires)
-            read( ui, *, iostat = ios ) png1(ires,iat,1), png1(ires,iat,2)
+          allocate( ff_residues(ires)%bonds(ff_residues(ires)%nbonds) )
+          do iat = 1, ff_residues(ires)%nbonds
+
+            read( ui, *, iostat = ios ) ff_residues(ires)%bonds(iat)%atom1,&
+                                        ff_residues(ires)%bonds(iat)%atom2
             call check_ios_mm( ios, 3, ires )
           enddo
         enddo
@@ -937,24 +979,26 @@ contains
     call io_close(ui)
 
     ! Assigns first neighbours for each atom.
-    do ires = 1, nroaa
     do jres = 1, nresid
-      if ( .not. (resname(ires) == presname(jres)) ) cycle
+    do ires = 1, nroaa
+      if ( .not. (resname(ires) == ff_residues(jres)%name) ) cycle
 
       do iat = 1, atxres(ires)
         ineig = 1
 
-        do icon = 1, bondxres(jres)
-          if ( nataa(ires,iat) == png1(jres,icon,1) ) then
+        do icon = 1, ff_residues(jres)%nbonds
+          if ( nataa(ires,iat) == ff_residues(jres)%bonds(icon)%atom1 ) then
             do jat = 1, atxres(ires)
-              if ( .not. (nataa(ires,jat) == png1(jres,icon,2)) ) cycle
+              if ( .not. (nataa(ires,jat) == &
+                   ff_residues(jres)%bonds(icon)%atom2 ) ) cycle
               ng1(atnu(ires,iat),ineig) = atnu(ires,jat)
               ineig = ineig +1
             enddo
 
-          elseif ( nataa(ires,iat) == png1(jres,icon,2) ) then
+          elseif ( nataa(ires,iat) == ff_residues(jres)%bonds(icon)%atom2 ) then
             do jat = 1, atxres(ires)
-              if ( .not. (nataa(ires,jat) == png1(jres,icon,1)) ) cycle
+              if ( .not. (nataa(ires,jat) == &
+                   ff_residues(jres)%bonds(icon)%atom1 ) ) cycle
               ng1(atnu(ires,iat),ineig) = atnu(ires,jat)
               ineig = ineig +1
             enddo
@@ -962,8 +1006,9 @@ contains
         enddo ! Connections for atom iat.
       enddo   ! Atom iat in a residue.
     enddo
+      deallocate( ff_residues(jres)%bonds )
     enddo
-    deallocate( presname, bondxres, png1 )
+    deallocate( ff_residues )
 
     ! Neighbour assignments for graphene slabs.
     call reccel( 3, mmcell, kcell, 0 )
@@ -1065,6 +1110,7 @@ contains
                               impxat )
     ! Assigns all connectivity magnitudes: bonds, angles, dihedrals and
     ! improper torsions. Also, reads impropers data.
+    use alloc    , only : re_alloc, de_alloc
     use precision, only : dp
     use sys      , only : die
 
@@ -1110,11 +1156,15 @@ contains
                          ios, ui, nresid, ntot, impmax
     logical           :: search
     character(len=10) :: option
-
-    character(len=4), allocatable :: impatnamea(:,:,:), presname(:)
-    integer         , allocatable :: pimpxres(:), impnum(:,:)
-
+    integer, pointer  :: impnum(:,:)
     external :: io_assign, io_close
+
+    type temp_residue
+      integer          :: nimpr = 0
+      character(len=4) :: name  = ""
+      character(len=4), allocatable :: impr(:,:)
+    endtype temp_residue
+    type(temp_residue), allocatable :: ff_residues(:)
 
     ! Reads and calculates improper torsions.
     call io_assign( ui )
@@ -1130,18 +1180,18 @@ contains
         read( ui, *, iostat = ios ) nresid
         call check_ios_mm( ios, 4, 1 )
 
-        allocate( presname(nresid), pimpxres(nresid), &
-                  impatnamea(nresid,50,4) )
-
+        allocate( ff_residues(nresid) )
         do ires = 1, nresid
-          read( ui, *, iostat = ios ) presname(ires), pimpxres(ires)
+          read( ui, *, iostat = ios ) ff_residues(ires)%name, &
+                                      ff_residues(ires)%nimpr
           call check_ios_mm( ios, 4, 2, ires )
 
-          do iat = 1, pimpxres(ires)
-            read( ui, *, iostat = ios ) impatnamea(ires,iat,1), &
-                                        impatnamea(ires,iat,2), &
-                                        impatnamea(ires,iat,3), &
-                                        impatnamea(ires,iat,4)
+          allocate( ff_residues(ires)%impr(ff_residues(ires)%nimpr,4) )
+          do iat = 1, ff_residues(ires)%nimpr
+            read( ui, *, iostat = ios ) ff_residues(ires)%impr(iat,1), &
+                                        ff_residues(ires)%impr(iat,1), &
+                                        ff_residues(ires)%impr(iat,3), &
+                                        ff_residues(ires)%impr(iat,4)
             call check_ios_mm( ios, 4, 3, ires )
           enddo
         enddo
@@ -1155,23 +1205,24 @@ contains
     ! second residue.
     impmax = nroaa * 25
 
-    allocate( impnum(impmax,4) )
+    nullify( impnum )
+    call re_alloc( impnum, 1, impmax, 1, 4, 'impnum', 'bon_ang_dih_imp' )
     impnum = 0
     ntot   = 1
 
     do ires = 1, nresid
     do jres = 1, nroaa
-      if ( presname(ires) /= resname(jres) ) cycle
-      do iimp = 1, pimpxres(ires)
+      if ( ff_residues(ires)%name /= resname(jres) ) cycle
+      do iimp = 1, ff_residues(ires)%nimpr
         do iat = 1, 4
 
-        if ( (impatnamea(ires,iimp,iat) == '+M') .and. (jres /= nroaa) ) then
+        if ( (ff_residues(ires)%impr(iimp,iat) == '+M') .and. (jres /= nroaa) ) then
           do jat = 1, atxres(jres+1)
             if ( atnamea(jres+1,jat) /= 'N') cycle
             impnum(ntot,iat) = atnu(jres+1,jat)
           enddo
 
-        elseif ( (impatnamea(ires,iimp,iat) == '-M') .and. (jres /= 1) ) then
+        elseif ( (ff_residues(ires)%impr(iimp,iat) == '-M') .and. (jres /= 1) ) then
           do jat = 1,atxres(jres-1)
             if ( atnamea(jres-1,jat) /= 'C') cycle
             impnum(ntot,iat) = atnu(jres-1,jat)
@@ -1179,7 +1230,7 @@ contains
 
         else
           do jat = 1, atxres(jres)
-            if ( atnamea(jres,jat) /= impatnamea(ires,iimp,iat) ) cycle
+            if ( atnamea(jres,jat) /= ff_residues(ires)%impr(iimp,iat) ) cycle
             impnum(ntot,iat) = atnu(jres,jat)
           enddo
         endif
@@ -1190,6 +1241,7 @@ contains
           call die( 'mm_assign: increase the size of the improper matrix.' )
       enddo
     enddo
+      deallocate( ff_residues(ires)%impr )
     enddo
 
     do iimp = 1, ntot
@@ -1210,8 +1262,8 @@ contains
       enddo
       impxat(iat) = jimp
     enddo
-
-    deallocate( impnum, presname, pimpxres, impatnamea )
+    call de_alloc( impnum, 'impnum', 'bon_ang_dih_imp' )
+    deallocate( ff_residues )
     ! Finished with impropers.
 
     ! Now we use connectivity data for bonds, angles and dihedrals.
