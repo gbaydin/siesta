@@ -436,7 +436,7 @@ program SIESTA_QMMM
   nullify( blocklist )
   call re_alloc( blocklist, 1, natot, 'blocklist', 'siesta_qmmm')
   blocklist = 0
-  call qmmm_fixed1( na_qm, na_mm, natot, nroaa, xa, blocklist, atname, aaname,&
+  call qmmm_fixed1( na_qm, na_mm, natot, nroaa, rclas, blocklist, atname, aaname,&
                     aanum, water )
 
   call reinserting_atoms_in_box( lattice_type, natot, na_qm, na_mm, aaname, &

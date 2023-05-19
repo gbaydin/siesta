@@ -21,7 +21,7 @@ completed:
 	@if [ -d $(variant) ] ; then rm -rf $(variant) ; fi; mkdir $(variant)
 	@cp -f $(EXTRAFILES) $(variant)/.
 	@echo "    ==> Running SIESTA as $(MPI) $(SIESTA) < ../$(name).fdf "
-	@(cd $(variant) ; ln -s ../../../siesta siesta ; $(MPI) $(SIESTA) < $(name).fdf > $(name).out )
+	@(cd $(variant) ; ln -s ../siesta siesta ; $(MPI) $(SIESTA) < $(name).fdf > $(name).out )
 
 clean:
 	@echo ">>>> Cleaning $(name) test..."
