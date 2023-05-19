@@ -61,13 +61,13 @@ program SIESTA_QMMM
   use electric_field      , only : elecfield
   use ewald               , only : ewald_coeff
   use ioxvconstr_m        , only : ioxvconstr
-  use linkatoms           , only : linkatom, numlink, linkmm, linkmm2, linkqm, &
-                                   fa_link, elink, distl, kch, rch, pclinkmm,  &
-                                   Emlink, parametro, link_bondeq, link_kbond, &
-                                   link_kAngle, num_linkqm, num_linkmm,        &
-                                   linkqmtype, num_resonances, resonance, rlink
+  use linkatoms           , only : linkatom, numlink, linkmm, linkqm, &
+                                   fa_link, elink, pclinkmm, Emlink,  &
+                                   num_linkqm, num_linkmm, linkqmtype,&
+                                   num_resonances, resonance
   use linkatoms           , only : link1, link2, link3, get_link_ff_parameters,&
-                                   get_numlink
+                                   get_numlink, allocate_link_arrays, &
+                                   deallocate_link_arrays
   use m_libsiesta_init    , only : libsiesta_init
   use m_qmmm_fdf          , only : fdf_block_qmmm
   use mm_assign_m         , only : mm_assign
@@ -370,23 +370,7 @@ program SIESTA_QMMM
       enddo
 
       ! Allocate LinkAtom variables
-      allocate( rlink(num_resonances,3,numlink), &
-                fa_link(num_resonances,3,numlink) )
-
-      allocate( num_linkqm(numlink), num_linkmm(numlink), linkqm(numlink,4), &
-                linkmm(numlink,4), linkmm2(numlink,4,3) )
-
-      allocate( parametro(num_resonances,numlink,25,4),&
-                link_bondeq(num_resonances,numlink),   &
-                link_kbond(num_resonances,numlink),    &
-                link_kAngle(num_resonances,numlink,3)  )
-
-      allocate( pclinkmm(numlink,4)  , Emlink(numlink,4), distl(numlink), &
-                linkqmtype(numlink,4), kch(numlink), rch(numlink) )
-
-      rlink      = 0.0_dp ; fa_link    = 0.0_dp
-      num_linkqm = 0      ; num_linkmm = 0
-      linkqm     = 0      ; linkmm     = 0     ; linkmm2 = 0
+      call allocate_link_arrays()
 
       ! Sets parameters for all LinkAtoms
       call link1( ng1, na_qm, na_mm, attype, qmattype, nparm, nbond, bondtype, &
@@ -954,6 +938,7 @@ program SIESTA_QMMM
   call pxfflush(6)
 
   call mm_dealloc( )
+  call deallocate_link_arrays()
 
   call de_alloc( isa_qm     , 'isa_qm'     , 'siesta_qmmm' )
   call de_alloc( iza_qm     , 'iza_qm'     , 'siesta_qmmm' )

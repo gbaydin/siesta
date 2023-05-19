@@ -3,31 +3,26 @@ module linkatoms
   use precision, only: dp
 
   implicit none
+  character(len=2) :: default_link_symbol = 'H?'
+  logical :: linkatom = .false.
 
-  logical, save :: linkatom
-  integer, save :: numlink=0, NSpecialLinkAtoms=0
-  character(len=2), save :: default_link_symbol='H?'
-  integer, save :: default_link_type=0
-  integer, dimension(:,:), allocatable, save::linkqm,linkmm
-  integer, dimension(:,:,:), allocatable, save::linkmm2
+  integer :: default_link_type = 0, numlink = 0, NSpecialLinkAtoms = 0
+  integer, pointer :: num_linkqm(:), num_linkmm(:)
+  integer, pointer :: linkqm(:,:), linkmm(:,:), linkmm2(:,:,:)
+  integer, allocatable :: parametro(:,:,:,:)
+
   real(dp), save :: Elink
-  real(dp), dimension(:,:,:), allocatable, save :: fa_link
-  real(dp), dimension(:), allocatable, save, public ::kch,rch,distl
-  real(dp), dimension(:,:), allocatable, save::pclinkmm,Emlink
-  character, dimension(:,:), allocatable, save::linkqmtype*4
+  real(dp), pointer :: kch(:), rch(:), distl(:)
+  real(dp), pointer :: link_bondeq(:,:), link_kbond(:,:), pclinkmm(:,:), &
+                       Emlink(:,:)
+  real(dp), pointer :: fa_link(:,:,:), rlink(:,:,:), link_kangle(:,:,:)
 
-  integer, dimension(:,:,:,:), allocatable :: parametro
-  real(dp), dimension(:,:), allocatable :: link_bondeq
-  real(dp), dimension(:,:), allocatable :: link_kbond
-  real(dp), dimension(:,:,:), allocatable :: link_kangle
-
-  character(len=5) :: h_link_scaling_type='splam'
-  integer, dimension(:), allocatable, save :: num_linkqm, num_linkmm
-
-  logical, save :: got_numlink=.false.
+  character(len=4), allocatable :: linkqmtype(:,:)
+  character(len=5) :: h_link_scaling_type = 'splam'
+  logical :: got_numlink = .false.
 
   ! C. F. Sanz-Navarro (Nov. 2009)
-  ! this module deals with the case of having resonance structuresin the QM
+  ! this module deals with the case of having resonance structures in the QM
   ! part, which cannot be accurately described by 1 type of link atoms and
   ! needs the linear combination of different ways (single and double bonds
   ! with the link atoms) to be able to model the system
@@ -42,14 +37,82 @@ module linkatoms
   end type resonance_type
   type(resonance_type), dimension(:), allocatable, save :: resonance
 
-  real(dp), dimension(:,:,:), allocatable, save :: rlink
-
-  integer, dimension(:), allocatable :: special_linkqm, special_linkmm
-  character(len=4), dimension(:,:), allocatable :: special_linkatype
-  integer, dimension(:,:), allocatable :: special_isa
-  real(dp), dimension(:), allocatable :: special_weight
+  integer , pointer :: special_linkqm(:), special_linkmm(:), special_isa(:,:)
+  real(dp), pointer :: special_weight(:)
+  character(len=4), allocatable :: special_linkatype(:,:)
 
 contains
+   subroutine allocate_link_arrays()
+     use alloc, only: re_alloc
+     implicit none
+
+     nullify( num_linkmm, num_linkqm, linkmm, linkqm, linkmm2 )
+     call re_alloc( num_linkqm , 1, numlink, 'num_linkqm', 'linkatoms' )
+     call re_alloc( num_linkmm , 1, numlink, 'num_linkmm', 'linkatoms' )
+     call re_alloc( linkmm , 1, numlink, 1, 4, 'linkmm', 'linkatoms' )
+     call re_alloc( linkqm , 1, numlink, 1, 4, 'linkqm', 'linkatoms' )
+     call re_alloc( linkmm2, 1, numlink, 1, 4, 1, 3, 'linkmm2', 'linkatoms' )
+
+     nullify( rlink, fa_link, link_bondeq, link_kbond, link_kangle )
+     call re_alloc( rlink  , 1, num_resonances, 1, 3, 1, numlink, &
+                    'rlink', 'linkatoms' )
+     call re_alloc( fa_link, 1, num_resonances, 1, 3, 1, numlink, &
+                    'fa_link', 'linkatoms' )
+     call re_alloc( link_bondeq, 1, num_resonances, 1, numlink, &
+                    'link_bondeq', 'linkatoms' )
+     call re_alloc( link_kbond , 1, num_resonances, 1, numlink, &
+                    'link_kbond', 'linkatoms' )
+     call re_alloc( link_kAngle, 1, num_resonances, 1, numlink, &
+                    1, 3, 'link_kAngle', 'linkatoms' )
+     allocate( parametro(num_resonances,numlink,25,4) )
+
+     nullify( kch, rch, distl, pclinkmm, Emlink )
+     call re_alloc( kch  , 1, numlink, 'kch'  , 'linkatoms' )
+     call re_alloc( rch  , 1, numlink, 'rch'  , 'linkatoms' )
+     call re_alloc( distl, 1, numlink, 'distl', 'linkatoms' )
+     call re_alloc( pclinkmm, 1, numlink, 1, 4, 'pclinkmm', 'linkatoms' )
+     call re_alloc( Emlink  , 1, numlink, 1, 4, 'Emlink'  , 'linkatoms' )
+     allocate( linkqmtype(numlink,4) )
+
+     rlink      = 0.0_dp ; fa_link    = 0.0_dp
+     num_linkqm = 0      ; num_linkmm = 0
+     linkqm     = 0      ; linkmm     = 0     ; linkmm2 = 0
+   end subroutine allocate_link_arrays
+
+   subroutine deallocate_link_arrays()
+      use alloc, only: de_alloc
+      implicit none
+
+      call de_alloc( num_linkqm, 'num_linkqm', 'linkatoms' )
+      call de_alloc( num_linkmm, 'num_linkmm', 'linkatoms' )
+      call de_alloc( linkmm    , 'linkmm'    , 'linkatoms' )
+      call de_alloc( linkqm    , 'linkqm'    , 'linkatoms' )
+      call de_alloc( linkmm2   , 'linkmm2'   , 'linkatoms' )
+      nullify( num_linkmm, num_linkqm, linkmm, linkqm, linkmm2 )
+
+      call de_alloc( rlink      , 'rlink'      , 'linkatoms' )
+      call de_alloc( fa_link    , 'fa_link'    , 'linkatoms' )
+      call de_alloc( link_bondeq, 'link_bondeq', 'linkatoms' )
+      call de_alloc( link_kbond , 'link_kbond' , 'linkatoms' )
+      call de_alloc( link_kAngle, 'link_kAngle', 'linkatoms' )
+      nullify( rlink, fa_link, link_bondeq, link_kbond, link_kangle )
+
+      call de_alloc( kch     , 'kch'     , 'linkatoms' )
+      call de_alloc( rch     , 'rch'     , 'linkatoms' )
+      call de_alloc( distl   , 'distl'   , 'linkatoms' )
+      call de_alloc( pclinkmm, 'pclinkmm', 'linkatoms' )
+      call de_alloc( Emlink  , 'Emlink'  , 'linkatoms' )
+      nullify( kch, rch, distl, pclinkmm, Emlink )
+      deallocate( parametro, linkqmtype )
+
+      if ( NSpecialLinkAtoms > 0 ) then
+        call de_alloc( special_linkqm, 'special_linkqm', 'linkatoms' )
+        call de_alloc( special_linkmm, 'special_linkmm', 'linkatoms' )
+        call de_alloc( special_weight, 'special_weight', 'linkatoms' )
+        call de_alloc( special_isa   , 'special_isa'   , 'linkatoms' )
+        deallocate( special_linkatype )
+      endif
+    end subroutine deallocate_link_arrays
 
   subroutine read_special_link_atoms
 
@@ -116,6 +179,7 @@ contains
   subroutine get_numlink(na_qm,na_mm,rqm,rmm,attype,qmtype,nparm,nbond,bondtype,bondeq,&
                   deb,cell,lattice_type)
 
+    use alloc     , only : de_alloc, re_alloc
     use functions , only : dist_v2
     use m_qmmm_fdf, only : fdf_block_qmmm
     use qmmm_pbc  , only : pbc_displ_vector, reccel
@@ -155,18 +219,29 @@ contains
 
         if (NSpecialLinkAtoms>0) then
 
-           if (allocated(special_linkqm)) deallocate(special_linkqm)
-           allocate(special_linkqm(NSpecialLinkAtoms))
-           if (allocated(special_linkmm)) deallocate(special_linkmm)
-           allocate(special_linkmm(NSpecialLinkAtoms))
-           if (allocated(special_linkatype)) deallocate(special_linkatype)
-           allocate(special_linkatype(num_resonances,NSpecialLinkAtoms))
-           if (allocated(special_isa)) deallocate(special_isa)
-           allocate(special_isa(num_resonances,NSpecialLinkAtoms))
-           if (allocated(special_weight)) deallocate(special_weight)
-           allocate(special_weight(num_resonances))
+           if ( associated( special_linkqm ) ) &
+             call de_alloc(special_linkqm, 'special_linkqm', 'linkatoms')
+           if ( associated( special_linkmm ) ) &
+             call de_alloc(special_linkmm, 'special_linkmm', 'linkatoms')
+           if ( associated( special_isa ) ) &
+             call de_alloc(special_isa, 'special_isa', 'linkatoms')
+           if ( associated( special_weight ) ) &
+             call de_alloc(special_weight, 'special_weight', 'linkatoms')
 
-           call read_special_link_atoms
+           nullify(special_linkqm, special_linkmm, special_isa, special_weight)
+           call re_alloc( special_linkqm, 1, NSpecialLinkAtoms, &
+                          'special_linkqm', 'linkatoms' )
+           call re_alloc( special_linkmm, 1, NSpecialLinkAtoms, &
+                          'special_linkmm', 'linkatoms' )
+           call re_alloc( special_weight, 1, num_resonances, &
+                          'special_weight', 'linkatoms' )
+           call re_alloc( special_isa, 1, num_resonances, &
+                          1, NSpecialLinkAtoms, 'special_isa', 'linkatoms' )
+
+           if ( allocated(special_linkatype) ) deallocate( special_linkatype )
+           allocate(special_linkatype(num_resonances,NSpecialLinkAtoms) )
+
+           call read_special_link_atoms()
 
            do i=1,NSpecialLinkAtoms
               qm2link(special_linkqm(i))=1
@@ -238,7 +313,7 @@ contains
   ! Reads Link Atoms parameters
   subroutine link1(ng1,na_qm,na_mm,attype,qmtype,nparm,nbond,bondtype,bondeq,rqm,rmm,nspec,deb,&
                            cell,lattice_type)
-
+    use alloc     , only : de_alloc, re_alloc
     use fdf         , only : fdf_string
     use functions   , only : dist_v2
     use m_qmmm_fdf  , only : fdf_block_qmmm
@@ -305,12 +380,19 @@ contains
 
            if (allocated(special_linkatype)) deallocate(special_linkatype)
            allocate(special_linkatype(num_resonances,NSpecialLinkAtoms))
-           if (allocated(special_isa)) deallocate(special_isa)
-           allocate(special_isa(num_resonances,NSpecialLinkAtoms))
-           if (allocated(special_weight)) deallocate(special_weight)
-           allocate(special_weight(num_resonances))
 
-           call read_special_link_atoms
+           if ( associated( special_isa ) ) &
+             call de_alloc(special_isa, 'special_isa', 'linkatoms')
+           if ( associated( special_weight ) ) &
+             call de_alloc(special_weight, 'special_weight', 'linkatoms')
+
+           nullify( special_isa, special_weight)
+           call re_alloc( special_weight, 1, num_resonances, &
+                          'special_weight', 'linkatoms' )
+           call re_alloc( special_isa, 1, num_resonances, &
+                          1, NSpecialLinkAtoms, 'special_isa', 'linkatoms' )
+
+           call read_special_link_atoms()
 
            do i=1,num_resonances
               resonance(i)%weight=special_weight(i)
@@ -570,6 +652,7 @@ contains
                    bondtype,angletype,dihetype,linkqmtype,attype,&
                    kbond,bondeq,kangle,kdihe)
 
+    use precision, only : dp
     use sys
 
     integer namber,nbond,nangle,ndihe,nparm
@@ -590,10 +673,10 @@ contains
 
     wriok=.false.
     !wriok=.true.
-    parametro=0
-    link_bondeq=0.0
-    link_kbond=0.0
-    link_kangle=0.0
+    parametro   = 0
+    link_bondeq = 0.0_dp
+    link_kbond  = 0.0_dp
+    link_kangle = 0.0_dp
 
     do resonance_id=1,num_resonances
 
