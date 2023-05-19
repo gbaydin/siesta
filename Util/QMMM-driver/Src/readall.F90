@@ -9,6 +9,7 @@ contains
 
   subroutine read_qm( na_qm, nesp, isa_qm, iza_qm, rqm, atsym )
     !! Reads the information for the QM subsystem.
+    use alloc     , only : re_alloc, de_alloc
     use fdf       , only : fdf_string, fdf_double
     use m_qmmm_fdf, only : fdf_block_qmmm, leqi
     use precision , only : dp
@@ -28,10 +29,10 @@ contains
     character(len=2), intent(out) :: atsym(nesp)
       !! Atomic symbol for each QM atom species.
 
-    character(len=80)    :: acf
-    integer              :: iat, isp, iunit, iscale, nelec, charge, ios
-    real(dp)             :: charnet
-    integer, allocatable :: atnum(:)
+    character(len=80) :: acf
+    integer           :: iat, isp, iunit, iscale, nelec, charge, ios
+    real(dp)          :: charnet
+    integer, pointer  :: atnum(:)
 
     ! Unit format of atomic coordinates.
     iscale = 0
@@ -80,13 +81,14 @@ contains
     endif
 
     ! Read the atomic labels
-    allocate( atnum(nesp) )
+    nullify( atnum )
+    call re_alloc( atnum, 1, nesp, 'atnum', 'read_qm')
     if ( fdf_block_qmmm( 'ChemicalSpeciesLabel', iunit ) ) then
       do iat = 1, nesp
         read( iunit, *, iostat = ios) isp, atnum(iat), atsym(iat)
 
         if ( ios /= 0 ) then
-          deallocate( atnum )
+          call de_alloc( atnum, 'atnum', 'read_qm')
           call die('qmmm_read: problem reading QM region species labels.')
         endif
 
@@ -94,7 +96,7 @@ contains
         if ( atnum(iat) < 0) atnum(iat) = - atnum(iat)
       enddo
     else
-      deallocate( atnum )
+      call de_alloc( atnum, 'atnum', 'read_qm')
       call die("qmmm_read: You must specify the atomic labels.")
     endif
 
@@ -106,11 +108,11 @@ contains
       enddo
 
       if ( iza_qm(iat) == 0 ) then
-        deallocate( atnum )
+        call de_alloc( atnum, 'atnum', 'read_qm')
         call die( "qmmm_read: There are atomos without atomic number.")
       endif
     enddo
-    deallocate( atnum )
+    call de_alloc( atnum, 'atnum', 'read_qm')
 
     ! Calculates the total number of electrons
     charnet = 0.0_dp

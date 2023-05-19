@@ -213,6 +213,7 @@ contains
   subroutine restr_calc( rt, nsteprestr, natot, r_inp, fdummy, istep, &
                          istepconstr, ucell, lattice_type )
     !! Calculates restrained energies and forces contributions.
+    use alloc    , only : re_alloc, de_alloc
     use functions, only : dist_v2, scalar_v2, angle_v2, dihedro2_v2, &
                           diheforce2_v2
     use precision, only : dp
@@ -247,12 +248,14 @@ contains
                 ang_conv, fdihe(12), Fterm, rtot, req, kf, scal, dscalar(3), &
                 dr12r32(3), amber_cell(3,3), amber_kcell(3,3)
 
-    real(dp), allocatable :: rclas(:,:)
+    real(dp), pointer :: rclas(:,:)
 
     ang_conv = 2.0_dp * acos(-1.0_dp ) / 180.0_dp
 
     ! Convert units from atomic to angstrom.
-    allocate( rclas(3,natot) )
+    nullify( rclas )
+    call re_alloc( rclas, 1, 3, 1, natot, 'rclas', 'restr_calc' )
+
     rclas(1:3,1:natot)  = r_inp(1:3,1:natot) * 0.529177_dp
     amber_cell(1:3,1:3) = ucell(1:3,1:3)     * 0.529177_dp
     call reccel( 3, amber_cell, amber_kcell, 0 )
@@ -640,7 +643,7 @@ contains
       endif
     enddo ! Loop ver restraints.
 
-    deallocate( rclas )
+    call de_alloc( rclas, 'rclas', 'restr_calc' )
   end subroutine restr_calc
 
   subroutine restr_update( rt, Etot )

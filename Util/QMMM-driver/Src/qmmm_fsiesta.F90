@@ -294,6 +294,7 @@ CONTAINS
 
   subroutine siesta_receive_forces( label, na_qm, na_mm, energy, fa, stress )
 
+    use alloc    , only : re_alloc, de_alloc
     use linkatoms, only : num_resonances, resonance, numlink, fa_link
 
     implicit none
@@ -304,18 +305,15 @@ CONTAINS
     real(dp), optional, intent(out):: fa(3,na_qm+na_mm)
     real(dp), optional, intent(out):: stress(3,3)
 
-    character(len=80)     :: message
-    real(dp)              :: e, s(3,3), wgt
-    real(dp), allocatable :: f(:,:)
-    logical, save         :: firstTime = .true.
+    character(len=80) :: message
+    real(dp)          :: e, s(3,3), wgt
+    real(dp), pointer :: f(:,:)
+    logical, save     :: firstTime = .true.
 
     integer :: i, ia, ip, iu, n, resonance_id
 
-    allocate( f(3,na_qm) )
-    if ( new_siesta ) then
-      deallocate( f )
-      allocate( f(3,na_qm+na_mm) )
-    endif
+    nullify( f )
+    call re_alloc( f, 1, 3, 1, na_qm+na_mm, 'f', 'siesta_receive_forces' )
 
     if (present(energy)) energy = 0.0_dp
     if (present(fa))     fa     = 0.0_dp
@@ -439,6 +437,7 @@ CONTAINS
                               trim(funit),') =', fa(:,1:na_qm)
     endif
 
+    call de_alloc( f, 'f', 'siesta_receive_forces' )
   end subroutine siesta_receive_forces
 
   recursive subroutine siesta_quit( label )
