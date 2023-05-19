@@ -3,6 +3,9 @@ module mm_ene_frc
   !! interactions: bonds, angles, dihedrals, improper torsions, and Lennard-Jones.
   !
   ! To-do: Properly allocate all temporary arrays to avoid stack overflow issues.
+  use mm_topology, only : fftopology
+  use precision  , only : dp
+
   implicit none
   public :: mm_ene_fce
   public :: mm_dealloc
@@ -69,17 +72,13 @@ contains
 
   subroutine mm_ene_fce( natot, na_qm, na_mm, ng1, rclas, Em, Rm, pc,      &
                          Etot_amber, fcetot_amber, stress_amber, attype,   &
-                         nbond, nangle, ndihe, nimp, multidihe, multiimp,  &
-                         kbond, bondeq, kangle, angleeq, kdihe, diheeq,    &
-                         kimp, impeq, perdihe, perimp, bondtype, angletype,&
-                         dihetype, imptype, bondxat, angexat, angmxat,     &
+                         mm_top, bondxat, angexat, angmxat,     &
                          dihexat, dihmxat, impxat, atange, atangm, atdihe, &
-                         atdihm, atimp, nparm, graphite_layer_no, upd_ngb, &
+                         atdihm, atimp, graphite_layer_no, upd_ngb, &
                          rcut_mm, noat, noaa, sfc, water, masst, cell,     &
                          latt_typ, coulombtype, ewald_alpha, kewald_cutoff )
     !! This subroutine acts as a hub, joining all MM forces and energy
     !! contributions for output with the main driver.
-    use precision, only : dp
     use qmmm_pbc , only : reccel
 
     implicit none
@@ -125,51 +124,8 @@ contains
     integer          , intent(in)    :: atimp(na_mm,25,4)
       !! For the improper angles in impxat, the indices of neighbours involved.
 
-    integer          , intent(in)    :: nparm
-      !! Maximum number of parameters. The size of all parameter arrays.
-    integer          , intent(in)    :: nbond
-      !! Total number of bonds.
-    real(dp)         , intent(in)    :: kbond(nparm)
-      !! List of bond constants.
-    real(dp)         , intent(in)    :: bondeq(nparm)
-      !! List of bond equilibrium distances.
-    character(len=5) , intent(in)    :: bondtype(nparm)
-      !! Bond types.
-
-    integer          , intent(in)    :: nangle
-      !! Total number of angles.
-    real(dp)         , intent(in)    :: kangle(nparm)
-      !! List of angle constants.
-    real(dp)         , intent(in)    :: angleeq(nparm)
-      !! List of angle equilibrium positions.
-    character(len=8) , intent(in)    :: angletype(nparm)
-      !! Angle types.
-
-    integer          , intent(in)    :: ndihe
-      !! Total number of dihedral angles.
-    real(dp)         , intent(in)    :: kdihe(nparm)
-      !! List of dihedral angle constants.
-    real(dp)         , intent(in)    :: diheeq(nparm)
-      !! List of dihedral angle equilibrium positions.
-    character(len=11), intent(in)    :: dihetype(nparm)
-      !! Dihedral angle types.
-    integer          , intent(in)    :: multidihe(nparm)
-      !! Dihedral angle multiplicity (in 360°).
-    real(dp)         , intent(in)    :: perdihe(nparm)
-      !! Dihedral angle periodicity (angle value).
-
-    integer          , intent(in)    :: nimp
-      !! Total number of improper angles.
-    real(dp)         , intent(in)    :: kimp(nparm)
-      !! List of improper angle constants.
-    real(dp)         , intent(in)    :: impeq(nparm)
-      !! List of improper angle equilibrium positions.
-    character(len=11), intent(in)    :: imptype(nparm)
-      !! Improper angle types.
-    integer          , intent(in)    :: multiimp(nparm)
-      !! Improper angle multiplicity (in 360°).
-    real(dp)         , intent(inout) :: perimp(nparm)
-      !! Improper angle periodicity (angle value).
+    type(fftopology), intent(in)    :: mm_top
+      !! Forcefield topology containing all classical bonded parameters.
 
     integer          , intent(in)    :: graphite_layer_no(na_mm)
       !! For graphite layering, the layer corresponding to each MM atom.
@@ -242,26 +198,23 @@ contains
     cell_v = volcel( amber_cell )
 
     ! Calculates bond energies and forces.
-    call amber_bonds( na_mm, ng1, ramber, Ebond_amber, attype, nbond, kbond, &
-                      bondeq, bondtype, bondxat, fcebond_amber, stress_amber,&
-                      nparm, amber_cell, amber_kcell, cell_v, latt_typ )
+    call amber_bonds( na_mm, ng1, ramber, Ebond_amber, attype, mm_top, bondxat,&
+                      fcebond_amber, stress_amber, amber_cell, amber_kcell,    &
+                      cell_v, latt_typ )
 
     ! Angle energies and forces.
-    call amber_angles( na_mm, ramber, Eangle_amber, attype, nangle, kangle, &
-                       angleeq, angletype, angexat, angmxat, atange, atangm,&
-                       fceangle_amber, stress_amber, nparm, amber_cell,     &
-                       amber_kcell, cell_v, latt_typ )
+    call amber_angles( na_mm, ramber, Eangle_amber, attype, mm_top, angexat, &
+                       angmxat, atange, atangm, fceangle_amber, stress_amber,&
+                       amber_cell, amber_kcell, cell_v, latt_typ )
 
     ! Dihedral energies and forces.
-    call amber_dihes( na_mm, ramber, Edihe_amber, attype, ndihe, kdihe,      &
-                      diheeq, perdihe, multidihe, dihetype, dihexat, dihmxat,&
-                      atdihe, atdihm, fcedihe_amber, stress_amber, nparm,    &
+    call amber_dihes( na_mm, ramber, Edihe_amber, attype, mm_top, dihexat,   &
+                      dihmxat, atdihe, atdihm, fcedihe_amber, stress_amber,  &
                       amber_cell, amber_kcell, cell_v, latt_typ )
 
     ! Energies and forces from improper torsions.
-    call amber_improper( na_mm, ramber, Eimp_amber, attype, nimp, kimp,    &
-                         impeq, perimp, multiimp, imptype, impxat, atimp,  &
-                         fceimp_amber, stress_amber, nparm, amber_cell,    &
+    call amber_improper( na_mm, ramber, Eimp_amber, attype, mm_top, impxat,&
+                         atimp, fceimp_amber, stress_amber, amber_cell,    &
                          amber_kcell, cell_v, latt_typ )
 
     ! Energies and forces from nonbonded terms (i.e. LJ and coulomb)
@@ -294,12 +247,11 @@ contains
                 fcelj_amber, fceelec_amber, fwat, ramber, EmA, RmA )
   end subroutine mm_ene_fce
 
-  subroutine amber_bonds( na_mm, ng1, ramber, Ebond_amber, attype, nbond, &
-                          kbond, bondeq, bondtype, bondxat, fcebond_amber,&
-                          stress_amber, nparm, cell, kcell, cell_v, latt_typ )
+  subroutine amber_bonds( na_mm, ng1, ramber, Ebond_amber, attype, mm_top, &
+                          bondxat, fcebond_amber,&
+                          stress_amber, cell, kcell, cell_v, latt_typ )
     !! Calculates energies and forces resulting from harmonic bonds.
     use functions, only : dist_v2
-    use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector
 
     implicit none
@@ -311,16 +263,9 @@ contains
       !! Positions of the MM atoms.
     character(len=4), intent(in)    :: attype(na_mm)
       !! MM atom types.
-    integer         , intent(in)    :: nparm
-      !! Maximum number of parameters. The size of all parameter arrays.
-    integer         , intent(in)    :: nbond
-      !! Total number of bonds.
-    real(dp)        , intent(in)    :: kbond(nparm)
-      !! List of bond constants.
-    real(dp)        , intent(in)    :: bondeq(nparm)
-      !! List of bond equilibrium distances.
-    character(len=5), intent(in)    :: bondtype(nparm)
-      !! Bond types.
+    type(fftopology), intent(in)    :: mm_top
+      !! Forcefield topology containing all classical bonded parameters.
+
     integer         , intent(in)    :: bondxat(na_mm)
       !! Number of bonds involving a given atom.
     real(dp)        , intent(in)    :: cell(3,3)
@@ -350,8 +295,8 @@ contains
       allocate( ng1type(na_mm,6) )
       do iat = 1, na_mm
       do jat = 1, bondxat(iat)
-        do ibnd = 1, nbond
-          tybond = bondtype(ibnd)
+        do ibnd = 1, mm_top%nbonds
+          tybond = mm_top%bonds(ibnd)%type
           ty1    = tybond(1:2)
           ty2    = tybond(4:5)
           ty3    = attype( ng1(iat,jat) )
@@ -376,11 +321,11 @@ contains
 
       call pbc_displ_vector( latt_typ, cell, kcell, dr(1), dr(2), dr(3) )
       rij         = dist_v2( dr(1), dr(2), dr(3) )
-      Ebond_amber = Ebond_amber + kbond( ng1type(iat,jat) ) * &
-                    (rij - bondeq(ng1type(iat,jat)) )**2
+      Ebond_amber = Ebond_amber + mm_top%bonds( ng1type(iat,jat) )%k * &
+                    (rij - mm_top%bonds( ng1type(iat,jat) )%r_eq )**2
 
-      dr(:) = dr(:) * 2.0_dp * kbond( ng1type(iat,jat) ) * &
-                      ( rij - bondeq( ng1type(iat,jat) ) ) / rij
+      dr(:) = dr(:) * 2.0_dp * mm_top%bonds( ng1type(iat,jat) )%k * &
+                      ( rij - mm_top%bonds( ng1type(iat,jat) )%r_eq ) / rij
 
       do icrd = 1, 3
         fcebond_amber(icrd,iat) = fcebond_amber(icrd,iat) + dr(icrd)
@@ -393,13 +338,11 @@ contains
     Ebond_amber = 0.5_dp * Ebond_amber
   end subroutine amber_bonds
 
-  subroutine amber_angles( na_mm, ramber, Eangle_amber, attype, nangle, kangle,&
-                           angleeq, angletype, angexat, angmxat, atange,       &
-                           atangm, fceangle_amber, stress_amber, nparm, cell,  &
-                           kcell, cell_v, latt_typ )
+  subroutine amber_angles( na_mm, ramber, Eangle_amber, attype, mm_top, angexat, &
+                           angmxat, atange, atangm, fceangle_amber, stress_amber,&
+                           cell, kcell, cell_v, latt_typ )
     !! Calculates energies and forces resulting from harmonic angles.
     use functions, only : scalar_v2, dist_v2, angle_v2
-    use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector
 
     implicit none
@@ -409,16 +352,8 @@ contains
       !! Positions of the MM atoms.
     character(len=4), intent(in)    :: attype(na_mm)
       !! MM atom types.
-    integer         , intent(in)    :: nparm
-      !! Maximum number of parameters. The size of all parameter arrays.
-    integer         , intent(in)    :: nangle
-      !! Total number of angles.
-    real(dp)        , intent(in)    :: kangle(nparm)
-      !! List of angle constants.
-    real(dp)        , intent(in)    :: angleeq(nparm)
-      !! List of angle equilibrium positions.
-    character(len=8), intent(in)    :: angletype(nparm)
-      !! Angle types.
+    type(fftopology), intent(in)    :: mm_top
+      !! Forcefield topology containing all classical bonded parameters.
     integer         , intent(in)    :: angexat(na_mm)
       !! Number of angles involving a given atom in the endpoints.
     integer         , intent(in)    :: angmxat(na_mm)
@@ -462,8 +397,8 @@ contains
       allocate( angetype(na_mm,25), angmtype(na_mm,25) )
       do iat  = 1, na_mm
       do jang = 1, angexat(iat)
-      do iang = 1, nangle
-        tyangle = angletype(iang)
+      do iang = 1, mm_top%nangles
+        tyangle = mm_top%angles(iang)%type
         ty1 = tyangle(1:2)
         ty2 = tyangle(4:5)
         ty3 = tyangle(7:8)
@@ -482,8 +417,8 @@ contains
 
       do iat  = 1, na_mm
       do jang = 1, angmxat(iat)
-      do iang = 1, nangle
-        tyangle = angletype(iang)
+      do iang = 1, mm_top%nangles
+        tyangle = mm_top%angles(iang)%type
         ty1     = tyangle(1:2)
         ty2     = tyangle(4:5)
         ty3     = tyangle(7:8)
@@ -516,8 +451,9 @@ contains
 
       angle_v = angle_v2( dr12(1), dr12(2), dr12(3), dr32(1), dr32(2), dr32(3) )
 
-      Eangle_amber = Eangle_amber + kangle( angetype(iat,jang) )  * &
-                     ( ( angle_v - angleeq( angetype(iat,jang) ) ) * ang_u ) **2
+      Eangle_amber = Eangle_amber + mm_top%angles( angetype(iat,jang) )%k  * &
+                     ( ( angle_v - mm_top%angles( angetype(iat,jang) )%r_eq )&
+                     * ang_u ) **2
 
       r12  = dist_v2( dr12(1), dr12(2), dr12(3) )
       r32  = dist_v2( dr32(1), dr32(2), dr32(3) )
@@ -527,8 +463,8 @@ contains
       dr12r32(1:3) = r32 * dr12(1:3) / r12
       dr(1:3)      = dr32(1:3) / (r12 * r32) - scal * dr12r32(1:3)
       dr(1:3)      = - dr(1:3) / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ))
-      dr(1:3)      =   dr(1:3) * 2.0_dp * kangle( angetype(iat,jang) ) * ang_u
-      dr(1:3)      =   dr(1:3) * ( angle_v - angleeq( angetype(iat,jang) ) )
+      dr(1:3)      =   dr(1:3) * 2.0_dp * mm_top%angles( angetype(iat,jang) )%k * ang_u
+      dr(1:3)      =   dr(1:3) * ( angle_v - mm_top%angles( angetype(iat,jang) )%r_eq )
 
       do icrd = 1, 3
         fext(icrd,iat) = fext(icrd,iat) + dr(icrd)
@@ -549,8 +485,8 @@ contains
 
       angle_v = angle_v2( dr12(1), dr12(2), dr12(3), dr32(1), dr32(2), dr32(3) )
 
-      Eangle_amber = Eangle_amber + kangle( angmtype(iat,jang) )  * &
-                     ( ( angle_v - angleeq( angmtype(iat,jang) ) ) * ang_u ) **2
+      Eangle_amber = Eangle_amber + mm_top%angles( angmtype(iat,jang) )%k * &
+                     ( ( angle_v - mm_top%angles( angmtype(iat,jang) )%r_eq ) * ang_u ) **2
 
       r12  = dist_v2( dr12(1), dr12(2), dr12(3) )
       r32  = dist_v2( dr32(1), dr32(2), dr32(3) )
@@ -562,8 +498,8 @@ contains
 
       dr(1:3)      = dscalar(1:3) / (r12 * r32) - scal * dr12r32(1:3)
       dr(1:3)      = - dr(1:3) / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ))
-      dr(1:3)      =   dr(1:3) * 2.0_dp * kangle( angmtype(iat,jang) ) * ang_u
-      dr(1:3)      =   dr(1:3) * ( angle_v - angleeq( angmtype(iat,jang) ) )
+      dr(1:3)      =   dr(1:3) * 2.0_dp * mm_top%angles( angmtype(iat,jang) )%k * ang_u
+      dr(1:3)      =   dr(1:3) * ( angle_v - mm_top%angles( angmtype(iat,jang) )%r_eq )
 
       do icrd = 1, 3
         fmid(icrd,iat) = fmid(icrd,iat) + dr(icrd)
@@ -582,13 +518,11 @@ contains
     deallocate( fext, fmid )
   end subroutine amber_angles
 
-  subroutine amber_dihes( na_mm, ramber, Edihe_amber, attype, ndihe, &
-                          kdihe, diheeq, perdihe_i, multidihe, dihetype,  &
+  subroutine amber_dihes( na_mm, ramber, Edihe_amber, attype, mm_top,     &
                           dihexat, dihmxat, atdihe, atdihm, fcedihe_amber,&
-                          stress_amber, nparm, cell, kcell, cell_v, latt_typ )
+                          stress_amber, cell, kcell, cell_v, latt_typ )
     !! Calculates energy and forces contributions from dihedral angles.
     use functions, only: dihedro_v2, diheforce_v2
-    use precision, only: dp
 
     implicit none
     integer          , intent(in)    :: na_mm
@@ -597,21 +531,8 @@ contains
       !! Positions of the MM atoms.
     character(len=4) , intent(in)    :: attype(na_mm)
       !! MM atom types.
-    integer          , intent(in)    :: nparm
-      !! Maximum number of parameters. The size of all parameter arrays.
-
-    integer          , intent(in)    :: ndihe
-      !! Total number of dihedral angles.
-    real(dp)         , intent(in)    :: kdihe(nparm)
-      !! List of dihedral angle constants.
-    real(dp)         , intent(in)    :: diheeq(nparm)
-      !! List of dihedral angle equilibrium positions.
-    character(len=11), intent(in)    :: dihetype(nparm)
-      !! Dihedral angle types.
-    integer          , intent(in)    :: multidihe(nparm)
-      !! Dihedral angle multiplicity (in 360°).
-    real(dp)         , intent(in)    :: perdihe_i(nparm)
-      !! Dihedral angle periodicity (angle value).
+    type(fftopology), intent(in)     :: mm_top
+      !! Forcefield topology containing all classical bonded parameters.
 
     integer          , intent(in)    :: dihexat(na_mm)
       !! Number of dihedrals involving a given atom in the endpoints.
@@ -647,8 +568,10 @@ contains
 
     logical , save :: first = .true.
 
-    allocate( fext(3,na_mm), fmid(3,na_mm), perdihe(nparm) )
-    perdihe(:) = perdihe_i(:)
+    allocate( fext(3,na_mm), fmid(3,na_mm), perdihe(mm_top%ndihe) )
+    do idihe = 1, mm_top%ndihe
+      perdihe(idihe) = mm_top%dihedrals(idihe)%per
+    enddo
     ang_u = acos( -1.0_dp ) / 180.0_dp
     fext  = 0.0_dp
     fmid  = 0.0_dp
@@ -668,8 +591,8 @@ contains
         dihety(iat,ldihe) = 1
         jdihe = 0
 
-        do idihe = 1, ndihe
-          tydihe = dihetype(idihe)
+        do idihe = 1, mm_top%ndihe
+          tydihe = mm_top%dihedrals(idihe)%type
           ty1 = tydihe(1:2)
           ty2 = tydihe(4:5)
           ty3 = tydihe(7:8)
@@ -726,8 +649,8 @@ contains
         dihmty(iat,ldihe) = 1
         jdihe = 0
 
-        do idihe = 1, ndihe
-          tydihe = dihetype(idihe)
+        do idihe = 1, mm_top%ndihe
+          tydihe = mm_top%dihedrals(idihe)%type
           ty1 = tydihe(1:2)
           ty2 = tydihe(4:5)
           ty3 = tydihe(7:8)
@@ -783,7 +706,7 @@ contains
 
     ! Energy and forces contributions from dihedrals with the atom
     ! in a extreme.
-    do iat = 1, ndihe
+    do iat = 1, mm_top%ndihe
       if ( perdihe(iat) < 0.0_dp ) perdihe(iat) = -perdihe(iat)
     enddo
     stress_fact = 1.0_dp / cell_v
@@ -805,13 +728,13 @@ contains
           if ( evaldihe(iat,ldihe,idihe) /= 0 ) then
             jdihe = evaldihe(iat,ldihe,idihe)
 
-            Edihe_amber = Edihe_amber + ( kdihe(jdihe) / multidihe(jdihe) ) * &
+            Edihe_amber = Edihe_amber + ( mm_top%dihedrals(jdihe)%k / mm_top%dihedrals(jdihe)%multi ) * &
                          ( 1.0_dp + cos( ang_u * (perdihe(jdihe) * dihedral - &
-                                                  diheeq(jdihe)) ) )
+                         mm_top%dihedrals(jdihe)%r_eq) ) )
 
             call diheforce_v2( na_mm, ramber, iat, at_dih(1), at_dih(2),   &
-                               at_dih(3), 1, kdihe(jdihe), diheeq(jdihe),  &
-                               perdihe(jdihe), multidihe(jdihe), fce, cell,&
+                               at_dih(3), 1, mm_top%dihedrals(jdihe)%k, mm_top%dihedrals(jdihe)%r_eq,  &
+                               perdihe(jdihe), mm_top%dihedrals(jdihe)%multi, fce, cell,&
                                kcell, latt_typ )
 
             do icrd = 1, 3
@@ -823,13 +746,13 @@ contains
         enddo
       else
         idihe = dihety(iat,ldihe)
-        Edihe_amber = Edihe_amber + ( kdihe(idihe) / multidihe(idihe) ) * &
+        Edihe_amber = Edihe_amber + ( mm_top%dihedrals(idihe)%k / mm_top%dihedrals(idihe)%multi ) * &
                       ( 1.0_dp + cos( ang_u * (perdihe(idihe) * dihedral -&
-                                               diheeq(idihe)) ) )
+                      mm_top%dihedrals(idihe)%r_eq) ) )
 
         call diheforce_v2( na_mm, ramber, iat, at_dih(1), at_dih(2), at_dih(3),&
-                           1, kdihe(idihe), diheeq(idihe), perdihe(idihe),     &
-                           multidihe(idihe), fce, cell, kcell, latt_typ )
+                           1, mm_top%dihedrals(idihe)%k, mm_top%dihedrals(idihe)%r_eq, perdihe(idihe),     &
+                           mm_top%dihedrals(idihe)%multi, fce, cell, kcell, latt_typ )
 
         do icrd = 1, 3
           fext(icrd,iat) = fext(icrd,iat) + fce(icrd)
@@ -859,13 +782,13 @@ contains
           if ( evaldihm(iat,ldihe,idihe) /= 0 ) then
             jdihe = evaldihm(iat,ldihe,idihe)
 
-            Edihe_amber = Edihe_amber + ( kdihe(jdihe) / multidihe(jdihe) ) * &
+            Edihe_amber = Edihe_amber + ( mm_top%dihedrals(jdihe)%k / mm_top%dihedrals(jdihe)%multi ) * &
                          ( 1.0_dp + cos( ang_u * (perdihe(jdihe) * dihedral - &
-                                                  diheeq(jdihe)) ) )
+                         mm_top%dihedrals(jdihe)%r_eq) ) )
 
             call diheforce_v2( na_mm, ramber, at_dih(1), iat, at_dih(2),   &
-                               at_dih(3), 2, kdihe(jdihe), diheeq(jdihe),  &
-                               perdihe(jdihe), multidihe(jdihe), fce, cell,&
+                               at_dih(3), 2, mm_top%dihedrals(jdihe)%k, mm_top%dihedrals(jdihe)%r_eq,  &
+                               perdihe(jdihe), mm_top%dihedrals(jdihe)%multi, fce, cell,&
                                kcell, latt_typ )
 
             do icrd = 1, 3
@@ -877,13 +800,13 @@ contains
         enddo
       else
         idihe = dihmty(iat,ldihe)
-        Edihe_amber = Edihe_amber + ( kdihe(idihe) / multidihe(idihe) ) * &
+        Edihe_amber = Edihe_amber + ( mm_top%dihedrals(idihe)%k / mm_top%dihedrals(idihe)%multi ) * &
                       ( 1.0_dp + cos( ang_u * (perdihe(idihe) * dihedral -&
-                                               diheeq(idihe)) ) )
+                      mm_top%dihedrals(idihe)%r_eq) ) )
 
         call diheforce_v2( na_mm, ramber, at_dih(1), iat, at_dih(2), at_dih(3),&
-                           2, kdihe(idihe), diheeq(idihe), perdihe(idihe),     &
-                           multidihe(idihe), fce, cell, kcell, latt_typ )
+                           2, mm_top%dihedrals(idihe)%k, mm_top%dihedrals(idihe)%r_eq, perdihe(idihe),     &
+                           mm_top%dihedrals(idihe)%multi, fce, cell, kcell, latt_typ )
 
         do icrd = 1, 3
           fmid(icrd,iat) = fmid(icrd,iat) + fce(icrd)
@@ -903,13 +826,11 @@ contains
     deallocate( fext, fmid, perdihe )
   end subroutine amber_dihes
 
-  subroutine amber_improper( na_mm, ramber, Eimp_amber, attype, nimp, kimp,  &
-                             impeq, perimp, multiimp, imptype, impxat, atimp,&
-                             fimp, stress_amber, nparm, cell, kcell, cell_v, &
+  subroutine amber_improper( na_mm, ramber, Eimp_amber, attype, mm_top, impxat,&
+                             atimp, fimp, stress_amber, cell, kcell, cell_v,   &
                              latt_typ )
 
     use functions, only : diheforce_v2, dihedro_v2
-    use precision, only : dp
 
     implicit none
     integer          , intent(in)    :: na_mm
@@ -918,22 +839,8 @@ contains
       !! Positions of the MM atoms.
     character(len=4) , intent(in)    :: attype(na_mm)
       !! MM atom types.
-    integer          , intent(in)    :: nparm
-      !! Maximum number of parameters. The size of all parameter arrays.
-
-    integer          , intent(in)    :: nimp
-      !! Total number of improper angles.
-    real(dp)         , intent(in)    :: kimp(nparm)
-      !! List of improper angle constants.
-    real(dp)         , intent(in)    :: impeq(nparm)
-      !! List of improper angle equilibrium positions.
-    character(len=11), intent(in)    :: imptype(nparm)
-      !! Improper angle types.
-    integer          , intent(in)    :: multiimp(nparm)
-      !! Improper angle multiplicity (in 360°).
-    real(dp)         , intent(inout) :: perimp(nparm)
-      !! Improper angle periodicity (angle value).
-
+    type(fftopology), intent(in)     :: mm_top
+      !! Forcefield topology containing all classical bonded parameters.
     integer          , intent(in)    :: impxat(na_mm)
       !! Number of improper angles involving a given atom in the endpoints.
     integer          , intent(in)    :: atimp(na_mm,25,4)
@@ -970,8 +877,8 @@ contains
       do jimp = 1, impxat(iat)
         impty(iat,jimp) = 1
 
-        do iimp = 1, nimp
-          tyimp = imptype(iimp)
+        do iimp = 1, mm_top%nimp
+          tyimp = mm_top%impropers(iimp)%type
           ty1   = tyimp(1:2)
           ty2   = tyimp(4:5)
           ty3   = tyimp(7:8)
@@ -1025,10 +932,6 @@ contains
     stress_fact = 1.0_dp / cell_v
 
     ! Calculates forces and energy contributions from improper torsions.
-    do iat = 1, nimp
-      if ( perimp(iat) < 0.0_dp ) perimp(iat) = -perimp(iat)
-    enddo
-
     do iat  = 1, na_mm
     do jimp = 1, impxat(iat)
       at_i(1:3) = atimp(iat,jimp,1:3)
@@ -1042,9 +945,9 @@ contains
                              cell, kcell, latt_typ )
 
       iimp       = impty(iat,jimp)
-      Eimp_amber = Eimp_amber + ( kimp(iimp) / multiimp(iimp) ) * &
-                   ( 1.0_dp + cos( ang_u * (perimp(iimp) * dihedral - &
-                                            impeq(iimp)) ) )
+      Eimp_amber = Eimp_amber + ( mm_top%impropers(iimp)%k / mm_top%impropers(iimp)%multi ) * &
+                   ( 1.0_dp + cos( ang_u * (mm_top%impropers(iimp)%per * dihedral - &
+                   mm_top%impropers(iimp)%r_eq) ) )
 
       ! Searches which atom of the improper is the current atom.
       if ( iat == at_i(1) ) atin = 1
@@ -1053,8 +956,8 @@ contains
       if ( iat == at_i(4) ) atin = 4
 
       call diheforce_v2( na_mm, ramber, at_i(1), at_i(2), at_i(3), at_i(4), &
-                         atin, kimp(iimp), impeq(iimp), perimp(iimp),       &
-                         multiimp(iimp), fce, cell, kcell, latt_typ )
+                         atin, mm_top%impropers(iimp)%k, mm_top%impropers(iimp)%r_eq, mm_top%impropers(iimp)%per,       &
+                         mm_top%impropers(iimp)%multi, fce, cell, kcell, latt_typ )
       do icrd = 1, 3
         fimp(icrd,iat) = fimp(icrd,iat) + fce( 3*(atin-1) + icrd )
         stress_amber(1:3,icrd) = stress_amber(1:3,icrd) + stress_fact * &
@@ -1076,9 +979,7 @@ contains
                               latt_typ )
     !! Calculates non-bonded contributions to energies and forces, i.e.
     !! coulomb and Lennard-Jones terms.
-
     use functions     , only : scalar_v2
-    use precision     , only : dp
     use qmmm_mm_neighbour, only : mm_mneighb, mm_jan, mm_r2ij, mm_xij, maxnna
     use qmmm_pbc      , only : get_pbc_vectors, pbc_displ_vector, reccel
     use sys           , only : die
@@ -1803,7 +1704,6 @@ contains
                                  sq_ew_alpha, const1 )
     !! Calculates point charge interactions using the Ewald method; this is
     !! only the real part.
-    use precision, only : dp
 
     implicit none
     real(dp), intent(in)  :: pc_i
@@ -1833,7 +1733,6 @@ contains
 
   subroutine coulomb_cutoff( pc_i, pc_j, r_ij, r_ij2, E2, fel )
     !! Calculates point charge interactions using a real-space cut-off distance.
-    use precision, only: dp
 
     implicit none
     real(dp), intent(in)  :: pc_i
@@ -1858,7 +1757,6 @@ contains
     !! Calculates the restraint potential for water molecules. There are
     !! no stress contributions here.
     use functions, only : dist
-    use precision, only : dp
 
     implicit none
     integer         , intent(in)  :: na_qm

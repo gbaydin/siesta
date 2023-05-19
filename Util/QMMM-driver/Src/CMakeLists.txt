@@ -14,6 +14,7 @@ set(sources
   ljef.F90
   mm_assign.f90
   mm_ene_fce.f90
+  mm_topology.f90
   m_qmmm_fdf.f90
   pbc.f90
   qmmm_fixed.F90

@@ -72,6 +72,7 @@ program SIESTA_QMMM
   use m_qmmm_fdf          , only : fdf_block_qmmm
   use mm_assign_m         , only : mm_assign
   use mm_ene_frc          , only : mm_ene_fce, mm_dealloc
+  use mm_topology         , only : fftopology
   use qm_read             , only : read_qm, readcrd
   use qmmm_constraints    , only : qmmm_fixed1, qmmm_fixed2, &
                                    add_siesta_qmmm_ntcon
@@ -111,15 +112,13 @@ program SIESTA_QMMM
   external  :: memory
 
   ! MM-related general variables
-  ! These should also be changed to pointers probably.
+  type(fftopology) :: mm_top
+
   character(len=2) , allocatable :: atsym(:)
   character(len=4) , allocatable :: atname(:), aaname(:), attype(:), qmattype(:)
-  character(len=5) , allocatable :: bondtype(:)
-  character(len=8) , allocatable :: Angletype(:)
-  character(len=11), allocatable :: dihetype(:), imptype(:)
 
-  integer, pointer :: isa_qm(:), iza_qm(:), aanum(:), multidihe(:),      &
-                      multiimp(:), bondxat(:), Angexat(:), dihexat(:),   &
+  integer, pointer :: isa_qm(:), iza_qm(:), aanum(:), &
+                      bondxat(:), Angexat(:), dihexat(:),   &
                       dihmxat(:), Angmxat(:), impxat(:), graph_layer(:), &
                       blocklist(:), blockqmmm(:), listqmmm(:), qmstep(:),&
                       izs(:), atxres(:)
@@ -127,14 +126,11 @@ program SIESTA_QMMM
   integer, pointer :: atAnge(:,:,:), atAngm(:,:,:), &
                       atdihe(:,:,:), atdihm(:,:,:), atimp(:,:,:)
 
-  real(dp), pointer :: kbond(:), bondeq(:), kAngle(:) , Angleeq(:), &
-                       kdihe(:), diheeq(:), perdihe(:), kimp(:)   , &
-                       impeq(:), perimp(:), rmm(:,:)  , masst(:)  , &
-                       Em(:)   , Rm(:)    , pc(:)     , rqm(:,:)  , &
+  real(dp), pointer :: rmm(:,:), masst(:), Em(:), Rm(:), pc(:), rqm(:,:), &
                        rclas(:,:), fce_amber(:,:)
 
-  integer  :: na_qm, na_mm, natot, nfree, nparm, imm, nroaa, nbond, nAngle, &
-              ndihe, nimp, totcoor, ncount, int_dummy, nrestr
+  integer  :: na_qm, na_mm, natot, nfree, imm, nroaa, &
+              totcoor, ncount, int_dummy, nrestr
   logical  :: constropt, actualiz, free, water, foundcrd, &
               foundvat, foundva, writeipl, debug
   real(dp) :: Etots, Etot_amber, sfc, kcal, rcorteqm, rcortemm, &
@@ -175,7 +171,7 @@ program SIESTA_QMMM
   relaxd   = .false.; qm = .true.; mm = .true.
   ntcon    = 0
   tempion  = 0.0_dp; tp    = 0.0_dp; vcell = 0.0_dp;
-  strtol   = 0.0_dp; bulkm = 0.0_dp; nparm = 500
+  strtol   = 0.0_dp; bulkm = 0.0_dp
   lattice_type = 'D'
 
   ! So far only serial version of siesta-qmmm
@@ -253,10 +249,7 @@ program SIESTA_QMMM
   nullify( rmm, pc )
   call re_alloc( rmm, 1, 3, 1, na_mm, 'rmm', 'siesta_qmmm' )
   call re_alloc( pc ,       1, na_mm, 'pc' , 'siesta_qmmm' )
-
   allocate( attype(na_mm), atname(na_mm), aaname(na_mm) )
-  allocate( bondtype(nparm), Angletype(nparm) )
-  allocate( dihetype(nparm), imptype(nparm) )
 
   nullify( aanum, blockqmmm, listqmmm, graph_layer, ng1, fce_amber )
   call re_alloc( aanum      , 1, na_mm       , 'aanum'      , 'siesta_qmmm' )
@@ -265,22 +258,6 @@ program SIESTA_QMMM
   call re_alloc( graph_layer, 1, na_mm       , 'graph_layer', 'siesta_qmmm' )
   call re_alloc( ng1        , 1, na_mm,  1, 6, 'ng1'        , 'siesta_qmmm' )
   call re_alloc( fce_amber  , 1, 3, 1, na_mm , 'fce_amber'  , 'siesta_qmmm' )
-
-  nullify( kbond, bondeq, kAngle, Angleeq )
-  call re_alloc( kbond  , 1, nparm, 'kbond'  , 'siesta_qmmm' )
-  call re_alloc( bondeq , 1, nparm, 'bondeq' , 'siesta_qmmm' )
-  call re_alloc( kAngle , 1, nparm, 'kAngle' , 'siesta_qmmm' )
-  call re_alloc( Angleeq, 1, nparm, 'Angleeq', 'siesta_qmmm' )
-
-  nullify( multidihe, multiimp, kdihe, diheeq, perdihe, kimp, impeq, perimp )
-  call re_alloc( multidihe, 1, nparm, 'multidihe', 'siesta_qmmm' )
-  call re_alloc( multiimp , 1, nparm, 'multiimp' , 'siesta_qmmm' )
-  call re_alloc( kdihe    , 1, nparm, 'kdihe'    , 'siesta_qmmm' )
-  call re_alloc( diheeq   , 1, nparm, 'diheeq'   , 'siesta_qmmm' )
-  call re_alloc( perdihe  , 1, nparm, 'perdihe'  , 'siesta_qmmm' )
-  call re_alloc( kimp     , 1, nparm, 'kimp'     , 'siesta_qmmm' )
-  call re_alloc( impeq    , 1, nparm, 'impeq'    , 'siesta_qmmm' )
-  call re_alloc( perimp   , 1, nparm, 'perimp'   , 'siesta_qmmm' )
 
   nullify( atAnge, atAngm, atdihe, atdihm, atimp )
   call re_alloc( atAnge , 1, na_mm, 1, 25, 1, 2, 'atAnge' , 'siesta_qmmm' )
@@ -304,19 +281,15 @@ program SIESTA_QMMM
   if ( mm ) then
     blockqmmm = 0
     listqmmm  = 0
-    nparm     = 500
 
     nullify( atxres )
     call re_alloc( atxres, 1, 200000, 'atxres', 'siesta_qmmm')
     call mm_assign( na_qm, na_mm, nroaa, Em, Rm, attype, pc, ng1, bondxat,  &
                     Angexat, atAnge, Angmxat, atAngm, dihexat, atdihe,      &
-                    dihmxat, atdihm, impxat, atimp, nbond, kbond, bondeq,   &
-                    bondtype, nAngle, kAngle, Angleeq, Angletype, ndihe,    &
-                    kdihe, diheeq, dihetype, multidihe, perdihe, nimp, kimp,&
-                    impeq, imptype, multiimp, perimp, nparm, aaname, atname,&
-                    aanum, qmattype, rmm, graph_layer, rcorteqmmm,    &
+                    dihmxat, atdihm, impxat, atimp, aaname, atname,         &
+                    aanum, qmattype, rmm, graph_layer, rcorteqmmm,          &
                     rcorteqm, rcortemm, sfc, radbloqmmm, atxres, ucell,     &
-                    lattice_type )
+                    lattice_type, mm_top )
 
     ! Substract the MM charge from the total charge in order to calculate the
     ! charge on the QM region.
@@ -338,8 +311,8 @@ program SIESTA_QMMM
     resonance(1)%weight = 1.0_dp
 
   else if ( qm .and. mm ) then
-    call get_numlink( na_qm, na_mm, rqm, rmm, attype, qmattype, nparm, nbond, &
-                      bondtype, bondeq, debug, ucell, lattice_type )
+    call get_numlink( na_qm, na_mm, rqm, rmm, attype, qmattype, &
+                      mm_top, debug, ucell, lattice_type )
     allocate( resonance(num_resonances) )
     resonance(1)%path   = './'
     resonance(1)%weight = 1.0_dp
@@ -373,11 +346,9 @@ program SIESTA_QMMM
       call allocate_link_arrays()
 
       ! Sets parameters for all LinkAtoms
-      call link1( ng1, na_qm, na_mm, attype, qmattype, nparm, nbond, bondtype, &
-                  bondeq, rqm, rmm, nspec, debug, ucell, lattice_type )
-      call get_link_ff_parameters( na_mm, nparm, nbond, nAngle, ndihe,       &
-                                   bondtype, Angletype, dihetype, linkqmtype,&
-                                   attype, kbond, bondeq, kAngle, kdihe )
+      call link1( ng1, na_qm, na_mm, attype, qmattype, mm_top, rqm, rmm, &
+                  nspec, debug, ucell, lattice_type )
+      call get_link_ff_parameters( na_mm, attype, mm_top )
       ! Sets to zero Em for HL and CQM
       do i = 1, numlink
         Em(linkqm(i,1:num_linkqm(i))) = 0.0_dp
@@ -444,7 +415,7 @@ program SIESTA_QMMM
 
   ! Sets LinkAtoms positions
   if ( linkatom ) then
-    call link3( rclas, na_qm, natot, nparm, bondeq, ucell, lattice_type )
+    call link3( rclas, na_qm, natot, mm_top, ucell, lattice_type )
     ! Sets to zero pc and Em for MMLink
     do i = 1, numlink
       pclinkmm(i,1:num_linkmm(i))   = pc(linkmm(i,1:num_linkmm(i)))
@@ -561,7 +532,7 @@ program SIESTA_QMMM
 
   ! Sets LinkAtoms positions for new positions
   if ( linkatom .and. ( foundxv .or. foundcrd ) ) &
-    call link3( xa, na_qm, natot, nparm, bondeq, ucell, lattice_type )
+    call link3( xa, na_qm, natot, mm_top, ucell, lattice_type )
 
   ! Dump initial coordinates to output
   if ( writeipl ) then
@@ -727,17 +698,13 @@ program SIESTA_QMMM
         ! Calculate pure Solvent energy and forces
         if ( mm ) then
           call qmmm_timer( 'MMenergy', 1 )
-          call mm_ene_fce( na_u, na_qm, na_mm, ng1, xa, Em, Rm, pc,     &
-                           Etot_amber, fce_amber, stress_amber, attype, &
-                           nbond, nAngle, ndihe, nimp, multidihe,       &
-                           multiimp, kbond, bondeq, kAngle, Angleeq,    &
-                           kdihe, diheeq, kimp, impeq, perdihe, perimp, &
-                           bondtype, Angletype, dihetype, imptype,      &
-                           bondxat, Angexat, Angmxat, dihexat, dihmxat, &
-                           impxat, atAnge, atAngm, atdihe, atdihm,      &
-                           atimp, nparm, graph_layer, actualiz,   &
-                           rcortemm, atname, aaname, sfc, water, amass, &
-                           ucell, lattice_type, coulombtype, ewald_alpha,&
+          call mm_ene_fce( na_u, na_qm, na_mm, ng1, xa, Em, Rm, pc,      &
+                           Etot_amber, fce_amber, stress_amber, attype,  &
+                           mm_top, bondxat, Angexat, Angmxat, dihexat,   &
+                           dihmxat, impxat, atAnge, atAngm, atdihe,      &
+                           atdihm, atimp,graph_layer, actualiz, rcortemm,&
+                           atname, aaname, sfc, water, amass, ucell,     &
+                           lattice_type, coulombtype, ewald_alpha,       &
                            kewald_cutoff )
           call qmmm_timer( 'MMenergy', 2 )
         endif
@@ -758,9 +725,8 @@ program SIESTA_QMMM
 
         ! Calculation of LinkAtom Energy and Forces
         if ( qm .and. mm .and. linkatom ) then
-          call link2( xa, na_u, na_mm, fa, stress, nparm, ndihe, &
-                      multidihe, kbond, bondeq, kAngle, Angleeq, &
-                      kdihe, diheeq, perdihe, Elink, lattice_type, ucell )
+          call link2( xa, na_u, na_mm, fa, stress, mm_top, &
+                      Elink, lattice_type, ucell )
           ! Set again link atmos parameters to zero for next step
           do i = 1, numlink
             pclinkmm(i,1:num_linkmm(i))   = pc(linkmm(i,1:num_linkmm(i)))
@@ -899,7 +865,7 @@ program SIESTA_QMMM
 
         ! Calculation Hlink's New positions
         if ( qm .and. mm .and. linkatom ) &
-          call link3( xa, na_qm, na_u, nparm, bondeq, ucell, lattice_type )
+          call link3( xa, na_qm, na_u, mm_top, ucell, lattice_type )
 
       enddo ! imm
 
@@ -949,8 +915,6 @@ program SIESTA_QMMM
   call de_alloc( listqmmm   , 'listqmmm'   , 'siesta_qmmm' )
   call de_alloc( graph_layer, 'graph_layer', 'siesta_qmmm' )
   call de_alloc( ng1        , 'ng1'        , 'siesta_qmmm' )
-  call de_alloc( multidihe  , 'multidihe'  , 'siesta_qmmm' )
-  call de_alloc( multiimp   , 'multiimp'   , 'siesta_qmmm' )
   call de_alloc( atAnge     , 'atAnge'     , 'siesta_qmmm' )
   call de_alloc( atAngm     , 'atAngm'     , 'siesta_qmmm' )
   call de_alloc( atDihe     , 'atDihe'     , 'siesta_qmmm' )
@@ -964,24 +928,11 @@ program SIESTA_QMMM
   call de_alloc( impxat     , 'impxat'     , 'siesta_qmmm' )
   call de_alloc( qmstep     , 'qmstep'     , 'siesta_qmmm' )
   call de_alloc( izs        , 'izs'        , 'siesta_qmmm' )
-  call de_alloc( kbond      , 'kbond'      , 'siesta_qmmm' )
-  call de_alloc( bondeq     , 'bondeq'     , 'siesta_qmmm' )
-  call de_alloc( kAngle     , 'kAngle'     , 'siesta_qmmm' )
-  call de_alloc( Angleeq    , 'Angleeq'    , 'siesta_qmmm' )
-  call de_alloc( multidihe  , 'multidihe'  , 'siesta_qmmm' )
-  call de_alloc( multiimp   , 'multiimp'   , 'siesta_qmmm' )
-  call de_alloc( kdihe      , 'kdihe'      , 'siesta_qmmm' )
-  call de_alloc( diheeq     , 'diheeq'     , 'siesta_qmmm' )
-  call de_alloc( perdihe    , 'perdihe'    , 'siesta_qmmm' )
-  call de_alloc( kimp       , 'kimp'       , 'siesta_qmmm' )
-  call de_alloc( impeq      , 'impeq'      , 'siesta_qmmm' )
-  call de_alloc( perimp     , 'perimp'     , 'siesta_qmmm' )
   call de_alloc( Em         , 'Em'         , 'siesta_qmmm' )
   call de_alloc( Rm         , 'Rm'         , 'siesta_qmmm' )
   call de_alloc( pc         , 'pc'         , 'siesta_qmmm' )
 
-  deallocate( qmattype, atsym, attype, atname, aaname, bondtype,&
-              Angletype, dihetype, imptype )
+  deallocate( qmattype, atsym, attype, atname, aaname )
 
   ! Stop time counter and print final date/time
   call qmmm_timer( 'Siesta-qmmm', 2 )

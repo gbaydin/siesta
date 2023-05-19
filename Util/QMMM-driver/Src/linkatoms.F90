@@ -178,21 +178,20 @@ contains
 
   end subroutine read_special_link_atoms
 
-  subroutine get_numlink(na_qm,na_mm,rqm,rmm,attype,qmtype,nparm,nbond,bondtype,bondeq,&
-                  deb,cell,lattice_type)
+  subroutine get_numlink( na_qm, na_mm, rqm, rmm, attype, qmtype, &
+                          mm_top, deb, cell, lattice_type )
 
-    use alloc     , only : de_alloc, re_alloc
-    use functions , only : dist_v2
-    use m_qmmm_fdf, only : fdf_block_qmmm
-    use qmmm_pbc  , only : pbc_displ_vector, reccel
-    use sys       , only : die
+    use alloc      , only : de_alloc, re_alloc
+    use functions  , only : dist_v2
+    use m_qmmm_fdf , only : fdf_block_qmmm
+    use mm_topology, only : fftopology
+    use qmmm_pbc   , only : pbc_displ_vector, reccel
+    use sys        , only : die
 
+    type(fftopology), intent(in) :: mm_top
     integer na_qm, na_mm
     real(dp) :: rqm(3,na_qm),rmm(3,na_mm),rmin(na_qm),r1
     character :: attype(na_mm)*4,qmtype(na_qm)*4,ch4*4,ch1*1
-    integer :: nparm,nbond
-    character ::  bondtype(nparm)*5
-    real(dp) :: bondeq(nparm)
     real(dp) :: cell(3,3), kcell(3,3)
     real(dp) :: dx1, dy1, dz1
     character lattice_type
@@ -284,14 +283,14 @@ contains
        if (chj(1:1)=='H') cycle
        parameter_set=0
        qmmm_range=0.0d0
-       do l=1,nbond
-          tybond=bondtype(l)
+       do l=1, mm_top%nbonds
+          tybond = mm_top%bonds(l)%type
           if(chi(1:2)==tybond(1:2).and.chj(1:2)==tybond(4:5)) then
-             qmmm_range=1.20*bondeq(l)/0.529177
+             qmmm_range=1.20*mm_top%bonds(l)%r_eq/0.529177
              parameter_set=1
              exit
           else if (chi(1:2)==tybond(4:5).and.chj(1:2)==tybond(1:2)) then
-             qmmm_range=1.20*bondeq(l)/0.529177
+             qmmm_range=1.20*mm_top%bonds(l)%r_eq/0.529177
              parameter_set=1
              exit
           endif
@@ -313,14 +312,17 @@ contains
   end subroutine get_numlink
 
   ! Reads Link Atoms parameters
-  subroutine link1(ng1,na_qm,na_mm,attype,qmtype,nparm,nbond,bondtype,bondeq,rqm,rmm,nspec,deb,&
+  subroutine link1(ng1,na_qm,na_mm,attype,qmtype, mm_top,rqm,rmm,nspec,deb,&
                            cell,lattice_type)
     use alloc     , only : de_alloc, re_alloc
     use fdf         , only : fdf_string
     use functions   , only : dist_v2
     use m_qmmm_fdf  , only : fdf_block_qmmm
+    use mm_topology , only : fftopology
     use qmmm_pbc    , only : pbc_displ_vector, reccel
     use sys         , only : die
+
+    type(fftopology), intent(in) :: mm_top
 
     integer na_qm,na_mm,i,j,k,l,m,iunit,ng1(na_mm,6),min(na_qm)
     integer :: nspec
@@ -328,9 +330,7 @@ contains
     character(len=2), dimension(nspec) :: atsym
     integer, dimension(nspec) :: atnum
     character :: attype(na_qm)*4,qmtype(na_qm)*4,ch4*4,ch1*1,ch2*2
-    integer :: nparm, nbond
-    character ::  bondtype(nparm)*5
-    real(dp) :: bondeq(nparm)
+
     real(dp) :: rqm(3,na_qm),rmm(3,na_mm),rmin(na_qm),r1
     logical deb
     real(dp) :: cell(3,3), kcell(3,3)
@@ -469,14 +469,14 @@ contains
        if (chj(1:1)=='H') cycle
        parameter_set=0
        qmmm_range=0.0d0
-       do l=1,nbond
-          tybond=bondtype(l)
+       do l=1, mm_top%nbonds
+          tybond = mm_top%bonds(l)%type
           if(chi(1:2)==tybond(1:2).and.chj(1:2)==tybond(4:5)) then
-             qmmm_range=1.20*bondeq(l)/0.529177
+             qmmm_range=1.20*mm_top%bonds(l)%r_eq/0.529177
              parameter_set=1
              exit
           else if (chi(1:2)==tybond(4:5).and.chj(1:2)==tybond(1:2)) then
-             qmmm_range=1.20*bondeq(l)/0.529177
+             qmmm_range=1.20*mm_top%bonds(l)%r_eq/0.529177
              parameter_set=1
              exit
           endif
@@ -650,19 +650,16 @@ contains
 
   end subroutine link1
 
-  subroutine get_link_ff_parameters(namber,nparm,nbond,nangle,ndihe,&
-                   bondtype,angletype,dihetype,linkqmtype,attype,&
-                   kbond,bondeq,kangle,kdihe)
-
-    use precision, only : dp
+  subroutine get_link_ff_parameters( namber, attype, mm_top )
+    use alloc      , only : re_alloc, de_alloc
+    use mm_topology, only : fftopology
+    use precision  , only : dp
     use sys
 
-    integer namber,nbond,nangle,ndihe,nparm
-    character   bondtype(nparm)*5,angletype(nparm)*8,&
-         dihetype(nparm)*11, linkqmtype(numlink,4)*4
-    character  attype(namber)*4
-    real(dp) perdihe2(nparm)
-    real(dp) kbond(nparm),bondeq(nparm),kangle(nparm),kdihe(nparm)
+    integer         , intent(in) :: namber
+    character(len=4), intent(in) :: attype(namber)
+    type(fftopology), intent(in) :: mm_top
+
     integer resonance_id, i, j, jm, jq, k, l, m
     character ty1*4,ty2*4,ty3*4,ty4*4,tybond*5,&
          tyangle*8,tydihe*11
@@ -671,14 +668,18 @@ contains
     character(len=8) :: tyangle_h
     integer :: parameter_set, parameter_bond_set
 
-    logical :: wriok
+    real(dp), pointer :: perdihe2(:)
 
-    wriok=.false.
-    !wriok=.true.
     parametro   = 0
     link_bondeq = 0.0_dp
     link_kbond  = 0.0_dp
     link_kangle = 0.0_dp
+
+    nullify( perdihe2 )
+    call re_alloc( perdihe2, 1, mm_top%ndihe, 'perdihe2', 'get_link_ff')
+    do i = 1, mm_top%ndihe
+      perdihe2(i) = mm_top%dihedrals(i)%per
+    enddo
 
     do resonance_id=1,num_resonances
 
@@ -686,8 +687,8 @@ contains
        do i=1,numlink
 
           parameter_set=0
-          do k=1,nbond          !	bond Cqm -- Cmm parameter 1
-             tybond=bondtype(k)
+          do k=1, mm_top%nbonds          !	bond Cqm -- Cmm parameter 1
+             tybond=mm_top%bonds(k)%type
              ty1=tybond(1:2)
              ty2=tybond(4:5)
              if(linkqmtype(i,1)==ty1.and.attype(linkmm(i,1))==ty2) then
@@ -706,8 +707,8 @@ contains
           parameter_set=0  ! 	angles Cqm -- Cqm -- Cmm parameters 2 to 4
           do j=2,4
              if(linkqm(i,j)==0) cycle
-             do k=1,nangle
-                tyangle=angletype(k)
+             do k=1, mm_top%nangles
+                tyangle=mm_top%angles(k)%type
                 ty1=tyangle(1:2)
                 ty2=tyangle(4:5)
                 ty3=tyangle(7:8)
@@ -737,21 +738,23 @@ contains
           if ('?'==tyl_h(2:2)) then
 
              parameter_bond_set=0
-             bond_loop: do k=1,nbond         !	bond Cqm -- Cmm parameter 1
+             bond_loop: do k=1,mm_top%nbonds         !	bond Cqm -- Cmm parameter 1
 
                 parameter_set=0
-                tybond_h=bondtype(k)
+                tybond_h=mm_top%bonds(k)%type
                 ty1_h=tybond_h(1:2)
                 ty2_h=tybond_h(4:5)
 
                 if(linkqmtype(i,1)==ty1_h.and.tyl_h(1:1)==ty2_h(1:1)) then
-                   link_bondeq(resonance_id,i)=bondeq(k)
-                   link_kbond(resonance_id,i)=sqrt(kbond(parametro(resonance_id,i,1,1))/kbond(k))
+                   link_bondeq(resonance_id,i)= mm_top%bonds(k)%r_eq
+                   link_kbond(resonance_id,i) = sqrt( mm_top%bonds(parametro(resonance_id,i,1,1))%k &
+                                                      / mm_top%bonds(k)%k)
                    parameter_set=1
                    parameter_bond_set=k
                 else if (linkqmtype(i,1)==ty2_h.and.tyl_h(1:1)==ty1_h(1:1)) then
-                   link_bondeq(resonance_id,i)=bondeq(k)
-                   link_kbond(resonance_id,i)=sqrt(kbond(parametro(resonance_id,i,1,1))/kbond(k))
+                   link_bondeq(resonance_id,i)= mm_top%bonds(k)%r_eq
+                   link_kbond(resonance_id,i) = sqrt( mm_top%bonds(parametro(resonance_id,i,1,1))%k &
+                                                      / mm_top%bonds(k)%k)
                    parameter_set=1
                    parameter_bond_set=k
                 endif
@@ -762,20 +765,20 @@ contains
                    if(linkqm(i,j)==0) cycle
 
                    parameter_set=0
-                   do l=1,nangle
-                      tyangle_h=angletype(l)
+                   do l=1,mm_top%nangles
+                      tyangle_h = mm_top%angles(l)%type
                       ty1_h=tyangle_h(1:2)
                       ty2_h=tyangle_h(4:5)
                       ty3_h=tyangle_h(7:8)
                       tyl_h=resonance(resonance_id)%atype(i)
                       if(linkqmtype(i,j)==ty1_h.and.linkqmtype(i,1)==ty2_h.and.&
                            tyl_h(1:1)==ty3_h(1:1)) then
-                         link_kangle(resonance_id,i,j-1)=kangle(l)
+                         link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
                          parameter_set=1
                          exit
                       elseif(linkqmtype(i,j)==ty3_h.and.linkqmtype(i,1)==ty2_h.and.&
                            tyl_h(1:1)==ty1_h(1:1)) then
-                         link_kangle(resonance_id,i,j-1)=kangle(l)
+                         link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
                          parameter_set=1
                          exit
                       endif
@@ -795,12 +798,12 @@ contains
                 if (parameter_bond_set==0) then
                    write(6,*)'Default parameters set for Cqm-LA bond: ',linkqmtype(i,1),'-',resonance(resonance_id)%atype(i)
                    call set_default_H_link_bond_parameters(linkqmtype(i,1),link_bondeq(resonance_id,i),&
-                     kbond(parametro(resonance_id,i,1,1)),link_kbond(resonance_id,i))
+                   mm_top%bonds(parametro(resonance_id,i,1,1))%k,link_kbond(resonance_id,i))
                 endif
                 write(6,*)'Default parameters are set for angles:'
                 do j=2,4
                    if(linkqm(i,j)==0) cycle
-                   link_kangle(resonance_id,i,j-1)=kangle(parametro(resonance_id,i,j,1))
+                   link_kangle(resonance_id,i,j-1) = mm_top%angles(parametro(resonance_id,i,j,1))%k
                    print*,'Angle: ',linkqmtype(i,j),'-',linkqmtype(i,1),'-',&
                         resonance(resonance_id)%atype(i)
                 enddo
@@ -809,19 +812,19 @@ contains
           else ! if ('?'/=tyl_h(2))
 
              parameter_set=0
-             do l=1,nbond
-                tybond_h=bondtype(l)
+             do l=1,mm_top%nbonds
+                tybond_h=mm_top%bonds(l)%type
                 ty1_h=tybond_h(1:2)
                 ty2_h=tybond_h(4:5)
                 tyl_h=resonance(resonance_id)%atype(i)
                 if(linkqmtype(i,1)==ty1_h.and.tyl_h(1:2)==ty2_h(1:2)) then
-                   link_bondeq(resonance_id,i)=bondeq(l)
-                   link_kbond(resonance_id,i)=sqrt(kbond(k)/kbond(l))
+                   link_bondeq(resonance_id,i)= mm_top%bonds(l)%r_eq
+                   link_kbond(resonance_id,i) = sqrt( mm_top%bonds(k)%k/mm_top%bonds(l)%k)
                    parameter_set=1
                    exit
                 else if (linkqmtype(i,1)==ty2_h.and.tyl_h(1:2)==ty1_h(1:2)) then
-                   link_bondeq(resonance_id,i)=bondeq(l)
-                   link_kbond(resonance_id,i)=sqrt(kbond(k)/kbond(l))
+                   link_bondeq(resonance_id,i)= mm_top%bonds(l)%r_eq
+                   link_kbond(resonance_id,i) = sqrt(mm_top%bonds(k)%k/mm_top%bonds(l)%k)
                    parameter_set=1
                    exit
                 endif
@@ -836,20 +839,20 @@ contains
                 if(linkqm(i,j)==0) cycle
 
                 parameter_set=0
-                do l=1,nangle  ! 	angles Cqm -- Cqm -- LA parameters 2 to 4
-                   tyangle_h=angletype(l)
+                do l=1,mm_top%nangles  ! 	angles Cqm -- Cqm -- LA parameters 2 to 4
+                   tyangle_h = mm_top%angles(l)%type
                    ty1_h=tyangle_h(1:2)
                    ty2_h=tyangle_h(4:5)
                    ty3_h=tyangle_h(7:8)
                    tyl_h=resonance(resonance_id)%atype(i)
                    if(linkqmtype(i,j)==ty1_h.and.linkqmtype(i,1)==ty2_h.and.&
                         tyl_h(1:2)==ty3_h(1:2)) then
-                      link_kangle(resonance_id,i,j-1)=kangle(l)
+                      link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
                       parameter_set=1
                       exit
                    elseif(linkqmtype(i,j)==ty3_h.and.linkqmtype(i,1)==ty2_h.and.&
                         tyl_h(1:2)==ty1_h(1:2)) then
-                      link_kangle(resonance_id,i,j-1)=kangle(l)
+                      link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
                       parameter_set=1
                       exit
                    endif
@@ -888,8 +891,8 @@ contains
        do i=1,numlink
           do j=2,4
              if(linkmm(i,j)==0) cycle
-             do k=1,nangle
-                tyangle=angletype(k)
+             do k=1,mm_top%nangles
+                tyangle = mm_top%angles(k)%type
                 ty1=tyangle(1:2)
                 ty2=tyangle(4:5)
                 ty3=tyangle(7:8)
@@ -916,8 +919,8 @@ contains
                 if(linkmm(i,jm)==0) goto 39
 
                 m=0
-                do k=1,ndihe
-                   tydihe=dihetype(k)
+                do k=1,mm_top%ndihe
+                   tydihe = mm_top%dihedrals(k)%type
                    ty1=tydihe(1:2)
                    ty2=tydihe(4:5)
                    ty3=tydihe(7:8)
@@ -971,8 +974,8 @@ contains
                    goto 50
                 else
                    m=0
-                   do k=1,ndihe
-                      tydihe=dihetype(k)
+                   do k=1,mm_top%ndihe
+                      tydihe = mm_top%dihedrals(k)%type
                       ty1=tydihe(1:2)
                       ty2=tydihe(4:5)
                       ty3=tydihe(7:8)
@@ -1052,198 +1055,32 @@ contains
 
        ! end asignation
 
-       !	some printting for debugging
-       if(wriok) then
-
-          write(*,*) 'LINK ATOM VARIABLES'
-
-          ! neigh matrix
-
-          write(*,*)''
-          do i=1,numlink
-             write(*,*) 'Neigh Matrix: ',i
-             write(*,*) 'Cq:',linkqm(i,1),'Vec: ',(linkqm(i,k),k=2,4)
-             write(*,*) 'Cm:	  	    ',linkmm(i,1)
-             write(*,*) 'Neigh CM:   ',(linkmm(i,k),k=2,4)
-             write(*,*) 'Neigh CM 2: ',((linkmm2(i,j,k),k=1,3),j=2,4)
-             write(*,*)''
-
-
-             ! cq-cm
-
-             write(*,*) 'bond Cq-Cm: ',linkqm(i,1),linkmm(i,1)
-             write(*,*) 'types: ',linkqmtype(i,1),attype(linkmm(i,1))
-             write(*,*) 'Bondtypenumber(k) ',parametro(resonance_id,i,1,1),&
-                  kbond(parametro(resonance_id,i,1,1))
-             write(*,*)'************************************'
-
-             ! X -- Cqm -- Cmm parameters 2 to 4
-
-             write(*,*) 'Angle X-Cq-Cm: ',linkqm(i,1),linkmm(i,1)
-             write(*,*)''
-             write(*,*) ' x: ',linkqm(i,2),linkqm(i,3),linkqm(i,4)
-             write(*,*) 'x types: ',linkqmtype(i,2),&
-                  linkqmtype(i,3),linkqmtype(i,4)
-             write(*,'(a12,i4,f9.3,i4,f9.3,i4,f9.3)')&
-                  'Angtype(k): ',&
-                  parametro(resonance_id,i,2,1),kangle(parametro(resonance_id,i,2,1)),&
-                  parametro(resonance_id,i,3,1),kangle(parametro(resonance_id,i,3,1)),&
-                  parametro(resonance_id,i,4,1),kangle(parametro(resonance_id,i,4,1))
-             write(*,*)'***********************************'
-!!$
-             ! Cqm -- Cmm -- X parameters 5 to 7
-
-             write(*,*) 'Angle Cq-Cm-x: ',linkqm(i,1),linkmm(i,1)
-             write(*,*)''
-             write(*,*) ' x: ',linkmm(i,2),linkmm(i,3),linkmm(i,4)
-             write(*,*) 'x types: ',attype(linkmm(i,2)),&
-                  attype(linkmm(i,3)),attype(linkmm(i,4))
-             write(*,'(a12,i4,f9.3,i4,f9.3,i4,f9.3)')&
-                  'Angtype(k): ',&
-                  parametro(resonance_id,i,5,1),kangle(parametro(resonance_id,i,4,1)),&
-                  parametro(resonance_id,i,6,1),kangle(parametro(resonance_id,i,6,1)),&
-                  parametro(resonance_id,i,7,1),kangle(parametro(resonance_id,i,7,1))
-             write(*,*)'***********************************'
-
-             ! X--Cq -- Cmm--Y parameters 8 to 16
-
-             write(*,*)''
-             write(*,*) 'Dihedrals y-Cq-Cm-x: ',linkqm(i,1),linkmm(i,1)
-             write(*,*)''
-             write(*,*) ' x: ',linkqm(i,2),linkqm(i,3),linkqm(i,4)
-             write(*,*) 'x types: ',linkqmtype(i,2),&
-                  linkqmtype(i,3),linkqmtype(i,4)
-             write(*,*)''
-             write(*,*) ' y: ',linkmm(i,2),linkmm(i,3),linkmm(i,4)
-             write(*,*) 'y types: ',attype(linkmm(i,2)),&
-                  attype(linkmm(i,3)),attype(linkmm(i,4))
-             write(*,*)''
-             ! x=1
-             write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                  'dihe x=1,y=1: (mult) ',&
-                  (parametro(resonance_id,i,8,k),kdihe(parametro(resonance_id,i,8,k)),k=1,4)
-             write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                  'dihe x=1,y=2: (mult) ',&
-                  (parametro(resonance_id,i,9,k),kdihe(parametro(resonance_id,i,9,k)),k=1,4)
-             write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                  'dihe x=1,y=3: (mult) ',&
-                  (parametro(resonance_id,i,10,k),kdihe(parametro(resonance_id,i,10,k)),k=1,4)
-             write(*,*)''
-             ! x=2
-             write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                  'dihe x=2,y=1: (mult) ',&
-                  (parametro(resonance_id,i,11,k),kdihe(parametro(resonance_id,i,11,k)),k=1,4)
-             write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                  'dihe x=2,y=2: (mult) ',&
-                  (parametro(resonance_id,i,12,k),kdihe(parametro(resonance_id,i,12,k)),k=1,4)
-             write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                  'dihe x=2,y=3: (mult) ',&
-                  (parametro(resonance_id,i,13,k),kdihe(parametro(resonance_id,i,13,k)),k=1,4)
-             write(*,*)''
-             ! x=3
-             write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                  'dihe x=3,y=1: (mult) ',&
-                  (parametro(resonance_id,i,14,k),kdihe(parametro(resonance_id,i,14,k)),k=1,4)
-             write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                  'dihe x=3,y=2: (mult) ',&
-                  (parametro(resonance_id,i,15,k),kdihe(parametro(resonance_id,i,15,k)),k=1,4)
-             write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                  'dihe x=3,y=3: (mult) ',&
-                  (parametro(resonance_id,i,16,k),kdihe(parametro(resonance_id,i,16,k)),k=1,4)
-             write(*,*)'*********************************************'
-
-             ! Cq--Cmm--Y--Z parameters 17 to 25
-
-             write(*,*) 'Dihedrals Cq-Cm-y-z: ',linkqm(i,1),linkmm(i,1)
-             write(*,*)''
-             write(*,*) ' y: ',linkmm(i,2),linkmm(i,3),linkmm(i,4)
-             write(*,*) 'y types: ',attype(linkmm(i,2)),&
-                  attype(linkmm(i,3)),attype(linkmm(i,4))
-
-             write(*,*)''
-
-             do k=1,3
-                if(linkmm2(i,2,k)==0) then
-                   goto 60
-                else
-                   l=16+k
-                   write(*,*) ' z:(y1) ',linkmm2(i,2,k)
-                   write(*,*) 'z(y1) types: ',attype(linkmm2(i,2,k))
-                   write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                        'dihedro : (mult)   ',&
-                        (parametro(resonance_id,i,l,m),kdihe(parametro(resonance_id,i,l,m)),m=1,4)
-                endif
-60           enddo
-
-             do k=1,3
-                if(linkmm2(i,3,k)==0) then
-                   goto 61
-                else
-                   l=19+k
-
-                   write(*,*) ' z:(y2) ',linkmm2(i,3,k)
-                   write(*,*) 'z(y2) types: ',attype(linkmm2(i,3,k))
-                   write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                        'dihedro : (mult)   ',&
-                        (parametro(resonance_id,i,l,m),kdihe(parametro(resonance_id,i,l,m)),m=1,4)
-                endif
-61           enddo
-
-             do k=1,3
-                if(linkmm2(i,4,k)==0) then
-                   goto 62
-                else
-                   l=22+k
-
-                   write(*,*) ' z:(y3) ',linkmm2(i,4,k)
-                   write(*,*) 'z(y3) types: ',attype(linkmm2(i,4,k))
-                   write(*,'(a20,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3,i2,f6.3)')&
-                        'dihedro : (mult)   ',&
-                        (parametro(resonance_id,i,l,m),kdihe(parametro(resonance_id,i,l,m)),m=1,4)
-
-                endif
-62           enddo
-             write(*,*) '*********************************************'
-
-             ! numlink
-          enddo
-          write(*,*) 'parametro matrix'
-          do i=1,numlink
-             do j=1,25
-                write(*,*) i,j,parametro(resonance_id,i,j,1:4)
-             enddo
-          enddo
-          ! wriok
-       endif
-
     enddo  ! resonance_id
 
+    call de_alloc( perdihe2, 'perdihe2', 'get_link_ff')
   end subroutine get_link_ff_parameters
 
   !*************************************************************
   ! calculates Energy and Forces of HLink s
   ! ramber=rclas
-  subroutine link2(ramber,natot,namber,fdummy,stress,nparm,&
-       ndihe,multidihe,kbond,bondeq,&
-       kangle,angleeq,kdihe,diheeq,perdihe,&
-       Ener,lattice_type,cell)
+  subroutine link2( ramber, natot, namber, fdummy, stress, mm_top, &
+                    Ener,lattice_type,cell)
 
-    use functions, only : angle_v2, scalar_v2, dist_v2, dihedro_v2, &
-                          diheforce_v2
-    use qmmm_pbc , only : pbc_displ_vector, reccel
-    integer natot,namber,nparm,ndihe
+    use alloc      , only : de_alloc, re_alloc
+    use functions  , only : angle_v2, scalar_v2, dist_v2, dihedro_v2, &
+                            diheforce_v2
+    use mm_topology, only : fftopology
+    use qmmm_pbc   , only : pbc_displ_vector, reccel
+
+    type(fftopology), intent(in) :: mm_top
+    integer natot,namber
     integer i,j,k,l,m,jm,jq,at1,at2,at3,at4
     real(dp) Elink_for_h_atom,ramber(3,natot),flink(3,natot),&
          fdummy(3,natot),fce(12)
     real(dp) :: stress(3,3)
-    integer multidihe(nparm)
-    real(dp) kbond(nparm),bondeq(nparm),kangle(nparm),&
-         angleeq(nparm),kdihe(nparm),diheeq(nparm),&
-         perdihe(nparm),perdihe2(nparm)
     real(dp)  rij,pi,scal,dscalar,r12,r32,dr12r32,angulo,&
          dihedral,fpp(3),ip,&
-         dversor(3),rhq,rqm,Ener
-    real(dp), dimension(3) :: dr
+         dversor(3),rhq,rqm,Ener, dr(3)
     real(dp) :: dx, dy, dz, volcel
     real(dp) dx12, dy12, dz12, dx32, dy32, dz32
 
@@ -1255,9 +1092,17 @@ contains
     character lattice_type
     real(dp) cell(3,3), amber_cell(3,3), amber_kcell(3,3)
     real(dp) h_kangle
+    real(dp), pointer :: perdihe2(:)
+
+
+    nullify( perdihe2 )
+    call re_alloc( perdihe2, 1, mm_top%ndihe, 'perdihe2', 'link2')
+
+    do i = 1, mm_top%ndihe
+      perdihe2(i) = mm_top%dihedrals(i)%per
+    enddo
 
     ! linkmm2 asigantion: linkmm atoms neighbours
-    perdihe2=perdihe
     pi=DACOS(-1.d0)
 
     ! change units
@@ -1268,7 +1113,7 @@ contains
     call reccel(3,amber_cell,amber_kcell,0)
 
     ! reasignation of perdihe2
-    do i=1,ndihe
+    do i=1,mm_top%ndihe
        if(perdihe2(i).lt.0) then
           perdihe2(i)=-1.0*perdihe2(i)
        endif
@@ -1303,11 +1148,11 @@ contains
 
              rij=dist_v2(dr(1),dr(2),dr(3))
 
-             Elink_for_h_atom = Elink_for_h_atom + kbond(k)*(rij-bondeq(k))**2
+             Elink_for_h_atom = Elink_for_h_atom + mm_top%bonds(k)%k*(rij-mm_top%bonds(k)%r_eq)**2
 
              do l=1,3
                 dr(l)=(1.0/rij)*dr(l)
-                dr(l)=2.0*kbond(k)*(rij-bondeq(k))*dr(l)
+                dr(l)=2.0*mm_top%bonds(k)%k*(rij-mm_top%bonds(k)%r_eq)*dr(l)
                 flink(l,at1)=-dr(l)
                 flink(l,at2)=dr(l)
                 do m=1,3
@@ -1344,14 +1189,10 @@ contains
              call pbc_displ_vector(lattice_type,amber_cell,amber_kcell,dx32,dy32,dz32)
              angulo=angle_v2(dx12,dy12,dz12,dx32,dy32,dz32)
 
-             h_kangle=kangle(k)-link_kangle(resonance_id,i,j-1)
+             h_kangle = mm_top%angles(k)%k - link_kangle(resonance_id,i,j-1)
 
              Elink_for_h_atom = Elink_for_h_atom + h_kangle*&
-                               ((angulo-angleeq(k))*(pi/180))**2
-
-             !	write(*,*) 'contrib cq-cm-x(j) i,j E ',i,j,kangle(k)*&
-             !                      ((angulo-angleeq(k))*&
-             !                      (pi/180))**2
+                               ((angulo-mm_top%angles(k)%r_eq)*(pi/180))**2
 
              scal=scalar_v2(dx12,dy12,dz12,dx32,dy32,dz32)
 
@@ -1361,17 +1202,17 @@ contains
              dr12r32=r32*dx12/(r12)
              dx=(dx32*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dx=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dx
-             dx=2.0*h_kangle*(angulo-angleeq(k))*(pi/180)*dx
+             dx=2.0*h_kangle*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dx
 
              dr12r32=r32*dy12/(r12)
              dy=(dy32*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dy=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dy
-             dy=2.0*h_kangle*(angulo-angleeq(k))*(pi/180)*dy
+             dy=2.0*h_kangle*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dy
 
              dr12r32=r32*dz12/(r12)
              dz=(dz32*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dz=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dz
-             dz=2.0*h_kangle*(angulo-angleeq(k))*(pi/180)*dz
+             dz=2.0*h_kangle*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dz
 
              ! atom qm cq force, sum of each particular x
              flink(1,at1)=flink(1,at1)-dx
@@ -1385,17 +1226,17 @@ contains
              dr12r32=r12*dx32/(r32)
              dx=(dx12*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dx=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dx
-             dx=2.0*h_kangle*(angulo-angleeq(k))*(pi/180)*dx
+             dx=2.0*h_kangle*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dx
 
              dr12r32=r12*dy32/(r32)
              dy=(dy12*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dy=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dy
-             dy=2.0*h_kangle*(angulo-angleeq(k))*(pi/180)*dy
+             dy=2.0*h_kangle*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dy
 
              dr12r32=r12*dz32/(r32)
              dz=(dz12*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dz=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dz
-             dz=2.0*h_kangle*(angulo-angleeq(k))*(pi/180)*dz
+             dz=2.0*h_kangle*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dz
 
              ! sum each x
              flink(1,at3)=flink(1,at3)-dx
@@ -1411,19 +1252,19 @@ contains
              dr12r32=(r32*(-dx12)/r12)+(r12*(-dx32)/r32)
              dx=(dscalar*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dx=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dx
-             dx=2.0*h_kangle*(angulo-angleeq(k))*(pi/180)*dx
+             dx=2.0*h_kangle*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dx
 
              dscalar=-dy12-dy32
              dr12r32=(r32*(-dy12)/r12)+(r12*(-dy32)/r32)
              dy=(dscalar*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dy=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dy
-             dy=2.0*h_kangle*(angulo-angleeq(k))*(pi/180)*dy
+             dy=2.0*h_kangle*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dy
 
              dscalar=-dz12-dz32
              dr12r32=(r32*(-dz12)/r12)+(r12*(-dz32)/r32)
              dz=(dscalar*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dz=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dz
-             dz=2.0*h_kangle*(angulo-angleeq(k))*(pi/180)*dz
+             dz=2.0*h_kangle*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dz
 
              ! central atom force
              flink(1,at2)=flink(1,at2)-dx
@@ -1433,15 +1274,8 @@ contains
              ! enddo for each possible x
           enddo
 
-
-          !	write(*,*) 'contrib cq-cm i E F',i,&
-          !        kbond(k)*(1.0-kbond(k)/kch(i))&
-          !          *(rij-bondeq(k))**2,&
-          !         sqrt(flink(1,at1)**2+flink(2,at1)**2+flink(3,at1)**2)
-
           ! ***********************************************************************
           !       angle  Cqm -- Cmm -- X parameters 5 to 7
-
           !	3 angles ( one for each x) j, x index
           dx=0.0
           dy=0.0
@@ -1466,12 +1300,8 @@ contains
              call pbc_displ_vector(lattice_type,amber_cell,amber_kcell,dx32,dy32,dz32)
              angulo=angle_v2(dx12,dy12,dz12,dx32,dy32,dz32)
 
-             Elink_for_h_atom = Elink_for_h_atom + kangle(k)*((angulo-angleeq(k))*&
-                  (pi/180))**2
-
-             !	write(*,*) 'contrib cq-cm-x(j) i,j E ',i,j,kangle(k)*&
-             !                      ((angulo-angleeq(k))*&
-             !                      (pi/180))**2
+             Elink_for_h_atom = Elink_for_h_atom + mm_top%angles(k)%k * &
+                 ((angulo-mm_top%angles(k)%r_eq)* (pi/180))**2
 
              scal=scalar_v2(dx12,dy12,dz12,dx32,dy32,dz32)
 
@@ -1481,17 +1311,17 @@ contains
              dr12r32=r32*dx12/(r12)
              dx=(dx32*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dx=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dx
-             dx=2.0*kangle(k)*(angulo-angleeq(k))*(pi/180)*dx
+             dx=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dx
 
              dr12r32=r32*dy12/(r12)
              dy=(dy32*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dy=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dy
-             dy=2.0*kangle(k)*(angulo-angleeq(k))*(pi/180)*dy
+             dy=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dy
 
              dr12r32=r32*dz12/(r12)
              dz=(dz32*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dz=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dz
-             dz=2.0*kangle(k)*(angulo-angleeq(k))*(pi/180)*dz
+             dz=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dz
 
              ! atom qm cq force, sum of each particular x
              flink(1,at1)=flink(1,at1)-dx
@@ -1505,17 +1335,17 @@ contains
              dr12r32=r32*dx32/(r12)
              dx=(dx12*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dx=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dx
-             dx=2.0*kangle(k)*(angulo-angleeq(k))*(pi/180)*dx
+             dx=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dx
 
              dr12r32=r32*dy32/(r12)
              dy=(dy12*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dy=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dy
-             dy=2.0*kangle(k)*(angulo-angleeq(k))*(pi/180)*dy
+             dy=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dy
 
              dr12r32=r32*dz32/(r12)
              dz=(dz12*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dz=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dz
-             dz=2.0*kangle(k)*(angulo-angleeq(k))*(pi/180)*dz
+             dz=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dz
 
              ! sum each x
              flink(1,at3)=flink(1,at3)-dx
@@ -1531,19 +1361,19 @@ contains
              dr12r32=(r32*(-dx12)/r12)+(r12*(-dx32)/r32)
              dx=(dscalar*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dx=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dx
-             dx=2.0*kangle(k)*(angulo-angleeq(k))*(pi/180)*dx
+             dx=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dx
 
              dscalar=-dy12-dy32
              dr12r32=(r32*(-dy12)/r12)+(r12*(-dy32)/r32)
              dy=(dscalar*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dy=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dy
-             dy=2.0*kangle(k)*(angulo-angleeq(k))*(pi/180)*dy
+             dy=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dy
 
              dscalar=-dz12-dz32
              dr12r32=(r32*(-dz12)/r12)+(r12*(-dz32)/r32)
              dz=(dscalar*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
              dz=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dz
-             dz=2.0*kangle(k)*(angulo-angleeq(k))*(pi/180)*dz
+             dz=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*(pi/180)*dz
 
              ! central atom force
              flink(1,at2)=flink(1,at2)-dx
@@ -1580,17 +1410,13 @@ contains
                    k=parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)
                    if(k.ne.0) then
 
-                      Elink_for_h_atom =Elink_for_h_atom+(kdihe(k)/multidihe(k))*&
-                           (1+dCOS((pi/180)*(perdihe2(k)*dihedral-diheeq(k))))
-
-
-                      !	write(*,*) 'contrib x-cq-cm-y ',i,jq,jm,(kdihe(k)/multidihe(k))*&
-                      !       (1+dCOS((pi/180)*(perdihe2(k)*dihedral-diheeq(k))))
+                      Elink_for_h_atom =Elink_for_h_atom+( mm_top%dihedrals(k)%k/mm_top%dihedrals(k)%multi)*&
+                           (1+dCOS((pi/180)*(perdihe2(k)*dihedral-mm_top%dihedrals(k)%r_eq)))
 
                       ! force for each 4 atoms
                       do j=1,4
                          call diheforce_v2(namber,ramber,at1,at2,at3,at4,j,&
-                              kdihe(k),diheeq(k),perdihe2(k),multidihe(k),&
+                              mm_top%dihedrals(k)%k,mm_top%dihedrals(k)%r_eq,perdihe2(k),mm_top%dihedrals(k)%multi,&
                               fce,amber_cell,amber_kcell,lattice_type)
 
                          ! force assignation
@@ -1650,13 +1476,13 @@ contains
                       k=parametro(resonance_id,i,l,m)
                       if(k.ne.0) then
 
-                         Elink_for_h_atom =Elink_for_h_atom+(kdihe(k)/multidihe(k))*&
-                              (1+dCOS((pi/180)*(perdihe2(k)*dihedral-diheeq(k))))
+                         Elink_for_h_atom =Elink_for_h_atom+(mm_top%dihedrals(k)%k/mm_top%dihedrals(k)%multi)*&
+                              (1+dCOS((pi/180)*(perdihe2(k)*dihedral-mm_top%dihedrals(k)%r_eq)))
 
                          ! force over 4 atoms
                          do j=1,4
                             call diheforce_v2(namber,ramber,at1,at2,at3,at4,j,&
-                                 kdihe(k),diheeq(k),perdihe2(k),multidihe(k),fce,&
+                            mm_top%dihedrals(k)%k,mm_top%dihedrals(k)%r_eq,perdihe2(k),mm_top%dihedrals(k)%multi,fce,&
                                     amber_cell,amber_kcell,lattice_type)
 
                             ! force assignation
@@ -1746,20 +1572,21 @@ contains
     ramber(1:3,1:natot)=ramber(1:3,1:natot)/0.529177
     rlink(1:num_resonances,1:3,1:numlink)=rlink(1:num_resonances,1:3,1:numlink)/0.529177
 
+    call de_alloc( perdihe2, 'perdihe2', 'link2')
   end subroutine link2
 
   !*****************************************************************
   ! calculates HL position
 
-  subroutine link3(rclas,na_qm,natot,nparm,bondeq,cell,lattice_type)
+  subroutine link3( rclas, na_qm, natot, mm_top, cell, lattice_type )
+    use functions  , only : dist_v2
+    use mm_topology, only : fftopology
+    use qmmm_pbc   , only : pbc_displ_vector, reccel
 
-
-    use functions, only : dist_v2
-    use qmmm_pbc , only : pbc_displ_vector, reccel
-    integer na_qm, natot,nparm
-
+    type(fftopology), intent(in) :: mm_top
+    integer na_qm, natot
     integer resonance_id, i, at1, at2, k
-    real(dp) :: rclas(3,natot), bondeq(nparm)
+    real(dp) :: rclas(3,natot)
     real(dp) :: dx, dy, dz, dist, rlink2qm
     character lattice_type
     real(dp) cell(3,3), kcell(3,3)
@@ -1782,7 +1609,7 @@ contains
           k=parametro(resonance_id,i,1,1)
           if (h_link_scaling_type=='splam') then
               rlink2qm=link_bondeq(resonance_id,i)/0.529177+&
-                  link_kbond(resonance_id,i)*(dist-bondeq(k)/0.529177)
+                  link_kbond(resonance_id,i)*(dist-mm_top%bonds(k)%r_eq/0.529177)
           else
               rlink2qm=link_bondeq(resonance_id,i)/0.529177
           endif

@@ -2,6 +2,9 @@ module mm_assign_m
   !! This module handles the assignation of classical parameters
   !! for the MM regions.
   ! This is basically a reformat of the old "solv_assign" subroutine.
+  use mm_topology, only : fftopology
+  use precision  , only : dp
+
   implicit none
   public :: mm_assign
 
@@ -16,18 +19,14 @@ module mm_assign_m
 contains
   subroutine mm_assign( na_qm, na_mm, nroaa, Em, Rm, attype, pc, ng1,        &
                         bondxat, angexat, atange, angmxat, atangm, dihexat,  &
-                        atdihe, dihmxat, atdihm, impxat, atimp, nbond, kbond,&
-                        bondeq, bondtype, nangle, kangle, angleeq, angletype,&
-                        ndihe, kdihe, diheeq, dihetype, multidihe, perdihe,  &
-                        nimp, kimp, impeq, imptype, multiimp, perimp, nparm, &
+                        atdihe, dihmxat, atdihm, impxat, atimp,              &
                         aaname, atname, aanum, qmattype, rmm,                &
                         graphite_layer_no, rcut_qmmm, rcut_qm, rcut_mm, sfc, &
-                        radbloqmmm, atsinres, mmcell, lattice_type )
+                        radbloqmmm, atsinres, mmcell, lattice_type, mm_top )
     !! Assigns MM parameters.
     use fdf       , only : fdf_boolean
     use graphite_m, only : find_graphite_layers
     use m_qmmm_fdf, only : fdf_block_qmmm
-    use precision , only : dp
     use qmmm_pbc  , only : get_lattice_type
     use sys       , only : die
 
@@ -36,8 +35,6 @@ contains
       !! Number of QM atoms.
     integer          , intent(in)  :: na_mm
       !! Number of MM atoms.
-    integer          , intent(in)  :: nparm
-      !! Maximum number of parameters. The size of all parameter arrays.
     integer          , intent(out)   :: nroaa
       !! Number of classical residues.
 
@@ -75,50 +72,6 @@ contains
     integer          , intent(out)   :: atimp(na_mm,25,4)
       !! For the improper angles in impxat, the indices of neighbours involved.
 
-    integer          , intent(out)   :: nbond
-      !! Total number of bonds.
-    real(dp)         , intent(out)   :: kbond(nparm)
-      !! List of bond constants.
-    real(dp)         , intent(out)   :: bondeq(nparm)
-      !! List of bond equilibrium distances.
-    character(len=5) , intent(out)   :: bondtype(nparm)
-      !! Bond types.
-
-    integer          , intent(out)   :: nangle
-      !! Total number of angles.
-    real(dp)         , intent(out)   :: kangle(nparm)
-      !! List of angle constants.
-    real(dp)         , intent(out)   :: angleeq(nparm)
-      !! List of angle equilibrium positions.
-    character(len=8) , intent(out)   :: angletype(nparm)
-      !! Angle types.
-
-    integer          , intent(out)   :: ndihe
-      !! Total number of dihedral angles.
-    real(dp)         , intent(out)   :: kdihe(nparm)
-      !! List of dihedral angle constants.
-    real(dp)         , intent(out)   :: diheeq(nparm)
-      !! List of dihedral angle equilibrium positions.
-    character(len=11), intent(out)   :: dihetype(nparm)
-      !! Dihedral angle types.
-    integer          , intent(out)   :: multidihe(nparm)
-      !! Dihedral angle multiplicity (in 360°).
-    real(dp)         , intent(out)   :: perdihe(nparm)
-      !! Dihedral angle periodicity (angle value).
-
-    integer          , intent(out)   :: nimp
-      !! Total number of improper angles.
-    real(dp)         , intent(out)   :: kimp(nparm)
-      !! List of improper angle constants.
-    real(dp)         , intent(out)   :: impeq(nparm)
-      !! List of improper angle equilibrium positions.
-    character(len=11), intent(out)   :: imptype(nparm)
-      !! Improper angle types.
-    integer          , intent(out)   :: multiimp(nparm)
-      !! Improper angle multiplicity (in 360°).
-    real(dp)         , intent(out)   :: perimp(nparm)
-      !! Improper angle periodicity (angle value).
-
     character(len=4) , intent(out)   :: aaname(na_mm)
       !! Residue names.
     character(len=4) , intent(out)   :: atname(na_mm)
@@ -150,6 +103,8 @@ contains
     character(len=1) , intent(out)   :: lattice_type
       !! Type of PBC lattice.
 
+    type(fftopology), intent(inout) :: mm_top
+
     character(len=1) :: ch1
     character(len=4) :: ch4
     integer          :: iat, jat, ios, idumm, ires, jres, nres, iconn, &
@@ -167,7 +122,6 @@ contains
 
     ! Initialize variables.
     rmm   = 0.0_dp ; aanum  = 0 ; nroaa = 0 ; ng1  = 0
-    nbond = 0      ; nangle = 0 ; ndihe = 0 ; nimp = 0
     sfc   = 2.0_dp ; ncon   = 0 ; ios   = 0
 
     rcut_mm = 100.0_dp  ; rcut_qmmm  = 100.0_dp
@@ -326,10 +280,7 @@ contains
 
     ! If found, we call the subroutine that reads the bond, angle, dihedral
     ! and improper angle parameters.
-    call amber_union_parms( nbond, kbond, bondeq, bondtype, nangle, kangle, &
-                            angleeq, angletype, ndihe, kdihe, diheeq,       &
-                            dihetype, multidihe, perdihe, nimp, kimp, impeq,&
-                            imptype, multiimp, perimp, nparm )
+    call amber_union_parms( mm_top )
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Read conectivity parameters.'
 
     ! Now we start the real assignation, according to each atom.
@@ -578,7 +529,6 @@ contains
                        na_mm, atxres, pc, attype )
     !! Returns the atomic types and charges.
     use alloc    , only : re_alloc, de_alloc
-    use precision, only : dp
     use sys      , only : die
 
     implicit none
@@ -715,7 +665,6 @@ contains
   subroutine read_lj( nroaa, attypea, na_qm, na_mm, Em, Rm, qmattype, atxres )
     !! Assigns Lennard-Jones parameters according to the atom types in attypea.
     use alloc    , only : re_alloc, de_alloc
-    use precision, only : dp
     use sys      , only : die
 
     implicit none
@@ -892,7 +841,6 @@ contains
     !! Assigns first neighbours accodring to connectivity.
     use alloc    , only : re_alloc, de_alloc
     use functions, only : dist_v2
-    use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector, reccel
 
     implicit none
@@ -1111,7 +1059,6 @@ contains
     ! Assigns all connectivity magnitudes: bonds, angles, dihedrals and
     ! improper torsions. Also, reads impropers data.
     use alloc    , only : re_alloc, de_alloc
-    use precision, only : dp
     use sys      , only : die
 
     implicit none
@@ -1356,7 +1303,6 @@ contains
 
   subroutine atxaa( ntres, aanamea, atomsxaa )
     !! Returns how many atoms are in each residue, and eaech residue's name.
-    use precision, only : dp
     use sys      , only : die
 
     implicit none
@@ -1414,62 +1360,13 @@ contains
     call io_close( ui )
   end subroutine atxaa
 
-  subroutine amber_union_parms( nbond, kbond, bondeq, bondtype, nangle,     &
-                                kangle, angleeq, angletype, ndihe, kdihe,   &
-                                diheeq, dihetype, multidihe, perdihe, nimp, &
-                                kimp, impeq, imptype, multiimp, perimp, nparm )
+  subroutine amber_union_parms( mm_top )
     !! Reads the number, constants and other parameters for bonds,
     !! angles, dihedrals and improper torsions.
-    use precision, only : dp
     use sys      , only : die
 
     implicit none
-    integer          , intent(in)    :: nparm
-      !! Maximum number of any kind of parameter.
-
-    integer          , intent(out)   :: nbond
-      !! Total number of bonds.
-    real(dp)         , intent(out)   :: kbond(nparm)
-      !! List of bond constants.
-    real(dp)         , intent(out)   :: bondeq(nparm)
-      !! List of bond equilibrium distances.
-    character(len=5) , intent(out)   :: bondtype(nparm)
-      !! Bond types.
-
-    integer          , intent(out)   :: nangle
-      !! Total number of angles.
-    real(dp)         , intent(out)   :: kangle(nparm)
-      !! List of angle constants.
-    real(dp)         , intent(out)   :: angleeq(nparm)
-      !! List of angle equilibrium positions.
-    character(len=8) , intent(out)   :: angletype(nparm)
-      !! Angle types.
-
-    integer          , intent(out)   :: ndihe
-      !! Total number of dihedral angles.
-    real(dp)         , intent(out)   :: kdihe(nparm)
-      !! List of dihedral angle constants.
-    real(dp)         , intent(out)   :: diheeq(nparm)
-      !! List of dihedral angle equilibrium positions.
-    character(len=11), intent(out)   :: dihetype(nparm)
-      !! Dihedral angle types.
-    integer          , intent(out)   :: multidihe(nparm)
-      !! Dihedral angle multiplicity (in 360°).
-    real(dp)         , intent(out)   :: perdihe(nparm)
-      !! Dihedral angle periodicity (angle value).
-
-    integer          , intent(out)   :: nimp
-      !! Total number of improper angles.
-    real(dp)         , intent(out)   :: kimp(nparm)
-      !! List of improper angle constants.
-    real(dp)         , intent(out)   :: impeq(nparm)
-      !! List of improper angle equilibrium positions.
-    character(len=11), intent(out)   :: imptype(nparm)
-      !! Improper angle types.
-    integer          , intent(out)   :: multiimp(nparm)
-      !! Improper angle multiplicity (in 360°).
-    real(dp)         , intent(out)   :: perimp(nparm)
-      !! Improper angle periodicity (angle value).
+    type(fftopology), intent(inout) :: mm_top
 
     character(len=12) :: option
     integer           :: ui, ios, ipar
@@ -1488,15 +1385,14 @@ contains
       call check_ios_mm( ios, 6 )
 
       if ( option == 'bonds' ) then
-        read( ui, *, iostat = ios ) nbond
+        read( ui, *, iostat = ios ) mm_top%nbonds
         call check_ios_mm( ios, 6, 1 )
 
-        if ( nbond > nparm ) &
-          call die( 'mm_assign: Number of bonds greater than Nparm.' )
-
-        do ipar = 1, nbond
+        allocate( mm_top%bonds(mm_top%nbonds) )
+        do ipar = 1, mm_top%nbonds
           read( ui, fmt = '(A5,2x,F5.1,4x,F6.4)', iostat = ios ) &
-            bondtype(ipar), kbond(ipar), bondeq(ipar)
+            mm_top%bonds(ipar)%type, mm_top%bonds(ipar)%k,       &
+            mm_top%bonds(ipar)%r_eq
           call check_ios_mm( ios, 6, 2, ipar )
         enddo
 
@@ -1510,24 +1406,19 @@ contains
     search = .true.
     ios    = 0
 
-    angletype(:) = ""
-    kangle(:)    = 0.0_dp
-    angleeq(:)   = 0.0_dp
-
     do while ( search )
       read ( ui, *, iostat = ios ) option
       call check_ios_mm( ios, 7 )
 
       if ( option == 'angles' ) then
-        read( ui, *, iostat = ios ) nangle
+        read( ui, *, iostat = ios ) mm_top%nangles
         call check_ios_mm( ios, 7, 1 )
 
-        if ( nangle > nparm ) &
-          call die( 'mm_assign: Number of angles greater than Nparm.' )
-
-        do ipar = 1, nangle
+        allocate( mm_top%angles(mm_top%nangles) )
+        do ipar = 1, mm_top%nangles
           read( ui, fmt = '(A8,3x,F5.1,6x,F6.2)', iostat = ios ) &
-            angletype(ipar), kangle(ipar), angleeq(ipar)
+            mm_top%angles(ipar)%type, mm_top%angles(ipar)%k,     &
+            mm_top%angles(ipar)%r_eq
 
           call check_ios_mm( ios, 7, 2, ipar )
         enddo
@@ -1547,16 +1438,15 @@ contains
       call check_ios_mm( ios, 8 )
 
       if ( option == 'dihes' ) then
-        read( ui, *, iostat = ios ) ndihe
+        read( ui, *, iostat = ios ) mm_top%ndihe
         call check_ios_mm( ios, 8, 1 )
 
-        if ( ndihe > nparm ) &
-          call die( 'mm_assign: Number of dihedrals greater than Nparm.' )
-
-        do ipar = 1, ndihe
-          read( ui, fmt = '(A11,3x,I1,3x,F6.3,7x,F7.3,10x,F6.3)',         &
-                iostat = ios ) dihetype(ipar), multidihe(ipar), kdihe(ipar), &
-                               diheeq(ipar)  , perdihe(ipar)
+        allocate( mm_top%dihedrals(mm_top%ndihe) )
+        do ipar = 1, mm_top%ndihe
+          read( ui, fmt='(A11,3x,I1,3x,F6.3,7x,F7.3,10x,F6.3)', iostat = ios )&
+            mm_top%dihedrals(ipar)%type, mm_top%dihedrals(ipar)%multi, &
+            mm_top%dihedrals(ipar)%k   , mm_top%dihedrals(ipar)%r_eq , &
+            mm_top%dihedrals(ipar)%per
 
           call check_ios_mm( ios, 8, 2, ipar )
         enddo
@@ -1575,18 +1465,19 @@ contains
       call check_ios_mm( ios, 9 )
 
       if ( option == 'imps' ) then
-        read( ui, *, iostat = ios ) nimp
+        read( ui, *, iostat = ios ) mm_top%nimp
         call check_ios_mm( ios, 9, 1 )
 
-        if ( nimp > nparm ) &
-          call die( 'mm_assign: Number of improper torsions greater'//&
-                    ' than Nparm.' )
-
-        do ipar = 1, nimp
-          read( ui, fmt = '(A11,3x,I1,3x,F6.3,7x,F7.3,10x,F6.3)',      &
-                iostat = ios ) imptype(ipar), multiimp(ipar), kimp(ipar), &
-                               impeq(ipar)  , perimp(ipar)
+        allocate( mm_top%impropers(mm_top%nimp) )
+        do ipar = 1, mm_top%nimp
+          read( ui, fmt='(A11,3x,I1,3x,F6.3,7x,F7.3,10x,F6.3)', iostat = ios )&
+            mm_top%impropers(ipar)%type, mm_top%impropers(ipar)%multi, &
+            mm_top%impropers(ipar)%k   , mm_top%impropers(ipar)%r_eq , &
+            mm_top%impropers(ipar)%per
           call check_ios_mm( ios, 9, 1, ipar )
+
+          ! Must be always positive.
+          mm_top%impropers(ipar)%per = abs( mm_top%impropers(ipar)%per )
         enddo
 
         search = .false.
