@@ -46,6 +46,7 @@ contains
      use alloc, only: re_alloc
      implicit none
 
+     if ( numlink < 1 ) return
      nullify( num_linkmm, num_linkqm, linkmm, linkqm, linkmm2 )
      call re_alloc( num_linkqm , 1, numlink, 'num_linkqm', 'linkatoms' )
      call re_alloc( num_linkmm , 1, numlink, 'num_linkmm', 'linkatoms' )
@@ -83,6 +84,7 @@ contains
       use alloc, only: de_alloc
       implicit none
 
+      if ( numlink < 1 ) return
       call de_alloc( num_linkqm, 'num_linkqm', 'linkatoms' )
       call de_alloc( num_linkmm, 'num_linkmm', 'linkatoms' )
       call de_alloc( linkmm    , 'linkmm'    , 'linkatoms' )
