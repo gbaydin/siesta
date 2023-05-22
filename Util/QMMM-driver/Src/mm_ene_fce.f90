@@ -3,7 +3,7 @@ module mm_ene_frc
   !! interactions: bonds, angles, dihedrals, improper torsions, and Lennard-Jones.
   !
   ! To-do: Properly allocate all temporary arrays to avoid stack overflow issues.
-  use mm_topology, only : fftopology
+  use mm_topology, only : fftopology, atom_connect_t
   use precision  , only : dp
 
   implicit none
@@ -70,11 +70,9 @@ contains
     if ( allocated(scalexat    ) ) deallocate( scalexat     )
   end subroutine mm_dealloc
 
-  subroutine mm_ene_fce( natot, na_qm, na_mm, ng1, rclas, Em, Rm, pc,      &
+  subroutine mm_ene_fce( natot, na_qm, na_mm, rclas, Em, Rm, pc,      &
                          Etot_amber, fcetot_amber, stress_amber, attype,   &
-                         mm_top, bondxat, angexat, angmxat,     &
-                         dihexat, dihmxat, impxat, atange, atangm, atdihe, &
-                         atdihm, atimp, graphite_layer_no, upd_ngb, &
+                         mm_connectivity, mm_top, graphite_layer_no, upd_ngb, &
                          rcut_mm, noat, noaa, sfc, water, masst, cell,     &
                          latt_typ, coulombtype, ewald_alpha, kewald_cutoff )
     !! This subroutine acts as a hub, joining all MM forces and energy
@@ -88,8 +86,6 @@ contains
       !! Number of MM atoms.
     integer          , intent(in)    :: natot
       !! Total number of atoms (QM+MM).
-    integer          , intent(in)    :: ng1(na_mm,6)
-      !! First neighbours for the purpose of AMBER connectivity.
     real(dp)         , intent(in)    :: rclas(3,natot)
       !! Positions of the MM atoms.
     real(dp)         , intent(in)    :: Em(natot)
@@ -101,31 +97,10 @@ contains
     character(len=4) , intent(in)    :: attype(na_mm)
       !! MM atom types.
 
-    integer          , intent(in)    :: bondxat(na_mm)
-      !! Number of bonds involving a given atom.
-    integer          , intent(in)    :: angexat(na_mm)
-      !! Number of angles involving a given atom in the endpoints.
-    integer          , intent(in)    :: angmxat(na_mm)
-      !! Number of angles involving a given atom in the middle.
-    integer          , intent(in)    :: atange(na_mm,25,2)
-      !! For the angles in angexat, the indices of neighbours involved.
-    integer          , intent(in)    :: atangm(na_mm,25,2)
-      !! For the angles in angmxat, the indices of neighbours involved.
-    integer          , intent(in)    :: dihexat(na_mm)
-      !! Number of dihedrals involving a given atom in the endpoints.
-    integer          , intent(in)    :: dihmxat(na_mm)
-      !! Number of dihedrals involving a given atom in the middle.
-    integer          , intent(in)    :: atdihe(na_mm,100,3)
-      !! For the angles in dihexat, the indices of neighbours involved.
-    integer          , intent(in)    :: atdihm(na_mm,100,3)
-      !! For the angles in dihmxat, the indices of neighbours involved.
-    integer          , intent(in)    :: impxat(na_mm)
-      !! Number of improper angles involving a given atom in the endpoints.
-    integer          , intent(in)    :: atimp(na_mm,25,4)
-      !! For the improper angles in impxat, the indices of neighbours involved.
-
     type(fftopology), intent(in)    :: mm_top
       !! Forcefield topology containing all classical bonded parameters.
+    type(atom_connect_t), intent(in) :: mm_connectivity(na_mm)
+    !! Data structure containing the connectivity data for each MM atom.
 
     integer          , intent(in)    :: graphite_layer_no(na_mm)
       !! For graphite layering, the layer corresponding to each MM atom.
@@ -198,29 +173,28 @@ contains
     cell_v = volcel( amber_cell )
 
     ! Calculates bond energies and forces.
-    call amber_bonds( na_mm, ng1, ramber, Ebond_amber, attype, mm_top, bondxat,&
+    call amber_bonds( na_mm, mm_connectivity, ramber, Ebond_amber, attype, mm_top, &
                       fcebond_amber, stress_amber, amber_cell, amber_kcell,    &
                       cell_v, latt_typ )
 
     ! Angle energies and forces.
-    call amber_angles( na_mm, ramber, Eangle_amber, attype, mm_top, angexat, &
-                       angmxat, atange, atangm, fceangle_amber, stress_amber,&
+    call amber_angles( na_mm, ramber, Eangle_amber, attype, mm_top, mm_connectivity, &
+                       fceangle_amber, stress_amber,&
                        amber_cell, amber_kcell, cell_v, latt_typ )
 
     ! Dihedral energies and forces.
-    call amber_dihes( na_mm, ramber, Edihe_amber, attype, mm_top, dihexat,   &
-                      dihmxat, atdihe, atdihm, fcedihe_amber, stress_amber,  &
+    call amber_dihes( na_mm, ramber, Edihe_amber, attype, mm_top, mm_connectivity, &
+                      fcedihe_amber, stress_amber,  &
                       amber_cell, amber_kcell, cell_v, latt_typ )
 
     ! Energies and forces from improper torsions.
-    call amber_improper( na_mm, ramber, Eimp_amber, attype, mm_top, impxat,&
-                         atimp, fceimp_amber, stress_amber, amber_cell,    &
-                         amber_kcell, cell_v, latt_typ )
+    call amber_improper( na_mm, ramber, Eimp_amber, attype, mm_top,  &
+                         mm_connectivity, fceimp_amber, stress_amber,&
+                         amber_cell, amber_kcell, cell_v, latt_typ )
 
     ! Energies and forces from nonbonded terms (i.e. LJ and coulomb)
-    call amber_nonbonded( na_mm, ng1, ramber, Elj_amber, Eelec_amber, &
+    call amber_nonbonded( na_mm, mm_connectivity, ramber, Elj_amber, Eelec_amber, &
                           Elj_amber14, Eelec_amber14, EmA, RmA, pc,   &
-                          bondxat, angexat, atange, dihexat, atdihe,  &
                           fceelec_amber, fcelj_amber, stress_amber,   &
                           coulombtype, upd_ngb, rcut_mm, noat, noaa,  &
                           sfc, graphite_layer_no, amber_cell, ewald_alpha, &
@@ -247,9 +221,8 @@ contains
                 fcelj_amber, fceelec_amber, fwat, ramber, EmA, RmA )
   end subroutine mm_ene_fce
 
-  subroutine amber_bonds( na_mm, ng1, ramber, Ebond_amber, attype, mm_top, &
-                          bondxat, fcebond_amber,&
-                          stress_amber, cell, kcell, cell_v, latt_typ )
+  subroutine amber_bonds( na_mm, mm_connectivity, ramber, Ebond_amber, attype, mm_top, &
+                          fcebond_amber, stress_amber, cell, kcell, cell_v, latt_typ )
     !! Calculates energies and forces resulting from harmonic bonds.
     use functions, only : dist_v2
     use qmmm_pbc , only : pbc_displ_vector
@@ -257,8 +230,9 @@ contains
     implicit none
     integer         , intent(in)    :: na_mm
       !! Number of MM atoms.
-    integer         , intent(in)    :: ng1(na_mm,6)
-      !! First neighbours for the purpose of AMBER connectivity.
+    type(atom_connect_t), intent(in) :: mm_connectivity(na_mm)
+    !! Data structure containing the connectivity data for each MM atom.
+
     real(dp)        , intent(in)    :: ramber(3,na_mm)
       !! Positions of the MM atoms.
     character(len=4), intent(in)    :: attype(na_mm)
@@ -266,8 +240,6 @@ contains
     type(fftopology), intent(in)    :: mm_top
       !! Forcefield topology containing all classical bonded parameters.
 
-    integer         , intent(in)    :: bondxat(na_mm)
-      !! Number of bonds involving a given atom.
     real(dp)        , intent(in)    :: cell(3,3)
       !! Periodic cell vectors.
     real(dp)        , intent(in)    :: kcell(3,3)
@@ -294,12 +266,12 @@ contains
     if ( first ) then
       allocate( ng1type(na_mm,6) )
       do iat = 1, na_mm
-      do jat = 1, bondxat(iat)
+      do jat = 1, mm_connectivity(iat)%nbonds
         do ibnd = 1, mm_top%nbonds
           tybond = mm_top%bonds(ibnd)%type
           ty1    = tybond(1:2)
           ty2    = tybond(4:5)
-          ty3    = attype( ng1(iat,jat) )
+          ty3    = attype( mm_connectivity(iat)%bond_at(jat) )
 
           if ( (attype(iat) == ty1) .and. (ty3 == ty2) ) then
             ng1type(iat,jat) = ibnd
@@ -316,8 +288,8 @@ contains
     ! Proper forces and energies calculation.
     stress_fact = 1.0_dp / cell_v
     do iat = 1, na_mm
-    do jat = 1, bondxat(iat)
-      dr(1:3) = ramber(1:3,iat) - ramber(1:3,ng1(iat,jat))
+    do jat = 1, mm_connectivity(iat)%nbonds
+      dr(1:3) = ramber(1:3,iat) - ramber(1:3,mm_connectivity(iat)%bond_at(jat))
 
       call pbc_displ_vector( latt_typ, cell, kcell, dr(1), dr(2), dr(3) )
       rij         = dist_v2( dr(1), dr(2), dr(3) )
@@ -338,8 +310,8 @@ contains
     Ebond_amber = 0.5_dp * Ebond_amber
   end subroutine amber_bonds
 
-  subroutine amber_angles( na_mm, ramber, Eangle_amber, attype, mm_top, angexat, &
-                           angmxat, atange, atangm, fceangle_amber, stress_amber,&
+  subroutine amber_angles( na_mm, ramber, Eangle_amber, attype, mm_top, mm_connectivity, &
+                           fceangle_amber, stress_amber,&
                            cell, kcell, cell_v, latt_typ )
     !! Calculates energies and forces resulting from harmonic angles.
     use functions, only : scalar_v2, dist_v2, angle_v2
@@ -354,14 +326,8 @@ contains
       !! MM atom types.
     type(fftopology), intent(in)    :: mm_top
       !! Forcefield topology containing all classical bonded parameters.
-    integer         , intent(in)    :: angexat(na_mm)
-      !! Number of angles involving a given atom in the endpoints.
-    integer         , intent(in)    :: angmxat(na_mm)
-      !! Number of angles involving a given atom in the middle.
-    integer         , intent(in)    :: atange(na_mm,25,2)
-      !! For the angles in angexat, the indices of neighbours involved.
-    integer         , intent(in)    :: atangm(na_mm,25,2)
-      !! For the angles in angmxat, the indices of neighbours involved.
+    type(atom_connect_t), intent(in) :: mm_connectivity(na_mm)
+      !! Data structure containing the connectivity data for each MM atom.
     real(dp)        , intent(in)    :: cell(3,3)
       !! Periodic cell vectors.
     real(dp)        , intent(in)    :: kcell(3,3)
@@ -396,19 +362,21 @@ contains
     if ( first ) then
       allocate( angetype(na_mm,25), angmtype(na_mm,25) )
       do iat  = 1, na_mm
-      do jang = 1, angexat(iat)
+      do jang = 1, mm_connectivity(iat)%nangl_e
       do iang = 1, mm_top%nangles
         tyangle = mm_top%angles(iang)%type
         ty1 = tyangle(1:2)
         ty2 = tyangle(4:5)
         ty3 = tyangle(7:8)
 
-        if ( (attype(iat) == ty1) .and. (attype(atange(iat,jang,1)) == ty2) &
-             .and. (attype(atange(iat,jang,2)) == ty3) ) then
+        if ( (attype(iat) == ty1) .and. &
+             (attype(mm_connectivity(iat)%ange_at(jang,1)) == ty2) &
+             .and. (attype(mm_connectivity(iat)%ange_at(jang,2)) == ty3) ) then
           angetype(iat,jang) = iang
 
-        elseif ( (attype(iat) == ty3) .and. (attype(atange(iat,jang,1)) == ty2)&
-             .and. (attype(atange(iat,jang,2)) == ty1) ) then
+        elseif ( (attype(iat) == ty3) .and. &
+                   (attype(mm_connectivity(iat)%ange_at(jang,1)) == ty2)&
+             .and. (attype(mm_connectivity(iat)%ange_at(jang,2)) == ty1) ) then
           angetype(iat,jang) = iang
         endif
       enddo
@@ -416,19 +384,21 @@ contains
       enddo
 
       do iat  = 1, na_mm
-      do jang = 1, angmxat(iat)
+      do jang = 1, mm_connectivity(iat)%nangl_m
       do iang = 1, mm_top%nangles
         tyangle = mm_top%angles(iang)%type
         ty1     = tyangle(1:2)
         ty2     = tyangle(4:5)
         ty3     = tyangle(7:8)
 
-        if ( (attype(iat) == ty2) .and. (attype(atangm(iat,jang,1)) == ty1) &
-             .and. (attype(atangm(iat,jang,2)) == ty3) ) then
+        if ( (attype(iat) == ty2) .and. &
+             (attype(mm_connectivity(iat)%angm_at(jang,1)) == ty1) &
+             .and. (attype(mm_connectivity(iat)%angm_at(jang,2)) == ty3) ) then
           angmtype(iat,jang) = iang
 
-        elseif ( (attype(iat) == ty2) .and. (attype(atangm(iat,jang,1)) == ty3) &
-              .and. (attype(atangm(iat,jang,2)) == ty1) ) then
+        elseif ( (attype(iat) == ty2) .and. &
+                 (attype(mm_connectivity(iat)%angm_at(jang,1)) == ty3) &
+              .and. (attype(mm_connectivity(iat)%angm_at(jang,2)) == ty1) ) then
           angmtype(iat,jang) = iang
         endif
       enddo
@@ -442,9 +412,11 @@ contains
 
     ! Atoms in the angle extreme.
     do iat  = 1, na_mm
-    do jang = 1, angexat(iat)
-      dr12(1:3) = ramber(1:3,iat) - ramber(1:3,atange(iat,jang,1))
-      dr32(1:3) = ramber(1:3,atange(iat,jang,2)) -ramber(1:3,atange(iat,jang,1))
+    do jang = 1, mm_connectivity(iat)%nangl_e
+      dr12(1:3) = ramber(1:3,iat) &
+                - ramber(1:3,mm_connectivity(iat)%ange_at(jang,1))
+      dr32(1:3) = ramber(1:3,mm_connectivity(iat)%ange_at(jang,2)) &
+                - ramber(1:3,mm_connectivity(iat)%ange_at(jang,1))
 
       call pbc_displ_vector( latt_typ, cell, kcell, dr12(1), dr12(2), dr12(3) )
       call pbc_displ_vector( latt_typ, cell, kcell, dr32(1), dr32(2), dr32(3) )
@@ -476,9 +448,11 @@ contains
 
     ! Atoms in the angle center.
     do iat  = 1, na_mm
-    do jang = 1, angmxat(iat)
-      dr12(1:3) = ramber(1:3,atangm(iat,jang,1)) - ramber(1:3,iat)
-      dr32(1:3) = ramber(1:3,atangm(iat,jang,2)) - ramber(1:3,iat)
+    do jang = 1, mm_connectivity(iat)%nangl_m
+      dr12(1:3) = ramber(1:3,mm_connectivity(iat)%angm_at(jang,1)) &
+                - ramber(1:3,iat)
+      dr32(1:3) = ramber(1:3,mm_connectivity(iat)%angm_at(jang,2)) &
+                - ramber(1:3,iat)
 
       call pbc_displ_vector( latt_typ, cell, kcell, dr12(1), dr12(2), dr12(3) )
       call pbc_displ_vector( latt_typ, cell, kcell, dr32(1), dr32(2), dr32(3) )
@@ -519,7 +493,7 @@ contains
   end subroutine amber_angles
 
   subroutine amber_dihes( na_mm, ramber, Edihe_amber, attype, mm_top,     &
-                          dihexat, dihmxat, atdihe, atdihm, fcedihe_amber,&
+                          mm_connectivity, fcedihe_amber,&
                           stress_amber, cell, kcell, cell_v, latt_typ )
     !! Calculates energy and forces contributions from dihedral angles.
     use functions, only: dihedro_v2, diheforce_v2
@@ -533,15 +507,8 @@ contains
       !! MM atom types.
     type(fftopology), intent(in)     :: mm_top
       !! Forcefield topology containing all classical bonded parameters.
-
-    integer          , intent(in)    :: dihexat(na_mm)
-      !! Number of dihedrals involving a given atom in the endpoints.
-    integer          , intent(in)    :: dihmxat(na_mm)
-      !! Number of dihedrals involving a given atom in the middle.
-    integer          , intent(in)    :: atdihe(na_mm,100,3)
-      !! For the angles in dihexat, the indices of neighbours involved.
-    integer          , intent(in)    :: atdihm(na_mm,100,3)
-      !! For the angles in dihmxat, the indices of neighbours involved.
+    type(atom_connect_t), intent(in) :: mm_connectivity(na_mm)
+      !! Data structure containing the connectivity data for each MM atom.
 
     real(dp)         , intent(in)    :: cell(3,3)
       !! Periodic cell vectors.
@@ -587,7 +554,7 @@ contains
 
       ! Atom on one extreme of the dihedral.
       do iat   = 1, na_mm
-      do ldihe = 1, dihexat(iat)
+      do ldihe = 1, mm_connectivity(iat)%ndihe_e
         dihety(iat,ldihe) = 1
         jdihe = 0
 
@@ -598,7 +565,7 @@ contains
           ty3 = tydihe(7:8)
           ty4 = tydihe(10:11)
 
-          at_dih(1:3) = atdihe(iat,ldihe,1:3)
+          at_dih(1:3) = mm_connectivity(iat)%dihe_at(ldihe,1:3)
           if ( any(at_dih(1:3) == 0) ) cycle
 
           if ( ty1 == 'X ' ) then
@@ -645,7 +612,7 @@ contains
 
       ! Atom in the middle of the dihedral.
       do iat   = 1, na_mm
-      do ldihe = 1, dihmxat(iat)
+      do ldihe = 1, mm_connectivity(iat)%ndihe_m
         dihmty(iat,ldihe) = 1
         jdihe = 0
 
@@ -656,7 +623,7 @@ contains
           ty3 = tydihe(7:8)
           ty4 = tydihe(10:11)
 
-          at_dih(1:3) = atdihe(iat,ldihe,1:3)
+          at_dih(1:3) = mm_connectivity(iat)%dihe_at(ldihe,1:3)
           if ( any(at_dih(1:3) == 0) ) cycle
 
           if ( ty1 == 'X ' ) then
@@ -712,8 +679,8 @@ contains
     stress_fact = 1.0_dp / cell_v
 
     do iat   = 1, na_mm
-    do ldihe = 1, dihexat(iat)
-      at_dih(1:3) = atdihe(iat,ldihe,1:3)
+    do ldihe = 1, mm_connectivity(iat)%ndihe_e
+      at_dih(1:3) = mm_connectivity(iat)%dihe_at(ldihe,1:3)
       if ( any(at_dih(1:3) == 0) ) cycle
 
       dihedral    = dihedro_v2( ramber(1,iat), ramber(2,iat), ramber(3,iat), &
@@ -766,8 +733,8 @@ contains
     ! Energy and forces contributions from dihedrals with the atom
     ! in the middle.
     do iat   = 1, na_mm
-    do ldihe = 1, dihmxat(iat)
-      at_dih(1:3) = atdihm(iat,ldihe,1:3)
+    do ldihe = 1, mm_connectivity(iat)%ndihe_m
+      at_dih(1:3) = mm_connectivity(iat)%dihm_at(ldihe,1:3)
       if ( any(at_dih(1:3) == 0) ) cycle
 
       dihedral    = dihedro_v2( ramber(1,iat), ramber(2,iat), ramber(3,iat), &
@@ -826,9 +793,9 @@ contains
     deallocate( fext, fmid, perdihe )
   end subroutine amber_dihes
 
-  subroutine amber_improper( na_mm, ramber, Eimp_amber, attype, mm_top, impxat,&
-                             atimp, fimp, stress_amber, cell, kcell, cell_v,   &
-                             latt_typ )
+  subroutine amber_improper( na_mm, ramber, Eimp_amber, attype, mm_top, &
+                             mm_connectivity, fimp, stress_amber, cell, &
+                             kcell, cell_v, latt_typ )
 
     use functions, only : diheforce_v2, dihedro_v2
 
@@ -841,10 +808,8 @@ contains
       !! MM atom types.
     type(fftopology), intent(in)     :: mm_top
       !! Forcefield topology containing all classical bonded parameters.
-    integer          , intent(in)    :: impxat(na_mm)
-      !! Number of improper angles involving a given atom in the endpoints.
-    integer          , intent(in)    :: atimp(na_mm,25,4)
-      !! For the improper angles in impxat, the indices of neighbours involved.
+    type(atom_connect_t), intent(in) :: mm_connectivity(na_mm)
+      !! Data structure containing the connectivity data for each MM atom.
 
     real(dp)         , intent(in)    :: cell(3,3)
       !! Periodic cell vectors.
@@ -874,7 +839,7 @@ contains
     if (first) then
       allocate( impty(na_mm,25) )
       do iat  = 1, na_mm
-      do jimp = 1, impxat(iat)
+      do jimp = 1, mm_connectivity(iat)%nimp
         impty(iat,jimp) = 1
 
         do iimp = 1, mm_top%nimp
@@ -883,7 +848,7 @@ contains
           ty2   = tyimp(4:5)
           ty3   = tyimp(7:8)
           ty4   = tyimp(10:11)
-          at_i(1:4) = atimp(iat,jimp,1:4)
+          at_i(1:4) = mm_connectivity(iat)%imp_at(jimp,1:4)
 
           if ( (ty1 == 'X ') .and. (ty2 == 'X ') .and. (ty4 == 'X ') ) then
             if ( attype(at_i(3)) == ty3 ) then
@@ -933,8 +898,8 @@ contains
 
     ! Calculates forces and energy contributions from improper torsions.
     do iat  = 1, na_mm
-    do jimp = 1, impxat(iat)
-      at_i(1:3) = atimp(iat,jimp,1:3)
+    do jimp = 1, mm_connectivity(iat)%nimp
+      at_i(1:3) = mm_connectivity(iat)%imp_at(jimp,1:3)
 
       dihedral = dihedro_v2( ramber(1,at_i(1)), ramber(2,at_i(1)), &
                              ramber(3,at_i(1)), ramber(1,at_i(2)), &
@@ -970,9 +935,8 @@ contains
 
   end subroutine amber_improper
 
-  subroutine amber_nonbonded( na_mm, ng1, ramber, Elj_amber, Eelec_amber,      &
-                              Elj_amber14, Eelec_amber14, Em, Rm, pc,          &
-                              bondxat, angexat, atange, dihexat, atdihe, felec,&
+  subroutine amber_nonbonded( na_mm, mm_connectivity, ramber, Elj_amber, Eelec_amber,      &
+                              Elj_amber14, Eelec_amber14, Em, Rm, pc, felec,&
                               flj,  stress_amber, coulombtype, upd_ngb,        &
                               rcut_mm, noat, noaa, sfc, graphite_layer_no,     &
                               cell, ewald_alpha, kewald_cutoff, kcell, cell_v, &
@@ -987,8 +951,8 @@ contains
     implicit none
     integer          , intent(in)    :: na_mm
       !! Number of MM atoms.
-    integer          , intent(in)    :: ng1(na_mm,6)
-      !! First neighbours for the purpose of AMBER connectivity.
+    type(atom_connect_t), intent(in) :: mm_connectivity(na_mm)
+      !! Data structure containing the connectivity data for each MM atom.
     real(dp)         , intent(in)    :: ramber(3,na_mm)
       !! Positions of the MM atoms.
     real(dp)         , intent(in)    :: Em(na_mm)
@@ -997,17 +961,6 @@ contains
       !! Lennard-Jones Rmin.
     real(dp)         , intent(in)    :: pc(na_mm)
       !! Partial classical charges for MM atoms.
-
-    integer          , intent(in)    :: bondxat(na_mm)
-      !! Number of bonds involving a given atom.
-    integer          , intent(in)    :: angexat(na_mm)
-      !! Number of angles involving a given atom in the endpoints.
-    integer          , intent(in)    :: atange(na_mm,25,2)
-      !! For the angles in angexat, the indices of neighbours involved.
-    integer          , intent(in)    :: dihexat(na_mm)
-      !! Number of dihedrals involving a given atom in the endpoints.
-    integer          , intent(in)    :: atdihe(na_mm,100,3)
-      !! For the angles in dihexat, the indices of neighbours involved.
 
     character(len=4) , intent(in)    :: noaa(na_mm)
       !! Residue names.
@@ -1112,15 +1065,15 @@ contains
       do iat = 1, na_mm
         kat = 1
 
-        do jat=1, bondxat(iat)
-          if ( iat < ng1(iat,jat) ) then
-            nonbonded(iat,kat) = ng1(iat,jat)
+        do jat=1, mm_connectivity(iat)%nbonds
+          if ( iat < mm_connectivity(iat)%bond_at(jat) ) then
+            nonbonded(iat,kat) = mm_connectivity(iat)%bond_at(jat)
             kat = kat +1
           endif
         enddo
-        do jat = 1, angexat(iat)
-          if ( iat < atange(iat,jat,2) ) then
-            nonbonded(iat,kat) = atange(iat,jat,2)
+        do jat = 1, mm_connectivity(iat)%nangl_e
+          if ( iat < mm_connectivity(iat)%ange_at(jat,2) ) then
+            nonbonded(iat,kat) = mm_connectivity(iat)%ange_at(jat,2)
             kat = kat +1
           endif
         enddo
@@ -1128,20 +1081,22 @@ contains
 
         ! Looks for 1-4 bonded (scaled)
         kat = 1
-        do jat = 1, dihexat(iat)
-          if ( iat < atdihe(iat,jat,3) ) then
+        do jat = 1, mm_connectivity(iat)%ndihe_e
+          if ( iat < mm_connectivity(iat)%dihe_at(jat,3) ) then
             skip_at = .false.
 
             do lat = 1, kat-1 ! Skips repeated dihedrals.
-              if ( atdihe(iat,jat,3) == scaled(iat,lat) ) skip_at = .true.
+              if ( mm_connectivity(iat)%dihe_at(jat,3) == scaled(iat,lat) ) &
+                skip_at = .true.
             enddo
             do lat = 1, nonbondedxat(iat)
               ! Skips if already accounted for as 1-3 interaction.
-              if ( atdihe(iat,jat,3) == nonbonded(iat,lat) ) skip_at = .true.
+              if ( mm_connectivity(iat)%dihe_at(jat,3) == nonbonded(iat,lat) ) &
+                skip_at = .true.
             enddo
 
             if ( skip_at ) cycle
-            scaled(iat,kat) = atdihe(iat,jat,3)
+            scaled(iat,kat) = mm_connectivity(iat)%dihe_at(jat,3)
             kat = kat +1
           endif
         enddo
@@ -1623,8 +1578,8 @@ contains
 
           ! Check that the atom i and j are not connected by a dihedral
           skip_at = .false.
-          do mat = 1, dihexat(iat)
-            if ( atdihe(iat,mat,3) == jat ) then
+          do mat = 1, mm_connectivity(iat)%ndihe_e
+            if ( mm_connectivity(iat)%dihe_at(mat,3) == jat ) then
               skip_at = .true.
               exit
             endif

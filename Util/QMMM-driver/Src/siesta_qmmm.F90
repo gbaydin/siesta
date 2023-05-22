@@ -63,7 +63,7 @@ program SIESTA_QMMM
   use ioxvconstr_m        , only : ioxvconstr
   use linkatoms           , only : linkatom, numlink, linkmm, linkqm, &
                                    fa_link, elink, pclinkmm, Emlink,  &
-                                   num_linkqm, num_linkmm, linkqmtype,&
+                                   num_linkqm, num_linkmm,            &
                                    num_resonances, resonance
   use linkatoms           , only : link1, link2, link3, get_link_ff_parameters,&
                                    get_numlink, allocate_link_arrays, &
@@ -72,7 +72,7 @@ program SIESTA_QMMM
   use m_qmmm_fdf          , only : fdf_block_qmmm
   use mm_assign_m         , only : mm_assign
   use mm_ene_frc          , only : mm_ene_fce, mm_dealloc
-  use mm_topology         , only : fftopology
+  use mm_topology         , only : fftopology, atom_connect_t
   use qm_read             , only : read_qm, readcrd
   use qmmm_constraints    , only : qmmm_fixed1, qmmm_fixed2, &
                                    add_siesta_qmmm_ntcon
@@ -113,18 +113,14 @@ program SIESTA_QMMM
 
   ! MM-related general variables
   type(fftopology) :: mm_top
+  type(atom_connect_t), allocatable :: mm_connectivity(:)
 
   character(len=2) , allocatable :: atsym(:)
   character(len=4) , allocatable :: atname(:), aaname(:), attype(:), qmattype(:)
 
-  integer, pointer :: isa_qm(:), iza_qm(:), aanum(:), &
-                      bondxat(:), Angexat(:), dihexat(:),   &
-                      dihmxat(:), Angmxat(:), impxat(:), graph_layer(:), &
+  integer, pointer :: isa_qm(:), iza_qm(:), aanum(:), graph_layer(:), &
                       blocklist(:), blockqmmm(:), listqmmm(:), qmstep(:),&
                       izs(:), atxres(:)
-  integer, pointer :: ng1(:,:)
-  integer, pointer :: atAnge(:,:,:), atAngm(:,:,:), &
-                      atdihe(:,:,:), atdihm(:,:,:), atimp(:,:,:)
 
   real(dp), pointer :: rmm(:,:), masst(:), Em(:), Rm(:), pc(:), rqm(:,:), &
                        rclas(:,:), fce_amber(:,:)
@@ -249,30 +245,16 @@ program SIESTA_QMMM
   nullify( rmm, pc )
   call re_alloc( rmm, 1, 3, 1, na_mm, 'rmm', 'siesta_qmmm' )
   call re_alloc( pc ,       1, na_mm, 'pc' , 'siesta_qmmm' )
+
+  allocate( mm_connectivity(na_mm) )
   allocate( attype(na_mm), atname(na_mm), aaname(na_mm) )
 
-  nullify( aanum, blockqmmm, listqmmm, graph_layer, ng1, fce_amber )
+  nullify( aanum, blockqmmm, listqmmm, graph_layer, fce_amber )
   call re_alloc( aanum      , 1, na_mm       , 'aanum'      , 'siesta_qmmm' )
   call re_alloc( blockqmmm  , 1, na_mm       , 'blockqmmm'  , 'siesta_qmmm' )
   call re_alloc( listqmmm   , 1, na_mm       , 'listqmmm'   , 'siesta_qmmm' )
   call re_alloc( graph_layer, 1, na_mm       , 'graph_layer', 'siesta_qmmm' )
-  call re_alloc( ng1        , 1, na_mm,  1, 6, 'ng1'        , 'siesta_qmmm' )
   call re_alloc( fce_amber  , 1, 3, 1, na_mm , 'fce_amber'  , 'siesta_qmmm' )
-
-  nullify( atAnge, atAngm, atdihe, atdihm, atimp )
-  call re_alloc( atAnge , 1, na_mm, 1, 25, 1, 2, 'atAnge' , 'siesta_qmmm' )
-  call re_alloc( atAngm , 1, na_mm, 1, 25, 1, 2, 'atAngm' , 'siesta_qmmm' )
-  call re_alloc( atDihe , 1, na_mm, 1,100, 1, 3, 'atDihe' , 'siesta_qmmm' )
-  call re_alloc( atDihm , 1, na_mm, 1,100, 1, 3, 'atDihm' , 'siesta_qmmm' )
-  call re_alloc( atImp  , 1, na_mm, 1, 25, 1, 4, 'atImp'  , 'siesta_qmmm' )
-
-  nullify( bondxat, angexat, dihexat, dihmxat, angmxat, impxat )
-  call re_alloc( bondxat, 1, na_mm, 'bondxat', 'siesta_qmmm' )
-  call re_alloc( angexat, 1, na_mm, 'angexat', 'siesta_qmmm' )
-  call re_alloc( dihexat, 1, na_mm, 'dihexat', 'siesta_qmmm' )
-  call re_alloc( dihmxat, 1, na_mm, 'dihmxat', 'siesta_qmmm' )
-  call re_alloc( angmxat, 1, na_mm, 'angmxat', 'siesta_qmmm' )
-  call re_alloc( impxat , 1, na_mm, 'impxat' , 'siesta_qmmm' )
 
   nullify( Em, Rm )
   call re_alloc( Em, 1, na_qm+na_mm, 'Em', 'siesta_qmmm' )
@@ -284,12 +266,10 @@ program SIESTA_QMMM
 
     nullify( atxres )
     call re_alloc( atxres, 1, 200000, 'atxres', 'siesta_qmmm')
-    call mm_assign( na_qm, na_mm, nroaa, Em, Rm, attype, pc, ng1, bondxat,  &
-                    Angexat, atAnge, Angmxat, atAngm, dihexat, atdihe,      &
-                    dihmxat, atdihm, impxat, atimp, aaname, atname,         &
-                    aanum, qmattype, rmm, graph_layer, rcorteqmmm,          &
-                    rcorteqm, rcortemm, sfc, radbloqmmm, atxres, ucell,     &
-                    lattice_type, mm_top )
+    call mm_assign( na_qm, na_mm, nroaa, Em, Rm, attype, pc, mm_connectivity, &
+                    aaname, atname, aanum, qmattype, rmm, graph_layer,        &
+                    rcorteqmmm, rcorteqm, rcortemm, sfc, radbloqmmm, atxres,  &
+                    ucell, lattice_type, mm_top )
 
     ! Substract the MM charge from the total charge in order to calculate the
     ! charge on the QM region.
@@ -346,8 +326,8 @@ program SIESTA_QMMM
       call allocate_link_arrays()
 
       ! Sets parameters for all LinkAtoms
-      call link1( ng1, na_qm, na_mm, attype, qmattype, mm_top, rqm, rmm, &
-                  nspec, debug, ucell, lattice_type )
+      call link1( mm_connectivity, na_qm, na_mm, attype, qmattype, mm_top, &
+                  rqm, rmm, nspec, debug, ucell, lattice_type )
       call get_link_ff_parameters( na_mm, attype, mm_top )
       ! Sets to zero Em for HL and CQM
       do i = 1, numlink
@@ -698,13 +678,11 @@ program SIESTA_QMMM
         ! Calculate pure Solvent energy and forces
         if ( mm ) then
           call qmmm_timer( 'MMenergy', 1 )
-          call mm_ene_fce( na_u, na_qm, na_mm, ng1, xa, Em, Rm, pc,      &
-                           Etot_amber, fce_amber, stress_amber, attype,  &
-                           mm_top, bondxat, Angexat, Angmxat, dihexat,   &
-                           dihmxat, impxat, atAnge, atAngm, atdihe,      &
-                           atdihm, atimp,graph_layer, actualiz, rcortemm,&
-                           atname, aaname, sfc, water, amass, ucell,     &
-                           lattice_type, coulombtype, ewald_alpha,       &
+          call mm_ene_fce( na_u, na_qm, na_mm, xa, Em, Rm, pc,            &
+                           Etot_amber, fce_amber, stress_amber, attype,   &
+                           mm_connectivity, mm_top, graph_layer, actualiz,&
+                           rcortemm,atname, aaname, sfc, water, amass,    &
+                           ucell, lattice_type, coulombtype, ewald_alpha, &
                            kewald_cutoff )
           call qmmm_timer( 'MMenergy', 2 )
         endif
@@ -914,25 +892,20 @@ program SIESTA_QMMM
   call de_alloc( blockqmmm  , 'blockqmmm'  , 'siesta_qmmm' )
   call de_alloc( listqmmm   , 'listqmmm'   , 'siesta_qmmm' )
   call de_alloc( graph_layer, 'graph_layer', 'siesta_qmmm' )
-  call de_alloc( ng1        , 'ng1'        , 'siesta_qmmm' )
-  call de_alloc( atAnge     , 'atAnge'     , 'siesta_qmmm' )
-  call de_alloc( atAngm     , 'atAngm'     , 'siesta_qmmm' )
-  call de_alloc( atDihe     , 'atDihe'     , 'siesta_qmmm' )
-  call de_alloc( atDihm     , 'atDihm'     , 'siesta_qmmm' )
-  call de_alloc( atImp      , 'atImp'      , 'siesta_qmmm' )
-  call de_alloc( bondxat    , 'bondxat'    , 'siesta_qmmm' )
-  call de_alloc( angexat    , 'angexat'    , 'siesta_qmmm' )
-  call de_alloc( dihexat    , 'dihexat'    , 'siesta_qmmm' )
-  call de_alloc( dihmxat    , 'dihmxat'    , 'siesta_qmmm' )
-  call de_alloc( angmxat    , 'angmxat'    , 'siesta_qmmm' )
-  call de_alloc( impxat     , 'impxat'     , 'siesta_qmmm' )
   call de_alloc( qmstep     , 'qmstep'     , 'siesta_qmmm' )
   call de_alloc( izs        , 'izs'        , 'siesta_qmmm' )
   call de_alloc( Em         , 'Em'         , 'siesta_qmmm' )
   call de_alloc( Rm         , 'Rm'         , 'siesta_qmmm' )
   call de_alloc( pc         , 'pc'         , 'siesta_qmmm' )
 
-  deallocate( qmattype, atsym, attype, atname, aaname )
+  do ia = 1, na_mm
+    call de_alloc( mm_connectivity(ia)%imp_at , 'imp_at' , 'siesta_qmmm' )
+    call de_alloc( mm_connectivity(ia)%ange_at, 'ange_at', 'siesta_qmmm' )
+    call de_alloc( mm_connectivity(ia)%angm_at, 'angm_at', 'siesta_qmmm' )
+    call de_alloc( mm_connectivity(ia)%dihe_at, 'dihe_at', 'siesta_qmmm' )
+    call de_alloc( mm_connectivity(ia)%dihm_at, 'dihm_at', 'siesta_qmmm' )
+  enddo
+  deallocate( qmattype, atsym, attype, atname, aaname, mm_connectivity )
 
   ! Stop time counter and print final date/time
   call qmmm_timer( 'Siesta-qmmm', 2 )

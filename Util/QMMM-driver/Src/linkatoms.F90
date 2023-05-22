@@ -312,19 +312,21 @@ contains
   end subroutine get_numlink
 
   ! Reads Link Atoms parameters
-  subroutine link1(ng1,na_qm,na_mm,attype,qmtype, mm_top,rqm,rmm,nspec,deb,&
-                           cell,lattice_type)
-    use alloc     , only : de_alloc, re_alloc
+  subroutine link1( mm_connectivity, na_qm, na_mm, attype, qmtype, mm_top, &
+                    rqm, rmm, nspec, deb, cell, lattice_type )
+    use alloc       , only : de_alloc, re_alloc
     use fdf         , only : fdf_string
     use functions   , only : dist_v2
     use m_qmmm_fdf  , only : fdf_block_qmmm
-    use mm_topology , only : fftopology
+    use mm_topology , only : fftopology, atom_connect_t
     use qmmm_pbc    , only : pbc_displ_vector, reccel
     use sys         , only : die
 
-    type(fftopology), intent(in) :: mm_top
+    type(fftopology)    , intent(in) :: mm_top
+    type(atom_connect_t), intent(in) :: mm_connectivity(na_mm)
+      !! Data structure containing the connectivity data for each MM atom.
 
-    integer na_qm,na_mm,i,j,k,l,m,iunit,ng1(na_mm,6),min(na_qm)
+    integer na_qm,na_mm,i,j,k,l,m,iunit,min(na_qm)
     integer :: nspec
     character(len=2) :: atype
     character(len=2), dimension(nspec) :: atsym
@@ -596,24 +598,25 @@ contains
     enddo
 
     ! assignation of MM 1st neighbors
-    do i=1,numlink
-       do k=2,4
-          linkmm(i,k)=ng1(linkmm(i,1),k-1)
-       enddo
+    do i = 1, numlink
+    do k = 2, 4
+      linkmm(i,k) = mm_connectivity(linkmm(i,1))%bond_at(k-1)
+    enddo
     enddo
 
     ! assignation of MM 2nd neighbors
-    do i=1,numlink
-       do j=2,4
-          if(linkmm(i,j)==0) goto 10
-          m=1
-          do k=1,4
-             if(ng1(linkmm(i,j),k).ne.linkmm(i,1)) then
-                linkmm2(i,j,m)=ng1(linkmm(i,j),k)
-                m=m+1
-             endif
-          enddo
-10     enddo
+    do i = 1, numlink
+    do j = 2, 4
+      if ( linkmm(i,j) == 0 ) cycle
+
+      m = 1
+      do k = 1, 4
+        if ( mm_connectivity(linkmm(i,j))%bond_at(k) /= linkmm(i,1) ) then
+          linkmm2(i,j,m) = mm_connectivity(linkmm(i,j))%bond_at(k)
+          m = m +1
+        endif
+      enddo
+    enddo
     enddo
 
     num_linkqm=0

@@ -2,7 +2,7 @@ module mm_assign_m
   !! This module handles the assignation of classical parameters
   !! for the MM regions.
   ! This is basically a reformat of the old "solv_assign" subroutine.
-  use mm_topology, only : fftopology
+  use mm_topology, only : fftopology, atom_connect_t
   use precision  , only : dp
 
   implicit none
@@ -17,9 +17,7 @@ module mm_assign_m
     !! Maximum number of connectivities between MM atoms.
 
 contains
-  subroutine mm_assign( na_qm, na_mm, nroaa, Em, Rm, attype, pc, ng1,        &
-                        bondxat, angexat, atange, angmxat, atangm, dihexat,  &
-                        atdihe, dihmxat, atdihm, impxat, atimp,              &
+  subroutine mm_assign( na_qm, na_mm, nroaa, Em, Rm, attype, pc, mm_connectivity, &
                         aaname, atname, aanum, qmattype, rmm,                &
                         graphite_layer_no, rcut_qmmm, rcut_qm, rcut_mm, sfc, &
                         radbloqmmm, atsinres, mmcell, lattice_type, mm_top )
@@ -46,31 +44,6 @@ contains
       !! MM atom types.
     real(dp)         , intent(out)   :: pc(na_mm)
       !! Partial classical charges for MM atoms.
-    integer          , intent(out)   :: ng1(na_mm,6)
-      !! First neighbours for the purpose of AMBER connectivity.
-
-    integer          , intent(out)   :: bondxat(na_mm)
-      !! Number of bonds involving a given atom.
-    integer          , intent(out)   :: angexat(na_mm)
-      !! Number of angles involving a given atom in the endpoints.
-    integer          , intent(out)   :: angmxat(na_mm)
-      !! Number of angles involving a given atom in the middle.
-    integer          , intent(out)   :: atange(na_mm,25,2)
-      !! For the angles in angexat, the indices of neighbours involved.
-    integer          , intent(out)   :: atangm(na_mm,25,2)
-      !! For the angles in angmxat, the indices of neighbours involved.
-    integer          , intent(out)   :: dihexat(na_mm)
-      !! Number of dihedrals involving a given atom in the endpoints.
-    integer          , intent(out)   :: dihmxat(na_mm)
-      !! Number of dihedrals involving a given atom in the middle.
-    integer          , intent(out)   :: atdihe(na_mm,100,3)
-      !! For the angles in dihexat, the indices of neighbours involved.
-    integer          , intent(out)   :: atdihm(na_mm,100,3)
-      !! For the angles in dihmxat, the indices of neighbours involved.
-    integer          , intent(out)   :: impxat(na_mm)
-      !! Number of improper angles involving a given atom in the endpoints.
-    integer          , intent(out)   :: atimp(na_mm,25,4)
-      !! For the improper angles in impxat, the indices of neighbours involved.
 
     character(len=4) , intent(out)   :: aaname(na_mm)
       !! Residue names.
@@ -103,7 +76,9 @@ contains
     character(len=1) , intent(out)   :: lattice_type
       !! Type of PBC lattice.
 
-    type(fftopology), intent(inout) :: mm_top
+    type(fftopology)    , intent(inout) :: mm_top
+    type(atom_connect_t), intent(inout) :: mm_connectivity(na_mm)
+      !! Data structure containing the connectivity data for each MM atom.
 
     character(len=1) :: ch1
     character(len=4) :: ch4
@@ -121,7 +96,7 @@ contains
     real(dp) , external :: volcel
 
     ! Initialize variables.
-    rmm   = 0.0_dp ; aanum  = 0 ; nroaa = 0 ; ng1  = 0
+    rmm   = 0.0_dp ; aanum  = 0 ; nroaa = 0
     sfc   = 2.0_dp ; ncon   = 0 ; ios   = 0
 
     rcut_mm = 100.0_dp  ; rcut_qmmm  = 100.0_dp
@@ -330,29 +305,29 @@ contains
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Called lj().'
 
     ! We then assign first neighbours according to connectivity.
-    call amber_ng1( na_mm, nataa, nroaa, atxres, atnu, resname, ng1, atnamea,&
-                    ncon, con, rmm, mmcell, lattice_type )
+    call amber_first_ngb( na_mm, nataa, nroaa, atxres, atnu, resname, &
+                          mm_connectivity, atnamea, ncon, con, rmm,   &
+                          mmcell, lattice_type )
     if ( debug ) then
       write( 6, '(a)' ) 'mm_assign: Done with first neighbours.'
       write( 6, '(a)' ) 'mm_assign: Connectivity matrix:'
 
       do iat = 1, na_mm
-        write( 6, "('mm_assign: ',7I6)" ) iat, ng1(iat,1:6)
+        write( 6, "('mm_assign: ',7I6)" ) iat, mm_connectivity(iat)%bond_at(1:6)
       enddo
     endif
 
     ! Here we calculate all connectivity magnitudes: bonds, angles, dihedrals
     ! and improper angles.
-    call bon_ang_dih_imp( na_mm, ng1, atange, atangm, atdihe, atdihm, bondxat,&
-                          angexat, angmxat, dihexat, dihmxat, atnamea, nroaa, &
-                          atxres, atnu, resname, atimp, impxat )
+    call bon_ang_dih_imp( na_mm, mm_connectivity, atnamea, nroaa, &
+                          atxres, atnu, resname )
     if ( debug ) &
       write( 6, '(a)' ) 'mm_assign: Calculated bonds, angles, dihedrals.'
 
     graphite_layer_no(1:na_mm)=0
     do ires = 1, nroaa
       if ( resname(ires) == 'GRAP' ) then
-        call find_graphite_layers( na_mm, attype, ng1, bondxat, graphite_layer_no )
+        call find_graphite_layers( na_mm, attype, mm_connectivity, graphite_layer_no )
         exit
       endif
     enddo
@@ -836,10 +811,10 @@ contains
     deallocate( ff_ljparm )
   end subroutine read_lj
 
-  subroutine amber_ng1( na_mm, nataa, nroaa, atxres, atnu, resname, ng1, &
-                        atnamea, ncon, con, rmm, mmcell, lattice_type )
+  subroutine amber_first_ngb( na_mm, nataa, nroaa, atxres, atnu, resname, &
+                              mm_connectivity, atnamea, ncon, con, rmm,   &
+                              mmcell, lattice_type )
     !! Assigns first neighbours accodring to connectivity.
-    use alloc    , only : re_alloc, de_alloc
     use functions, only : dist_v2
     use qmmm_pbc , only : pbc_displ_vector, reccel
 
@@ -868,8 +843,8 @@ contains
       !! Unit cell vectors.
     character(len=1), intent(in)  :: lattice_type
       !! Type of lattice used.
-    integer         , intent(out) :: ng1(na_mm,6)
-      !! First neighbour indices for each MM atom.
+    type(atom_connect_t), intent(inout) :: mm_connectivity(na_mm)
+      !! Data structure containing the connectivity data for each MM atom.
 
     character(len=12) :: option
     character(len=1)  :: c1
@@ -939,7 +914,7 @@ contains
             do jat = 1, atxres(ires)
               if ( .not. (nataa(ires,jat) == &
                    ff_residues(jres)%bonds(icon)%atom2 ) ) cycle
-              ng1(atnu(ires,iat),ineig) = atnu(ires,jat)
+              mm_connectivity(atnu(ires,iat))%bond_at(ineig) = atnu(ires,jat)
               ineig = ineig +1
             enddo
 
@@ -947,7 +922,7 @@ contains
             do jat = 1, atxres(ires)
               if ( .not. (nataa(ires,jat) == &
                    ff_residues(jres)%bonds(icon)%atom1 ) ) cycle
-              ng1(atnu(ires,iat),ineig) = atnu(ires,jat)
+              mm_connectivity(atnu(ires,iat))%bond_at(ineig) = atnu(ires,jat)
               ineig = ineig +1
             enddo
           endif
@@ -985,7 +960,7 @@ contains
         endif
 
         if ( rij < dx ) then
-          ng1(atnu(ires,1),ineig) = atnu(jres,1)
+          mm_connectivity(atnu(ires,1))%bond_at(ineig) = atnu(jres,1)
           ineig = ineig +1
         endif
       enddo
@@ -1005,8 +980,8 @@ contains
 
         do jat = 1, atxres(ires-1)
           if ( atnamea(ires-1,jat) /= 'C') cycle
-          ng1(atnu(ires,iat),3)   = atnu(ires-1,jat)
-          ng1(atnu(ires-1,jat),3) = atnu(ires,iat)
+          mm_connectivity(atnu(ires  ,iat))%bond_at(3) = atnu(ires-1,jat)
+          mm_connectivity(atnu(ires-1,jat))%bond_at(3) = atnu(ires,iat)
         enddo
       enddo
     enddo
@@ -1025,8 +1000,8 @@ contains
           c2 = c4(1:2)
           if ( c2 /= 'O3' ) cycle
 
-          ng1(atnu(ires,jres),4)  = atnu(ires-1,iat)
-          ng1(atnu(ires-1,iat),2) = atnu(ires,jres)
+          mm_connectivity(atnu(ires  ,jres))%bond_at(4) = atnu(ires-1,iat)
+          mm_connectivity(atnu(ires-1,iat ))%bond_at(2) = atnu(ires,jres)
         enddo
       enddo
     enddo
@@ -1034,28 +1009,26 @@ contains
     ! Assings any additional connections forced in the input.
     do icon = 1, ncon
     do iat  = 1, 6
-      if ( ng1(con(1,icon),iat) /= 0 ) cycle
+      if ( mm_connectivity(con(1,icon))%bond_at(iat) /= 0 ) cycle
       search = .false.
 
-      ng1(con(1,icon),iat) = con(2,icon)
+      mm_connectivity(con(1,icon))%bond_at(iat) = con(2,icon)
 
       do ineig = 1, 6
 
         ! Here we use search as a dummy variable to control flow.
-        if ( ng1(con(2,icon),ineig) /= 0 ) cycle
-        ng1(con(2,icon),ineig) = con(1,icon)
+        if ( mm_connectivity(con(2,icon))%bond_at(ineig) /= 0 ) cycle
+        mm_connectivity(con(2,icon))%bond_at(ineig) = con(1,icon)
         search = .true.
         exit
       enddo
       if ( search ) exit ! Go to the next icon.
     enddo
     enddo
-  end subroutine amber_ng1
+  end subroutine amber_first_ngb
 
-  subroutine bon_ang_dih_imp( na_mm, ng1, atange, atangm, atdihe, atdihm,   &
-                              bondxat, angexat, angmxat, dihexat, dihmxat,  &
-                              atnamea, nroaa, atxres, atnu, resname, atimp, &
-                              impxat )
+  subroutine bon_ang_dih_imp( na_mm, mm_connectivity, atnamea, nroaa, atxres, &
+                              atnu, resname )
     ! Assigns all connectivity magnitudes: bonds, angles, dihedrals and
     ! improper torsions. Also, reads impropers data.
     use alloc    , only : re_alloc, de_alloc
@@ -1074,30 +1047,8 @@ contains
       !! Atom types within each residue.
     character(len=4), intent(in)  :: atnamea(nroaa,100)
       !! Atom types within each residue.
-    integer         , intent(in)  :: ng1(na_mm,6)
-      !! First neighbour indices for each MM atom.
-    integer         , intent(out) :: bondxat(na_mm)
-      !! Number of bonds involving a given atom.
-    integer         , intent(out)   :: angexat(na_mm)
-      !! Number of angles involving a given atom in the endpoints.
-    integer         , intent(out)   :: angmxat(na_mm)
-      !! Number of angles involving a given atom in the middle.
-    integer         , intent(out)   :: atange(na_mm,25,2)
-      !! For the angles in angexat, the indices of neighbours involved.
-    integer         , intent(out)   :: atangm(na_mm,25,2)
-      !! For the angles in angmxat, the indices of neighbours involved.
-    integer         , intent(out)   :: dihexat(na_mm)
-      !! Number of dihedrals involving a given atom in the endpoints.
-    integer         , intent(out)   :: dihmxat(na_mm)
-      !! Number of dihedrals involving a given atom in the middle.
-    integer         , intent(out)   :: atdihe(na_mm,100,3)
-      !! For the angles in dihexat, the indices of neighbours involved.
-    integer         , intent(out)   :: atdihm(na_mm,100,3)
-      !! For the angles in dihmxat, the indices of neighbours involved.
-    integer         , intent(out)   :: impxat(na_mm)
-      !! Number of improper angles involving a given atom in the endpoints.
-    integer         , intent(out)   :: atimp(na_mm,25,4)
-      !! For the improper angles in impxat, the indices of neighbours involved.
+    type(atom_connect_t), intent(inout) :: mm_connectivity(na_mm)
+    !! Data structure containing the connectivity data for each MM atom.
 
     integer           :: iat, jat, kat, lat, mat, ires, jres, iimp, jimp, &
                          ios, ui, nresid, ntot, impmax
@@ -1204,10 +1155,24 @@ contains
         if ( (impnum(iimp,1) == iat) .or. (impnum(iimp,2) == iat) .or. &
              (impnum(iimp,3) == iat) .or. (impnum(iimp,4) == iat) ) then
           jimp = jimp +1
-          atimp(iat,jimp,:) = impnum(iimp,:)
         endif
       enddo
-      impxat(iat) = jimp
+      mm_connectivity(iat)%nimp = jimp
+      nullify( mm_connectivity(iat)%imp_at )
+      call re_alloc( mm_connectivity(iat)%imp_at, 1, &
+                     mm_connectivity(iat)%nimp, 1, 4, &
+                     'imp_at' , 'siesta_qmmm' )
+    enddo
+
+    do iat = 1, na_mm
+      jimp = 0
+      do iimp = 1, ntot
+        if ( (impnum(iimp,1) == iat) .or. (impnum(iimp,2) == iat) .or. &
+             (impnum(iimp,3) == iat) .or. (impnum(iimp,4) == iat) ) then
+          jimp = jimp +1
+          mm_connectivity(iat)%imp_at(jimp,:) = impnum(iimp,:)
+        endif
+      enddo
     enddo
     call de_alloc( impnum, 'impnum', 'bon_ang_dih_imp' )
     deallocate( ff_residues )
@@ -1216,66 +1181,122 @@ contains
     ! Now we use connectivity data for bonds, angles and dihedrals.
     ! Here we assign bonds.
     do iat = 1, na_mm
-      bondxat(iat) = 0
+      mm_connectivity(iat)%nbonds = 0
       do jat = 1, 6
-        if ( ng1(iat,jat) /= 0 ) bondxat(iat) = bondxat(iat) +1
+        if ( mm_connectivity(iat)%bond_at(jat) /= 0 ) &
+          mm_connectivity(iat)%nbonds = mm_connectivity(iat)%nbonds +1
       enddo
     enddo
 
     ! Searches for angles with atom iat in the extremes.
     do iat = 1, na_mm
       ntot = 1
-      do jat = 1, bondxat(iat)
-        kat = ng1(iat,jat)
+      do jat = 1, mm_connectivity(iat)%nbonds
+        kat = mm_connectivity(iat)%bond_at(jat)
 
-        do lat = 1, bondxat(kat)
-          if ( ng1(kat,lat) == iat ) cycle
-
-          atange(iat,ntot,1) = ng1(iat,jat)
-          atange(iat,ntot,2) = ng1(kat,lat)
+        do lat = 1, mm_connectivity(kat)%nbonds
+          if ( mm_connectivity(kat)%bond_at(lat) == iat ) cycle
           ntot = ntot +1
         enddo
       enddo
+      mm_connectivity(iat)%nangl_e = ntot -1
 
-      angexat(iat) = ntot -1
+      nullify( mm_connectivity(iat)%ange_at )
+      call re_alloc( mm_connectivity(iat)%ange_at, 1, &
+                     mm_connectivity(iat)%nangl_e, 1, 2, &
+                     'ange_at' , 'siesta_qmmm' )
+    enddo
+
+    do iat = 1, na_mm
+      ntot = 1
+      do jat = 1, mm_connectivity(iat)%nbonds
+        kat = mm_connectivity(iat)%bond_at(jat)
+
+        do lat = 1, mm_connectivity(kat)%nbonds
+          if ( mm_connectivity(kat)%bond_at(lat) == iat ) cycle
+
+          mm_connectivity(iat)%ange_at(ntot,1) = mm_connectivity(iat)%bond_at(jat)
+          mm_connectivity(iat)%ange_at(ntot,2) = mm_connectivity(kat)%bond_at(lat)
+          ntot = ntot +1
+        enddo
+      enddo
     enddo
 
     ! Searches for angles with atom iat in the middle.
     do iat = 1, na_mm
       ntot = 1
 
-      do jat = 1, bondxat(iat)
-      do kat = 1, bondxat(iat)
-        if ( ng1(iat,kat) <= ng1(iat,jat) ) cycle
-
-        atangm(iat,ntot,1) = ng1(iat,jat)
-        atangm(iat,ntot,2) = ng1(iat,kat)
+      do jat = 1, mm_connectivity(iat)%nbonds
+      do kat = 1, mm_connectivity(iat)%nbonds
+        if ( mm_connectivity(iat)%bond_at(kat) <= &
+             mm_connectivity(iat)%bond_at(jat) ) cycle
         ntot = ntot +1
       enddo
       enddo
 
-      angmxat(iat) = ntot -1
+      mm_connectivity(iat)%nangl_m = ntot -1
+      nullify( mm_connectivity(iat)%angm_at )
+      call re_alloc( mm_connectivity(iat)%angm_at, 1, &
+                     mm_connectivity(iat)%nangl_m, 1, 2, &
+                     'angm_at' , 'siesta_qmmm' )
+    enddo
+
+    do iat = 1, na_mm
+      ntot = 1
+
+      do jat = 1, mm_connectivity(iat)%nbonds
+      do kat = 1, mm_connectivity(iat)%nbonds
+        if ( mm_connectivity(iat)%bond_at(kat) <= &
+             mm_connectivity(iat)%bond_at(jat) ) cycle
+
+        mm_connectivity(iat)%angm_at(ntot,1) = mm_connectivity(iat)%bond_at(jat)
+        mm_connectivity(iat)%angm_at(ntot,2) = mm_connectivity(iat)%bond_at(kat)
+        ntot = ntot +1
+      enddo
+      enddo
     enddo
 
     ! Searches for dihedrals with atom iat in the extremes.
     do iat = 1, na_mm
       ntot = 1
 
-      do jat = 1, angexat(iat)
-        kat = atange(iat,jat,2)
+      do jat = 1, mm_connectivity(iat)%nangl_e
+        kat = mm_connectivity(iat)%ange_at(jat,2)
 
-        do lat = 1, bondxat(kat)
-          mat = ng1(kat,lat)
+        do lat = 1, mm_connectivity(kat)%nbonds
+          mat = mm_connectivity(kat)%bond_at(lat)
 
-          if ( mat /= atange(iat,jat,1) ) then
-            atdihe(iat,ntot,1) = atange(iat,jat,1)
-            atdihe(iat,ntot,2) = kat
-            atdihe(iat,ntot,3) = mat
+          if ( mat /= mm_connectivity(iat)%ange_at(jat,1) ) then
             ntot = ntot +1
           endif
         enddo
       enddo
-      dihexat(iat) = ntot -1
+      mm_connectivity(iat)%ndihe_e = ntot -1
+
+      print*, "DIHEE ATOM", iat, mm_connectivity(iat)%ndihe_e
+      nullify( mm_connectivity(iat)%dihe_at )
+      call re_alloc( mm_connectivity(iat)%dihe_at, 1, &
+                     mm_connectivity(iat)%ndihe_e, 1, 3, &
+                     'dihe_at' , 'siesta_qmmm' )
+    enddo
+
+    do iat = 1, na_mm
+      ntot = 1
+
+      do jat = 1, mm_connectivity(iat)%nangl_e
+        kat = mm_connectivity(iat)%ange_at(jat,2)
+
+        do lat = 1, mm_connectivity(kat)%nbonds
+          mat = mm_connectivity(kat)%bond_at(lat)
+
+          if ( mat /= mm_connectivity(iat)%ange_at(jat,1) ) then
+            mm_connectivity(iat)%dihe_at(ntot,1) = mm_connectivity(iat)%ange_at(jat,1)
+            mm_connectivity(iat)%dihe_at(ntot,2) = kat
+            mm_connectivity(iat)%dihe_at(ntot,3) = mat
+            ntot = ntot +1
+          endif
+        enddo
+      enddo
     enddo
 
     ! Searches for dihedrals with atom iat in the middle, starting
@@ -1283,21 +1304,40 @@ contains
     do iat = 1, na_mm
       ntot = 1
 
-      do jat = 1, angexat(iat)
-        kat = atange(iat,jat,1)
+      do jat = 1, mm_connectivity(iat)%nangl_e
+        kat = mm_connectivity(iat)%ange_at(jat,1)
 
-        do lat = 1, bondxat(iat)
-          mat = ng1(iat,lat)
+        do lat = 1, mm_connectivity(iat)%nbonds
+          mat = mm_connectivity(iat)%bond_at(lat)
           if ( mat /= kat ) then
-            atdihm(iat,ntot,1) = mat
-            atdihm(iat,ntot,2) = kat
-            atdihm(iat,ntot,3) = atange(iat,jat,2)
             ntot = ntot +1
           endif
         enddo
       enddo
 
-      dihmxat(iat) = ntot -1
+      mm_connectivity(iat)%ndihe_m = ntot -1
+      print*, "DIHEM ATOM", iat, mm_connectivity(iat)%ndihe_m
+      nullify( mm_connectivity(iat)%dihm_at )
+      call re_alloc( mm_connectivity(iat)%dihm_at, 1, &
+                     mm_connectivity(iat)%ndihe_m, 1, 3, &
+                     'dihm_at' , 'siesta_qmmm' )
+    enddo
+
+    do iat = 1, na_mm
+      ntot = 1
+      do jat = 1, mm_connectivity(iat)%nangl_e
+        kat = mm_connectivity(iat)%ange_at(jat,1)
+
+        do lat = 1, mm_connectivity(iat)%nbonds
+          mat = mm_connectivity(iat)%bond_at(lat)
+          if ( mat /= kat ) then
+            mm_connectivity(iat)%dihm_at(ntot,1) = mat
+            mm_connectivity(iat)%dihm_at(ntot,2) = kat
+            mm_connectivity(iat)%dihm_at(ntot,3) = mm_connectivity(iat)%ange_at(jat,1)
+            ntot = ntot +1
+          endif
+        enddo
+      enddo
     enddo
   end subroutine bon_ang_dih_imp
 
