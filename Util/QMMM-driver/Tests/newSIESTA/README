@@ -1,8 +1,0 @@
-This is intended as a test for a newer version of SIESTA
-other than the one provided with the driver. 
-
-You should create here a symlink to the desired SIESTA
-excecutable.
-
-If said version does not have the new interface, disable
-the NewSIESTA option in the fdf file.

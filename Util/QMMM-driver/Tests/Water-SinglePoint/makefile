@@ -7,17 +7,14 @@
 #   export PMIX_MCA_gds=hash
 
 name=216-H20
-
-MPI=mpirun -np 2
-
-SIESTA=../../../siesta-qmmm
+MPI=
+SIESTA=../siesta_qmmm
 
 EXTRAFILES= amber.parm H.psf MM.psf O.psf $(name).fdf
 
 .PHONY: completed
 
 variant=work
-#variant=primitive
 
 completed:
 	@echo ">>>> Running $(name) test..."

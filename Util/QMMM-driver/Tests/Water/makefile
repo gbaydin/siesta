@@ -4,13 +4,10 @@
 # You can edit the SIESTA macro here, or pass it on the command line
 
 name=216-H20
-
-MPI=#mpirun -np 2
-
+MPI=
 SIESTA=../../../siesta-qmmm
 
 EXTRAFILES= amber.parm H-pbe.psf MM.psf O-pbe-pcec.psf $(name).fdf
-
 .PHONY: completed
 
 variant=work
