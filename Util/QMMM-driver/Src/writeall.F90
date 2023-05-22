@@ -665,7 +665,6 @@ contains
     use linkatoms          , only : numlink, rlink, num_resonances, resonance
     use m_qmmm_fdf         , only : chrlen_qmmm, leqi
     use precision          , only : dp
-    use siesta_qmmm_options, only : new_siesta
     use sys                , only : die
 
     implicit none
@@ -773,11 +772,7 @@ contains
         elseif ( chsl == 'SystemLabel' ) then
           write( unit, '(a,2x,a)' ) 'SystemLabel', siestaslabel
         elseif ( chtr == 'MD.TypeOfRun' ) then
-          if ( new_siesta ) then
-            write( unit, '(a)' ) 'MD.TypeOfRun qmmm'
-          else
-            write( unit, '(a)' ) 'MD.TypeOfRun forces'
-          endif
+          write( unit, '(a)' ) 'MD.TypeOfRun qmmm'
         elseif ( chmdx == 'WriteMDXmol' ) then
           write( unit, '(a)' ) 'WriteMDXmol .false.'
         elseif ( chna == 'NumberOfAtoms' ) then
@@ -834,44 +829,37 @@ contains
         endif
       enddo
 
-      if ( (.not. null_mm_charges) .and. (.not. new_siesta) ) then
-        if ( do_mm ) write( unit, '(a)' ) 'ReadVext .true.'
-        write( unit, '(a)' ) 'SaveTotalCharge .true.'
+      ! Imprimir los cutoff?
+      write( unit, '(a)') 'QMMM.Enabled T'
+      write( unit, '(a)') 'QMMM.Driver SIESTA_DRIVER'
+      write( unit, '(a)') 'QMMM.Driver.Type pipe'
+
+      write( unit, '(a,a)') 'QMMM.Driver.QMRegionFile ', &
+                            trim(siestaslabel)//'.coords'
+      write( unit, '(a,a)') 'QMMM.Driver.MMChargeFile ', &
+                            trim(siestaslabel)//'.pc'
+      write( unit, '(a,a)') 'QMMM.Driver.ForceOutFile ', &
+                            trim(siestaslabel)//'.forces'
+
+      write( unit, '(a,F14.7,a)') &
+        'QMMM.Cutoff      ', rcut_qmmm   , ' Ang'
+      write( unit, '(a,F14.7,a)') &
+        'QMMM.DensityCut  ', rcut_density, ' Ang'
+
+      if ( trim(coulombtype) == 'ewald' ) then
+        write( unit, '(a)') 'QMMM.CoulombType 1'
+        write( unit, '(a,F14.7,a)') &
+          'QMMM.Ewald.rcut', rcut_ew, ' Ang'
+      else
+        write( unit, '(a)') 'QMMM.CoulombType 2'
       endif
 
-      if ( new_siesta ) then
-        ! Imprimir los cutoff?
-        write( unit, '(a)') 'QMMM.Enabled T'
-        write( unit, '(a)') 'QMMM.Driver SIESTA_DRIVER'
-        write( unit, '(a)') 'QMMM.Driver.Type pipe'
-
-        write( unit, '(a,a)') 'QMMM.Driver.QMRegionFile ', &
-                              trim(siestaslabel)//'.coords'
-        write( unit, '(a,a)') 'QMMM.Driver.MMChargeFile ', &
-                              trim(siestaslabel)//'.pc'
-        write( unit, '(a,a)') 'QMMM.Driver.ForceOutFile ', &
-                              trim(siestaslabel)//'.forces'
-
+      if ( do_smooth ) then
+        write( unit, '(a)') 'QMMM.SmoothElectrode T'
         write( unit, '(a,F14.7,a)') &
-          'QMMM.Cutoff      ', rcut_qmmm   , ' Ang'
+          'QMMM.SmoothElectrode.Electrode', electr_l , ' Bohr'
         write( unit, '(a,F14.7,a)') &
-          'QMMM.DensityCut  ', rcut_density, ' Ang'
-
-        if ( trim(coulombtype) == 'ewald' ) then
-          write( unit, '(a)') 'QMMM.CoulombType 1'
-          write( unit, '(a,F14.7,a)') &
-            'QMMM.Ewald.rcut', rcut_ew, ' Ang'
-        else
-          write( unit, '(a)') 'QMMM.CoulombType 2'
-        endif
-
-        if ( do_smooth ) then
-          write( unit, '(a)') 'QMMM.SmoothElectrode T'
-          write( unit, '(a,F14.7,a)') &
-            'QMMM.SmoothElectrode.Electrode', electr_l , ' Bohr'
-          write( unit, '(a,F14.7,a)') &
-            'QMMM.SmoothElectrode.Smooth'   , smooth_l , ' Bohr'
-        endif
+          'QMMM.SmoothElectrode.Smooth'   , smooth_l , ' Bohr'
       endif
 
       write( unit, '(a)' ) 'WriteXML .false.'
@@ -879,7 +867,6 @@ contains
     enddo
 
     deallocate( line, length )
-
   end subroutine write_lab
 
   subroutine write_restr( rtot, nrestr )

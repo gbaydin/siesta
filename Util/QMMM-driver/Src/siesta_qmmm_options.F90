@@ -20,10 +20,6 @@ module siesta_qmmm_options
     !! Whether we are restarting from a previous XV file.
   logical, public :: include_qmqm_vdw      = .false.
     !! Whether we add Grimme's dispersion model (D2) for QM-QM interactions.
-  logical, public :: new_siesta            = .false.
-    !! Whether we are using a newer version of SIESTA with
-    !! Pipe and Socket-type communications exchanging only
-    !! coordinates, charges and forces.
   character(len=100), public :: parallel_command = 'mpirun'
     !! Choose the command to run SIESTA in parallel, for cases
     !! when one would like to use mpi_exec or srun.
@@ -59,7 +55,6 @@ contains
          'read: MM x QM steps                    = ', mmsteps
 
     launch_siesta_flag    = fdf_get( 'LaunchSiesta'  , .false. )
-    new_siesta            = fdf_get( 'NewSiesta'     , .false. )
     parallel_command      = fdf_get(  'MPICommand'    , 'mpirun')
 
     ! Options readed here instead of siesta_options

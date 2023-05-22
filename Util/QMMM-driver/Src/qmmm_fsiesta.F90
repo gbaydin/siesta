@@ -1,7 +1,5 @@
 module qmmm_fsiesta
-
   use precision          , only : dp
-  use siesta_qmmm_options, only : new_siesta
 
 ! Support routines for siesta-as-a-subroutine in Unix/Linux.
 ! The routines that handle the other side of the communication are
@@ -113,21 +111,13 @@ CONTAINS
       call system( 'rm -f '//cpipe )
       call system( 'rm -f '//fpipe )
       task = 'mkfifo '//trim(cpipe)//' '//trim(fpipe)
-      if ( new_siesta ) then
-        qpipe = trim(resonance(resonance_id)%path)//trim(label)//'.pc'
-        task  = trim(task)//' '//qpipe
-      endif
+      qpipe = trim(resonance(resonance_id)%path)//trim(label)//'.pc'
+      task  = trim(task)//' '//qpipe
+
       call system( task )
 
       ! Open this side of pipes
       call open_pipes( trim(resonance(resonance_id)%path)//label )
-
-      ! Send wait message to coordinates pipe
-      if ( .not. new_siesta ) then
-        ip = idx( trim(resonance(resonance_id)%path)//label )
-        iu = p(ip)%iuc
-        write( iu, * ) 'wait'
-      endif
 
       if ( resonance_id > 1 ) then
         inquire( file  = trim(resonance(resonance_id)%path)//'siesta', &
@@ -245,49 +235,30 @@ CONTAINS
       ! Write coordinates to pipe
       iu = p(ip)%iuc
 
-      if ( new_siesta ) then
-        do i = 1, 3
-          write(iu,*) c(:,i)
-        enddo
-        write(iu,*) na_qm + numlink
-        do ia = 1, na_qm
-          write(iu,*) r_all(:,ia)
-        enddo
-        do ia = 1, numlink
-          write(iu,*) rlink(resonance_id,:,ia)
-        enddo
+      do i = 1, 3
+        write(iu,*) c(:,i)
+      enddo
+      write(iu,*) na_qm + numlink
+      do ia = 1, na_qm
+        write(iu,*) r_all(:,ia)
+      enddo
+      do ia = 1, numlink
+        write(iu,*) rlink(resonance_id,:,ia)
+      enddo
 
-        if ( is_last ) then
-          write(iu,*) 'last'
-        else
-          write(iu,*) 'endq'
-        endif
-
-        call pxfflush( iu )
-
-        iu = p(ip)%iuq
-        write(iu,*) na_mm
-        do ia = 1, na_mm
-          write(iu,*) r_all(:,ia+na_qm), pc(ia)
-        enddo
-        call pxfflush( iu )
+      if ( is_last ) then
+        write(iu,*) 'last'
       else
-        write(iu,*) 'begin_coords'
-        write(iu,*) trim(xunit)
-        write(iu,*) trim(eunit)
-        do i = 1, 3
-          write(iu,*) c(:,i)
-        enddo
-        write(iu,*) na_qm+numlink
-        do ia = 1, na_qm
-          write(iu,*) r_all(:,ia)
-        enddo
-        do ia = 1, numlink
-          write(iu,*) rlink(resonance_id,:,ia)
-        end do
-        write(iu,*) 'end_coords'
-        call pxfflush( iu )
+        write(iu,*) 'endq'
       endif
+      call pxfflush( iu )
+
+      iu = p(ip)%iuq
+      write(iu,*) na_mm
+      do ia = 1, na_mm
+        write(iu,*) r_all(:,ia+na_qm), pc(ia)
+      enddo
+      call pxfflush( iu )
     enddo
 
   end subroutine siesta_send_coordinates
@@ -320,7 +291,6 @@ CONTAINS
     if (present(stress)) stress = 0.0_dp
 
     do resonance_id = 1, num_resonances
-
       ! Find system index.
       ip = idx( trim(resonance(resonance_id)%path)//label )
 
@@ -332,74 +302,35 @@ CONTAINS
       ! Read forces from pipe
       iu = p(ip)%iuf
 
-      if ( new_siesta ) then
-        read( iu, * ) e
-        do i = 1, 3
-          read(iu,*) s(:,i)
-        enddo
+      read( iu, * ) e
+      do i = 1, 3
+        read(iu,*) s(:,i)
+      enddo
+      read(iu,*) n
+
+      if ( n /= na_qm+numlink ) then
+        print*, 'siesta_forces: ERROR: na_u mismatch: na_u, n =', &
+                na_qm+numlink, n
+        stop
+      endif
+
+      do ia = 1, na_qm
+        read(iu,*) f(:,ia)
+      enddo
+      do ia = 1, numlink
+        read(iu,*) fa_link(resonance_id,:,ia)
+      enddo
+
+      if ( na_mm > 0 ) then
         read(iu,*) n
-
-        if ( n /= na_qm+numlink ) then
-          print*, 'siesta_forces: ERROR: na_u mismatch: na_u, n =', &
-                  na_qm+numlink, n
+        if ( n /= na_mm ) then
+          print*, 'siesta_forces: ERROR: na_mm mismatch: na_mm, n =', &
+                  na_mm, n
           stop
         endif
-
-        do ia = 1, na_qm
-          read(iu,*) f(:,ia)
+        do ia = 1, na_mm
+          read(iu,*) f(:,na_qm+ia)
         enddo
-        do ia = 1, numlink
-          read(iu,*) fa_link(resonance_id,:,ia)
-        enddo
-
-        if ( na_mm > 0 ) then
-          read(iu,*) n
-          if ( n /= na_mm ) then
-            print*, 'siesta_forces: ERROR: na_mm mismatch: na_mm, n =', &
-                    na_mm, n
-            stop
-          endif
-          do ia = 1, na_mm
-            read(iu,*) f(:,na_qm+ia)
-          enddo
-        endif
-
-      else
-        read(iu,*) message
-        if ( message == 'error' ) then
-          read(iu,*) message
-          print*, 'siesta_forces: siesta ERROR:'
-          print*, trim(message)
-          stop
-        else if (message/='begin_forces') then
-          print*, 'siesta_forces: ERROR: unexpected header:'
-          print*, trim(message)
-          stop
-        endif
-
-        read( iu, * ) e
-        do i = 1, 3
-          read(iu,*) s(:,i)
-        enddo
-        read(iu,*) n
-
-        if ( n /= na_qm+numlink ) then
-          print*, 'siesta_forces: ERROR: na_u mismatch: na_u, n =', &
-                  na_qm+numlink, n
-          stop
-        endif
-        do ia = 1, na_qm
-          read(iu,*) f(:,ia)
-        enddo
-        do ia = 1, numlink
-          read(iu,*) fa_link(resonance_id,:,ia)
-        enddo
-
-        read(iu,*) message
-        if ( message /= 'end_forces' ) then
-          print*, 'siesta_forces: ERROR: unexpected trailer:'
-          print*, trim(message)
-        endif
       endif
 
       ! Print forces for debugging
@@ -413,17 +344,9 @@ CONTAINS
       ! Copy results to output arguments
       wgt = resonance(resonance_id)%weight
 
-      if ( present(energy) ) energy = energy + wgt * e
-      if ( present(stress) ) stress = stress + wgt * s
-      if ( present(fa) ) then
-        if ( new_siesta ) then
-          fa(:,:) = fa(:,:) + wgt * f(:,:)
-        else
-          fa(:,1:na_qm) = fa(:,1:na_qm) + wgt * f(:,1:na_qm)
-        endif
-      endif
-
-      print*, 'energy= ', e, wgt, energy
+      if ( present(energy) ) energy  = energy  + wgt * e
+      if ( present(stress) ) stress  = stress  + wgt * s
+      if ( present(fa)     ) fa(:,:) = fa(:,:) + wgt * f(:,:)
     enddo
 
     firstTime = .false.
@@ -463,47 +386,19 @@ CONTAINS
       stop
     endif
 
-    if ( new_siesta ) then
-      ! We just close the pipes.
-      close( p(ip)%iuc, status = "delete" )
-      close( p(ip)%iuf, status = "delete" )
-      close( p(ip)%iuq, status = "delete" )
+    ! We just close the pipes.
+    close( p(ip)%iuc, status = "delete" )
+    close( p(ip)%iuf, status = "delete" )
+    close( p(ip)%iuq, status = "delete" )
 
-      ! Move last process to this slot
-      ! and remove process.
-      if ( ip < np ) then
-        p(ip)%label = p(np)%label
-        p(ip)%iuc   = p(np)%iuc
-        p(ip)%iuf   = p(np)%iuf
-        p(ip)%iuq   = p(np)%iuq
-      endif
-      np = np - 1
-
-      return
+    ! Move last process to this slot and remove process.
+    if ( ip < np ) then
+      p(ip)%label = p(np)%label
+      p(ip)%iuc   = p(np)%iuc
+      p(ip)%iuf   = p(np)%iuf
+      p(ip)%iuq   = p(np)%iuq
     endif
-
-    ! For older versions of siesta...
-    iuc = p(ip)%iuc         ! Find cooordinates pipe unit
-    write( iuc, * ) 'quit'  ! Send quit signal through pipe
-    call pxfflush( iuc )
-
-    iuf = p(ip)%iuf                   ! Find forces pipe unit
-    read( iuf, * ) message            ! Receive response from pipe
-    if ( message == 'quitting' ) then ! Check answer
-      close( iuc, status = "delete" ) ! Close coordinates pipe
-      close( iuf, status = "delete" ) ! Close forces pipe
-      if ( ip < np ) then             ! Move last process to this slot
-        p(ip)%label = p(np)%label
-        p(ip)%iuc   = p(np)%iuc
-        p(ip)%iuf   = p(np)%iuf
-      endif
-      np = np - 1                    ! Remove process
-    else
-      print*, 'siesta_quit: ERROR: unexpected response: ', &
-              trim(message)
-      stop
-    endif ! (message)
-
+     np = np - 1
   end subroutine siesta_quit
 
   subroutine open_pipes( label )
@@ -524,16 +419,13 @@ CONTAINS
     ! Open pipes
     cpipe = trim(label)//'.coords'
     fpipe = trim(label)//'.forces'
+    qpipe = trim(label)//'.pc'
     open( unit=iuc, file=cpipe, form="formatted", &
           status="old", position="asis")
     open( unit=iuf, file=fpipe, form="formatted", &
           status="old", position="asis")
-
-    if ( new_siesta ) then
-      qpipe = trim(label)//'.pc'
-      open( unit=iuq, file=qpipe, form="formatted", &
+    open( unit=iuq, file=qpipe, form="formatted", &
           status="old", position="asis")
-    endif
 
     ! Store data of process
     np = np + 1
