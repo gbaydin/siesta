@@ -67,7 +67,7 @@ PUBLIC :: siesta_launch, siesta_units, siesta_send_coordinates, &
 PRIVATE ! Nothing is declared public beyond this point
 
 ! Holds data on siesta processes and their communication pipes
-  type proc
+  type :: proc
     private
     character(len=80) :: label ! Name of process
     integer           :: iuc   ! I/O units for coords/forces commun.
@@ -95,7 +95,7 @@ CONTAINS
 
     character(len=45)  :: cpipe, fpipe, qpipe
     character(len=120) :: task
-    integer            :: ip, iu, resonance_id
+    integer            :: resonance_id
     logical            :: lex
 
     do resonance_id = 1, num_resonances
@@ -276,7 +276,6 @@ CONTAINS
     real(dp), optional, intent(out):: fa(3,na_qm+na_mm)
     real(dp), optional, intent(out):: stress(3,3)
 
-    character(len=80) :: message
     real(dp)          :: e, s(3,3), wgt
     real(dp), pointer :: f(:,:)
     logical, save     :: firstTime = .true.
@@ -367,8 +366,7 @@ CONTAINS
     implicit none
     character(len=*), intent(in) :: label
 
-    integer :: ip, iuc, iuf
-    character(len=20) message
+    integer :: ip
 
     if ( label == 'all' ) then
       ! Stop all siesta processes

@@ -105,8 +105,7 @@ program SIESTA_QMMM
 
   ! These should probably have their initialisations elsewhere.
   integer :: restart_istep   = 0
-  logical :: null_mm_charges = .true. , &
-             smoothpotential = .false.
+  logical :: smoothpotential = .false.
 
   real(dp)  :: volcel
   external  :: memory
@@ -273,9 +272,7 @@ program SIESTA_QMMM
 
     ! Substract the MM charge from the total charge in order to calculate the
     ! charge on the QM region.
-    null_mm_charges = .true.
     do i=1,na_mm
-      if ( abs( pc(i) ) > 1.d-8 ) null_mm_charges = .false.
       charnet = charnet - pc(i)
     enddo
 
@@ -560,9 +557,9 @@ program SIESTA_QMMM
 
     ! Write the 'siesta_qmmmslabel.siesta.fdf' file to be read by siesta
     ! as subroutine
-    call write_lab( siestaslabel, mm, na_qm, isa, rclas, null_mm_charges, &
-                    coulombtype, rcorteqmmm, rcorteqm, rcortemm, &
-                    smoothpotential, smooth_length, electrode_length )
+    call write_lab( siestaslabel, na_qm, isa, rclas, coulombtype,   &
+                    rcorteqmmm, rcorteqm, rcortemm, smoothpotential,&
+                    smooth_length, electrode_length )
 
     ! Set physical units for communication with siesta
     call siesta_units( 'Bohr', 'Ry' )

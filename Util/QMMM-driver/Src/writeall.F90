@@ -657,9 +657,8 @@ contains
     deallocate( line, length )
   end subroutine write_input_debug
 
-  subroutine write_lab( siestaslabel, do_mm, na_qm, isa, rqm, null_mm_charges, &
-                        coulombtype, rcut_qmmm, rcut_density, rcut_ew, &
-                        do_smooth, smooth_l, electr_l )
+  subroutine write_lab( siestaslabel, na_qm, isa, rqm, coulombtype, rcut_qmmm, &
+                        rcut_density, rcut_ew, do_smooth, smooth_l, electr_l )
     !! Writes an additional fdf for SIESTA to read as an interface.
     use fdf                , only : fdf_string
     use linkatoms          , only : numlink, rlink, num_resonances, resonance
@@ -672,14 +671,10 @@ contains
       !! Special filename for files read by siesta.
     integer          , intent(in) :: na_qm
       !! Number of QM atoms.
-    logical          , intent(in) :: do_mm
-      !! Whether we are doing MM.
     integer          , intent(in) :: isa(na_qm)
       !! Species index for QM atoms.
     real(dp)         , intent(in) :: rqm(3,na_qm)
       !! Atomic coordinates for the QM region.
-    logical          , intent(in) :: null_mm_charges
-      !! Whether all MM partial charges are null.
     character(len=10), intent(in) :: coulombtype
       !! Either ewald or cut-off coulomb interaction types.
     real(dp)         , intent(in) :: rcut_qmmm
