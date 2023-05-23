@@ -1,7 +1,6 @@
 SystemName       1 QM + 215 MM water molecules
 SystemLabel      216-H20
-LaunchSiesta      T
-NumberMPInodes    2
+LaunchSiesta     F
 
 # Global system
 NetCharge 0.0
@@ -22,17 +21,9 @@ WriteMDHistory       T
 WriteCoorXmol        T
 WriteDenchar         T
 
-# DFT Options
-XC.functional        GGA
-XC.Authors           PBE
-MaxSCFIterations     100
-MeshCutoff           150 Ry
-DM.MixingWeight      0.08
-DM.NumberPulay       3
-
 # MD Options
 MD.TypeOfRun             verlet
-MD.FinalTimeStep              1
+MD.FinalTimeStep             50
 MD.LengthTimeStep        0.5 fs
 MD.TargetTemperature    300.0 K
 MD.InitialTemperature   300.0 K

@@ -1,19 +1,8 @@
 SystemName       di-benzene
 SystemLabel      di-benzene
-LaunchSiesta     T
-NumberMPInodes   2
 
 # Global system
 NetCharge 0.0
-
-# DFT Options
-XC.functional        GGA
-XC.authors           PBE
-MeshCutoff           150 Ry
-MaxSCFIterations     300
-DM.MixingWeight      0.15
-DM.NumberPulay       6
-DM.Tolerance         1.d-4
 
 # MD Options
 MD.TypeOfRun         cg

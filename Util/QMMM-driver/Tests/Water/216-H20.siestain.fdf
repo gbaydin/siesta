@@ -1,0 +1,76 @@
+SystemName   216-H20.siesta
+SystemLabel  216-H20.siesta
+
+# Global system
+NetCharge 0.0
+LatticeConstant   1.0 Ang
+%block LatticeVectors
+18.621   0.0      0.0
+ 0.0    18.621    0.0
+ 0.0     0.0     18.621
+%endblock LatticeVectors
+
+# Output variables
+WriteCoordinates    10
+WriteForces          T
+WriteCoorStep        T
+WriteMDHistory       T
+WriteCoorXmol        T
+
+# DFT Options
+XC.functional        GGA
+XC.Authors           PBE
+MaxSCFIterations     100
+MeshCutoff           150 Ry
+DM.MixingWeight      0.08
+DM.NumberPulay       3
+
+# MD Options
+MD.TypeOfRun               qmmm
+MD.FinalTimeStep             50
+MD.LengthTimeStep        0.5 fs
+MD.TargetTemperature    300.0 K
+MD.InitialTemperature   300.0 K
+MD.TauRelax             10.0 fs
+
+# QM-Region relevant parameters
+NumberOfAtoms    3
+NumberOfSpecies  2
+%block ChemicalSpeciesLabel
+ 1   1  H-pbe
+ 2   8  O-pbe-pcec
+%endblock ChemicalSpeciesLabel
+
+AtomicCoordinatesFormat  Ang
+%block AtomicCoordinatesAndAtomicSpecies
+   10.610   8.630   9.201   2
+   10.201   7.891   9.731   1
+   11.251   9.141   9.781   1
+%endblock AtomicCoordinatesAndAtomicSpecies
+
+%block PAO.Basis
+O-pbe-pcec    3     -0.24233
+  n=2   0   2   E    23.36061     3.39721
+   4.50769     2.64066
+  n=2   1   2   E     2.78334     5.14253
+     6.14996     2.59356
+  n=3   2   1   E    63.98188     0.16104
+    3.54403
+H-pbe    2      0.46527
+  n=1   0   2   E    99.93138     2.59932
+    4.20357     1.84463
+  n=2   1   1   E    24.56504     2.20231
+    3.52816
+%endblock PAO.Basis
+
+# QMMM Options
+QMMM.Enabled T
+QMMM.Driver SIESTA_DRIVER
+QMMM.Driver.Type pipe
+QMMM.Driver.QMRegionFile 216-H20.siesta.coords
+QMMM.Driver.MMChargeFile 216-H20.siesta.pc
+QMMM.Driver.ForceOutFile 216-H20.siesta.forces
+QMMM.Cutoff           8.0000000 Ang
+QMMM.DensityCut       0.0000010 Ang
+QMMM.CoulombType 2
+WriteXML .false.
