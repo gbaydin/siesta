@@ -139,7 +139,7 @@ contains
     integer  :: iat
     real(dp) :: Ebond_amber, Eangle_amber, Edihe_amber, Eimp_amber, &
                 Elj_amber, Eelec_amber, Elj_amber14, Eelec_amber14, &
-                ewat, amber_cell(3,3), amber_kcell(3,3), cell_v
+                ewat, amber_cell(3,3), amber_kcell(3,3), cell_v, kcal
 
     real(dp), allocatable :: ramber(:,:), EmA(:), RmA(:)
     real(dp), allocatable :: fcebond_amber(:,:), fceangle_amber(:,:), &
@@ -154,6 +154,7 @@ contains
 
 
     ! Initializes forces and energies.
+    kcal = 1.602177E-19_dp * 6.02214E23_dp / 4184.0_dp
     Etot_amber    = 0.0_dp ; Ebond_amber   = 0.0_dp ; Eangle_amber   = 0.0_dp
     Edihe_amber   = 0.0_dp ; Eimp_amber    = 0.0_dp ; Elj_amber      = 0.0_dp
     Eelec_amber   = 0.0_dp ; Elj_amber14   = 0.0_dp ; Eelec_amber14  = 0.0_dp
@@ -208,6 +209,17 @@ contains
     ! Total energy and forces.
     Etot_amber = Ebond_amber + Eangle_amber + Edihe_amber + Eimp_amber + &
                  Elj_amber + Eelec_amber + Elj_amber14 + Eelec_amber14 + ewat
+
+    write(*,'(A)') "siesta-qmmm: AMBER MM Region Energy Components: /eV"
+    write(*,'(A20,F14.7)') "Bonds             = ", Ebond_amber / kcal
+    write(*,'(A20,F14.7)') "Angles            = ", Eangle_amber/ kcal
+    write(*,'(A20,F14.7)') "Dihedrals         = ", Edihe_amber / kcal
+    write(*,'(A20,F14.7)') "Improper Torsions = ", Eimp_amber  / kcal
+    write(*,'(A20,F14.7)') "Lennard-Jones     = ", &
+                         (Elj_amber + Elj_amber14) / kcal
+    write(*,'(A20,F14.7)') "Non-bonded elec.  = ", &
+                         (Eelec_amber + Eelec_amber14) / kcal
+    if ( water ) write(*,'(A20,F14.7)') "Water terms       = ", eWat / kcal
 
     do iat = 1, na_mm
       fcetot_amber(1:3,iat) = fcebond_amber(1:3,iat) + fceangle_amber(1:3,iat) &
@@ -623,7 +635,7 @@ contains
           ty3 = tydihe(7:8)
           ty4 = tydihe(10:11)
 
-          at_dih(1:3) = mm_connectivity(iat)%dihe_at(ldihe,1:3)
+          at_dih(1:3) = mm_connectivity(iat)%dihm_at(ldihe,1:3)
           if ( any(at_dih(1:3) == 0) ) cycle
 
           if ( ty1 == 'X ' ) then

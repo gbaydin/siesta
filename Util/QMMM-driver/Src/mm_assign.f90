@@ -1272,8 +1272,6 @@ contains
         enddo
       enddo
       mm_connectivity(iat)%ndihe_e = ntot -1
-
-      print*, "DIHEE ATOM", iat, mm_connectivity(iat)%ndihe_e
       nullify( mm_connectivity(iat)%dihe_at )
       call re_alloc( mm_connectivity(iat)%dihe_at, 1, &
                      mm_connectivity(iat)%ndihe_e, 1, 3, &
@@ -1316,7 +1314,6 @@ contains
       enddo
 
       mm_connectivity(iat)%ndihe_m = ntot -1
-      print*, "DIHEM ATOM", iat, mm_connectivity(iat)%ndihe_m
       nullify( mm_connectivity(iat)%dihm_at )
       call re_alloc( mm_connectivity(iat)%dihm_at, 1, &
                      mm_connectivity(iat)%ndihe_m, 1, 3, &
@@ -1333,7 +1330,7 @@ contains
           if ( mat /= kat ) then
             mm_connectivity(iat)%dihm_at(ntot,1) = mat
             mm_connectivity(iat)%dihm_at(ntot,2) = kat
-            mm_connectivity(iat)%dihm_at(ntot,3) = mm_connectivity(iat)%ange_at(jat,1)
+            mm_connectivity(iat)%dihm_at(ntot,3) = mm_connectivity(iat)%ange_at(jat,2)
             ntot = ntot +1
           endif
         enddo
