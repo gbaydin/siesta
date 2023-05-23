@@ -71,6 +71,7 @@ contains
     use f90sockets, only : open_socket
 
     implicit none
+    logical :: pipe_exists
 
     ! We first read the inputs from FDF.
     call qmmm_communication_inputs( )
@@ -78,15 +79,31 @@ contains
     select case ( qmmm_comm%ctyp )
     case (1)
       if ( IONode ) then
+        ! We wait for the driver to create the pipes.
+        pipe_exists = .false.
+        do while (.not. pipe_exists)
+          inquire( file = qmmm_comm%qmfile, exist = pipe_exists )
+        enddo
+
         ! Open pipe for QM coordinates and cell vectors.
         call io_assign( qmmm_comm%qm_uid )
         open( unit = qmmm_comm%qm_uid, file = qmmm_comm%qmfile, &
               form = 'formatted', status = 'old', position = 'asis' )
 
+        pipe_exists = .false.
+        do while (.not. pipe_exists)
+          inquire( file = qmmm_comm%pcfile, exist = pipe_exists )
+        enddo
+
         ! Open pipe for MM coordinates and charges.
         call io_assign( qmmm_comm%pc_uid )
         open( unit = qmmm_comm%pc_uid, file = qmmm_comm%pcfile, &
               form = 'formatted', status = 'old', position = 'asis' )
+
+        pipe_exists = .false.
+        do while (.not. pipe_exists)
+          inquire( file = qmmm_comm%frfile, exist = pipe_exists )
+        enddo
 
         ! Open pipe for forces and stress output.
         call io_assign( qmmm_comm%fr_uid )
