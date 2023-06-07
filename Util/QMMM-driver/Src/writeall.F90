@@ -11,6 +11,8 @@ module qmmm_write
   public :: write_lab
   public :: write_restr
   public :: write_pdbcrd
+  public :: qmmm_write_forces
+  public :: qmmm_write_stress_pressure
 
   private
   real(dp), parameter :: Ang = 1.0_dp / 0.529177_dp
@@ -885,4 +887,359 @@ contains
     call io_close( unit )
   end subroutine write_restr
 
+  subroutine qmmm_write_forces( na_u, fa, cfa, ftol, first_step, final, &
+                                writef, doingfc, dx )
+    use iofa_m    , only : iofa
+    use precision , only : dp
+    use siesta_cml, only : cml_p, mainXML, cmlStartPropertyList, cmlAddComment,&
+                           cmlAddProperty, cmlEndPropertyList
+    use units     , only : Ang, eV
+    ! Also uses ofc as an external subroutine.
+
+    implicit none
+    logical, intent(in) :: first_step
+      !! Initial MD step.
+    logical, intent(in) :: final
+      !! Whether we are in the last MD step.
+    logical, intent(in) :: writef
+      !! Whether we write the forces to the main output file.
+    logical, intent(in) :: doingfc
+      !! Whether we are doing a Force Constant matrix calculation.
+    integer, intent(in) :: na_u
+      !! Number of atoms in unit cell.
+    real(dp), intent(in) :: fa(3,na_u)
+      !! Forces over atoms.
+    real(dp), intent(in) :: cfa(3,na_u)
+      !! Forces over atoms, with constraints applied.
+    real(dp), intent(in) :: ftol
+      !! Maximum force tolerance.
+    real(dp), intent(in) :: dx
+      !! Atomic displacement for force constant matrix.
+
+    integer  :: ia, ix
+    real(dp) :: cfmax, fmax, fres
+    real(dp) :: ftot(3), cftot(3)
+
+    call analyze_force( na_u, cfa, cfmax, cftot, fres )
+    call analyze_force( na_u,  fa,  fmax,  ftot, fres )
+
+    ! Almost the same forces output whether during simulation
+    ! or at the end. Unfortunately not quite, therefore slightly
+    ! tortuous logic below. If we are content to change format
+    ! of output file slightly, this can be simplified.
+    if ( .not. final ) then
+      ! print forces to xml every step.
+      ! output forces to stdout depending on writef
+      if (cml_p) then
+        call cmlStartPropertyList(mainXML, title = 'Forces')
+        call cmlAddComment( mainXML,"Output: matrix fa(1:3,1:na_u)")
+        call cmlAddProperty( xf = mainXML, value = fa*Ang/eV, &
+             dictref = 'qmmm:forces', units = 'siestaUnits:evpa')
+        call cmlAddProperty( xf = mainXML, value = ftot*Ang/eV, &
+             dictref = 'qmmm:ftot', units = 'siestaUnits:evpa')
+        call cmlAddProperty( xf = mainXML, value = fmax*Ang/eV, &
+             dictref = 'qmmm:fmax', units = 'siestaUnits:evpa')
+        call cmlAddProperty( xf = mainXML, value = fres*Ang/eV, &
+             dictref = 'qmmm:fres', units = 'siestaUnits:evpa')
+        call cmlAddProperty( xf = mainXML, value = cfmax*Ang/eV, &
+             dictref = 'qmmm:cfmax', units = 'siestaUnits:evpa')
+        call cmlEndPropertyList(mainXML)
+      endif
+
+      write(6,'(/,a)') 'qmmm: Atomic forces (eV/Ang):'
+      if (writef) then
+        write(6,'(i6,3f12.6)')( ia, ( fa(ix,ia) * Ang/eV, ix=1,3 ), ia=1, na_u )
+      endif
+
+      call iofa( na_u, fa , 'FA')
+      if ( any( fa /= cfa ) ) then
+        ! if any one constraint is not the same
+        ! as the real forces, the FAC file
+        ! will also be created
+        call iofa( na_u, cfa , 'FAC' )
+      endif
+
+      write( 6, '(40("-"),/,a6,3f12.6)' ) 'Tot',( ftot(ix) * Ang / eV, ix =1,3 )
+      write( 6, '(40("-"),/,a6, f12.6)' ) 'Max', fmax * Ang / eV
+      write( 6, '(a6,f12.6,a26)' )        'Res', fres * Ang / eV, &
+                                       '    sqrt( Sum f_i^2 / 3N )'
+      write( 6, '(40("-"),/,a6, f12.6,a)' ) 'Max', cfmax * Ang / eV, &
+                                            '    constrained'
+
+      ! Write Force Constant matrix if FC calculation ...
+      if ( doingfc ) then
+         ! If the istep is the first step, then it
+         ! must be the first
+         call ofc( fa, dx, na_u, .false., first_step )
+         if ( any( fa /= cfa ) ) then
+            call ofc( cfa, dx, na_u, .true., first_step )
+         endif
+      endif
+
+    else ! not final
+      ! When finalizing, only print forces if they are sufficiently large.
+      if ( fmax > ftol ) then
+        write(6,'(/,a)') 'qmmm: Atomic forces (eV/Ang):'
+        write(6,'(a,i6,3f12.6)') &
+             ('qmmm: ', ia,(fa(ix,ia)*Ang/eV,ix=1,3),ia=1,na_u)
+        write(6,'(a,40("-"),/,a,a6,3f12.6)') &
+             'qmmm: ','qmmm: ','Tot',(ftot(ix)*Ang/eV,ix=1,3)
+        if ( cml_p ) then
+          call cmlStartPropertyList( mainXML, title = 'Force Summary' )
+          call cmlAddComment( mainXML, "Output: matrix fa(1:3,1:na_u)" )
+          call cmlAddProperty( xf = mainXML, value = fa * Ang/eV, &
+               dictref = 'qmmm:forces', units = 'siestaUnits:evpa' )
+          call cmlAddProperty( xf = mainXML, value =  ftot * Ang/eV, &
+               dictref = 'qmmm:ftot', units = 'siestaUnits:evpa')
+          call cmlEndPropertyList( mainXML )
+        endif !cml_p
+      endif
+      if ( any(cfa /= fa) ) then
+        if ( cfmax > ftol ) then
+          write(6,'(/,a)') 'qmmm: Constrained forces (eV/Ang):'
+          write(6,'(a,i6,3f12.6)') &
+               ('qmmm: ',ia,(cfa(ix,ia)*Ang/eV,ix=1,3),ia=1,na_u)
+          write(6,'(a,40("-"),/,a,a4,3f12.6)') &
+               'qmmm: ','qmmm: ','Tot',(cftot(ix)*Ang/eV,ix=1,3)
+          if (cml_p) then
+            call cmlStartPropertyList( mainXML, &
+                 title = 'Constrained Force Summary')
+            call cmlAddComment( mainXML, &
+                 "Output: matrix cfa(1:3,1:na_u)")
+            call cmlAddProperty( xf = mainXML, value = cfa * Ang / eV, &
+                 dictref = 'qmmm:cforces', units = 'siestaUnits:evpa' )
+            call cmlAddProperty(xf = mainXML, value = cftot * Ang / eV, &
+                 dictref = 'qmmm:cftot', units = 'siestaUnits:evpa')
+            call cmlEndPropertyList( mainXML )
+          endif !cml_p
+        endif
+      endif
+    endif ! final
+
+  contains
+
+    subroutine analyze_force( natu, frc, f_max, f_tot, f_res )
+        !! Gets the maximum force value, the total forces over the system
+        !! and the forces mean squared residual.
+      use precision, only: dp
+
+      implicit none
+      integer , intent(in) :: natu
+        !! Number of Atoms in unit cell.
+      real(dp), intent(in) :: frc(3,natu)
+        !! Forces over atoms.
+      real(dp), intent(out) :: f_max
+        !! Maximum force component for any direction
+      real(dp), intent(out) :: f_tot(3)
+        !! Sum of forces for each cartesian direction.
+      real(dp), intent(out) :: f_res
+        !! Residual of the forces.
+
+      integer :: iat, icrd
+
+      f_max = 0._dp
+      f_tot = 0._dp
+      f_res = 0._dp
+      do iat = 1, natu
+      do icrd = 1, 3
+        f_max       = max(f_max, abs(frc(icrd,iat)))
+        f_tot(icrd) = f_tot(icrd) + frc(icrd,iat)
+        f_res       = f_res + frc(icrd,iat) ** 2
+      enddo
+      enddo
+      f_res = sqrt(f_res / (natu * 3))
+    end subroutine analyze_force
+  end subroutine qmmm_write_forces
+
+  subroutine qmmm_write_stress_pressure( idyn, final, varcel, target_P,   &
+                                         remove_int_press, FreeE, stress, &
+                                         kin_stress, mstress, cstress,    &
+                                         tstress, cell_vol )
+    !! Outputs pressure and stress information.
+    use precision, only : dp
+    use siesta_cml, only : cml_p, mainXML, cmlStartPropertyList, cmlAddComment,&
+    cmlAddProperty, cmlEndPropertyList
+    use units, only : kbar, eV, Ang
+
+    implicit none
+    logical, intent(in) :: final
+      !! Whether we are in the last MD step.
+    logical, intent(in) :: remove_int_press
+      !! Whether we remove intramolecular pressure.
+    logical, intent(in) :: varcel
+      !! Whether we are doing a variable cell run.
+    real(dp), intent(in) :: target_P
+      !! Target pressure (for optimization.).
+    integer, intent(in) :: idyn
+      !! Type of MD.
+    real(dp), intent(in) :: FreeE
+      !! Total (static) free energy.
+    real(dp), intent(in) :: cell_vol
+      !! Cell volume.
+    real(dp), intent(in) :: stress(3,3)
+    real(dp), intent(in) :: kin_stress(3,3)
+    real(dp), intent(in) :: mstress(3,3)
+    real(dp), intent(in) :: cstress(3,3)
+    real(dp), intent(in) :: tstress(3,3)
+
+
+    integer :: jx, ix
+    real(dp):: Pmol     ! Molecular pressure (discounting Virial term)
+    real(dp):: Psol     ! Pressure of "solid"
+    real(dp):: Press    ! Pressure
+    real(dp):: ps(3,3)  ! Auxiliary array
+
+    if ( .not. final ) then
+      ! Write Voigt components of total stress tensor
+      ps = stress + kin_stress
+      write(6,'(/,a,6f12.2)') 'Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):', &
+           (ps(jx,jx)/kbar,jx=1,3), ps(2,3)/kbar, ps(1,3)/kbar, ps(1,2)/kbar
+
+      Press = - ((ps(1,1) + ps(2,2) + ps(3,3)) / 3.0_dp)
+      write(6,"(a,f14.4)") "(Free)E + p*V (eV/cell)", &
+           (FreeE + Press*cell_vol) / eV
+
+      if ( remove_int_press ) then
+        ps = mstress + kin_stress
+        write(6,'(/,a,6f12.2)') &
+          'Inter molecular stress Voigt[x,y,z,yz,xz,xy] (kbar):', &
+          (ps(jx,jx)/kbar,jx=1,3), ps(2,3)/kbar, ps(1,3)/kbar, ps(1,2)/kbar
+
+        Press = - ((ps(1,1) + ps(2,2) + ps(3,3))/3.0_dp)
+        write(6,"(a,f14.4)") "(Free)E + p_inter_molec * V  (eV/cell)", &
+             (FreeE + Press*cell_vol) / eV
+      endif
+
+      ! This use of the volume is OK, as it is called from state_analysis,
+      ! before possibly changing the cell.
+      ! Write "target enthalpy" (E + pV, where p is the *target* pressure)
+      write(6,"(a,f14.4)") "Target enthalpy (eV/cell)", &
+           (FreeE + target_P*cell_vol) / eV
+
+      ! Write stress to CML file always
+      if (cml_p) &
+        call cmlAddProperty( xf = mainXML, value = stress*Ang**3, &
+          dictref = 'siesta:stress', title = 'Stress',            &
+          units = 'siestaUnits:evpa3')
+
+      ! Output depends on dynamics option
+      if ( (.not. ((idyn == 0) .and. (.not.varcel))) .and. &
+           ( (idyn < 6) .or. (idyn > 7) ) ) then
+
+        write(6,'(/,a,3(/,a,3f12.6))') &
+              'siesta: Stress tensor (static) (eV/Ang**3):', &
+              ('     ',(stress(jx,ix)*Ang**3/eV,jx=1,3),ix=1,3)
+
+        Psol = - ((stress(1,1) + stress(2,2) + stress(3,3))/3.0_dp)
+        write(6,'(/,a,f20.8,a)')  'siesta: Pressure (static):', &
+                                  Psol / kBar, '  kBar'
+
+        if ( cml_p ) &
+            call cmlAddProperty( xf = mainXML, value = Psol, &
+                 dictref = 'siesta:psol', title = 'Pressure (Static)', &
+                 units = 'siestaUnits:kBar')
+
+        write(6,'(/,a,3(/,a,3f12.6))') &
+              'siesta: Stress tensor (total) (eV/Ang**3):', &
+              ('     ',(tstress(jx,ix)*Ang**3/eV,jx=1,3),ix=1,3)
+
+        Psol = - ((tstress(1,1)+tstress(2,2) +tstress(3,3))/3.0_dp)
+        write(6,'(/,a,f20.8,a)')  'siesta: Pressure (total):', &
+                                  Psol/kBar, '  kBar'
+        if ( cml_p ) then
+          call cmlAddProperty( xf = mainXML, value = tstress*Ang**3, &
+                 dictref = 'siesta:tstress', title = 'Total Stress', &
+                 units = 'siestaUnits:evpa3')
+          call cmlAddProperty( xf = mainXML, value = Psol, &
+                 dictref = 'siesta:tpsol', title = 'Pressure (Total)', &
+                 units = 'siestaUnits:kBar')
+        endif
+
+        if ( .not. remove_int_press ) return ! Early return.
+
+        ps = mstress
+        write(6,'(/,a,3(/,a,3f12.6))') &
+              'siesta: Stress tensor (nonmol) (eV/Ang**3):', &
+              ('     ',(ps(jx,ix)*Ang**3/eV,jx=1,3),ix=1,3)
+
+        Psol = - ((ps(1,1) + ps(2,2) + ps(3,3))/3.0_dp)
+        write(6,'(/,a,f20.8,a)') 'siesta: Pressure (nonmol):',&
+                                   Psol/kBar, '  kBar'
+        if ( cml_p ) then
+          call cmlAddProperty( xf = mainXML, value = ps*Ang**3, &
+            dictref = 'siesta:mstress', title = 'Stress tensor (normal)',&
+            units = 'siestaUnits:evpa3')
+          call cmlAddProperty( xf = mainXML, value = Psol, &
+            dictref = 'siesta:pmol', title = 'Pressure (Nonmol)', &
+            units = 'siestaUnits:kBar')
+          endif
+
+        ps = mstress + kin_stress
+        write(6,'(/,a,3(/,a,3f12.6))') &
+             'siesta: Stress tensor (nonmol+kin) (eV/Ang**3):', &
+              ('     ',(ps(jx,ix)*Ang**3/eV,jx=1,3),ix=1,3)
+
+        Psol = - ((ps(1,1)+ps(2,2) +ps(3,3))/3.0_dp)
+        write(6,'(/,a,f20.8,a)') &
+              'siesta: Pressure (nonmol+kin):', Psol/kBar, '  kBar'
+
+        if (cml_p) then
+          call cmlAddProperty( xf = mainXML, value = ps*Ang**3, &
+            dictref = 'siesta:tmstress', title = 'Stress tensor (nonmol+kin)',&
+            units = 'siestaUnits:evpa3')
+          call cmlAddProperty( xf = mainXML, value = Psol, &
+            dictref = 'siesta:tpmol', title = 'Pressure (Nonmol+Kin)', &
+            units = 'siestaUnits:kBar')
+        endif
+      endif ! idyn
+    else ! final
+
+      ! Print stress tensor unconditionally
+      write(6,'(/,a,3(/,a,3f12.6))') &
+           'siesta: Stress tensor (static) (eV/Ang**3):', &
+          ('siesta: ',(stress(jx,ix)*Ang**3/eV,jx=1,3),ix=1,3)
+
+      if ( cml_p ) &
+        call cmlAddProperty( xf = mainXML, value = stress*Ang**3/eV, &
+             dictref = 'siesta:stress', units = 'siestaUnits:eV_Ang__3')
+
+      ! Print constrained stress tensor if different from unconstrained
+      if ( any(cstress /= stress ) ) then
+        write(6,'(/,a,3(/,a,3f12.6))') &
+           'siesta: Constrained stress tensor (static) (eV/Ang**3):', &
+           ('siesta: ',(cstress(jx,ix)*Ang**3/eV,jx=1,3),ix=1,3)
+
+        if (cml_p) &
+          call cmlAddProperty( xf = mainXML, value = cstress*Ang**3/eV, &
+               dictref = 'siesta:cstress', &
+               units = 'siestaUnits:eV_Ang__3')
+      endif
+
+      Psol = - (( stress(1,1) + stress(2,2) + stress(3,3) )/3.0_dp)
+      Pmol = - (( mstress(1,1) + mstress(2,2) + mstress(3,3) )/3.0_dp)
+
+      write(6,'(/,a,f18.6,a)') 'siesta: Cell volume =', &
+            cell_vol/Ang**3, ' Ang**3'
+      write(6,'(/,a,/,a,2a20,a,3(/,a,2f20.8,a))') &
+           'siesta: Pressure (static):', &
+           'siesta: ','Solid',        'Molecule',      '  Units', &
+           'siesta: ', Psol,           Pmol,           '  Ry/Bohr**3',&
+           'siesta: ', Psol*Ang**3/eV, Pmol*Ang**3/eV, '  eV/Ang**3',&
+           'siesta: ', Psol/kBar,      Pmol/kBar,      '  kBar'
+
+      if ( .not. cml_p ) return
+      call cmlStartPropertyList( mainXML, title = 'Final Pressure' )
+      call cmlAddProperty( xf = mainXML, value = cell_vol/Ang**3,&
+           title = 'cell volume', dictref = 'siesta:cellvol', &
+           units = 'siestaUnits:Ang__3' )
+      call cmlAddProperty( xf = mainXML, value = Psol/kBar, &
+           title = 'Pressure of Solid', dictref = 'siesta:pressSol', &
+           units = 'siestaUnits:kbar' )
+      call cmlAddProperty( xf = mainXML, value = Pmol/kBar, &
+           title = 'Pressure of Molecule', dictref = 'siesta:pressMol', &
+           units = 'siestaUnits:kbar' )
+      call cmlEndPropertyList( mainXML )
+
+    endif !final for stress & pressure
+  end subroutine qmmm_write_stress_pressure
 end module qmmm_write

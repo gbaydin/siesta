@@ -28,13 +28,13 @@ program SIESTA_QMMM
   use qmmm_fsiesta        , only : siesta_units, siesta_quit, create_fifos, &
                                    siesta_send_coordinates, &
                                    siesta_receive_forces
-  use m_energies          , only : Ekinion, Etot
+  use m_energies          , only : Ekinion, Etot, FreeE
   use m_fixed             , only : fixed
   use m_forces            , only : fa, cfa, ntcon
   use m_intramol_pressure , only : remove_intramol_pressure
   use m_kinetic           , only : tempion
   use m_siesta_move       , only : siesta_move
-  use m_steps             , only : inicoor, fincoor, istp
+  use m_steps             , only : inicoor, fincoor, istp, final
   use m_stress            , only : cstress, kin_stress, mstress, tstress, stress
   use m_timestamp         , only : timestamp
   use parallel            , only : Node, IOnode, Nodes
@@ -43,11 +43,10 @@ program SIESTA_QMMM
                                    volume_of_some_cell
   use sys                 , only : die
   use siesta_cml          , only : cml_p
-  use siesta_options      , only : bulkm, charnet, dt, sname, strtol, usesavexv, &
-                                   RemoveIntraMolecularPressure, tp, tempinit
+  use siesta_options      , only : bulkm, charnet, dt, sname, ftol, strtol, &
+                                   usesavexv, tp, tempinit, writef, idyn,   &
+                                   RemoveIntraMolecularPressure, varcel, dx
   use units               , only : amu, Ang, eV
-  use write_subs          , only : siesta_write_forces, &
-                                   siesta_write_stress_pressure
   use zmatrix             , only : lUseZmatrix, iofaZmat, &
                                    CartesianForce_to_ZmatForce
 #ifdef MPI
@@ -85,7 +84,8 @@ program SIESTA_QMMM
   use qmmm_timers         , only : qmmm_timer
   use qmmm_write          , only : wri_set_filenames, write_energy, write_lab, &
                                    write_input_debug, write_react_crd,         &
-                                   write_pdbcrd, write_restr
+                                   write_pdbcrd, write_restr,                  &
+                                   qmmm_write_forces, qmmm_write_stress_pressure
   use restr_subs          , only : restr_read, restr_calc, restr_update
   use siesta_qmmm_options , only : mneigh_freq, center_qm_system, opt_idyn,    &
                                    siesta_qmmm_usesavexv, fc_idyn, therm_idyn, &
@@ -803,8 +803,11 @@ program SIESTA_QMMM
 
         ! Force output
         if ( IOnode ) then
-          call siesta_write_forces( istep )
-          call siesta_write_stress_pressure()
+          call qmmm_write_forces( na_u, fa, cfa, ftol, inicoor == istep,&
+                                  final, writef, idyn == 6, dx )
+          call qmmm_write_stress_pressure( idyn, final, varcel, tp, &
+                      RemoveIntraMolecularPressure, FreeE, stress, kin_stress, &
+                      mstress, cstress, tstress, volume_of_some_cell )
         endif
 
         ! Accumulate coordinates in PDB/CRD file for animation
