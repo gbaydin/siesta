@@ -42,273 +42,288 @@ module linkatoms
   character(len=4), allocatable :: special_linkatype(:,:)
 
 contains
-   subroutine allocate_link_arrays()
-     use alloc, only: re_alloc
-     implicit none
+  subroutine allocate_link_arrays()
+    use alloc, only: re_alloc
+    implicit none
 
-     if ( numlink < 1 ) return
-     nullify( num_linkmm, num_linkqm, linkmm, linkqm, linkmm2 )
-     call re_alloc( num_linkqm , 1, numlink, 'num_linkqm', 'linkatoms' )
-     call re_alloc( num_linkmm , 1, numlink, 'num_linkmm', 'linkatoms' )
-     call re_alloc( linkmm , 1, numlink, 1, 4, 'linkmm', 'linkatoms' )
-     call re_alloc( linkqm , 1, numlink, 1, 4, 'linkqm', 'linkatoms' )
-     call re_alloc( linkmm2, 1, numlink, 1, 4, 1, 3, 'linkmm2', 'linkatoms' )
+    if ( numlink < 1 ) return
+    nullify( num_linkmm, num_linkqm, linkmm, linkqm, linkmm2 )
+    call re_alloc( num_linkqm , 1, numlink, 'num_linkqm', 'linkatoms' )
+    call re_alloc( num_linkmm , 1, numlink, 'num_linkmm', 'linkatoms' )
+    call re_alloc( linkmm , 1, numlink, 1, 4, 'linkmm', 'linkatoms' )
+    call re_alloc( linkqm , 1, numlink, 1, 4, 'linkqm', 'linkatoms' )
+    call re_alloc( linkmm2, 1, numlink, 1, 4, 1, 3, 'linkmm2', 'linkatoms' )
 
-     nullify( rlink, fa_link, link_bondeq, link_kbond, link_kangle )
-     call re_alloc( rlink  , 1, num_resonances, 1, 3, 1, numlink, &
-                    'rlink', 'linkatoms' )
-     call re_alloc( fa_link, 1, num_resonances, 1, 3, 1, numlink, &
-                    'fa_link', 'linkatoms' )
-     call re_alloc( link_bondeq, 1, num_resonances, 1, numlink, &
-                    'link_bondeq', 'linkatoms' )
-     call re_alloc( link_kbond , 1, num_resonances, 1, numlink, &
-                    'link_kbond', 'linkatoms' )
-     call re_alloc( link_kAngle, 1, num_resonances, 1, numlink, &
-                    1, 3, 'link_kAngle', 'linkatoms' )
-     allocate( parametro(num_resonances,numlink,25,4) )
+    nullify( rlink, fa_link, link_bondeq, link_kbond, link_kangle )
+    call re_alloc( rlink  , 1, num_resonances, 1, 3, 1, numlink, &
+                   'rlink', 'linkatoms' )
+    call re_alloc( fa_link, 1, num_resonances, 1, 3, 1, numlink, &
+                   'fa_link', 'linkatoms' )
+    call re_alloc( link_bondeq, 1, num_resonances, 1, numlink, &
+                   'link_bondeq', 'linkatoms' )
+    call re_alloc( link_kbond , 1, num_resonances, 1, numlink, &
+                   'link_kbond', 'linkatoms' )
+    call re_alloc( link_kAngle, 1, num_resonances, 1, numlink, &
+                   1, 3, 'link_kAngle', 'linkatoms' )
+    allocate( parametro(num_resonances,numlink,25,4) )
 
-     nullify( kch, rch, distl, pclinkmm, Emlink )
-     call re_alloc( kch  , 1, numlink, 'kch'  , 'linkatoms' )
-     call re_alloc( rch  , 1, numlink, 'rch'  , 'linkatoms' )
-     call re_alloc( distl, 1, numlink, 'distl', 'linkatoms' )
-     call re_alloc( pclinkmm, 1, numlink, 1, 4, 'pclinkmm', 'linkatoms' )
-     call re_alloc( Emlink  , 1, numlink, 1, 4, 'Emlink'  , 'linkatoms' )
-     allocate( linkqmtype(numlink,4) )
+    nullify( kch, rch, distl, pclinkmm, Emlink )
+    call re_alloc( kch  , 1, numlink, 'kch'  , 'linkatoms' )
+    call re_alloc( rch  , 1, numlink, 'rch'  , 'linkatoms' )
+    call re_alloc( distl, 1, numlink, 'distl', 'linkatoms' )
+    call re_alloc( pclinkmm, 1, numlink, 1, 4, 'pclinkmm', 'linkatoms' )
+    call re_alloc( Emlink  , 1, numlink, 1, 4, 'Emlink'  , 'linkatoms' )
+    allocate( linkqmtype(numlink,4) )
 
-     rlink      = 0.0_dp ; fa_link    = 0.0_dp
-     num_linkqm = 0      ; num_linkmm = 0
-     linkqm     = 0      ; linkmm     = 0     ; linkmm2 = 0
-   end subroutine allocate_link_arrays
+    rlink      = 0.0_dp ; fa_link    = 0.0_dp
+    num_linkqm = 0      ; num_linkmm = 0
+    linkqm     = 0      ; linkmm     = 0     ; linkmm2 = 0
+  end subroutine allocate_link_arrays
 
-   subroutine deallocate_link_arrays()
-      use alloc, only: de_alloc
-      implicit none
+  subroutine deallocate_link_arrays()
+    use alloc, only: de_alloc
+    implicit none
 
-      if ( numlink < 1 ) return
-      call de_alloc( num_linkqm, 'num_linkqm', 'linkatoms' )
-      call de_alloc( num_linkmm, 'num_linkmm', 'linkatoms' )
-      call de_alloc( linkmm    , 'linkmm'    , 'linkatoms' )
-      call de_alloc( linkqm    , 'linkqm'    , 'linkatoms' )
-      call de_alloc( linkmm2   , 'linkmm2'   , 'linkatoms' )
-      nullify( num_linkmm, num_linkqm, linkmm, linkqm, linkmm2 )
+    if ( numlink < 1 ) return
+    call de_alloc( num_linkqm, 'num_linkqm', 'linkatoms' )
+    call de_alloc( num_linkmm, 'num_linkmm', 'linkatoms' )
+    call de_alloc( linkmm    , 'linkmm'    , 'linkatoms' )
+    call de_alloc( linkqm    , 'linkqm'    , 'linkatoms' )
+    call de_alloc( linkmm2   , 'linkmm2'   , 'linkatoms' )
+    nullify( num_linkmm, num_linkqm, linkmm, linkqm, linkmm2 )
 
-      call de_alloc( rlink      , 'rlink'      , 'linkatoms' )
-      call de_alloc( fa_link    , 'fa_link'    , 'linkatoms' )
-      call de_alloc( link_bondeq, 'link_bondeq', 'linkatoms' )
-      call de_alloc( link_kbond , 'link_kbond' , 'linkatoms' )
-      call de_alloc( link_kAngle, 'link_kAngle', 'linkatoms' )
-      nullify( rlink, fa_link, link_bondeq, link_kbond, link_kangle )
+    call de_alloc( rlink      , 'rlink'      , 'linkatoms' )
+    call de_alloc( fa_link    , 'fa_link'    , 'linkatoms' )
+    call de_alloc( link_bondeq, 'link_bondeq', 'linkatoms' )
+    call de_alloc( link_kbond , 'link_kbond' , 'linkatoms' )
+    call de_alloc( link_kAngle, 'link_kAngle', 'linkatoms' )
+    nullify( rlink, fa_link, link_bondeq, link_kbond, link_kangle )
 
-      call de_alloc( kch     , 'kch'     , 'linkatoms' )
-      call de_alloc( rch     , 'rch'     , 'linkatoms' )
-      call de_alloc( distl   , 'distl'   , 'linkatoms' )
-      call de_alloc( pclinkmm, 'pclinkmm', 'linkatoms' )
-      call de_alloc( Emlink  , 'Emlink'  , 'linkatoms' )
-      nullify( kch, rch, distl, pclinkmm, Emlink )
-      deallocate( parametro, linkqmtype )
+    call de_alloc( kch     , 'kch'     , 'linkatoms' )
+    call de_alloc( rch     , 'rch'     , 'linkatoms' )
+    call de_alloc( distl   , 'distl'   , 'linkatoms' )
+    call de_alloc( pclinkmm, 'pclinkmm', 'linkatoms' )
+    call de_alloc( Emlink  , 'Emlink'  , 'linkatoms' )
+    nullify( kch, rch, distl, pclinkmm, Emlink )
+    deallocate( parametro, linkqmtype )
 
-      if ( NSpecialLinkAtoms > 0 ) then
-        call de_alloc( special_linkqm, 'special_linkqm', 'linkatoms' )
-        call de_alloc( special_linkmm, 'special_linkmm', 'linkatoms' )
-        call de_alloc( special_weight, 'special_weight', 'linkatoms' )
-        call de_alloc( special_isa   , 'special_isa'   , 'linkatoms' )
-        deallocate( special_linkatype )
-      endif
-    end subroutine deallocate_link_arrays
+    if ( NSpecialLinkAtoms > 0 ) then
+      call de_alloc( special_linkqm, 'special_linkqm', 'linkatoms' )
+      call de_alloc( special_linkmm, 'special_linkmm', 'linkatoms' )
+      call de_alloc( special_weight, 'special_weight', 'linkatoms' )
+      call de_alloc( special_isa   , 'special_isa'   , 'linkatoms' )
+      deallocate( special_linkatype )
+    endif
+  end subroutine deallocate_link_arrays
 
-  subroutine read_special_link_atoms
-
+  subroutine read_special_link_atoms()
     use fdf       , only : fdf_string
     use m_qmmm_fdf, only : fdf_block_qmmm, leqi
     use sys       , only : die
 
-    integer :: i, j
+    implicit none
+    integer  :: i, j
     real(dp) :: total_weight
 
     character(len=80) :: acf, acf_default
-    integer :: iscale, iunit
+    integer           :: iscale, iunit
 
     ! Format of atomic coordinates
     acf_default = 'Ang'
     acf = fdf_string('AtomicCoordinatesFormat',acf_default)
 
-    if (leqi(acf,'NotScaledCartesianBohr') .or. &
-         leqi(acf,'Bohr') ) then
-       iscale = 0
-       write(6,'(a,a)') &
-            'read: Atomic-coordinates input format  = ',&
-            '    Cartesian coordinates (in Bohr)'
-    else if (leqi(acf,'NotScaledCartesianAng') .or.&
-         leqi(acf,'Ang') ) then
-       iscale = 1
-       write(6,'(a,a)')&
-            'read: Atomic-coordinates input format  = ',&
-            '    Cartesian coordinates (in Ang)'
+    if (leqi(acf,'NotScaledCartesianBohr') .or. leqi(acf,'Bohr') ) then
+      iscale = 0
+      write(6,'(a,a)') 'read: Atomic-coordinates input format  = ',&
+                       '    Cartesian coordinates (in Bohr)'
+    elseif (leqi(acf,'NotScaledCartesianAng') .or. leqi(acf,'Ang') ) then
+      iscale = 1
+      write(6,'(a,a)') 'read: Atomic-coordinates input format  = ',&
+                       '    Cartesian coordinates (in Ang)'
     else
-       write(6,"(/,'read: ',73(1h*))")
-       write(6,"('read:                  INPUT ERROR')")
-       write(6,'(2a)') 'read: You must use one of the following',&
-            'coordinate options:'
-       write(6,'(a)') 'read:     - NotScaledCartesianBohr (or Bohr)'
-       write(6,'(a)') 'read:     - NotScaledCartesianAng (or Ang) '
-       write(6,"('read: ',73(1h*))")
-       call die
+      write(6,"(/,'read: ',73(1h*))")
+      write(6,"('read:                  INPUT ERROR')")
+      write(6,'(a)') 'read: You must use one of the following'//&
+                     'coordinate options:'
+      write(6,'(a)') 'read:     - NotScaledCartesianBohr (or Bohr)'
+      write(6,'(a)') 'read:     - NotScaledCartesianAng (or Ang) '
+      write(6,"('read: ',73(1h*))")
+      call die()
     endif
 
-    if (fdf_block_qmmm('SpecialLinkAtoms',iunit)) then
+    if ( fdf_block_qmmm('SpecialLinkAtoms',iunit) ) then
 
-       read(iunit,*)NSpecialLinkAtoms,num_resonances
+      read(iunit,*) NSpecialLinkAtoms, num_resonances
 
-       total_weight=0.0_dp
-       read(iunit,*) (special_weight(i),i=1,num_resonances)
-       do i=1,num_resonances
-          total_weight=total_weight+special_weight(i)
-       enddo
-       if (abs(1.0_dp-total_weight)>0.0001_dp) then
-          write(*,*)'WARNING: The sum of the weights of the ',&
-               'resonances give: ',total_weight
-       endif
+      total_weight = 0.0_dp
+      read(iunit,*) ( special_weight(i), i=1, num_resonances )
+      do i = 1, num_resonances
+        total_weight = total_weight + special_weight(i)
+      enddo
 
-       do j=1,NSpecialLinkAtoms
-          read(iunit,*)(special_isa(i,j),special_linkatype(i,j),i=1,num_resonances),&
-               special_linkqm(j),special_linkmm(j)
-       enddo
+      if ( abs(1.0_dp-total_weight) > 0.0001_dp ) &
+        write(*,*) 'WARNING: The sum of resonance weights is not zero.'//&
+                   'Total sum = ', total_weight
 
+      do j = 1, NSpecialLinkAtoms
+        read(iunit,*) ( special_isa(i,j), special_linkatype(i,j), i=1, &
+                       num_resonances ), special_linkqm(j), special_linkmm(j)
+      enddo
     endif
-
   end subroutine read_special_link_atoms
 
   subroutine get_numlink( na_qm, na_mm, rqm, rmm, attype, qmtype, &
                           mm_top, deb, cell, lattice_type )
-
     use alloc      , only : de_alloc, re_alloc
     use functions  , only : dist_v2
     use m_qmmm_fdf , only : fdf_block_qmmm
     use mm_topology, only : fftopology
     use qmmm_pbc   , only : pbc_displ_vector, reccel
     use sys        , only : die
+    use units      , only : Ang
 
+    implicit none
+    integer         , intent(in) :: na_mm
+    integer         , intent(in) :: na_qm
+    real(dp)        , intent(in) :: rqm(3,na_qm)
+    real(dp)        , intent(in) :: rmm(3,na_mm)
+    character(len=4), intent(in) :: attype(na_mm)
+    character(len=4), intent(in) :: qmtype(na_qm)
     type(fftopology), intent(in) :: mm_top
-    integer na_qm, na_mm
-    real(dp) :: rqm(3,na_qm),rmm(3,na_mm),rmin(na_qm),r1
-    character :: attype(na_mm)*4,qmtype(na_qm)*4,ch4*4,ch1*1
-    real(dp) :: cell(3,3), kcell(3,3)
-    real(dp) :: dx1, dy1, dz1
-    character lattice_type
-    logical deb
-    integer :: min(na_qm)
-    integer, dimension(na_qm) :: qm2link
-    integer :: iunit
+    logical         , intent(in) :: deb
+    real(dp)        , intent(in) :: cell(3,3)
+    character       , intent(in) :: lattice_type
 
-    integer :: parameter_set
-    real(dp) :: qmmm_range=0.0d0
-    character :: tybond*5, chi*4, chj*4
+    character         :: ch1
+    character(len=4)  :: ch4, chi, chj
+    character(len=5)  :: tybond
+    integer           :: iunit, i, j, l
+    logical           :: parameter_set, outofrange
+    real(dp)          :: r1, dr(3), kcell(3,3), qmmm_range
+    integer , pointer :: qm2link(:), min_at(:)
+    real(dp), pointer :: rmin(:)
 
-    integer :: i, j, l
+    got_numlink = .true.
 
-    got_numlink=.true.
+    if ( na_qm == 0 ) return
+    qmmm_range = 0.0_dp
+    call reccel( 3, cell, kcell, 0 )
 
-    if (na_qm==0) return
+    nullify( qm2link, min_at, rmin )
+    call re_alloc( qm2link, 1, na_qm, 'qm2link', 'get_numlink' )
+    call re_alloc( min_at , 1, na_qm, 'min_at' , 'get_numlink' )
+    call re_alloc( rmin   , 1, na_qm, 'rmin'   , 'get_numlink' )
+    qm2link = 0
+    min_at  = 0
+    rmin    = 0.0_dp
 
-    call reccel(3,cell,kcell,0)
+    if ( fdf_block_qmmm('SpecialLinkAtoms',iunit) ) then
+      read(iunit,*) NSpecialLinkAtoms, num_resonances
 
-    qm2link=0
+      if ( NSpecialLinkAtoms > 0 ) then
+        if ( associated( special_linkqm ) ) &
+          call de_alloc( special_linkqm, 'special_linkqm', 'linkatoms' )
+        if ( associated( special_linkmm ) ) &
+          call de_alloc( special_linkmm, 'special_linkmm', 'linkatoms' )
+        if ( associated( special_isa ) ) &
+          call de_alloc( special_isa, 'special_isa', 'linkatoms' )
+        if ( associated( special_weight ) ) &
+          call de_alloc( special_weight, 'special_weight', 'linkatoms' )
 
-    if (fdf_block_qmmm('SpecialLinkAtoms',iunit)) then
+        nullify( special_linkqm, special_linkmm, special_isa, special_weight )
+        call re_alloc( special_linkqm, 1, NSpecialLinkAtoms, &
+                      'special_linkqm', 'linkatoms' )
+        call re_alloc( special_linkmm, 1, NSpecialLinkAtoms, &
+                      'special_linkmm', 'linkatoms' )
+        call re_alloc( special_weight, 1, num_resonances, &
+                      'special_weight', 'linkatoms' )
+        call re_alloc( special_isa, 1, num_resonances, 1, NSpecialLinkAtoms, &
+                       'special_isa', 'linkatoms' )
 
-        read(iunit,*)NSpecialLinkAtoms,num_resonances
+        if ( allocated(special_linkatype) ) deallocate( special_linkatype )
+        allocate( special_linkatype(num_resonances,NSpecialLinkAtoms) )
 
-        if (NSpecialLinkAtoms>0) then
-
-           if ( associated( special_linkqm ) ) &
-             call de_alloc(special_linkqm, 'special_linkqm', 'linkatoms')
-           if ( associated( special_linkmm ) ) &
-             call de_alloc(special_linkmm, 'special_linkmm', 'linkatoms')
-           if ( associated( special_isa ) ) &
-             call de_alloc(special_isa, 'special_isa', 'linkatoms')
-           if ( associated( special_weight ) ) &
-             call de_alloc(special_weight, 'special_weight', 'linkatoms')
-
-           nullify(special_linkqm, special_linkmm, special_isa, special_weight)
-           call re_alloc( special_linkqm, 1, NSpecialLinkAtoms, &
-                          'special_linkqm', 'linkatoms' )
-           call re_alloc( special_linkmm, 1, NSpecialLinkAtoms, &
-                          'special_linkmm', 'linkatoms' )
-           call re_alloc( special_weight, 1, num_resonances, &
-                          'special_weight', 'linkatoms' )
-           call re_alloc( special_isa, 1, num_resonances, &
-                          1, NSpecialLinkAtoms, 'special_isa', 'linkatoms' )
-
-           if ( allocated(special_linkatype) ) deallocate( special_linkatype )
-           allocate(special_linkatype(num_resonances,NSpecialLinkAtoms) )
-
-           call read_special_link_atoms()
-
-           do i=1,NSpecialLinkAtoms
-              qm2link(special_linkqm(i))=1
-           enddo
-
-        endif
+        call read_special_link_atoms( )
+        do i = 1, NSpecialLinkAtoms
+          qm2link(special_linkqm(i)) = 1
+        enddo
+      endif
     endif
 
-    numlink=NSpecialLinkAtoms
+    numlink = NSpecialLinkAtoms
 
     ! Count total number of link atoms
-    do i=1,na_qm
-       if (qm2link(i)==1) cycle
-       dx1=rqm(1,i)-rmm(1,1)
-       dy1=rqm(2,i)-rmm(2,1)
-       dz1=rqm(3,i)-rmm(3,1)
-       call pbc_displ_vector(lattice_type,cell,kcell,dx1,dy1,dz1)
-       rmin(i)=dist_v2(dx1,dy1,dz1)
-       min(i)=1
-       do j=2,na_mm
-          dx1=rqm(1,i)-rmm(1,j)
-          dy1=rqm(2,i)-rmm(2,j)
-          dz1=rqm(3,i)-rmm(3,j)
-          call pbc_displ_vector(lattice_type,cell,kcell,dx1,dy1,dz1)
-          r1=dist_v2(dx1,dy1,dz1)
-          if(r1.le.rmin(i)) then
-             rmin(i)=r1
-             min(i)=j
-          endif
-       enddo
+    do i = 1, na_qm
+      if ( qm2link(i) == 1 ) cycle
+      dr = rqm(:,i) - rmm(:,1)
 
-       if (rmin(i)>2.8/0.529177) cycle  ! Only consider pairs of atoms close enough
+      call pbc_displ_vector( lattice_type, cell, kcell, dr(1), dr(2), dr(3) )
+      rmin(i)   = dist_v2( dr(1), dr(2), dr(3) )
+      min_at(i) = 1
 
-       chi=qmtype(i)
-       if (chi(1:1)=='H') cycle
-       j=min(i)
-       chj=attype(j)
-       if (chj(1:1)=='H') cycle
-       parameter_set=0
-       qmmm_range=0.0d0
-       do l=1, mm_top%nbonds
-          tybond = mm_top%bonds(l)%type
-          if(chi(1:2)==tybond(1:2).and.chj(1:2)==tybond(4:5)) then
-             qmmm_range=1.20*mm_top%bonds(l)%r_eq/0.529177
-             parameter_set=1
-             exit
-          else if (chi(1:2)==tybond(4:5).and.chj(1:2)==tybond(1:2)) then
-             qmmm_range=1.20*mm_top%bonds(l)%r_eq/0.529177
-             parameter_set=1
-             exit
-          endif
-       enddo
-       if (parameter_set==0) then
-          if (check_out_of_range(i,j,qmtype(i),attype(j),rmin(i)*0.529177)) cycle
-       endif
-       ch4=qmtype(i)
-       ch1=ch4(1:1)
-       if (ch1=='O' .and. rmin(i)<qmmm_range) then
-          if(deb) write(6,*) i,min(i),rmin(i)
-          numlink=numlink+1
-       else if ((ch1=='C'.or.ch1=='N').and. rmin(i)<qmmm_range) then  ! distance in Bohrs
-          if(deb) write(6,*) i,min(i),rmin(i)
-          numlink=numlink+1
-       endif
+      do j = 2, na_mm
+        dr = rqm(:,i) - rmm(:,j)
+        call pbc_displ_vector( lattice_type, cell, kcell, dr(1), dr(2), dr(3) )
+        r1 = dist_v2( dr(1), dr(2), dr(3) )
+        if ( r1 <= rmin(i) ) then
+           rmin(i)   = r1
+           min_at(i) = j
+        endif
+      enddo
+
+      ! Only consider pairs of atoms close enough
+      if ( rmin(i) > (2.8_dp * Ang) ) cycle
+
+      chi = qmtype(i)
+      if ( chi(1:1) == 'H' ) cycle
+
+      j   = min_at(i)
+      chj = attype(j)
+      if ( chj(1:1) == 'H' ) cycle
+
+      parameter_set = .false.
+      qmmm_range    = 0.0_dp
+      do l = 1, mm_top%nbonds
+        tybond = mm_top%bonds(l)%type
+
+        if ( (chi(1:2) == tybond(1:2)) .and. (chj(1:2) == tybond(4:5)) ) then
+          qmmm_range    = 1.2_dp * Ang * mm_top%bonds(l)%r_eq
+          parameter_set = .true.
+          exit
+        elseif ((chi(1:2) == tybond(4:5)) .and. (chj(1:2) == tybond(1:2))) then
+          qmmm_range    = 1.2_dp * Ang * mm_top%bonds(l)%r_eq
+          parameter_set = .true.
+          exit
+        endif
+      enddo
+
+      if ( .not. parameter_set ) then
+        outofrange = &
+          check_out_of_range( i, j, qmtype(i), attype(j), rmin(i) / Ang)
+        if ( outofrange ) cycle
+      endif
+
+      ch4 = qmtype(i)
+      ch1 = ch4(1:1)
+
+      if ( rmin(i) < qmmm_range ) then
+        if ( deb ) write(6,*) "Checking link atoms for QM atom no. ", i
+
+        if ( ch1 == 'O' ) then
+          if ( deb ) write(6,*) i, min_at(i), rmin(i)
+          numlink = numlink +1
+
+        elseif ( (ch1 == 'C') .or. (ch1 == 'N') ) then
+          if ( deb ) write(6,*) i,min_at(i),rmin(i)
+          numlink = numlink +1
+
+        endif
+      endif
     enddo
 
+    call de_alloc( qm2link, 'qm2link', 'get_numlink' )
+    call de_alloc( min_at , 'min_at' , 'get_numlink' )
+    call de_alloc( rmin   , 'rmin'   , 'get_numlink' )
   end subroutine get_numlink
 
   ! Reads Link Atoms parameters
