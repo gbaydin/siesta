@@ -684,19 +684,19 @@ contains
     use alloc      , only : re_alloc, de_alloc
     use mm_topology, only : fftopology
     use precision  , only : dp
-    use sys
+    use sys        , only : die
 
     integer         , intent(in) :: namber
     character(len=4), intent(in) :: attype(namber)
     type(fftopology), intent(in) :: mm_top
 
-    integer resonance_id, i, j, jm, jq, k, l, m
-    character ty1*4,ty2*4,ty3*4,ty4*4,tybond*5,&
-         tyangle*8,tydihe*11
-    character(len=4) :: ty1_h, ty2_h, ty3_h, tyl_h
-    character(len=5) :: tybond_h
-    character(len=8) :: tyangle_h
-    integer :: parameter_set, parameter_bond_set
+
+    character(len=4)  :: ty1_h, ty2_h, ty3_h, tyl_h, ty1, ty2, ty3, ty4
+    character(len=5)  :: tybond_h, tybond
+    character(len=8)  :: tyangle_h, tyangle
+    character(len=11) :: tydihe
+    integer           :: resonance_id, i, j, jm, jq, k, l, m, parameter_bond_set
+    logical           :: parameter_set
 
     real(dp), pointer :: perdihe2(:)
 
@@ -706,388 +706,385 @@ contains
     link_kangle = 0.0_dp
 
     nullify( perdihe2 )
-    call re_alloc( perdihe2, 1, mm_top%ndihe, 'perdihe2', 'get_link_ff')
+    call re_alloc( perdihe2, 1, mm_top%ndihe, 'perdihe2', 'get_link_ff' )
     do i = 1, mm_top%ndihe
       perdihe2(i) = mm_top%dihedrals(i)%per
     enddo
 
-    do resonance_id=1,num_resonances
+    do resonance_id=1, num_resonances
+      do i = 1, numlink ! asignation for E and F
+        parameter_set = .false.
+        do k = 1, mm_top%nbonds     !	bond Cqm -- Cmm parameter 1
+          tybond = mm_top%bonds(k)%type
+          ty1    = tybond(1:2)
+          ty2    = tybond(4:5)
 
-       ! asignation for E and F
-       do i=1,numlink
+          if ((linkqmtype(i,1) == ty1) .and. (attype(linkmm(i,1)) == ty2)) then
+            parametro(resonance_id,i,1,1) = k
+            parameter_set = .true.
+          elseif ( (linkqmtype(i,1)     == ty2) .and. &
+                   (attype(linkmm(i,1)) == ty1) ) then
+            parametro(resonance_id,i,1,1) = k
+            parameter_set = .true.
+          endif
+        enddo
 
-          parameter_set=0
-          do k=1, mm_top%nbonds          !	bond Cqm -- Cmm parameter 1
-             tybond=mm_top%bonds(k)%type
-             ty1=tybond(1:2)
-             ty2=tybond(4:5)
-             if ( linkqmtype(i,1)==ty1.and.attype(linkmm(i,1))==ty2) then
-                parametro(resonance_id,i,1,1)=k
-                parameter_set=1
-             elseif ( linkqmtype(i,1)==ty2.and.attype(linkmm(i,1))==ty1) then
-                parametro(resonance_id,i,1,1)=k
-                parameter_set=1
-             endif
+        if ( .not. parameter_set ) then
+          write(6,*) 'get_link_ff_parameters: Missing parameters for bond: ', &
+                      linkqmtype(i,1), '-',attype(linkmm(i,1))
+          call die( 'No suitable parameter for Cqm-Cmm bond' )
+        endif
+
+        parameter_set = .false.  ! 	angles Cqm -- Cqm -- Cmm parameters 2 to 4
+        do j = 2, 4
+          if ( linkqm(i,j) == 0 ) cycle
+
+          do k = 1, mm_top%nangles
+            tyangle = mm_top%angles(k)%type
+            ty1     = tyangle(1:2)
+            ty2     = tyangle(4:5)
+            ty3     = tyangle(7:8)
+
+            if ( (linkqmtype(i,j) == ty1) .and. (linkqmtype(i,1) == ty2) .and. &
+                 (attype(linkmm(i,1)) == ty3) ) then
+              parametro(resonance_id,i,j,1) = k
+              parameter_set = .true.
+            elseif ( (linkqmtype(i,j) == ty3) .and. &
+                     (linkqmtype(i,1) == ty2) .and. &
+                     (attype(linkmm(i,1)) == ty1) ) then
+              parametro(resonance_id,i,j,1) = k
+              parameter_set = .true.
+            endif
           enddo
-          if (parameter_set == 0) then
-             print*,'Parameters for bond: ',linkqmtype(i,1),'-',attype(linkmm(i,1))
-             call die('No suitable parameter for Cqm-Cmm bond')
+        enddo
+
+        if ( .not. parameter_set ) then
+          write(6,*) 'get_link_ff_parameters: Missing parameters for angle: ',&
+               linkqmtype(i,j), '-', linkqmtype(i,1), '-', attype(linkmm(i,1))
+          call die('No suitable parameter for Cqm-Cqm-Cm angle' )
+        endif
+      enddo ! numlink
+
+      do i = 1, numlink
+        tyl_h = resonance(resonance_id)%atype(i)
+
+        if ( '?' == tyl_h(2:2) ) then
+          parameter_bond_set = 0
+          do k = 1, mm_top%nbonds         !	bond Cqm -- Cmm parameter 1
+            parameter_set = .false.
+            tybond_h      = mm_top%bonds(k)%type
+            ty1_h         = tybond_h(1:2)
+            ty2_h         = tybond_h(4:5)
+
+            if ( (linkqmtype(i,1) == ty1_h) .and. &
+                 (tyl_h(1:1) == ty2_h(1:1)) ) then
+              link_bondeq(resonance_id,i) = mm_top%bonds(k)%r_eq
+              link_kbond(resonance_id,i)  = &
+                 sqrt( mm_top%bonds( parametro(resonance_id,i,1,1) )%k &
+                                                   / mm_top%bonds(k)%k )
+              parameter_set = .true.
+              parameter_bond_set = k
+            elseif ( (linkqmtype(i,1) == ty2_h) .and. &
+                     (tyl_h(1:1) == ty1_h(1:1)) ) then
+              link_bondeq(resonance_id,i) = mm_top%bonds(k)%r_eq
+              link_kbond(resonance_id,i)  = &
+                 sqrt( mm_top%bonds( parametro(resonance_id,i,1,1) )%k &
+                                                   / mm_top%bonds(k)%k )
+              parameter_set = .true.
+              parameter_bond_set = k
+            endif
+            if ( .not. parameter_set ) cycle
+
+            do j = 2, 4
+              if ( linkqm(i,j) == 0 ) cycle
+              parameter_set = .false.
+
+              do l = 1, mm_top%nangles
+                tyangle_h = mm_top%angles(l)%type
+                ty1_h = tyangle_h(1:2)
+                ty2_h = tyangle_h(4:5)
+                ty3_h = tyangle_h(7:8)
+                tyl_h = resonance(resonance_id)%atype(i)
+
+                if ( (linkqmtype(i,j) == ty1_h) .and. &
+                     (linkqmtype(i,1) == ty2_h) .and. &
+                     (tyl_h(1:1) == ty3_h(1:1)) ) then
+                  link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
+                  parameter_set = .true.
+                  exit
+                elseif ( (linkqmtype(i,j) == ty3_h) .and. &
+                         (linkqmtype(i,1) == ty2_h) .and. &
+                         (tyl_h(1:1) == ty1_h(1:1)) ) then
+                  link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
+                  parameter_set = .true.
+                  exit
+                endif
+              enddo
+              if ( .not. parameter_set ) exit
+            enddo
+            if (parameter_set) exit
+          enddo
+
+          if ( .not. parameter_set ) then
+            write(6,*)
+            write(6,*) 'WARNING - get_link_ff_parameters'
+            write(6,*) 'In Cqm-Cmm bond: ', linkqmtype(i,1), &
+                       '-', attype(linkmm(i,1))
+
+            if ( parameter_bond_set == 0 ) then
+              write(6,*) 'get_link_ff_parameters:'//&
+                 'Default parameters set for Cqm-LA bond: ', &
+                 linkqmtype(i,1), '-', resonance(resonance_id)%atype(i)
+              call set_default_H_link_bond_parameters( &
+                 linkqmtype(i,1), link_bondeq(resonance_id,i),  &
+                 mm_top%bonds(parametro(resonance_id,i,1,1))%k, &
+                 link_kbond(resonance_id,i) )
+            endif
+
+            write(6,*) 'get_link_ff_parameters: '//&
+                       'Default parameters are set for angles:'
+            do j = 2, 4
+              if ( linkqm(i,j) == 0 ) cycle
+              link_kangle(resonance_id,i,j-1) = &
+                 mm_top%angles(parametro(resonance_id,i,j,1))%k
+              write(6,*) 'get_link_ff_parameters: Angle: ',  &
+                 linkqmtype(i,j), '-', linkqmtype(i,1), '-', &
+                 resonance(resonance_id)%atype(i)
+            enddo
           endif
 
-          parameter_set=0  ! 	angles Cqm -- Cqm -- Cmm parameters 2 to 4
-          do j=2,4
-             if ( linkqm(i,j) == 0) cycle
-             do k=1, mm_top%nangles
-                tyangle=mm_top%angles(k)%type
-                ty1=tyangle(1:2)
-                ty2=tyangle(4:5)
-                ty3=tyangle(7:8)
-                if ( linkqmtype(i,j)==ty1.and.linkqmtype(i,1)==ty2.and.&
-                     attype(linkmm(i,1))==ty3) then
-                   parametro(resonance_id,i,j,1)=k
-                   parameter_set=1
-                elseif ( linkqmtype(i,j)==ty3.and.linkqmtype(i,1)==ty2&
-                     .and.attype(linkmm(i,1))==ty1) then
-                   parametro(resonance_id,i,j,1)=k
-                   parameter_set=1
-                endif
-             enddo
+        else ! if ('?'/=tyl_h(2))
+          parameter_set = .false.
+          do l = 1, mm_top%nbonds
+            tybond_h = mm_top%bonds(l)%type
+            ty1_h    = tybond_h(1:2)
+            ty2_h    = tybond_h(4:5)
+            tyl_h    = resonance(resonance_id)%atype(i)
+
+            if ( (linkqmtype(i,1) == ty1_h) .and. &
+                 (tyl_h(1:2) == ty2_h(1:2)) ) then
+              link_bondeq(resonance_id,i) = mm_top%bonds(l)%r_eq
+              link_kbond(resonance_id,i)  = &
+                  sqrt( mm_top%bonds(k)%k / mm_top%bonds(l)%k)
+              parameter_set = .true.
+              exit
+            elseif ( (linkqmtype(i,1) == ty2_h) .and. &
+                     (tyl_h(1:2) == ty1_h(1:2)) ) then
+              link_bondeq(resonance_id,i) = mm_top%bonds(l)%r_eq
+              link_kbond(resonance_id,i)  = &
+                  sqrt(mm_top%bonds(k)%k/mm_top%bonds(l)%k)
+              parameter_set = .true.
+              exit
+            endif
           enddo
-          if (parameter_set == 0) then
-             print*,'b) Parameters for angle: ',linkqmtype(i,j),'-',linkqmtype(i,1),'-',&
-                  attype(linkmm(i,1))
-             call die('No suitable parameter for Cqm-Cqm-Cm angle')
+
+          if ( .not. parameter_set ) then
+            write(6,*) 'get_link_ff_parameters: Missing parameters for bond: ',&
+                       linkqmtype(i,1), '-', resonance(resonance_id)%atype(i)
+            call die( 'ERROR: No suitable parameter for Cqm-LA bond.' )
           endif
 
-       enddo ! numlink
+          do j = 2, 4
+            if ( linkqm(i,j) == 0 ) cycle
 
-       do i=1,numlink
+            parameter_set = .false.
+            do l = 1, mm_top%nangles  !angles Cqm -- Cqm -- LA parameters 2 to 4
+              tyangle_h = mm_top%angles(l)%type
+              ty1_h = tyangle_h(1:2)
+              ty2_h = tyangle_h(4:5)
+              ty3_h = tyangle_h(7:8)
+              tyl_h = resonance(resonance_id)%atype(i)
 
-          tyl_h=resonance(resonance_id)%atype(i)
+              if ( (linkqmtype(i,j) == ty1_h) .and. &
+                   (linkqmtype(i,1) == ty2_h) .and. &
+                   (tyl_h(1:2) == ty3_h(1:2)) ) then
+                link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
+                parameter_set = .true.
+                exit
+              elseif ( (linkqmtype(i,j) == ty3_h) .and. &
+                       (linkqmtype(i,1) == ty2_h) .and. &
+                       (tyl_h(1:2) == ty1_h(1:2)) ) then
+                link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
+                parameter_set = .true.
+                exit
+              endif
+            enddo
 
-          if ('?'==tyl_h(2:2)) then
+            if ( .not. parameter_set ) then
+              write(6,*) 'get_link_ff_parameters: Missing parameters'//&
+                ' for angle: ', linkqmtype(i,j), '-', linkqmtype(i,1), &
+                '-', resonance(resonance_id)%atype(i)
+              call die( 'No suitable parameter for Cqm-Cqm-LA angle.' )
+            endif
+          enddo  ! j=2,4
+        endif  !  if ('?'==tyl_h(2))
+      enddo ! numlink
 
-             parameter_bond_set=0
-             bond_loop: do k=1,mm_top%nbonds         !	bond Cqm -- Cmm parameter 1
+      do i = 1, numlink ! 	angles Cqm -- Cmm -- X parameters 5 to 7
+      do j = 2, 4
+        if ( linkmm(i,j) == 0 ) cycle
+        do k = 1, mm_top%nangles
+          tyangle = mm_top%angles(k)%type
+          ty1 = tyangle(1:2)
+          ty2 = tyangle(4:5)
+          ty3 = tyangle(7:8)
 
-                parameter_set=0
-                tybond_h=mm_top%bonds(k)%type
-                ty1_h=tybond_h(1:2)
-                ty2_h=tybond_h(4:5)
+          if ( (linkqmtype(i,1) == ty1)     .and. &
+               (attype(linkmm(i,1)) == ty2) .and. &
+               (attype(linkmm(i,j)) == ty3) ) then
+            parametro(resonance_id,i,3+j,1) = k
+          elseif ( (linkqmtype(i,1) == ty3)     .and. &
+                   (attype(linkmm(i,1)) == ty2) .and. &
+                   (attype(linkmm(i,j)) == ty1) ) then
+            parametro(resonance_id,i,3+j,1) = k
+          endif
+        enddo
+      enddo
+      enddo
 
-                if ( linkqmtype(i,1)==ty1_h.and.tyl_h(1:1)==ty2_h(1:1)) then
-                   link_bondeq(resonance_id,i)= mm_top%bonds(k)%r_eq
-                   link_kbond(resonance_id,i) = sqrt( mm_top%bonds(parametro(resonance_id,i,1,1))%k &
-                                                      / mm_top%bonds(k)%k)
-                   parameter_set=1
-                   parameter_bond_set=k
-                else if (linkqmtype(i,1)==ty2_h.and.tyl_h(1:1)==ty1_h(1:1)) then
-                   link_bondeq(resonance_id,i)= mm_top%bonds(k)%r_eq
-                   link_kbond(resonance_id,i) = sqrt( mm_top%bonds(parametro(resonance_id,i,1,1))%k &
-                                                      / mm_top%bonds(k)%k)
-                   parameter_set=1
-                   parameter_bond_set=k
+      !	dihedral X--Cq -- Cmm--Y parameters 5 to 13
+      do i = 1, numlink
+      do jq = 2, 4
+        if ( linkqm(i,jq) == 0 ) exit ! no more neighbours
+
+        do jm = 2, 4
+          if ( linkmm(i,jm) == 0 ) exit ! only two MM neighbours
+
+          m = 0
+          do k = 1, mm_top%ndihe
+            tydihe = mm_top%dihedrals(k)%type
+            ty1 = tydihe(1:2)
+            ty2 = tydihe(4:5)
+            ty3 = tydihe(7:8)
+            ty4 = tydihe(10:11)
+
+            if ( ty1 == 'X ' ) then ! if X the same constant
+              if ( (linkqmtype(i,1) == ty2) .and. &
+                   (attype(linkmm(i,1)) == ty3) ) then
+                parametro(resonance_id,i,7+3*(jq-2)+jm-1,1) = k
+              elseif ( (linkqmtype(i,1) == ty3) .and. &
+                       (attype(linkmm(i,1)) == ty2) )  then
+                parametro(resonance_id,i,7+3*(jq-2)+jm-1,1) = k
+              endif
+
+            else ! if not X different constants
+              if ( (linkqmtype(i,jq)     == ty1) .and. &
+                   (linkqmtype(i,1)      == ty2) .and. &
+                   (attype(linkmm(i,1))  == ty3) .and. &
+                   (attype(linkmm(i,jm)) == ty4) ) then
+                parametro(resonance_id,i,7+3*(jq-2)+jm-1,1) = k
+
+                if ( perdihe2(k) < 0 ) then
+                  m = m +1
+                  parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)   = k
+                  parametro(resonance_id,i,7+3*(jq-2)+jm-1,m+1) = k+1
                 endif
-                if (parameter_set == 0) cycle bond_loop
+              elseif ( (linkqmtype(i,jq) == ty4) .and. &
+                       (linkqmtype(i,1)  == ty3) .and. &
+                       (attype(linkmm(i,1))  == ty2).and.&
+                       (attype(linkmm(i,jm)) == ty1) ) then
+                parametro(resonance_id,i,7+3*(jq-2)+jm-1,1) = k
 
-                do j=2,4
-
-                   if ( linkqm(i,j) == 0) cycle
-
-                   parameter_set=0
-                   do l=1,mm_top%nangles
-                      tyangle_h = mm_top%angles(l)%type
-                      ty1_h=tyangle_h(1:2)
-                      ty2_h=tyangle_h(4:5)
-                      ty3_h=tyangle_h(7:8)
-                      tyl_h=resonance(resonance_id)%atype(i)
-                      if ( linkqmtype(i,j)==ty1_h.and.linkqmtype(i,1)==ty2_h.and.&
-                           tyl_h(1:1)==ty3_h(1:1)) then
-                         link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
-                         parameter_set=1
-                         exit
-                      elseif ( linkqmtype(i,j)==ty3_h.and.linkqmtype(i,1)==ty2_h.and.&
-                           tyl_h(1:1)==ty1_h(1:1)) then
-                         link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
-                         parameter_set=1
-                         exit
-                      endif
-                   enddo
-                   if (parameter_set == 0)cycle bond_loop
-
-                enddo
-
-                if (parameter_set==1) exit bond_loop
-
-             enddo bond_loop
-
-             if (parameter_set == 0) then
-                write(6,*)
-                write(6,*)'WARNING'
-                write(6,*)'In Cqm-Cmm bond: ',linkqmtype(i,1),'-',attype(linkmm(i,1))
-                if (parameter_bond_set == 0) then
-                   write(6,*)'Default parameters set for Cqm-LA bond: ',linkqmtype(i,1),'-',resonance(resonance_id)%atype(i)
-                   call set_default_H_link_bond_parameters(linkqmtype(i,1),link_bondeq(resonance_id,i),&
-                   mm_top%bonds(parametro(resonance_id,i,1,1))%k,link_kbond(resonance_id,i))
+                if ( perdihe2(k) < 0 ) then
+                  m = m+1
+                  parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)   = k
+                  parametro(resonance_id,i,7+3*(jq-2)+jm-1,m+1) = k+1
                 endif
-                write(6,*)'Default parameters are set for angles:'
-                do j=2,4
-                   if ( linkqm(i,j) == 0) cycle
-                   link_kangle(resonance_id,i,j-1) = mm_top%angles(parametro(resonance_id,i,j,1))%k
-                   print*,'Angle: ',linkqmtype(i,j),'-',linkqmtype(i,1),'-',&
-                        resonance(resonance_id)%atype(i)
-                enddo
-             endif
+              endif
+            endif
+          enddo ! k
+        enddo   ! jm
+      enddo     ! jq
+      enddo     ! linkatoms
 
-          else ! if ('?'/=tyl_h(2))
+      !	dihedral Cq--Cmm--Y--Z parameters 14 to 22
+      do i  = 1, numlink
+      do jm = 2, 4
+        if ( linkmm(i,jm) == 0 ) exit
 
-             parameter_set=0
-             do l=1,mm_top%nbonds
-                tybond_h=mm_top%bonds(l)%type
-                ty1_h=tybond_h(1:2)
-                ty2_h=tybond_h(4:5)
-                tyl_h=resonance(resonance_id)%atype(i)
-                if ( linkqmtype(i,1)==ty1_h.and.tyl_h(1:2)==ty2_h(1:2)) then
-                   link_bondeq(resonance_id,i)= mm_top%bonds(l)%r_eq
-                   link_kbond(resonance_id,i) = sqrt( mm_top%bonds(k)%k/mm_top%bonds(l)%k)
-                   parameter_set=1
-                   exit
-                else if (linkqmtype(i,1)==ty2_h.and.tyl_h(1:2)==ty1_h(1:2)) then
-                   link_bondeq(resonance_id,i)= mm_top%bonds(l)%r_eq
-                   link_kbond(resonance_id,i) = sqrt(mm_top%bonds(k)%k/mm_top%bonds(l)%k)
-                   parameter_set=1
-                   exit
-                endif
-             enddo
-             if (parameter_set == 0) then
-                print*,'Parameters for bond: ',linkqmtype(i,1),'-',resonance(resonance_id)%atype(i)
-                call die('No suitable parameter for Cqm-LA bond')
-             endif
+        do j = 1, 3
+          if ( linkmm2(i,jm,j) == 0 ) exit
 
-             do j=2,4
+          m = 0
+          do k = 1, mm_top%ndihe
+            tydihe = mm_top%dihedrals(k)%type
+            ty1 = tydihe(1:2)
+            ty2 = tydihe(4:5)
+            ty3 = tydihe(7:8)
+            ty4 = tydihe(10:11)
 
-                if ( linkqm(i,j) == 0) cycle
+            if ( ty1 == 'X ' ) then ! if X the same constant
+              if ( (attype(linkmm(i,1))  == ty2) .and. &
+                   (attype(linkmm(i,jm)) == ty3) )  then
+                parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
+              elseif ( (attype(linkmm(i,1))  == ty3) .and. &
+                       (attype(linkmm(i,jm)) == ty2) ) then
+                parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
+              endif
 
-                parameter_set=0
-                do l=1,mm_top%nangles  ! 	angles Cqm -- Cqm -- LA parameters 2 to 4
-                   tyangle_h = mm_top%angles(l)%type
-                   ty1_h=tyangle_h(1:2)
-                   ty2_h=tyangle_h(4:5)
-                   ty3_h=tyangle_h(7:8)
-                   tyl_h=resonance(resonance_id)%atype(i)
-                   if ( linkqmtype(i,j)==ty1_h.and.linkqmtype(i,1)==ty2_h.and.&
-                        tyl_h(1:2)==ty3_h(1:2)) then
-                      link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
-                      parameter_set=1
+            else ! if not X different constants
+              if ( (linkqmtype(i,1)         == ty1) .and. &
+                   (attype(linkmm(i,1))     == ty2) .and. &
+                   (attype(linkmm(i,jm))    == ty3) .and. &
+                   (attype(linkmm2(i,jm,j)) == ty4) ) then
+
+                if ( perdihe2(k) < 0 ) then
+                  parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
+
+                  if ( perdihe2(k+1) < 0 ) then
+                    parametro(resonance_id,i,13+3*(jm-2)+j,2) = k+1
+
+                    if ( perdihe2(k+2) < 0 ) then
+                      parametro(resonance_id,i,13+3*(jm-2)+j,3) = k+2
+                      parametro(resonance_id,i,13+3*(jm-2)+j,4) = k+3
+                    else
+                      parametro(resonance_id,i,13+3*(jm-2)+j,3) = k+2
                       exit
-                   elseif ( linkqmtype(i,j)==ty3_h.and.linkqmtype(i,1)==ty2_h.and.&
-                        tyl_h(1:2)==ty1_h(1:2)) then
-                      link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
-                      parameter_set=1
-                      exit
-                   endif
-                enddo
-                if (parameter_set == 0) then
-                   print*,'Parameters for angle: ',linkqmtype(i,j),'-',linkqmtype(i,1),'-',&
-                        resonance(resonance_id)%atype(i)
-                   call die('No suitable parameter for Cqm-Cqm-LA angle')
-                endif
+                    endif
+                  else
+                    parametro(resonance_id,i,13+3*(jm-2)+j,2) = k+1
+                    exit
+                  endif
 
-             enddo  ! j=2,4
-
-          endif  !  if ('?'==tyl_h(2))
-
-       enddo ! numlink
-
-       !  H  alyphatihic (1) 340.0 1.090 or aromathic (2) 367.0 1.080
-
-       !	do i=1,numlink
-       !
-       !        if ( linkqmtype(i,1)=='CT'.or.linkqmtype(i,1)=='CF') then
-       !	kch(i)=340.0
-       !        rch(i)=1.09
-       !	elseif ( linkqmtype(i,1)=='CA'.or.linkqmtype(i,1)=='CB'.&
-       !     	or.linkqmtype(i,1)=='CC') then
-       !	kch(i)=367.0
-       !	rch(i)=1.08
-       !	else
-       !	write(*,*) 'Wrong Hlink type  ',linkqmtype(i,1)
-       !	STOP
-       !	endif
-       !	enddo
-
-       ! 	angles Cqm -- Cmm -- X parameters 5 to 7
-
-       do i=1,numlink
-          do j=2,4
-             if ( linkmm(i,j) == 0) cycle
-             do k=1,mm_top%nangles
-                tyangle = mm_top%angles(k)%type
-                ty1=tyangle(1:2)
-                ty2=tyangle(4:5)
-                ty3=tyangle(7:8)
-                if ( linkqmtype(i,1)==ty1.and.attype(linkmm(i,1))==ty2.and.&
-                     attype(linkmm(i,j))==ty3) then
-                   parametro(resonance_id,i,3+j,1)=k
-                elseif ( linkqmtype(i,1)==ty3.and.attype(linkmm(i,1))==ty2&
-                     .and.attype(linkmm(i,j))==ty1) then
-                   parametro(resonance_id,i,3+j,1)=k
-                endif
-             enddo
-          enddo
-       enddo
-
-       !	dihedral X--Cq -- Cmm--Y parameters 5 to 13
-
-       do i=1,numlink
-          do jq=2,4
-             ! no more neighbours -> out
-             if ( linkqm(i,jq) == 0) goto 40
-
-             do jm=2,4
-                ! only 2 mm neigh -> out
-                if ( linkmm(i,jm) == 0) goto 39
-
-                m=0
-                do k=1,mm_top%ndihe
-                   tydihe = mm_top%dihedrals(k)%type
-                   ty1=tydihe(1:2)
-                   ty2=tydihe(4:5)
-                   ty3=tydihe(7:8)
-                   ty4=tydihe(10:11)
-                   ! if X the same constant
-                   if ( ty1=='X ') then
-                      if ( linkqmtype(i,1)==ty2.and.&
-                           attype(linkmm(i,1))==ty3)  then
-                         parametro(resonance_id,i,7+3*(jq-2)+jm-1,1)=k
-                      elseif ( linkqmtype(i,1)==ty3.and.&
-                           attype(linkmm(i,1))==ty2)  then
-                         parametro(resonance_id,i,7+3*(jq-2)+jm-1,1)=k
-                      endif
-                      ! if not X different constants
-                   elseif ( ty1.ne.'X ') then
-                      if ( linkqmtype(i,jq)==ty1.and.linkqmtype(i,1)==&
-                           ty2.and.attype(linkmm(i,1))==ty3.and.&
-                           attype(linkmm(i,jm))==ty4) then
-                         parametro(resonance_id,i,7+3*(jq-2)+jm-1,1)=k
-
-                         if ( perdihe2(k).lt.0) then
-                            m=m+1
-                            parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)=k
-                            parametro(resonance_id,i,7+3*(jq-2)+jm-1,m+1)=k+1
-                         endif
-                      elseif ( linkqmtype(i,jq)==ty4.and.linkqmtype(i,1)==&
-                           ty3.and.attype(linkmm(i,1))==ty2.and.&
-                           attype(linkmm(i,jm))==ty1) then
-                         parametro(resonance_id,i,7+3*(jq-2)+jm-1,1)=k
-
-                         if ( perdihe2(k).lt.0) then
-                            m=m+1
-                            parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)=k
-                            parametro(resonance_id,i,7+3*(jq-2)+jm-1,m+1)=k+1
-                         endif
-                      endif
-                   endif
-                enddo
-39           enddo
-
-40        enddo
-       enddo
-
-       !	dihedral Cq--Cmm--Y--Z parameters 14 to 22
-
-       do i=1,numlink
-          do jm=2,4
-             if ( linkmm(i,jm) == 0) goto 51
-             do j=1,3
-                if ( linkmm2(i,jm,j) == 0) then
-                   goto 50
                 else
-                   m=0
-                   do k=1,mm_top%ndihe
-                      tydihe = mm_top%dihedrals(k)%type
-                      ty1=tydihe(1:2)
-                      ty2=tydihe(4:5)
-                      ty3=tydihe(7:8)
-                      ty4=tydihe(10:11)
-                      ! if X the same constant
-                      if ( ty1=='X ') then
-                         if ( attype(linkmm(i,1))==ty2.and. &
-                              attype(linkmm(i,jm))==ty3)  then
-                            parametro(resonance_id,i,13+3*(jm-2)+j,1)=k
-                         elseif ( attype(linkmm(i,1))==ty3.and. &
-                              attype(linkmm(i,jm))==ty2)  then
-                            parametro(resonance_id,i,13+3*(jm-2)+j,1)=k
-                         endif
-                         ! if not X different constants
-                      elseif ( ty1.ne.'X ') then
-
-                         if ( linkqmtype(i,1)==ty1.and.attype(linkmm(i,1))==&
-                              ty2.and.attype(linkmm(i,jm))==ty3.and.&
-                              attype(linkmm2(i,jm,j))==ty4) then
-
-                            if ( perdihe2(k).lt.0) then
-                               parametro(resonance_id,i,13+3*(jm-2)+j,1)=k
-                               if ( perdihe2(k+1).lt.0) then
-                                  parametro(resonance_id,i,13+3*(jm-2)+j,2)=k+1
-                                  if ( perdihe2(k+2).lt.0) then
-                                     parametro(resonance_id,i,13+3*(jm-2)+j,3)=k+2
-                                     parametro(resonance_id,i,13+3*(jm-2)+j,4)=k+3
-                                  else
-                                     parametro(resonance_id,i,13+3*(jm-2)+j,3)=k+2
-                                     goto 50
-                                  endif
-                               else
-                                  parametro(resonance_id,i,13+3*(jm-2)+j,2)=k+1
-                                  goto 50
-                               endif
-                            else
-                               parametro(resonance_id,i,13+3*(jm-2)+j,1)=k
-                               goto 50
-                            endif
-
-                         elseif ( linkqmtype(i,1)==ty4.and.attype(linkmm(i,1))==&
-                              ty3.and.attype(linkmm(i,jm))==ty2.and.&
-                              attype(linkmm2(i,jm,j))==ty1) then
-
-                            if ( perdihe2(k).lt.0) then
-                               parametro(resonance_id,i,13+3*(jm-2)+j,1)=k
-                               if ( perdihe2(k+1).lt.0) then
-                                  parametro(resonance_id,i,13+3*(jm-2)+j,2)=k+1
-                                  if ( perdihe2(k+2).lt.0) then
-                                     parametro(resonance_id,i,13+3*(jm-2)+j,3)=k+2
-                                     parametro(resonance_id,i,13+3*(jm-2)+j,4)=k+3
-                                  else
-                                     parametro(resonance_id,i,13+3*(jm-2)+j,3)=k+2
-                                     goto 50
-                                  endif
-                               else
-                                  parametro(resonance_id,i,13+3*(jm-2)+j,2)=k+1
-                                  goto 50
-                               endif
-                            else
-                               parametro(resonance_id,i,13+3*(jm-2)+j,1)=k
-                               goto 50
-                            endif
-
-                            ! one side or other
-                         endif
-                         ! with or without X
-                      endif
-                      ! end dihedrals
-                   enddo
+                  parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
+                  exit
                 endif
-                ! enddo for neigh 2, neigh 1, numlink
-50           enddo
-51        enddo
-          ! end numlink
-       enddo
 
-       ! end asignation
+              elseif ( (linkqmtype(i,1)         == ty4) .and. &
+                       (attype(linkmm(i,1))     == ty3) .and. &
+                       (attype(linkmm(i,jm))    == ty2) .and. &
+                       (attype(linkmm2(i,jm,j)) == ty1) ) then
+                if ( perdihe2(k) < 0 ) then
+                  parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
 
+                  if ( perdihe2(k+1) < 0 ) then
+                    parametro(resonance_id,i,13+3*(jm-2)+j,2) = k+1
+
+                    if ( perdihe2(k+2) < 0 ) then
+                      parametro(resonance_id,i,13+3*(jm-2)+j,3) = k+2
+                      parametro(resonance_id,i,13+3*(jm-2)+j,4) = k+3
+                    else
+                      parametro(resonance_id,i,13+3*(jm-2)+j,3) = k+2
+                      exit
+                    endif
+                  else
+                    parametro(resonance_id,i,13+3*(jm-2)+j,2) = k+1
+                    exit
+                  endif
+                else
+                  parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
+                  exit
+                endif
+              endif ! one side or other
+            endif ! with or without X
+          enddo ! end dihedrals
+        enddo ! for neigh 2, neigh 1, numlink
+      enddo
+      enddo ! numlink
     enddo  ! resonance_id
 
-    call de_alloc( perdihe2, 'perdihe2', 'get_link_ff')
+    call de_alloc( perdihe2, 'perdihe2', 'get_link_ff' )
   end subroutine get_link_ff_parameters
 
   !*************************************************************
