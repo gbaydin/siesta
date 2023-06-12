@@ -17,9 +17,6 @@ module linkatoms
   integer, allocatable :: parametro(:,:,:,:)
 
   real(dp) :: Elink
-  real(dp), pointer :: kch(:)
-  real(dp), pointer :: rch(:)
-  real(dp), pointer :: distl(:)
   real(dp), pointer :: link_bondeq(:,:)
   real(dp), pointer :: link_kbond(:,:)
   real(dp), pointer :: pclinkmm(:,:)
@@ -38,7 +35,7 @@ module linkatoms
   ! needs the linear combination of different ways (single and double bonds
   ! with the link atoms) to be able to model the system
 
-  integer :: num_resonances=1
+  integer :: num_resonances = 1
   type resonance_type
      real(dp) :: weight
      character(len=4), pointer :: atype(:)
@@ -80,10 +77,7 @@ contains
                    1, 3, 'link_kAngle', 'linkatoms' )
     allocate( parametro(num_resonances,numlink,25,4) )
 
-    nullify( kch, rch, distl, pclinkmm, Emlink )
-    call re_alloc( kch  , 1, numlink, 'kch'  , 'linkatoms' )
-    call re_alloc( rch  , 1, numlink, 'rch'  , 'linkatoms' )
-    call re_alloc( distl, 1, numlink, 'distl', 'linkatoms' )
+    nullify( pclinkmm, Emlink )
     call re_alloc( pclinkmm, 1, numlink, 1, 4, 'pclinkmm', 'linkatoms' )
     call re_alloc( Emlink  , 1, numlink, 1, 4, 'Emlink'  , 'linkatoms' )
     allocate( linkqmtype(numlink,4) )
@@ -112,12 +106,9 @@ contains
     call de_alloc( link_kAngle, 'link_kAngle', 'linkatoms' )
     nullify( rlink, fa_link, link_bondeq, link_kbond, link_kangle )
 
-    call de_alloc( kch     , 'kch'     , 'linkatoms' )
-    call de_alloc( rch     , 'rch'     , 'linkatoms' )
-    call de_alloc( distl   , 'distl'   , 'linkatoms' )
     call de_alloc( pclinkmm, 'pclinkmm', 'linkatoms' )
     call de_alloc( Emlink  , 'Emlink'  , 'linkatoms' )
-    nullify( kch, rch, distl, pclinkmm, Emlink )
+    nullify( pclinkmm, Emlink )
     deallocate( parametro, linkqmtype )
 
     if ( NSpecialLinkAtoms > 0 ) then
