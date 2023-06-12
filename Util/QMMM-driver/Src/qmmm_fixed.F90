@@ -257,8 +257,7 @@ contains
         do iat = 1, na_mm
           if ( aanum(iat) /= aa ) cycle
 
-          dist = dist2_v2( r_bak(1,iat) - cqm(1), r_bak(2,iat) - cqm(2), &
-                           r_bak(3,iat) - cqm(3) )
+          dist = dist2_v2( r_bak(:,iat), cqm(:) )
           if ( dist > mdist ) mdist = dist
         enddo
         mdist = sqrt(mdist)
@@ -268,8 +267,7 @@ contains
         dist2 = cut * cut
         do iat = 1, na_mm
           if ( (aaname(iat) == 'HOH') .and. (atname(iat) == 'O') ) then
-            dist = dist2_v2( r_bak(1,iat) - cqm(1), r_bak(2,iat) - cqm(2), &
-                             r_bak(3,iat) - cqm(3) )
+            dist = dist2_v2( r_bak(:,iat), cqm(:) )
 
             if ( dist > dist2 ) then
               blocklist(iat+na_qm)   = 1
@@ -277,8 +275,7 @@ contains
               blocklist(iat+na_qm+2) = 1
             endif
           elseif ( aaname(iat) /= 'HOH' ) then
-            dist = dist2_v2( r_bak(1,iat) - cqm(1), r_bak(2,iat) - cqm(2), &
-                             r_bak(3,iat) - cqm(3) )
+            dist = dist2_v2( r_bak(:,iat), cqm(:) )
 
             if ( dist > dist2 ) blocklist(iat+na_qm) = 1
           endif

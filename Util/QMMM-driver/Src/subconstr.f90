@@ -214,7 +214,7 @@ contains
                          istepconstr, ucell, lattice_type )
     !! Calculates restrained energies and forces contributions.
     use alloc    , only : re_alloc, de_alloc
-    use functions, only : dist_v2, scalar_v2, angle_v2, dihedro2_v2, &
+    use functions, only : norm_v2, scalar_v2, angle_v2, dihedro2_v2, &
                           diheforce2_v2
     use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector, reccel
@@ -271,12 +271,12 @@ contains
 
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                rdst(1), rdst(2), rdst(3) )
-        r12 = dist_v2( rdst(1), rdst(2), rdst(3) )
+        r12 = norm_v2( rdst )
 
         rdst(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(4))
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                rdst(1), rdst(2), rdst(3) )
-        r34  = dist_v2( rdst(1), rdst(2), rdst(3) )
+        r34  = norm_v2( rdst )
         rtot = r34 - r12
 
         rt(irestr) = rtot
@@ -312,7 +312,7 @@ contains
 
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                rdst(1), rdst(2), rdst(3) )
-        rtot       = dist_v2( rdst(1), rdst(2), rdst(3) )
+        rtot       = norm_v2( rdst )
         rt(irestr) = rtot
         req        = r0(irestr)
         kf         = kforce(irestr)
@@ -335,17 +335,16 @@ contains
         rdst32(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(2))
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                rdst32(1), rdst32(2), rdst32(3) )
-        rtot = angle_v2( rdst12(1), rdst12(2), rdst12(3), &
-                         rdst32(1), rdst32(2), rdst32(3) )
+
+        rtot       = angle_v2( rdst12, rdst32 )
         rt(irestr) = rtot
         req        = r0(irestr)
         kf         = kforce(irestr)
 
-        scal = scalar_v2( rdst12(1), rdst12(2), rdst12(3), &
-                          rdst32(1), rdst32(2), rdst32(3) )
-        r12 = dist_v2( rdst12(1), rdst12(2), rdst12(3) )
-        r32 = dist_v2( rdst32(1), rdst32(2), rdst32(3) )
-        fce = kf * (rtot - req) * ang_conv
+        scal = scalar_v2( rdst12, rdst32 )
+        r12  = norm_v2( rdst12 )
+        r32  = norm_v2( rdst32 )
+        fce  = kf * (rtot - req) * ang_conv
 
         scal = scal / ( r12 * r12 * r32 * r32 )
 
@@ -375,12 +374,9 @@ contains
 
       case (4) ! Dihedral restraint.
         ratom(1:4) = atmsrestr(irestr,1:4)
-        rtot = dihedro2_v2( &
-          rclas(1,ratom(1)), rclas(2,ratom(1)), rclas(3,ratom(1)), &
-          rclas(1,ratom(2)), rclas(2,ratom(2)), rclas(3,ratom(2)), &
-          rclas(1,ratom(3)), rclas(2,ratom(3)), rclas(3,ratom(3)), &
-          rclas(1,ratom(4)), rclas(2,ratom(4)), rclas(3,ratom(4)), &
-          amber_cell, amber_kcell, lattice_type )
+        rtot = dihedro2_v2( rclas(:,ratom(1)), rclas(:,ratom(2)), &
+                            rclas(:,ratom(3)), rclas(:,ratom(4)), &
+                            amber_cell, amber_kcell, lattice_type )
 
         req = r0(irestr)
         kf  = kforce(irestr)
@@ -433,8 +429,8 @@ contains
                                rdst12(1), rdst12(2), rdst12(3) )
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                rdst34(1), rdst34(2), rdst34(3) )
-        r12 = dist_v2( rdst12(1), rdst12(2), rdst12(3) )
-        r34 = dist_v2( rdst34(1), rdst34(2), rdst34(3) )
+        r12 = norm_v2( rdst12 )
+        r34 = norm_v2( rdst34 )
 
         rtot = r34 + r12
 
@@ -473,10 +469,10 @@ contains
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                rdst78(1), rdst78(2), rdst78(3) )
 
-        r12  = dist_v2( rdst12(1), rdst12(2), rdst12(3) )
-        r34  = dist_v2( rdst34(1), rdst34(2), rdst34(3) )
-        r56  = dist_v2( rdst56(1), rdst56(2), rdst56(3) )
-        r78  = dist_v2( rdst78(1), rdst78(2), rdst78(3) )
+        r12  = norm_v2( rdst12 )
+        r34  = norm_v2( rdst34 )
+        r56  = norm_v2( rdst56 )
+        r78  = norm_v2( rdst78 )
         rtot = ( r34 + r12 ) - ( r56 + r78 )
 
         rt(irestr) = rtot
@@ -522,7 +518,7 @@ contains
         rdst12(1:3) = rclas(1:3,ratom(1)) - rp(1:3)
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                rdst12(1), rdst12(2), rdst12(3) )
-        rtot = dist_v2( rdst12(1), rdst12(2), rdst12(3) )
+        rtot = norm_v2( rdst12 )
 
         rt(irestr) = rtot
         req        = r0(irestr)
@@ -544,7 +540,7 @@ contains
           rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1,ratom(2))
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                  rdst12(1), rdst12(2), rdst12(3) )
-          r12 = dist_v2( rdst12(1), rdst12(2), rdst12(3) )
+          r12 = norm_v2( rdst12 )
 
           rtot = rtot + coef(irestr,idst) * r12
         enddo
@@ -561,7 +557,7 @@ contains
           rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1,ratom(2))
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                  rdst12(1), rdst12(2), rdst12(3) )
-          r12 = dist_v2( rdst12(1), rdst12(2), rdst12(3) )
+          r12 = norm_v2( rdst12 )
 
           rdst(1:3)   =  rdst12(1:3) * 2.0_dp * kf * (rtot - req) / r12
           fnew(1:3,1) = -rdst(1:3) * coef(irestr,idst)

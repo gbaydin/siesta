@@ -204,7 +204,7 @@ contains
     ! Calculates the water restraint potential if needed.
     if ( water .and. upd_ngb ) &
       call waters( na_qm, na_mm, natot, rclas, masst, noaa, noat, &
-                   ewat, fwat, amber_cell )
+                   ewat, fwat, amber_cell, latt_typ )
 
     ! Total energy and forces.
     Etot_amber = Ebond_amber + Eangle_amber + Edihe_amber + Eimp_amber + &
@@ -236,7 +236,7 @@ contains
   subroutine amber_bonds( na_mm, mm_connectivity, ramber, Ebond_amber, attype, mm_top, &
                           fcebond_amber, stress_amber, cell, kcell, cell_v, latt_typ )
     !! Calculates energies and forces resulting from harmonic bonds.
-    use functions, only : dist_v2
+    use functions, only : norm_v2
     use qmmm_pbc , only : pbc_displ_vector
 
     implicit none
@@ -304,7 +304,7 @@ contains
       dr(1:3) = ramber(1:3,iat) - ramber(1:3,mm_connectivity(iat)%bond_at(jat))
 
       call pbc_displ_vector( latt_typ, cell, kcell, dr(1), dr(2), dr(3) )
-      rij         = dist_v2( dr(1), dr(2), dr(3) )
+      rij         = norm_v2( dr )
       Ebond_amber = Ebond_amber + mm_top%bonds( ng1type(iat,jat) )%k * &
                     (rij - mm_top%bonds( ng1type(iat,jat) )%r_eq )**2
 
@@ -326,7 +326,7 @@ contains
                            fceangle_amber, stress_amber,&
                            cell, kcell, cell_v, latt_typ )
     !! Calculates energies and forces resulting from harmonic angles.
-    use functions, only : scalar_v2, dist_v2, angle_v2
+    use functions, only : scalar_v2, norm_v2, angle_v2
     use qmmm_pbc , only : pbc_displ_vector
 
     implicit none
@@ -433,15 +433,15 @@ contains
       call pbc_displ_vector( latt_typ, cell, kcell, dr12(1), dr12(2), dr12(3) )
       call pbc_displ_vector( latt_typ, cell, kcell, dr32(1), dr32(2), dr32(3) )
 
-      angle_v = angle_v2( dr12(1), dr12(2), dr12(3), dr32(1), dr32(2), dr32(3) )
+      angle_v = angle_v2( dr12, dr32 )
 
       Eangle_amber = Eangle_amber + mm_top%angles( angetype(iat,jang) )%k  * &
                      ( ( angle_v - mm_top%angles( angetype(iat,jang) )%r_eq )&
                      * ang_u ) **2
 
-      r12  = dist_v2( dr12(1), dr12(2), dr12(3) )
-      r32  = dist_v2( dr32(1), dr32(2), dr32(3) )
-      scal = scalar_v2( dr12(1), dr12(2), dr12(3), dr32(1), dr32(2), dr32(3) )
+      r12  = norm_v2( dr12 )
+      r32  = norm_v2( dr32 )
+      scal = scalar_v2( dr12, dr32 )
       scal = scal / ( r12 * r12 * r32 * r32 )
 
       dr12r32(1:3) = r32 * dr12(1:3) / r12
@@ -469,14 +469,14 @@ contains
       call pbc_displ_vector( latt_typ, cell, kcell, dr12(1), dr12(2), dr12(3) )
       call pbc_displ_vector( latt_typ, cell, kcell, dr32(1), dr32(2), dr32(3) )
 
-      angle_v = angle_v2( dr12(1), dr12(2), dr12(3), dr32(1), dr32(2), dr32(3) )
+      angle_v = angle_v2( dr12, dr32 )
 
       Eangle_amber = Eangle_amber + mm_top%angles( angmtype(iat,jang) )%k * &
                      ( ( angle_v - mm_top%angles( angmtype(iat,jang) )%r_eq ) * ang_u ) **2
 
-      r12  = dist_v2( dr12(1), dr12(2), dr12(3) )
-      r32  = dist_v2( dr32(1), dr32(2), dr32(3) )
-      scal = scalar_v2( dr12(1), dr12(2), dr12(3), dr32(1), dr32(2), dr32(3) )
+      r12  = norm_v2( dr12 )
+      r32  = norm_v2( dr32 )
+      scal = scalar_v2( dr12, dr32 )
       scal = scal / ( r12 * r12 * r32 * r32 )
 
       dscalar(1:3) = - ( dr12(1:3) + dr32(1:3) )
@@ -695,12 +695,9 @@ contains
       at_dih(1:3) = mm_connectivity(iat)%dihe_at(ldihe,1:3)
       if ( any(at_dih(1:3) == 0) ) cycle
 
-      dihedral    = dihedro_v2( ramber(1,iat), ramber(2,iat), ramber(3,iat), &
-                                ramber(1,at_dih(1)), ramber(2,at_dih(1)), &
-                                ramber(3,at_dih(1)), ramber(1,at_dih(2)), &
-                                ramber(2,at_dih(2)), ramber(3,at_dih(2)), &
-                                ramber(1,at_dih(3)), ramber(2,at_dih(3)), &
-                                ramber(3,at_dih(3)), cell, kcell, latt_typ )
+      dihedral    = dihedro_v2( ramber(:,iat)      , ramber(:,at_dih(1)),&
+                                ramber(:,at_dih(2)), ramber(:,at_dih(3)),&
+                                cell, kcell, latt_typ )
 
       if ( evaldihelog(iat,ldihe) ) then
         do idihe = 1, 5
@@ -749,12 +746,9 @@ contains
       at_dih(1:3) = mm_connectivity(iat)%dihm_at(ldihe,1:3)
       if ( any(at_dih(1:3) == 0) ) cycle
 
-      dihedral    = dihedro_v2( ramber(1,iat), ramber(2,iat), ramber(3,iat), &
-                                ramber(1,at_dih(1)), ramber(2,at_dih(1)), &
-                                ramber(3,at_dih(1)), ramber(1,at_dih(2)), &
-                                ramber(2,at_dih(2)), ramber(3,at_dih(2)), &
-                                ramber(1,at_dih(3)), ramber(2,at_dih(3)), &
-                                ramber(3,at_dih(3)), cell, kcell, latt_typ )
+      dihedral    = dihedro_v2( ramber(:,iat)      , ramber(:,at_dih(1)),&
+                                ramber(:,at_dih(2)), ramber(:,at_dih(3)),&
+                                cell, kcell, latt_typ )
 
       if ( evaldihmlog(iat,ldihe) ) then
         do idihe = 1, 5
@@ -913,12 +907,8 @@ contains
     do jimp = 1, mm_connectivity(iat)%nimp
       at_i(1:3) = mm_connectivity(iat)%imp_at(jimp,1:3)
 
-      dihedral = dihedro_v2( ramber(1,at_i(1)), ramber(2,at_i(1)), &
-                             ramber(3,at_i(1)), ramber(1,at_i(2)), &
-                             ramber(2,at_i(2)), ramber(3,at_i(2)), &
-                             ramber(1,at_i(3)), ramber(2,at_i(3)), &
-                             ramber(3,at_i(3)), ramber(1,at_i(4)), &
-                             ramber(2,at_i(4)), ramber(3,at_i(4)), &
+      dihedral = dihedro_v2( ramber(:,at_i(1)), ramber(:,at_i(2)), &
+                             ramber(:,at_i(3)), ramber(:,at_i(4)), &
                              cell, kcell, latt_typ )
 
       iimp       = impty(iat,jimp)
@@ -1056,16 +1046,13 @@ contains
     call reccel( 3, cell, kcell, 0 )
 
     n1max = int( kewald_cutoff / ( twopi* sqrt( &
-                scalar_v2(kcell(1,1), kcell(1,2), kcell(1,3), &
-                          kcell(1,1), kcell(1,2), kcell(1,3)) ) ) )
+                scalar_v2( kcell(1,:), kcell(1,:) ) ) ) )
 
     n2max = int( kewald_cutoff / ( twopi* sqrt( &
-                scalar_v2(kcell(2,1), kcell(2,2), kcell(2,3), &
-                          kcell(2,1), kcell(2,2), kcell(2,3)) ) ) )
+                scalar_v2( kcell(2,:), kcell(2,:) ) ) ) )
 
     n3max = int( kewald_cutoff / ( twopi* sqrt( &
-                scalar_v2(kcell(3,1), kcell(3,2), kcell(3,3), &
-                          kcell(3,1), kcell(3,2), kcell(3,3)) ) ) )
+                scalar_v2( kcell(3,:), kcell(3,:) ) ) ) )
 
     kcut2 = kewald_cutoff * kewald_cutoff
 
@@ -1720,10 +1707,11 @@ contains
   end subroutine coulomb_cutoff
 
   subroutine waters( na_qm, na_mm, natot, rclas, masst, noaa, noat, &
-                     ewat, fwat, cell )
+                     ewat, fwat, cell, latt_typ )
     !! Calculates the restraint potential for water molecules. There are
     !! no stress contributions here.
-    use functions, only : dist
+    use functions, only : norm_v2
+    use qmmm_pbc , only : pbc_displ_vector, reccel
 
     implicit none
     integer         , intent(in)  :: na_qm
@@ -1742,13 +1730,15 @@ contains
       !! Atomic masses.
     real(dp)        , intent(in)  :: cell(3,3)
       !! Periodic cell vectors.
+    character(len=1) , intent(in) :: latt_typ
+      !! Lattice type.
     real(dp)        , intent(out) :: ewat
       !! Energy contribution of the water restraint potential.
     real(dp)        , intent(out) :: fwat(3,na_mm)
       !! Forces contribution of the water restraint potential.
 
     integer  :: watlistnum, iat, iwat
-    real(dp) :: rwat, m_center(3), rij, kte, dist2, mdist, drw(3)
+    real(dp) :: rwat, m_center(3), rij, kte, dist2, mdist, drw(3), kcell(3,3)
 
     integer , allocatable :: watlist(:)
     real(dp), allocatable :: ramber(:,:)
@@ -1784,12 +1774,16 @@ contains
     ramber = 0.0_dp
     ramber(1:3,1:na_mm) = rclas(1:3,na_qm+1:natot) * 0.529177_dp
 
+    call reccel( 3, cell, kcell, 0 )
+
     iwat = 1
     do iat=1, na_mm
       if ( .not. ((noaa(iat) == 'HOH') .and. (noat(iat) == 'O')) ) cycle
 
-      rij = dist(ramber(1,iat), ramber(2,iat), ramber(3,iat), &
-                  m_center(1), m_center(2), m_center(3), cell )
+      drw(1:3) = ramber(1:3,iat) - m_center(1:3)
+      call pbc_displ_vector( latt_typ, cell, kcell, &
+                             drw(1), drw(2), drw(3) )
+      rij = norm_v2( drw )
 
       ! We check if the water is in the buffer zone.
       if ( rij < rwat ) cycle
@@ -1805,14 +1799,15 @@ contains
     ! Calculation of energy and forces contribution.
     do iwat = 1, watlistnum
       iat = watlist(iwat)
-      rij = dist( ramber(1,iat), ramber(2,iat), ramber(3,iat), &
-                  m_center(1)  , m_center(2)  , m_center(3)  , cell )
+
+      drw(1:3) = ramber(1:3,iat) - m_center(1:3)
+      call pbc_displ_vector( latt_typ, cell, kcell, &
+                             drw(1), drw(2), drw(3) )
+      rij = norm_v2( drw )
       if ( rij < rwat ) cycle
 
       ewat = ewat + kte * ( ( rij - rwat )**2 )
-
-      drw(1:3) = ( ramber(1:3,iat) - m_center(1:3) ) / rij
-      drw(1:3) = 2.0_dp * kte * (rij - rwat) * drw(1:3)
+      drw(1:3) = 2.0_dp * kte * (rij - rwat) * drw(1:3) / rij
 
       fwat(1:3,iat) = fwat(1:3,iat) - drw(1:3)
     enddo

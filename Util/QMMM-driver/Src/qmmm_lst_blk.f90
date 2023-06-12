@@ -110,9 +110,7 @@ contains
           iat = 1
 
           do ires = 1, nroaa
-            dist = dist2_v2( rclas(1,qat) - cm(1,ires), &
-                             rclas(2,qat) - cm(2,ires), &
-                             rclas(3,qat) - cm(3,ires) )
+            dist = dist2_v2( rclas(:,qat), cm(:,ires) )
             do jat = 1, atxres(ires)
               if ( dist2 > dist ) listqmmm(iat) = 0
               iat = iat +1
@@ -176,9 +174,7 @@ contains
           iat = 1
 
           do ires = 1, nroaa
-            dist = dist2_v2( rclas(1,qat) - cm(1,ires), &
-                             rclas(2,qat) - cm(2,ires), &
-                             rclas(3,qat) - cm(3,ires) )
+            dist = dist2_v2( rclas(:,qat), cm(:,ires) )
 
             do jat = 1, atxres(ires)
               if ( dist2 > dist ) blockqmmm(iat) = 0

@@ -179,7 +179,7 @@ contains
   subroutine get_numlink( na_qm, na_mm, rqm, rmm, attype, qmtype, &
                           mm_top, deb, cell, lattice_type )
     use alloc      , only : de_alloc, re_alloc
-    use functions  , only : dist_v2
+    use functions  , only : norm_v2
     use m_qmmm_fdf , only : fdf_block_qmmm
     use mm_topology, only : fftopology
     use qmmm_pbc   , only : pbc_displ_vector, reccel
@@ -262,13 +262,13 @@ contains
       dr = rqm(:,i) - rmm(:,1)
 
       call pbc_displ_vector( lattice_type, cell, kcell, dr(1), dr(2), dr(3) )
-      rmin(i)   = dist_v2( dr(1), dr(2), dr(3) )
+      rmin(i)   = norm_v2( dr )
       min_at(i) = 1
 
       do j = 2, na_mm
         dr = rqm(:,i) - rmm(:,j)
         call pbc_displ_vector( lattice_type, cell, kcell, dr(1), dr(2), dr(3) )
-        r1 = dist_v2( dr(1), dr(2), dr(3) )
+        r1 = norm_v2( dr )
         if ( r1 <= rmin(i) ) then
            rmin(i)   = r1
            min_at(i) = j
@@ -335,7 +335,7 @@ contains
                     rqm, rmm, nspec, deb, cell, lattice_type )
     use alloc       , only : de_alloc, re_alloc
     use fdf         , only : fdf_string
-    use functions   , only : dist_v2
+    use functions   , only : norm_v2
     use m_qmmm_fdf  , only : fdf_block_qmmm
     use mm_topology , only : fftopology, atom_connect_t
     use qmmm_pbc    , only : pbc_displ_vector, reccel
@@ -472,13 +472,13 @@ contains
 
       dr = rqm(:,i) - rmm(:,1)
       call pbc_displ_vector( lattice_type, cell, kcell, dr(1), dr(2), dr(3) )
-      rmin(i)   = dist_v2( dr(1), dr(2), dr(3) )
+      rmin(i)   = norm_v2( dr )
       min_at(i) = 1
 
       do j = 2, na_mm
         dr = rqm(:,i) - rmm(:,j)
         call pbc_displ_vector( lattice_type, cell, kcell, dr(1), dr(2), dr(3) )
-        r1 = dist_v2( dr(1), dr(2), dr(3) )
+        r1 = norm_v2( dr )
         if ( r1 <= rmin(i) ) then
           rmin(i)   = r1
           min_at(i) = j
@@ -581,7 +581,7 @@ contains
 
           dr = rqm(:,linkqm(i,1)) - rmm(:,j)
           call pbc_displ_vector(lattice_type, cell, kcell, dr(1), dr(2), dr(3))
-          r1 = dist_v2( dr(1), dr(2), dr(3) )
+          r1 = norm_v2( dr )
 
           if ( r1 <= rmin(i) ) then
             rmin(i)   = r1
@@ -1096,7 +1096,7 @@ contains
                     Ener, lattice_type, cell )
 
     use alloc      , only : de_alloc, re_alloc
-    use functions  , only : angle_v2, scalar_v2, dist_v2, dihedro_v2, &
+    use functions  , only : angle_v2, scalar_v2, norm_v2, dihedro_v2, &
                             diheforce_v2
     use mm_topology, only : fftopology
     use qmmm_pbc   , only : pbc_displ_vector, reccel
@@ -1162,7 +1162,7 @@ contains
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                  dr(1), dr(2), dr(3) )
 
-          rij = dist_v2( dr(1), dr(2), dr(3) )
+          rij = norm_v2( dr )
           Elink_for_h_atom = Elink_for_h_atom &
                            + mm_top%bonds(k)%k * (rij - mm_top%bonds(k)%r_eq)**2
 
@@ -1194,16 +1194,16 @@ contains
                                  dr12(1), dr12(2), dr12(3))
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                  dr32(1), dr32(2), dr32(3))
-          angulo = angle_v2( dr12(1), dr12(2), dr12(3), dr32(1), dr32(2), dr32(3))
+          angulo = angle_v2( dr12, dr32 )
 
           h_kangle = mm_top%angles(k)%k - link_kangle(resonance_id,i,j-1)
 
           Elink_for_h_atom = Elink_for_h_atom + h_kangle * &
                              ( (angulo - mm_top%angles(k)%r_eq) * ang_fac ) **2
 
-          scal = scalar_v2(dr12(1), dr12(2), dr12(3), dr32(1), dr32(2), dr32(3))
-          r12  = dist_v2( dr12(1), dr12(2), dr12(3) )
-          r32  = dist_v2( dr32(1), dr32(2), dr32(3) )
+          scal = scalar_v2( dr12, dr32 )
+          r12  = norm_v2( dr12 )
+          r32  = norm_v2( dr32 )
           dr12r32 = r12 * r32
 
           dang(:) = ( dr32(:) - scal * dr12(:) / (r12*r12) ) / dr12r32
@@ -1251,17 +1251,15 @@ contains
                                  dr12(1), dr12(2), dr12(3) )
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                  dr32(1), dr32(2), dr32(3) )
-          angulo = angle_v2( dr12(1), dr12(2), dr12(3), &
-                             dr32(1), dr32(2), dr32(3) )
+          angulo = angle_v2( dr12, dr32 )
 
           Elink_for_h_atom = Elink_for_h_atom + mm_top%angles(k)%k * &
                         ((angulo - mm_top%angles(k)%r_eq)* ang_fac)**2
 
-          scal = scalar_v2( dr12(1), dr12(2), dr12(3), &
-                            dr32(1), dr32(2), dr32(3) )
+          scal = scalar_v2( dr12, dr32 )
 
-          r12 = dist_v2( dr12(1), dr12(2), dr12(3))
-          r32 = dist_v2( dr32(1), dr32(2), dr32(3))
+          r12 = norm_v2( dr12 )
+          r32 = norm_v2( dr32 )
           dr12r32  = r12 * r32
           h_kangle = mm_top%angles(k)%k
 
@@ -1307,12 +1305,8 @@ contains
 
           if ( any(at_id(:) == 0 ) ) cycle
 
-          dihedral = dihedro_v2( r_mm(1,at_id(1))/Ang, r_mm(2,at_id(1))/Ang,&
-                                 r_mm(3,at_id(1))/Ang, r_mm(1,at_id(2))/Ang,&
-                                 r_mm(2,at_id(2))/Ang, r_mm(3,at_id(2))/Ang,&
-                                 r_mm(1,at_id(3))/Ang, r_mm(2,at_id(3))/Ang,&
-                                 r_mm(3,at_id(3))/Ang, r_mm(1,at_id(4))/Ang,&
-                                 r_mm(2,at_id(4))/Ang, r_mm(3,at_id(4))/Ang,&
+          dihedral = dihedro_v2( r_mm(:,at_id(1))/Ang, r_mm(:,at_id(2))/Ang,&
+                                 r_mm(:,at_id(3))/Ang, r_mm(:,at_id(4))/Ang,&
                                  amber_cell, amber_kcell, lattice_type )
 
           ! who many parameters for dihedrals 7 to 16
@@ -1358,12 +1352,8 @@ contains
 
             if ( any(at_id(:) == 0 ) ) cycle
 
-            dihedral = dihedro_v2( r_mm(1,at_id(1))/Ang, r_mm(2,at_id(1))/Ang, &
-                                   r_mm(3,at_id(1))/Ang, r_mm(1,at_id(2))/Ang, &
-                                   r_mm(2,at_id(2))/Ang, r_mm(3,at_id(2))/Ang, &
-                                   r_mm(1,at_id(3))/Ang, r_mm(2,at_id(3))/Ang, &
-                                   r_mm(3,at_id(3))/Ang, r_mm(1,at_id(4))/Ang, &
-                                   r_mm(2,at_id(4))/Ang, r_mm(3,at_id(4))/Ang, &
+            dihedral = dihedro_v2( r_mm(:,at_id(1))/Ang, r_mm(:,at_id(2))/Ang,&
+                                   r_mm(:,at_id(3))/Ang, r_mm(:,at_id(4))/Ang,&
                                    amber_cell, amber_kcell, lattice_type )
 
             l = 16 + 3 *( jm - 2 ) + jq
@@ -1405,7 +1395,7 @@ contains
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                dversor(1), dversor(2), dversor(3) )
 
-        rhq = dist_v2( dversor(1), dversor(2), dversor(3) )
+        rhq = norm_v2( dversor )
         dversor(1:3) = dversor(1:3) / rhq
 
         ip = dversor(1) * fa_link(resonance_id,1,i) + &
@@ -1425,7 +1415,7 @@ contains
 
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
                                dang(1), dang(2), dang(3) )
-        rqm = dist_v2( dang(1), dang(2), dang(3) )
+        rqm = norm_v2( dang )
 
         flink(:,at_id(2)) = flink(:,at_id(2)) + fpp(:) * rhq / rqm
         flink(:,at_id(1)) = flink(:,at_id(1)) + fpp(:) * (1.0_dp - rhq / rqm)
@@ -1443,7 +1433,7 @@ contains
 
   ! calculates HL position
   subroutine link3( rclas, na_qm, natot, mm_top, cell, lattice_type )
-    use functions  , only : dist_v2
+    use functions  , only : norm_v2
     use mm_topology, only : fftopology
     use qmmm_pbc   , only : pbc_displ_vector, reccel
     use units      , only : Ang
@@ -1469,7 +1459,7 @@ contains
       dr(:) = rclas(:,at_id(2)) - rclas(:,at_id(1))
       call pbc_displ_vector( lattice_type, cell, kcell, &
                              dr(1), dr(2), dr(3) )
-      dist = dist_v2( dr(1), dr(2), dr(3) )
+      dist = norm_v2( dr )
       dr(:) = dr(:) / dist
 
       k = parametro(resonance_id,i,1,1)

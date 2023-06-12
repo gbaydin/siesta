@@ -4,11 +4,10 @@ module functions
   use precision, only : dp
 
   implicit none
-  public :: dist
-  public :: dist_v2
   public :: dist2_v2
   public :: angle_v2
   public :: scalar_v2
+  public :: norm_v2
   public :: scalar_vec
   public :: vec_norm
   public :: vec_norm2
@@ -23,106 +22,35 @@ module functions
 
 contains
 
-  function dist_pbc( r1, r2, r_size ) result ( dr )
-    !! Calculates the distance along an axis between to points,
-    !! taking into account periodic boundary conditions.
-    implicit none
-    real(dp), intent(in) :: r1
-      !! Coordinate for the first point along the axis.
-    real(dp), intent(in) :: r2
-      !! Coordinate for the second point along the axis.
-    real(dp), intent(in) :: r_size
-      !! Size of the cell along the axis.
-
-    real(dp) :: dr
-
-    dr = r1 - r2
-    dr = dr - ANINT( dr / r_size ) * r_size
-  end function dist_pbc
-
-  function dist( x1, y1, z1, x2, y2, z2, cell ) result( dist_t )
-    !! Calculates the distance between two points taking into account
-    !! periodic boundary conditions.
+  function dist2_v2( r1, r2 ) result( dv2 )
+    !! Calculates the squared norm of a distance between two points.
     use precision, only : dp
 
     implicit none
-    real(dp), intent(in) :: x1
-      !! X coordinate for the first point.
-    real(dp), intent(in) :: y1
-      !! Y coordinate for the first point.
-    real(dp), intent(in) :: z1
-      !! Z coordinate for the first point.
-    real(dp), intent(in) :: x2
-      !! X coordinate for the second point.
-    real(dp), intent(in) :: y2
-      !! Y coordinate for the second point.
-    real(dp), intent(in) :: z2
-      !! Z coordinate for the second point.
-    real(dp), intent(in) :: cell(3,3)
-      !! Periodic cell vectors.
-
-    real(dp) :: dx, dy, dz, dist_t
-
-    dx = dist_pbc( x1, x2, cell(1,1) )
-    dy = dist_pbc( y1, y2, cell(2,2) )
-    dz = dist_pbc( z1, z2, cell(3,3) )
-
-    dist_t = dist_v2( dx, dy, dz )
-  end function dist
-
-  function dist_v2( dx, dy, dz ) result( dv2 )
-    !! Calculates the norm of a distance vector.
-    use precision, only : dp
-    implicit none
-    real(dp) :: dx
-      !! Distance along the X axis.
-    real(dp) :: dy
-      !! Distance along the Y axis.
-    real(dp) :: dz
-      !! Distance along the Z axis.
+    real(dp) :: r1(3)
+      !! Point 1.
+    real(dp) :: r2(3)
+      !! Point 2.
     real(dp) :: dv2
+    real(dp) :: dr(3)
 
-    dv2 = dx * dx + dy * dy + dz * dz
-    dv2 = sqrt( dv2 )
-  end function dist_v2
-
-  function dist2_v2( dx, dy, dz ) result( dv2 )
-    !! Calculates the squared norm of a distance vector.
-    use precision, only : dp
-
-    implicit none
-    real(dp) :: dx
-      !! Distance along the X axis.
-    real(dp) :: dy
-      !! Distance along the Y axis.
-    real(dp) :: dz
-      !! Distance along the Z axis.
-    real(dp) :: dv2
-
-    dv2 = dx * dx + dy * dy + dz * dz
+    dr  = r1 - r2
+    dv2 = scalar_v2( dr, dr )
   end function dist2_v2
 
-  function angle_v2( dx12, dy12, dz12, dx32, dy32, dz32 ) result( angle_t )
+  function angle_v2( dr12, dr32 ) result( angle_t )
     !! Calculates the angle between two vectors sharing a point.
     use precision, only : dp
     implicit none
 
-    real(dp) :: dx12
-      !! Distance along the X axis for vector 1.
-    real(dp) :: dy12
-      !! Distance along the Y axis for vector 1.
-    real(dp) :: dz12
-      !! Distance along the Z axis for vector 1.
-    real(dp) :: dx32
-      !! Distance along the X axis for vector 2.
-    real(dp) :: dy32
-      !! Distance along the Y axis for vector 2.
-    real(dp) :: dz32
-      !! Distance along the Z axis for vector 2.
+    real(dp) :: dr12(3)
+      !! Vector 1.
+    real(dp) :: dr32(3)
+      !! Vector 2.
     real(dp) :: angle_t, scalarp
 
-    scalarp = dx12 * dx32 + dy12 * dy32 + dz12 * dz32
-    angle_t = dist_v2( dx12, dy12, dz12 ) * dist_v2( dx32, dy32, dz32 )
+    scalarp = dr12(1) * dr32(1) + dr12(2) * dr32(2) + dr12(3) * dr32(3)
+    angle_t = norm_v2( dr12 ) * norm_v2( dr32 )
 
     angle_t = scalarp / angle_t
     if ( angle_t >  1.0_dp ) angle_t =  1.0_dp
@@ -131,27 +59,31 @@ contains
     angle_t = ACOS( angle_t ) * 180.0_dp / ACOS( -1.0_dp )
   end function angle_v2
 
-  function scalar_v2( x1, y1, z1, x2, y2, z2 ) result( scalar_t )
+  function scalar_v2( r1, r2 ) result( scalar_t )
     !! Calculates the scalar product between two vectors.
     use precision, only : dp
     implicit none
 
-    real(dp), intent(in) :: x1
-      !! X length for the first vector.
-    real(dp), intent(in) :: y1
-      !! Y length for the first vector.
-    real(dp), intent(in) :: z1
-      !! Z length for the first vector.
-    real(dp), intent(in) :: x2
-      !! X length for the second vector.
-    real(dp), intent(in) :: y2
-      !! Y length for the second vector.
-    real(dp), intent(in) :: z2
-      !! Z length for the second vector.
+    real(dp), intent(in) :: r1(3)
+      !! First vector.
+    real(dp), intent(in) :: r2(3)
+      !! Second vector.
 
     real(dp) :: scalar_t
-    scalar_t = x1 * x2 + y1 * y2 + z1 * z2
+    scalar_t = r1(1) * r2(1) + r1(2) * r2(2) + r1(3) * r2(3)
   end function scalar_v2
+
+  function norm_v2( r1 ) result( scalar_t )
+    !! Calculates the norm of a vector.
+    use precision, only : dp
+    implicit none
+
+    real(dp), intent(in) :: r1(3)
+      !! Vector to calculate the norm.
+
+    real(dp) :: scalar_t
+    scalar_t = sqrt( scalar_v2(r1, r1) )
+  end function norm_v2
 
   function scalar_vec( v1, v2, vsize ) result( scalar_t )
     !! Calculates the scalar product between two vectors of any dimension.
@@ -201,42 +133,25 @@ contains
     vnorm = scalar_vec( v1, v1, vsize )
   end function vec_norm2
 
-  function dihedro_v2( x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, &
-                       cell, kcell, lattice_type ) result( dihe_t )
+  function dihedro_v2( r1, r2, r3, r4, cell, kcell, latt_type ) result( dihe_t )
     !! Calculates the dihedral angle given by four points, taking into
     !! account periodic boundary conditions.
     use precision, only : dp
 
     implicit none
-    real(dp)        , intent(in) :: x1
-      !! X coordinate for the first point.
-    real(dp)        , intent(in) :: y1
-      !! Y coordinate for the first point.
-    real(dp)        , intent(in) :: z1
-      !! Z coordinate for the first point.
-    real(dp)        , intent(in) :: x2
-      !! X coordinate for the second point.
-    real(dp)        , intent(in) :: y2
-      !! Y coordinate for the second point.
-    real(dp)        , intent(in) :: z2
-      !! Z coordinate for the second point.
-    real(dp)        , intent(in) :: x3
-      !! X coordinate for the third point.
-    real(dp)        , intent(in) :: y3
-      !! Y coordinate for the third point.
-    real(dp)        , intent(in) :: z3
-      !! Z coordinate for the third point.
-    real(dp)        , intent(in) :: x4
-      !! X coordinate for the fourth point.
-    real(dp)        , intent(in) :: y4
-      !! Y coordinate for the fourth point.
-    real(dp)        , intent(in) :: z4
-      !! Z coordinate for the fourth point.
+    real(dp)        , intent(in) :: r1(3)
+      !! XYZ coordinates for the first point.
+    real(dp)        , intent(in) :: r2(3)
+      !! XYZ coordinates for the second point.
+    real(dp)        , intent(in) :: r3(3)
+      !! XYZ coordinates for the third point.
+    real(dp)        , intent(in) :: r4(3)
+      !! XYZ coordinates for the fourth point.
     real(dp)        , intent(in) :: cell(3,3)
       !! Periodic cell vectors.
     real(dp)        , intent(in) :: kcell(3,3)
       !! Periodic cell vectors in the reciprocal space, without 2PI.
-    character(len=1), intent(in) :: lattice_type
+    character(len=1), intent(in) :: latt_type
       !! Type of lattice used.
 
     real(dp) :: dihe_t
@@ -246,82 +161,63 @@ contains
 
     ! The following routine returns the dihedral among other variables.
     ! The results of n*, and m* are not relevant here.
-    call dihevars_v2( x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, &
-                      mx, my, mz, rm, nx, ny, nz, rn, dihe_t, cell,   &
-                      kcell, lattice_type )
+    call dihevars_v2( r1, r2, r3, r4, mx, my, mz, rm, nx, ny, nz, &
+                      rn, dihe_t, cell, kcell, latt_type )
 
   end function dihedro_v2
 
-  function dihedro2_v2( x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, &
-                        cell, kcell, lattice_type ) result( dihe_t )
+  function dihedro2_v2( r1, r2, r3, r4, cell, kcell, latt_type ) &
+           result( dihe_t )
     !! Calculates the dihedral angle given by four points, taking into
     !! account periodic boundary conditions and additional corrections.
     use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector
 
     implicit none
-    real(dp)        , intent(in) :: x1
-      !! X coordinate for the first point.
-    real(dp)        , intent(in) :: y1
-      !! Y coordinate for the first point.
-    real(dp)        , intent(in) :: z1
-      !! Z coordinate for the first point.
-    real(dp)        , intent(in) :: x2
-      !! X coordinate for the second point.
-    real(dp)        , intent(in) :: y2
-      !! Y coordinate for the second point.
-    real(dp)        , intent(in) :: z2
-      !! Z coordinate for the second point.
-    real(dp)        , intent(in) :: x3
-      !! X coordinate for the third point.
-    real(dp)        , intent(in) :: y3
-      !! Y coordinate for the third point.
-    real(dp)        , intent(in) :: z3
-      !! Z coordinate for the third point.
-    real(dp)        , intent(in) :: x4
-      !! X coordinate for the fourth point.
-    real(dp)        , intent(in) :: y4
-      !! Y coordinate for the fourth point.
-    real(dp)        , intent(in) :: z4
-      !! Z coordinate for the fourth point.
+    real(dp)        , intent(in) :: r1(3)
+      !! XYZ coordinates for the first point.
+    real(dp)        , intent(in) :: r2(3)
+      !! XYZ coordinates for the second point.
+    real(dp)        , intent(in) :: r3(3)
+      !! XYZ coordinates for the third point.
+    real(dp)        , intent(in) :: r4(3)
+      !! XYZ coordinates for the fourth point.
     real(dp)        , intent(in) :: cell(3,3)
       !! Periodic cell vectors.
     real(dp)        , intent(in) :: kcell(3,3)
       !! Periodic cell vectors in the reciprocal space, without 2PI.
-    character(len=1), intent(in) :: lattice_type
+    character(len=1), intent(in) :: latt_type
       !! Type of lattice used.
 
     real(dp) :: dihe_t
-    real(dp) :: rm, rn, nx, ny, nz, mx, my, mz, planeA, planeB, &
-                planeC, l1, l2, dx12, dy12, dz12, dx31, dy31, dz31
+    real(dp) :: rm, rn, nx, ny, nz, mx, my, mz, l1, l2, &
+                r12(3), r31(3), plane(3)
 
     dihe_t = 0.0_dp
 
     ! The following routine returns the dihedral among other variables.
     ! The results of n*, and m* are not relevant here.
-    call dihevars_v2( x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, &
-                      mx, my, mz, rm, nx, ny, nz, rn, dihe_t, cell,   &
-                      kcell, lattice_type )
+    call dihevars_v2( r1, r2, r3, r4, mx, my, mz, rm, nx, ny, nz, &
+                      rn, dihe_t, cell, kcell, latt_type )
 
     ! Which cuadrant are we in?
-    dx12 = x1 - x2
-    dy12 = y1 - y2
-    dz12 = z1 - z2
-    call pbc_displ_vector( lattice_type, cell, kcell, dx12, dy12, dz12 )
+    r12(:) = r1(:) - r2(:)
+    call pbc_displ_vector( latt_type, cell, kcell, &
+                           r12(1), r12(2), r12(3) )
 
-    dx31 = x3 - x1
-    dy31 = y3 - y1
-    dz31 = z3 - z1
-    call pbc_displ_vector( lattice_type, cell, kcell, dx31, dy31, dz31 )
+    r31(:) = r3(:) - r1(:)
+    call pbc_displ_vector( latt_type, cell, kcell, &
+                           r31(1), r31(2), r31(3) )
 
-    planeA = -dy12 * dz31 + dz12 * dy31
-    planeB = -dz12 * dx31 + dx12 * dz31
-    planeC = -dx12 * dy31 + dy12 * dx31
+    plane(1) = r12(3) * r31(2) - r12(2) * r31(3)
+    plane(2) = r12(1) * r31(3) - r12(3) * r31(1)
+    plane(3) = r12(2) * r31(1) - r12(1) * r31(2)
 
     ! Distance(l) from atom4 to the ABCD = 0 plane
-    l1 = planeA * x4 + planeB * y4 + planeC * z4 &
-       - planeA * x1 - planeB * y1 - planeC * z1
-    l2 = sqrt( planeA * planeA + planeB * planeB + planeC * planeC )
+    l1 = plane(1) * r4(1) + plane(2) * r4(2) + plane(3) * r4(3) &
+       - plane(1) * r1(1) - plane(2) * r1(2) - plane(3) * r1(3)
+    l2 = sqrt( plane(1) * plane(1) + plane(2) * plane(2) &
+             + plane(3) * plane(3) )
 
     if ( ( l1 / l2 ) < 0.0_dp ) dihe_t = 360.0_dp - dihe_t
   end function dihedro2_v2
@@ -370,12 +266,9 @@ contains
     real(dp) :: dtot, rm, rn, mx, my, mz, nx, ny, nz, scal, dscalar, &
                 dm, dn, dmx, dmy, dmz, dnx, dny, dnz, dmn, prue, dih
 
-    call dihevars_v2( ramber(1,i1), ramber(2,i1), ramber(3,i1),  &
-                      ramber(1,i2), ramber(2,i2), ramber(3,i2),  &
-                      ramber(1,i3), ramber(2,i3), ramber(3,i3),  &
-                      ramber(1,i4), ramber(2,i4), ramber(3,i4),  &
-                      mx, my, mz, rm, nx, ny, nz, rn, dih, cell, &
-                      kcell, lattice_type )
+    call dihevars_v2( ramber(:,i1), ramber(:,i2), ramber(:,i3),  &
+                      ramber(:,i4), mx, my, mz, rm, nx, ny, nz,  &
+                      rn, dih, cell, kcell, lattice_type )
     fce(:) = 0.0_dp
     scal = mx * nx + my * ny + mz * nz
 
@@ -499,12 +392,9 @@ contains
     real(dp) :: dtot, rm, rn, mx, my, mz, nx, ny, nz, scal, dscalar, &
                 dm, dn, dmx, dmy, dmz, dnx, dny, dnz, dmn, prue, dih
 
-    call dihevars_v2( ramber(1,i1), ramber(2,i1), ramber(3,i1),  &
-                      ramber(1,i2), ramber(2,i2), ramber(3,i2),  &
-                      ramber(1,i3), ramber(2,i3), ramber(3,i3),  &
-                      ramber(1,i4), ramber(2,i4), ramber(3,i4),  &
-                      mx, my, mz, rm, nx, ny, nz, rn, dih, cell, &
-                      kcell, lattice_type )
+    call dihevars_v2( ramber(:,i1), ramber(:,i2), ramber(:,i3),  &
+                      ramber(:,i4), mx, my, mz, rm, nx, ny, nz,  &
+                      rn, dih, cell, kcell, lattice_type )
     fce(:) = 0.0_dp
     scal = mx * nx + my * ny + mz * nz
 
@@ -589,39 +479,22 @@ contains
     enddo
   end subroutine diheforce2_v2
 
-  subroutine dihevars_v2( x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, &
-                          mx, my, mz, rm, nx, ny, nz, rn, dihe_t, cell,   &
-                          kcell, lattice_type )
+  subroutine dihevars_v2( r1, r2, r3, r4, mx, my, mz, rm, nx, ny, nz, &
+                          rn, dihe_t, cell, kcell, lattice_type )
     !! Calculates the variables related to a dihedral angle.
     use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector
     use sys      , only : die
 
     implicit none
-    real(dp)        , intent(in) :: x1
-      !! X coordinate for the first point.
-    real(dp)        , intent(in) :: y1
-      !! Y coordinate for the first point.
-    real(dp)        , intent(in) :: z1
-      !! Z coordinate for the first point.
-    real(dp)        , intent(in) :: x2
-      !! X coordinate for the second point.
-    real(dp)        , intent(in) :: y2
-      !! Y coordinate for the second point.
-    real(dp)        , intent(in) :: z2
-      !! Z coordinate for the second point.
-    real(dp)        , intent(in) :: x3
-      !! X coordinate for the third point.
-    real(dp)        , intent(in) :: y3
-      !! Y coordinate for the third point.
-    real(dp)        , intent(in) :: z3
-      !! Z coordinate for the third point.
-    real(dp)        , intent(in) :: x4
-      !! X coordinate for the fourth point.
-    real(dp)        , intent(in) :: y4
-      !! Y coordinate for the fourth point.
-    real(dp)        , intent(in) :: z4
-      !! Z coordinate for the fourth point.
+    real(dp)        , intent(in) :: r1(3)
+      !! XYZ coordinates for the first point.
+    real(dp)        , intent(in) :: r2(3)
+      !! XYZ coordinates for the second point.
+    real(dp)        , intent(in) :: r3(3)
+      !! XYZ coordinates for the third point.
+    real(dp)        , intent(in) :: r4(3)
+      !! XYZ coordinates for the fourth point.
     real(dp)        , intent(in) :: cell(3,3)
       !! Periodic cell vectors.
     real(dp)        , intent(in) :: kcell(3,3)
@@ -647,31 +520,24 @@ contains
     real(dp), intent(out) :: dihe_t
       !! Value of the dihedral angle.
 
-    real(dp) :: dx12, dy12, dz12, dx32, dy32, dz32, &
-                dx43, dy43, dz43, scalarp, cos_alpha
+    real(dp) :: r12(3), r32(3), r43(3), scalarp, cos_alpha
 
     dihe_t = 0.0_dp
 
-    dx12 = x1 - x2
-    dy12 = y1 - y2
-    dz12 = z1 - z2
-    call pbc_displ_vector( lattice_type, cell, kcell, dx12, dy12, dz12 )
-    dx32 = x3 - x2
-    dy32 = y3 - y2
-    dz32 = z3 - z2
-    call pbc_displ_vector( lattice_type, cell, kcell, dx32, dy32, dz32 )
-    dx43 = x4 - x3
-    dy43 = y4 - y3
-    dz43 = z4 - z3
-    call pbc_displ_vector( lattice_type, cell, kcell, dx43, dy43, dz43 )
+    r12 = r1(:) - r2(:)
+    r32 = r3(:) - r2(:)
+    r43 = r4(:) - r3(:)
+    call pbc_displ_vector( lattice_type, cell, kcell, r12(1), r12(2), r12(3) )
+    call pbc_displ_vector( lattice_type, cell, kcell, r32(1), r32(2), r32(3) )
+    call pbc_displ_vector( lattice_type, cell, kcell, r43(1), r43(2), r43(3) )
 
-    mx = dy12 * dz32 - dz12 * dy32
-    my = dz12 * dx32 - dx12 * dz32
-    mz = dx12 * dy32 - dy12 * dx32
+    mx = r12(2) * r32(3) - r12(3) * r32(2)
+    my = r12(3) * r32(1) - r12(1) * r32(3)
+    mz = r12(1) * r32(2) - r12(2) * r32(1)
 
-    nx = dz32 * dy43 - dy32 * dz43
-    ny = dx32 * dz43 - dz32 * dx43
-    nz = dy32 * dx43 - dx32 * dy43
+    nx = r32(3) * r43(2) - r32(2) * r43(3)
+    ny = r32(1) * r43(3) - r32(3) * r43(1)
+    nz = r32(2) * r43(1) - r32(1) * r43(2)
 
     ! Scalar product of n * m and their norms.
     scalarp = mx * nx + my * ny + mz * nz

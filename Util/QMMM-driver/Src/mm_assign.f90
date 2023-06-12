@@ -815,7 +815,7 @@ contains
                               mm_connectivity, atnamea, ncon, con, rmm,   &
                               mmcell, lattice_type )
     !! Assigns first neighbours accodring to connectivity.
-    use functions, only : dist_v2
+    use functions, only : norm_v2
     use qmmm_pbc , only : pbc_displ_vector, reccel
 
     implicit none
@@ -852,7 +852,7 @@ contains
     character(len=4)  :: c4
     integer           :: ui, ires, jres, iat, jat, ios, ineig, icon, nresid
     logical           :: search
-    real(dp)          :: kcell(3,3), dx, dy, dz, rij
+    real(dp)          :: kcell(3,3), dx, dr(3), rij
 
     external :: io_assign, io_close
 
@@ -945,12 +945,10 @@ contains
         if ( .not. ((resname(jres) == 'GRAP') .or. (resname(jres) == 'GRAH')) )&
           cycle
 
-        dx = rmm(1,atnu(ires,1)) - rmm(1,atnu(jres,1))
-        dy = rmm(2,atnu(ires,1)) - rmm(2,atnu(jres,1))
-        dz = rmm(3,atnu(ires,1)) - rmm(3,atnu(jres,1))
-        call pbc_displ_vector( lattice_type, mmcell, kcell, dx, dy, dz )
-
-        rij = dist_v2( dx, dy, dz )
+        dr(:) = rmm(:,atnu(ires,1)) - rmm(:,atnu(jres,1))
+        call pbc_displ_vector( lattice_type, mmcell, kcell, &
+                               dr(1), dr(2), dr(3) )
+        rij = norm_v2( dr )
 
         ! dx is now a dummy array.
         if ( resname(ires) == resname(jres) ) then
