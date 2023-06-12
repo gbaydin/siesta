@@ -6,16 +6,27 @@ module linkatoms
   character(len=2) :: default_link_symbol = 'H?'
   logical :: linkatom = .false.
 
-  integer :: default_link_type = 0, numlink = 0, NSpecialLinkAtoms = 0
-  integer, pointer :: num_linkqm(:), num_linkmm(:)
-  integer, pointer :: linkqm(:,:), linkmm(:,:), linkmm2(:,:,:)
+  integer :: default_link_type = 0
+  integer :: numlink = 0
+  integer :: NSpecialLinkAtoms = 0
+  integer, pointer :: num_linkqm(:)
+  integer, pointer :: num_linkmm(:)
+  integer, pointer :: linkqm(:,:)
+  integer, pointer :: linkmm(:,:)
+  integer, pointer :: linkmm2(:,:,:)
   integer, allocatable :: parametro(:,:,:,:)
 
-  real(dp), save :: Elink
-  real(dp), pointer :: kch(:), rch(:), distl(:)
-  real(dp), pointer :: link_bondeq(:,:), link_kbond(:,:), pclinkmm(:,:), &
-                       Emlink(:,:)
-  real(dp), pointer :: fa_link(:,:,:), rlink(:,:,:), link_kangle(:,:,:)
+  real(dp) :: Elink
+  real(dp), pointer :: kch(:)
+  real(dp), pointer :: rch(:)
+  real(dp), pointer :: distl(:)
+  real(dp), pointer :: link_bondeq(:,:)
+  real(dp), pointer :: link_kbond(:,:)
+  real(dp), pointer :: pclinkmm(:,:)
+  real(dp), pointer :: Emlink(:,:)
+  real(dp), pointer :: fa_link(:,:,:)
+  real(dp), pointer :: rlink(:,:,:)
+  real(dp), pointer :: link_kangle(:,:,:)
 
   character(len=4), allocatable :: linkqmtype(:,:)
   character(len=5) :: h_link_scaling_type = 'splam'
@@ -30,14 +41,16 @@ module linkatoms
   integer :: num_resonances=1
   type resonance_type
      real(dp) :: weight
-     character(len=4), dimension(:), pointer :: atype
-     integer, dimension(:), pointer :: isa
-     integer, dimension(:), pointer :: iza
+     character(len=4), pointer :: atype(:)
+     integer, pointer :: isa(:)
+     integer, pointer :: iza(:)
      character(len=13) :: path
   end type resonance_type
-  type(resonance_type), dimension(:), allocatable, save :: resonance
+  type(resonance_type), allocatable :: resonance(:)
 
-  integer , pointer :: special_linkqm(:), special_linkmm(:), special_isa(:,:)
+  integer , pointer :: special_linkqm(:)
+  integer , pointer :: special_linkmm(:)
+  integer , pointer :: special_isa(:,:)
   real(dp), pointer :: special_weight(:)
   character(len=4), allocatable :: special_linkatype(:,:)
 
@@ -413,9 +426,9 @@ contains
         allocate( special_linkatype(num_resonances,NSpecialLinkAtoms) )
 
         if ( associated( special_isa ) ) &
-          call de_alloc(special_isa, 'special_isa', 'linkatoms')
+          call de_alloc( special_isa, 'special_isa', 'linkatoms' )
         if ( associated( special_weight ) ) &
-          call de_alloc(special_weight, 'special_weight', 'linkatoms')
+          call de_alloc( special_weight, 'special_weight', 'linkatoms' )
         nullify( special_isa, special_weight )
 
         call re_alloc( special_weight, 1, num_resonances, 'special_weight', &
@@ -522,7 +535,7 @@ contains
           linkqm(k,1) = i
           linkmm(k,1) = min_at(i)
 
-        else if (((ch1 == 'C').or.(ch1 == 'N'))) then
+        elseif (((ch1 == 'C').or.(ch1 == 'N'))) then
           rmin(i) = 20.0_dp
           if ( deb) write(6,*) i, min_at(i), rmin(i)
 
@@ -604,7 +617,7 @@ contains
         if ( (linkqm(i,2) == 0) .and. (linkqm(i,3) == 0) .and. &
              (linkqm(i,4) == 0) ) &
           call die( 'link1: Wrong QM neighbor number for a sp oxygen.' )
-      else if ( (ch1 == 'C')) then
+      elseif ( (ch1 == 'C')) then
         if ( ((linkqm(i,2) == 0) .and. (linkqm(i,3) == 0)) .or. &
              ((linkqm(i,2) == 0) .and. (linkqm(i,4) == 0)) .or. &
              ((linkqm(i,3) == 0) .and. (linkqm(i,4) == 0)) ) &
@@ -1236,401 +1249,334 @@ contains
         do j = 2, 4
           if ( linkmm(i,j) == 0 ) cycle
 
-             at_id(1) = linkqm(i,1)
-             at_id(2) = natot - n_mm + linkmm(i,1)
-             at_id(3) = natot - n_mm + linkmm(i,j)
-             k = parametro(resonance_id,i,3+j,1)
-
-             dr12(:) = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
-             dr32(:) = ( r_mm(:,at_id(3)) - r_mm(:,at_id(2)) ) / Ang
-             call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr12(1), dr12(2), dr12(3))
-             call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr32(1), dr32(2), dr32(3))
-             angulo=angle_v2( dr12(1), dr12(2), dr12(3), dr32(1), dr32(2), dr32(3))
-
-             Elink_for_h_atom = Elink_for_h_atom + mm_top%angles(k)%k * &
-                 ((angulo-mm_top%angles(k)%r_eq)* ang_fac)**2
-
-             scal=scalar_v2( dr12(1), dr12(2), dr12(3), dr32(1), dr32(2), dr32(3))
-
-             r12=dist_v2( dr12(1), dr12(2), dr12(3))
-             r32=dist_v2( dr32(1), dr32(2), dr32(3))
-
-             dr12r32=r32*dr12(1)/(r12)
-             dang(1)=(dr32(1)*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
-             dang(1)=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dang(1)
-             dang(1)=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*ang_fac*dang(1)
-
-             dr12r32=r32*dr12(2)/(r12)
-             dang(2)=(dr32(2)*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
-             dang(2)=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dang(2)
-             dang(2)=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*ang_fac*dang(2)
-
-             dr12r32=r32*dr12(3)/(r12)
-             dang(3)=(dr32(3)*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
-             dang(3)=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dang(3)
-             dang(3)=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*ang_fac*dang(3)
-
-             ! atom qm cq force, sum of each particular x
-             flink(:,at_id(1)) = flink(:,at_id(1)) - dang(:)
-
-             ! force over x, change at_id(3) by at_id(1)
-             dang(:) = 0.0_dp
-             dr12r32=r32*dr32(1)/(r12)
-             dang(1)=(dr12(1)*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
-             dang(1)=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dang(1)
-             dang(1)=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*ang_fac*dang(1)
-
-             dr12r32=r32*dr32(2)/(r12)
-             dang(2)=(dr12(2)*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
-             dang(2)=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dang(2)
-             dang(2)=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*ang_fac*dang(2)
-
-             dr12r32=r32*dr32(3)/(r12)
-             dang(3)=(dr12(3)*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
-             dang(3)=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dang(3)
-             dang(3)=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*ang_fac*dang(3)
-
-             ! sum each x
-             flink(:,at_id(3)) = flink(:,at_id(3)) - dang(:)
-
-             ! middle atom force (change in derivate)
-             dang(:) = 0.0_dp
-
-             dscalar=-dr12(1)-dr32(1)
-             dr12r32=(r32*(-dr12(1))/r12)+(r12*(-dr32(1))/r32)
-             dang(1)=(dscalar*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
-             dang(1)=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dang(1)
-             dang(1)=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*ang_fac*dang(1)
-
-             dscalar=-dr12(2)-dr32(2)
-             dr12r32=(r32*(-dr12(2))/r12)+(r12*(-dr32(2))/r32)
-             dang(2)=(dscalar*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
-             dang(2)=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dang(2)
-             dang(2)=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*ang_fac*dang(2)
-
-             dscalar=-dr12(3)-dr32(3)
-             dr12r32=(r32*(-dr12(3))/r12)+(r12*(-dr32(3))/r32)
-             dang(3)=(dscalar*r12*r32-scal*dr12r32)/(r12*r32)**(2.0)
-             dang(3)=-1.0/(sqrt(1.0-(scal/(r12*r32))**2.0))*dang(3)
-             dang(3)=2.0*mm_top%angles(k)%k*(angulo-mm_top%angles(k)%r_eq)*ang_fac*dang(3)
-
-             ! central atom force
-             flink(:,at_id(2)) = flink(:,at_id(2)) - dang(:)
-
-             ! enddo for each possible x
-          enddo
-
-          !********************************************************
-          !	dihedrals  X--Cq -- Cmm--Y parameters 7 to 16
-          !	for each 3 X
-          !	for each 3 Y
-          do jq=2,4
-             do jm=2,4
-
-                if ( linkmm(i,jm) == 0) goto 71
-                at_id(1) = linkqm(i,jq)
-                at_id(2) = linkqm(i,1)
-                at_id(3) = natot - n_mm + linkmm(i,1)
-                at_id(4) = natot - n_mm + linkmm(i,jm)
-
-                if ( (at_id(1) == 0) .or. (at_id(2) == 0) .or. (at_id(3) == 0) .or. &
-                     (at_id(4) == 0) ) cycle
-
-                dihedral=dihedro_v2(r_mm(1,at_id(1))/Ang,r_mm(2,at_id(1))/Ang,r_mm(3,at_id(1))/Ang,&
-                     r_mm(1,at_id(2))/Ang,r_mm(2,at_id(2))/Ang,r_mm(3,at_id(2))/Ang,&
-                     r_mm(1,at_id(3))/Ang,r_mm(2,at_id(3))/Ang,r_mm(3,at_id(3))/Ang,&
-                     r_mm(1,at_id(4))/Ang,r_mm(2,at_id(4))/Ang,r_mm(3,at_id(4))/Ang,amber_cell,amber_kcell,&
-                     lattice_type)
-
-                ! who many parameters for dihedrals 7 to 16
-                do m=1,4
-                   k = parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)
-                   if ( k.ne.0) then
-
-                      Elink_for_h_atom =Elink_for_h_atom+( mm_top%dihedrals(k)%k/mm_top%dihedrals(k)%multi)*&
-                           (1+dCOS(ang_fac*(perdihe2(k)*dihedral-mm_top%dihedrals(k)%r_eq)))
-
-                      ! force for each 4 atoms
-                      do j=1,4
-                         call diheforce_v2(n_mm,r_mm/Ang,at_id(1),at_id(2),at_id(3),at_id(4),j,&
-                              mm_top%dihedrals(k)%k,mm_top%dihedrals(k)%r_eq,perdihe2(k),mm_top%dihedrals(k)%multi,&
-                              fce,amber_cell,amber_kcell,lattice_type)
-
-                         ! force assignation
-                         flink(1,at_id(1)) = flink(1,at_id(1))-fce(1)
-                         flink(2,at_id(1)) = flink(2,at_id(1))-fce(2)
-                         flink(3,at_id(1)) = flink(3,at_id(1))-fce(3)
-                         flink(1,at_id(2)) = flink(1,at_id(2))-fce(4)
-                         flink(2,at_id(2)) = flink(2,at_id(2))-fce(5)
-                         flink(3,at_id(2)) = flink(3,at_id(2))-fce(6)
-                         flink(1,at_id(3)) = flink(1,at_id(3))-fce(7)
-                         flink(2,at_id(3)) = flink(2,at_id(3))-fce(8)
-                         flink(3,at_id(3)) = flink(3,at_id(3))-fce(9)
-                         flink(1,at_id(4)) = flink(1,at_id(4))-fce(10)
-                         flink(2,at_id(4)) = flink(2,at_id(4))-fce(11)
-                         flink(3,at_id(4)) = flink(3,at_id(4))-fce(12)
-
-                      enddo
-                   else
-                      goto 70
-                   endif
-                   ! enddo more than 1 parameter
-70              enddo
-
-                ! enddo X and Y
-71           enddo
-          enddo
-
-          ! 	dihedrals Cq -- Cmm--Y--Z  parameters 17 to 25
-          ! 	for each 3 X
-          ! 	for each 3 Y
-
-          do jm=2,4
-             if ( linkmm(i,jm) == 0) goto 81
-             do jq=1,3
-                ! is other Z atom?
-                if ( linkmm2(i,jm,jq) == 0) then
-                   goto 80
-                else
-                   l=16+3*(jm-2)+jq
-                   at_id(1) = linkqm(i,1)
-                   at_id(2) = natot - n_mm + linkmm(i,1)
-                   at_id(3) = natot - n_mm + linkmm(i,jm)
-                   at_id(4) = natot - n_mm + linkmm2(i,jm,jq)
-
-                   if ( (at_id(1) == 0) .or. (at_id(2) == 0) .or. (at_id(3) == 0) .or. &
-                        (at_id(4) == 0) ) cycle
-
-                   dihedral=dihedro_v2(r_mm(1,at_id(1))/Ang,r_mm(2,at_id(1))/Ang,r_mm(3,at_id(1))/Ang,&
-                        r_mm(1,at_id(2))/Ang,r_mm(2,at_id(2))/Ang,r_mm(3,at_id(2))/Ang,r_mm(1,at_id(3))/Ang,&
-                        r_mm(2,at_id(3))/Ang,r_mm(3,at_id(3))/Ang,r_mm(1,at_id(4))/Ang,r_mm(2,at_id(4))/Ang,&
-                        r_mm(3,at_id(4))/Ang,amber_cell,amber_kcell,lattice_type)
-
-
-                   ! how many parameters for dihedrals 17 to 25
-                   ! more than 1 paramter
-                   do m=1,4
-                      k = parametro(resonance_id,i,l,m)
-                      if ( k.ne.0) then
-
-                         Elink_for_h_atom =Elink_for_h_atom+(mm_top%dihedrals(k)%k/mm_top%dihedrals(k)%multi)*&
-                              (1+dCOS(ang_fac*(perdihe2(k)*dihedral-mm_top%dihedrals(k)%r_eq)))
-
-                         ! force over 4 atoms
-                         do j=1,4
-                            call diheforce_v2(n_mm,r_mm/Ang,at_id(1),at_id(2),at_id(3),at_id(4),j,&
-                            mm_top%dihedrals(k)%k,mm_top%dihedrals(k)%r_eq,perdihe2(k),mm_top%dihedrals(k)%multi,fce,&
-                                    amber_cell,amber_kcell,lattice_type)
-
-                            ! force assignation
-                            flink(1,at_id(1)) = flink(1,at_id(1))-fce(1)
-                            flink(2,at_id(1)) = flink(2,at_id(1))-fce(2)
-                            flink(3,at_id(1)) = flink(3,at_id(1))-fce(3)
-                            flink(1,at_id(2)) = flink(1,at_id(2))-fce(4)
-                            flink(2,at_id(2)) = flink(2,at_id(2))-fce(5)
-                            flink(3,at_id(2)) = flink(3,at_id(2))-fce(6)
-                            flink(1,at_id(3)) = flink(1,at_id(3))-fce(7)
-                            flink(2,at_id(3)) = flink(2,at_id(3))-fce(8)
-                            flink(3,at_id(3)) = flink(3,at_id(3))-fce(9)
-                            flink(1,at_id(4)) = flink(1,at_id(4))-fce(10)
-                            flink(2,at_id(4)) = flink(2,at_id(4))-fce(11)
-                            flink(3,at_id(4)) = flink(3,at_id(4))-fce(12)
-                         enddo
-
-                      else
-                         goto 75
-                      endif
-                      ! enddo more than 1 parameter
-75                 enddo
-
-                endif
-                ! enddo to Y and Z
-80           enddo
-81        enddo
-
-          ! ***************************************************
-          ! For each LA Force over HL scaling and sum where corresponds
-          ! HL force division in parallel fpar and perpendicular fpp
-          ! unitary versor dversor(3) at_id(3)=LA
-
           at_id(1) = linkqm(i,1)
           at_id(2) = natot - n_mm + linkmm(i,1)
+          at_id(3) = natot - n_mm + linkmm(i,j)
+          k = parametro(resonance_id,i,3+j,1)
 
-          dversor(1)=r_mm(1,at_id(1))/Ang-rlink(resonance_id,1,i)/Ang
-          dversor(2)=r_mm(2,at_id(1))/Ang-rlink(resonance_id,2,i)/Ang
-          dversor(3)=r_mm(3,at_id(1))/Ang-rlink(resonance_id,3,i)/Ang
+          dr12(:) = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
+          dr32(:) = ( r_mm(:,at_id(3)) - r_mm(:,at_id(2)) ) / Ang
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
+                                 dr12(1), dr12(2), dr12(3) )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
+                                 dr32(1), dr32(2), dr32(3) )
+          angulo = angle_v2( dr12(1), dr12(2), dr12(3), &
+                             dr32(1), dr32(2), dr32(3) )
 
-          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell,dversor(1),&
-               dversor(2),dversor(3))
+          Elink_for_h_atom = Elink_for_h_atom + mm_top%angles(k)%k * &
+                        ((angulo - mm_top%angles(k)%r_eq)* ang_fac)**2
 
-          rhq=dist_v2(dversor(1),dversor(2),dversor(3))
+          scal = scalar_v2( dr12(1), dr12(2), dr12(3), &
+                            dr32(1), dr32(2), dr32(3) )
 
-          dversor(1:3)=dversor(1:3)/rhq
+          r12 = dist_v2( dr12(1), dr12(2), dr12(3))
+          r32 = dist_v2( dr32(1), dr32(2), dr32(3))
+          dr12r32  = r12 * r32
+          h_kangle = mm_top%angles(k)%k
 
-          ip=dversor(1)*fa_link(resonance_id,1,i)+&
-                dversor(2)*fa_link(resonance_id,2,i)+&
-                  dversor(3)*fa_link(resonance_id,3,i)
+          dang(:) = ( dr32(:) - scal * dr12(:) / (r12*r12) ) / dr12r32
+          dang(:) = - dang(:) / ( sqrt( 1.0_dp - (scal / dr12r32)**2 ) )
+          dang(:) = 2.0_dp * h_kangle * ang_fac * dang(:) * &
+                    ( angulo - mm_top%angles(k)%r_eq )
 
-          if (h_link_scaling_type=='splam') then
-             flink(1:3,at_id(2)) = flink(1:3,at_id(2))+link_kbond(resonance_id,i)*ip*dversor(1:3)
-             flink(1:3,at_id(1)) = flink(1:3,at_id(1))+(1-link_kbond(resonance_id,i))*ip*dversor(1:3)
-          else
-             flink(1:3,at_id(1)) = flink(1:3,at_id(1))+ip*dversor(1:3)
-          endif
-          fpp(1:3)=fa_link(resonance_id,1:3,i)-ip*dversor(1:3)
+          ! atom qm cq force, sum of each particular x
+          flink(:,at_id(1)) = flink(:,at_id(1)) - dang(:)
 
-          dang(:) = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
-          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell,dang(1),dang(2),dang(3))
-          rqm=dist_v2(dang(1),dang(2),dang(3))
 
-          flink(1,at_id(2)) = flink(1,at_id(2))+fpp(1)*rhq/rqm
-          flink(2,at_id(2)) = flink(2,at_id(2))+fpp(2)*rhq/rqm
-          flink(3,at_id(2)) = flink(3,at_id(2))+fpp(3)*rhq/rqm
+          ! force over x, change at_id(3) by at_id(1)
+          dang(:) = ( dr12(:) - scal * dr32(:) / (r32*r32) ) / dr12r32
+          dang(:) = - dang(:) / ( sqrt( 1.0_dp - (scal / dr12r32)**2 ) )
+          dang(:) = 2.0_dp * h_kangle * ang_fac * dang(:) * &
+                    ( angulo - mm_top%angles(k)%r_eq )
 
-          flink(1,at_id(1)) = flink(1,at_id(1))+fpp(1)*(1.0-rhq/rqm)
-          flink(2,at_id(1)) = flink(2,at_id(1))+fpp(2)*(1.0-rhq/rqm)
-          flink(3,at_id(1)) = flink(3,at_id(1))+fpp(3)*(1.0-rhq/rqm)
+          ! sum each x
+          flink(:,at_id(3)) = flink(:,at_id(3)) - dang(:)
 
-          Ener=Ener+resonance(resonance_id)%weight*Elink_for_h_atom
+          ! middle atom force (change in derivate)
+          dang(:) = scal * ( r32 * dr12(:) / r12 + r12 * dr32(:) / r32 ) &
+                    - (dr12(:) + dr32(:)) * r12 * r32
+          dang(:) = dang(:) / dr12r32 * dr12r32
+          dang(:) = - dang(:) / ( sqrt( 1.0_dp - (scal / dr12r32)**2 ) )
+          dang(:) = 2.0_dp * h_kangle * ang_fac * dang(:) * &
+                    ( angulo - mm_top%angles(k)%r_eq )
 
-          !      enddo numlink
-       enddo
+          ! central atom force
+          flink(:,at_id(2)) = flink(:,at_id(2)) - dang(:)
+        enddo
 
-       frc(1:3,1:natot)=frc(1:3,1:natot)+&
-                 resonance(resonance_id)%weight*flink(1:3,1:natot)
+        !	dihedrals  X--Cq -- Cmm--Y parameters 7 to 16
+        !	for each 3 X, for each 3 Y
+        do jq = 2, 4
+        do jm = 2, 4
+          if ( linkmm(i,jm) == 0 ) exit
+          at_id(1) = linkqm(i,jq)
+          at_id(2) = linkqm(i,1)
+          at_id(3) = natot - n_mm + linkmm(i,1)
+          at_id(4) = natot - n_mm + linkmm(i,jm)
 
+          if ( any(at_id(:) == 0 ) ) cycle
+
+          dihedral = dihedro_v2( r_mm(1,at_id(1))/Ang, r_mm(2,at_id(1))/Ang,&
+                                 r_mm(3,at_id(1))/Ang, r_mm(1,at_id(2))/Ang,&
+                                 r_mm(2,at_id(2))/Ang, r_mm(3,at_id(2))/Ang,&
+                                 r_mm(1,at_id(3))/Ang, r_mm(2,at_id(3))/Ang,&
+                                 r_mm(3,at_id(3))/Ang, r_mm(1,at_id(4))/Ang,&
+                                 r_mm(2,at_id(4))/Ang, r_mm(3,at_id(4))/Ang,&
+                                 amber_cell, amber_kcell, lattice_type )
+
+          ! who many parameters for dihedrals 7 to 16
+          do m = 1, 4
+            k = parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)
+
+            if ( k == 0 ) exit
+            Elink_for_h_atom = Elink_for_h_atom + &
+               ( mm_top%dihedrals(k)%k / mm_top%dihedrals(k)%multi) * (1.0_dp + &
+               dCOS( ang_fac * (perdihe2(k) * dihedral - &
+                     mm_top%dihedrals(k)%r_eq) ) )
+
+            ! force for each of the 4 atoms
+            do j = 1, 4
+              call diheforce_v2( n_mm, r_mm/Ang, at_id(1), at_id(2), at_id(3), &
+                                 at_id(4), j, mm_top%dihedrals(k)%k,    &
+                                 mm_top%dihedrals(k)%r_eq, perdihe2(k), &
+                                 mm_top%dihedrals(k)%multi, fce, amber_cell, &
+                                 amber_kcell, lattice_type )
+
+              ! force assignation
+              flink(:,at_id(1)) = flink(:,at_id(1)) - fce(1:3)
+              flink(:,at_id(2)) = flink(:,at_id(2)) - fce(4:6)
+              flink(:,at_id(3)) = flink(:,at_id(3)) - fce(7:9)
+              flink(:,at_id(4)) = flink(:,at_id(4)) - fce(10:12)
+            enddo
+          enddo ! enddo more than 1 parameter
+        enddo ! enddo X and Y
+        enddo
+
+        ! dihedrals Cq -- Cmm--Y--Z  parameters 17 to 25
+        ! for each 3 X, for each 3 Y
+        do jm = 2, 4
+          if ( linkmm(i,jm) == 0 ) exit
+
+          do jq = 1, 3
+            if ( linkmm2(i,jm,jq) == 0) exit ! is other Z atom?
+
+            at_id(1) = linkqm(i,1)
+            at_id(2) = natot - n_mm + linkmm(i,1)
+            at_id(3) = natot - n_mm + linkmm(i,jm)
+            at_id(4) = natot - n_mm + linkmm2(i,jm,jq)
+
+            if ( any(at_id(:) == 0 ) ) cycle
+
+            dihedral = dihedro_v2( r_mm(1,at_id(1))/Ang, r_mm(2,at_id(1))/Ang, &
+                                   r_mm(3,at_id(1))/Ang, r_mm(1,at_id(2))/Ang, &
+                                   r_mm(2,at_id(2))/Ang, r_mm(3,at_id(2))/Ang, &
+                                   r_mm(1,at_id(3))/Ang, r_mm(2,at_id(3))/Ang, &
+                                   r_mm(3,at_id(3))/Ang, r_mm(1,at_id(4))/Ang, &
+                                   r_mm(2,at_id(4))/Ang, r_mm(3,at_id(4))/Ang, &
+                                   amber_cell, amber_kcell, lattice_type )
+
+            l = 16 + 3 *( jm - 2 ) + jq
+            ! how many parameters for dihedrals 17 to 25
+            do m = 1, 4 ! more than 1 paramter
+              k = parametro(resonance_id,i,l,m)
+              if ( k == 0 ) exit
+
+              Elink_for_h_atom = Elink_for_h_atom + &
+                ( mm_top%dihedrals(k)%k / mm_top%dihedrals(k)%multi) * &
+                ( 1.0_dp + dCOS( ang_fac * (perdihe2(k) * dihedral -   &
+                  mm_top%dihedrals(k)%r_eq) ) )
+
+              do j = 1, 4 ! force over 4 atoms
+                call diheforce_v2( n_mm, r_mm/Ang, at_id(1), at_id(2), &
+                                   at_id(3),at_id(4), j, mm_top%dihedrals(k)%k,&
+                                   mm_top%dihedrals(k)%r_eq, perdihe2(k), &
+                                   mm_top%dihedrals(k)%multi, fce, &
+                                   amber_cell,amber_kcell,lattice_type )
+
+                ! force assignation
+                flink(:,at_id(1)) = flink(:,at_id(1)) - fce(1:3)
+                flink(:,at_id(2)) = flink(:,at_id(2)) - fce(4:6)
+                flink(:,at_id(3)) = flink(:,at_id(3)) - fce(7:9)
+                flink(:,at_id(4)) = flink(:,at_id(4)) - fce(10:12)
+              enddo
+            enddo ! enddo more than 1 parameter
+          enddo ! enddo to Y and Z
+        enddo
+
+        ! For each LA Force over HL scaling and sum where corresponds
+        ! HL force division in parallel fpar and perpendicular fpp
+        ! unitary versor dversor(3) at_id(3)=LA
+
+        at_id(1) = linkqm(i,1)
+        at_id(2) = natot - n_mm + linkmm(i,1)
+        dversor(:) = (r_mm(:,at_id(1)) - rlink(resonance_id,:,i)) / Ang
+
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
+                               dversor(1), dversor(2), dversor(3) )
+
+        rhq = dist_v2( dversor(1), dversor(2), dversor(3) )
+        dversor(1:3) = dversor(1:3) / rhq
+
+        ip = dversor(1) * fa_link(resonance_id,1,i) + &
+             dversor(2) * fa_link(resonance_id,2,i) + &
+             dversor(3) * fa_link(resonance_id,3,i)
+
+        if ( h_link_scaling_type == 'splam' ) then
+          flink(1:3,at_id(2)) = flink(1:3,at_id(2)) + &
+                                link_kbond(resonance_id,i) * ip * dversor(1:3)
+          flink(1:3,at_id(1)) = flink(1:3,at_id(1)) + ip * dversor(1:3) - &
+                                link_kbond(resonance_id,i) * ip * dversor(1:3)
+        else
+          flink(1:3,at_id(1)) = flink(1:3,at_id(1)) + ip * dversor(1:3)
+        endif
+        fpp(1:3) = fa_link(resonance_id,1:3,i) - ip * dversor(1:3)
+        dang(:)  = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
+
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
+                               dang(1), dang(2), dang(3) )
+        rqm = dist_v2( dang(1), dang(2), dang(3) )
+
+        flink(:,at_id(2)) = flink(:,at_id(2)) + fpp(:) * rhq / rqm
+        flink(:,at_id(1)) = flink(:,at_id(1)) + fpp(:) * (1.0_dp - rhq / rqm)
+
+        Ener = Ener + resonance(resonance_id)%weight * Elink_for_h_atom
+      enddo ! numlink
+
+      frc(1:3,1:natot) = frc(1:3,1:natot) + &
+          resonance(resonance_id)%weight * flink(1:3,1:natot)
     enddo
 
-    call de_alloc( perdihe2, 'perdihe2', 'link2')
-    call de_alloc( flink   , 'flink'   , 'link2')
+    call de_alloc( perdihe2, 'perdihe2', 'link2' )
+    call de_alloc( flink   , 'flink'   , 'link2' )
   end subroutine link2
 
-  !*****************************************************************
   ! calculates HL position
-
   subroutine link3( rclas, na_qm, natot, mm_top, cell, lattice_type )
     use functions  , only : dist_v2
     use mm_topology, only : fftopology
     use qmmm_pbc   , only : pbc_displ_vector, reccel
+    use units      , only : Ang
 
     type(fftopology), intent(in) :: mm_top
-    integer na_qm, natot
-    integer resonance_id, i, at_id(2), k
-    real(dp) :: rclas(3,natot)
-    real(dp) :: dx, dy, dz, dist, rlink2qm
-    character lattice_type
-    real(dp) cell(3,3), kcell(3,3)
+    integer  , intent(in) :: na_qm
+    integer  , intent(in) :: natot
+    real(dp) , intent(in) :: cell(3,3)
+    real(dp) , intent(in) :: rclas(3,natot)
+    character, intent(in) :: lattice_type
 
-    call reccel(3,cell,kcell,0)
+    integer resonance_id, i, at_id(2), k
+    real(dp) :: dist, rlink2qm, kcell(3,3), dr(3)
+
+    call reccel( 3, cell, kcell, 0 )
 
     ! dist HL-CQM
-    do resonance_id=1,num_resonances
-       do i=1,numlink
-          at_id(1) = linkqm(i,1)
-          at_id(2)=na_qm+linkmm(i,1)
-          dx=rclas(1,at_id(2))-rclas(1,at_id(1))
-          dy=rclas(2,at_id(2))-rclas(2,at_id(1))
-          dz=rclas(3,at_id(2))-rclas(3,at_id(1))
-          call pbc_displ_vector( lattice_type, cell, kcell, dx,dy,dz)
-          dist=dist_v2(dx,dy,dz)
-          dx=dx/dist
-          dy=dy/dist
-          dz=dz/dist
-          k = parametro(resonance_id,i,1,1)
-          if (h_link_scaling_type=='splam') then
-              rlink2qm=link_bondeq(resonance_id,i)/0.529177+&
-                  link_kbond(resonance_id,i)*(dist-mm_top%bonds(k)%r_eq/0.529177)
-          else
-              rlink2qm=link_bondeq(resonance_id,i)/0.529177
-          endif
-          rlink(resonance_id,1,i)=rclas(1,at_id(1))+rlink2qm*dx
-          rlink(resonance_id,2,i)=rclas(2,at_id(1))+rlink2qm*dy
-          rlink(resonance_id,3,i)=rclas(3,at_id(1))+rlink2qm*dz
-       enddo
-    enddo
+    do resonance_id = 1, num_resonances
+    do i = 1, numlink
+      at_id(1) = linkqm(i,1)
+      at_id(2) = na_qm + linkmm(i,1)
 
+      dr(:) = rclas(:,at_id(2)) - rclas(:,at_id(1))
+      call pbc_displ_vector( lattice_type, cell, kcell, &
+                             dr(1), dr(2), dr(3) )
+      dist = dist_v2( dr(1), dr(2), dr(3) )
+      dr(:) = dr(:) / dist
+
+      k = parametro(resonance_id,i,1,1)
+      if ( h_link_scaling_type == 'splam' ) then
+        rlink2qm = link_bondeq(resonance_id,i) * Ang + &
+                   link_kbond(resonance_id,i) * &
+                   ( dist - mm_top%bonds(k)%r_eq * Ang )
+      else
+        rlink2qm = link_bondeq(resonance_id,i) * Ang
+      endif
+
+      rlink(resonance_id,:,i) = rclas(:,at_id(1)) + rlink2qm * dr(:)
+    enddo
+    enddo
   end subroutine link3
 
-  ! *************************************************************************
+  logical function check_out_of_range( atomi, atomj, chi, chj, rmin )
+    use sys, only : die
 
-  logical function check_out_of_range(atomi,atomj,chi,chj,rmin)
-
-    use sys
-
-    integer, intent(in) :: atomi, atomj
-    character(len=4), intent(in) :: chi, chj
-    real(dp), intent(in) :: rmin
+    integer         , intent(in) :: atomi
+    integer         , intent(in) :: atomj
+    character(len=4), intent(in) :: chi
+    character(len=4), intent(in) :: chj
+    real(dp)        , intent(in) :: rmin
 
     real(dp), parameter :: bond_range=1.2_dp
     character :: ch1, ch2
 
-    ! List of typical single bond between species
-    ! Bond lengths taken from
+    ! List of typical single bond between species.
+    ! Bond lengths taken from:
     ! http://www.science.uwaterloo.ca/~cchieh/cact/c120/bondel.html
 
-    check_out_of_range=.false.
+    check_out_of_range = .false.
+    ch1 = chi(1:1)
+    ch2 = chj(1:1)
 
-
-    ch1=chi(1:1)  ; ch2=chj(1:1)
-
-    if ((ch1 == 'C').and.ch2=='C') then
-       if (rmin>1.54_dp*bond_range) check_out_of_range=.true.
-    else if ((ch1 == 'C').and.ch2=='H'.or.ch1=='H'.and.ch2=='C') then
-       if (rmin>1.09_dp*bond_range) check_out_of_range=.true.
-    else if ((ch1 == 'C').and.ch2=='O'.or.ch1 == 'O'.and.ch2=='C') then
-       if (rmin>1.43_dp*bond_range) check_out_of_range=.true.
-    else if ((ch1 == 'C').and.ch2=='N'.or.(ch1 == 'N').and.ch2=='C') then
-       if (rmin>1.47_dp*bond_range) check_out_of_range=.true.
-    else if ((ch1 == 'N').and.ch2=='N') then
-       if (rmin>1.45_dp*bond_range) check_out_of_range=.true.
-    else if ((ch1 == 'N').and.ch2=='H'.or.ch1=='H'.and.ch2=='N') then
-       if (rmin>1.01_dp*bond_range) check_out_of_range=.true.
-    else if ((ch1 == 'N').and.ch2=='O'.or.ch1 == 'O'.and.ch2=='N') then
-       !          if (rmin>1.47_dp*bond_range) check_out_of_range=.true.
-    else if (ch1=='H'.and.ch2=='H') then
-       if (rmin>0.74_dp*bond_range) check_out_of_range=.true.
-    else if (ch1 == 'O'.and.ch2=='O') then
-       if (rmin>1.48_dp*bond_range) check_out_of_range=.true.
-    else if ((ch1 == 'C').and.ch2=='S'.or.ch1=='S'.and.ch2=='C') then
-       if (rmin>1.82_dp*bond_range) check_out_of_range=.true.
-    else if ((ch1 == 'C').and.ch2=='F'.or.ch1=='F'.and.ch2=='C') then
-       if (rmin>1.35_dp*bond_range) check_out_of_range=.true.
+    if ( (ch1 == 'C') .and. (ch2 == 'C') ) then
+      if ( rmin > 1.54_dp * bond_range ) check_out_of_range = .true.
+    elseif ( ((ch1 == 'C') .and. (ch2 == 'H')) .or. &
+             ((ch1 == 'H') .and. (ch2 == 'C')) ) then
+      if ( rmin > 1.09_dp * bond_range ) check_out_of_range = .true.
+    elseif ( ((ch1 == 'C') .and. (ch2 == 'O')) .or. &
+             ((ch1 == 'O') .and. (ch2 == 'C')) ) then
+      if ( rmin > 1.43_dp * bond_range ) check_out_of_range = .true.
+    elseif ( ((ch1 == 'C') .and. (ch2 == 'N')) .or.&
+             ((ch1 == 'N') .and. (ch2 == 'C')) ) then
+      if ( rmin > 1.47_dp * bond_range ) check_out_of_range = .true.
+    elseif ( (ch1 == 'N') .and. (ch2 == 'N') ) then
+      if ( rmin > 1.45_dp * bond_range ) check_out_of_range = .true.
+    elseif ( ((ch1 == 'N') .and. (ch2 == 'H')) .or. &
+             ((ch1 == 'H') .and. (ch2 == 'N')) ) then
+      if ( rmin > 1.01_dp * bond_range ) check_out_of_range = .true.
+    elseif ( ((ch1 == 'N') .and. (ch2 == 'O')) .or. &
+             ((ch1 == 'O') .and. (ch2 == 'N')) ) then
+      if ( rmin > 1.47_dp * bond_range ) check_out_of_range = .true.
+    elseif ( (ch1 == 'H') .and. (ch2 == 'H') ) then
+      if ( rmin > 0.74_dp * bond_range ) check_out_of_range = .true.
+    elseif ( (ch1 == 'O') .and. (ch2 == 'O') ) then
+      if ( rmin > 1.48_dp * bond_range ) check_out_of_range = .true.
+    elseif ( ((ch1 == 'C') .and. (ch2 == 'S')) .or. &
+             ((ch1 == 'S') .and. (ch2 == 'C')) ) then
+      if ( rmin > 1.82_dp * bond_range ) check_out_of_range = .true.
+    elseif ( ((ch1 == 'C') .and. (ch2 == 'F')) .or. &
+             ((ch1 == 'F') .and. (ch2 == 'C')) ) then
+      if ( rmin > 1.35_dp * bond_range ) check_out_of_range = .true.
     endif
 
-    if (.not.check_out_of_range) then
-       print*,'Pair distance(A): ',rmin
-       print*,'QM atom: ',atomi
-       print*,'MM atom: ',atomj
-       print*,'Parameters for bond equilibrium distance: ',chi,'-',chj
-       call die('No suitable parameter for Cqm-LA bond. Please set a value in the '//&
-            'bonds block of amber.parm This value is needed to decide if the atom '//&
-            'are closed enough to make a bond')
-    endif
+    if ( check_out_of_range ) return
 
+    write(*,*) "No suitable parameter for Cqm-LA bond. Please set a value "//&
+               "in the bonds block of amber.parm. This value is needed to "//&
+               "decide if the atom are close enough to make a bond."
+    write(*,*) 'Pair distance(A): ', rmin
+    write(*,*) 'QM atom: ', atomi
+    write(*,*) 'MM atom: ', atomj
+    write(*,*) 'Parameters for bond equilibrium distance: ', chi, '-', chj
+    call die( 'No suitable parameters found for Cqm-LA bond in amber.parm.' )
   end function check_out_of_range
 
   subroutine set_default_H_link_bond_parameters(qmtype,H_bond_length,MM_kbond,H_kbond)
+    use sys, only: die
 
-    use sys
+    character(len=4), intent(in)  :: qmtype
+    real(dp)        , intent(in)  :: MM_kbond
+    real(dp)        , intent(out) :: H_bond_length
+    real(dp)        , intent(out) :: H_kbond
 
-     character(len=4), intent(in) :: qmtype
-     real(dp), intent(out) :: H_bond_length
-     real(dp), intent(in) :: MM_kbond
-     real(dp), intent(out) :: H_kbond
-
-     if (qmtype(1:1)=='C') then
-        H_bond_length=1.09_dp
-        H_kbond=sqrt(MM_kbond/413.0_dp)
-     else if (qmtype(1:1)=='N') then
-        H_bond_length=1.01_dp
-        H_kbond=sqrt(MM_kbond/391.0_dp)
-     else if (qmtype(1:1)=='O') then
-        H_bond_length=0.96_dp
-        H_kbond=sqrt(MM_kbond/366.0_dp)
-     else
-        call die('No default parameters fof H link bond')
-     endif
-
+    if ( qmtype(1:1) == 'C' ) then
+      H_bond_length = 1.09_dp
+      H_kbond = sqrt( MM_kbond / 413.0_dp )
+    elseif ( qmtype(1:1) == 'N' ) then
+      H_bond_length = 1.01_dp
+      H_kbond = sqrt( MM_kbond / 391.0_dp )
+    elseif ( qmtype(1:1) == 'O' ) then
+      H_bond_length = 0.96_dp
+      H_kbond = sqrt( MM_kbond / 366.0_dp )
+    else
+      call die('No default parameters fof H link bond')
+    endif
   end subroutine set_default_H_link_bond_parameters
-
 end module linkatoms
