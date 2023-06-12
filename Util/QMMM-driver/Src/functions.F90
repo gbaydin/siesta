@@ -202,12 +202,10 @@ contains
 
     ! Which cuadrant are we in?
     r12(:) = r1(:) - r2(:)
-    call pbc_displ_vector( latt_type, cell, kcell, &
-                           r12(1), r12(2), r12(3) )
+    call pbc_displ_vector( latt_type, cell, kcell, r12 )
 
     r31(:) = r3(:) - r1(:)
-    call pbc_displ_vector( latt_type, cell, kcell, &
-                           r31(1), r31(2), r31(3) )
+    call pbc_displ_vector( latt_type, cell, kcell, r31 )
 
     plane(1) = r12(3) * r31(2) - r12(2) * r31(3)
     plane(2) = r12(1) * r31(3) - r12(3) * r31(1)
@@ -264,7 +262,7 @@ contains
 
     integer  :: iFrc, iCrd
     real(dp) :: dtot, rm, rn, mx, my, mz, nx, ny, nz, scal, dscalar, &
-                dm, dn, dmx, dmy, dmz, dnx, dny, dnz, dmn, prue, dih
+                dm, dn, dmr(3), dnr(3), dmn, prue, dih
 
     call dihevars_v2( ramber(:,i1), ramber(:,i2), ramber(:,i3),  &
                       ramber(:,i4), mx, my, mz, rm, nx, ny, nz,  &
@@ -281,9 +279,8 @@ contains
 
     do iCrd = 1, 3
       iFrc = ( atom -1 ) * 3 + iCrd
-
-      dmx = 0.0_dp ; dmy = 0.0_dp ; dmz = 0.0_dp
-      dnx = 0.0_dp ; dny = 0.0_dp ; dnz = 0.0_dp
+      dmr = 0.0_dp
+      dnr = 0.0_dp
 
       !! Here we go jumping in threes due to similitudes between
       !! calculations, i.e. we go 1-4-7-10, then 2-5-8-11, and
@@ -291,64 +288,64 @@ contains
       !! for all atoms, then Z.
       select case( iFrc )
       case ( 1 )
-        dmy = ramber(3,i2) - ramber(3,i3)
-        dmz = ramber(2,i3) - ramber(2,i2)
+        dmr(2) = ramber(3,i2) - ramber(3,i3)
+        dmr(3) = ramber(2,i3) - ramber(2,i2)
       case ( 4 )
-        dmy = ramber(3,i3) - ramber(3,i1)
-        dmz = ramber(2,i1) - ramber(2,i3)
-        dny = ramber(3,i3) - ramber(3,i4)
-        dnz = ramber(2,i4) - ramber(2,i3)
+        dmr(2) = ramber(3,i3) - ramber(3,i1)
+        dmr(3) = ramber(2,i1) - ramber(2,i3)
+        dnr(2) = ramber(3,i3) - ramber(3,i4)
+        dnr(3) = ramber(2,i4) - ramber(2,i3)
       case ( 7 )
-        dmy = ramber(3,i1) - ramber(3,i2)
-        dmz = ramber(2,i2) - ramber(2,i1)
-        dny = ramber(3,i4) - ramber(3,i2)
-        dnz = ramber(2,i2) - ramber(2,i4)
+        dmr(2) = ramber(3,i1) - ramber(3,i2)
+        dmr(3) = ramber(2,i2) - ramber(2,i1)
+        dnr(2) = ramber(3,i4) - ramber(3,i2)
+        dnr(3) = ramber(2,i2) - ramber(2,i4)
       case ( 10 )
-        dny = ramber(3,i2) - ramber(3,i3)
-        dnz = ramber(2,i3) - ramber(2,i2)
+        dnr(2) = ramber(3,i2) - ramber(3,i3)
+        dnr(3) = ramber(2,i3) - ramber(2,i2)
       case ( 2 )
-        dmx = ramber(3,i3) - ramber(3,i2)
-        dmz = ramber(1,i2) - ramber(1,i3)
+        dmr(1) = ramber(3,i3) - ramber(3,i2)
+        dmr(3) = ramber(1,i2) - ramber(1,i3)
       case ( 5 )
-        dmx = ramber(3,i1) - ramber(3,i3)
-        dmz = ramber(1,i3) - ramber(1,i1)
-        dnx = ramber(3,i4) - ramber(3,i3)
-        dnz = ramber(1,i3) - ramber(1,i4)
+        dmr(1) = ramber(3,i1) - ramber(3,i3)
+        dmr(3) = ramber(1,i3) - ramber(1,i1)
+        dnr(1) = ramber(3,i4) - ramber(3,i3)
+        dnr(3) = ramber(1,i3) - ramber(1,i4)
       case ( 8 )
-        dmx = ramber(3,i2) - ramber(3,i1)
-        dmz = ramber(1,i1) - ramber(1,i2)
-        dnx = ramber(3,i2) - ramber(3,i4)
-        dnz = ramber(1,i4) - ramber(1,i2)
+        dmr(1) = ramber(3,i2) - ramber(3,i1)
+        dmr(3) = ramber(1,i1) - ramber(1,i2)
+        dnr(1) = ramber(3,i2) - ramber(3,i4)
+        dnr(3) = ramber(1,i4) - ramber(1,i2)
       case ( 11 )
-        dnx = ramber(3,i3) - ramber(3,i2)
-        dnz = ramber(1,i2) - ramber(1,i3)
+        dnr(1) = ramber(3,i3) - ramber(3,i2)
+        dnr(3) = ramber(1,i2) - ramber(1,i3)
       case ( 3 )
-        dmx = ramber(2,i2) - ramber(2,i3)
-        dmy = ramber(1,i3) - ramber(1,i2)
+        dmr(1) = ramber(2,i2) - ramber(2,i3)
+        dmr(2) = ramber(1,i3) - ramber(1,i2)
       case ( 6 )
-        dmx = ramber(2,i3) - ramber(2,i1)
-        dmy = ramber(1,i1) - ramber(1,i3)
-        dnx = ramber(2,i3) - ramber(2,i4)
-        dny = ramber(1,i4) - ramber(1,i3)
+        dmr(1) = ramber(2,i3) - ramber(2,i1)
+        dmr(2) = ramber(1,i1) - ramber(1,i3)
+        dnr(1) = ramber(2,i3) - ramber(2,i4)
+        dnr(2) = ramber(1,i4) - ramber(1,i3)
       case ( 9 )
-        dmx = ramber(2,i1) - ramber(2,i2)
-        dmy = ramber(1,i2) - ramber(1,i1)
-        dnx = ramber(2,i4) - ramber(2,i2)
-        dny = ramber(1,i2) - ramber(1,i4)
+        dmr(1) = ramber(2,i1) - ramber(2,i2)
+        dmr(2) = ramber(1,i2) - ramber(1,i1)
+        dnr(1) = ramber(2,i4) - ramber(2,i2)
+        dnr(2) = ramber(1,i2) - ramber(1,i4)
       case ( 12 )
-        dnx = ramber(2,i2) - ramber(2,i3)
-        dny = ramber(1,i3) - ramber(1,i2)
+        dnr(1) = ramber(2,i2) - ramber(2,i3)
+        dnr(2) = ramber(1,i3) - ramber(1,i2)
       end select
 
-      call pbc_displ_vector( lattice_type, cell, kcell, dmx, dmy, dmz )
-      call pbc_displ_vector( lattice_type, cell, kcell, dnx, dny, dnz )
+      call pbc_displ_vector( lattice_type, cell, kcell, dmr )
+      call pbc_displ_vector( lattice_type, cell, kcell, dnr )
 
-      dm  = (mx * dmx + my * dmy + mz * dmz) / rm
-      dn  = (nx * dnx + ny * dny + nz * dnz) / rn
+      dm  = (mx * dmr(1) + my * dmr(2) + mz * dmr(3)) / rm
+      dn  = (nx * dnr(1) + ny * dnr(2) + nz * dnr(3)) / rn
       dmn = rm * dn + rn * dm
 
-      dscalar = nx * dmx + mx * dnx + ny * dmy + my * dny &
-              + nz * dmz + mz * dnz
+      dscalar = nx * dmr(1) + mx * dnr(1) + ny * dmr(2) + my * dnr(2) &
+              + nz * dmr(3) + mz * dnr(3)
       fce(iFrc)  = dtot * ( dscalar * rm * rn - dmn * scal ) &
                         / ( rn * rn * rm * rm )
     enddo
@@ -390,7 +387,7 @@ contains
 
     integer  :: iFrc, iCrd
     real(dp) :: dtot, rm, rn, mx, my, mz, nx, ny, nz, scal, dscalar, &
-                dm, dn, dmx, dmy, dmz, dnx, dny, dnz, dmn, prue, dih
+                dm, dn, dmr(3), dnr(3), dmn, prue, dih
 
     call dihevars_v2( ramber(:,i1), ramber(:,i2), ramber(:,i3),  &
                       ramber(:,i4), mx, my, mz, rm, nx, ny, nz,  &
@@ -407,8 +404,8 @@ contains
     do iCrd = 1, 3
       iFrc = ( atom -1 ) * 3 + iCrd
 
-      dmx = 0.0_dp ; dmy = 0.0_dp ; dmz = 0.0_dp
-      dnx = 0.0_dp ; dny = 0.0_dp ; dnz = 0.0_dp
+      dmr = 0.0_dp
+      dnr = 0.0_dp
 
       !! Here we go jumping in threes due to similitudes between
       !! calculations, i.e. we go 1-4-7-10, then 2-5-8-11, and
@@ -416,64 +413,64 @@ contains
       !! for all atoms, then Z.
       select case( iFrc )
       case ( 1 )
-        dmy = ramber(3,i2) - ramber(3,i3)
-        dmz = ramber(2,i3) - ramber(2,i2)
+        dmr(2) = ramber(3,i2) - ramber(3,i3)
+        dmr(3) = ramber(2,i3) - ramber(2,i2)
       case ( 4 )
-        dmy = ramber(3,i3) - ramber(3,i1)
-        dmz = ramber(2,i1) - ramber(2,i3)
-        dny = ramber(3,i3) - ramber(3,i4)
-        dnz = ramber(2,i4) - ramber(2,i3)
+        dmr(2) = ramber(3,i3) - ramber(3,i1)
+        dmr(3) = ramber(2,i1) - ramber(2,i3)
+        dnr(2) = ramber(3,i3) - ramber(3,i4)
+        dnr(3) = ramber(2,i4) - ramber(2,i3)
       case ( 7 )
-        dmy = ramber(3,i1) - ramber(3,i2)
-        dmz = ramber(2,i2) - ramber(2,i1)
-        dny = ramber(3,i4) - ramber(3,i2)
-        dnz = ramber(2,i2) - ramber(2,i4)
+        dmr(2) = ramber(3,i1) - ramber(3,i2)
+        dmr(3) = ramber(2,i2) - ramber(2,i1)
+        dnr(2) = ramber(3,i4) - ramber(3,i2)
+        dnr(3) = ramber(2,i2) - ramber(2,i4)
       case ( 10 )
-        dny = ramber(3,i2) - ramber(3,i3)
-        dnz = ramber(2,i3) - ramber(2,i2)
+        dnr(2) = ramber(3,i2) - ramber(3,i3)
+        dnr(3) = ramber(2,i3) - ramber(2,i2)
       case ( 2 )
-        dmx = ramber(3,i3) - ramber(3,i2)
-        dmz = ramber(1,i2) - ramber(1,i3)
+        dmr(1) = ramber(3,i3) - ramber(3,i2)
+        dmr(3) = ramber(1,i2) - ramber(1,i3)
       case ( 5 )
-        dmx = ramber(3,i1) - ramber(3,i3)
-        dmz = ramber(1,i3) - ramber(1,i1)
-        dnx = ramber(3,i4) - ramber(3,i3)
-        dnz = ramber(1,i3) - ramber(1,i4)
+        dmr(1) = ramber(3,i1) - ramber(3,i3)
+        dmr(3) = ramber(1,i3) - ramber(1,i1)
+        dnr(1) = ramber(3,i4) - ramber(3,i3)
+        dnr(3) = ramber(1,i3) - ramber(1,i4)
       case ( 8 )
-        dmx = ramber(3,i2) - ramber(3,i1)
-        dmz = ramber(1,i1) - ramber(1,i2)
-        dnx = ramber(3,i2) - ramber(3,i4)
-        dnz = ramber(1,i4) - ramber(1,i2)
+        dmr(1) = ramber(3,i2) - ramber(3,i1)
+        dmr(3) = ramber(1,i1) - ramber(1,i2)
+        dnr(1) = ramber(3,i2) - ramber(3,i4)
+        dnr(3) = ramber(1,i4) - ramber(1,i2)
       case ( 11 )
-        dnx = ramber(3,i3) - ramber(3,i2)
-        dnz = ramber(1,i2) - ramber(1,i3)
+        dnr(1) = ramber(3,i3) - ramber(3,i2)
+        dnr(3) = ramber(1,i2) - ramber(1,i3)
       case ( 3 )
-        dmx = ramber(2,i2) - ramber(2,i3)
-        dmy = ramber(1,i3) - ramber(1,i2)
+        dmr(1) = ramber(2,i2) - ramber(2,i3)
+        dmr(2) = ramber(1,i3) - ramber(1,i2)
       case ( 6 )
-        dmx = ramber(2,i3) - ramber(2,i1)
-        dmy = ramber(1,i1) - ramber(1,i3)
-        dnx = ramber(2,i3) - ramber(2,i4)
-        dny = ramber(1,i4) - ramber(1,i3)
+        dmr(1) = ramber(2,i3) - ramber(2,i1)
+        dmr(2) = ramber(1,i1) - ramber(1,i3)
+        dnr(1) = ramber(2,i3) - ramber(2,i4)
+        dnr(2) = ramber(1,i4) - ramber(1,i3)
       case ( 9 )
-        dmx = ramber(2,i1) - ramber(2,i2)
-        dmy = ramber(1,i2) - ramber(1,i1)
-        dnx = ramber(2,i4) - ramber(2,i2)
-        dny = ramber(1,i2) - ramber(1,i4)
+        dmr(1) = ramber(2,i1) - ramber(2,i2)
+        dmr(2) = ramber(1,i2) - ramber(1,i1)
+        dnr(1) = ramber(2,i4) - ramber(2,i2)
+        dnr(2) = ramber(1,i2) - ramber(1,i4)
       case ( 12 )
-        dnx = ramber(2,i2) - ramber(2,i3)
-        dny = ramber(1,i3) - ramber(1,i2)
+        dnr(1) = ramber(2,i2) - ramber(2,i3)
+        dnr(2) = ramber(1,i3) - ramber(1,i2)
       end select
 
-      call pbc_displ_vector( lattice_type, cell, kcell, dmx, dmy, dmz )
-      call pbc_displ_vector( lattice_type, cell, kcell, dnx, dny, dnz )
+      call pbc_displ_vector( lattice_type, cell, kcell, dmr )
+      call pbc_displ_vector( lattice_type, cell, kcell, dnr )
 
-      dm  = (mx * dmx + my * dmy + mz * dmz) / rm
-      dn  = (nx * dnx + ny * dny + nz * dnz) / rn
+      dm  = (mx * dmr(1) + my * dmr(2) + mz * dmr(3)) / rm
+      dn  = (nx * dnr(1) + ny * dnr(2) + nz * dnr(3)) / rn
       dmn = rm * dn + rn * dm
 
-      dscalar = nx * dmx + mx * dnx + ny * dmy + my * dny &
-              + nz * dmz + mz * dnz
+      dscalar = nx * dmr(1) + mx * dnr(1) + ny * dmr(2) + my * dnr(2) &
+              + nz * dmr(3) + mz * dnr(3)
       fce(iFrc)  = dtot * ( dscalar * rm * rn - dmn * scal ) &
                         / ( rn * rn * rm * rm )
     enddo
@@ -527,9 +524,9 @@ contains
     r12 = r1(:) - r2(:)
     r32 = r3(:) - r2(:)
     r43 = r4(:) - r3(:)
-    call pbc_displ_vector( lattice_type, cell, kcell, r12(1), r12(2), r12(3) )
-    call pbc_displ_vector( lattice_type, cell, kcell, r32(1), r32(2), r32(3) )
-    call pbc_displ_vector( lattice_type, cell, kcell, r43(1), r43(2), r43(3) )
+    call pbc_displ_vector( lattice_type, cell, kcell, r12 )
+    call pbc_displ_vector( lattice_type, cell, kcell, r32 )
+    call pbc_displ_vector( lattice_type, cell, kcell, r43 )
 
     mx = r12(2) * r32(3) - r12(3) * r32(2)
     my = r12(3) * r32(1) - r12(1) * r32(3)

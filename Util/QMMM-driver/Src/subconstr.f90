@@ -269,13 +269,11 @@ contains
         ratom(1:4) = atmsrestr(irestr,1:4)
         rdst(1:3)  = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
 
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst(1), rdst(2), rdst(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
         r12 = norm_v2( rdst )
 
         rdst(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(4))
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst(1), rdst(2), rdst(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
         r34  = norm_v2( rdst )
         rtot = r34 - r12
 
@@ -285,8 +283,7 @@ contains
 
         ! Forces over atoms 1 and 2: dr12
         rdst(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst(1), rdst(2), rdst(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
 
         rdst(1:3) =   rdst(1:3) * 2.0_dp * kf * (rtot - req) / r12
         fnew(:,1) =   rdst(1:3)
@@ -294,8 +291,7 @@ contains
 
         ! Forces over atoms 3 and 4: dr34
         rdst(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(4))
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst(1), rdst(2), rdst(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
 
         rdst(1:3) =   rdst(1:3) * 2.0_dp * kf * (rtot - req) / r34
         fnew(:,3) = - rdst(1:3)
@@ -310,8 +306,7 @@ contains
         ratom(1:2) = atmsrestr(irestr,1:2)
         rdst(1:3)  = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
 
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst(1), rdst(2), rdst(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
         rtot       = norm_v2( rdst )
         rt(irestr) = rtot
         req        = r0(irestr)
@@ -329,12 +324,10 @@ contains
         ratom(1:3)  = atmsrestr(irestr,1:3)
         rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
 
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst12(1), rdst12(2), rdst12(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
 
         rdst32(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(2))
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst32(1), rdst32(2), rdst32(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst32 )
 
         rtot       = angle_v2( rdst12, rdst32 )
         rt(irestr) = rtot
@@ -425,10 +418,8 @@ contains
         rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
         rdst34(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(4))
 
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst12(1), rdst12(2), rdst12(3) )
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst34(1), rdst34(2), rdst34(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst34 )
         r12 = norm_v2( rdst12 )
         r34 = norm_v2( rdst34 )
 
@@ -460,14 +451,10 @@ contains
         rdst56(1:3) = rclas(1:3,ratom(5)) - rclas(1:3,ratom(6))
         rdst78(1:3) = rclas(1:3,ratom(7)) - rclas(1:3,ratom(8))
 
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst12(1), rdst12(2), rdst12(3) )
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst34(1), rdst34(2), rdst34(3) )
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst56(1), rdst56(2), rdst56(3) )
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst78(1), rdst78(2), rdst78(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst34 )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst56 )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst78 )
 
         r12  = norm_v2( rdst12 )
         r34  = norm_v2( rdst34 )
@@ -516,8 +503,7 @@ contains
                     rclas(1:3,ratom(4)) + rclas(1:3,ratom(5)) ) / npi
 
         rdst12(1:3) = rclas(1:3,ratom(1)) - rp(1:3)
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               rdst12(1), rdst12(2), rdst12(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
         rtot = norm_v2( rdst12 )
 
         rt(irestr) = rtot
@@ -538,8 +524,7 @@ contains
           ratom(2) = atmsrestr(irestr, idst+1)
 
           rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1,ratom(2))
-          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                                 rdst12(1), rdst12(2), rdst12(3) )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
           r12 = norm_v2( rdst12 )
 
           rtot = rtot + coef(irestr,idst) * r12
@@ -555,8 +540,7 @@ contains
           ratom(2) = atmsrestr(irestr, idst+1)
 
           rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1,ratom(2))
-          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                                 rdst12(1), rdst12(2), rdst12(3) )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
           r12 = norm_v2( rdst12 )
 
           rdst(1:3)   =  rdst12(1:3) * 2.0_dp * kf * (rtot - req) / r12

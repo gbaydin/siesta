@@ -946,8 +946,7 @@ contains
           cycle
 
         dr(:) = rmm(:,atnu(ires,1)) - rmm(:,atnu(jres,1))
-        call pbc_displ_vector( lattice_type, mmcell, kcell, &
-                               dr(1), dr(2), dr(3) )
+        call pbc_displ_vector( lattice_type, mmcell, kcell, dr )
         rij = norm_v2( dr )
 
         ! dx is now a dummy array.

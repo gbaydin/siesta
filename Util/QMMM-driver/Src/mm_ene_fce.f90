@@ -204,7 +204,7 @@ contains
     ! Calculates the water restraint potential if needed.
     if ( water .and. upd_ngb ) &
       call waters( na_qm, na_mm, natot, rclas, masst, noaa, noat, &
-                   ewat, fwat, amber_cell, latt_typ )
+                   ewat, fwat, amber_cell, amber_kcell, latt_typ )
 
     ! Total energy and forces.
     Etot_amber = Ebond_amber + Eangle_amber + Edihe_amber + Eimp_amber + &
@@ -303,7 +303,7 @@ contains
     do jat = 1, mm_connectivity(iat)%nbonds
       dr(1:3) = ramber(1:3,iat) - ramber(1:3,mm_connectivity(iat)%bond_at(jat))
 
-      call pbc_displ_vector( latt_typ, cell, kcell, dr(1), dr(2), dr(3) )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr )
       rij         = norm_v2( dr )
       Ebond_amber = Ebond_amber + mm_top%bonds( ng1type(iat,jat) )%k * &
                     (rij - mm_top%bonds( ng1type(iat,jat) )%r_eq )**2
@@ -430,8 +430,8 @@ contains
       dr32(1:3) = ramber(1:3,mm_connectivity(iat)%ange_at(jang,2)) &
                 - ramber(1:3,mm_connectivity(iat)%ange_at(jang,1))
 
-      call pbc_displ_vector( latt_typ, cell, kcell, dr12(1), dr12(2), dr12(3) )
-      call pbc_displ_vector( latt_typ, cell, kcell, dr32(1), dr32(2), dr32(3) )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr12 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr32 )
 
       angle_v = angle_v2( dr12, dr32 )
 
@@ -466,8 +466,8 @@ contains
       dr32(1:3) = ramber(1:3,mm_connectivity(iat)%angm_at(jang,2)) &
                 - ramber(1:3,iat)
 
-      call pbc_displ_vector( latt_typ, cell, kcell, dr12(1), dr12(2), dr12(3) )
-      call pbc_displ_vector( latt_typ, cell, kcell, dr32(1), dr32(2), dr32(3) )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr12 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr32 )
 
       angle_v = angle_v2( dr12, dr32 )
 
@@ -947,7 +947,7 @@ contains
     !! coulomb and Lennard-Jones terms.
     use functions     , only : scalar_v2
     use qmmm_mm_neighbour, only : mm_mneighb, mm_jan, mm_r2ij, mm_xij, maxnna
-    use qmmm_pbc      , only : get_pbc_vectors, pbc_displ_vector, reccel
+    use qmmm_pbc      , only : get_pbc_vectors, pbc_displ_vector
     use sys           , only : die
 
     implicit none
@@ -1042,8 +1042,6 @@ contains
     const1      = sq_ew_alpha / sqrt( acos(-1.0_dp) )
     const2      = 2.0_dp * twopi / cell_v
     stress_fact = 1.0_dp / cell_v
-
-    call reccel( 3, cell, kcell, 0 )
 
     n1max = int( kewald_cutoff / ( twopi* sqrt( &
                 scalar_v2( kcell(1,:), kcell(1,:) ) ) ) )
@@ -1212,8 +1210,7 @@ contains
 
 
             drij(1:3) = ramber(1:3,iat) - ramber(1:3,jat)
-            call pbc_displ_vector( latt_typ, cell, kcell, drij(1), &
-                                   drij(2), drij(3) )
+            call pbc_displ_vector( latt_typ, cell, kcell, drij )
             dr2 = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
 
 
@@ -1280,7 +1277,7 @@ contains
       if ( ((noaa(iat) == 'GRAP') .and. (noaa(jat) == 'GRAP')) ) cycle
       drij(1:3) = ramber(1:3,iat) - ramber(1:3,jat)
 
-      call pbc_displ_vector( latt_typ, cell, kcell, drij(1), drij(2), drij(3) )
+      call pbc_displ_vector( latt_typ, cell, kcell, drij )
       dr2    = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
       drdist = sqrt( dr2 )
 
@@ -1587,8 +1584,7 @@ contains
 
           drij(1:3) = ramber(1:3,iat) - ramber(1:3,jat)
 
-          call pbc_displ_vector( latt_typ, cell, kcell, drij(1), &
-                                 drij(2), drij(3) )
+          call pbc_displ_vector( latt_typ, cell, kcell, drij )
           dr2    = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
           drdist = sqrt( dr2 )
 
@@ -1618,8 +1614,7 @@ contains
           jat       = scaled(iat,kat)
           drij(1:3) = ramber(1:3,iat) - ramber(1:3,jat)
 
-          call pbc_displ_vector( latt_typ, cell, kcell, drij(1), &
-                                 drij(2), drij(3) )
+          call pbc_displ_vector( latt_typ, cell, kcell, drij )
           dr2    = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
           drdist = sqrt( dr2 )
 
@@ -1707,11 +1702,11 @@ contains
   end subroutine coulomb_cutoff
 
   subroutine waters( na_qm, na_mm, natot, rclas, masst, noaa, noat, &
-                     ewat, fwat, cell, latt_typ )
+                     ewat, fwat, cell, kcell, latt_typ )
     !! Calculates the restraint potential for water molecules. There are
     !! no stress contributions here.
     use functions, only : norm_v2
-    use qmmm_pbc , only : pbc_displ_vector, reccel
+    use qmmm_pbc , only : pbc_displ_vector
 
     implicit none
     integer         , intent(in)  :: na_qm
@@ -1730,15 +1725,16 @@ contains
       !! Atomic masses.
     real(dp)        , intent(in)  :: cell(3,3)
       !! Periodic cell vectors.
-    character(len=1) , intent(in) :: latt_typ
-      !! Lattice type.
+    real(dp)        , intent(in)  :: kcell(3,3)
+      !! Reciprocal periodic cell vectors.
+    character       , intent(in)  :: latt_typ
     real(dp)        , intent(out) :: ewat
       !! Energy contribution of the water restraint potential.
     real(dp)        , intent(out) :: fwat(3,na_mm)
       !! Forces contribution of the water restraint potential.
 
     integer  :: watlistnum, iat, iwat
-    real(dp) :: rwat, m_center(3), rij, kte, dist2, mdist, drw(3), kcell(3,3)
+    real(dp) :: rwat, m_center(3), rij, kte, dist2, mdist, drw(3)
 
     integer , allocatable :: watlist(:)
     real(dp), allocatable :: ramber(:,:)
@@ -1774,15 +1770,12 @@ contains
     ramber = 0.0_dp
     ramber(1:3,1:na_mm) = rclas(1:3,na_qm+1:natot) * 0.529177_dp
 
-    call reccel( 3, cell, kcell, 0 )
-
     iwat = 1
     do iat=1, na_mm
       if ( .not. ((noaa(iat) == 'HOH') .and. (noat(iat) == 'O')) ) cycle
 
       drw(1:3) = ramber(1:3,iat) - m_center(1:3)
-      call pbc_displ_vector( latt_typ, cell, kcell, &
-                             drw(1), drw(2), drw(3) )
+      call pbc_displ_vector( latt_typ, cell, kcell, drw )
       rij = norm_v2( drw )
 
       ! We check if the water is in the buffer zone.
@@ -1801,8 +1794,7 @@ contains
       iat = watlist(iwat)
 
       drw(1:3) = ramber(1:3,iat) - m_center(1:3)
-      call pbc_displ_vector( latt_typ, cell, kcell, &
-                             drw(1), drw(2), drw(3) )
+      call pbc_displ_vector( latt_typ, cell, kcell, drw )
       rij = norm_v2( drw )
       if ( rij < rwat ) cycle
 

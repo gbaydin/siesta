@@ -261,13 +261,13 @@ contains
       if ( qm2link(i) == 1 ) cycle
       dr = rqm(:,i) - rmm(:,1)
 
-      call pbc_displ_vector( lattice_type, cell, kcell, dr(1), dr(2), dr(3) )
+      call pbc_displ_vector( lattice_type, cell, kcell, dr )
       rmin(i)   = norm_v2( dr )
       min_at(i) = 1
 
       do j = 2, na_mm
         dr = rqm(:,i) - rmm(:,j)
-        call pbc_displ_vector( lattice_type, cell, kcell, dr(1), dr(2), dr(3) )
+        call pbc_displ_vector( lattice_type, cell, kcell, dr )
         r1 = norm_v2( dr )
         if ( r1 <= rmin(i) ) then
            rmin(i)   = r1
@@ -471,13 +471,13 @@ contains
       if ( qm2link(i) == 1 ) cycle
 
       dr = rqm(:,i) - rmm(:,1)
-      call pbc_displ_vector( lattice_type, cell, kcell, dr(1), dr(2), dr(3) )
+      call pbc_displ_vector( lattice_type, cell, kcell, dr )
       rmin(i)   = norm_v2( dr )
       min_at(i) = 1
 
       do j = 2, na_mm
         dr = rqm(:,i) - rmm(:,j)
-        call pbc_displ_vector( lattice_type, cell, kcell, dr(1), dr(2), dr(3) )
+        call pbc_displ_vector( lattice_type, cell, kcell, dr )
         r1 = norm_v2( dr )
         if ( r1 <= rmin(i) ) then
           rmin(i)   = r1
@@ -580,7 +580,7 @@ contains
                (j == linkqm(i,3)) ) cycle
 
           dr = rqm(:,linkqm(i,1)) - rmm(:,j)
-          call pbc_displ_vector(lattice_type, cell, kcell, dr(1), dr(2), dr(3))
+          call pbc_displ_vector( lattice_type, cell, kcell, dr )
           r1 = norm_v2( dr )
 
           if ( r1 <= rmin(i) ) then
@@ -1159,8 +1159,7 @@ contains
           k   = parametro(resonance_id,i,1,1)
 
           dr = (r_mm(:,at_id(1)) - r_mm(:,at_id(2))) / Ang
-          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                                 dr(1), dr(2), dr(3) )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr )
 
           rij = norm_v2( dr )
           Elink_for_h_atom = Elink_for_h_atom &
@@ -1190,10 +1189,8 @@ contains
           dr12(:) = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
           dr32(:) = ( r_mm(:,at_id(3)) - r_mm(:,at_id(2)) ) / Ang
 
-          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                                 dr12(1), dr12(2), dr12(3))
-          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                                 dr32(1), dr32(2), dr32(3))
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr12 )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr32 )
           angulo = angle_v2( dr12, dr32 )
 
           h_kangle = mm_top%angles(k)%k - link_kangle(resonance_id,i,j-1)
@@ -1247,10 +1244,8 @@ contains
 
           dr12(:) = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
           dr32(:) = ( r_mm(:,at_id(3)) - r_mm(:,at_id(2)) ) / Ang
-          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                                 dr12(1), dr12(2), dr12(3) )
-          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                                 dr32(1), dr32(2), dr32(3) )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr12 )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr32 )
           angulo = angle_v2( dr12, dr32 )
 
           Elink_for_h_atom = Elink_for_h_atom + mm_top%angles(k)%k * &
@@ -1392,8 +1387,7 @@ contains
         at_id(2) = natot - n_mm + linkmm(i,1)
         dversor(:) = (r_mm(:,at_id(1)) - rlink(resonance_id,:,i)) / Ang
 
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               dversor(1), dversor(2), dversor(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dversor )
 
         rhq = norm_v2( dversor )
         dversor(1:3) = dversor(1:3) / rhq
@@ -1413,8 +1407,7 @@ contains
         fpp(1:3) = fa_link(resonance_id,1:3,i) - ip * dversor(1:3)
         dang(:)  = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
 
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, &
-                               dang(1), dang(2), dang(3) )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dang )
         rqm = norm_v2( dang )
 
         flink(:,at_id(2)) = flink(:,at_id(2)) + fpp(:) * rhq / rqm
@@ -1457,8 +1450,7 @@ contains
       at_id(2) = na_qm + linkmm(i,1)
 
       dr(:) = rclas(:,at_id(2)) - rclas(:,at_id(1))
-      call pbc_displ_vector( lattice_type, cell, kcell, &
-                             dr(1), dr(2), dr(3) )
+      call pbc_displ_vector( lattice_type, cell, kcell, dr )
       dist = norm_v2( dr )
       dr(:) = dr(:) / dist
 
