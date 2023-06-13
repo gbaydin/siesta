@@ -236,7 +236,6 @@ contains
   subroutine amber_bonds( na_mm, mm_connectivity, ramber, Ebond_amber, attype, mm_top, &
                           fcebond_amber, stress_amber, cell, kcell, cell_v, latt_typ )
     !! Calculates energies and forces resulting from harmonic bonds.
-    use functions, only : norm_v2
     use qmmm_pbc , only : pbc_displ_vector
 
     implicit none
@@ -270,7 +269,7 @@ contains
     character(len=4) :: ty1, ty2, ty3
     character(len=5) :: tybond
     integer          :: iat, jat, ibnd, icrd
-    real(dp)         :: rij, stress_fact, dr(3)
+    real(dp)         :: stress_fact, dr(3), dg(3)
 
     logical, save :: first = .true.
 
@@ -302,19 +301,16 @@ contains
     do iat = 1, na_mm
     do jat = 1, mm_connectivity(iat)%nbonds
       dr(1:3) = ramber(1:3,iat) - ramber(1:3,mm_connectivity(iat)%bond_at(jat))
-
       call pbc_displ_vector( latt_typ, cell, kcell, dr )
-      rij         = norm_v2( dr )
-      Ebond_amber = Ebond_amber + mm_top%bonds( ng1type(iat,jat) )%k * &
-                    (rij - mm_top%bonds( ng1type(iat,jat) )%r_eq )**2
 
-      dr(:) = dr(:) * 2.0_dp * mm_top%bonds( ng1type(iat,jat) )%k * &
-                      ( rij - mm_top%bonds( ng1type(iat,jat) )%r_eq ) / rij
+      Ebond_amber = Ebond_amber + mm_top%bonds( ng1type(iat,jat) )%energy( dr )
 
+      call mm_top%bonds( ng1type(iat,jat) )%grad( dr, dg )
+
+      fcebond_amber(:,iat) = fcebond_amber(:,iat) + dg(:)
       do icrd = 1, 3
-        fcebond_amber(icrd,iat) = fcebond_amber(icrd,iat) + dr(icrd)
         stress_amber(1:3,icrd)  = stress_amber(1:3,icrd) + &
-                                  stress_fact * ramber(1:3,iat) * dr(icrd)
+                                  stress_fact * ramber(1:3,iat) * dg(icrd)
       enddo
     enddo
     enddo
@@ -326,7 +322,6 @@ contains
                            fceangle_amber, stress_amber,&
                            cell, kcell, cell_v, latt_typ )
     !! Calculates energies and forces resulting from harmonic angles.
-    use functions, only : scalar_v2, norm_v2, angle_v2
     use qmmm_pbc , only : pbc_displ_vector
 
     implicit none
@@ -355,8 +350,7 @@ contains
     real(dp)        , intent(inout) :: stress_amber(3,3)
       !! Angle contributions to cell stress.
 
-    real(dp)         :: ang_u, dr(3), dr12(3), dr32(3), angle_v, dr12r32(3), &
-                        scal, dscalar(3), stress_fact, r12, r32
+    real(dp)         :: dr(3), dr12(3), dr32(3), stress_fact
     integer          :: iat, iang, jang, icrd
     character(len=4) :: ty1, ty2, ty3
     character(len=8) :: tyangle
@@ -366,7 +360,6 @@ contains
     logical, save :: first = .true.
 
     allocate( fext(3,na_mm), fmid(3,na_mm) )
-    ang_u = acos(-1.0_dp) / 180_dp
     fext  = 0.0_dp
     fmid  = 0.0_dp
 
@@ -433,25 +426,13 @@ contains
       call pbc_displ_vector( latt_typ, cell, kcell, dr12 )
       call pbc_displ_vector( latt_typ, cell, kcell, dr32 )
 
-      angle_v = angle_v2( dr12, dr32 )
+      Eangle_amber = Eangle_amber + &
+                     mm_top%angles( angetype(iat,jang) )%energy( dr12, dr32 )
 
-      Eangle_amber = Eangle_amber + mm_top%angles( angetype(iat,jang) )%k  * &
-                     ( ( angle_v - mm_top%angles( angetype(iat,jang) )%r_eq )&
-                     * ang_u ) **2
+      call mm_top%angles( angetype(iat,jang) )%grad_e( dr12, dr32, dr )
 
-      r12  = norm_v2( dr12 )
-      r32  = norm_v2( dr32 )
-      scal = scalar_v2( dr12, dr32 )
-      scal = scal / ( r12 * r12 * r32 * r32 )
-
-      dr12r32(1:3) = r32 * dr12(1:3) / r12
-      dr(1:3)      = dr32(1:3) / (r12 * r32) - scal * dr12r32(1:3)
-      dr(1:3)      = - dr(1:3) / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ))
-      dr(1:3)      =   dr(1:3) * 2.0_dp * mm_top%angles( angetype(iat,jang) )%k * ang_u
-      dr(1:3)      =   dr(1:3) * ( angle_v - mm_top%angles( angetype(iat,jang) )%r_eq )
-
+      fext(:,iat) = fext(:,iat) + dr(:)
       do icrd = 1, 3
-        fext(icrd,iat) = fext(icrd,iat) + dr(icrd)
         stress_amber(1:3,icrd) = stress_amber(1:3,icrd) + &
                                  stress_fact * ramber(1:3,iat) * dr(icrd)
       enddo
@@ -461,34 +442,21 @@ contains
     ! Atoms in the angle center.
     do iat  = 1, na_mm
     do jang = 1, mm_connectivity(iat)%nangl_m
-      dr12(1:3) = ramber(1:3,mm_connectivity(iat)%angm_at(jang,1)) &
-                - ramber(1:3,iat)
-      dr32(1:3) = ramber(1:3,mm_connectivity(iat)%angm_at(jang,2)) &
-                - ramber(1:3,iat)
+      dr12(:) = ramber(:,mm_connectivity(iat)%angm_at(jang,1)) &
+              - ramber(:,iat)
+      dr32(:) = ramber(:,mm_connectivity(iat)%angm_at(jang,2)) &
+              - ramber(:,iat)
 
       call pbc_displ_vector( latt_typ, cell, kcell, dr12 )
       call pbc_displ_vector( latt_typ, cell, kcell, dr32 )
 
-      angle_v = angle_v2( dr12, dr32 )
+      Eangle_amber = Eangle_amber + &
+                     mm_top%angles( angmtype(iat,jang) )%energy( dr12, dr32 )
 
-      Eangle_amber = Eangle_amber + mm_top%angles( angmtype(iat,jang) )%k * &
-                     ( ( angle_v - mm_top%angles( angmtype(iat,jang) )%r_eq ) * ang_u ) **2
+      call mm_top%angles( angmtype(iat,jang) )%grad_m( dr12, dr32, dr )
 
-      r12  = norm_v2( dr12 )
-      r32  = norm_v2( dr32 )
-      scal = scalar_v2( dr12, dr32 )
-      scal = scal / ( r12 * r12 * r32 * r32 )
-
-      dscalar(1:3) = - ( dr12(1:3) + dr32(1:3) )
-      dr12r32(1:3) = - ( dr12(1:3) * r32 / r12 + dr32(1:3) * r12 / r32 )
-
-      dr(1:3)      = dscalar(1:3) / (r12 * r32) - scal * dr12r32(1:3)
-      dr(1:3)      = - dr(1:3) / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ))
-      dr(1:3)      =   dr(1:3) * 2.0_dp * mm_top%angles( angmtype(iat,jang) )%k * ang_u
-      dr(1:3)      =   dr(1:3) * ( angle_v - mm_top%angles( angmtype(iat,jang) )%r_eq )
-
+      fmid(:,iat) = fmid(:,iat) + dr(:)
       do icrd = 1, 3
-        fmid(icrd,iat) = fmid(icrd,iat) + dr(icrd)
         stress_amber(1:3,icrd) = stress_amber(1:3,icrd) + &
                                  stress_fact * ramber(1:3,iat) * dr(icrd)
       enddo

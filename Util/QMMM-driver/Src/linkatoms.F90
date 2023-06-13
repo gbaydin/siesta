@@ -1167,22 +1167,18 @@ contains
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr )
 
           rij = norm_v2( dr )
-          Elink_for_h_atom = Elink_for_h_atom &
-                           + mm_top%bonds(k)%k * (rij - mm_top%bonds(k)%r_eq)**2
+          Elink_for_h_atom = Elink_for_h_atom + mm_top%bonds(k)%energy( dr )
+          call mm_top%bonds(k)%grad( dr, dang )
 
-          dr(:) = 2.0_dp * mm_top%bonds(k)%k * (rij - mm_top%bonds(k)%r_eq) * &
-                  dr(:) / rij
-          flink(:,at_id(1)) = -dr(:)
-          flink(:,at_id(2)) =  dr(:)
-
+          flink(:,at_id(1)) = -dang(:)
+          flink(:,at_id(2)) =  dang(:)
           do m = 1, 3
-            stress(m,:) = stress(m,:) + stress_fact * r_mm(m,at_id(1)) * dr(:)
+            stress(m,:) = stress(m,:) + stress_fact * r_mm(m,at_id(1)) * dang(:)
           enddo
         endif
 
         ! angle  X -- Cqm -- Cmm parameters 2 to 4
         !	3 angles ( one for each x) j, x index
-        dang(:) = 0.0_dp
         do j = 2, 4
           if ( linkqm(i,j) == 0 ) cycle
 

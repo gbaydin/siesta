@@ -5,17 +5,27 @@ module mm_topology
 
   !! TO-DO all types should end with _t
   implicit none
+  private
 
   type :: ffbond_t
     character(len=5) :: type
     real(dp)         :: k
     real(dp)         :: r_eq
+
+  contains
+    procedure :: energy => bond_energy
+    procedure :: grad   => bond_gradient
   end type ffbond_t
 
   type :: ffangle_t
     character(len=8) :: type
     real(dp)         :: k
     real(dp)         :: r_eq
+
+  contains
+    procedure :: energy => angle_energy
+    procedure :: grad_e => angle_gradient_extreme
+    procedure :: grad_m => angle_gradient_middle
   end type ffangle_t
 
   type :: ffdihedral_t
@@ -26,7 +36,7 @@ module mm_topology
     integer           :: multi
   end type ffdihedral_t
 
-  type :: fftopology
+  type, public :: fftopology
     integer :: nbonds
     integer :: nangles
     integer :: ndihe
@@ -38,7 +48,7 @@ module mm_topology
     type(ffdihedral_t), allocatable :: impropers(:)
   end type fftopology
 
-  type :: atom_connect_t
+  type, public :: atom_connect_t
     integer :: nbonds  = 0
     integer :: nangl_e = 0
     integer :: nangl_m = 0
@@ -53,5 +63,124 @@ module mm_topology
     integer, pointer :: dihe_at(:,:)
     integer, pointer :: imp_at(:,:)
   end type atom_connect_t
+
 contains
+
+  function bond_energy( self, dr ) result( bond_e )
+    !! Calculates bond energy for the current distance.
+    use functions, only : norm_v2
+    use precision, only : dp
+
+    implicit none
+    class(ffbond_t), intent(in) :: self
+      !! Current bond.
+    real(dp)       , intent(in) :: dr(3)
+      !! Distance vector between atoms 1 and 2.
+    real(dp) :: bond_e
+    real(dp) :: drij
+
+    drij   = norm_v2( dr ) - self%r_eq
+    bond_e = self%k * drij * drij
+  end function bond_energy
+
+  subroutine bond_gradient( self, dr, bond_g )
+    !! Calculates bond energy gradients for the current distance.
+    use functions, only : norm_v2
+    use precision, only : dp
+
+    implicit none
+    class(ffbond_t), intent(in)  :: self
+      !! Current bond.
+    real(dp)       , intent(in) :: dr(3)
+      !! Distance vector between atoms 1 and 2.
+    real(dp)       , intent(out) :: bond_g(3)
+    real(dp) :: drij
+
+    drij  = norm_v2( dr )
+    bond_g(:) = dr(:) * 2.0_dp * self%k * ( drij - self%r_eq ) / drij
+  end subroutine bond_gradient
+
+  function angle_energy( self, dr12, dr32 ) result( angle_e )
+    !! Calculates angle energy for the current angle.
+    use functions, only : angle_v2
+    use precision, only : dp
+
+    implicit none
+    class(ffangle_t), intent(in) :: self
+      !! Current bond.
+    real(dp)        , intent(in)  :: dr12(3)
+      !! Distance vector between atoms 1 and 2.
+      !! Atom 2 is the middle atom.
+    real(dp)        , intent(in)  :: dr32(3)
+      !! Distance vector between atoms 3 and 2.
+      !! Atom 2 is the middle atom.
+    real(dp) :: angle_e
+    real(dp) :: ang_v
+
+    ang_v = ( angle_v2( dr12, dr32 ) - self%r_eq ) * acos(-1.0_dp) / 180.0_dp
+
+    angle_e = self%k * ang_v * ang_v
+  end function angle_energy
+
+  subroutine angle_gradient_extreme( self, dr12, dr32, angle_g )
+    !! Calculates angle energy gradients for an atom in one of the extremes.
+    use functions, only : norm_v2, scalar_v2, angle_v2
+    use precision, only : dp
+
+    implicit none
+    class(ffangle_t), intent(in)  :: self
+      !! Current angle.
+    real(dp)        , intent(in)  :: dr12(3)
+      !! Distance vector between atoms 1 and 2.
+      !! Atom 1 is the current atom, atom 2 is the middle atom.
+    real(dp)        , intent(in)  :: dr32(3)
+      !! Distance vector between atoms 3 and 2.
+      !! Atom 2 is the middle atom.
+    real(dp)        , intent(out) :: angle_g(3)
+
+    real(dp) :: r12, r32, scal, ang_v, ang_u
+
+    ang_v = angle_v2( dr12, dr32 )
+    ang_u = acos(-1.0_dp) / 180.0_dp
+
+    r12  = norm_v2( dr12 )
+    r32  = norm_v2( dr32 )
+    scal = scalar_v2( dr12, dr32 ) / ( r12 * r12 * r32 * r32 )
+
+    angle_g(:) = scal * r32 * dr12(:) / r12 - dr32(:) / (r12 * r32)
+    angle_g(:) = angle_g(:) / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ))
+    angle_g(:) = angle_g(:) * 2.0_dp * self%k * ang_u * ( ang_v - self%r_eq )
+  end subroutine angle_gradient_extreme
+
+  subroutine angle_gradient_middle( self, dr12, dr32, angle_g )
+    !! Calculates angle energy gradients for an atom in the vertex.
+    use functions, only : norm_v2, scalar_v2, angle_v2
+    use precision, only : dp
+
+    implicit none
+    class(ffangle_t), intent(in)  :: self
+      !! Current angle.
+    real(dp)        , intent(in)  :: dr12(3)
+      !! Distance vector between atoms 1 and 2.
+      !! Atom 1 is the current atom, atom 2 is the middle atom.
+    real(dp)        , intent(in)  :: dr32(3)
+      !! Distance vector between atoms 3 and 2.
+      !! Atom 2 is the middle atom.
+    real(dp)        , intent(out) :: angle_g(3)
+
+    real(dp) :: r12, r32, scal, ang_v, ang_u
+
+    ang_v = angle_v2( dr12, dr32 )
+    ang_u = acos(-1.0_dp) / 180.0_dp
+
+    r12  = norm_v2( dr12 )
+    r32  = norm_v2( dr32 )
+    scal = scalar_v2( dr12, dr32 ) / ( r12 * r12 * r32 * r32 )
+
+    angle_g(:) =  ( dr12(:) + dr32(:) ) / (r12 * r32) + &
+                    scal * ( dr12(:) * r32 / r12 + dr32(:) * r12 / r32 )
+    angle_g(:) = angle_g(:) / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ) )
+    angle_g(:) = angle_g(:) * 2.0_dp * self%k * ang_u * ( ang_v - self%r_eq )
+  end subroutine angle_gradient_middle
+
 end module mm_topology
