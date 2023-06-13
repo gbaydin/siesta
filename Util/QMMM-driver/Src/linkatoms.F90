@@ -311,14 +311,15 @@ contains
       ch1 = ch4(1:1)
 
       if ( rmin(i) < qmmm_range ) then
-        if ( deb ) write(6,*) "Checking link atoms for QM atom no. ", i
+        if ( deb ) &
+          write(6,*) "get_numlink: Checking link atoms for QM atom no. ", i
 
         if ( ch1 == 'O' ) then
           if ( deb ) write(6,*) i, min_at(i), rmin(i)
           numlink = numlink +1
 
         elseif ( (ch1 == 'C') .or. (ch1 == 'N') ) then
-          if ( deb ) write(6,*) i,min_at(i),rmin(i)
+          if ( deb ) write(6,*) i, min_at(i), rmin(i)
           numlink = numlink +1
 
         endif
@@ -517,21 +518,21 @@ contains
       if ( rmin(i) < qmmm_range ) then
         if ( deb ) write(6,*) "link1: Checking link atoms for QM atom no. ", i
         if ( ch1 == 'O') then
-          rmin(i) = 20.0_dp
           if ( deb ) write(6,*) i, min_at(i), rmin(i)
+          rmin(i) = 20.0_dp
 
           k = k+1
-          if ( k > numlink ) call die('link1: ERROR - k > numlink')
+          if ( k > numlink ) call die( 'link1: ERROR - k > numlink' )
 
           linkqm(k,1) = i
           linkmm(k,1) = min_at(i)
 
-        elseif (((ch1 == 'C').or.(ch1 == 'N'))) then
+        elseif ( (ch1 == 'C') .or. (ch1 == 'N') ) then
+          if ( deb ) write(6,*) i, min_at(i), rmin(i)
           rmin(i) = 20.0_dp
-          if ( deb) write(6,*) i, min_at(i), rmin(i)
 
           k = k +1
-          if ( k > numlink ) call die('link1: ERROR - k > numlink')
+          if ( k > numlink ) call die( 'link1: ERROR - k > numlink' )
 
           linkqm(k,1) = i
           linkmm(k,1) = min_at(i)
@@ -579,7 +580,7 @@ contains
           if ( (j == linkqm(i,1)) .or. (j == linkqm(i,2)) .or. &
                (j == linkqm(i,3)) ) cycle
 
-          dr = rqm(:,linkqm(i,1)) - rmm(:,j)
+          dr = rqm(:,linkqm(i,1)) - rqm(:,j)
           call pbc_displ_vector( lattice_type, cell, kcell, dr )
           r1 = norm_v2( dr )
 
@@ -628,8 +629,12 @@ contains
 
       ! asignation of QM link atoms types
       do j = 1, 4
-        linkqmtype(i,j) = qmtype( linkqm(i,j) )
-        if ( linkqm(i,j) == 0 ) linkqmtype(i,j) = 'XX'
+
+        if ( linkqm(i,j) == 0 ) then
+          linkqmtype(i,j) = 'XX'
+        else
+          linkqmtype(i,j) = qmtype( linkqm(i,j) )
+        endif
       enddo
 
       ! assignation of MM 1st neighbors
@@ -949,10 +954,10 @@ contains
       !	dihedral X--Cq -- Cmm--Y parameters 5 to 13
       do i = 1, numlink
       do jq = 2, 4
-        if ( linkqm(i,jq) == 0 ) exit ! no more neighbours
+        if ( linkqm(i,jq) == 0 ) cycle ! no more neighbours
 
         do jm = 2, 4
-          if ( linkmm(i,jm) == 0 ) exit ! only two MM neighbours
+          if ( linkmm(i,jm) == 0 ) cycle ! only two MM neighbours
 
           m = 0
           do k = 1, mm_top%ndihe
@@ -1004,10 +1009,10 @@ contains
       !	dihedral Cq--Cmm--Y--Z parameters 14 to 22
       do i  = 1, numlink
       do jm = 2, 4
-        if ( linkmm(i,jm) == 0 ) exit
+        if ( linkmm(i,jm) == 0 ) cycle
 
         do j = 1, 3
-          if ( linkmm2(i,jm,j) == 0 ) exit
+          if ( linkmm2(i,jm,j) == 0 ) cycle
 
           m = 0
           do k = 1, mm_top%ndihe
@@ -1113,7 +1118,7 @@ contains
     real(dp) , intent(inout) :: stress(3,3)
 
     integer  :: i, j, k, l, m, jm, jq, at_id(4), resonance_id
-    real(dp) :: Elink_for_h_atom, fce(12), rij, scal, dscalar, r12,   &
+    real(dp) :: Elink_for_h_atom, fce(12), rij, scal, r12,   &
                 r32, dr12r32, angulo, dihedral, fpp(3), ip, dversor(3),   &
                 rhq, rqm, dr(3), dang(3), dr12(3), dr32(3), &
                 stress_fact, h_kangle, amber_cell(3,3), amber_kcell(3,3), &
@@ -1292,7 +1297,7 @@ contains
         !	for each 3 X, for each 3 Y
         do jq = 2, 4
         do jm = 2, 4
-          if ( linkmm(i,jm) == 0 ) exit
+          if ( linkmm(i,jm) == 0 ) cycle
           at_id(1) = linkqm(i,jq)
           at_id(2) = linkqm(i,1)
           at_id(3) = natot - n_mm + linkmm(i,1)
@@ -1308,7 +1313,7 @@ contains
           do m = 1, 4
             k = parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)
 
-            if ( k == 0 ) exit
+            if ( k == 0 ) cycle
             Elink_for_h_atom = Elink_for_h_atom + &
                ( mm_top%dihedrals(k)%k / mm_top%dihedrals(k)%multi) * (1.0_dp + &
                dCOS( ang_fac * (perdihe2(k) * dihedral - &
@@ -1335,10 +1340,10 @@ contains
         ! dihedrals Cq -- Cmm--Y--Z  parameters 17 to 25
         ! for each 3 X, for each 3 Y
         do jm = 2, 4
-          if ( linkmm(i,jm) == 0 ) exit
+          if ( linkmm(i,jm) == 0 ) cycle
 
           do jq = 1, 3
-            if ( linkmm2(i,jm,jq) == 0) exit ! is other Z atom?
+            if ( linkmm2(i,jm,jq) == 0) cycle ! is other Z atom?
 
             at_id(1) = linkqm(i,1)
             at_id(2) = natot - n_mm + linkmm(i,1)
@@ -1355,7 +1360,7 @@ contains
             ! how many parameters for dihedrals 17 to 25
             do m = 1, 4 ! more than 1 paramter
               k = parametro(resonance_id,i,l,m)
-              if ( k == 0 ) exit
+              if ( k == 0 ) cycle
 
               Elink_for_h_atom = Elink_for_h_atom + &
                 ( mm_top%dihedrals(k)%k / mm_top%dihedrals(k)%multi) * &

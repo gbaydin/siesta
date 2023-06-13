@@ -1043,14 +1043,14 @@ contains
     const2      = 2.0_dp * twopi / cell_v
     stress_fact = 1.0_dp / cell_v
 
-    n1max = int( kewald_cutoff / ( twopi* sqrt( &
-                scalar_v2( kcell(1,:), kcell(1,:) ) ) ) )
+    drij(:) = kcell(1,:)
+    n1max = int( kewald_cutoff / ( twopi* sqrt( scalar_v2( drij, drij ) ) ) )
 
-    n2max = int( kewald_cutoff / ( twopi* sqrt( &
-                scalar_v2( kcell(2,:), kcell(2,:) ) ) ) )
+    drij(:) = kcell(2,:)
+    n2max = int( kewald_cutoff / ( twopi* sqrt( scalar_v2( drij, drij ) ) ) )
 
-    n3max = int( kewald_cutoff / ( twopi* sqrt( &
-                scalar_v2( kcell(3,:), kcell(3,:) ) ) ) )
+    drij(:) = kcell(3,:)
+    n3max = int( kewald_cutoff / ( twopi* sqrt( scalar_v2( drij, drij ) ) ) )
 
     kcut2 = kewald_cutoff * kewald_cutoff
 
