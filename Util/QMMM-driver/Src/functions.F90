@@ -11,6 +11,7 @@ module functions
   public :: scalar_vec
   public :: vec_norm
   public :: vec_norm2
+  public :: dihedral_v
   public :: dihedro_v2
   public :: dihedro2_v2
   public :: diheforce_v2
@@ -132,6 +133,62 @@ contains
 
     vnorm = scalar_vec( v1, v1, vsize )
   end function vec_norm2
+
+  function dihedral_v( r12, r32, r43, mvec_o, nvec_o, mxn_o, mnorm_o, &
+                       nnorm_o ) result( dihe_t )
+    !! Calculates the dihedral angle taking the three vectors between
+    !! four points. Optionally, it may also return the rotors, their
+    !! norms, and their absolute values.
+    use precision, only : dp
+    use sys      , only : die
+
+    implicit none
+    real(dp), intent(in)  :: r12(3)
+      !! Distance vector between atoms 1 and 2.
+    real(dp), intent(in)  :: r32(3)
+      !! Distance vector between atoms 3 and 2.
+    real(dp), intent(in)  :: r43(3)
+      !! Distance vector between atoms 4 and 3.
+    real(dp), optional, intent(out) :: mvec_o(3)
+      !! M, rotor r12 x r32.
+    real(dp), optional, intent(out) :: nvec_o(3)
+      !! N, rotor r43 x r32.
+    real(dp), optional, intent(out) :: mxn_o
+      !! Scalar product between M and N.
+    real(dp), optional, intent(out) :: mnorm_o
+      !! Norm of M.
+    real(dp), optional, intent(out) :: nnorm_o
+      !! Norm of N.
+    real(dp) :: dihe_t
+    real(dp) :: cos_dihe, mvec(3), nvec(3), mxn, mnorm, nnorm
+
+    mvec(1) = r12(2) * r32(3) - r12(3) * r32(2)
+    mvec(2) = r12(3) * r32(1) - r12(1) * r32(3)
+    mvec(3) = r12(1) * r32(2) - r12(2) * r32(1)
+
+    nvec(1) = r32(3) * r43(2) - r32(2) * r43(3)
+    nvec(2) = r32(1) * r43(3) - r32(3) * r43(1)
+    nvec(3) = r32(2) * r43(1) - r32(1) * r43(2)
+
+    mxn   = scalar_v2( mvec, nvec )
+    mnorm = norm_v2( mvec )
+    nnorm = norm_v2( nvec )
+
+    cos_dihe = mxn / ( mnorm * nnorm )
+    if ( abs( cos_dihe ) > 1.00001_dp ) &
+      call die( 'dihedral_energy: abs(cos_dihe) > 1.00001' )
+
+    if ( cos_dihe >  1.0_dp ) cos_dihe =  1.0_dp
+    if ( cos_dihe < -1.0_dp ) cos_dihe = -1.0_dp
+
+    dihe_t = acos( cos_dihe ) * 180.0_dp / acos( -1.0_dp )
+
+    if ( present( mvec_o  ) ) mvec_o  = mvec
+    if ( present( nvec_o  ) ) nvec_o  = nvec
+    if ( present( mxn_o   ) ) mxn_o   = mxn
+    if ( present( mnorm_o ) ) mnorm_o = mnorm
+    if ( present( nnorm_o ) ) nnorm_o = nnorm
+  end function dihedral_v
 
   function dihedro_v2( r1, r2, r3, r4, cell, kcell, latt_type ) result( dihe_t )
     !! Calculates the dihedral angle given by four points, taking into

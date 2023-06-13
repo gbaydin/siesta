@@ -34,6 +34,9 @@ module mm_topology
     real(dp)          :: r_eq
     real(dp)          :: per
     integer           :: multi
+
+  contains
+    procedure :: energy => dihedral_energy
   end type ffdihedral_t
 
   type, public :: fftopology
@@ -183,4 +186,26 @@ contains
     angle_g(:) = angle_g(:) * 2.0_dp * self%k * ang_u * ( ang_v - self%r_eq )
   end subroutine angle_gradient_middle
 
+  function dihedral_energy( self, dr12, dr32, dr43 ) result( dihe_e )
+    use functions, only : dihedral_v
+    use precision, only : dp
+
+    implicit none
+    class(ffdihedral_t), intent(in)  :: self
+      !! Current angle.
+    real(dp)           , intent(in)  :: dr12(3)
+      !! Distance vector between atoms 1 and 2.
+    real(dp)           , intent(in)  :: dr32(3)
+      !! Distance vector between atoms 3 and 2.
+    real(dp)           , intent(in)  :: dr43(3)
+      !! Distance vector between atoms 4 and 3.
+    real(dp) :: dihe_e
+    real(dp) :: dihe_t, ang_u
+
+    dihe_e = 0.0_dp
+    ang_u  = acos( -1.0_dp ) / 180.0_dp
+
+    dihe_t = dihedral_v( dr12, dr32, dr43 ) * abs( self%per )  - self%r_eq
+    dihe_e = ( self%k / self%multi ) * ( 1.0_dp + cos( ang_u * dihe_t ) )
+  end function dihedral_energy
 end module mm_topology
