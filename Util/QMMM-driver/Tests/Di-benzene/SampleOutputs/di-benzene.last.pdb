@@ -1,25 +1,25 @@
 CRYST1   14.877   15.565   10.584  90.00  90.00  90.00 P 1           1
-ATOM      1  C   STO A   1      13.682   0.197   4.417
-ATOM      2  C   STO A   2       0.030   0.880   4.417
-ATOM      3  C   STO A   3       1.252   0.177   4.417
-ATOM      4  C   STO A   4      13.694  14.360   4.417
-ATOM      5  C   STO A   5       0.037  13.654   4.417
-ATOM      6  C   STO A   6       1.285  14.327   4.417
-ATOM      7  H   STO A   7      12.727   0.751   4.416
-ATOM      8  H   STO A   8      12.747  13.799   4.416
-ATOM      9  H   STO A   9      14.821  12.558   4.416
-ATOM     10  H   STO A  10       0.045   1.979   4.416
-ATOM     11  H   STO A  11       2.159   0.799   4.416
-ATOM     12  C#  GRAPC   1       5.031  13.558   4.416
+ATOM      1  C   STO A   1      13.678   0.198   4.417
+ATOM      2  C   STO A   2       0.026   0.881   4.417
+ATOM      3  C   STO A   3       1.245   0.174   4.417
+ATOM      4  C   STO A   4      13.691  14.360   4.417
+ATOM      5  C   STO A   5       0.033  13.652   4.416
+ATOM      6  C   STO A   6       1.280  14.323   4.417
+ATOM      7  H   STO A   7      12.724   0.752   4.416
+ATOM      8  H   STO A   8      12.745  13.798   4.416
+ATOM      9  H   STO A   9      14.818  12.556   4.416
+ATOM     10  H   STO A  10       0.045   1.981   4.416
+ATOM     11  H   STO A  11       2.152   0.796   4.416
+ATOM     12  C#  GRAPC   1       5.030  13.558   4.416
 ATOM     13  C#  GRAPC   2       5.036  12.140   4.416
-ATOM     14  C#  GRAPC   3       3.800  11.444   4.416
-ATOM     15  C#  GRAPC   4       2.571  12.160   4.416
-ATOM     16  C#  GRAPC   5       2.553  13.588   4.416
-ATOM     17  C#  GRAPC   6       3.803  14.275   4.416
+ATOM     14  C#  GRAPC   3       3.801  11.443   4.416
+ATOM     15  C#  GRAPC   4       2.571  12.157   4.416
+ATOM     16  C#  GRAPC   5       2.551  13.584   4.416
+ATOM     17  C#  GRAPC   6       3.801  14.273   4.416
 ATOM     18  H#  GRAHC   7       5.970  14.095   4.416
 ATOM     19  H#  GRAHC   8       5.969  11.597   4.416
-ATOM     20  H#  GRAHC   9       3.799  10.361   4.416
-ATOM     21  H#  GRAHC  10       1.667  11.574   4.416
-ATOM     22  H#  GRAHC  11       3.861  15.349   4.416
-ATOM     23  H   LA  A   1       2.271  13.752   4.416
+ATOM     20  H#  GRAHC   9       3.799  10.360   4.416
+ATOM     21  H#  GRAHC  10       1.668  11.572   4.416
+ATOM     22  H#  GRAHC  11       3.862  15.347   4.416
+ATOM     23  H   LA  A   1       2.269  13.748   4.416
 END
