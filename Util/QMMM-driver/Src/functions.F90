@@ -12,8 +12,8 @@ module functions
   public :: vec_norm
   public :: vec_norm2
   public :: dihedral_v
-  public :: dihedro2_v2
-  public :: diheforce2_v2
+  public :: dihedral_rescaled
+  public :: dihedral_gradient
 
   private
   real(dp), parameter :: TINY_VAL = 1.0e-14_dp
@@ -188,257 +188,194 @@ contains
     if ( present( nnorm_o ) ) nnorm_o = nnorm
   end function dihedral_v
 
-  function dihedro2_v2( r1, r2, r3, r4, cell, kcell, latt_type ) &
-           result( dihe_t )
+  function dihedral_rescaled( r12, r32, r43, r31, r41, mvec_o, nvec_o, &
+                              mxn_o, mnorm_o, nnorm_o ) result( dihe_t )
     !! Calculates the dihedral angle given by four points, taking into
     !! account periodic boundary conditions and additional corrections.
     use precision, only : dp
-    use qmmm_pbc , only : pbc_displ_vector
+    use sys      , only : die
 
     implicit none
-    real(dp)        , intent(in) :: r1(3)
-      !! XYZ coordinates for the first point.
-    real(dp)        , intent(in) :: r2(3)
-      !! XYZ coordinates for the second point.
-    real(dp)        , intent(in) :: r3(3)
-      !! XYZ coordinates for the third point.
-    real(dp)        , intent(in) :: r4(3)
-      !! XYZ coordinates for the fourth point.
-    real(dp)        , intent(in) :: cell(3,3)
-      !! Periodic cell vectors.
-    real(dp)        , intent(in) :: kcell(3,3)
-      !! Periodic cell vectors in the reciprocal space, without 2PI.
-    character(len=1), intent(in) :: latt_type
-      !! Type of lattice used.
-
+    real(dp), intent(in)  :: r12(3)
+      !! Distance vector between atoms 1 and 2.
+    real(dp), intent(in)  :: r32(3)
+      !! Distance vector between atoms 3 and 2.
+    real(dp), intent(in)  :: r43(3)
+      !! Distance vector between atoms 4 and 3.
+    real(dp), intent(in)  :: r31(3)
+      !! Distance vector between atoms 3 and 1.
+    real(dp), intent(in)  :: r41(3)
+      !! Distance vector between atoms 3 and 1.
+    real(dp), optional, intent(out) :: mvec_o(3)
+      !! M, rotor r12 x r32.
+    real(dp), optional, intent(out) :: nvec_o(3)
+      !! N, rotor r43 x r32.
+    real(dp), optional, intent(out) :: mxn_o
+      !! Scalar product between M and N.
+    real(dp), optional, intent(out) :: mnorm_o
+      !! Norm of M.
+    real(dp), optional, intent(out) :: nnorm_o
+      !! Norm of N.
     real(dp) :: dihe_t
-    real(dp) :: rm, rn, nx, ny, nz, mx, my, mz, l1, l2, &
-                r12(3), r31(3), plane(3)
+    real(dp) :: cos_dihe, mvec(3), nvec(3), mxn, mnorm, nnorm, plane(3), l1, l2
 
-    dihe_t = 0.0_dp
+    mvec(1) = r12(2) * r32(3) - r12(3) * r32(2)
+    mvec(2) = r12(3) * r32(1) - r12(1) * r32(3)
+    mvec(3) = r12(1) * r32(2) - r12(2) * r32(1)
 
-    ! The following routine returns the dihedral among other variables.
-    ! The results of n*, and m* are not relevant here.
-    call dihevars_v2( r1, r2, r3, r4, mx, my, mz, rm, nx, ny, nz, &
-                      rn, dihe_t, cell, kcell, latt_type )
+    nvec(1) = r32(3) * r43(2) - r32(2) * r43(3)
+    nvec(2) = r32(1) * r43(3) - r32(3) * r43(1)
+    nvec(3) = r32(2) * r43(1) - r32(1) * r43(2)
 
-    ! Which cuadrant are we in?
-    r12(:) = r1(:) - r2(:)
-    call pbc_displ_vector( latt_type, cell, kcell, r12 )
+    mxn   = scalar_v2( mvec, nvec )
+    mnorm = norm_v2( mvec )
+    nnorm = norm_v2( nvec )
 
-    r31(:) = r3(:) - r1(:)
-    call pbc_displ_vector( latt_type, cell, kcell, r31 )
+    cos_dihe = mxn / ( mnorm * nnorm )
+    if ( abs( cos_dihe ) > 1.00001_dp ) &
+      call die( 'dihedral_energy: abs(cos_dihe) > 1.00001' )
+
+    if ( cos_dihe >  1.0_dp ) cos_dihe =  1.0_dp
+    if ( cos_dihe < -1.0_dp ) cos_dihe = -1.0_dp
+
+    dihe_t = acos( cos_dihe ) * 180.0_dp / acos( -1.0_dp )
+
 
     plane(1) = r12(3) * r31(2) - r12(2) * r31(3)
     plane(2) = r12(1) * r31(3) - r12(3) * r31(1)
     plane(3) = r12(2) * r31(1) - r12(1) * r31(2)
 
     ! Distance(l) from atom4 to the ABCD = 0 plane
-    l1 = plane(1) * r4(1) + plane(2) * r4(2) + plane(3) * r4(3) &
-       - plane(1) * r1(1) - plane(2) * r1(2) - plane(3) * r1(3)
+    l1 = plane(1) * r41(1) + plane(2) * r41(2) + plane(3) * r41(3)
     l2 = sqrt( plane(1) * plane(1) + plane(2) * plane(2) &
              + plane(3) * plane(3) )
 
     if ( ( l1 / l2 ) < 0.0_dp ) dihe_t = 360.0_dp - dihe_t
-  end function dihedro2_v2
 
-  subroutine diheforce2_v2( nac, ramber, i1, i2, i3, i4, atom, kd, fce, &
-                            cell, kcell, lattice_type )
+    if ( present( mvec_o  ) ) mvec_o  = mvec
+    if ( present( nvec_o  ) ) nvec_o  = nvec
+    if ( present( mxn_o   ) ) mxn_o   = mxn
+    if ( present( mnorm_o ) ) mnorm_o = mnorm
+    if ( present( nnorm_o ) ) nnorm_o = nnorm
+  end function dihedral_rescaled
+
+  subroutine dihedral_gradient( dr12, dr32, dr43, dr31, dr42, &
+                                atom, prefactor, fce )
     !! Calculates the force over a dihedral angle in a more general case.
     use precision, only : dp
-    use qmmm_pbc , only : pbc_displ_vector
 
     implicit none
-    integer         , intent(in)  :: nac
-      !! Number of atoms.
-    real(dp)        , intent(in)  :: ramber(3,nac)
-      !! Atomic positions.
-    integer         , intent(in)  :: i1
-      !! Index of atom n°1 conforming the dihedral.
-    integer         , intent(in)  :: i2
-      !! Index of atom n°2 conforming the dihedral.
-    integer         , intent(in)  :: i3
-      !! Index of atom n°3 conforming the dihedral.
-    integer         , intent(in)  :: i4
-      !! Index of atom n°4 conforming the dihedral.
-    integer         , intent(in)  :: atom
+    real(dp), intent(in)  :: dr12(3)
+      !! Distance vector between atoms 1 and 2.
+    real(dp), intent(in)  :: dr32(3)
+      !! Distance vector between atoms 3 and 2.
+    real(dp), intent(in)  :: dr43(3)
+      !! Distance vector between atoms 4 and 3.
+    real(dp), intent(in)  :: dr31(3)
+      !! Distance vector between atoms 3 and 1.
+    real(dp), intent(in)  :: dr42(3)
+      !! Distance vector between atoms 4 and 2.
+    integer , intent(in)  :: atom
       !! Atom of the dihedral we are interested in for the derivative.
       !! Goes from 1 to 4.
-    real(dp)        , intent(in)  :: kd
-      !! Equilibrium constant of current dihedral.
-    real(dp)        , intent(in)  :: cell(3,3)
-      !! Cell vectors.
-    real(dp)        , intent(in)  :: kcell(3,3)
-      !! Periodic cell vectors in the reciprocal space, without 2PI.
-    character(len=1), intent(in)  :: lattice_type
-      !! Type of lattice used.
-    real(dp)        , intent(out) :: fce(12)
-      !! Forces for all atoms in the dihedral in the following order:
-      !! at1x, at1y, at1z, at2x, ..., at4z.
+    real(dp), intent(in)  :: prefactor
+      !! Externally calculated prefactor. Must contain information
+      !! k * ( ang - ang_eq ).
+    real(dp), intent(out) :: fce(3)
+      !! Forces the chosen atom.
 
-    integer  :: iFrc, iCrd
-    real(dp) :: dtot, rm, rn, mx, my, mz, nx, ny, nz, scal, dscalar, &
-                dm, dn, dmr(3), dnr(3), dmn, prue, dih
+    integer  :: iCrd
+    real(dp) :: mvec(3), nvec(3), mxn, nnorm, mnorm, &
+                dmr(3), dnr(3), dmn, prue, dtot, dscalar, dihe_t
 
-    call dihevars_v2( ramber(:,i1), ramber(:,i2), ramber(:,i3),  &
-                      ramber(:,i4), mx, my, mz, rm, nx, ny, nz,  &
-                      rn, dih, cell, kcell, lattice_type )
+    dihe_t = dihedral_v( dr12, dr32, dr43, mvec, nvec, mxn, mnorm, nnorm )
+
     fce(:) = 0.0_dp
-    scal = mx * nx + my * ny + mz * nz
-
-    prue = scal / ( rn * rm )
+    prue = mxn / ( mnorm * nnorm )
     prue = ( 1.0_dp - prue * prue )
     if ( abs(prue) < TINY_VAL ) return
 
-    dtot = - kd / sqrt(prue)
+    dtot = - prefactor / sqrt(prue)
 
     do iCrd = 1, 3
-      iFrc = ( atom -1 ) * 3 + iCrd
-
       dmr = 0.0_dp
       dnr = 0.0_dp
 
-      !! Here we go jumping in threes due to similitudes between
-      !! calculations, i.e. we go 1-4-7-10, then 2-5-8-11, and
-      !! finally 3-6-9-12, which would be X for all atoms, then Y
-      !! for all atoms, then Z.
-      select case( iFrc )
+      select case ( atom )
       case ( 1 )
-        dmr(2) = ramber(3,i2) - ramber(3,i3)
-        dmr(3) = ramber(2,i3) - ramber(2,i2)
-      case ( 4 )
-        dmr(2) = ramber(3,i3) - ramber(3,i1)
-        dmr(3) = ramber(2,i1) - ramber(2,i3)
-        dnr(2) = ramber(3,i3) - ramber(3,i4)
-        dnr(3) = ramber(2,i4) - ramber(2,i3)
-      case ( 7 )
-        dmr(2) = ramber(3,i1) - ramber(3,i2)
-        dmr(3) = ramber(2,i2) - ramber(2,i1)
-        dnr(2) = ramber(3,i4) - ramber(3,i2)
-        dnr(3) = ramber(2,i2) - ramber(2,i4)
-      case ( 10 )
-        dnr(2) = ramber(3,i2) - ramber(3,i3)
-        dnr(3) = ramber(2,i3) - ramber(2,i2)
+        select case ( icrd )
+        case ( 1 )
+          dmr(2) = -dr32(3) ! dz23
+          dmr(3) =  dr32(2) ! dy32
+        case ( 2 )
+          dmr(1) =  dr32(3) ! dz32
+          dmr(3) = -dr32(1) ! dx23
+        case ( 3 )
+          dmr(1) = -dr32(2) ! dy23
+          dmr(2) =  dr32(1) ! dx32
+        end select
+
       case ( 2 )
-        dmr(1) = ramber(3,i3) - ramber(3,i2)
-        dmr(3) = ramber(1,i2) - ramber(1,i3)
-      case ( 5 )
-        dmr(1) = ramber(3,i1) - ramber(3,i3)
-        dmr(3) = ramber(1,i3) - ramber(1,i1)
-        dnr(1) = ramber(3,i4) - ramber(3,i3)
-        dnr(3) = ramber(1,i3) - ramber(1,i4)
-      case ( 8 )
-        dmr(1) = ramber(3,i2) - ramber(3,i1)
-        dmr(3) = ramber(1,i1) - ramber(1,i2)
-        dnr(1) = ramber(3,i2) - ramber(3,i4)
-        dnr(3) = ramber(1,i4) - ramber(1,i2)
-      case ( 11 )
-        dnr(1) = ramber(3,i3) - ramber(3,i2)
-        dnr(3) = ramber(1,i2) - ramber(1,i3)
+        select case ( icrd )
+        case ( 1 )
+          dmr(2) =  dr31(3) ! dz31
+          dmr(3) = -dr31(2) ! dy13
+          dnr(2) = -dr43(3) ! dz34
+          dnr(3) =  dr43(2) ! dy43
+        case ( 2 )
+          dmr(1) = -dr31(3) ! dz13
+          dmr(3) =  dr31(1) ! dx31
+          dnr(1) =  dr43(3) ! dz43
+          dnr(3) = -dr43(1) ! dx34
+        case ( 3 )
+          dmr(1) =  dr31(2) ! dy31
+          dmr(2) = -dr31(1) ! dx13
+          dnr(1) = -dr43(2) ! dy34
+          dnr(2) =  dr43(1) ! dx43
+        end select
+
       case ( 3 )
-        dmr(1) = ramber(2,i2) - ramber(2,i3)
-        dmr(2) = ramber(1,i3) - ramber(1,i2)
-      case ( 6 )
-        dmr(1) = ramber(2,i3) - ramber(2,i1)
-        dmr(2) = ramber(1,i1) - ramber(1,i3)
-        dnr(1) = ramber(2,i3) - ramber(2,i4)
-        dnr(2) = ramber(1,i4) - ramber(1,i3)
-      case ( 9 )
-        dmr(1) = ramber(2,i1) - ramber(2,i2)
-        dmr(2) = ramber(1,i2) - ramber(1,i1)
-        dnr(1) = ramber(2,i4) - ramber(2,i2)
-        dnr(2) = ramber(1,i2) - ramber(1,i4)
-      case ( 12 )
-        dnr(1) = ramber(2,i2) - ramber(2,i3)
-        dnr(2) = ramber(1,i3) - ramber(1,i2)
+        select case ( icrd )
+        case ( 1 )
+          dmr(2) =  dr12(3) ! dz12
+          dmr(3) = -dr12(2) ! dy21
+          dnr(2) =  dr42(3) ! dz42
+          dnr(3) = -dr42(2) ! dy24
+        case ( 2 )
+          dmr(1) = -dr12(3) ! dz21
+          dmr(3) =  dr12(1) ! dx12
+          dnr(1) = -dr42(3) ! dz24
+          dnr(3) =  dr42(1) ! dx42
+        case ( 3 )
+          dmr(1) =  dr12(2) ! dy12
+          dmr(2) = -dr12(1) ! dx21
+          dnr(1) =  dr42(2) ! dy42
+          dnr(2) = -dr42(1) ! dx24
+        end select
+
+      case ( 4 )
+        select case ( icrd )
+        case ( 1 )
+          dnr(2) = -dr32(3) ! dz23
+          dnr(3) =  dr32(2) ! dy32
+        case ( 2 )
+          dnr(1) =  dr32(3) ! dz32
+          dnr(3) = -dr32(1) ! dx23
+        case ( 3 )
+          dnr(1) = -dr32(2) ! dy23
+          dnr(2) =  dr32(1) ! dx32
+        end select
+
       end select
 
-      call pbc_displ_vector( lattice_type, cell, kcell, dmr )
-      call pbc_displ_vector( lattice_type, cell, kcell, dnr )
+      dmn = ( mnorm / nnorm ) * scalar_v2( nvec, dnr ) &
+          + ( nnorm / mnorm ) * scalar_v2( mvec, dmr )
 
-      dm  = (mx * dmr(1) + my * dmr(2) + mz * dmr(3)) / rm
-      dn  = (nx * dnr(1) + ny * dnr(2) + nz * dnr(3)) / rn
-      dmn = rm * dn + rn * dm
+      dscalar = scalar_v2( nvec, dmr ) + scalar_v2( mvec, dnr )
 
-      dscalar = nx * dmr(1) + mx * dnr(1) + ny * dmr(2) + my * dnr(2) &
-              + nz * dmr(3) + mz * dnr(3)
-      fce(iFrc)  = dtot * ( dscalar * rm * rn - dmn * scal ) &
-                        / ( rn * rn * rm * rm )
+      fce(iCrd)  = dtot * ( dscalar * mnorm * nnorm - dmn * mxn ) &
+                        / ( nnorm * nnorm * mnorm * mnorm )
     enddo
-  end subroutine diheforce2_v2
+  end subroutine dihedral_gradient
 
-  subroutine dihevars_v2( r1, r2, r3, r4, mx, my, mz, rm, nx, ny, nz, &
-                          rn, dihe_t, cell, kcell, lattice_type )
-    !! Calculates the variables related to a dihedral angle.
-    use precision, only : dp
-    use qmmm_pbc , only : pbc_displ_vector
-    use sys      , only : die
-
-    implicit none
-    real(dp)        , intent(in) :: r1(3)
-      !! XYZ coordinates for the first point.
-    real(dp)        , intent(in) :: r2(3)
-      !! XYZ coordinates for the second point.
-    real(dp)        , intent(in) :: r3(3)
-      !! XYZ coordinates for the third point.
-    real(dp)        , intent(in) :: r4(3)
-      !! XYZ coordinates for the fourth point.
-    real(dp)        , intent(in) :: cell(3,3)
-      !! Periodic cell vectors.
-    real(dp)        , intent(in) :: kcell(3,3)
-      !! Periodic cell vectors in the reciprocal space, without 2PI.
-    character(len=1), intent(in) :: lattice_type
-      !! Type of lattice used.
-    real(dp), intent(out) :: mx
-      !! X coordinate for output vector M.
-    real(dp), intent(out) :: my
-      !! Y coordinate for output vector M.
-    real(dp), intent(out) :: mz
-      !! Z coordinate for output vector M.
-    real(dp), intent(out) :: rm
-      !! Cartesian norm of output vector M.
-    real(dp), intent(out) :: nx
-      !! X coordinate for output vector N.
-    real(dp), intent(out) :: ny
-      !! Y coordinate for output vector N.
-    real(dp), intent(out) :: nz
-      !! Z coordinate for output vector N.
-    real(dp), intent(out) :: rn
-      !! Cartesian norm of output vector N.
-    real(dp), intent(out) :: dihe_t
-      !! Value of the dihedral angle.
-
-    real(dp) :: r12(3), r32(3), r43(3), scalarp, cos_alpha
-
-    dihe_t = 0.0_dp
-
-    r12 = r1(:) - r2(:)
-    r32 = r3(:) - r2(:)
-    r43 = r4(:) - r3(:)
-    call pbc_displ_vector( lattice_type, cell, kcell, r12 )
-    call pbc_displ_vector( lattice_type, cell, kcell, r32 )
-    call pbc_displ_vector( lattice_type, cell, kcell, r43 )
-
-    mx = r12(2) * r32(3) - r12(3) * r32(2)
-    my = r12(3) * r32(1) - r12(1) * r32(3)
-    mz = r12(1) * r32(2) - r12(2) * r32(1)
-
-    nx = r32(3) * r43(2) - r32(2) * r43(3)
-    ny = r32(1) * r43(3) - r32(3) * r43(1)
-    nz = r32(2) * r43(1) - r32(1) * r43(2)
-
-    ! Scalar product of n * m and their norms.
-    scalarp = mx * nx + my * ny + mz * nz
-    rm  = sqrt( mx * mx + my * my + mz * mz )
-    rn  = sqrt( nx * nx + ny * ny + nz * nz )
-
-    cos_alpha = scalarp / ( rm * rn )
-    if ( abs( cos_alpha ) > 1.00001_dp ) &
-      call die( 'qmmm dihevars_v2: abs(cos_alpha) > 1.00001' )
-
-    if ( cos_alpha >  1.0_dp ) cos_alpha =  1.0_dp
-    if ( cos_alpha < -1.0_dp ) cos_alpha = -1.0_dp
-
-    dihe_t = ACOS( cos_alpha ) * 180.0_dp / ACOS(-1.0_dp)
-  end subroutine dihevars_v2
 end module functions

@@ -214,8 +214,8 @@ contains
                          istepconstr, ucell, lattice_type )
     !! Calculates restrained energies and forces contributions.
     use alloc    , only : re_alloc, de_alloc
-    use functions, only : norm_v2, scalar_v2, angle_v2, dihedro2_v2, &
-                          diheforce2_v2
+    use functions, only : norm_v2, scalar_v2, angle_v2, dihedral_rescaled, &
+                          dihedral_gradient
     use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector, reccel
     use sys      , only : die
@@ -245,8 +245,9 @@ contains
     integer  :: npi, irestr, iat, ratom(8), idst
     real(dp) :: fce, fnew(3,10), rp(3), r12, r34, r32, r56, r78, rdst(3),    &
                 rdst12(3), rdst32(3), rdst34(3), rdst56(3), rdst78(3),       &
-                ang_conv, fdihe(12), Fterm, rtot, req, kf, scal, dscalar(3), &
-                dr12r32(3), amber_cell(3,3), amber_kcell(3,3)
+                ang_conv, fdihe(3), Fterm, rtot, req, kf, scal, dscalar(3), &
+                dr12r32(3), amber_cell(3,3), amber_kcell(3,3), rdst31(3),    &
+                rdst41(3), rdst42(3)
 
     real(dp), pointer :: rclas(:,:)
 
@@ -367,9 +368,21 @@ contains
 
       case (4) ! Dihedral restraint.
         ratom(1:4) = atmsrestr(irestr,1:4)
-        rtot = dihedro2_v2( rclas(:,ratom(1)), rclas(:,ratom(2)), &
-                            rclas(:,ratom(3)), rclas(:,ratom(4)), &
-                            amber_cell, amber_kcell, lattice_type )
+        rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
+        rdst31(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(1))
+        rdst32(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(2))
+        rdst41(1:3) = rclas(1:3,ratom(4)) - rclas(1:3,ratom(1))
+        rdst42(1:3) = rclas(1:3,ratom(4)) - rclas(1:3,ratom(2))
+        rdst34(1:3) = rclas(1:3,ratom(4)) - rclas(1:3,ratom(3))
+
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst32 )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst34 )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst31 )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst41 )
+        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst42 )
+
+        rtot = dihedral_rescaled( rdst12, rdst32, rdst34, rdst31, rdst41 )
 
         req = r0(irestr)
         kf  = kforce(irestr)
@@ -378,25 +391,11 @@ contains
 
         Fterm = kf * (rtot - req) * ang_conv
 
-        call diheforce2_v2( natot, rclas, ratom(1), ratom(2), ratom(3), &
-                            ratom(4), 1, Fterm, fdihe, amber_cell,      &
-                            amber_kcell, lattice_type)
-        fnew(1:3,1) = fdihe(1:3)
-
-        call diheforce2_v2( natot, rclas, ratom(1), ratom(2), ratom(3), &
-                            ratom(4), 2, Fterm, fdihe, amber_cell,      &
-                            amber_kcell, lattice_type)
-        fnew(1:3,2) = fdihe(4:6)
-
-        call diheforce2_v2( natot, rclas, ratom(1), ratom(2), ratom(3), &
-                            ratom(4), 3, Fterm, fdihe, amber_cell,      &
-                            amber_kcell, lattice_type)
-        fnew(1:3,3) = fdihe(7:9)
-
-        call diheforce2_v2( natot, rclas, ratom(1), ratom(2), ratom(3), &
-                            ratom(4), 4, Fterm, fdihe, amber_cell,      &
-                            amber_kcell, lattice_type)
-        fnew(1:3,4) = fdihe(10:12)
+        do iat = 1, 4
+          call dihedral_gradient( rdst12, rdst32, rdst34, rdst31, rdst41, &
+                                  IAT, Fterm, fdihe )
+          fnew(:,iat) = fdihe(:)
+        enddo
 
         ! Adding fnew to fdummy.
         if ( (.not. ((rtot < 0.0_dp) .or. (rtot > 180.0_dp))) .or. &

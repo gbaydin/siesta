@@ -233,8 +233,7 @@ contains
       !! Atom of the dihedral we are interested in for the derivative.
       !! Goes from 1 to 4.
     real(dp)           , intent(out) :: fce(3)
-      !! Forces for all atoms in the dihedral in the following order:
-      !! at1x, at1y, at1z, at2x, ..., at4z.
+      !! Forces for the chosen atom.
 
     integer  :: iCrd
     real(dp) :: mvec(3), nvec(3), mxn, nnorm, mnorm, &
