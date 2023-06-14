@@ -181,7 +181,7 @@ contains
     r32  = norm_v2( dr32 )
     scal = scalar_v2( dr12, dr32 ) / ( r12 * r12 * r32 * r32 )
 
-    angle_g(:) =  ( dr12(:) + dr32(:) ) / (r12 * r32) + &
+    angle_g(:) =  ( dr12(:) + dr32(:) ) / (r12 * r32) - &
                     scal * ( dr12(:) * r32 / r12 + dr32(:) * r12 / r32 )
     angle_g(:) = angle_g(:) / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ) )
     angle_g(:) = angle_g(:) * 2.0_dp * self%k * ang_u * ( ang_v - self%r_eq )
@@ -206,7 +206,7 @@ contains
     dihe_e = 0.0_dp
     ang_u  = acos( -1.0_dp ) / 180.0_dp
 
-    dihe_t = dihedral_v( dr12, dr32, dr43 ) * abs( self%per )  - self%r_eq
+    dihe_t = dihedral_v( dr12, dr32, dr43 ) * abs( self%per ) - self%r_eq
     dihe_e = ( self%k / self%multi ) * ( 1.0_dp + cos( ang_u * dihe_t ) )
   end function dihedral_energy
 
