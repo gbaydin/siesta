@@ -1101,8 +1101,7 @@ contains
                     Ener, lattice_type, cell )
 
     use alloc      , only : de_alloc, re_alloc
-    use functions  , only : angle_v2, scalar_v2, norm_v2, dihedro_v2, &
-                            diheforce_v2
+    use functions  , only : angle_v2, scalar_v2, norm_v2
     use mm_topology, only : fftopology
     use qmmm_pbc   , only : pbc_displ_vector, reccel
     use units      , only : Ang, pi
@@ -1118,11 +1117,11 @@ contains
     real(dp) , intent(inout) :: stress(3,3)
 
     integer  :: i, j, k, l, m, jm, jq, at_id(4), resonance_id
-    real(dp) :: Elink_for_h_atom, fce(12), rij, scal, r12,   &
-                r32, dr12r32, angulo, dihedral, fpp(3), ip, dversor(3),   &
-                rhq, rqm, dr(3), dang(3), dr12(3), dr32(3), &
-                stress_fact, h_kangle, amber_cell(3,3), amber_kcell(3,3), &
-                ang_fac
+    real(dp) :: Elink_for_h_atom, fce(3), rij, scal, r12,     &
+                r32, dr12r32, angulo, fpp(3), ip, dversor(3), &
+                rhq, rqm, dr(3), dang(3), dr12(3), dr32(3),   &
+                stress_fact, h_kangle, amber_cell(3,3),       &
+                amber_kcell(3,3), ang_fac, dr43(3), dr42(3), dr31(3)
 
     real(dp), pointer  :: perdihe2(:), flink(:,:)
     real(dp), external :: volcel
@@ -1189,7 +1188,6 @@ contains
 
           dr12(:) = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
           dr32(:) = ( r_mm(:,at_id(3)) - r_mm(:,at_id(2)) ) / Ang
-
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr12 )
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr32 )
           angulo = angle_v2( dr12, dr32 )
@@ -1300,10 +1298,16 @@ contains
           at_id(4) = natot - n_mm + linkmm(i,jm)
 
           if ( any(at_id(:) == 0 ) ) cycle
-
-          dihedral = dihedro_v2( r_mm(:,at_id(1))/Ang, r_mm(:,at_id(2))/Ang,&
-                                 r_mm(:,at_id(3))/Ang, r_mm(:,at_id(4))/Ang,&
-                                 amber_cell, amber_kcell, lattice_type )
+          dr12 = (r_mm(:,at_id(1)) - r_mm(:,at_id(2))) / Ang
+          dr32 = (r_mm(:,at_id(3)) - r_mm(:,at_id(2))) / Ang
+          dr31 = (r_mm(:,at_id(3)) - r_mm(:,at_id(1))) / Ang
+          dr43 = (r_mm(:,at_id(4)) - r_mm(:,at_id(3))) / Ang
+          dr42 = (r_mm(:,at_id(4)) - r_mm(:,at_id(2))) / Ang
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr12 )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr32 )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr31 )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr43 )
+          call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr42 )
 
           ! who many parameters for dihedrals 7 to 16
           do m = 1, 4
@@ -1311,23 +1315,15 @@ contains
 
             if ( k == 0 ) cycle
             Elink_for_h_atom = Elink_for_h_atom + &
-               ( mm_top%dihedrals(k)%k / mm_top%dihedrals(k)%multi) * (1.0_dp + &
-               dCOS( ang_fac * (perdihe2(k) * dihedral - &
-                     mm_top%dihedrals(k)%r_eq) ) )
+                               mm_top%dihedrals(k)%energy( dr12, dr32, dr43 )
 
             ! force for each of the 4 atoms
             do j = 1, 4
-              call diheforce_v2( n_mm, r_mm/Ang, at_id(1), at_id(2), at_id(3), &
-                                 at_id(4), j, mm_top%dihedrals(k)%k,    &
-                                 mm_top%dihedrals(k)%r_eq, perdihe2(k), &
-                                 mm_top%dihedrals(k)%multi, fce, amber_cell, &
-                                 amber_kcell, lattice_type )
+              call mm_top%dihedrals(k)%grad( fce, j, dr12, dr32, dr43, &
+                                                           dr31, dr42 )
 
               ! force assignation
-              flink(:,at_id(1)) = flink(:,at_id(1)) - fce(1:3)
-              flink(:,at_id(2)) = flink(:,at_id(2)) - fce(4:6)
-              flink(:,at_id(3)) = flink(:,at_id(3)) - fce(7:9)
-              flink(:,at_id(4)) = flink(:,at_id(4)) - fce(10:12)
+              flink(:,at_id(j)) = flink(:,at_id(j)) - fce(:)
             enddo
           enddo ! enddo more than 1 parameter
         enddo ! enddo X and Y
@@ -1347,10 +1343,16 @@ contains
             at_id(4) = natot - n_mm + linkmm2(i,jm,jq)
 
             if ( any(at_id(:) == 0 ) ) cycle
-
-            dihedral = dihedro_v2( r_mm(:,at_id(1))/Ang, r_mm(:,at_id(2))/Ang,&
-                                   r_mm(:,at_id(3))/Ang, r_mm(:,at_id(4))/Ang,&
-                                   amber_cell, amber_kcell, lattice_type )
+            dr12 = (r_mm(:,at_id(1)) - r_mm(:,at_id(2))) / Ang
+            dr32 = (r_mm(:,at_id(3)) - r_mm(:,at_id(2))) / Ang
+            dr31 = (r_mm(:,at_id(3)) - r_mm(:,at_id(1))) / Ang
+            dr43 = (r_mm(:,at_id(4)) - r_mm(:,at_id(3))) / Ang
+            dr42 = (r_mm(:,at_id(4)) - r_mm(:,at_id(2))) / Ang
+            call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr12 )
+            call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr32 )
+            call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr31 )
+            call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr43 )
+            call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr42 )
 
             l = 16 + 3 *( jm - 2 ) + jq
             ! how many parameters for dihedrals 17 to 25
@@ -1359,22 +1361,14 @@ contains
               if ( k == 0 ) cycle
 
               Elink_for_h_atom = Elink_for_h_atom + &
-                ( mm_top%dihedrals(k)%k / mm_top%dihedrals(k)%multi) * &
-                ( 1.0_dp + dCOS( ang_fac * (perdihe2(k) * dihedral -   &
-                  mm_top%dihedrals(k)%r_eq) ) )
+                                 mm_top%dihedrals(k)%energy( dr12, dr32, dr43 )
 
               do j = 1, 4 ! force over 4 atoms
-                call diheforce_v2( n_mm, r_mm/Ang, at_id(1), at_id(2), &
-                                   at_id(3),at_id(4), j, mm_top%dihedrals(k)%k,&
-                                   mm_top%dihedrals(k)%r_eq, perdihe2(k), &
-                                   mm_top%dihedrals(k)%multi, fce, &
-                                   amber_cell,amber_kcell,lattice_type )
+                call mm_top%dihedrals(k)%grad( fce, j, dr12, dr32, dr43, &
+                                               dr31, dr42 )
 
                 ! force assignation
-                flink(:,at_id(1)) = flink(:,at_id(1)) - fce(1:3)
-                flink(:,at_id(2)) = flink(:,at_id(2)) - fce(4:6)
-                flink(:,at_id(3)) = flink(:,at_id(3)) - fce(7:9)
-                flink(:,at_id(4)) = flink(:,at_id(4)) - fce(10:12)
+                flink(:,at_id(1)) = flink(:,at_id(1)) - fce(:)
               enddo
             enddo ! enddo more than 1 parameter
           enddo ! enddo to Y and Z

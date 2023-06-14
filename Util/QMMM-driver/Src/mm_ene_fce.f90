@@ -476,7 +476,8 @@ contains
                           mm_connectivity, fcedihe_amber,&
                           stress_amber, cell, kcell, cell_v, latt_typ )
     !! Calculates energy and forces contributions from dihedral angles.
-    use functions, only: dihedro_v2, diheforce_v2
+    use qmmm_pbc , only : pbc_displ_vector
+    use precision, only : dp
 
     implicit none
     integer          , intent(in)    :: na_mm
@@ -509,7 +510,8 @@ contains
     integer           :: iat, idihe, jdihe, ldihe, icrd, at_dih(3)
     character(len=4)  :: ty1, ty2, ty3, ty4
     character(len=11) :: tydihe
-    real(dp)          :: dihedral, fce(12), ang_u, stress_fact
+    real(dp)          :: dr12(3), dr32(3), dr43(3), dr31(3), dr42(3), &
+                         fce(3), stress_fact
 
     real(dp), allocatable :: fext(:,:), fmid(:,:), perdihe(:)
 
@@ -519,7 +521,6 @@ contains
     do idihe = 1, mm_top%ndihe
       perdihe(idihe) = mm_top%dihedrals(idihe)%per
     enddo
-    ang_u = acos( -1.0_dp ) / 180.0_dp
     fext  = 0.0_dp
     fmid  = 0.0_dp
 
@@ -663,23 +664,25 @@ contains
       at_dih(1:3) = mm_connectivity(iat)%dihe_at(ldihe,1:3)
       if ( any(at_dih(1:3) == 0) ) cycle
 
-      dihedral    = dihedro_v2( ramber(:,iat)      , ramber(:,at_dih(1)),&
-                                ramber(:,at_dih(2)), ramber(:,at_dih(3)),&
-                                cell, kcell, latt_typ )
+      dr12 = ramber(:,iat)       - ramber(:,at_dih(1))
+      dr32 = ramber(:,at_dih(2)) - ramber(:,at_dih(1))
+      dr31 = ramber(:,at_dih(2)) - ramber(:,iat)
+      dr43 = ramber(:,at_dih(3)) - ramber(:,at_dih(2))
+      dr42 = ramber(:,at_dih(3)) - ramber(:,at_dih(1))
+      call pbc_displ_vector( latt_typ, cell, kcell, dr12 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr32 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr31 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr43 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr42 )
 
       if ( evaldihelog(iat,ldihe) ) then
         do idihe = 1, 5
           if ( evaldihe(iat,ldihe,idihe) /= 0 ) then
             jdihe = evaldihe(iat,ldihe,idihe)
-
-            Edihe_amber = Edihe_amber + ( mm_top%dihedrals(jdihe)%k / mm_top%dihedrals(jdihe)%multi ) * &
-                         ( 1.0_dp + cos( ang_u * (perdihe(jdihe) * dihedral - &
-                         mm_top%dihedrals(jdihe)%r_eq) ) )
-
-            call diheforce_v2( na_mm, ramber, iat, at_dih(1), at_dih(2),   &
-                               at_dih(3), 1, mm_top%dihedrals(jdihe)%k, mm_top%dihedrals(jdihe)%r_eq,  &
-                               perdihe(jdihe), mm_top%dihedrals(jdihe)%multi, fce, cell,&
-                               kcell, latt_typ )
+            Edihe_amber = Edihe_amber + &
+                          mm_top%dihedrals(jdihe)%energy( dr12, dr32, dr43 )
+            call mm_top%dihedrals(jdihe)%grad( fce, 1, dr12, dr32, dr43, &
+                                                             dr31, dr42 )
 
             do icrd = 1, 3
               fext(icrd,iat) = fext(icrd,iat) + fce(icrd)
@@ -690,13 +693,10 @@ contains
         enddo
       else
         idihe = dihety(iat,ldihe)
-        Edihe_amber = Edihe_amber + ( mm_top%dihedrals(idihe)%k / mm_top%dihedrals(idihe)%multi ) * &
-                      ( 1.0_dp + cos( ang_u * (perdihe(idihe) * dihedral -&
-                      mm_top%dihedrals(idihe)%r_eq) ) )
-
-        call diheforce_v2( na_mm, ramber, iat, at_dih(1), at_dih(2), at_dih(3),&
-                           1, mm_top%dihedrals(idihe)%k, mm_top%dihedrals(idihe)%r_eq, perdihe(idihe),     &
-                           mm_top%dihedrals(idihe)%multi, fce, cell, kcell, latt_typ )
+        Edihe_amber = Edihe_amber + &
+                      mm_top%dihedrals(idihe)%energy( dr12, dr32, dr43 )
+        call mm_top%dihedrals(idihe)%grad( fce, 1, dr12, dr32, dr43, &
+                                                         dr31, dr42 )
 
         do icrd = 1, 3
           fext(icrd,iat) = fext(icrd,iat) + fce(icrd)
@@ -714,23 +714,25 @@ contains
       at_dih(1:3) = mm_connectivity(iat)%dihm_at(ldihe,1:3)
       if ( any(at_dih(1:3) == 0) ) cycle
 
-      dihedral    = dihedro_v2( ramber(:,iat)      , ramber(:,at_dih(1)),&
-                                ramber(:,at_dih(2)), ramber(:,at_dih(3)),&
-                                cell, kcell, latt_typ )
+      dr12 = ramber(:,at_dih(1)) - ramber(:,iat)
+      dr32 = ramber(:,at_dih(2)) - ramber(:,iat)
+      dr31 = ramber(:,at_dih(2)) - ramber(:,at_dih(1))
+      dr43 = ramber(:,at_dih(3)) - ramber(:,at_dih(2))
+      dr42 = ramber(:,at_dih(3)) - ramber(:,iat)
+      call pbc_displ_vector( latt_typ, cell, kcell, dr12 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr32 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr31 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr43 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr42 )
 
       if ( evaldihmlog(iat,ldihe) ) then
         do idihe = 1, 5
           if ( evaldihm(iat,ldihe,idihe) /= 0 ) then
             jdihe = evaldihm(iat,ldihe,idihe)
-
-            Edihe_amber = Edihe_amber + ( mm_top%dihedrals(jdihe)%k / mm_top%dihedrals(jdihe)%multi ) * &
-                         ( 1.0_dp + cos( ang_u * (perdihe(jdihe) * dihedral - &
-                         mm_top%dihedrals(jdihe)%r_eq) ) )
-
-            call diheforce_v2( na_mm, ramber, at_dih(1), iat, at_dih(2),   &
-                               at_dih(3), 2, mm_top%dihedrals(jdihe)%k, mm_top%dihedrals(jdihe)%r_eq,  &
-                               perdihe(jdihe), mm_top%dihedrals(jdihe)%multi, fce, cell,&
-                               kcell, latt_typ )
+            Edihe_amber = Edihe_amber + &
+                          mm_top%dihedrals(jdihe)%energy( dr12, dr32, dr43 )
+            call mm_top%dihedrals(jdihe)%grad( fce, 2, dr12, dr32, dr43, &
+                                               dr31, dr42 )
 
             do icrd = 1, 3
               fmid(icrd,iat) = fmid(icrd,iat) + fce(icrd)
@@ -741,13 +743,10 @@ contains
         enddo
       else
         idihe = dihmty(iat,ldihe)
-        Edihe_amber = Edihe_amber + ( mm_top%dihedrals(idihe)%k / mm_top%dihedrals(idihe)%multi ) * &
-                      ( 1.0_dp + cos( ang_u * (perdihe(idihe) * dihedral -&
-                      mm_top%dihedrals(idihe)%r_eq) ) )
-
-        call diheforce_v2( na_mm, ramber, at_dih(1), iat, at_dih(2), at_dih(3),&
-                           2, mm_top%dihedrals(idihe)%k, mm_top%dihedrals(idihe)%r_eq, perdihe(idihe),     &
-                           mm_top%dihedrals(idihe)%multi, fce, cell, kcell, latt_typ )
+        Edihe_amber = Edihe_amber + &
+                      mm_top%dihedrals(idihe)%energy( dr12, dr32, dr43 )
+        call mm_top%dihedrals(idihe)%grad( fce, 2, dr12, dr32, dr43, &
+                                           dr31, dr42 )
 
         do icrd = 1, 3
           fmid(icrd,iat) = fmid(icrd,iat) + fce(icrd)
@@ -770,8 +769,8 @@ contains
   subroutine amber_improper( na_mm, ramber, Eimp_amber, attype, mm_top, &
                              mm_connectivity, fimp, stress_amber, cell, &
                              kcell, cell_v, latt_typ )
-
-    use functions, only : diheforce_v2, dihedro_v2
+    use qmmm_pbc , only : pbc_displ_vector
+    use precision, only : dp
 
     implicit none
     integer          , intent(in)    :: na_mm
@@ -803,11 +802,10 @@ contains
     character(len=4 ) :: ty1, ty2, ty3, ty4
     character(len=11) :: tyimp
     integer           :: iat, iimp, jimp, icrd, at_i(4), atin
-    real(dp)          :: ang_u, dihedral, stress_fact, fce(12)
+    real(dp)          :: dr12(3), dr32(3), dr43(3), dr31(3), dr42(3), &
+                         fce(3), stress_fact
 
     logical, save :: first = .true.
-
-    ang_u   = ACOS( -1.0_dp ) / 180.0_dp
 
     ! Assign improper types in the first call.
     if (first) then
@@ -874,15 +872,20 @@ contains
     do iat  = 1, na_mm
     do jimp = 1, mm_connectivity(iat)%nimp
       at_i(1:3) = mm_connectivity(iat)%imp_at(jimp,1:3)
+      iimp      = impty(iat,jimp)
 
-      dihedral = dihedro_v2( ramber(:,at_i(1)), ramber(:,at_i(2)), &
-                             ramber(:,at_i(3)), ramber(:,at_i(4)), &
-                             cell, kcell, latt_typ )
+      dr12 = ramber(:,at_i(1)) - ramber(:,at_i(2))
+      dr32 = ramber(:,at_i(3)) - ramber(:,at_i(2))
+      dr31 = ramber(:,at_i(3)) - ramber(:,at_i(1))
+      dr43 = ramber(:,at_i(4)) - ramber(:,at_i(3))
+      dr42 = ramber(:,at_i(4)) - ramber(:,at_i(2))
+      call pbc_displ_vector( latt_typ, cell, kcell, dr12 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr32 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr31 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr43 )
+      call pbc_displ_vector( latt_typ, cell, kcell, dr42 )
 
-      iimp       = impty(iat,jimp)
-      Eimp_amber = Eimp_amber + ( mm_top%impropers(iimp)%k / mm_top%impropers(iimp)%multi ) * &
-                   ( 1.0_dp + cos( ang_u * (mm_top%impropers(iimp)%per * dihedral - &
-                   mm_top%impropers(iimp)%r_eq) ) )
+      Eimp_amber = Eimp_amber + mm_top%impropers(iimp)%energy(dr12, dr32, dr43)
 
       ! Searches which atom of the improper is the current atom.
       if ( iat == at_i(1) ) atin = 1
@@ -890,13 +893,13 @@ contains
       if ( iat == at_i(3) ) atin = 3
       if ( iat == at_i(4) ) atin = 4
 
-      call diheforce_v2( na_mm, ramber, at_i(1), at_i(2), at_i(3), at_i(4), &
-                         atin, mm_top%impropers(iimp)%k, mm_top%impropers(iimp)%r_eq, mm_top%impropers(iimp)%per,       &
-                         mm_top%impropers(iimp)%multi, fce, cell, kcell, latt_typ )
+      call mm_top%impropers(iimp)%grad( fce, atin, dr12, dr32, dr43, &
+                                        dr31, dr42 )
+
       do icrd = 1, 3
-        fimp(icrd,iat) = fimp(icrd,iat) + fce( 3*(atin-1) + icrd )
+        fimp(icrd,iat) = fimp(icrd,iat) + fce( icrd )
         stress_amber(1:3,icrd) = stress_amber(1:3,icrd) + stress_fact * &
-                                 ramber(1:3,iat) * fce((atin-1)*3 + icrd)
+                                 ramber(1:3,iat) * fce( icrd )
       enddo
     enddo
     enddo

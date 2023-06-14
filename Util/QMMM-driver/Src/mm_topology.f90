@@ -37,6 +37,7 @@ module mm_topology
 
   contains
     procedure :: energy => dihedral_energy
+    procedure :: grad   => dihedral_gradient
   end type ffdihedral_t
 
   type, public :: fftopology
@@ -192,7 +193,7 @@ contains
 
     implicit none
     class(ffdihedral_t), intent(in)  :: self
-      !! Current angle.
+      !! Current dihedral angle.
     real(dp)           , intent(in)  :: dr12(3)
       !! Distance vector between atoms 1 and 2.
     real(dp)           , intent(in)  :: dr32(3)
@@ -208,4 +209,127 @@ contains
     dihe_t = dihedral_v( dr12, dr32, dr43 ) * abs( self%per )  - self%r_eq
     dihe_e = ( self%k / self%multi ) * ( 1.0_dp + cos( ang_u * dihe_t ) )
   end function dihedral_energy
+
+  subroutine dihedral_gradient( self, fce, iatom, dr12, dr32, dr43, dr31, dr42 )
+    !! Calculates the force over a dihedral angle using the AMBER force field.
+    use functions, only : dihedral_v, scalar_v2
+    use precision, only : dp
+    use qmmm_pbc , only : pbc_displ_vector
+
+    implicit none
+    class(ffdihedral_t), intent(in)  :: self
+      !! Current dihedral angle.
+    real(dp)           , intent(in)  :: dr12(3)
+      !! Distance vector between atoms 1 and 2.
+    real(dp)           , intent(in)  :: dr32(3)
+      !! Distance vector between atoms 3 and 2.
+    real(dp)           , intent(in)  :: dr43(3)
+      !! Distance vector between atoms 4 and 3.
+    real(dp)           , intent(in)  :: dr31(3)
+      !! Distance vector between atoms 3 and 1.
+    real(dp)           , intent(in)  :: dr42(3)
+      !! Distance vector between atoms 4 and 2.
+    integer            , intent(in)  :: iatom
+      !! Atom of the dihedral we are interested in for the derivative.
+      !! Goes from 1 to 4.
+    real(dp)           , intent(out) :: fce(3)
+      !! Forces for all atoms in the dihedral in the following order:
+      !! at1x, at1y, at1z, at2x, ..., at4z.
+
+    integer  :: iCrd
+    real(dp) :: mvec(3), nvec(3), mxn, nnorm, mnorm, &
+                dmr(3), dnr(3), dmn, prue, dtot, dscalar, dihe_t
+
+    dihe_t = dihedral_v( dr12, dr32, dr43, mvec, nvec, mxn, mnorm, nnorm )
+
+    fce(:) = 0.0_dp
+
+    prue = mxn / ( mnorm * nnorm )
+    prue = ( 1.0_dp - prue * prue )
+    if ( abs(prue) < 1e-14_dp ) return
+
+    dtot = sin( ( acos(-1.0_dp)/180.0_dp ) * ( self%per * dihe_t - self%r_eq ) )
+    dtot = ( self%k / self%multi ) * dtot * self%per / sqrt(prue)
+
+    do iCrd = 1, 3
+      dmr = 0.0_dp
+      dnr = 0.0_dp
+
+      select case ( iatom )
+      case ( 1 )
+        select case ( icrd )
+        case ( 1 )
+          dmr(2) = -dr32(3) ! dz23
+          dmr(3) =  dr32(2) ! dy32
+        case ( 2 )
+          dmr(1) =  dr32(3) ! dz32
+          dmr(3) = -dr32(1) ! dx23
+        case ( 3 )
+          dmr(1) = -dr32(2) ! dy23
+          dmr(2) =  dr32(1) ! dx32
+        end select
+
+      case ( 2 )
+        select case ( icrd )
+        case ( 1 )
+          dmr(2) =  dr31(3) ! dz31
+          dmr(3) = -dr31(2) ! dy13
+          dnr(2) = -dr43(3) ! dz34
+          dnr(3) =  dr43(2) ! dy43
+        case ( 2 )
+          dmr(1) = -dr31(3) ! dz13
+          dmr(3) =  dr31(1) ! dx31
+          dnr(1) =  dr43(3) ! dz43
+          dnr(3) = -dr43(1) ! dx34
+        case ( 3 )
+          dmr(1) =  dr31(2) ! dy31
+          dmr(2) = -dr31(1) ! dx13
+          dnr(1) = -dr43(2) ! dy34
+          dnr(2) =  dr43(1) ! dx43
+        end select
+
+      case ( 3 )
+        select case ( icrd )
+        case ( 1 )
+          dmr(2) =  dr12(3) ! dz12
+          dmr(3) = -dr12(2) ! dy21
+          dnr(2) =  dr42(3) ! dz42
+          dnr(3) = -dr42(2) ! dy24
+        case ( 2 )
+          dmr(1) = -dr12(3) ! dz21
+          dmr(3) =  dr12(1) ! dx12
+          dnr(1) = -dr42(3) ! dz24
+          dnr(3) =  dr42(1) ! dx42
+        case ( 3 )
+          dmr(1) =  dr12(2) ! dy12
+          dmr(2) = -dr12(1) ! dx21
+          dnr(1) =  dr42(2) ! dy42
+          dnr(2) = -dr42(1) ! dx24
+        end select
+
+      case ( 4 )
+        select case ( icrd )
+        case ( 1 )
+          dnr(2) = -dr32(3) ! dz23
+          dnr(3) =  dr32(2) ! dy32
+        case ( 2 )
+          dnr(1) =  dr32(3) ! dz32
+          dnr(3) = -dr32(1) ! dx23
+        case ( 3 )
+          dnr(1) = -dr32(2) ! dy23
+          dnr(2) =  dr32(1) ! dx32
+        end select
+
+      end select
+
+      dmn = ( mnorm / nnorm ) * scalar_v2( nvec, dnr ) &
+          + ( nnorm / mnorm ) * scalar_v2( mvec, dmr )
+
+      dscalar = scalar_v2( nvec, dmr ) + scalar_v2( mvec, dnr )
+
+      fce(iCrd)  = dtot * ( dscalar * mnorm * nnorm - dmn * mxn ) &
+                        / ( nnorm * nnorm * mnorm * mnorm )
+    enddo
+  end subroutine dihedral_gradient
+
 end module mm_topology

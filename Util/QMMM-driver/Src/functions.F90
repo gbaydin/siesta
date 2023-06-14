@@ -12,9 +12,7 @@ module functions
   public :: vec_norm
   public :: vec_norm2
   public :: dihedral_v
-  public :: dihedro_v2
   public :: dihedro2_v2
-  public :: diheforce_v2
   public :: diheforce2_v2
 
   private
@@ -190,39 +188,6 @@ contains
     if ( present( nnorm_o ) ) nnorm_o = nnorm
   end function dihedral_v
 
-  function dihedro_v2( r1, r2, r3, r4, cell, kcell, latt_type ) result( dihe_t )
-    !! Calculates the dihedral angle given by four points, taking into
-    !! account periodic boundary conditions.
-    use precision, only : dp
-
-    implicit none
-    real(dp)        , intent(in) :: r1(3)
-      !! XYZ coordinates for the first point.
-    real(dp)        , intent(in) :: r2(3)
-      !! XYZ coordinates for the second point.
-    real(dp)        , intent(in) :: r3(3)
-      !! XYZ coordinates for the third point.
-    real(dp)        , intent(in) :: r4(3)
-      !! XYZ coordinates for the fourth point.
-    real(dp)        , intent(in) :: cell(3,3)
-      !! Periodic cell vectors.
-    real(dp)        , intent(in) :: kcell(3,3)
-      !! Periodic cell vectors in the reciprocal space, without 2PI.
-    character(len=1), intent(in) :: latt_type
-      !! Type of lattice used.
-
-    real(dp) :: dihe_t
-    real(dp) :: rm, rn, nx, ny, nz, mx, my, mz
-
-    dihe_t = 0.0_dp
-
-    ! The following routine returns the dihedral among other variables.
-    ! The results of n*, and m* are not relevant here.
-    call dihevars_v2( r1, r2, r3, r4, mx, my, mz, rm, nx, ny, nz, &
-                      rn, dihe_t, cell, kcell, latt_type )
-
-  end function dihedro_v2
-
   function dihedro2_v2( r1, r2, r3, r4, cell, kcell, latt_type ) &
            result( dihe_t )
     !! Calculates the dihedral angle given by four points, taking into
@@ -276,137 +241,6 @@ contains
 
     if ( ( l1 / l2 ) < 0.0_dp ) dihe_t = 360.0_dp - dihe_t
   end function dihedro2_v2
-
-  subroutine diheforce_v2( nac, ramber, i1, i2, i3, i4, atom, kd, eqd, per, &
-                           mult, fce, cell, kcell, lattice_type )
-    !! Calculates the force over a dihedral angle using the AMBER force field.
-    use precision, only : dp
-    use qmmm_pbc , only : pbc_displ_vector
-
-    implicit none
-    integer         , intent(in)  :: nac
-      !! Number of atoms.
-    real(dp)        , intent(in)  :: ramber(3,nac)
-      !! Atomic positions.
-    integer         , intent(in)  :: i1
-      !! Index of atom n°1 conforming the dihedral.
-    integer         , intent(in)  :: i2
-      !! Index of atom n°2 conforming the dihedral.
-    integer         , intent(in)  :: i3
-      !! Index of atom n°3 conforming the dihedral.
-    integer         , intent(in)  :: i4
-      !! Index of atom n°4 conforming the dihedral.
-    integer         , intent(in)  :: atom
-      !! Atom of the dihedral we are interested in for the derivative.
-      !! Goes from 1 to 4.
-    real(dp)        , intent(in)  :: kd
-      !! Equilibrium constant of current dihedral.
-    real(dp)        , intent(in)  :: eqd
-      !! Equilibrium value (d0) of the dihedral.
-    real(dp)        , intent(in)  :: per
-      !! Periodicity of the dihedral.
-    integer         , intent(in)  :: mult
-      !! Multiplicity (i.e. number of periods in 360°) of current dihedral.
-    real(dp)        , intent(in)  :: cell(3,3)
-      !! Cell vectors.
-    real(dp)        , intent(in) :: kcell(3,3)
-      !! Periodic cell vectors in the reciprocal space, without 2PI.
-    character(len=1), intent(in) :: lattice_type
-      !! Type of lattice used.
-    real(dp)        , intent(out) :: fce(12)
-      !! Forces for all atoms in the dihedral in the following order:
-      !! at1x, at1y, at1z, at2x, ..., at4z.
-
-    integer  :: iFrc, iCrd
-    real(dp) :: dtot, rm, rn, mx, my, mz, nx, ny, nz, scal, dscalar, &
-                dm, dn, dmr(3), dnr(3), dmn, prue, dih
-
-    call dihevars_v2( ramber(:,i1), ramber(:,i2), ramber(:,i3),  &
-                      ramber(:,i4), mx, my, mz, rm, nx, ny, nz,  &
-                      rn, dih, cell, kcell, lattice_type )
-    fce(:) = 0.0_dp
-    scal = mx * nx + my * ny + mz * nz
-
-    prue = scal / ( rn * rm )
-    prue = ( 1.0_dp - prue * prue )
-    if ( abs(prue) < TINY_VAL ) return
-
-    dtot = SIN( ( ACOS(-1.0_dp) / 180.0_dp ) * ( per * dih - eqd ) )
-    dtot = ( kd / mult ) * dtot * per / sqrt(prue)
-
-    do iCrd = 1, 3
-      iFrc = ( atom -1 ) * 3 + iCrd
-      dmr = 0.0_dp
-      dnr = 0.0_dp
-
-      !! Here we go jumping in threes due to similitudes between
-      !! calculations, i.e. we go 1-4-7-10, then 2-5-8-11, and
-      !! finally 3-6-9-12, which would be X for all atoms, then Y
-      !! for all atoms, then Z.
-      select case( iFrc )
-      case ( 1 )
-        dmr(2) = ramber(3,i2) - ramber(3,i3)
-        dmr(3) = ramber(2,i3) - ramber(2,i2)
-      case ( 4 )
-        dmr(2) = ramber(3,i3) - ramber(3,i1)
-        dmr(3) = ramber(2,i1) - ramber(2,i3)
-        dnr(2) = ramber(3,i3) - ramber(3,i4)
-        dnr(3) = ramber(2,i4) - ramber(2,i3)
-      case ( 7 )
-        dmr(2) = ramber(3,i1) - ramber(3,i2)
-        dmr(3) = ramber(2,i2) - ramber(2,i1)
-        dnr(2) = ramber(3,i4) - ramber(3,i2)
-        dnr(3) = ramber(2,i2) - ramber(2,i4)
-      case ( 10 )
-        dnr(2) = ramber(3,i2) - ramber(3,i3)
-        dnr(3) = ramber(2,i3) - ramber(2,i2)
-      case ( 2 )
-        dmr(1) = ramber(3,i3) - ramber(3,i2)
-        dmr(3) = ramber(1,i2) - ramber(1,i3)
-      case ( 5 )
-        dmr(1) = ramber(3,i1) - ramber(3,i3)
-        dmr(3) = ramber(1,i3) - ramber(1,i1)
-        dnr(1) = ramber(3,i4) - ramber(3,i3)
-        dnr(3) = ramber(1,i3) - ramber(1,i4)
-      case ( 8 )
-        dmr(1) = ramber(3,i2) - ramber(3,i1)
-        dmr(3) = ramber(1,i1) - ramber(1,i2)
-        dnr(1) = ramber(3,i2) - ramber(3,i4)
-        dnr(3) = ramber(1,i4) - ramber(1,i2)
-      case ( 11 )
-        dnr(1) = ramber(3,i3) - ramber(3,i2)
-        dnr(3) = ramber(1,i2) - ramber(1,i3)
-      case ( 3 )
-        dmr(1) = ramber(2,i2) - ramber(2,i3)
-        dmr(2) = ramber(1,i3) - ramber(1,i2)
-      case ( 6 )
-        dmr(1) = ramber(2,i3) - ramber(2,i1)
-        dmr(2) = ramber(1,i1) - ramber(1,i3)
-        dnr(1) = ramber(2,i3) - ramber(2,i4)
-        dnr(2) = ramber(1,i4) - ramber(1,i3)
-      case ( 9 )
-        dmr(1) = ramber(2,i1) - ramber(2,i2)
-        dmr(2) = ramber(1,i2) - ramber(1,i1)
-        dnr(1) = ramber(2,i4) - ramber(2,i2)
-        dnr(2) = ramber(1,i2) - ramber(1,i4)
-      case ( 12 )
-        dnr(1) = ramber(2,i2) - ramber(2,i3)
-        dnr(2) = ramber(1,i3) - ramber(1,i2)
-      end select
-
-      call pbc_displ_vector( lattice_type, cell, kcell, dmr )
-      call pbc_displ_vector( lattice_type, cell, kcell, dnr )
-
-      dm  = (mx * dmr(1) + my * dmr(2) + mz * dmr(3)) / rm
-      dn  = (nx * dnr(1) + ny * dnr(2) + nz * dnr(3)) / rn
-      dmn = rm * dn + rn * dm
-
-      dscalar = nx * dmr(1) + mx * dnr(1) + ny * dmr(2) + my * dnr(2) &
-              + nz * dmr(3) + mz * dnr(3)
-      fce(iFrc)  = dtot * ( dscalar * rm * rn - dmn * scal ) &
-                        / ( rn * rn * rm * rm )
-    enddo
-  end subroutine diheforce_v2
 
   subroutine diheforce2_v2( nac, ramber, i1, i2, i3, i4, atom, kd, fce, &
                             cell, kcell, lattice_type )
