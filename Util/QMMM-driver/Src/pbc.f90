@@ -107,7 +107,7 @@ contains
 
     if ( lattice_type == 'D' ) then
       do k = 1, 3
-        dr(k) = dr(k) - INT( ANINT(dr(k) / cell(k,k)) * cell(k,k) )
+        dr(k) = dr(k) - ANINT(dr(k) / cell(k,k)) * cell(k,k)
       enddo
     else
       do k = 1, 3
