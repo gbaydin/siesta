@@ -367,7 +367,7 @@ contains
       if ( (abs(Rm(iat)) > 0.0_dp)  .and. (abs(Em(iat)) > 0.0_dp) ) cycle
 
       write( 6, '(a,i6)' ) 'mm_assign: Null LJ parameter for QM atom ', iat
-      write( 6, '(a,i6)' ) 'mm_assign: Rm = ', Rm(iat), ', Em = ', Em(iat)
+      write( 6, '(a,f14.7,a,f14.7)' ) 'mm_assign: Rm = ', Rm(iat), ', Em = ', Em(iat)
     enddo
 
     do iat = 1, na_mm
@@ -376,8 +376,8 @@ contains
            (abs(Em(iat+na_qm)) > 0.0_dp) ) cycle
 
       write( 6, '(a,i6)' ) 'mm_assign: Null LJ parameter for MM atom ', iat
-      write( 6, '(a,i6)' ) 'mm_assign: Rm = ', Rm(iat+na_qm), &
-                                    ', Em = ', Em(iat+na_qm)
+      write( 6, '(a,f14.7,a,f14.7)' ) 'mm_assign: Rm = ', Rm(iat+na_qm), &
+                                       ', Em = ', Em(iat+na_qm)
     enddo
 
     if( debug ) then
