@@ -532,6 +532,8 @@ contains
 
       evaldihelog = .false.
       evaldihmlog = .false.
+      evaldihm    = 0
+      evaldihe    = 0
 
       ! Atom on one extreme of the dihedral.
       do iat   = 1, na_mm

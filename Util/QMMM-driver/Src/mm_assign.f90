@@ -597,11 +597,13 @@ contains
 
     do iaas = 1, pnaas
       do ires = 1, nroaa
-        if ( .not. (resname(ires) == ff_residues(iaas)%name) ) cycle
+        if ( .not. ( trim(resname(ires)) == &
+                     trim(ff_residues(iaas)%name)) ) cycle
 
         do iat =1, ff_residues(iaas)%natoms
         do jat =1, ff_residues(iaas)%natoms
-          if ( .not. (atnamea(ires,iat) == ff_residues(iaas)%atoms(jat)%name) )&
+          if ( .not. ( trim(atnamea(ires,iat)) == &
+                       trim(ff_residues(iaas)%atoms(jat)%name)) )&
             cycle
           qaa(ires,iat)     = ff_residues(iaas)%atoms(jat)%chrg
           attypea(ires,iat) = ff_residues(iaas)%atoms(jat)%type
