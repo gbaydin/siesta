@@ -739,11 +739,11 @@ program SIESTA_QMMM
         if ( qm ) write(6,'(a,2x,F16.6)')          'Esiesta:', Etots / eV
         if ( qm .and. mm ) write(6,'(a,2x,F16.6)') 'Elj:    ', Elj / eV
         if ( mm )          write(6,'(a,2x,F16.6)') 'Esolv:  ', &
-                                                    Etot_amber / eV
+                                                    Etot_amber / kcal
         if ( abs(Elink) > 0.0_dp ) write(6,'(a,2x,F16.6)') 'Elink:  ', &
-                                                            Elink / eV
+                                                            Elink / kcal
         if ( abs(Eelec) > 0.0_dp ) write(6,'(a,2x,F16.6)') 'Eefield:', &
-                                                            Eelec / eV
+                                                            Eelec / kcal
         if ( qm .or. mm ) write(6,'(a,2x,F16.6)') 'Etot:  ', Etot / eV
         call pxfflush(6)
 

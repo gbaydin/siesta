@@ -215,10 +215,10 @@ contains
     write(*,'(A20,F14.7)') "Angles            = ", Eangle_amber/ kcal
     write(*,'(A20,F14.7)') "Dihedrals         = ", Edihe_amber / kcal
     write(*,'(A20,F14.7)') "Improper Torsions = ", Eimp_amber  / kcal
-    write(*,'(A20,F14.7)') "Lennard-Jones     = ", &
-                         (Elj_amber + Elj_amber14) / kcal
-    write(*,'(A20,F14.7)') "Non-bonded elec.  = ", &
-                         (Eelec_amber + Eelec_amber14) / kcal
+    write(*,'(A20,F14.7)') "Lennard-Jones     = ", Elj_amber   / kcal
+    write(*,'(A20,F14.7)') "Lennard-Jones 1-4 = ", Elj_amber14 / kcal
+    write(*,'(A20,F14.7)') "Non-bonded elec.  = ", Eelec_amber / kcal
+    write(*,'(A20,F14.7)') "Non-bonded e. 1-4 = ", Eelec_amber14 / kcal
     if ( water ) write(*,'(A20,F14.7)') "Water terms       = ", eWat / kcal
 
     do iat = 1, na_mm
