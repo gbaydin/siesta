@@ -372,32 +372,36 @@ contains
     character(len=255) :: fileout
     character(len=150) :: lineaux
     character(len=80)  :: acf
-    integer            :: nlines, unit, iunit, ios, iat, ireson, &
-                          iline, local_ia1, local_ia2
+    integer            :: nlines, iunit, ios, iat, ireson, &
+                          iline, local_ia1, local_ia2, funit
     real(dp)           :: fscale
     logical            :: paobasis_read_flag
 
     character(len=150), allocatable :: line(:)
     integer           , allocatable :: length(:)
 
-
     paobasis_read_flag = .false.
     allocate( line(100000), length(100000) )
-    call io_assign( iunit )
-    open( iunit, file = fname_fdf )
+    call io_assign( funit )
+    open( funit, file = fname_fdf )
 
     iline = 1
     ios   = 0
     do while ( .true. )
-      read( iunit, iostat = ios, fmt = '(a)' ) line(iline)
+      read( funit, iostat = ios, fmt = '(a)' ) line(iline)
       if ( ios /= 0 ) exit
 
       call chrlen_qmmm( line(iline), 0, length(iline) )
-      if ( length(iline) /= 0 ) iline = iline +1
+
+      ! Remove initial and trailing whitespaces.
+      if ( length(iline) /= 0 ) then
+        line(iline) = trim(line(iline))
+        iline = iline +1
+      endif
     enddo
+    call io_close( funit )
 
     nlines = iline - 1
-    call io_close( iunit )
 
     ! Format of atomic coordinates
     acf = fdf_string( 'AtomicCoordinatesFormat', 'Ang' )
@@ -435,17 +439,17 @@ contains
         fileout = trim(resonance(ireson)%path)//'INPUT_DEBUG'
       endif
 
-      call io_assign( unit )
-      open( unit, file = fileout)
+      call io_assign( iunit )
+      open( iunit, file = fileout)
 
-      write( unit, fmt = '(a)' ) 'LatticeConstant   1.0   Bohr'
-      write( unit, fmt = '(a)' ) '%block LatticeVectors'
+      write( iunit, fmt = '(a)' ) 'LatticeConstant   1.0   Bohr'
+      write( iunit, fmt = '(a)' ) '%block LatticeVectors'
 
       do iline = 1, 3
-        write( unit, fmt = '(3(2x,f20.14))' ) &
+        write( iunit, fmt = '(3(2x,f20.14))' ) &
           mmcell(1,iline), mmcell(2,iline), mmcell(3,iline)
       enddo
-      write( unit, fmt = '(a,/)' ) '%endblock LatticeVectors'
+      write( iunit, fmt = '(a,/)' ) '%endblock LatticeVectors'
 
       iline = 0
       do while ( .true. )
@@ -454,52 +458,52 @@ contains
         if ( iline > nlines ) exit
         lineaux = line(iline)
 
-        if ( lineaux(1:10) == 'SystemName' ) then
-          write( unit, '(a,2x,a)' ) 'SystemName', system_label
+        if ( leqi(lineaux(1:10), 'SystemName') ) then
+          write( iunit, '(a,2x,a)' ) 'SystemName', system_label
 
-        elseif ( lineaux(1:11) == 'SystemLabel' ) then
+        elseif ( leqi(lineaux(1:11), 'SystemLabel') ) then
           if ( mmonly ) then
-            write( unit, '(a,2x,a)' ) 'SystemLabel', system_label
+            write( iunit, '(a,2x,a)' ) 'SystemLabel', system_label
           else
-            write( unit, '(a)' ) lineaux(1:length(iline))
+            write( iunit, '(a)' ) lineaux(1:length(iline))
           endif
-        elseif ( lineaux(1:12) == 'MD.UseSaveXV' ) then
+        elseif ( leqi(lineaux(1:12), 'MD.UseSaveXV') ) then
           ! Do nothing
-        elseif ( lineaux(1:12) == 'DM.UseSaveDM' ) then
+        elseif ( leqi(lineaux(1:12), 'DM.UseSaveDM') ) then
           ! Do nothing
-        elseif ( lineaux(1:11) == 'WriteMDXmol' ) then
-          write( unit, '(a)' ) 'WriteMDXmol .false.'
-        elseif ( lineaux(1:11) == 'WriteMDXmol' ) then
-          write( unit, '(a)' ) 'WriteMDXmol .false.'
-        elseif ( lineaux(1:15) == 'NumberOfSpecies' ) then
+        elseif ( leqi(lineaux(1:11), 'WriteMDXmol') ) then
+          write( iunit, '(a)' ) 'WriteMDXmol .false.'
+        elseif ( leqi(lineaux(1:11), 'WriteMDXmol') ) then
+          write( iunit, '(a)' ) 'WriteMDXmol .false.'
+        elseif ( leqi(lineaux(1:15), 'NumberOfSpecies') ) then
           if ( .not. mmonly ) &
-            write( unit, '(a,2X,I5)' ) 'NumberOfSpecies   ', nspec+1
-        elseif ( lineaux(1:13) == 'NumberOfAtoms' ) then
+            write( iunit, '(a,2X,I5)' ) 'NumberOfSpecies   ', nspec+1
+        elseif ( leqi(lineaux(1:13), 'NumberOfAtoms') ) then
           if ( .not. mmonly ) &
-            write( unit, '(a,3x,I6)' ) 'NumberOfAtoms ', na_qm+na_mm+numlink
-        elseif ( lineaux(1:15) == 'LatticeConstant' ) then
+            write( iunit, '(a,3x,I6)' ) 'NumberOfAtoms ', na_qm+na_mm+numlink
+        elseif ( leqi(lineaux(1:15), 'LatticeConstant') ) then
           ! Do nothing
-        elseif ( lineaux(1:21) == '%block LatticeVectors' ) then
+        elseif ( leqi(lineaux(1:21), '%block LatticeVectors') ) then
           ! Jump 4 lines
           iline = iline + 4
-        elseif ( lineaux(1:17) == '%block LatticeParameters' ) then
+        elseif ( leqi(lineaux(1:17), '%block LatticeParameters') ) then
           ! Jump 2 lines
           iline = iline + 2
-        elseif ( lineaux(1:27) == '%block ChemicalSpeciesLabel' ) then
+        elseif ( leqi(lineaux(1:27), '%block ChemicalSpeciesLabel') ) then
           if ( mmonly ) then
             do while ( .true. )
               iline   = iline +1
               lineaux = line(iline)
-              if ( lineaux(1:9) == '%endblock' ) exit
+              if ( leqi(lineaux(1:9), '%endblock') ) exit
             enddo
           else
-            write( unit, '(a)' ) lineaux(1:length(iline))
+            write( iunit, '(a)' ) lineaux(1:length(iline))
           endif
-        elseif ( lineaux(1:30) == '%endblock ChemicalSpeciesLabel' ) then
+        elseif ( leqi(lineaux(1:30), '%endblock ChemicalSpeciesLabel') ) then
           if ( .not. mmonly ) then
-            write( unit, '(I2,2X,A)' ) nspec+1, '-1  MM'
-            write( unit, '(a)' ) '%endblock ChemicalSpeciesLabel'
-            write( unit, '(a)' ) '%block AtomicCoordinatesAndAtomicSpecies'
+            write( iunit, '(I2,2X,A)' ) nspec+1, '-1  MM'
+            write( iunit, '(a)' ) '%endblock ChemicalSpeciesLabel'
+            write( iunit, '(a)' ) '%block AtomicCoordinatesAndAtomicSpecies'
 
             if ( na_qm > 0 ) then
               do iat = 1, na_qm
@@ -509,8 +513,8 @@ contains
             endif
             if ( na_mm > 0) then
               do iat = 1, na_mm
-                write( iunit, '(1X,3F20.14,I4)' ) fscale * rclas(1:3,na_qm+iat),&
-                                                 nspec+1
+                write( iunit, '(1X,3F20.14,I4)' ) &
+                  fscale * rclas(1:3,na_qm+iat), nspec+1
               enddo
             endif
             if ( numlink > 0 ) then
@@ -519,68 +523,70 @@ contains
                                      fscale, resonance(ireson)%isa(iat)
               enddo
             endif
-            write( unit, '(a)' ) '%endblock AtomicCoordinatesAndAtomicSpecies'
+            write( iunit, '(a)' ) '%endblock AtomicCoordinatesAndAtomicSpecies'
           endif
-        elseif ( lineaux(1:40) == '%block AtomicCoordinatesAndAtomicSpecies' )&
-          then
+        elseif ( leqi(lineaux(1:40), &
+          '%block AtomicCoordinatesAndAtomicSpecies') ) then
 
           do while ( .true. )
             iline   = iline +1
             lineaux = line(iline)
-            if ( lineaux(1:9) == '%endblock' ) exit
+            if ( leqi(lineaux(1:9), '%endblock') ) exit
           enddo
-        elseif ( lineaux(1:19) == '%block PAO.Basis' ) then
+        elseif ( leqi(lineaux(1:19), '%block PAO.Basis') ) then
           if ( mmonly ) then
             iline   = iline +1
             lineaux = line(iline)
-            if ( lineaux(1:9) == '%endblock' ) exit
+            if ( leqi(lineaux(1:9), '%endblock') ) exit
           else
-            write( unit, '(a)' ) lineaux(1:length(iline))
+            write( iunit, '(a)' ) lineaux(1:length(iline))
           endif
-        elseif ( lineaux(1:19) == '%endblock PAO.Basis' ) then
-          write( unit,fmt = '(A)' ) 'MM    0    0.00000'
-          write( unit,fmt = '(a)' ) '%endblock PAO.Basis'
+        elseif ( leqi(lineaux(1:19), '%endblock PAO.Basis') ) then
+          write( iunit,fmt = '(A)' ) 'MM    0    0.00000'
+          write( iunit,fmt = '(a)' ) '%endblock PAO.Basis'
           paobasis_read_flag=.true.
 
-        elseif ( lineaux(1:22) == '%block SoluteAtomTypes' ) then
+        elseif ( leqi(lineaux(1:22), '%block SoluteAtomTypes') ) then
           do while ( .true. )
             iline   = iline +1
             lineaux = line(iline)
-            if ( lineaux(1:25) == '%endblock SoluteAtomTypes' ) exit
+            if ( leqi(lineaux(1:25), '%endblock SoluteAtomTypes') ) exit
           enddo
-        elseif ( lineaux(1:19) == '%block SolventInput' ) then
+        elseif ( leqi(lineaux(1:19), '%block SolventInput') ) then
           do while ( .true. )
             iline   = iline +1
             lineaux = line(iline)
-            if ( lineaux(1:22) == '%endblock SolventInput' ) exit
+            if ( leqi(lineaux(1:22), '%endblock SolventInput') ) exit
           enddo
-        elseif ( lineaux(1:19) == '%block CutOffRadius' ) then
+        elseif ( leqi(lineaux(1:19), '%block CutOffRadius') ) then
           do while ( .true. )
             iline   = iline +1
             lineaux = line(iline)
-            if ( lineaux(1:22) == '%endblock CutOffRadius' ) exit
+            if ( leqi(lineaux(1:22), '%endblock CutOffRadius') ) exit
           enddo
-        elseif ( lineaux(1:20) == 'NumberOfSolventAtoms' ) then
+        elseif ( leqi(lineaux(1:20), 'NumberOfSolventAtoms') ) then
           if ( mmonly ) then
-            write( unit, '(a)' ) 'NumberOfSpecies   1'
-            write( unit, '(a)' ) '%block ChemicalSpeciesLabel'
-            write( unit, '(A)' ) ' 1   -1  MM'
-            write( unit, '(a)' ) '%endblock ChemicalSpeciesLabel'
-            write( unit, '(a,3x,I6)' ) 'NumberOfAtoms ', na_mm
-            write( unit, '(a,a)' ) 'AtomicCoordinatesFormat  ',acf
-            write( unit, '(a)' ) '%block AtomicCoordinatesAndAtomicSpecies'
+            write( iunit, '(a)' ) 'NumberOfSpecies   1'
+            write( iunit, '(a)' ) '%block ChemicalSpeciesLabel'
+            write( iunit, '(A)' ) ' 1   -1  MM'
+            write( iunit, '(a)' ) '%endblock ChemicalSpeciesLabel'
+
+            write( iunit, '(a,3x,I6)' ) 'NumberOfAtoms ', na_mm
+            write( iunit, '(a,a)' ) 'AtomicCoordinatesFormat  ', acf
+            write( iunit, '(a)' ) '%block AtomicCoordinatesAndAtomicSpecies'
+
             if ( na_mm > 0 ) then
               do iat = 1, na_mm
                 write( iunit, '(1X,3F12.6,I4)' ) fscale * rclas(1:3,iat), 1
               enddo
             endif
-            write( unit, '(a)' ) '%endblock AtomicCoordinatesAndAtomicSpecies'
+            write( iunit, '(a)' ) '%endblock AtomicCoordinatesAndAtomicSpecies'
 
-            write( unit, fmt = '(a)' ) '%block PAO.Basis'
-            write( unit, fmt = '(A)' ) ' MM    0    0.00000'
-            write( unit, fmt = '(a)' ) '%endblock PAO.Basis'
+            write( iunit, fmt = '(a)' ) '%block PAO.Basis'
+            write( iunit, fmt = '(A)' ) ' MM    0    0.00000'
+            write( iunit, fmt = '(a)' ) '%endblock PAO.Basis'
           endif
-        elseif ( lineaux(1:12) == 'MD.TypeOfRun' ) then
+        elseif ( leqi(lineaux(1:12), 'MD.TypeOfRun') ) then
           if (fc_idyn .and. ( .not. mmonly ) ) then
             ! First and last atoms to displace for calculation of
             ! force constants
@@ -593,68 +599,69 @@ contains
             write( iunit, '(a,2x,I6)' ) 'MD.FCfirst', local_ia1
             write( iunit, '(a,2x,I6)' ) 'MD.FClast' , local_ia2
           else
-            write( unit, '(a)' ) trim( lineaux )
+            write( iunit, '(a)' ) trim( lineaux )
           endif
-        elseif ( lineaux(1:10) == 'MD.FCfirst' ) then
+        elseif ( leqi(lineaux(1:10), 'MD.FCfirst') ) then
           ! Do nothing
-        elseif ( lineaux(1:9) == 'MD.FClast' ) then
+        elseif ( leqi(lineaux(1:9), 'MD.FClast') ) then
           ! Do nothing
-        elseif ( lineaux(1:10) == 'LongOutput' ) then
+        elseif ( leqi(lineaux(1:10), 'LongOutput') ) then
           ! Do nothing
-        elseif ( lineaux(1:12) == 'WriteKpoints' ) then
+        elseif ( leqi(lineaux(1:12), 'WriteKpoints') ) then
           ! Do nothing
-        elseif ( lineaux(1:16) == 'WriteEigenvalues' ) then
+        elseif ( leqi(lineaux(1:16), 'WriteEigenvalues') ) then
           ! Do nothing
-        elseif ( lineaux(1:11) == 'WriteKbands' ) then
+        elseif ( leqi(lineaux(1:11), 'WriteKbands') ) then
           ! Do nothing
-        elseif ( lineaux(1:10) == 'WriteBands' ) then
+        elseif ( leqi(lineaux(1:10), 'WriteBands') ) then
           ! Do nothing
-        elseif ( lineaux(1:18) == 'WriteWaveFunctions' ) then
+        elseif ( leqi(lineaux(1:18), 'WriteWaveFunctions') ) then
           ! Do nothing
-        elseif ( lineaux(1:16) == 'WriteMullikenPop' ) then
+        elseif ( leqi(lineaux(1:16), 'WriteMullikenPop') ) then
           write( iunit, '(a)' ) 'WriteMullikenPop  0'
-        elseif ( lineaux(1:27) == '%block LocalDensityOfStates' ) then
+        elseif ( leqi(lineaux(1:27), '%block LocalDensityOfStates') ) then
           ! Jump 2 more lines to end of block
           iline = iline +2
-        elseif ( lineaux(1:31) == '%block ProjectedDensityOfStates' ) then
+        elseif ( leqi(lineaux(1:31), '%block ProjectedDensityOfStates') ) then
           !     Jump 2 more lines to end of block
           iline = iline +2
-        elseif ( lineaux(1:24) == '%block PolarizationGrids' ) then
+        elseif ( leqi(lineaux(1:24), '%block PolarizationGrids') ) then
           !     Jump 4 more lines to end of block
           iline = iline +4
-        elseif ( lineaux(1:10) == 'COOP.Write' ) then
+        elseif ( leqi(lineaux(1:10), 'COOP.Write') ) then
           ! Do nothing
-        elseif ( lineaux(1:7) == 'SaveRho' ) then
+        elseif ( leqi(lineaux(1:7), 'SaveRho') ) then
           ! Do nothing
-        elseif ( lineaux(1:12) == 'SaveDeltaRho' ) then
+        elseif ( leqi(lineaux(1:12), 'SaveDeltaRho') ) then
           ! Do nothing
-        elseif ( lineaux(1:26) == 'SaveElectrostaticPotential' ) then
+        elseif ( leqi(lineaux(1:26), 'SaveElectrostaticPotential') ) then
           ! Do nothing
-        elseif ( lineaux(1:18) == 'SaveTotalPotential' ) then
+        elseif ( leqi(lineaux(1:18), 'SaveTotalPotential') ) then
           ! Do nothing
-        elseif ( lineaux(1:15) == 'SaveIonicCharge' ) then
+        elseif ( leqi(lineaux(1:15), 'SaveIonicCharge') ) then
           ! Do nothing
-        elseif ( lineaux(1:15) == 'SaveTotalCharge' ) then
+        elseif ( leqi(lineaux(1:15), 'SaveTotalCharge') ) then
           ! Do nothing
-        elseif ( lineaux(1:18) == 'OpticalCalculation' ) then
+        elseif ( leqi(lineaux(1:18), 'OpticalCalculation') ) then
           ! Do nothing
-        elseif ( lineaux(1:18) == 'BornCharge' ) then
+        elseif ( leqi(lineaux(1:18), 'BornCharge') ) then
           ! Do nothing
         else
-          write( unit, '(a)' ) lineaux(1:length(iline))
+          write( iunit, '(a)' ) lineaux(1:length(iline))
         endif
       enddo
 
       if ( .not. paobasis_read_flag ) then
-        write( unit,fmt = '(a)' ) '%block PAO.Basis'
-        write( unit,fmt = '(A)' ) 'MM    0    0.00000'
-        write( unit,fmt = '(a)' ) '%endblock PAO.Basis'
+        write( iunit,fmt = '(a)' ) '%block PAO.Basis'
+        write( iunit,fmt = '(A)' ) 'MM    0    0.00000'
+        write( iunit,fmt = '(a)' ) '%endblock PAO.Basis'
       endif
-      write( unit, '(a)' ) 'WriteXML .false.'
-      write( unit, '(a)' ) 'MD.UseSaveXV .false.'
-      write( unit, '(a)' ) 'DM.UseSaveDM .false.'
+      write( iunit, '(a)' ) 'WriteXML .false.'
+      write( iunit, '(a)' ) 'MD.UseSaveXV .false.'
+      write( iunit, '(a)' ) 'DM.UseSaveDM .false.'
 
-      call io_close( unit)
+      call flush( iunit )
+      call io_close( iunit )
     enddo
     deallocate( line, length )
   end subroutine write_input_debug
