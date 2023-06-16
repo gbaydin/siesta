@@ -27,6 +27,7 @@ contains
     use m_qmmm_fdf, only : fdf_block_qmmm
     use qmmm_pbc  , only : get_lattice_type
     use sys       , only : die
+    use units     , only : Ang
 
     implicit none
     integer          , intent(in)  :: na_qm
@@ -126,7 +127,7 @@ contains
     endif
 
     ! Change coordinates to SIESTA units
-    rmm(1:3,1:na_mm) = rmm(1:3,1:na_mm) / 0.529177_dp
+    rmm(1:3,1:na_mm) = rmm(1:3,1:na_mm) * Ang
 
     ! Read cutoff radii for different sections of the code.
     if ( fdf_block_qmmm( 'CutOffRadius', iunit ) ) then
@@ -642,7 +643,9 @@ contains
   subroutine read_lj( nroaa, attypea, na_qm, na_mm, Em, Rm, qmattype, atxres )
     !! Assigns Lennard-Jones parameters according to the atom types in attypea.
     use alloc    , only : re_alloc, de_alloc
+    use mm_units , only : kcal_mol
     use sys      , only : die
+    use units    , only : Ang
 
     implicit none
     integer         , intent(in)  :: na_mm
@@ -710,9 +713,9 @@ contains
 
     ! Converts units.
     do ilj = 1, nlj
-      ff_ljparm(ilj)%Rm = ff_ljparm(ilj)%Rm * 2.0_dp / &
-                          ( 0.529177_dp * (2.0_dp)**(1.0_dp/6.0_dp) )
-      ff_ljparm(ilj)%Em = ff_ljparm(ilj)%Em / 627.5108_dp
+      ff_ljparm(ilj)%Rm = ff_ljparm(ilj)%Rm * 2.0_dp * Ang / &
+                          ( (2.0_dp)**(1.0_dp/6.0_dp) )
+      ff_ljparm(ilj)%Em = 0.5_dp * ff_ljparm(ilj)%Em / kcal_mol
     enddo
 
     ! Assigns the LJ parameters corresponding to MM atom types.
@@ -819,6 +822,7 @@ contains
     !! Assigns first neighbours accodring to connectivity.
     use functions, only : norm_v2
     use qmmm_pbc , only : pbc_displ_vector, reccel
+    use units    , only : Ang
 
     implicit none
     integer         , intent(in)  :: na_mm
@@ -953,9 +957,9 @@ contains
 
         ! dx is now a dummy array.
         if ( resname(ires) == resname(jres) ) then
-          dx = 1.7_dp / 0.529177_dp
+          dx = 1.7_dp * Ang
         else
-          dx = 1.4_dp / 0.529177_dp
+          dx = 1.4_dp * Ang
         endif
 
         if ( rij < dx ) then

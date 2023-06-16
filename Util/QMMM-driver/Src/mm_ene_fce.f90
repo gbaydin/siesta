@@ -77,7 +77,9 @@ contains
                          latt_typ, coulombtype, ewald_alpha, kewald_cutoff )
     !! This subroutine acts as a hub, joining all MM forces and energy
     !! contributions for output with the main driver.
-    use qmmm_pbc , only : reccel
+    use mm_units, only : kcal_mol, kcal_mol_eV
+    use qmmm_pbc, only : reccel
+    use units   , only : Ang
 
     implicit none
     integer          , intent(in)    :: na_qm
@@ -139,7 +141,7 @@ contains
     integer  :: iat
     real(dp) :: Ebond_amber, Eangle_amber, Edihe_amber, Eimp_amber, &
                 Elj_amber, Eelec_amber, Elj_amber14, Eelec_amber14, &
-                ewat, amber_cell(3,3), amber_kcell(3,3), cell_v, kcal
+                ewat, amber_cell(3,3), amber_kcell(3,3), cell_v
 
     real(dp), allocatable :: ramber(:,:), EmA(:), RmA(:)
     real(dp), allocatable :: fcebond_amber(:,:), fceangle_amber(:,:), &
@@ -154,7 +156,6 @@ contains
 
 
     ! Initializes forces and energies.
-    kcal = 1.602177E-19_dp * 6.02214E23_dp / 4184.0_dp
     Etot_amber    = 0.0_dp ; Ebond_amber   = 0.0_dp ; Eangle_amber   = 0.0_dp
     Edihe_amber   = 0.0_dp ; Eimp_amber    = 0.0_dp ; Elj_amber      = 0.0_dp
     Eelec_amber   = 0.0_dp ; Elj_amber14   = 0.0_dp ; Eelec_amber14  = 0.0_dp
@@ -165,11 +166,11 @@ contains
 
     ! Readapts arrays and converts to the necessary units.
     do iat = 1, na_mm
-      ramber(1:3,iat) = rclas(1:3,na_qm+iat) * 0.529177_dp
-      EmA(iat) = Em(na_qm+iat) * 627.5108_dp
-      RmA(iat) = Rm(na_qm+iat) * 0.529177_dp * (2.0_dp ** (-5.0_dp / 6.0_dp))
+      ramber(1:3,iat) = rclas(1:3,na_qm+iat) / Ang
+      EmA(iat) = Em(na_qm+iat) * 2.0_dp * kcal_mol
+      RmA(iat) = Rm(na_qm+iat) / Ang * (2.0_dp ** (-5.0_dp / 6.0_dp))
     enddo
-    amber_cell(1:3,1:3) = cell(1:3,1:3) * 0.529177_dp
+    amber_cell(1:3,1:3) = cell(1:3,1:3) / Ang
     call reccel( 3, amber_cell, amber_kcell, 0 )
     cell_v = volcel( amber_cell )
 
@@ -211,15 +212,15 @@ contains
                  Elj_amber + Eelec_amber + Elj_amber14 + Eelec_amber14 + ewat
 
     write(*,'(A)') "siesta-qmmm: AMBER MM Region Energy Components: /eV"
-    write(*,'(A20,F14.7)') "Bonds             = ", Ebond_amber / kcal
-    write(*,'(A20,F14.7)') "Angles            = ", Eangle_amber/ kcal
-    write(*,'(A20,F14.7)') "Dihedrals         = ", Edihe_amber / kcal
-    write(*,'(A20,F14.7)') "Improper Torsions = ", Eimp_amber  / kcal
-    write(*,'(A20,F14.7)') "Lennard-Jones     = ", Elj_amber   / kcal
-    write(*,'(A20,F14.7)') "Lennard-Jones 1-4 = ", Elj_amber14 / kcal
-    write(*,'(A20,F14.7)') "Non-bonded elec.  = ", Eelec_amber / kcal
-    write(*,'(A20,F14.7)') "Non-bonded e. 1-4 = ", Eelec_amber14 / kcal
-    if ( water ) write(*,'(A20,F14.7)') "Water terms       = ", eWat / kcal
+    write(*,'(A20,F14.7)') "Bonds             = ", Ebond_amber / kcal_mol_eV
+    write(*,'(A20,F14.7)') "Angles            = ", Eangle_amber/ kcal_mol_eV
+    write(*,'(A20,F14.7)') "Dihedrals         = ", Edihe_amber / kcal_mol_eV
+    write(*,'(A20,F14.7)') "Improper Torsions = ", Eimp_amber  / kcal_mol_eV
+    write(*,'(A20,F14.7)') "Lennard-Jones     = ", Elj_amber   / kcal_mol_eV
+    write(*,'(A20,F14.7)') "Lennard-Jones 1-4 = ", Elj_amber14 / kcal_mol_eV
+    write(*,'(A20,F14.7)') "Non-bonded elec.  = ", Eelec_amber / kcal_mol_eV
+    write(*,'(A20,F14.7)') "Non-bonded e. 1-4 = ", Eelec_amber14 / kcal_mol_eV
+    if (water) write(*,'(A20,F14.7)') "Water terms       = ", eWat / kcal_mol_eV
 
     do iat = 1, na_mm
       fcetot_amber(1:3,iat) = fcebond_amber(1:3,iat) + fceangle_amber(1:3,iat) &
@@ -919,9 +920,11 @@ contains
     !! Calculates non-bonded contributions to energies and forces, i.e.
     !! coulomb and Lennard-Jones terms.
     use functions     , only : scalar_v2
+    use mm_units      , only : kcal_mol_eV, eps0
     use qmmm_mm_neighbour, only : mm_mneighb, mm_jan, mm_r2ij, mm_xij, maxnna
     use qmmm_pbc      , only : get_pbc_vectors, pbc_displ_vector
     use sys           , only : die
+    use units         , only : pi, Ang, eV
 
     implicit none
     integer          , intent(in)    :: na_mm
@@ -998,12 +1001,11 @@ contains
     logical , save :: bigcell = .true.
     real(dp), save :: rcoor   = 0.0_dp
 
-    twopi  = 2.0_dp * acos( -1.0_dp )
+    twopi  = 2.0_dp * pi
     allocate( pc_cos_kr(na_mm), pc_sin_kr(na_mm) )
 
     ! These units include a permitivity (epsilon) of 1.0.
-    unit_f = ( 1.602177E-19_dp * 1.602177E-19_dp * 6.02e23_dp ) / &
-             ( 1.0E-7_dp * 2.0_dp * twopi * 8.8541878E-12_dp * 4.184_dp )
+    unit_f = kcal_mol_eV * Ang * eV / ( 2.0_dp * twopi * eps0 )
 
     fel    = 0.0_dp
     flj    = 0.0_dp
@@ -1466,7 +1468,7 @@ contains
           De2    = const5 * ( S_imag * S_imag + S_real * S_real )
           const7 = 2.0_dp * ( 1.0_dp + kmod2 * const6 ) / kmod2
 
-          do ivec = 1,3
+          do ivec = 1, 3
           do icrd = 1, 3
             kronij = real( int( ( (icrd+ivec) - abs(icrd-ivec) ) / &
                                 ( (icrd+ivec) + abs(icrd-ivec) ) ), kind = dp )
@@ -1675,6 +1677,7 @@ contains
     !! no stress contributions here.
     use functions, only : norm_v2
     use qmmm_pbc , only : pbc_displ_vector
+    use units    , only : Ang
 
     implicit none
     integer         , intent(in)  :: na_qm
@@ -1717,7 +1720,7 @@ contains
     fwat(:,:) = 0.0_dp
 
     ! Calculates the center of mass of the system.
-    ramber(1:3,1:natot) = rclas(1:3,1:natot) * 0.529177_dp
+    ramber(1:3,1:natot) = rclas(1:3,1:natot) / Ang
     m_center = 0.0_dp
     do iat = 1, natot
       m_center(1:3) = m_center(1:3) + masst(iat) * ramber(1:3,iat)
@@ -1736,7 +1739,7 @@ contains
 
     ! Calculate the distance matrix, using only the MM atoms.
     ramber = 0.0_dp
-    ramber(1:3,1:na_mm) = rclas(1:3,na_qm+1:natot) * 0.529177_dp
+    ramber(1:3,1:na_mm) = rclas(1:3,na_qm+1:natot) / Ang
 
     iwat = 1
     do iat=1, na_mm

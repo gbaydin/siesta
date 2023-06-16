@@ -2,6 +2,7 @@ module qmmm_write
   !! This module contains subroutines that handle the output for the
   !! QMMM driver.
   use precision, only : dp
+  use units    , only : Ang, eV
 
   implicit none
   public :: wri_set_filenames
@@ -15,9 +16,6 @@ module qmmm_write
   public :: qmmm_write_stress_pressure
 
   private
-  real(dp), parameter :: Ang = 1.0_dp / 0.529177_dp
-  real(dp), parameter :: eV  = 1.0_dp / 13.60580_dp
-
   character(len=224) :: system_label
     !! Backup of the system label to avoid multiple passes.
   character(len=255) :: fname_ene
@@ -412,7 +410,7 @@ contains
         'write_input_debug: Atomic-coordinates input format  = ', &
         '    Cartesian coordinates (in Bohr)'
     elseif ( leqi(acf,'NotScaledCartesianAng') .or. leqi(acf,'Ang') ) then
-      fscale = 0.529177_dp
+      fscale = 1.0_dp / Ang
       write( 6, '(a,a)' ) &
         'write_input_debug: Atomic-coordinates input format  = ',&
         '    Cartesian coordinates (in Ang)'
@@ -739,7 +737,7 @@ contains
       write( 6, '(a,a)' ) 'write_lab: Atomic-coordinates input format  = ',&
                           '    Cartesian coordinates (in Bohr)'
     else if (leqi(acf, 'NotScaledCartesianAng') .or. leqi(acf, 'Ang' ) ) then
-      fscale = 0.529177_dp
+      fscale = 1.0_dp / Ang
       write( 6, '(a,a)' ) 'write_lab: Atomic-coordinates input format  = ',&
                           '    Cartesian coordinates (in Ang)'
     else

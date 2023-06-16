@@ -70,6 +70,7 @@ contains
     use precision, only : dp
     use qmmm_pbc , only : get_pbc_vectors, reccel
     use sys      , only : die
+    use units    , only : Ang
 
     !! Updates QM-MM neighbour lists. All outputs are stored in this module.
     implicit none
@@ -124,7 +125,7 @@ contains
       first     = .false.
 
       ! For now, we put a range of orbital equals to rmax0 (bohrs)
-      rcoor = rcut_qmmm / 0.529177_dp
+      rcoor = rcut_qmmm * Ang
     endif
 
     if ( .not. do_update ) return

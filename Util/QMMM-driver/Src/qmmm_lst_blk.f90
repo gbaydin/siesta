@@ -26,6 +26,7 @@ contains
     use alloc    , only : re_alloc, de_alloc
     use functions, only : dist2_v2
     use precision, only : dp
+    use units    , only : Ang
 
     implicit none
     integer         , intent(in)    :: na_qm
@@ -53,13 +54,12 @@ contains
     character(len=255) :: fname
     integer            :: ios, iat, jat, qat, ires, iu, count
     logical            :: bloqmmm, liqmmm, found
-    real(dp)           :: dist, dist2, Ang
+    real(dp)           :: dist, dist2
     real(dp), pointer  :: cm(:,:)
 
     ! External subroutines and functions.
     external           :: io_assign, io_close
 
-    Ang = 1.0_dp / 0.529177_dp
     ios = 0
 
     ! Calculate center of masses of all residues.

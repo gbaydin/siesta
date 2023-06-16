@@ -71,6 +71,7 @@ contains
     use m_qmmm_fdf, only : fdf_block_qmmm
     use precision , only : dp
     use sys       , only : die
+    use units     , only : Ang
 
     implicit none
     integer         , intent(in)  :: na_qm
@@ -241,7 +242,7 @@ contains
         nullify( r_bak )
         call re_alloc( r_bak, 1, 3, 1, na_mm, 'r_bak', 'qmmm_fixed1' )
 
-        r_bak(1:3,1:na_mm) = rclas(1:3,na_qm+1:natot) * 0.529177_dp
+        r_bak(1:3,1:na_mm) = rclas(1:3,na_qm+1:natot) / Ang
         cqm   = 0.0_dp
         icont = 0
 

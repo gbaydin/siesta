@@ -59,6 +59,7 @@ contains
   subroutine read_custom_efield( elefield, custom_found, ts_found )
     !! Reads an arbitrary external field.
     use m_qmmm_fdf, only : fdf_block_qmmm
+    use mm_units  , only : kcal_mol_eV
     use precision , only : dp
     use sys       , only : die
 
@@ -89,7 +90,7 @@ contains
       write(*,'(3F8.4,3x,A)') elefield(1:3),' V/Ang'
       write(*,'(a)') 'qmmm: WARNING: System must be neutral.'
 
-      elefield     = elefield * 6.02214e23_dp  * 1.602177e-19_dp / 4184.0_dp
+      elefield     = elefield * kcal_mol_eV
       custom_found = .true.
     endif
 
@@ -99,6 +100,7 @@ contains
     !! Reads an arbitrary external field.
     use fdf       , only : fdf_physical, fdf_integer, fdf_string
     use m_qmmm_fdf, only : leqi
+    use mm_units  , only : kcal_mol_eV
     use precision , only : dp
     use sys       , only : die
     use units     , only : eV, Ang
@@ -135,13 +137,14 @@ contains
     write(*,'(A)') "TS electric field over MM charges (V/Ang):"
     write(*,'(5x,F14.6,F14.6,F14.6)') elefield(1:3)
 
-    elefield(:) = elefield(:) * 6.02214e23_dp  * 1.602177e-19_dp / 4184.0_dp
+    elefield(:) = elefield(:) * kcal_mol_eV
   end subroutine read_transiesta_field
 
   subroutine electricfield( nac, r, pc, efield, force, Eelec )
     !! Calculates electric field contributions to energies and
     !! forces.
     use precision, only: dp
+    use units    , only: Ang
 
     implicit none
     integer , intent(in)    :: nac
@@ -162,9 +165,9 @@ contains
     ! Calculation of the energies and forces due to the field to be
     ! added on fdummy.
     do iatom = 1, nac
-      Eelec = Eelec - 0.529177_dp * pc(iatom) * &
+      Eelec = Eelec - pc(iatom) * &
               ( r(1,iatom) * efield(1) + r(2,iatom) * efield(2) &
-              + r(3,iatom) * efield(3) )
+              + r(3,iatom) * efield(3) ) / Ang
 
       force(1:3,iatom) = force(1:3,iatom) + pc(iatom) * efield(1:3)
     enddo

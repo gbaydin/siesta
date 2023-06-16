@@ -219,6 +219,7 @@ contains
     use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector, reccel
     use sys      , only : die
+    use units    , only : Ang
 
     implicit none
     integer  , intent(in)    :: nsteprestr
@@ -257,8 +258,8 @@ contains
     nullify( rclas )
     call re_alloc( rclas, 1, 3, 1, natot, 'rclas', 'restr_calc' )
 
-    rclas(1:3,1:natot)  = r_inp(1:3,1:natot) * 0.529177_dp
-    amber_cell(1:3,1:3) = ucell(1:3,1:3)     * 0.529177_dp
+    rclas(1:3,1:natot)  = r_inp(1:3,1:natot) / Ang
+    amber_cell(1:3,1:3) = ucell(1:3,1:3)     / Ang
     call reccel( 3, amber_cell, amber_kcell, 0 )
 
     ! Loop over all restraints.

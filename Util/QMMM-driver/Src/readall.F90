@@ -14,6 +14,7 @@ contains
     use m_qmmm_fdf, only : fdf_block_qmmm, leqi
     use precision , only : dp
     use sys       , only : die
+    use units     , only : Ang
 
     implicit none
     integer         , intent(in)  :: na_qm
@@ -77,7 +78,7 @@ contains
     ! iscale = 0 => Do nothing
     ! iscale = 1 => Multiply by 1./0.529177 (Ang --> Bohr)
     if ( iscale == 1 ) then
-      rqm(1:3,1:na_qm) = rqm(1:3,1:na_qm) / 0.529177_dp
+      rqm(1:3,1:na_qm) = rqm(1:3,1:na_qm) * Ang
     endif
 
     ! Read the atomic labels
@@ -142,11 +143,10 @@ contains
 
   subroutine readcrd( na_qm, na_mm, masst, rat, vat, foundcrd, foundvat )
     !! Reads coordinates from a previous run.
-
     use fdf      , only : fdf_string
     use precision, only : dp
     use sys      , only : die
-
+    use units    , only : Ang
 
     implicit none
     integer , intent(in)    :: na_qm
@@ -240,8 +240,8 @@ contains
         endif
 
         ! Unit corrections.
-        rat( 1:3, 1:natoms ) = rat( 1:3, 1:natoms ) / 0.5291772_dp
-        vat( 1:3, 1:natoms ) = vat( 1:3, 1:natoms ) / 0.5291772_dp * 0.020455_dp
+        rat( 1:3, 1:natoms ) = rat( 1:3, 1:natoms ) * Ang
+        vat( 1:3, 1:natoms ) = vat( 1:3, 1:natoms ) * Ang * 0.020455_dp
 
         write( 6, '(/a)' ) &
           'readcrd: Reading Coordinates and Velocities from CRD file.'

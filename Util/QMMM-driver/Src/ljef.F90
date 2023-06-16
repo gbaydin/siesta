@@ -12,8 +12,9 @@ contains
                    cell, lattice_type )
     !! Calculates the LJ interaction energy and forces between the QM and
     !! the MM regions, and QM-QM via a simple Grimme's model.
-    use precision     , only : dp
+    use precision        , only : dp
     use qmmm_mm_neighbour, only : qmmm_veclist, qmmm_veclistxat, qmmm_nr
+    use units            , only : Ang
 
     implicit none
     integer         , intent(in)    :: na_qm
@@ -53,7 +54,7 @@ contains
     ! Here some work can be done to decouple the rcut_qmmm below from the
     ! cutoff used to define the real and reciprocal ewald sums in pcpot
     ! and mmforce.
-    rcut_qmmm2  = ( rcut_qmmm / 0.529177_dp ) ** 2
+    rcut_qmmm2  = ( rcut_qmmm * Ang ) ** 2
     stress_fact = 1.0_dp / volcel(cell)
 
     ! loop over QM atoms without considering the link atoms.
