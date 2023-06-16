@@ -1,0 +1,295 @@
+QMMM-driver Version: QMMM_DRIVER_VERSION
+Siesta Library Version: SIESTA_VERSION
+Architecture  : SIESTA_ARCH
+Compiler flags: FFLAGS
+PARALLEL version
+NetCDF support
+
+siesta-qmmm: Running in serial mode
+>> Start of run:  16-JUN-2023  10:36:45
+
+                           ****************************  
+                           *  WELCOME TO SIESTA-QMMM  *  
+                           ****************************  
+
+qmmm_reinit: Reading from standard input
+************************** Dump of input data file.****************************
+#!
+SystemName       alanine amide
+SystemLabel      ala
+WriteForces      T
+# Global system
+NetCharge        0.0D0
+CoulombType      ewald
+LatticeConstant 1.0 Ang
+%block LatticeVectors
+ 51.039672   0.0       0.0
+  0.0       53.470335  0.0
+  0.0        0.0      48.996778
+%endblock LatticeVectors
+# MD Options
+MD.TypeOfRun         verlet
+MD.FinalTimeStep     1
+MD.InitialTemperature 300.0 K
+# QMMM and MM Interaction parameters
+%block CutOffRadius
+    QM      1D-6
+    QMMM    8.0D0
+    MM      8.0D0
+    BLO   100.0D0
+%endblock CutOffRadius
+# QM-Region relevant parameters
+%block ChemicalSpeciesLabel
+%endblock ChemicalSpeciesLabel
+AtomicCoordinatesFormat  Ang
+# MM-Region  relevant parameters.
+NumberOfSolventAtoms 22
+%block SolventInput
+ATOM      1  H1  ACE X   1      2.000   1.000  -0.000  0.00  0.00
+ATOM      2  CH3 ACE X   1      2.000   2.090   0.000  0.00  0.00
+ATOM      3  H2  ACE X   1      1.486   2.454   0.890  0.00  0.00
+ATOM      4  H3  ACE X   1      1.486   2.454  -0.890  0.00  0.00
+ATOM      5  C   ACE X   1      3.427   2.641  -0.000  0.00  0.00
+ATOM      6  O   ACE X   1      4.391   1.877  -0.000  0.00  0.00
+ATOM      7  N   ALA X   2      3.555   3.970  -0.000  0.00  0.00
+ATOM      8  H   ALA X   2      2.733   4.556  -0.000  0.00  0.00
+ATOM      9  CA  ALA X   2      4.853   4.614  -0.000  0.00  0.00
+ATOM     10  HA  ALA X   2      5.408   4.316   0.890  0.00  0.00
+ATOM     11  CB  ALA X   2      5.661   4.221  -1.232  0.00  0.00
+ATOM     12  HB1 ALA X   2      5.123   4.521  -2.131  0.00  0.00
+ATOM     13  HB2 ALA X   2      6.630   4.719  -1.206  0.00  0.00
+ATOM     14  HB3 ALA X   2      5.809   3.141  -1.241  0.00  0.00
+ATOM     15  C   ALA X   2      4.713   6.129   0.000  0.00  0.00
+ATOM     16  O   ALA X   2      3.601   6.653   0.000  0.00  0.00
+ATOM     17  N   NME X   3      5.846   6.835   0.000  0.00  0.00
+ATOM     18  H   NME X   3      6.737   6.359  -0.000  0.00  0.00
+ATOM     19  C   NME X   3      5.846   8.284   0.000  0.00  0.00
+ATOM     20  H1  NME X   3      4.819   8.648   0.000  0.00  0.00
+ATOM     21  H2  NME X   3      6.360   8.648   0.890  0.00  0.00
+ATOM     22  H3  NME X   3      6.360   8.648  -0.890  0.00  0.00
+%endblock SolventInput
+************************** End of input data file.*****************************
+*** WARNING:  FDF module: fdf_read: block ChemicalSpeciesLabel is empty...
+
+qmmm_reinit: -----------------------------------------------------------------------
+qmmm_reinit: System Name: alanine amide
+qmmm_reinit: -----------------------------------------------------------------------
+qmmm_reinit: System Label: ala                                                                                                                                                                                                                             
+qmmm_reinit: -----------------------------------------------------------------------
+
+siesta-qmmm: Running with no QM atoms.
+mm_assign: SolventConnectivity block not found.
+read: Write coordinates each           =     1  steps
+read: MM x QM steps                    =     1
+read: *************************************************************************
+write_input_debug: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
+
+ --- Initializing libsiesta data structures --- 
+
+
+* Running in serial mode with MPI.
+
+                           *********************** 
+                           *  WELCOME TO SIESTA  * 
+                           *********************** 
+WARNING: Siesta is reading its input from file INPUT_DEBUG
+
+reinit: -----------------------------------------------------------------------
+reinit: System Name: ala
+reinit: -----------------------------------------------------------------------
+reinit: System Label: ala
+reinit: -----------------------------------------------------------------------
+Species number:   1 Atomic number:   -1 Label: MM (floating PAOs)
+
+coor:   Atomic-coordinates input format  =     Cartesian coordinates
+coor:                                          (in Angstroms)
+
+siesta: Atomic coordinates (Bohr) and species
+siesta:      3.77945   1.88973  -0.00000  1        1
+siesta:      3.77945   3.94953   0.00000  1        2
+siesta:      2.80813   4.63739   1.68186  1        3
+siesta:      2.80813   4.63739  90.90867  1        4
+siesta:      6.47609   4.99077  -0.00000  1        5
+siesta:      8.29779   3.54702  -0.00000  1        6
+siesta:      6.71798   7.50222  -0.00000  1        7
+siesta:      5.16462   8.60960  -0.00000  1        8
+siesta:      9.17084   8.71920  -0.00000  1        9
+siesta:     10.21964   8.15606   1.68186  1       10
+siesta:     10.69774   7.97654  90.26238  1       11
+siesta:      9.68107   8.54346  88.56352  1       12
+siesta:     12.52889   8.91762  90.31152  1       13
+siesta:     10.97742   5.93563  90.24538  1       14
+siesta:      8.90628  11.58214   0.00000  1       15
+siesta:      6.80491  12.57235   0.00000  1       16
+siesta:     11.04734  12.91628   0.00000  1       17
+siesta:     12.73109  12.01677  -0.00000  1       18
+siesta:     11.04734  15.65450   0.00000  1       19
+siesta:      9.10659  16.34236   0.00000  1       20
+siesta:     12.01866  16.34236   1.68186  1       21
+siesta:     12.01866  16.34236  90.90867  1       22
+
+siesta: System type = chain     
+
+siesta: ******************** Simulation parameters ****************************
+siesta:
+siesta: The following are some of the parameters of the simulation.
+siesta: A complete list of the parameters used, including default values,
+siesta: can be found in file out.fdf
+siesta:
+redata: Long output                                 =   F
+redata: Number of Atomic Species                    =        1
+redata: Charge density info will appear in .RHO file
+redata: Write Mulliken Pop.                         = NO
+redata: Matel table size (NRTAB)                    =     1024
+redata: Mesh Cutoff                                 =   300.0000 Ry
+redata: Net charge of the system                    =     0.0000 |e|
+redata: Min. number of SCF Iter                     =        0
+redata: Max. number of SCF Iter                     =     1000
+redata: SCF convergence failure will abort job
+redata: SCF mix quantity                            = Hamiltonian
+redata: Mix DM or H after convergence               =   F
+redata: Recompute H after scf cycle                 =   F
+redata: Mix DM in first SCF step                    =   T
+redata: Write Pulay info on disk                    =   F
+redata: New DM Occupancy tolerance                  = 0.000000000001
+redata: No kicks to SCF
+redata: DM Mixing Weight for Kicks                  =     0.5000
+redata: Require Harris convergence for SCF          =   F
+redata: Harris energy tolerance for SCF             =     0.000100 eV
+redata: Require DM convergence for SCF              =   T
+redata: DM tolerance for SCF                        =     0.000100
+redata: Require EDM convergence for SCF             =   F
+redata: EDM tolerance for SCF                       =     0.001000 eV
+redata: Require H convergence for SCF               =   T
+redata: Hamiltonian tolerance for SCF               =     0.001000 eV
+redata: Require (free) Energy convergence for SCF   =   F
+redata: (free) Energy tolerance for SCF             =     0.000100 eV
+redata: Using Saved Data (generic)                  =   F
+redata: Use continuation files for DM               =   F
+redata: Neglect nonoverlap interactions             =   F
+redata: Method of Calculation                       = Diagonalization
+redata: Electronic Temperature                      =   299.9869 K
+redata: Fix the spin of the system                  =   F
+redata: Max. number of TDED Iter                    =        1
+redata: Number of TDED substeps                     =        3
+redata: Dynamics option                             = Verlet MD run
+redata: Initial MD time step                        =        1
+redata:   Final MD time step                        =        1
+redata: Length of MD time step                      =     1.0000 fs
+redata: Initial Temperature of MD run               =   300.0000 K
+redata: Perform a MD quench                         =   F
+mix.SCF: Pulay mixing                            = Pulay
+mix.SCF:    Variant                              = stable
+mix.SCF:    History steps                        = 2
+mix.SCF:    Linear mixing weight                 =     0.250000
+mix.SCF:    Mixing weight                        =     0.250000
+mix.SCF:    SVD condition                        = 0.1000E-07
+redata: Save all siesta data in one NC              =   F
+redata: ***********************************************************************
+
+%block SCF.Mixers
+  Pulay
+%endblock SCF.Mixers
+
+%block SCF.Mixer.Pulay
+  # Mixing method
+  method pulay
+  variant stable
+
+  # Mixing options
+  weight 0.2500
+  weight.linear 0.2500
+  history 2
+%endblock SCF.Mixer.Pulay
+
+Total number of electrons:     0.000000
+Total ionic charge:     0.000000
+
+siesta-qmmm: Total Free (Unconstrained) Atoms:     22
+
+
+       ********************************
+         siesta-qmmm:  Begin Step=        1
+       ********************************
+
+
+siesta-qmmm: AMBER MM Region Energy Components: /eV
+Bonds             =      0.0008800
+Angles            =      0.0159093
+Dihedrals         =      0.4225036
+Improper Torsions =      0.0000000
+Lennard-Jones     =      0.1223217
+Lennard-Jones 1-4 =      0.2138967
+Non-bonded elec.  =     -1.3543803
+Non-bonded e. 1-4 =      0.0019892
+
+
+siesta-qmmm: Energy Decomposition (eV):
+Esolv:           -0.576880
+Etot:           -0.576880
+
+qmmm: Atomic forces (eV/Ang):
+     1    0.178892    0.032960   -0.000715
+     2    0.259476    0.370754    0.002377
+     3    0.010162   -0.049398   -0.051363
+     4    0.011725   -0.048582    0.049615
+     5   -0.417670   -0.251071    0.257569
+     6   -0.722396   -0.357858    0.401906
+     7   -0.088147   -0.817301   -0.436448
+     8    0.037260    0.060995   -0.007648
+     9    0.458759    0.279249    0.222540
+    10   -0.027059   -0.009710    0.035443
+    11   -0.012132   -0.123510   -0.369497
+    12    0.014915   -0.026934   -0.070009
+    13    0.090075   -0.203403   -0.134107
+    14    0.420069    0.274871   -0.345296
+    15   -0.083630    0.057279    0.277938
+    16   -0.215547   -0.057677   -0.018632
+    17   -0.054369    0.338373    0.195833
+    18   -0.149217   -0.100653   -0.007145
+    19    0.307565    0.214749   -0.000167
+    20    0.029069    0.297666   -0.000969
+    21   -0.023685    0.060214    0.015120
+    22   -0.024116    0.058987   -0.016346
+----------------------------------------
+   Tot   -0.000000   -0.000000    0.000000
+----------------------------------------
+   Max    0.817301
+   Res    0.237922    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.817301    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -0.01       -0.05        0.02       -0.00        0.01       -0.01
+(Free)E + p*V (eV/cell)        1.2018
+Target enthalpy (eV/cell)        0.0000
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.000005   -0.000007    0.000096
+        -0.000007   -0.000031    0.000055
+         0.000005   -0.000001    0.000020
+
+siesta: Pressure (static):          0.00794172  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.000008   -0.000007    0.000095
+        -0.000007   -0.000034    0.000054
+         0.000004   -0.000002    0.000015
+
+siesta: Pressure (total):          0.01439946  kBar
+
+siesta: Temp_ion =     300.000 K
+
+siesta-qmmm: Kinetic Energy (eV):    0.814306
+
+siesta-qmmm: Total Energy + Kinetic (eV):    0.237427
+
+siesta-qmmm: System Temperature:     300.000 K
+
+timer: CPU execution times (min):
+timer:  Routine       Calls   Time/call    Tot.time        %
+timer:  Siesta-qmm        1       0.001       0.001   100.00
+timer:  Setup             1       0.000       0.000    67.65
+timer:  IterMD            1       0.000       0.000    32.35
+timer:  MMenergy          1       0.000       0.000    32.35
+  
+>> End of run:  16-JUN-2023  10:36:45

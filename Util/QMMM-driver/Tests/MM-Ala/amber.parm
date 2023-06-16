@@ -1,5 +1,5 @@
 bonds
-151
+157
 OW-HW  553.0    0.9572    ! TIP3P water             
 HW-HW  553.0    1.5136      TIP3P water             
 C -C   310.0    1.525       Junmei et al, 1999      
@@ -137,7 +137,13 @@ CB-CY  297.0    1.501
 CD-HC  338.0    1.090  
 CY-HC  340.0    1.080  
 CX-HC  340.0    1.080  
-CY-CX  570.0    1.340  
+CY-CX  570.0    1.340
+C -CX  317.0    1.522       JCC,7,(1986),230; AA (was C-CT)
+CX-CT  310.0    1.526       JCC,7,(1986),230; AA, SUGARS (was CT-CT)
+CX-H1  340.0    1.090       changed from 331 bsd on NMA nmodes; AA, RIBOSE (was CT-H1)
+CX-HP  340.0    1.090       changed from 331; AA-lysine, methyl ammonium cation (was CT-HP)
+CX-N   337.0    1.449       JCC,7,(1986),230; AA  (was CT-N)
+CX-N3  367.0    1.471       JCC,7,(1986),230; LYS (was CT-N3)
 LO-LO  848.0    1.250  
 NB-O   570.0    1.200  NO 
 FE-O1  200.0    1.760  O2 Marce O2 del HEO 
@@ -152,7 +158,7 @@ CT-NA  428.0    1.47   biopterina
 N2-OH  570.0    1.2    n hidroxi arg
 Zn-SG   60.0    2.3    Zinc cys en NOS
 angles   
-352
+384
 HW-OW-HW    100.      104.52    TIP3P water         
 HW-HW-OW      0.      127.74    (found in crystallographic water with 3 bonds)             
 C -C -O     80.0      120.00    Junmei et al, 1999 acrolein                  
@@ -475,6 +481,38 @@ CC-CB-CY    70.0       124.9
 CX-CY-HC    35.0       120.0                        
 CB-CT-CT    63.0       114.0                        
 HC-CX-HC    35.0       120.0                        
+CX-C -O     80.0      120.40    (was CT-C-O)
+CX-C -O2    70.0      117.00    (was CT-C -O2)
+CX-C -N     70.0      116.60    AA general  (was CT-C-N)
+CX-C -OH    80.0      110.00    Junmei et al, 1999 (was CT-C-OH)
+H1-CX-H1    35.0      109.50    (was H1-CT-H1)
+H1-CX-N     50.0      109.50    AA general  (was H1-CT-N)
+HP-CX-HP    35.0      109.50    AA lys, ch3nh4+ (was HP-CT-HP)
+HP-CX-N3    50.0      109.50    AA lys, ch3nh3+, changed based on NMA nmodes (was HP-CT-N3)
+C -CX-H1    50.0      109.50    AA general  (was C-CT-H1)
+C -CX-HP    50.0      109.50    AA zwitterion  changed based on NMA nmodes (was C -CT-HP)
+C -CX-N     63.0      110.10    AA general  (was C-CT-N)
+C -CX-N3    80.0      111.20    AA amino terminal residues (was C -CT-N3)
+C -CT-CX    63.0      111.10    AA general (was C -CT-CT)
+C -CX-CT    63.0      111.10    AA general  (was C-CT-CT)
+CC-CT-CX    63.0      113.10    AA his (was CC-CT-CT)
+CT-CT-CX    40.0      109.50    (was CT-CT-CT)
+CX-CT-HC    50.0      109.50    changed based on NMA nmodes (was CT-CT-HC)
+CT-CX-H1    50.0      109.50    changed based on NMA nmodes (was CT-CT-H1)
+CX-CT-H1    50.0      109.50    changed based on NMA nmodes (was CT-CT-H1)
+CT-CX-HP    50.0      109.50    changed based on NMA nmodes (was CT-CT-HP)
+CX-CT-OH    50.0      109.50    (was CT-CT-OH)
+CX-CT-S     50.0      114.70    AA cyx            (SCHERAGA  JPC 79,1428) (was CT-CT-S )
+CX-CT-SH    50.0      108.60    AA cys (was CT-CT-SH)
+CX-CT-CA    63.0      114.00    AA phe tyr          (SCH JPC  79,2379) (was CT-CT-CA)
+CT-CX-N     80.0      109.70    AA ala, general    (was CT-CT-N)
+CT-CX-N3    80.0      111.20    AA lys             (JCP 76, 1439) (was CT-CT-N3)
+C*-CT-CX    63.0      115.60    AA trp (was C*-CT-CT)
+C -N -CX    50.0      121.90    AA general  (was C-N-CT)
+CX-N -H     50.0      118.04    AA general,     (was CT-N-H)
+CT-N -CX    50.0      118.00    AA pro             (DETAR JACS 99,1232) (was CT-N -CT)
+CX-N3-H     50.0      109.50    AA lys,     changed based on NMA nmodes (was CT-N3-H )
+CT-N3-CX    50.0      109.50    AA pro/nt (was CT-N3-CT)
 FE-LC-LO    35.0       180.0                        
 FE-LO-LO    35.0       135.0                        
 LP-SH-LP     6.0       160.0                        
@@ -506,7 +544,7 @@ NA-CB-NC    70.0       120.0  biopterina
 CB-NA-CT    70.0       118.0  biopterina
 SG-Zn-SG    70.0       109.5  ZN en NOS
 dihes    
-172
+207
 X -X -X -X    1    0.00        180.0             0. 
 X -C -C -X    4   14.50        180.0             2.         Junmei et al, 1999             
 X -C -CA-X    4   14.50        180.0             2.         intrpol.bsd.on C6H6            
@@ -679,6 +717,41 @@ NO-CC-CF-CB   4    3.15        180.0             2.             DHE(marce)
 CC-CB-CF-CC   4    3.15        180.0             2.             DHE(marce)
 O -CB-CF-CC   4    3.15        180.0             2.             DHE(marce)
 OX-OY-NX-OZ   1    3.00        180.0             1.             peroxi     
+X -C -CX-X    6    0.00          0.0             2.         JCC,7,(1986),230 (was X -C -CT-X )
+X -CT-CX-X    9    1.40          0.0             3.         JCC,7,(1986),230 (was X -CT-CT-X )
+X -CX-N -X    6    0.00          0.0             2.         JCC,7,(1986),230 (was X -CT-N -X )
+X -CX-N3-X    9    1.40          0.0             3.         JCC,7,(1986),230 (was X -CT-N3-X )
+C -N -CX-C    1    0.00          0.0            -4.         four amplitudes and
+C -N -CX-C    1    0.42          0.0            -3.         phases for phi
+C -N -CX-C    1    0.27          0.0            -2.
+C -N -CX-C    1    0.00          0.0             1.
+N -CX-C -N    1    0.00          0.0            -4.         four amplitudes and
+N -CX-C -N    1    0.55        180.0            -3.         phases for psi
+N -CX-C -N    1    1.58        180.0            -2.
+N -CX-C -N    1    0.45        180.0             1.
+CT-CX-N -C    1    0.00          0.0            -4.         four amplitudes and
+CT-CX-N -C    1    0.40          0.0            -3.         phases for phi'
+CT-CX-N -C    1    2.00          0.0            -2.
+CT-CX-N -C    1    2.00          0.0             1.
+CT-CX-C -N    1    0.00          0.0            -4.         four amplitudes and
+CT-CX-C -N    1    0.40          0.0            -3.         phases for psi'
+CT-CX-C -N    1    0.20          0.0            -2.
+CT-CX-C -N    1    0.20          0.0             1.
+CX-CT-C -N    1    0.00          0.0            -4.         four amplitudes and
+CX-CT-C -N    1    0.40          0.0            -3.         phases for psi'
+CX-CT-C -N    1    0.20          0.0            -2.
+CX-CT-C -N    1    0.20          0.0             1.
+H1-CX-C -O    1    0.80          0.0            -1.         Junmei et al, 1999 (was H1-CT-C -O )
+H1-CX-C -O    1    0.00          0.0            -2.         Explicit of wild card X-C-CT-X
+H1-CX-C -O    1    0.08        180.0             3.         Junmei et al, 1999 (was H1-CT-C -O )
+HC-CT-CT-CX   1    0.16          0.0             3.         Junmei et al, 1999 (was HC-CT-CT-CT)
+HO-OH-CT-CX   1    0.16          0.0            -3.         Junmei et al, 1999 (was HO-OH-CT-CT)
+HO-OH-CT-CX   1    0.25          0.0             1.         Junmei et al, 1999 (was HO-OH-CT-CT)
+CX-CT-CT-CT   1    0.18          0.0            -3.         Junmei et al, 1999 (was CT-CT-CT-CT)
+CX-CT-CT-CT   1    0.25        180.0            -2.         Junmei et al, 1999 (was CT-CT-CT-CT)
+CX-CT-CT-CT   1    0.20        180.0             1.         Junmei et al, 1999 (was CT-CT-CT-CT)
+H1-CX-CT-OH   1    0.000         0.0            -3.         JCC,7,(1986),230 (was H1-CT-CT-OH)
+H1-CX-CT-OH   1    0.25          0.0             1.         Junmei et al, 1999 (was H1-CT-CT-OH)
 imps     
 47
 X -X -X -X    1    0.0           0.              0. 
@@ -1333,7 +1406,7 @@ NME 6
 ALA 10   
  "N" "N" 0 1 131072 1 7 -0.415700
  "H" "H" 0 1 131072 2 1 0.271900
- "CA" "CT" 0 1 131072 3 6 0.033700
+ "CA" "CX" 0 1 131072 3 6 0.033700
  "HA" "H1" 0 1 131072 4 1 0.082300
  "CB" "CT" 0 1 131072 5 6 -0.182500
  "HB1" "HC" 0 1 131072 6 1 0.060300
@@ -1756,15 +1829,15 @@ CGLY 8
  "O" "O2" 0 1 131072 7 8 -0.743200                  
  "OXT" "O2" 0 1 131072 8 8 -0.743200                
 NGLY 9   
- "N" "N3" 0 1 131072 1 7 0.190200                   
- "H1" "H" 0 1 131072 2 1 0.205600                   
- "H2" "H" 0 1 131072 3 1 0.205600                   
- "H3" "H" 0 1 131072 4 1 0.205600                   
- "CA" "CT" 0 1 131072 5 6 -0.076600                 
- "HA2" "HP" 0 1 131072 6 1 0.083900                 
- "HA3" "HP" 0 1 131072 7 1 0.083900                 
- "C" "C" 0 1 131072 8 6 0.683700                    
- "O" "O" 0 1 131072 9 8 -0.581900                   
+ "N" "N3" 0 1 131072 1 7 0.294300                   
+ "H1" "H" 0 1 131072 2 1 0.164200                   
+ "H2" "H" 0 1 131072 3 1 0.164200                   
+ "H3" "H" 0 1 131072 4 1 0.164200                   
+ "CA" "CX" 0 1 131072 5 6 -0.010000                 
+ "HA2" "HP" 0 1 131072 6 1 0.089500                 
+ "HA3" "HP" 0 1 131072 7 1 0.089500                 
+ "C" "C" 0 1 131072 8 6 0.616300                    
+ "O" "O" 0 1 131072 9 8 -0.572200                   
 HID 17   
  "N" "N" 0 1 131072 1 7 -0.493700                   
  "H" "H" 0 1 131072 2 1 0.301800                    
@@ -3110,7 +3183,7 @@ BH4 32
    "HZ32" "HC" 0 1 131072 31 1     0.0661
    "HZ33" "HC" 0 1 131072 32 1    0.0661
 ljs  
-54       
+55
   H           0.6000  0.0157            !Ferguson base pair geom.            
   HO          0.0000  0.0000             OPLS Jorgensen, JACS,110,(1988),1657
   HS          0.6000  0.0157             W. Cornell CH3SH --> CH3OH FEP      
@@ -3132,6 +3205,7 @@ ljs
   OS          1.6837  0.1700             OPLS ether 
   C*          1.9080  0.0860             Spellmeyer 
   CT          1.9080  0.1094             Spellmeyer 
+  CX          1.9080  0.1094             Spellmeyer
   C           1.9080  0.0860             OPLS       
   N           1.8240  0.1700             OPLS       
   NY          1.8240  0.1700             N in nitrile                        
