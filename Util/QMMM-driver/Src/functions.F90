@@ -40,6 +40,7 @@ contains
   function angle_v2( dr12, dr32 ) result( angle_t )
     !! Calculates the angle between two vectors sharing a point.
     use precision, only : dp
+    use mm_units , only : rads
     implicit none
 
     real(dp) :: dr12(3)
@@ -55,7 +56,7 @@ contains
     if ( angle_t >  1.0_dp ) angle_t =  1.0_dp
     if ( angle_t < -1.0_dp ) angle_t = -1.0_dp
 
-    angle_t = ACOS( angle_t ) * 180.0_dp / ACOS( -1.0_dp )
+    angle_t = acos( angle_t ) * rads
   end function angle_v2
 
   function scalar_v2( r1, r2 ) result( scalar_t )
@@ -137,6 +138,7 @@ contains
     !! Calculates the dihedral angle taking the three vectors between
     !! four points. Optionally, it may also return the rotors, their
     !! norms, and their absolute values.
+    use mm_units , only : rads
     use precision, only : dp
     use sys      , only : die
 
@@ -179,7 +181,7 @@ contains
     if ( cos_dihe >  1.0_dp ) cos_dihe =  1.0_dp
     if ( cos_dihe < -1.0_dp ) cos_dihe = -1.0_dp
 
-    dihe_t = acos( cos_dihe ) * 180.0_dp / acos( -1.0_dp )
+    dihe_t = acos( cos_dihe ) * rads
 
     if ( present( mvec_o  ) ) mvec_o  = mvec
     if ( present( nvec_o  ) ) nvec_o  = nvec
@@ -192,6 +194,7 @@ contains
                               mxn_o, mnorm_o, nnorm_o ) result( dihe_t )
     !! Calculates the dihedral angle given by four points, taking into
     !! account periodic boundary conditions and additional corrections.
+    use mm_units , only : rads
     use precision, only : dp
     use sys      , only : die
 
@@ -238,7 +241,7 @@ contains
     if ( cos_dihe >  1.0_dp ) cos_dihe =  1.0_dp
     if ( cos_dihe < -1.0_dp ) cos_dihe = -1.0_dp
 
-    dihe_t = acos( cos_dihe ) * 180.0_dp / acos( -1.0_dp )
+    dihe_t = acos( cos_dihe ) * rads
 
 
     plane(1) = r12(3) * r31(2) - r12(2) * r31(3)

@@ -107,6 +107,7 @@ contains
   function angle_energy( self, dr12, dr32 ) result( angle_e )
     !! Calculates angle energy for the current angle.
     use functions, only : angle_v2
+    use mm_units , only : rads
     use precision, only : dp
 
     implicit none
@@ -121,7 +122,7 @@ contains
     real(dp) :: angle_e
     real(dp) :: ang_v
 
-    ang_v = ( angle_v2( dr12, dr32 ) - self%r_eq ) * acos(-1.0_dp) / 180.0_dp
+    ang_v = ( angle_v2( dr12, dr32 ) - self%r_eq ) / rads
 
     angle_e = self%k * ang_v * ang_v
   end function angle_energy
@@ -129,6 +130,7 @@ contains
   subroutine angle_gradient_extreme( self, dr12, dr32, angle_g )
     !! Calculates angle energy gradients for an atom in one of the extremes.
     use functions, only : norm_v2, scalar_v2, angle_v2
+    use mm_units , only : rads
     use precision, only : dp
 
     implicit none
@@ -142,23 +144,22 @@ contains
       !! Atom 2 is the middle atom.
     real(dp)        , intent(out) :: angle_g(3)
 
-    real(dp) :: r12, r32, scal, ang_v, ang_u
+    real(dp) :: r12, r32, scal, ang_v
 
     ang_v = angle_v2( dr12, dr32 )
-    ang_u = acos(-1.0_dp) / 180.0_dp
-
     r12  = norm_v2( dr12 )
     r32  = norm_v2( dr32 )
     scal = scalar_v2( dr12, dr32 ) / ( r12 * r12 * r32 * r32 )
 
     angle_g(:) = scal * r32 * dr12(:) / r12 - dr32(:) / (r12 * r32)
     angle_g(:) = angle_g(:) / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ))
-    angle_g(:) = angle_g(:) * 2.0_dp * self%k * ang_u * ( ang_v - self%r_eq )
+    angle_g(:) = angle_g(:) * 2.0_dp * self%k * ( ang_v - self%r_eq ) / rads
   end subroutine angle_gradient_extreme
 
   subroutine angle_gradient_middle( self, dr12, dr32, angle_g )
     !! Calculates angle energy gradients for an atom in the vertex.
     use functions, only : norm_v2, scalar_v2, angle_v2
+    use mm_units , only : rads
     use precision, only : dp
 
     implicit none
@@ -172,10 +173,9 @@ contains
       !! Atom 2 is the middle atom.
     real(dp)        , intent(out) :: angle_g(3)
 
-    real(dp) :: r12, r32, scal, ang_v, ang_u
+    real(dp) :: r12, r32, scal, ang_v
 
     ang_v = angle_v2( dr12, dr32 )
-    ang_u = acos(-1.0_dp) / 180.0_dp
 
     r12  = norm_v2( dr12 )
     r32  = norm_v2( dr32 )
@@ -184,11 +184,12 @@ contains
     angle_g(:) =  ( dr12(:) + dr32(:) ) / (r12 * r32) - &
                     scal * ( dr12(:) * r32 / r12 + dr32(:) * r12 / r32 )
     angle_g(:) = angle_g(:) / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ) )
-    angle_g(:) = angle_g(:) * 2.0_dp * self%k * ang_u * ( ang_v - self%r_eq )
+    angle_g(:) = angle_g(:) * 2.0_dp * self%k * ( ang_v - self%r_eq ) / rads
   end subroutine angle_gradient_middle
 
   function dihedral_energy( self, dr12, dr32, dr43 ) result( dihe_e )
     use functions, only : dihedral_v
+    use mm_units , only : rads
     use precision, only : dp
 
     implicit none
@@ -201,18 +202,16 @@ contains
     real(dp)           , intent(in)  :: dr43(3)
       !! Distance vector between atoms 4 and 3.
     real(dp) :: dihe_e
-    real(dp) :: dihe_t, ang_u
-
-    dihe_e = 0.0_dp
-    ang_u  = acos( -1.0_dp ) / 180.0_dp
+    real(dp) :: dihe_t
 
     dihe_t = dihedral_v( dr12, dr32, dr43 ) * abs( self%per ) - self%r_eq
-    dihe_e = ( self%k / self%multi ) * ( 1.0_dp + cos( ang_u * dihe_t ) )
+    dihe_e = ( self%k / self%multi ) * ( 1.0_dp + cos( dihe_t / rads ) )
   end function dihedral_energy
 
   subroutine dihedral_gradient( self, fce, iatom, dr12, dr32, dr43, dr31, dr42 )
     !! Calculates the force over a dihedral angle using the AMBER force field.
     use functions, only : dihedral_v, scalar_v2
+    use mm_units , only : rads
     use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector
 
@@ -247,7 +246,7 @@ contains
     prue = ( 1.0_dp - prue * prue )
     if ( abs(prue) < 1e-14_dp ) return
 
-    dtot = sin( ( acos(-1.0_dp)/180.0_dp ) * ( self%per * dihe_t - self%r_eq ) )
+    dtot = sin( ( self%per * dihe_t - self%r_eq ) / rads )
     dtot = ( self%k / self%multi ) * dtot * self%per / sqrt(prue)
 
     do iCrd = 1, 3

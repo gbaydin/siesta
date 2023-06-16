@@ -172,8 +172,9 @@ contains
     !! CALCULATES RECIPROCAL LATTICE VECTORS B.
     !! THEIR PRODUCT WITH DIRECT LATTICE VECTORS A IS 1 (IF IOPT=0) OR
     !! 2*PI (IF IOPT=1). N IS THE SPACE DIMENSION. WRITTEN BY J.M.SOLER.
-    use precision, only: dp
-    use sys      , only: die
+    use precision, only : dp
+    use sys      , only : die
+    use units    , only : pi
 
     implicit none
     integer , intent(in)  :: n
@@ -184,7 +185,7 @@ contains
     integer  :: i
 
     C = 1.0_dp
-    if ( IOPT == 1 ) C = 2.0_dp * ACOS(-1.0_dp)
+    if ( IOPT == 1 ) C = 2.0_dp * pi
 
     select case ( N )
     case ( 1 )

@@ -1014,7 +1014,7 @@ contains
     dimvec = na_mm * 3000
 
     sq_ew_alpha = sqrt(ewald_alpha)
-    const1      = sq_ew_alpha / sqrt( acos(-1.0_dp) )
+    const1      = sq_ew_alpha / sqrt( pi )
     const2      = 2.0_dp * twopi / cell_v
     stress_fact = 1.0_dp / cell_v
 

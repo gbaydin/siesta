@@ -216,6 +216,7 @@ contains
     use alloc    , only : re_alloc, de_alloc
     use functions, only : norm_v2, scalar_v2, angle_v2, dihedral_rescaled, &
                           dihedral_gradient
+    use mm_units , only : rads
     use precision, only : dp
     use qmmm_pbc , only : pbc_displ_vector, reccel
     use sys      , only : die
@@ -252,7 +253,7 @@ contains
 
     real(dp), pointer :: rclas(:,:)
 
-    ang_conv = 2.0_dp * acos(-1.0_dp ) / 180.0_dp
+    ang_conv = 2.0_dp / rads
 
     ! Convert units from atomic to angstrom.
     nullify( rclas )
