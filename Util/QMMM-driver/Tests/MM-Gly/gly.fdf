@@ -22,8 +22,8 @@ MD.InitialTemperature 300.0 K
 # QMMM and MM Interaction parameters
 %block CutOffRadius
     QM      1D-6
-    QMMM   16.0D0
-    MM     16.0D0
+    QMMM   8.0D0
+    MM     8.0D0
     BLO   100.0D0
 %endblock CutOffRadius
 

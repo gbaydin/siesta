@@ -6,7 +6,7 @@ PARALLEL version
 NetCDF support
 
 siesta-qmmm: Running in serial mode
->> Start of run:  16-JUN-2023  10:21:58
+>> Start of run:  16-JUN-2023  15:47:53
 
                            ****************************  
                            *  WELCOME TO SIESTA-QMMM  *  
@@ -34,8 +34,8 @@ MD.InitialTemperature 300.0 K
 # QMMM and MM Interaction parameters
 %block CutOffRadius
     QM      1D-6
-    QMMM   16.0D0
-    MM     16.0D0
+    QMMM   8.0D0
+    MM     8.0D0
     BLO   100.0D0
 %endblock CutOffRadius
 # QM-Region relevant parameters
@@ -204,71 +204,71 @@ Bonds             =      0.0077427
 Angles            =      0.0770332
 Dihedrals         =      0.1205920
 Improper Torsions =      0.0000000
-Lennard-Jones     =      0.0223989
-Lennard-Jones 1-4 =      0.1116502
-Non-bonded elec.  =     -1.7627472
-Non-bonded e. 1-4 =      0.4377016
+Lennard-Jones     =      0.0226555
+Lennard-Jones 1-4 =      0.0960091
+Non-bonded elec.  =     -1.4928353
+Non-bonded e. 1-4 =      0.1622974
 
 
 siesta-qmmm: Energy Decomposition (eV):
-Esolv:           -0.985629
-Etot:           -0.985629
+Esolv:           -1.006505
+Etot:           -1.006505
 
 qmmm: Atomic forces (eV/Ang):
-     1    0.589450    0.136048   -0.000000
-     2    0.121193   -0.152441    0.000000
-     3   -0.581666   -0.405451    0.354285
-     4   -0.581666   -0.405451   -0.354285
-     5    0.568872    0.506105   -0.000000
-     6    0.039659    0.017792    0.003009
-     7    0.039659    0.017792   -0.003009
-     8    0.043247    0.199084    0.000000
-     9   -0.704430   -0.062212   -0.000000
-    10   -0.313789   -0.166839    0.000000
-    11    0.082696    0.027268    0.000000
-    12    0.134619    0.243113   -0.000000
-    13    0.353114    0.045891    0.000000
-    14    0.104521   -0.000349   -0.029783
-    15    0.104521   -0.000349    0.029783
+     1    0.668909    0.137156   -0.000000
+     2    0.121205   -0.152435    0.000000
+     3   -0.581625   -0.405508    0.354333
+     4   -0.581625   -0.405508   -0.354333
+     5    0.568870    0.506109   -0.000000
+     6    0.039723    0.017784    0.003022
+     7    0.039723    0.017784   -0.003022
+     8    0.043144    0.199327    0.000000
+     9   -0.783446   -0.062844   -0.000000
+    10   -0.314675   -0.167565    0.000000
+    11    0.082707    0.027318    0.000000
+    12    0.134718    0.243236   -0.000000
+    13    0.353196    0.045850    0.000000
+    14    0.104588   -0.000352   -0.029804
+    15    0.104588   -0.000352    0.029804
 ----------------------------------------
-   Tot   -0.000000   -0.000000   -0.000000
+   Tot   -0.000000    0.000000   -0.000000
 ----------------------------------------
-   Max    0.704430
-   Res    0.264451    sqrt( Sum f_i^2 / 3N )
+   Max    0.783446
+   Res    0.273501    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    0.704430    constrained
+   Max    0.783446    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -0.03       -0.02       -0.22       -0.00       -0.00       -0.02
-(Free)E + p*V (eV/cell)        7.4478
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -0.03       -0.02       -0.22       -0.00       -0.00       -0.01
+(Free)E + p*V (eV/cell)        7.3231
 Target enthalpy (eV/cell)        0.0000
 
 siesta: Stress tensor (static) (eV/Ang**3):
-        -0.000014   -0.000012    0.000227
-        -0.000012   -0.000011    0.000113
-         0.000000   -0.000000   -0.000134
+        -0.000016   -0.000008    0.000227
+        -0.000008   -0.000008    0.000113
+         0.000000   -0.000000   -0.000132
 
-siesta: Pressure (static):          0.08493366  kBar
+siesta: Pressure (static):          0.08343927  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
-        -0.000016   -0.000012    0.000227
-        -0.000012   -0.000013    0.000111
-        -0.000000   -0.000001   -0.000138
+        -0.000018   -0.000008    0.000227
+        -0.000008   -0.000010    0.000111
+        -0.000000   -0.000001   -0.000136
 
-siesta: Pressure (total):          0.08923881  kBar
+siesta: Pressure (total):          0.08774443  kBar
 
 siesta: Temp_ion =     300.000 K
 
 siesta-qmmm: Kinetic Energy (eV):    0.542871
 
-siesta-qmmm: Total Energy + Kinetic (eV):   -0.442758
+siesta-qmmm: Total Energy + Kinetic (eV):   -0.463634
 
 siesta-qmmm: System Temperature:     300.000 K
 
 timer: CPU execution times (min):
 timer:  Routine       Calls   Time/call    Tot.time        %
-timer:  Siesta-qmm        1       0.000       0.000   100.00
-timer:  Setup             1       0.000       0.000    76.47
-timer:  IterMD            1       0.000       0.000    23.53
-timer:  MMenergy          1       0.000       0.000    17.65
+timer:  Siesta-qmm        1       0.001       0.001   100.00
+timer:  Setup             1       0.000       0.000    74.36
+timer:  IterMD            1       0.000       0.000    25.64
+timer:  MMenergy          1       0.000       0.000    23.08
   
->> End of run:  16-JUN-2023  10:21:58
+>> End of run:  16-JUN-2023  15:47:53

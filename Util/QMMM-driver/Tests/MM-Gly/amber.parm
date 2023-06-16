@@ -3209,7 +3209,7 @@ ljs
   C           1.9080  0.0860             OPLS       
   N           1.8240  0.1700             OPLS       
   NY          1.8240  0.1700             N in nitrile                        
-  N3          1.8750  0.1700                        
+  N3          1.8240  0.1700                        
   S           2.0000  0.2500             W. Cornell CH3SH and CH3SCH3 FEP's  
   SH          2.0000  0.2500             W. Cornell CH3SH and CH3SCH3 FEP's  
   P           2.1000  0.2000             JCC,7,(1986),230;                   
