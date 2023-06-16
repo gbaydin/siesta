@@ -1248,6 +1248,7 @@ contains
     do kat = 1, scalexat(iat)
       jat = scaled(iat,kat)
       if ( ((noaa(iat) == 'GRAP') .and. (noaa(jat) == 'GRAP')) ) cycle
+
       drij(1:3) = ramber(1:3,iat) - ramber(1:3,jat)
 
       call pbc_displ_vector( latt_typ, cell, kcell, drij )
@@ -1255,24 +1256,21 @@ contains
       drdist = sqrt( dr2 )
 
       if ( drdist > rcut_mm ) cycle
-      if ( graphite_layer_no(iat) /= graphite_layer_no(jat) ) then
-        Rij   = Rm(iat) + Rm(jat)
-        Eij   = sqrt( Em(iat) * Em(jat) )
-        Rij6  = Rij * Rij * Rij * Rij * Rij * Rij
-        dr2_3 = dr2 * dr2 * dr2
-
-        Elj_amber14 = Elj_amber14 + 0.5_dp * Eij * Rij6 / dr2_3 * &
+      Rij   = Rm(iat) + Rm(jat)
+      Eij   = sqrt( Em(iat) * Em(jat) )
+      Rij6  = Rij * Rij * Rij * Rij * Rij * Rij
+      dr2_3 = dr2 * dr2 * dr2
+      Elj_amber14 = Elj_amber14 + 0.5_dp * Eij * Rij6 / dr2_3 * &
                                           ( Rij6 / dr2_3 - 2.0_dp )
-        fel = -6.0_dp * Eij * Rij6 / ( dr2 * dr2_3 ) * &
+      fel = -6.0_dp * Eij * Rij6 / ( dr2 * dr2_3 ) * &
                             ( Rij6 / dr2_3 - 1.0_dp )
 
-        do icrd = 1, 3
-          flj(icrd,iat) = flj(icrd,iat) + drij(icrd) * fel
-          flj(icrd,jat) = flj(icrd,jat) - drij(icrd) * fel
-          stress_amber(1:3,icrd) = stress_amber(1:3,icrd) + &
-                                   stress_fact * drij(1:3) * drij(icrd) * fel
-        enddo
-      endif
+      do icrd = 1, 3
+        flj(icrd,iat) = flj(icrd,iat) + drij(icrd) * fel
+        flj(icrd,jat) = flj(icrd,jat) - drij(icrd) * fel
+        stress_amber(1:3,icrd) = stress_amber(1:3,icrd) + &
+                                 stress_fact * drij(1:3) * drij(icrd) * fel
+      enddo
 
       if ( coulombtype == 'ewald' ) then
         call coulomb_ewald_real( pc(iat), pc(jat), drdist, E2, fel, &
@@ -1596,8 +1594,6 @@ contains
           ! electrostatics.
           Eelec_amber14 = Eelec_amber14 - ( pc(iat) * pc(jat) / drdist ) * &
                           erf( sq_ew_alpha * drdist ) * 0.2_dp / 1.2_dp * unit_f
-          !Erecip_amber  = Erecip_amber - ( pc(iat) * pc(jat) / drdist ) * &
-          !                erf( sq_ew_alpha * drdist ) * 0.2_dp / 1.2_dp * unit_f
           fel = ( pc(iat) * pc(jat) / dr2 ) * ( erf( sq_ew_alpha * drdist) / &
                 drdist - 2.0_dp * const1 * exp( -ewald_alpha * dr2 ) ) *     &
                 0.2_dp / 1.2_dp * unit_f
@@ -1612,10 +1608,9 @@ contains
         enddo
       enddo
 
-      ! Substract the self-energy.
+      ! Subtract the self-energy.
       do iat = 1, na_mm
         Eelec_amber  = Eelec_amber  - const1 * pc(iat) * pc(iat) * unit_f
-        !Erecip_amber = Erecip_amber - const1 * pc(iat) * pc(iat) * unit_f
       enddo
     endif ! Ewald
 
