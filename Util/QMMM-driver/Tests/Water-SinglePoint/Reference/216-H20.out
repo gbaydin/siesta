@@ -6,7 +6,7 @@ PARALLEL version
 NetCDF support
 
 siesta-qmmm: Running in serial mode
->> Start of run:  14-JUN-2023  15:24:37
+>> Start of run:  16-JUN-2023  15:51:46
 
                            ****************************  
                            *  WELCOME TO SIESTA-QMMM  *  
@@ -242,32 +242,34 @@ Angles            =      0.0000001
 Dihedrals         =      0.0000000
 Improper Torsions =      0.0000000
 Lennard-Jones     =      0.0000000
-Non-bonded elec.  =     -0.0011159
+Lennard-Jones 1-4 =      0.0000000
+Non-bonded elec.  =     -0.0011163
+Non-bonded e. 1-4 =      0.0000000
 
 
 siesta-qmmm: Energy Decomposition (eV):
 Esiesta:       -465.959788
-Elj:              0.317724
-Esolv:           -0.001115
-Etot:         -465.643179
+Elj:              0.317723
+Esolv:           -0.001116
+Etot:         -465.643181
 
 qmmm: Atomic forces (eV/Ang):
-     1   -0.000000   -2.902532    0.000000
+     1   -0.000000   -2.902522    0.000000
      2    0.326562    0.622364   -0.000000
      3   -0.326562    0.622364   -0.000000
-     4   -0.000000    1.387935   -0.000000
-     5    0.009767    0.124025    0.000000
-     6   -0.009767    0.124025    0.000000
+     4   -0.000000    1.387924   -0.000000
+     5    0.009767    0.124026    0.000000
+     6   -0.009767    0.124026    0.000000
 ----------------------------------------
    Tot   -0.000000   -0.021819    0.000000
 ----------------------------------------
-   Max    2.902532
-   Res    0.794773    sqrt( Sum f_i^2 / 3N )
+   Max    2.902522
+   Res    0.794770    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    2.902532    constrained
+   Max    2.902522    constrained
 
 Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -1.81       -1.31       -1.64       -0.01        0.01        0.02
-(Free)E + p*V (eV/cell)        7.9124
+(Free)E + p*V (eV/cell)        7.9125
 Target enthalpy (eV/cell)        0.0000
 
 siesta: Stress tensor (static) (eV/Ang**3):
@@ -275,30 +277,30 @@ siesta: Stress tensor (static) (eV/Ang**3):
         -0.000000   -0.000799   -0.000000
         -0.000000    0.000000   -0.001000
 
-siesta: Pressure (static):          1.55895615  kBar
+siesta: Pressure (static):          1.55896224  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
         -0.001128    0.000011    0.000006
          0.000011   -0.000815   -0.000006
          0.000006   -0.000006   -0.001024
 
-siesta: Pressure (total):          1.58465592  kBar
+siesta: Pressure (total):          1.58466201  kBar
 
 siesta: Temp_ion =     300.000 K
 
 siesta-qmmm: Kinetic Energy (eV):    0.193882
 
-siesta-qmmm: Total Energy + Kinetic (eV): -465.449296
+siesta-qmmm: Total Energy + Kinetic (eV): -465.449298
 
 siesta-qmmm: System Temperature:     300.000 K
 
 timer: CPU execution times (min):
 timer:  Routine       Calls   Time/call    Tot.time        %
-timer:  Siesta-qmm        1       0.235       0.235   100.00
-timer:  Setup             1       0.000       0.000     0.13
-timer:  IterMD            1       0.235       0.235    99.87
-timer:  Siesta            1       0.235       0.235    99.86
+timer:  Siesta-qmm        1       0.261       0.261   100.00
+timer:  Setup             1       0.000       0.000     0.17
+timer:  IterMD            1       0.261       0.261    99.83
+timer:  Siesta            1       0.261       0.261    99.82
 timer:  QM-MMcoupl        1       0.000       0.000     0.00
 timer:  MMenergy          1       0.000       0.000     0.00
   
->> End of run:  14-JUN-2023  15:24:51
+>> End of run:  16-JUN-2023  15:52:02
