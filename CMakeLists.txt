@@ -226,6 +226,7 @@ endif()
 
 # Siesta sources
 add_subdirectory("Src")
+add_subdirectory("Src/libsiestaqmmm")
 
 # -- Utilities
 add_subdirectory("Util")
