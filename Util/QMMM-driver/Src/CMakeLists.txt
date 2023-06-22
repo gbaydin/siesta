@@ -24,6 +24,7 @@ set(sources
   qmmm_mneighb.f90
   qmmm_reinit.F90
   qmmm_replacedmodules.f90
+  qmmm_struct_init.F90
   qmmm_timer.f90
   readall.F90
   siesta_qmmm.F90

@@ -1,0 +1,151 @@
+! ---
+! Copyright (C) 1996-2016	The SIESTA group
+!  This file is distributed under the terms of the
+!  GNU General Public License: see COPYING in the top directory
+!  or http://www.gnu.org/copyleft/gpl.txt .
+! See Docs/Contributors.txt for a list of contributors.
+! ---
+module qmmm_struct_init_m
+  private
+  public :: qmmm_struct_init
+
+contains
+  subroutine qmmm_struct_init( )
+    use alloc         , only : re_alloc, de_alloc
+    use atomlist      , only : elem, iza
+    use fdf           , only : fdf_get, leqi
+    use files         , only : slabel
+    use m_iostruct    , only : read_struct
+    use m_iotdxv      , only : iotdxv, tdxv_file_read
+    use m_ioxv        , only : ioxv, xv_file_read
+    use m_mpi_utils   , only : broadcast
+    use m_steps       , only : inicoor, fincoor
+    use parallel      , only : IOnode
+    use precision     , only : dp
+    use siesta_cml    , only : cml_p, cmlStartModule, cmlAddMolecule, mainXML,&
+                               cmlAddLattice, cmlAddProperty, cmlEndModule
+    use siesta_geom   , only : na_u, ucell, va, xa, vcell, isa, cisa
+    use siesta_options, only : dt, usesaveddata
+    use units         , only : Ang
+    use zmatrix       , only : luseZmatrix
+
+    implicit none
+    real(dp), external :: volcel
+    external           :: iozm, coor
+
+    character(len=22) :: dyntyp
+    character(len=60) :: restart_file
+    integer           :: ia, ix
+    logical           :: foundxv, foundzm, found_restart, step_back, &
+                         use_struct_file, usesavexv, usesavezm, writic
+
+    ! Read number of atoms and coordinates, and unit cell
+    ! Do it twice for backwards compatibility.
+    use_struct_file = fdf_get( 'useStructFile'   , .false.         )
+    use_struct_file = fdf_get( 'MD.useStructFile', use_struct_file )
+
+    ! Sets na_u, xa, and isa
+    if ( use_struct_file ) then
+      call read_struct( na_u, ucell )
+
+      write( 6, '(/,a)' ) 'siestaqmmm: WARNING: If present, an XV file '//&
+                          'prevails over previous structure input.'
+    else
+      call coor( na_u, ucell )
+    endif
+
+    ! Prepare iza here: it might be needed by ioxv
+    nullify( iza, va )
+    call re_alloc( iza, 1, na_u, 'iza', 'struct_init' )
+    call re_alloc( va , 1, 3, 1, na_u, 'va', 'struct_init' )
+    va(1:3,1:na_u) = 0.0_dp
+    vcell(1:3,1:3) = 0.0_dp
+
+    ! Options read here instead of in siesta_options
+    usesavexv = fdf_get( 'MD.useSaveXV', usesaveddata )
+    usesavezm = fdf_get( 'MD.useSaveZM', usesaveddata )
+    writic    = fdf_get( 'WriteCoorInitial', .true. )
+
+    ! Read Z-matrix coordinates and forces from file
+    if ( luseZmatrix ) then
+      foundzm = .false.
+
+      if ( usesavezm ) then
+        call iozm( 'read', ucell, vcell, xa, foundzm )
+        if ( IOnode .and. (.not. foundzm) ) &
+          write( 6, '(/,a)' ) 'siestaqmmm: WARNING: ZM file not found.'
+      endif
+    endif
+
+    ! For TDDFT start or restart, structure must be read from TDXV.
+    foundxv = .false.
+    dyntyp  = trim( fdf_get( 'MD.TypeOfRun', 'CG' ) )
+    if ( leqi(dyntyp,'TDED') ) then
+      call iotdxv( 'read', ucell, vcell, na_u, isa, iza, xa, va, foundxv )
+      if ( (.not. foundxv) .and. IOnode ) &
+        write(6,'(/,a)') 'siestaqmmm: TDXV file not found.'
+
+      xv_file_read = tdxv_file_read
+
+    elseif ( usesavexv ) then
+      call ioxv('read', ucell, vcell, na_u, isa, iza, xa, va, foundxv)
+      if ( (.not. foundxv) .and. IOnode ) &
+        write(6,'(/,a)') 'siestaqmmm: XV file not found.'
+
+      ! For a Verlet/Nose/PR/NPR run with more than one time step, if
+      ! the RESTART file is not found, backward-propagate the atomic
+      ! positions by one time step using the Euler method
+      if ( foundxv .and. ( (fincoor - inicoor) > 0 ) ) then
+        step_back = .true.
+        if ( leqi(dyntyp, 'verlet') ) then
+          restart_file = trim(slabel) // '.VERLET_RESTART'
+        elseif ( leqi(dyntyp, 'nose') ) then
+          restart_file = trim(slabel) // '.NOSE_RESTART'
+        elseif ( leqi(dyntyp, 'parrinellorahman') ) then
+          restart_file = trim(slabel) // '.PR_RESTART'
+        elseif ( leqi(dyntyp, 'noseparrinellorahman') ) then
+          restart_file = trim(slabel) // '.NPR_RESTART'
+        else
+          step_back = .false.
+        endif
+
+        if ( step_back ) then
+          if ( IOnode ) inquire( file = restart_file, exist = found_restart )
+          call broadcast( found_restart )
+
+          if ( .not. found_restart ) then
+            xa = xa - dt * va
+
+            if ( IOnode ) &
+              write(6,'(a)') 'WARNING: '//trim(restart_file)//&
+                             ' not found--reading only XV file'//&
+                             ' and moving back 1 time step using Euler.'
+          endif
+        endif
+      endif
+    endif
+
+    ! Dump initial coordinates to output
+    if ( writic .and. IOnode ) then
+      write(6,'(/a)') 'siestaqmmm: Atomic coordinates (Bohr) and species'
+      write(6,"('siestaqmmm: ',2x,3f10.5,i3,3x,i6)") &
+        ( (xa(ix,ia), ix=1,3), isa(ia), ia, ia=1, na_u )
+    endif
+
+    ! Automatic cell generation
+    if ( volcel(ucell) < 1.0d-8 ) &
+      call die( "You must explicity set a simulation cell for QMMM simulations.")
+
+    ! Output of initial system details:
+    if ( cml_p ) then
+      call cmlStartModule( xf = mainXML, title = 'Initial System' )
+      call cmlAddMolecule( xf = mainXML, natoms = na_u, coords= xa / Ang,&
+                           elements = elem, atomRefs = cisa )
+
+      call cmlAddLattice( xf = mainXML, cell = ucell, &
+        units = 'siestaUnits:angstrom', dictref = 'siesta:ucell' )
+      call cmlEndModule( xf = mainXML )
+    endif
+
+  end subroutine qmmm_struct_init
+end module qmmm_struct_init_m

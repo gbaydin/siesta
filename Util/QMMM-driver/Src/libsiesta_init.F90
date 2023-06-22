@@ -23,12 +23,12 @@ contains
     use m_iostruct        , only : write_struct
     use m_ioxv            , only : xv_file_read
     use m_steps           , only : inicoor, fincoor, istp
-    use m_struct_init     , only : struct_init
     use memory_log        , only : memory_report
     use metaforce         , only : initmeta
     use molecularmechanics, only : inittwobody
     use parallel          , only : Node, Nodes, IOnode
     use precision         , only : dp
+    use qmmm_struct_init_m, only : qmmm_struct_init
     use reinit_m          , only : reinit
     use siesta_cmlsubs    , only : siesta_cml_init
     use siesta_geom       , only : na_u, ucell, shape, xa, va, isa
@@ -90,8 +90,8 @@ contains
     if ( atmonly ) call bye("End of atom setup")
 
     ! Read geometry and initialize atom lists.
-    call struct_init()   ! Sets na_u, isa, ucell
-    call initatomlists() ! Sets iza
+    call qmmm_struct_init() ! Sets na_u, isa, ucell
+    call initatomlists()    ! Sets iza
 
     ! Early exit if only checking the structure.
     struct_only = fdf_get( 'Output-Structure-Only', .false. )
