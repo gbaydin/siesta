@@ -33,7 +33,6 @@ program SIESTA_QMMM
   use m_forces            , only : fa, cfa, ntcon
   use m_intramol_pressure , only : remove_intramol_pressure
   use m_kinetic           , only : tempion
-  use m_siesta_move       , only : siesta_move
   use m_steps             , only : inicoor, fincoor, istp, final
   use m_stress            , only : cstress, kin_stress, mstress, tstress, stress
   use m_timestamp         , only : timestamp
@@ -81,6 +80,7 @@ program SIESTA_QMMM
   use qmmm_mm_neighbour   , only : update_qmmm_mneighb
   use qmmm_pbc            , only : get_lattice_type, reinserting_atoms_in_box
   use qmmm_reinit_m       , only : qmmm_reinit
+  use qmmm_move_m         , only : qmmm_move
   use qmmm_timers         , only : qmmm_timer
   use qmmm_write          , only : wri_set_filenames, write_energy, write_lab, &
                                    write_input_debug, write_react_crd,         &
@@ -726,7 +726,7 @@ program SIESTA_QMMM
                                   fa(1:3,na_qm+1:na_u), Eelec )
 
         ! Converts fa to Ry/Bohr since the SIESTA subroutines for
-        ! siesta_move has got targeted parameters in SIESTA internal
+        ! qmmm_move has got targeted parameters in SIESTA internal
         ! units (Ry, Bohr, etc..)
         fa(1:3,1:na_u)  = fa(1:3,1:na_u)  / Ang * eV / kcal
         stress(1:3,1:3) = stress(1:3,1:3) / (Ang * Ang * Ang) * eV / kcal
@@ -815,8 +815,8 @@ program SIESTA_QMMM
                            aaname, aanum, nspec, atsym, isa_qm, listqmmm,  &
                            blockqmmm, ucell )
 
-        istep_mv = istep ! Used only since siesta_move uses istep as "inout".
-        call siesta_move( istep_mv, relaxd ) ! Move atoms
+        istep_mv = istep ! Used only since qmmm_move uses istep as "inout".
+        call qmmm_move( istep_mv, relaxd ) ! Move atoms
         if ( (.not. opt_idyn) .and. (.not. fc_idyn) ) then
           write(6,'(/,a,f12.6)') 'siesta-qmmm: Kinetic Energy (eV):', &
                                   Ekinion / eV
