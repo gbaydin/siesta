@@ -183,3 +183,14 @@ contains
     return
   end subroutine mixers_scf_print_block
 end module m_mixing_scf
+
+module siesta_master
+  character(len=132), public :: input_file = ' '
+end module siesta_master
+
+module m_hartree_add
+contains
+  subroutine read_hartree_add( )
+    return
+  end subroutine read_hartree_add
+end module m_hartree_add

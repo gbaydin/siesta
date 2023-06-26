@@ -38,251 +38,108 @@ set(sources
 list(
   APPEND
   sources
-  ${top_srcdir}/Fstack.T90
-  ${top_srcdir}/Pair.T90
   ${top_srcdir}/alloc.F90
   ${top_srcdir}/alloc_error_report.F
   ${top_srcdir}/alloc_memory_event.F
-  ${top_srcdir}/arw.f
-  ${top_srcdir}/atmparams.f
-  ${top_srcdir}/atom_options.F90
-  ${top_srcdir}/basic_func.inc
-  ${top_srcdir}/basic_type.inc
-  ${top_srcdir}/basis_specs.f
-  ${top_srcdir}/basis_types.f
-  ${top_srcdir}/bessph.f
-  ${top_srcdir}/bloch_unfold.F90
   ${top_srcdir}/broadcast_fdf_struct.F90
   ${top_srcdir}/broyden_optim.F
   ${top_srcdir}/bye.F
-  ${top_srcdir}/byte_count.F90
-  ${top_srcdir}/cart2frac.f
   ${top_srcdir}/cell_broyden_optim.F
   ${top_srcdir}/cell_fire_optim.F
   ${top_srcdir}/cellsubs.f
   ${top_srcdir}/cgvc.F
   ${top_srcdir}/cgvc_zmatrix.F
-  ${top_srcdir}/cgwf.F
   ${top_srcdir}/chemical.f
   ${top_srcdir}/chkdim.f
-  ${top_srcdir}/chkgmx.f
-  ${top_srcdir}/class_Distribution.F90
-  ${top_srcdir}/class_Geometry.F90
   ${top_srcdir}/class_OrbitalDistribution.F90
   ${top_srcdir}/class_Sparsity.F90
-  ${top_srcdir}/class_TriMat.F90
-  ${top_srcdir}/class_TriMat.T90
   ${top_srcdir}/cli_m.f90
-  ${top_srcdir}/coceri.f
   ${top_srcdir}/conjgr.f
   ${top_srcdir}/conjgr_old.f
   ${top_srcdir}/constr.f
   ${top_srcdir}/coor.F
-  ${top_srcdir}/coxmol.f
-  ${top_srcdir}/cross.f
-  ${top_srcdir}/debugmpi.F
-  ${top_srcdir}/denmat.F
-  ${top_srcdir}/denmatlomem.F
   ${top_srcdir}/densematrix.f90
   ${top_srcdir}/die.F
   ${top_srcdir}/digcel.f
-  ${top_srcdir}/dismin.f
-  ${top_srcdir}/dot.f
   ${top_srcdir}/dynamics.f
-  ${top_srcdir}/egandd.F
-  ${top_srcdir}/eggbox.F
-  ${top_srcdir}/ener3.F
-  ${top_srcdir}/ener3lomem.F
-  ${top_srcdir}/errorf.f
-  ${top_srcdir}/extrae_eventllist.F90
-  ${top_srcdir}/extrae_module.f90
-  ${top_srcdir}/extrapolon.f
   ${top_srcdir}/fdf_extra.F90
-  ${top_srcdir}/fermid.F
-  ${top_srcdir}/fft1d.F
   ${top_srcdir}/files.f
-  ${top_srcdir}/find_kgrid.F
   ${top_srcdir}/fire_optim.F
-  ${top_srcdir}/flook_siesta.F90
   ${top_srcdir}/fsockets.f90
   ${top_srcdir}/geom_helper.f90
-  ${top_srcdir}/get_kpoints_scale.f90
   ${top_srcdir}/get_target_stress.f
-  ${top_srcdir}/globalise.F
-  ${top_srcdir}/gradient.F
-  ${top_srcdir}/gradientlomem.F
-  ${top_srcdir}/grimme_dispersion_m.F90
-  ${top_srcdir}/hamann.f90
   ${top_srcdir}/idiag.f
-  ${top_srcdir}/init_output.f90
-  ${top_srcdir}/interpolation.f90
   ${top_srcdir}/intrinsic_missing.F90
   ${top_srcdir}/inver.f
   ${top_srcdir}/io.f
   ${top_srcdir}/iocg.f
-  ${top_srcdir}/ioeig.f
   ${top_srcdir}/iofa.f90
-  ${top_srcdir}/iogrid_netcdf.F90
-  ${top_srcdir}/iokp.f
   ${top_srcdir}/iomd.f
-  ${top_srcdir}/iopipes.F90
-  ${top_srcdir}/iosockets.F90
   ${top_srcdir}/iotdxv.F
   ${top_srcdir}/ioxv.F
   ${top_srcdir}/iozm.F
-  ${top_srcdir}/ipack.f
-  ${top_srcdir}/linpack.F
   ${top_srcdir}/m_broyddj.f90
   ${top_srcdir}/m_broyddj_nocomm.f90
-  ${top_srcdir}/m_broyden_mixing.f
   ${top_srcdir}/m_cell.f
   ${top_srcdir}/m_char.f90
   ${top_srcdir}/m_charge_add.F90
   ${top_srcdir}/m_check_walltime.f90
   ${top_srcdir}/m_cite.F90
-  ${top_srcdir}/m_convergence.f90
-  ${top_srcdir}/m_dipol.F90
   ${top_srcdir}/m_energies.F90
-  ${top_srcdir}/m_eo.F90
-  ${top_srcdir}/m_exp_coord.F90
-  ${top_srcdir}/m_fft_gpfa.F
-  ${top_srcdir}/m_filter.f90
   ${top_srcdir}/m_fire.f90
-  ${top_srcdir}/m_fire_mixing.f
-  ${top_srcdir}/m_fire_para.F90
   ${top_srcdir}/m_fixed.F90
   ${top_srcdir}/m_forces.F90
-  ${top_srcdir}/m_gauss_fermi_17.f90
-  ${top_srcdir}/m_gauss_fermi_18.f90
-  ${top_srcdir}/m_gauss_fermi_19.f90
-  ${top_srcdir}/m_gauss_fermi_20.f90
-  ${top_srcdir}/m_gauss_fermi_22.f90
-  ${top_srcdir}/m_gauss_fermi_24.f90
-  ${top_srcdir}/m_gauss_fermi_26.f90
-  ${top_srcdir}/m_gauss_fermi_28.f90
-  ${top_srcdir}/m_gauss_fermi_30.f90
-  ${top_srcdir}/m_gauss_fermi_inf.f90
-  ${top_srcdir}/m_gauss_quad.f90
   ${top_srcdir}/m_geom_aux.f90
   ${top_srcdir}/m_geom_box.f90
   ${top_srcdir}/m_geom_coord.f90
   ${top_srcdir}/m_geom_objects.f90
   ${top_srcdir}/m_geom_plane.f90
   ${top_srcdir}/m_geom_square.f90
-  ${top_srcdir}/m_getopts.f90
-  ${top_srcdir}/m_hartree_add.F90
-  ${top_srcdir}/m_integrate.f90
-  ${top_srcdir}/m_interpolate.F90
-  ${top_srcdir}/m_inversemm.F90
   ${top_srcdir}/m_io.f
-  ${top_srcdir}/m_io_yaml.F90
-  ${top_srcdir}/m_iodipol.F90
   ${top_srcdir}/m_iostruct.f
-  ${top_srcdir}/m_iterator.f90
   ${top_srcdir}/m_kinetic.F90
-  ${top_srcdir}/m_mat_invert.F90
-  ${top_srcdir}/m_matdiag.F90
-  ${top_srcdir}/m_matio.F90
-  ${top_srcdir}/m_matswinvers.F90
   ${top_srcdir}/m_mesh_node.F90
-  ${top_srcdir}/m_monitor.F90
   ${top_srcdir}/m_mpi_utils.F
-  ${top_srcdir}/m_ntm.F90
-  ${top_srcdir}/m_options.f90
-  ${top_srcdir}/m_os.F90
-  ${top_srcdir}/m_pivot.F90
-  ${top_srcdir}/m_pivot_array.f90
-  ${top_srcdir}/m_pivot_methods.F90
-  ${top_srcdir}/m_redist_spmatrix.F90
   ${top_srcdir}/m_region.F90
-  ${top_srcdir}/m_rmaxh.F90
   ${top_srcdir}/m_spin.F90
   ${top_srcdir}/m_steps.F90
   ${top_srcdir}/m_stress.F90
-  ${top_srcdir}/m_svd.F90
   ${top_srcdir}/m_target_stress.F90
   ${top_srcdir}/m_timer.F90
-  ${top_srcdir}/m_trialorbitalclass.f90
-  ${top_srcdir}/m_trimat_invert.F90
-  ${top_srcdir}/m_ts_aux.F90
   ${top_srcdir}/m_ts_global_vars.f90
   ${top_srcdir}/m_uuid.f90
-  ${top_srcdir}/m_vee_integrals.F90
   ${top_srcdir}/m_wallclock.f90
   ${top_srcdir}/m_walltime.f90
   ${top_srcdir}/madelung.f
-  ${top_srcdir}/matel_registry.F90
   ${top_srcdir}/md_out.F90
   ${top_srcdir}/memory.F
   ${top_srcdir}/memory_all.F90
   ${top_srcdir}/memory_log.F90
   ${top_srcdir}/memory_snapshot.f90
-  ${top_srcdir}/mesh.F
-  ${top_srcdir}/meshcomm.F
   ${top_srcdir}/metaforce.F
-  ${top_srcdir}/minvec.f
-  ${top_srcdir}/mmio.F
-  ${top_srcdir}/mneighb.f
   ${top_srcdir}/molecularmechanics.F90
   ${top_srcdir}/moreParallelSubs.F90
-  ${top_srcdir}/nag.f
-  ${top_srcdir}/new_matel.f
-  ${top_srcdir}/obc.f
-  ${top_srcdir}/object_debug.F90
   ${top_srcdir}/ofc.f90
-  ${top_srcdir}/on_subs.F
-  ${top_srcdir}/onmod.F
-  ${top_srcdir}/outcell.f
-  ${top_srcdir}/outcoor.f
   ${top_srcdir}/parallel.F
-  ${top_srcdir}/parsing.f
   ${top_srcdir}/periodic_table.f
   ${top_srcdir}/pixmol.f
-  ${top_srcdir}/plcharge.F
-  ${top_srcdir}/posix_calls.f90
   ${top_srcdir}/precision.F
-  ${top_srcdir}/printmatrix.F
-  ${top_srcdir}/propor.f
-  ${top_srcdir}/proximity_check.F
   ${top_srcdir}/psml_die.F90
-  ${top_srcdir}/pspltm1.F
   ${top_srcdir}/pxf.F90
-  ${top_srcdir}/qmmm_core.f90
-  ${top_srcdir}/qmmm_ewald.f90
-  ${top_srcdir}/qmmm_helpers.f90
-  ${top_srcdir}/qmmm_interface.F90
-  ${top_srcdir}/qmmm_mmforces.F90
-  ${top_srcdir}/qmmm_mneighb.f90
-  ${top_srcdir}/qmmm_pcpot.F90
-  ${top_srcdir}/qmmm_structure.f90
-  ${top_srcdir}/qsort.F
-  ${top_srcdir}/radfft.f
-  ${top_srcdir}/radial.f
   ${top_srcdir}/randomg.f90
   ${top_srcdir}/read_options.F90
-  ${top_srcdir}/read_xc_info.F
   ${top_srcdir}/reclat.f
   ${top_srcdir}/redcel.F
   ${top_srcdir}/reinit_m.F90
   ${top_srcdir}/remove_intramol_pressure.f90
-  ${top_srcdir}/reoptical.F
   ${top_srcdir}/reord.f
-  ${top_srcdir}/runinfo_m.F90
   ${top_srcdir}/rusage.f90
-  ${top_srcdir}/schecomm.F
-  ${top_srcdir}/setatomnodes.F
-  ${top_srcdir}/setspatial.f
   ${top_srcdir}/siesta_cml.f90
   ${top_srcdir}/siesta_cmlsubs.F90
-  ${top_srcdir}/siesta_dicts.F90
   ${top_srcdir}/siesta_geom.F90
-  ${top_srcdir}/siesta_master.f90
   ${top_srcdir}/siesta_options.F90
   ${top_srcdir}/simple-version.F90
   ${top_srcdir}/sockets.c
-  ${top_srcdir}/sorting.f
-  ${top_srcdir}/spatial.F
-  ${top_srcdir}/spher_harm.f
   ${top_srcdir}/sys.F
   ${top_srcdir}/timer.F90
   ${top_srcdir}/timer_tree.f90
@@ -290,7 +147,6 @@ list(
   ${top_srcdir}/typecell.f
   ${top_srcdir}/uncell.f
   ${top_srcdir}/units.f90
-  ${top_srcdir}/vacuum_level.f90
   ${top_srcdir}/vmb.F
   ${top_srcdir}/volcel.f
   ${top_srcdir}/write_md_record.F
