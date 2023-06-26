@@ -161,8 +161,25 @@ module m_ts_method
 end module m_ts_method
 
 module spin_subs_m
-  contains
+contains
   subroutine print_spin_options()
     !! DUMMY
   end subroutine print_spin_options
 end module spin_subs_m
+
+module m_mixing_scf
+  implicit none
+
+contains
+  subroutine mixers_scf_init( dummy_nspin )
+    integer, intent(in) :: dummy_nspin
+  end subroutine mixers_scf_init
+
+  subroutine mixers_scf_print( dummy_nspin )
+    integer, intent(in) :: dummy_nspin
+  end subroutine mixers_scf_print
+
+  subroutine mixers_scf_print_block( )
+    return
+  end subroutine mixers_scf_print_block
+end module m_mixing_scf
