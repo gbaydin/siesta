@@ -23,7 +23,6 @@ set(sources
   qmmm_lst_blk.f90
   qmmm_mneighb.f90
   qmmm_reinit.F90
-  qmmm_replacedmodules.f90
   qmmm_siesta_move.F90
   qmmm_struct_init.F90
   qmmm_timer.f90
@@ -33,6 +32,11 @@ set(sources
   subconstr.f90
   version.F90
   writeall.F90
+
+  replaced_siesta_modules/atomlist.f90
+  replaced_siesta_modules/atm_types.f90
+  replaced_siesta_modules/atmfuncs.f90
+  replaced_siesta_modules/empty_modules.f90
 )
 
 list(
