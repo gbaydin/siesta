@@ -13,6 +13,7 @@ module qmmm_write
   public :: write_restr
   public :: write_pdbcrd
   public :: qmmm_write_forces
+  public :: qmmm_write_positions
   public :: qmmm_write_stress_pressure
 
   private
@@ -1247,4 +1248,37 @@ contains
 
     endif !final for stress & pressure
   end subroutine qmmm_write_stress_pressure
+
+  subroutine qmmm_write_positions( has_moved )
+    !! Writes coordinates and cell during molecular dynamics.
+    use atomlist      , only : elem, iza
+    use m_iostruct    , only : write_struct
+    use siesta_cml    , only : cml_p, mainXML, cmlAddMolecule, cmlAddLattice
+    use siesta_geom   , only : ucell, na_u, isa, xa, cisa
+    use siesta_options, only : idyn
+    use units         , only : Ang
+    use zmatrix       , only : lUseZmatrix, write_canonical_ucell_and_Zmatrix
+
+    implicit none
+    logical, intent(in) :: has_moved
+      !! Whether the structure has already changed due to forces/stresses.
+    character(len=30)   :: zmatname
+
+    call write_struct( ucell, na_u, isa, iza, xa, has_moved )
+    if ( lUseZmatrix .and. (idyn == 0) ) then
+      zmatname = "OUT.UCELL.ZMATRIX"
+      if ( has_moved ) zmatname = "NEXT_ITER.UCELL.ZMATRIX"
+      call write_canonical_ucell_and_Zmatrix( filename = trim(zmatname) )
+    endif
+
+    ! Note that this information should be written only at the
+    ! time of processing the current geometry (in state_init)
+
+    if ( (.not. has_moved) .and. cml_p ) then
+      call cmlAddMolecule( xf = mainXML, natoms = na_u, elements = elem, &
+                           atomRefs = cisa, coords = xa / Ang )
+      call cmlAddLattice( xf = mainXML, cell = ucell / Ang, &
+                          units = 'siestaUnits:Ang', dictref = 'siesta:ucell' )
+    endif
+  end subroutine qmmm_write_positions
 end module qmmm_write

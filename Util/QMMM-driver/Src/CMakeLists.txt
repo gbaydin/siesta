@@ -44,21 +44,14 @@ list(
   ${top_srcdir}/alloc_error_report.F
   ${top_srcdir}/alloc_memory_event.F
   ${top_srcdir}/arw.f
-  ${top_srcdir}/atm_types.f
-  ${top_srcdir}/atmfuncs.f
   ${top_srcdir}/atmparams.f
-  ${top_srcdir}/atom.F
   ${top_srcdir}/atom_options.F90
-  ${top_srcdir}/atomlwf.F
-  ${top_srcdir}/automatic_cell.f
   ${top_srcdir}/basic_func.inc
   ${top_srcdir}/basic_type.inc
-  ${top_srcdir}/basis_io.F
   ${top_srcdir}/basis_specs.f
   ${top_srcdir}/basis_types.f
   ${top_srcdir}/bessph.f
   ${top_srcdir}/bloch_unfold.F90
-  ${top_srcdir}/bonds.f
   ${top_srcdir}/broadcast_fdf_struct.F90
   ${top_srcdir}/broyden_optim.F
   ${top_srcdir}/bye.F
@@ -114,17 +107,14 @@ list(
   ${top_srcdir}/detover.F
   ${top_srcdir}/die.F
   ${top_srcdir}/digcel.f
-  ${top_srcdir}/dipole.F90
   ${top_srcdir}/dismin.f
   ${top_srcdir}/dm_charge.F90
-  ${top_srcdir}/dnaefs.f
   ${top_srcdir}/domain_decom.F
   ${top_srcdir}/doping_uniform.F
   ${top_srcdir}/dot.f
   ${top_srcdir}/dynamics.f
   ${top_srcdir}/egandd.F
   ${top_srcdir}/eggbox.F
-  ${top_srcdir}/electrostatic.f
   ${top_srcdir}/ener3.F
   ${top_srcdir}/ener3lomem.F
   ${top_srcdir}/errorf.f
@@ -188,7 +178,6 @@ list(
   ${top_srcdir}/m_diis.F90
   ${top_srcdir}/m_dipol.F90
   ${top_srcdir}/m_dscfcomm.F
-  ${top_srcdir}/m_efield.F90
   ${top_srcdir}/m_energies.F90
   ${top_srcdir}/m_eo.F90
   ${top_srcdir}/m_exp_coord.F90
@@ -279,7 +268,6 @@ list(
   ${top_srcdir}/mneighb.f
   ${top_srcdir}/molecularmechanics.F90
   ${top_srcdir}/moreParallelSubs.F90
-  ${top_srcdir}/naefs.f
   ${top_srcdir}/nag.f
   ${top_srcdir}/ncdf_io.F90
   ${top_srcdir}/new_matel.f
@@ -289,7 +277,6 @@ list(
   ${top_srcdir}/ofc.f90
   ${top_srcdir}/on_subs.F
   ${top_srcdir}/onmod.F
-  ${top_srcdir}/ordern.F
   ${top_srcdir}/outcell.f
   ${top_srcdir}/outcoor.f
   ${top_srcdir}/parallel.F
@@ -323,7 +310,6 @@ list(
   ${top_srcdir}/read_xc_info.F
   ${top_srcdir}/reclat.f
   ${top_srcdir}/redcel.F
-  ${top_srcdir}/register_rfs.F90
   ${top_srcdir}/reinit_m.F90
   ${top_srcdir}/remove_intramol_pressure.f90
   ${top_srcdir}/reoptical.F
@@ -335,13 +321,11 @@ list(
   ${top_srcdir}/schecomm.F
   ${top_srcdir}/setatomnodes.F
   ${top_srcdir}/setspatial.f
-  ${top_srcdir}/shaper.f
   ${top_srcdir}/siesta_cml.f90
   ${top_srcdir}/siesta_cmlsubs.F90
   ${top_srcdir}/siesta_dicts.F90
   ${top_srcdir}/siesta_geom.F90
   ${top_srcdir}/siesta_master.f90
-  ${top_srcdir}/siesta_move.F
   ${top_srcdir}/siesta_options.F90
   ${top_srcdir}/simple-version.F90
   ${top_srcdir}/sockets.c
@@ -349,7 +333,6 @@ list(
   ${top_srcdir}/sparse_matrices.F90
   ${top_srcdir}/spatial.F
   ${top_srcdir}/spher_harm.f
-  ${top_srcdir}/struct_init.F
   ${top_srcdir}/sys.F
   ${top_srcdir}/timer.F90
   ${top_srcdir}/timer_tree.f90
@@ -362,8 +345,6 @@ list(
   ${top_srcdir}/vmb.F
   ${top_srcdir}/volcel.f
   ${top_srcdir}/write_md_record.F
-  ${top_srcdir}/write_raw_efs.f90
-  ${top_srcdir}/write_subs.F
   ${top_srcdir}/xml.f
   ${top_srcdir}/zm_broyden_optim.F
   ${top_srcdir}/zm_fire_optim.F

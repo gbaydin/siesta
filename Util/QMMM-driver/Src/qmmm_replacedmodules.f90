@@ -1,3 +1,64 @@
+module atm_types
+  use precision, only : dp
+
+  ! Species_info: Consolidate all the pieces of information in one place
+  type, public :: species_info
+    character(len=2)                ::  symbol
+    character(len=20)               ::  label
+    integer                         ::  z          ! Atomic number
+    real(dp)                        ::  mass
+    real(dp)                        ::  zval       ! Valence charge
+             integer                         ::  norbs=0
+         real(dp), dimension(100)    ::  orb_pop
+  endtype species_info
+
+  integer, public             :: nspecies
+  integer, public             :: npairs
+
+  type(species_info), allocatable, public   ::  species(:)
+end module atm_types
+
+module atmfuncs
+  implicit none
+  private
+  public :: floating, izofis, labelfis, massfis
+
+contains
+  function floating(is)
+    logical floating
+    integer, intent(in) :: is
+
+    floating = izofis(is) < 0
+  end function floating
+
+  function izofis( is )
+    use atm_types, only : species
+    integer :: izofis         ! Atomic number
+    integer, intent(in) :: is ! Species index
+
+    izofis = species(is)%z
+  end function izofis
+
+  function massfis( is )
+    use atm_types, only : species
+    use precision, only : dp
+    real(dp) :: massfis       ! Mass
+    integer, intent(in) :: is ! Species index
+
+    massfis=species(is)%mass
+  end function massfis
+
+  function labelfis ( is )
+    use atm_types, only : species
+    character(len=20)   :: labelfis ! Atomic label
+    integer, intent(in) :: is       ! Species index
+
+    labelfis= species(is)%label
+  end function labelfis
+end module atmfuncs
+
+
+
 module atomlist
   !! This module is intended as a simplification of SIESTA's atomlist module.
   !! This reduces the amount of dependencies needed for the driver.

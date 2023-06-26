@@ -45,7 +45,7 @@ contains
     ! Outputs
     use m_ioxv              , only : ioxv
     use siesta_cml          , only : cml_p, cmlEndStep, mainXML
-    use write_subs          , only : siesta_write_positions
+    use qmmm_write          , only : qmmm_write_positions
 
     implicit none
     integer, intent(inout) :: istep
@@ -141,7 +141,7 @@ contains
 
           if ( lUseZmatrix ) call iozm( 'write', ucell, vcell, xa, foundzm )
             ! This writes the "next_iter" STRUCT and canonical zmatrix files
-            call siesta_write_positions( moved = .true. )
+            call qmmm_write_positions( .true. )
 
             ! Save atomic positions and velocities accumulatively and
             ! accumulate coor in Xmol file for animation
@@ -166,7 +166,7 @@ contains
 
         call ioxv( 'write', ucell, vcell, na_u, isa, iza, xa, va, foundxv )
 
-        call siesta_write_positions( moved = .true. )
+        call qmmm_write_positions( .true. )
         call write_md_record( istep )
       endif
 
@@ -178,7 +178,7 @@ contains
         write(6,'(/,a,f12.3,a)') 'siestaqmmm: Temp_ion =', tempion, ' K'
 
       call ioxv( 'write', ucell, vcell, na_u, isa, iza, xa, va, foundxv )
-      call siesta_write_positions( moved = .true. )
+      call qmmm_write_positions( .true. )
       call write_md_record( istep )
 
     case (3) ! Micro-canonical variable-cell MD (Parrinello-Rahman)
@@ -210,7 +210,7 @@ contains
         endif
 
         call ioxv( 'write', ucell, vcell, na_u, isa, iza, xa, va, foundxv )
-        call siesta_write_positions( moved = .true. )
+        call qmmm_write_positions( .true. )
         call write_md_record( istep )
       endif
 
@@ -223,7 +223,7 @@ contains
         write(6,'(/,a,f12.3,a)') 'siestaqmmm: Temp_ion =', tempion, ' K'
 
       call ioxv( 'write', ucell, vcell, na_u, isa, iza, xa, va, foundxv )
-      call siesta_write_positions( moved = .true. )
+      call qmmm_write_positions( .true. )
       call write_md_record( istep )
 
     case (5)  ! Annealings
@@ -234,7 +234,7 @@ contains
         write(6,'(/,a,f12.3,a)') 'siestaqmmm: Temp_ion =', tempion, ' K'
 
       call ioxv( 'write', ucell, vcell, na_u, isa, iza, xa, va, foundxv )
-      call siesta_write_positions( moved = .true. )
+      call qmmm_write_positions( .true. )
       call write_md_record( istep )
 
     case (6) ! Force-constant-matrix calculation

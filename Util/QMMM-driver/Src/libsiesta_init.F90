@@ -83,7 +83,7 @@ contains
     nspecies = number_of_species()
     allocate( species(nspecies) )
     do ispec = 1, nspecies
-      species(ispec)%vna%cutoff = 10.0_dp
+      !species(ispec)%vna%cutoff = 10.0_dp
     enddo
 
     atmonly = fdf_get( 'Atom-Setup-Only', .false. )
