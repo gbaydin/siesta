@@ -292,6 +292,7 @@ C Sanity checks on values
         basp=>basis_parameters(isp)
 
         basp%label = species_label(isp)
+        basp%ps_file_spec = ps_file_spec(isp)
         basp%z = atomic_number(isp)
         basp%floating = is_floating(isp)
         basp%bessel = is_bessel(isp)
@@ -308,22 +309,25 @@ C Sanity checks on values
           basp%mass = atmass(abs(int(basp%z)))
         endif
 
-        write(6,"(/,a)") " ---- Processing specs for species: " //
-     $                    trim(basp%label)
+        if (.not.basp%bessel) then
+          write(6,"(/,a)") "---- Processing specs for species: " //
+     $        trim(basp%label)
+        endif
+
         if (basp%bessel) then
           ! Initialize a constant pseudo
           call pseudo_init_constant(basp%pseudopotential)
         else if (basp%synthetic) then
           synthetic_atoms = .true.
           ! Will set gs later
-          call pseudo_read(basp%label,basp%pseudopotential,
+          call pseudo_read(basp%ps_file_spec,basp%pseudopotential,
      $         basp%psml_handle,basp%has_psml_ps,
      $         new_grid=reparametrize_pseudos,a=new_a,b=new_b,
      $         rmax=new_rmax,
      $         debugging_enabled=write_ion_plot_files)
         else
           call ground_state(abs(int(basp%z)),basp%ground_state)
-          call pseudo_read(basp%label,basp%pseudopotential,
+          call pseudo_read(basp%ps_file_spec,basp%pseudopotential,
      $         basp%psml_handle,basp%has_psml_ps,
      $         new_grid=reparametrize_pseudos,a=new_a,b=new_b,
      $         rmax=new_rmax,
@@ -490,7 +494,7 @@ C Sanity checks on values
             write(6,'(a,1x,a)')
      .        "WRONG species symbol in PS.KBprojectors:",
      .        trim(fdf_bnames(pline,1))
-            call die()
+            call die("stopping program")
           endif
           basp => basis_parameters(isp)
           basp%nkbshells = fdf_bintegers(pline,1)
@@ -595,7 +599,7 @@ C Sanity checks on values
             write(6,'(a,1x,a)')
      .        "WRONG species symbol in PS.KBprojectors:",
      .        trim(fdf_bnames(pline,1))
-            call die()
+            call die("stopping program")
           endif
           basp => basis_parameters(isp)
           basp%nkbshells = fdf_bintegers(pline,1)
@@ -671,7 +675,7 @@ C Sanity checks on values
          lmax_pseudo = basp%pseudopotential%npotd - 1 
          if (basp%lmxkb > lmax_pseudo) then
             write(6,'(a,i1,a)')
-     .           trim(basp%label) //
+     .           trim(basp%ps_file_spec) //
      .           " pseudopotential only contains V_ls up to l=",
      .           lmax_pseudo, " -- lmxkb reset."
             basp%lmxkb = lmax_pseudo
@@ -703,7 +707,7 @@ C Sanity checks on values
           write(6,'(a,1x,a)')
      .      "WRONG species symbol in PAO.Basis:",
      .      trim(fdf_bnames(pline,1))
-          call die()
+          call die("stopping program")
         endif
 
         basp => basis_parameters(isp)
@@ -1179,7 +1183,7 @@ c given by the general input PAO.BasisSize, or its default value.
             write(6,'(a,1x,a)')
      .        "WRONG species symbol in PAO.BasisSizes:",
      .        trim(fdf_bnames(pline,1))
-            call die()
+            call die("stopping program")
           else
             basp => basis_parameters(isp)
             basp%basis_size = fdf_bnames(pline,2)
@@ -1354,7 +1358,7 @@ c Reads fdf block. Not necessarily all species have to be given.
           if (isp .eq. 0) then
             write(6,'(a,1x,a)') "WRONG species symbol in PS.lmax:",
      .                           trim(fdf_bnames(pline,1))
-            call die()
+            call die("stopping program")
           else
             basp => basis_parameters(isp)
             basp%lmxkb_requested = fdf_bintegers(pline,1)
@@ -1453,7 +1457,7 @@ c (according to atmass subroutine).
      .    '  TZDP, TZP2, TZ2P',
      .    '  TZTP, TZP3, TZ3P'
 
-        call die()
+        call die("stopping program")
       endif
 
       end subroutine size_name
@@ -1478,7 +1482,7 @@ c (according to atmass subroutine).
      .    'type_name: Incorrect basis-type option specified,',
      .    ' active options are:',
      .    'NODES','SPLIT','SPLITGAUSS','NONODES','FILTERET'
-         call die
+         call die("stopping program")
       endif
 
       end subroutine type_name
@@ -1509,7 +1513,7 @@ c (according to atmass subroutine).
         write(6,'(2a)')
      .    'ERROR Fractional semicore charge for species ',
      .    basp%label
-        call die()
+        call die("stopping program")
       endif
 
       charge_loc = Zval_vps-Zval
@@ -1546,7 +1550,7 @@ c (according to atmass subroutine).
          if (basp%bessel) then
             write(6,'(2a)') basp%label,
      .      ' must be in PAO.Basis (it is a floating Bessel function)'
-            call die()
+            call die("stopping program")
          endif
          !
          ! Set the default max l 

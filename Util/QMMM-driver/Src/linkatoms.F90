@@ -152,7 +152,7 @@ contains
       write(6,'(a)') 'read:     - NotScaledCartesianBohr (or Bohr)'
       write(6,'(a)') 'read:     - NotScaledCartesianAng (or Ang) '
       write(6,"('read: ',73(1h*))")
-      call die()
+      call die( 'Error reading link atoms - Wrong AtomicCoordinatesFormat.' )
     endif
 
     if ( fdf_block_qmmm('SpecialLinkAtoms',iunit) ) then

@@ -765,9 +765,9 @@ libraries and how each of them may be added to the compilation step
 (\file{arch.make}).
 
 {\bf NOTE:} The \emph{required} libraries: \program{xmlf90},
-\program{libPSML}, and  \program{libGridXC}, can be installed
-on-the-fly (follow instructions in the top-level \program{INSTALL}
-file).
+\program{libPSML}, \program{libfdf}, and \program{libGridXC}, can be
+installed on-the-fly (follow instructions in the top-level
+\program{INSTALL} file).
 
 \siesta\ is distributed with scripts that install the most useful
 libraries. These installation scripts may be located in the
@@ -810,6 +810,11 @@ installation scripts finishe by telling \emph{what} to add to the
 
   To easily install \program{libPSML} please see the installation file:
   \shell{Docs/install\_psml.bash}.
+
+  \item[libfdf] %
+  \index{External library!libfdf}%
+  is required to parse fdf files and handle the options in them.
+  (\href{https://gitlab.com/siesta-project/libraries/libfdf})
 
   \item[libGridXC] %
   \index{External library!libGridXC}%
@@ -1420,7 +1425,7 @@ the simulation to be performed.
 This file is written in a special format called FDF, developed by
 Alberto Garc\'{\i}a and Jos\'e M. Soler. This format allows data to be
 given in any order, or to be omitted in favor of default values.
-Refer to documentation in $\sim$/siesta/Src/fdf for details.
+Refer to documentation of \program{libfdf} for details.
 Here we offer a glimpse of it through the following rules:
 
 \begin{itemize}
@@ -1655,28 +1660,38 @@ default if a given tag is not found when needed (see \file{fdf.log}).
 
   \begin{fdfexample}
      %block ChemicalSpecieslabel
-        1   6   C
+        1   6   C    pbe/C.psml
         2  14   Si
-        3  14   Si_surface
+        3  14   Si_surface  Si.psf
      %endblock ChemicalSpecieslabel
   \end{fdfexample}
   The first number in a line is the species number, it is followed by
-  the atomic number, and then by the desired label. This label will be
-  used to identify corresponding files, namely, pseudopotential file,
-  user basis file, basis output file, and local pseudopotential output
-  file.
+  the atomic number, and then by the desired unique label. This label
+  will be used to identify each species. For example the label is the
+  equivalent label name that should be found in the \fdf{PAO!Basis}
+  block.
 
   This construction allows you to have atoms of the same species but
   with different basis or pseudopotential, for example.
 
-  Negative atomic numbers are used for \emph{ghost}
-  atoms\index{ghost atoms} (see \fdf{PAO!Basis}).
+  Optionally, a string \textit{ps-file-spec} after the species name
+  determines the pseudopotential file to be used.  In the example
+  above, the \shell{C} atoms will use the pseudopotential file
+  \shell{pbe/C.psml} (with reference to the current directory), and
+  both the \shell{Si} and the \shell{Si\_surface} species will use a
+  pseudopotential file named \shell{Si.psf}. See
+  section~\ref{ps-handling} for a full discussion of options.
 
-  For atomic numbers over $200$ or below $-200$ you should read \fdf{SyntheticAtoms}.
+  Negative atomic numbers are used for \emph{ghost} atoms\index{ghost
+      atoms} (see \fdf{PAO!Basis}).
+
+  For atomic numbers over $200$ or below $-200$ you should read
+  \fdf{SyntheticAtoms}.
 
   \note This block is mandatory.
 
 \end{fdfentry}
+
 
 
 \begin{fdfentry}{SyntheticAtoms}[block]
@@ -1802,6 +1817,7 @@ default if a given tag is not found when needed (see \file{fdf.log}).
 
 
 \subsection{Pseudopotentials}
+\label{ps-handling}
 \index{pseudopotential!generation}
 
 \siesta\ uses pseudopotentials to represent the electron-ion
@@ -1809,21 +1825,51 @@ interaction (as do most plane-wave codes and in contrast to so-called
 ``all-electron'' programs). In particular, the pseudopotentials are of
 the ``norm-conserving'' kind.
 
-The pseudopotentials will be read by \siesta\ from different files, one
-for each defined species (species defined either in block
+The pseudopotentials will be read by \siesta\ from different files, according
+to the species information in the block
 \fdf{ChemicalSpeciesLabel}).\index{pseudopotential!files}
+Recall that an optional \textit{ps-file-spec} can be present for each
+species. If absent, \textit{ps-file-spec} defaults to the species'
+label (\textit{Chemical\_label}).
+
 The name of the files can be:
 \begin{itemize}
 
-\item \textit{Chemical\_label}\texttt{.vps} (unformatted) or
-\item \textit{Chemical\_label}\texttt{.psf} (ASCII) or
-\item \textit{Chemical\_label}\texttt{.psml} (PSML format)
+\item \textit{ps-file-spec}\texttt{.vps} (unformatted) or
+\item \textit{ps-file-spec}\texttt{.psf} (ASCII) or
+\item \textit{ps-file-spec}\texttt{.psml} (PSML format)
 
 \end{itemize}
 
 \noindent
-where \textit{Chemical\_label} corresponds to the label defined in the
-\fdf{ChemicalSpeciesLabel} block.
+
+Files are searched by default in the current directory. In addition,
+the environment variable \shell{SIESTA\_PS\_PATH} can be used to
+provide a set of alternate paths in which to search for files.
+
+The rules for pseudopotential file discovery, given
+\textit{ps-file-spec}, are:
+
+\begin{itemize}
+  \item If \textit{ps-file-spec} does not have an extension, the
+        following rules are applied in turn adding each of \shell{.vps,.psf,.psml}
+        to \textit{ps-file-spec}, in that order of preference. The
+        search ends with the first finding.
+
+  \item If \textit{ps-file-spec} is not an absolute path,
+    (e.g. \shell{Si} or \shell{C.psf}, or \shell{pbe/C.psml}), the
+    search is done on the implied path (i.e. with reference to the
+    current directory), and in each of the sections in
+    \shell{SIESTA\_PS\_PATH} with \textit{ps-file-spec} (and possibly
+    an extension) appended.
+
+  \item If \textit{ps-file-spec} is an absolute path,
+    (e.g. \shell{/home/user/Si} or \shell{/data/ps/C.psml}, the
+    search is done \emph{only} in the path, possibly with
+    an extension  appended.
+\end{itemize}
+
+
 
 \index{pseudopotential!ATOM code}
 Pseudopotential files in the \shell{.psf} format  can be generated by the \program{ATOM} program,
@@ -3312,7 +3358,7 @@ Firstly, the size of the cell itself should be specified, using some
 combination of the options \fdf{LatticeConstant},
 \fdf{LatticeParameters}, and \fdf{LatticeVectors}, and
 \fdf{SuperCell}.  If nothing is specified, \siesta\ will construct a
-cubic cell in which the atoms will reside as a cluster.
+cubic cell in which the atoms will reside as a cluster (a molecule).
 
 Secondly, the positions of the atoms within the cells must be
 specified, using either the traditional \siesta\ input format (a
@@ -3320,21 +3366,19 @@ modified xyz format) which must be described within a
 \fdf{AtomicCoordinatesAndAtomicSpecies} block.
 
 \begin{fdfentry}{LatticeConstant}[length]
+  \fdfdepend{LatticeParameters,LatticeVectors}
 
   Lattice constant. This is just to define the scale of the lattice
   vectors.
 
-  \textit{Default value:} Minimum size to include the system (assumed
-  to be a molecule) without intercell interactions, plus 10\%.
-
-  \note A LatticeConstant value, even if redundant, might be needed
-  for other options, such as the units of the $k$-points used for
-  band-structure calculations. This mis-feature will be corrected in
-  future versions.
+  \note This defaults to $1\,\mathrm{Ang}$ when used in combination
+  with \fdf{LatticeParameters} or \fdf{LatticeVectors}. Otherwise it
+  is not used.
 
 \end{fdfentry}
 
 \begin{fdfentry}{LatticeParameters}[block]
+  \fdfdepend{LatticeConstant}
 
   Crystallographic way of specifying the lattice vectors, by giving
   six real numbers: the three vector modules, $a$, $b$, and $c$, and
@@ -3342,7 +3386,7 @@ modified xyz format) which must be described within a
   $\beta$, and $\gamma$. The three modules are in units of
   \fdf{LatticeConstant}, the three angles are in degrees.
 
-  This defaults to a square cell with side-lengths equal to \fdf{LatticeConstant}.
+  For example a square cell with side-lengths equal to \fdf{LatticeConstant}.
   \begin{fdfexample}
     1.0  1.0  1.0   90.  90.  90.
   \end{fdfexample}
@@ -3350,21 +3394,19 @@ modified xyz format) which must be described within a
 \end{fdfentry}
 
 \begin{fdfentry}{LatticeVectors}[block]
+  \fdfdepend{LatticeConstant}
 
-  The cell vectors are read in units of the lattice constant defined
-  above.  They are read as a matrix \texttt{CELL(ixyz,ivector)}, each
-  vector being one line.
+  The cell vectors are read in units of the lattice constant,
+  \fdf{LatticeConstant} which defaults to $1\,\mathrm{Ang}$.
 
-  This defaults to a square cell with side-lengths equal to \fdf{LatticeConstant}.
+  They are read as a matrix with each vector being one line.
+
+  For example a square cell with side-lengths equal to \fdf{LatticeConstant}.
   \begin{fdfexample}
     1.0  0.0  0.0
     0.0  1.0  0.0
     0.0  0.0  1.0
   \end{fdfexample}
-
-  \noindent
-  If the \fdf{LatticeConstant} default is used, the default of
-  \fdf{LatticeVectors} is still diagonal but not necessarily cubic.
 
 \end{fdfentry}
 
@@ -7063,19 +7105,25 @@ system sizes) would not benefit from the O(N) or PEXSI solvers.
     \fdfindex*{Diag!Algorithm:ELPA-1stage}%
     \fdfdepend{NumberOfEigenStates}
 
-    Use the ELPA\cite{ELPA,ELPA-1} 1-stage solver. Requires
-    compilation of \siesta\ with ELPA, see Sec.~\ref{sec:libs}.
+    Use the ELPA\cite{ELPA,ELPA-1} 1-stage solver. Requires compilation
+    of \siesta\ with ELPA, see Sec.~\ref{sec:libs}.
 
-    Not compatible with \fdf{Diag!ParallelOverK}.
+    This option is not compatible with \fdf{Diag!ParallelOverK}. In
+    addition, when using a GPU-enabled version of ELPA it is important
+    to verify that \fdf{Diag.BlockSize} is a power of 2; if not,
+    ELPA will only run on CPU.
 
     \option[ELPA|ELPA-2stage]%
     \fdfindex*{Diag!Algorithm:ELPA-2stage}%
     \fdfdepend{NumberOfEigenStates}
 
-    Use the ELPA\cite{ELPA,ELPA-1} 2-stage solver. Requires
-    compilation of \siesta\ with ELPA, see Sec.~\ref{sec:libs}.
+    Use the ELPA\cite{ELPA,ELPA-1} 2-stage solver. Requires compilation
+    of \siesta\ with ELPA, see Sec.~\ref{sec:libs}.
 
-    Not compatible with \fdf{Diag!ParallelOverK}.
+    This option is not compatible with \fdf{Diag!ParallelOverK}. In
+    addition, when using a GPU-enabled version of ELPA it is important
+    to verify that \fdf{Diag.BlockSize} is a power of 2; if not,
+    ELPA will only run on CPU.
 
   \end{fdfoptions}
 
@@ -7100,7 +7148,7 @@ system sizes) would not benefit from the O(N) or PEXSI solvers.
 
 \end{fdfentry}
 
-\begin{fdflogicalF}{Diag!ELPA!UseGPU}
+\begin{fdflogicalF}{Diag!ELPA!GPU}
 
   Newer versions of the ELPA library have optional support for GPUs.
   This flag will request that GPU-specific code be used by the
@@ -9795,6 +9843,128 @@ or interpolation of bands), can be downloaded from
 \end{fdfentry}
 
 
+\subsubsection{Bulk current}
+
+\siesta\ enables a crude way of calculating a bulk current. The basic
+principle may be understood from basic condensed matter physics by
+filling all right-moving states up to $E_F + V/2$ and emptying all
+left-moving states down to $E_F - V/2$ (for a positively defined
+$V$).
+
+When using this method the resulting eigenvalue spectrum in
+\sysfile{EIG} contains the shifted eigenvalues corresponding to
+whether they are left/right movers.
+
+The occupation function for left/right movers uses that provided in
+\fdf{OccupationFunction}.
+
+\begin{fdfentry}{BulkBias!Voltage}[energy]<$0.\,\mathrm{eV}$>
+  \fdfdepend{BulkBias!Direction,Diag!ParallelOverK,TimeReversalSymmetryForKpoints}
+
+  The applied bias shift in the band-structure. All right-moving
+  states will be shifted halve this value down in energy (more
+  filled), while all left-moving states will be shifted halve this
+  value up in energy (less filled).
+
+  Since states are filled differently close to the Fermi level it is
+  imperative that the $\mathbf k$-point sampling is very high to
+  discretize the integration around the Fermi level sufficiently.
+
+  \note this requires \fdf{Diag!ParallelOverK} to be set to \fdftrue,
+  and \fdf{TimeReversalSymmetryForKpoints} to be set to \fdffalse.
+
+\end{fdfentry}
+
+\begin{fdfentry}{BulkBias!Direction}[block]
+  \fdfdepend{BulkBias!Tolerance}
+
+  The direction in which the electrons are moving. All electrons having
+  velocities with a positive projection onto this direction are
+  considered ``right-movers'' while all having a negative projection
+  are considered ``left-movers'':
+  \begin{equation}
+    \label{eq:bulk-bias:projection}
+    p = \mathbf v \cdot \hat{\mathbf V},
+  \end{equation}
+  where $\mathbf v$ is the band velocity and $\hat{\mathbf V}$ is the
+  bias unit vector.
+
+  An example of a direction pointing along the diagonal $xy$
+  direction. Internally the direction will be normalized.
+  \begin{fdfexample}
+    %block BulkBias.Direction
+      1. 1. 0.
+    %endblock
+  \end{fdfexample}
+
+\end{fdfentry}
+
+\begin{fdfentry}{BulkBias!Tolerance}[real]<$10^{-15}$>
+
+  The tolerance used for determining whether the velocity projection
+  is positive or negative. States with projections below this tolerance
+  value will not be shifted.
+
+  This value may be regarded as the velocity in atomic units and thus
+  having a larger value will only shift eigenstates with higher
+  velocities projected onto the potential-direction. The current value
+  corresponds roughly to a velocity of
+  $1\cdot10^{-11}\,\mathrm{Ang}/\mathrm{ps}$.
+
+\end{fdfentry}
+
+\begin{fdflogicalT}{BulkBias!Current}
+
+  Calculate and print out the bulk-bias current during each SCF and
+  also correct the total energy with respect to the applied bias.
+  The calculated current is given by the expression:
+  \begin{align}
+    p_{\mathbf k,i} &=\mathbf{v}_{\mathbf k,i}\cdot \hat{\mathbf V}
+    \\
+    \label{eq:bulk-bias:current}
+    I(V) &= \frac{2e}{\Omega}\sum_i\int\!\!\mathrm{d}\mathbf k\,\,
+    p_{\mathbf k,i} \Theta(p_{\mathbf k,i})
+    \left[ n_F(\epsilon_{\mathbf k,i} - V/2) - n_F(\epsilon_{\mathbf k,i} + V/2)\right],
+  \end{align}
+  where $\mathbf{v}_{\mathbf k,i}$ is the velocity of the $i$th
+  eigenstate at $\mathbf k$, $\hat{\mathbf V}$ is the velocity unit
+  vector describing the direction of the field. $\Theta(x)$ is the
+  heaviside step function. Finally $\Omega$ is the Brillouin zone
+  volume which depends on the dimensionality of the system:
+  \begin{description}
+    \item[1D] $\Omega$ has unit length, and the resulting current is
+    in $\mathrm A$,
+
+    \item[2D] $\Omega$ has unit area, and the resulting current is
+    $\mathrm A/\AA$,
+
+    \item[3D] $\Omega$ has unit volume, and the resulting current is
+    $\mathrm A/\AA^2$.
+
+  \end{description}
+  The factor $2$ comes from spin degeneracy and is neglected in
+  polarized and non-colinear calculations.
+
+  When this is \fdftrue\ the free energy will be corrected with the
+  following:
+  \begin{equation}
+    \label{eq:EbV}
+    E_{\mathrm{bV}} = - V/2 ( q^+ - q^-),
+  \end{equation}
+  where $q^{+/-}$ refer to the charges positively/negatively along the
+  applied bias. If this option is \fdffalse\ \siesta\ cannot calculate the
+  energy correction and $E_{\mathrm{bV}} = 0$. Users are encouraged to
+  have this to \fdftrue\ but may for parameter searches turn this off
+  to speed up calculations.
+
+  For non-colinear calculations the spin-alignment of the current is
+  also calculated.
+
+  \note there is a slight performance penalty of calculating the
+  current in the SCF. It requires the calculation of the velocities
+  one more time, however, it should be a relatively small overhead.
+
+\end{fdflogicalT}
 
 
 \subsection{Output of charge densities and potentials on the grid}
@@ -10628,46 +10798,54 @@ implemented, selected by
 
     \option[CG]%
     \fdfindex*{MD.TypeOfRun:CG}%
-
-    Coordinate optimization by conjugate gradients). Optionally (see
-    variable \fdf{MD.VariableCell} below), the optimization can include the
-    cell vectors.
+    Performs an atomic coordinates optimization by using the conjugate gradients
+    method. If \fdf{MD.VariableCell} is enabled (see below), the optimization
+    includes the cell vectors.
 
     \option[Broyden]%
     \fdfindex*{MD.TypeOfRun:Broyden}%
-    Coordinate optimization by a modified Broyden scheme). Optionally,
-    (see variable \fdf{MD.VariableCell} below), the optimization can
-    include the cell vectors.
+    Performs an atomic coordinates optimization by using a modified Broyden
+    method, which falls within the Quasi-Newton family of algorithms. If
+    \fdf{MD.VariableCell} is enabled (see below), the optimization includes
+    the cell vectors.
 
     \option[FIRE]%
     \fdfindex*{MD.TypeOfRun:FIRE}%
-    Coordinate optimization by Fast Inertial Relaxation Engine (FIRE)
-    (E. Bitzek et al, PRL 97, 170201, (2006)).  Optionally, (see
-    variable \fdf{MD.VariableCell} below), the optimization can
-    include the cell vectors.
+    Performs an atomic coordinates optimization by using the Fast Inertial
+    Relaxation Engine (E. Bitzek et al, PRL 97, 170201, (2006)). If
+    \fdf{MD.VariableCell} is enabled (see below), the optimization includes
+    the cell vectors.
+    FIRE avoids the need for linear search, thus making each individual iteration
+    faster when compared to Quasi-Newton methods. However, it also needs more
+    iterations to converge, so its efficiency is system-dependent.
 
     \option[Verlet]%
     \fdfindex*{MD.TypeOfRun:Verlet}%
-    Standard Verlet algorithm MD
+    Standard Velocity-Verlet algorithm for NVE molecular dynamics.
 
     \option[Nose]%
     \fdfindex*{MD.TypeOfRun:Nose}%
-    MD with temperature controlled  by means of a Nos\'e
-    thermostat
+    Constant temperature (NVT) MD with using a Nos\'e thermostat.
 
     \option[ParrinelloRahman]%
     \fdfindex*{MD.TypeOfRun:ParrinelloRahman}%
-    MD with pressure controlled by the Parrinello-Rahman method
+    Constant pressure (NPE) MD, controlled by the Parrinello-Rahman method.
 
     \option[NoseParrinelloRahman]%
     \fdfindex*{MD.TypeOfRun:NoseParrinelloRahman}%
-    MD with temperature controlled by means of a Nos\'e thermostat and
-    pressure controlled by the Parrinello-Rahman method
+    Constant temperature and pressure (NPT) MD using both methods above, the
+    Nos\'e thermostat and the Parrinello-Rahman method.
 
     \option[Anneal]%
     \fdfindex*{MD.TypeOfRun:Anneal}%
-    MD with annealing to a desired temperature and/or pressure (see
-    variable \fdf{MD.AnnealOption} below)
+    Constant temperature and/or pressure MD (see the variable
+    \fdf{MD.AnnealOption} below), using a very simple velocity
+    rescaling method. It should be used to quickly equilibrate a system
+    to a desired temperature and pressure; however, atomic velocities
+    resulting from this option are non-canonical and thus tend to
+    produce physically-inaccurate results. Therefore, it is strongly
+    recommended to change to the Nos\'e and/or ParrinelloRahman options
+    for production MD runs after the equilibration is done.
 
     \option[FC]%
     \fdfindex*{MD.TypeOfRun:FC}%
@@ -11460,6 +11638,10 @@ involving molecules.
   \note \siesta\ prints out a small section of how the constraints are
   recognized.
 
+  \def\directionalconstraint{\note these specifications are apt for \emph{directional}
+    constraints.}
+
+
   \begin{fdfoptions}
     \option[atom|position]%
     Fix certain atomic coordinates.
@@ -11520,23 +11702,22 @@ involving molecules.
 
     \end{fdfoptions}
 
-    \note these specifications are apt for \emph{directional}
-    constraints.
+    \directionalconstraint
+
 
     \option[Z]%
     Equivalent to \fdf*{atom} with all indices of the atoms that
     have atomic number equal to the specified number.
 
-    \note this specification is apt for \emph{directional}
-    constraints.
+    \directionalconstraint
+
 
     \option[species-i]%
     Equivalent to \fdf*{atom} with all indices of the atoms that
     have species according to the \fdf{ChemicalSpeciesLabel} and
     \fdf{AtomicCoordinatesAndAtomicSpecies}.
 
-    \note this specification is apt for \emph{directional}
-    constraints.
+    \directionalconstraint
 
 
     \option[center]%
@@ -11545,8 +11726,7 @@ involving molecules.
 
     Atomic indices may be specified according to \fdf*{atom}.
 
-    \note this specification is apt for \emph{directional}
-    constraints.
+    \directionalconstraint
 
 
     \option[rigid|molecule]%
@@ -11557,8 +11737,7 @@ involving molecules.
 
     Atomic indices may be specified according to \fdf*{atom}.
 
-    \note this specification is apt for \emph{directional}
-    constraints.
+    \directionalconstraint
 
 
     \option[rigid-max|molecule-max]%
@@ -11568,6 +11747,8 @@ involving molecules.
     be expanded to act on all atoms specified.
 
     Atomic indices may be specified according to \fdf*{atom}.
+
+    \directionalconstraint
 
 
     \option[cell-angle]%
@@ -11686,15 +11867,18 @@ involving molecules.
 
   Finally, the \emph{directional} constraint is an important and often
   useful feature.
-  %
+  The directional constraints will subtract the force projected onto
+  the direction specified. Hence an $x$ directional constraint will
+  remove the force component along the $x$ direction $f_x\to 0$.
+
   When relaxing complex structures it may be advantageous to first
-  relax along a given direction (where you expect the stress to be
+  relax along a given direction (where you expect the stress to be the
   largest) and subsequently let it fully relax. Another example would
   be to relax the binding distance between a molecule and a surface,
   before relaxing the entire system by forcing the molecule and
   adsorption site to relax together.
   %
-  To use directional constraint one may provide an additional 3
+  To use directional constraints one may provide an additional 3
   \emph{reals} after the \fdf*{atom}/\fdf*{rigid}.
   For instance in the previous example (benzene) one may first relax
   all Hydrogen atoms along the $y$ and $z$ Cartesian vector by
@@ -11714,6 +11898,10 @@ involving molecules.
       Z 1 1. 1. 0.
     %endblock
   \end{fdfexample}
+
+  Therefore the directional constraint will remove the force
+  components that projects onto the direction specified.
+
 
 \end{fdfentry}
 

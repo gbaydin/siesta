@@ -43,11 +43,9 @@ list(
   APPEND
   sources
   ${top_srcdir}/alloc.F90
-  ${top_srcdir}/alloc_error_report.F
-  ${top_srcdir}/alloc_memory_event.F
+  ${top_srcdir}/alloc_handlers_m.F90
   ${top_srcdir}/broadcast_fdf_struct.F90
   ${top_srcdir}/broyden_optim.F
-  ${top_srcdir}/bye.F
   ${top_srcdir}/cell_broyden_optim.F
   ${top_srcdir}/cell_fire_optim.F
   ${top_srcdir}/cellsubs.f
@@ -63,7 +61,6 @@ list(
   ${top_srcdir}/constr.f
   ${top_srcdir}/coor.F
   ${top_srcdir}/densematrix.f90
-  ${top_srcdir}/die.F
   ${top_srcdir}/digcel.f
   ${top_srcdir}/dynamics.f
   ${top_srcdir}/fdf_extra.F90
@@ -128,7 +125,6 @@ list(
   ${top_srcdir}/periodic_table.f
   ${top_srcdir}/pixmol.f
   ${top_srcdir}/precision.F
-  ${top_srcdir}/psml_die.F90
   ${top_srcdir}/pxf.F90
   ${top_srcdir}/randomg.f90
   ${top_srcdir}/read_options.F90
@@ -141,10 +137,11 @@ list(
   ${top_srcdir}/siesta_cml.f90
   ${top_srcdir}/siesta_cmlsubs.F90
   ${top_srcdir}/siesta_geom.F90
+  ${top_srcdir}/siesta_handlers_m.F90
   ${top_srcdir}/siesta_options.F90
   ${top_srcdir}/simple-version.F90
   ${top_srcdir}/sockets.c
-  ${top_srcdir}/sys.F
+  ${top_srcdir}/libsys/sys.F90
   ${top_srcdir}/timer.F90
   ${top_srcdir}/timer_tree.f90
   ${top_srcdir}/timestamp.f90
@@ -200,22 +197,23 @@ target_compile_definitions(
 target_link_libraries(
   siesta_qmmm
   PRIVATE
-  OpenMP::OpenMP_Fortran
-  fdf
+  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
+  libfdf::libfdf
   libgridxc::libgridxc
   libpsml::libpsml
+  ${PROJECT_NAME}-libsys
   ${PROJECT_NAME}-libncps
   ${PROJECT_NAME}-libpsop
   ${PROJECT_NAME}-libms
-  "$<$<BOOL:${WITH_LUA}>:flook::flook>"
-  "$<$<BOOL:${WITH_MPI}>:mpi_siesta>"
-  "$<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>"
-  "$<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>"
-  "$<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libfdict>"
-   $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
-  "$<$<BOOL:${WITH_MPI}>:Scalapack::Scalapack>"
-  "$<$<BOOL:${WITH_DFTD3}>:s-dftd3::s-dftd3>"
+  $<$<BOOL:${WITH_FLOOK}>:flook::flook>
+  $<$<OR:$<BOOL:${WITH_NCDF}>,$<BOOL:${WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
+  $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
+  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
+  $<$<BOOL:${WITH_DFTD3}>:s-dftd3::s-dftd3>
   LAPACK::LAPACK
+  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
  )
 
 

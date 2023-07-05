@@ -48,3 +48,12 @@ contains
   subroutine read_hartree_add( )
   end subroutine read_hartree_add
 end module m_hartree_add
+
+module velocity_shift_m
+  implicit none
+  private
+  public :: read_velocity_shift
+contains
+  subroutine read_velocity_shift()
+  end subroutine read_velocity_shift
+end module velocity_shift_m

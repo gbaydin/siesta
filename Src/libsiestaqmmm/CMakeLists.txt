@@ -35,6 +35,6 @@ target_compile_definitions(
 target_link_libraries(
   ${PROJECT_NAME}-libsiestaqmmm
   PRIVATE
-  OpenMP::OpenMP_Fortran
-  fdf
+  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  libfdf::libfdf
 )
