@@ -36,12 +36,10 @@ module units_legacy_m
   public :: inquire_unit
 
   ! Data generated from table: legacy
-  integer, parameter :: nu = 89
+  integer(ip), parameter :: nu = 134
   character(8), save :: dimm(nu)
   character(10), save :: name(nu)
   real(dp), save :: unit(nu)
-  integer :: iu
-
   data (dimm(iu), name(iu), unit(iu), iu=1, 3) / &
       'mass    ', 'g         ', 1.d-3, &
       'mass    ', 'kg        ', 1.d0, &
@@ -160,6 +158,60 @@ module units_legacy_m
   data (dimm(iu), name(iu), unit(iu), iu=88, 89) / &
       'bfield  ', 'Tesla     ', 1., &
       'bfield  ', 'G         ', 1.d-4 /
+
+  data (dimm(iu), name(iu), unit(iu), iu=90, 99) / &
+      'byte    ', 'byte      ', 1.00000000000000000e+00_dp, &
+      'byte    ', 'kB        ', 1.d3, &
+      'byte    ', 'kiB       ', 1.02400000000000000e+03_dp, &
+      'byte    ', 'MB        ', 1.d6, &
+      'byte    ', 'MiB       ', 1.04857600000000000e+06_dp, &
+      'byte    ', 'GB        ', 1.d9, &
+      'byte    ', 'GiB       ', 1.07374182400000000e+09_dp, &
+      'byte    ', 'TB        ', 1.d12, &
+      'byte    ', 'TiB       ', 1.09951162777600000e+12_dp, &
+      'byte    ', 'PB        ', 1.d15 /
+  data (dimm(iu), name(iu), unit(iu), iu=100, 100) / &
+      'byte    ', 'PiB       ', 1.12589990684262400e+15_dp /
+
+  data (dimm(iu), name(iu), unit(iu), iu=101, 110) / &
+      'velocity', 'm/s       ', 1.d0, &
+      'velocity', 'cm/s      ', 1.d-2, &
+      'velocity', 'mm/s      ', 1.d-3, &
+      'velocity', 'nm/s      ', 1.d-9, &
+      'velocity', 'Ang/ns    ', 1.d-1, &
+      'velocity', 'Ang/ps    ', 1.d2, &
+      'velocity', 'Ang/fs    ', 1.d5, &
+      'velocity', 'Bohr/ns   ', 0.529177d-1, &
+      'velocity', 'Bohr/ps   ', 0.529177d2, &
+      'velocity', 'Bohr/fs   ', 0.529177d5 /
+
+  data (dimm(iu), name(iu), unit(iu), iu=111, 120) / &
+      'freq    ', '1/s       ', 1.d0, &
+      'freq    ', '1/ns      ', 1.d9, &
+      'freq    ', '1/ps      ', 1.d12, &
+      'freq    ', '1/Ang     ', 1.d10, &
+      'freq    ', '1/Bohr    ', 1.88972687777435532e+10_dp, &
+      'freq    ', '1/fs      ', 1.d15, &
+      'freq    ', 's**-1     ', 1.d0, &
+      'freq    ', 's^-1      ', 1.d0, &
+      'freq    ', 's-1       ', 1.d0, &
+      'freq    ', 'ns**-1    ', 1.d9 /
+  data (dimm(iu), name(iu), unit(iu), iu=121, 130) / &
+      'freq    ', 'ns^-1     ', 1.d9, &
+      'freq    ', 'ns-1      ', 1.d9, &
+      'freq    ', 'ps**-1    ', 1.d12, &
+      'freq    ', 'ps^-1     ', 1.d12, &
+      'freq    ', 'ps-1      ', 1.d12, &
+      'freq    ', 'Ang**-1   ', 1.d10, &
+      'freq    ', 'Ang^-1    ', 1.d10, &
+      'freq    ', 'Ang-1     ', 1.d10, &
+      'freq    ', 'Bohr**-1  ', 1.88972687777435532e+10_dp, &
+      'freq    ', 'Bohr^-1   ', 1.88972687777435532e+10_dp /
+  data (dimm(iu), name(iu), unit(iu), iu=131, 134) / &
+      'freq    ', 'Bohr-1    ', 1.88972687777435532e+10_dp, &
+      'freq    ', 'fs**-1    ', 1.d15, &
+      'freq    ', 'fs^-1     ', 1.d15, &
+      'freq    ', 'fs-1      ', 1.d15 /
 
 contains
 

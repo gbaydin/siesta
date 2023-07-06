@@ -373,6 +373,76 @@ def torque_codata2018():
     return torque
 
 
+def velocity_legacy():
+    velocity = OrderedDict()
+    velocity["m/s"] = "1.d0"
+    velocity["cm/s"] = "1.d-2"
+    velocity["mm/s"] = "1.d-3"
+    velocity["nm/s"] = "1.d-9"
+    velocity["Ang/ns"] = "1.d-1"
+    velocity["Ang/ps"] = "1.d2"
+    velocity["Ang/fs"] = "1.d5"
+    velocity["Bohr/ns"] = "0.529177d-1"
+    velocity["Bohr/ps"] = "0.529177d2"
+    velocity["Bohr/fs"] = "0.529177d5"
+    return velocity
+
+def velocity_codata2018():
+    global units
+    length = units["length"]
+    time = units["time"]
+    velocity = OrderedDict()
+    velocity["m/s"] = "1.d0"
+    velocity["cm/s"] = "1.d-2"
+    velocity["mm/s"] = "1.d-3"
+    velocity["nm/s"] = "1.d-9"
+    velocity["Ang/ns"] = "1.d-1"
+    velocity["Ang/ps"] = "1.d2"
+    velocity["Ang/fs"] = "1.d5"
+    velocity["Bohr/ns"] = float(length["Bohr"]) / float(time["ns"])
+    velocity["Bohr/ps"] = float(length["Bohr"]) / float(time["ps"])
+    velocity["Bohr/fs"] = float(length["Bohr"]) / float(time["fs"])
+    return velocity
+
+
+def freq_legacy():
+    global units
+    length = units["length"]
+
+    freq = OrderedDict()
+    freq["1/s"] = "1.d0"
+    freq["1/ns"] = "1.d9"
+    freq["1/ps"] = "1.d12"
+    freq["1/Ang"] = "1.d10"
+    freq["1/Bohr"] = 1/float(length["Bohr"])
+    freq["1/fs"] = "1.d15"
+    for f in list(freq.keys()):
+        freq[f"{f[2:]}**-1"] = freq[f]
+        freq[f"{f[2:]}^-1"] = freq[f]
+        freq[f"{f[2:]}-1"] = freq[f]
+    return freq
+
+freq_codata2018 = freq_legacy
+
+
+def byte_legacy():
+    byte = OrderedDict()
+    byte["byte"] = 1
+    byte["kB"] = "1.d3"
+    byte["kiB"] = 1024
+    byte["MB"] = "1.d6"
+    byte["MiB"] = 1024**2
+    byte["GB"] = "1.d9"
+    byte["GiB"] = 1024**3
+    byte["TB"] = "1.d12"
+    byte["TiB"] = 1024**4
+    byte["PB"] = "1.d15"
+    byte["PiB"] = 1024**5
+    return byte
+
+byte_codata2018 = byte_legacy
+
+
 def bfield_legacy():
     bfield = OrderedDict()
     bfield["Tesla"] = '1.'
@@ -387,7 +457,8 @@ for t in ("mass", "length",
           "energy", "time", "force",
           "pressure", "surftens", "charge", "dipole",
           "mominert", "efield", "angle", "torque",
-          "bfield"
+          "bfield", "byte",
+          "velocity", "freq",
         ):
     units[t] = get_table(t)
 
@@ -439,7 +510,7 @@ if args.out_format == "fortran":
         def p(unit):
             return unit
     # Now write everything
-    ind = ' ' * 6
+    ind = ' ' * 2
     print(ind + '! Data generated from table: {}'.format(args.table))
     print(ind + 'integer(ip), parameter :: nu = {}'.format(total_units(units)))
     print(ind + 'character({}), save :: dimm(nu)'.format(dimm_l))
@@ -451,7 +522,7 @@ if args.out_format == "fortran":
     fmt_f = "'{0:" + str(dimm_l) + "s}', '{1:" + str(name_l) + "s}', {2:<.17e}_dp"
 
     def get_line(field, unit, val):
-        if isinstance(val, float):
+        if isinstance(val, (float, int)):
             return fmt_f.format(field, unit, val)
         # we convert "e" to "d", this will enable us to retain double
         # precision for data
