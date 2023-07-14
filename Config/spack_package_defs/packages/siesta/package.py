@@ -16,10 +16,15 @@ class Siesta(CMakePackage):
     # pending spack recipes for other dependencies
     
     variant('mpi', default=False, description='Use MPI')
+    variant('openmp', default=False, description='Build with OpenMP support (very few utilities will benefit)')
     variant('netcdf', default=False, description='Use NetCDF')
     variant('libxc', default=False, description='Use libxc')
     variant('elpa', default=False, description='Use ELPA library (native interface)')
     variant('fftw', default=True, description='Use FFTW library (needed only for STM/ol-stm)')
+    variant('dftd3', default=True,  description='Support for DFT-D3 corrections')
+    variant('flook', default=True,  description='Use flook')
+    variant('gridsp', default=False,  description='Use single-precision grid operations')
+    
     
 
     depends_on('cmake@3.17.0:', type='build')
@@ -35,21 +40,26 @@ class Siesta(CMakePackage):
     depends_on('scalapack', when='+mpi')
     depends_on('netcdf-fortran', when='+netcdf')
     depends_on('libxc@4:', when='+libxc')
-    depends_on('libgridxc+libxc', when='+libxc')
-    depends_on('libgridxc~libxc', when='-libxc')
-    depends_on('libgridxc+mpi', when='+mpi')
-    depends_on('libgridxc~mpi', when='-mpi')
-    depends_on('elpa', when='+elpa')
+    depends_on('libgridxc+mpi+gridsp', when='+mpi+gridsp')
+    depends_on('libgridxc~mpi+gridsp', when='-mpi+gridsp')
+    depends_on('libgridxc+mpi~gridsp', when='+mpi~gridsp')
+    depends_on('libgridxc~mpi~gridsp', when='-mpi~gridsp')
+    depends_on('elpa+openmp', when='+elpa+openmp')
+    depends_on('elpa~openmp', when='+elpa~openmp')
     depends_on('fftw@3.3.0:', when='+fftw')
     
 
     def cmake_args(self):
        args = [
             self.define_from_variant('WITH_MPI', 'mpi'),
+            self.define_from_variant('WITH_OPENMP', 'openmp'),
             self.define_from_variant('WITH_LIBXC', 'libxc'),
             self.define_from_variant('WITH_NETCDF', 'netcdf'),
             self.define_from_variant('WITH_ELPA', 'elpa'),
             self.define_from_variant('WITH_FFTW', 'fftw'),
+            self.define_from_variant('WITH_DFTD3', 'dftd3'),
+            self.define_from_variant('WITH_FLOOK', 'flook'),
+            self.define_from_variant('WITH_GRID_SP', 'gridsp'),
        ]
 
        return args

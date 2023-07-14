@@ -13,6 +13,7 @@ class Libgridxc(CMakePackage):
 
     variant('mpi', default=False, description='Use MPI.')
     variant('libxc', default=False, description='Use libxc')
+    variant('gridsp', default=False, description='Use single-precision grid operations')
     
 
     depends_on('cmake@3.14.0:', type='build')
@@ -25,6 +26,7 @@ class Libgridxc(CMakePackage):
        args = [
             self.define_from_variant('WITH_MPI', 'mpi'),
             self.define_from_variant('WITH_LIBXC', 'libxc'),
+            self.define_from_variant('WITH_GRID_SP', 'gridsp'),
        ]
 
        return args
