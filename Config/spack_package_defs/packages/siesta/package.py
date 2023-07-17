@@ -40,13 +40,21 @@ class Siesta(CMakePackage):
     depends_on('scalapack', when='+mpi')
     depends_on('netcdf-fortran', when='+netcdf')
     depends_on('libxc@4:', when='+libxc')
-    depends_on('libgridxc+mpi+gridsp', when='+mpi+gridsp')
-    depends_on('libgridxc~mpi+gridsp', when='-mpi+gridsp')
-    depends_on('libgridxc+mpi~gridsp', when='+mpi~gridsp')
-    depends_on('libgridxc~mpi~gridsp', when='-mpi~gridsp')
-    depends_on('elpa+openmp', when='+elpa+openmp')
-    depends_on('elpa~openmp', when='+elpa~openmp')
+    depends_on('libgridxc')
+    depends_on('elpa', when='+elpa')
     depends_on('fftw@3.3.0:', when='+fftw')
+
+    # Conflicts between depency variants and SIESTA variants
+
+    # Grid single-point variant has to match for libgridxc and siesta
+    conflicts('libgridxc~gridsp', when='+gridsp')
+    conflicts('libgridxc+gridsp', when='-gridsp')
+
+    # If SIESTA uses libxc, then libgridxc has to have libxc support (not vice versa)
+    conflicts('libgridxc~libxc', when='+libxc')
+
+    # If SIESTA uses MPI, then libgridxc has to be compiled with MPI
+    conflicts('libgridxc~mpi', when='+mpi')
     
 
     def cmake_args(self):
