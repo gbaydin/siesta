@@ -52,6 +52,8 @@
         character(len=5) :: extensions(3) =
      $                      [ ".vps ",  ".psf ", ".psml" ]
 
+        character(len=30) :: ext_choice_string
+        
         good_extension = .false.
         idx = index(ps_spec,".",back=.true.)
         if (idx /= 0 ) then
@@ -68,14 +70,16 @@
 
         if (good_extension) then
            call search_ps(ps_spec,"SIESTA_PS_PATH",path,stat,[""])
+           ext_choice_string = ""
         else
            call search_ps(ps_spec,"SIESTA_PS_PATH",path,stat,extensions)
+           ext_choice_string = ".{vps,psf,psml}"
         endif
         
         if (stat /= 0) then
            write(6,'(2a,a)') 'pseudo_read: ERROR: ',
      .          'Pseudopotential file not found: ',
-     $          trim(ps_spec) // '.{vps,psf,psml}'
+     $          trim(ps_spec) // trim(ext_choice_string)
 
            call die("")
         endif
