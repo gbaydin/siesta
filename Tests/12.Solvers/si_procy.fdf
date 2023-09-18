@@ -1,0 +1,5 @@
+%include ../../basejob.fdf
+SystemLabel     si_procy
+
+Diag.ProcessorY 2
+

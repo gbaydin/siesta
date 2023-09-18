@@ -1,0 +1,6 @@
+%include ../../basejob.fdf
+SystemLabel     vdw_drsll
+
+xc.functional   VDW
+xc.authors      DRSLL
+

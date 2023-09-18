@@ -1,0 +1,5 @@
+%include ../../basejob.fdf
+SystemLabel     save_dm
+
+DM.UseSaveDM
+

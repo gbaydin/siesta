@@ -1,0 +1,5 @@
+%include ../../basejob_zm.fdf
+SystemLabel      zm_broyden
+
+MD.TypeOfRun     broyden
+

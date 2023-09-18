@@ -1,0 +1,3 @@
+%include ../../basejob.fdf
+SystemLabel       ge_bands
+
