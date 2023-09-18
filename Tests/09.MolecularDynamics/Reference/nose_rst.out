@@ -1,0 +1,1566 @@
+Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Architecture    : ----
+Compiler version: GNU-11.3.0
+Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
+PP flags        : ----
+Libraries       : ----
+Parallelisations: none
+GEMM3M support
+NetCDF support
+NetCDF-4 support
+Lua support
+
+Runtime information:
+* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/09.MolecularDynamics/work/nose_restart
+* Running in serial mode.
+>> Start of run:  15-SEP-2023  10:45:06
+
+                           *********************** 
+                           *  WELCOME TO SIESTA  * 
+                           *********************** 
+
+reinit: Reading from standard input
+reinit: Dumping input in INPUT_TMP.46362
+************************** Dump of input data file ****************************
+%include ../../basejob.fdf
+SystemLabel           nose
+MD.TypeOfRun          Nose
+MD.InitialTemperature 100 K
+MD.TargetTemperature  600 K
+************************** End of input data file *****************************
+
+reinit: -----------------------------------------------------------------------
+reinit: System Name: Water molecules MD
+reinit: -----------------------------------------------------------------------
+reinit: System Label: nose
+reinit: -----------------------------------------------------------------------
+
+initatom: Reading input for the pseudopotentials and atomic orbitals ----------
+Species number:   1 Atomic number:    8 Label: O
+Species number:   2 Atomic number:    1 Label: H
+
+
+---- Processing specs for species: O
+Ground state valence configuration:   2s02  2p04
+Reading pseudopotential information in formatted form from:
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/O.psf
+
+---- Processing specs for species: H
+Ground state valence configuration:   1s01
+Reading pseudopotential information in formatted form from:
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/H.psf
+
+---- Pseudopotential check for O 
+
+Pseudized shells:
+2s( 2.00) rc: 1.14
+2p( 4.00) rc: 1.14
+3d( 0.00) rc: 1.14
+4f( 0.00) rc: 1.14
+Valence configuration for ps generation: (assumed as above)
+
+---- Pseudopotential check for H 
+
+Pseudized shells:
+1s( 1.00) rc: 1.25
+2p( 0.00) rc: 1.25
+3d( 0.00) rc: 1.25
+4f( 0.00) rc: 1.25
+Valence configuration for ps generation: (assumed as above)
+For O, standard SIESTA heuristics set lmxkb to 2
+ (one more than the basis l, including polarization orbitals).
+Use PS.lmax or PS.KBprojectors blocks to override.
+For H, standard SIESTA heuristics set lmxkb to 1
+ (one more than the basis l, including polarization orbitals).
+Use PS.lmax or PS.KBprojectors blocks to override.
+
+<basis_specs>
+===============================================================================
+O                    Z=   8    Mass=  16.000        Charge= 0.17977+309
+Lmxo=1 Lmxkb= 2    BasisType=split      Semic=F
+L=0  Nsemic=0  Cnfigmx=2
+          i=1  nzeta=1  polorb=0  (2s)
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    0.0000    
+            lambdas:    1.0000    
+L=1  Nsemic=0  Cnfigmx=2
+          i=1  nzeta=1  polorb=0  (2p)
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    0.0000    
+            lambdas:    1.0000    
+-------------------------------------------------------------------------------
+L=0  Nkbl=1  erefs: 0.17977+309
+L=1  Nkbl=1  erefs: 0.17977+309
+L=2  Nkbl=1  erefs: 0.17977+309
+===============================================================================
+</basis_specs>
+
+atom: Called for O                     (Z =   8)
+
+read_vps: Pseudopotential generation method:
+read_vps: ATM3      Troullier-Martins                       
+Valence charge in pseudo generation:    6.00000
+
+xc_check: Exchange-correlation functional:
+xc_check: Ceperley-Alder
+V l=0 = -2*Zval/r beyond r=  1.1278
+V l=1 = -2*Zval/r beyond r=  1.1278
+V l=2 = -2*Zval/r beyond r=  1.1278
+All V_l potentials equal beyond r=  1.1278
+This should be close to max(r_c) in ps generation
+All pots = -2*Zval/r beyond r=  1.1278
+Using small-core scheme (local charge) for Vlocal
+
+VLOCAL_FROM_CHLOCAL: 99.0% of the norm of Vloc inside     34.126 Ry
+VLOCAL_FROM_CHLOCAL: 99.9% of the norm of Vloc inside     77.774 Ry
+atom: Maximum radius for chlocal:    1.37759
+atom: Maximum radius for r*vlocal+2*Zval:    1.24646
+
+KBgen: Kleinman-Bylander projectors: 
+GHOST: No ghost state for L =  0
+   l= 0   rc=  1.294105   el= -1.742414   Ekb=  9.135903   kbcos=  0.326910
+GHOST: No ghost state for L =  1
+   l= 1   rc=  1.294105   el= -0.676589   Ekb= -8.124878   kbcos= -0.395047
+GHOST: No ghost state for L =  2
+   l= 2   rc=  1.448233   el=  0.002386   Ekb= -2.039267   kbcos= -0.003484
+
+KBgen: Total number of Kleinman-Bylander projectors:   9
+atom: -------------------------------------------------------------------------
+
+atom: SANKEY-TYPE ORBITALS:
+
+SPLIT: Orbitals with angular momentum L= 0
+
+SPLIT: Basis orbitals for state 2s
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.020000 Ry
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    3.305093
+                 energy =   -1.723766
+                kinetic =    1.614911
+    potential(screened) =   -3.338677
+       potential(ionic) =  -11.304675
+
+SPLIT: Orbitals with angular momentum L= 1
+
+SPLIT: Basis orbitals for state 2p
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.020000 Ry
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    3.937239
+                 energy =   -0.658841
+                kinetic =    5.005986
+    potential(screened) =   -5.664827
+       potential(ionic) =  -13.452360
+atom: Total number of Sankey-type orbitals:  4
+
+atm_pop: Valence configuration (for local Pseudopot. screening):
+ 2s( 2.00)                                                            
+ 2p( 4.00)                                                            
+Vna: chval, zval:    6.00000   6.00000
+
+Vna:  Cut-off radius for the neutral-atom potential:   3.937239
+
+atom: _________________________________________________________________________
+
+<basis_specs>
+===============================================================================
+H                    Z=   1    Mass=  1.0100        Charge= 0.17977+309
+Lmxo=0 Lmxkb= 1    BasisType=split      Semic=F
+L=0  Nsemic=0  Cnfigmx=1
+          i=1  nzeta=1  polorb=0  (1s)
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    0.0000    
+            lambdas:    1.0000    
+-------------------------------------------------------------------------------
+L=0  Nkbl=1  erefs: 0.17977+309
+L=1  Nkbl=1  erefs: 0.17977+309
+===============================================================================
+</basis_specs>
+
+atom: Called for H                     (Z =   1)
+
+read_vps: Pseudopotential generation method:
+read_vps: ATM3      Troullier-Martins                       
+Valence charge in pseudo generation:    1.00000
+
+xc_check: Exchange-correlation functional:
+xc_check: Ceperley-Alder
+V l=0 = -2*Zval/r beyond r=  1.2343
+V l=1 = -2*Zval/r beyond r=  1.2189
+All V_l potentials equal beyond r=  1.2343
+This should be close to max(r_c) in ps generation
+All pots = -2*Zval/r beyond r=  1.2343
+Using small-core scheme (local charge) for Vlocal
+
+VLOCAL_FROM_CHLOCAL: 99.0% of the norm of Vloc inside     28.493 Ry
+VLOCAL_FROM_CHLOCAL: 99.9% of the norm of Vloc inside     64.935 Ry
+atom: Maximum radius for chlocal:    1.45251
+atom: Maximum radius for r*vlocal+2*Zval:    1.31405
+
+KBgen: Kleinman-Bylander projectors: 
+GHOST: No ghost state for L =  0
+   l= 0   rc=  1.364359   el= -0.467325   Ekb= -2.005361   kbcos= -0.336422
+GHOST: No ghost state for L =  1
+   l= 1   rc=  1.434438   el=  0.001430   Ekb= -0.501708   kbcos= -0.021697
+
+KBgen: Total number of Kleinman-Bylander projectors:   4
+atom: -------------------------------------------------------------------------
+
+atom: SANKEY-TYPE ORBITALS:
+
+SPLIT: Orbitals with angular momentum L= 0
+
+SPLIT: Basis orbitals for state 1s
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.020000 Ry
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    4.828263
+                 energy =   -0.449375
+                kinetic =    0.929372
+    potential(screened) =   -1.378747
+       potential(ionic) =   -1.915047
+atom: Total number of Sankey-type orbitals:  1
+
+atm_pop: Valence configuration (for local Pseudopot. screening):
+ 1s( 1.00)                                                            
+Vna: chval, zval:    1.00000   1.00000
+
+Vna:  Cut-off radius for the neutral-atom potential:   4.828263
+
+atom: _________________________________________________________________________
+
+prinput: Basis input 
+
+PAO.BasisType split     
+
+%block ChemicalSpeciesLabel
+    1    8 O                       # Species index, atomic number, species label
+    2    1 H                       # Species index, atomic number, species label
+%endblock ChemicalSpeciesLabel
+
+%block PAO.Basis                 # Define Basis set
+# WARNING: This information might be incomplete!
+O                     2                    # Species label, number of l-shells
+ n=2   0   1                         # n, l, Nzeta 
+   3.305   
+   1.000   
+ n=2   1   1                         # n, l, Nzeta 
+   3.937   
+   1.000   
+H                     1                    # Species label, number of l-shells
+ n=1   0   1                         # n, l, Nzeta 
+   4.828   
+   1.000   
+%endblock PAO.Basis
+
+prinput: ----------------------------------------------------------------------
+
+Dumping basis to NetCDF file O.ion.nc
+Dumping basis to NetCDF file H.ion.nc
+coor:   Atomic-coordinates input format  =     Cartesian coordinates
+coor:                                          (in Angstroms)
+
+ioxv: Reading coordinates and velocities from file
+! Info in XV file prevails over previous structure input
+
+siesta: Atomic coordinates (Bohr) and species
+siesta:      0.03549  -0.08310  -0.01252  1        1
+siesta:      1.39840   1.32391   0.04288  2        2
+siesta:     -1.41891   1.23109  -0.04270  2        3
+siesta:     -0.02669   0.08170   5.73552  1        4
+siesta:      1.35361  -1.30706   5.45036  2        5
+siesta:     -1.47000  -1.22099   5.91170  2        6
+
+siesta: System type = chain     
+
+initatomlists: Number of atoms, orbitals, and projectors:      6    12    34
+
+siesta: ******************** Simulation parameters ****************************
+siesta:
+siesta: The following are some of the parameters of the simulation.
+siesta: A complete list of the parameters used, including default values,
+siesta: can be found in file out.fdf
+siesta:
+redata: Spin configuration                          = none
+redata: Number of spin components                   = 1
+redata: Time-Reversal Symmetry                      = T
+redata: Spin spiral                                 = F
+redata: Long output                                 =   F
+redata: Number of Atomic Species                    =        2
+redata: Charge density info will appear in .RHO file
+redata: Write Mulliken Pop.                         = NO
+redata: Matel table size (NRTAB)                    =     1024
+redata: Mesh Cutoff                                 =   100.0000 Ry
+redata: Net charge of the system                    =     0.0000 |e|
+redata: Min. number of SCF Iter                     =        0
+redata: Max. number of SCF Iter                     =     1000
+redata: SCF convergence failure will abort job
+redata: SCF mix quantity                            = Hamiltonian
+redata: Mix DM or H after convergence               =   F
+redata: Recompute H after scf cycle                 =   F
+redata: Mix DM in first SCF step                    =   T
+redata: Write Pulay info on disk                    =   F
+redata: New DM Occupancy tolerance                  = 0.000000000001
+redata: No kicks to SCF
+redata: DM Mixing Weight for Kicks                  =     0.5000
+redata: Require Harris convergence for SCF          =   F
+redata: Harris energy tolerance for SCF             =     0.000100 eV
+redata: Require DM convergence for SCF              =   T
+redata: DM tolerance for SCF                        =     0.000100
+redata: Require EDM convergence for SCF             =   F
+redata: EDM tolerance for SCF                       =     0.001000 eV
+redata: Require H convergence for SCF               =   T
+redata: Hamiltonian tolerance for SCF               =     0.001000 eV
+redata: Require (free) Energy convergence for SCF   =   F
+redata: (free) Energy tolerance for SCF             =     0.000100 eV
+redata: Using DFT-D3 dispersion                     =   F
+redata: Using Saved Data (generic)                  =   F
+redata: Use continuation files for DM               =   F
+redata: Neglect nonoverlap interactions             =   F
+redata: Method of Calculation                       = Diagonalization
+redata: Electronic Temperature                      =   299.9869 K
+redata: Fix the spin of the system                  =   F
+redata: Max. number of TDED Iter                    =        1
+redata: Number of TDED substeps                     =        3
+redata: Dynamics option                             = Nose thermostat MD run
+redata: Initial MD time step                        =        1
+redata:   Final MD time step                        =       10
+redata: Length of MD time step                      =     1.0000 fs
+redata: Initial Temperature of MD run               =   100.0000 K
+redata: Perform a MD quench                         =   F
+redata: Nose mass                                   =  1360.5800 eV*fs**2
+redata: Target Temperature                          =   600.0000 Kelvin
+mix.SCF: Pulay mixing                            = Pulay
+mix.SCF:    Variant                              = stable
+mix.SCF:    History steps                        = 2
+mix.SCF:    Linear mixing weight                 =     0.250000
+mix.SCF:    Mixing weight                        =     0.250000
+mix.SCF:    SVD condition                        = 0.1000E-07
+redata: Save all siesta data in one NC              =   F
+redata: ***********************************************************************
+
+%block SCF.Mixers
+  Pulay
+%endblock SCF.Mixers
+
+%block SCF.Mixer.Pulay
+  # Mixing method
+  method pulay
+  variant stable
+
+  # Mixing options
+  weight 0.2500
+  weight.linear 0.2500
+  history 2
+%endblock SCF.Mixer.Pulay
+
+Size of DM history Fstack: 1
+Total number of electrons:    16.000000
+Total ionic charge:    16.000000
+
+siesta: k-grid: Number of k-points = 1
+siesta: k-point is Gamma-only
+
+diag: Algorithm                                     = D&C
+diag: Used triangular part                          = Lower
+diag: Absolute tolerance                            =  0.100E-15
+diag: Orthogonalization factor                      =  0.100E-05
+diag: Memory factor                                 =  1.0000
+
+
+ts: **************************************************************
+ts: Save H and S matrices                           =    F
+ts: Save DM and EDM matrices                        =    F
+ts: Only save the overlap matrix S                  =    F
+ts: **************************************************************
+
+************************ Begin: TS CHECKS AND WARNINGS ************************
+************************ End: TS CHECKS AND WARNINGS **************************
+
+
+                     ====================================
+                        Begin MD step =      1
+                     ====================================
+
+outcoor: Atomic coordinates (Ang):                          
+    0.01878277   -0.04397704   -0.00662297   1       1  O
+    0.74000347    0.70058366    0.02268916   2       2  H
+   -0.75085649    0.65146336   -0.02259541   2       3  H
+   -0.01412122    0.04323321    3.03510584   1       4  O
+    0.71629894   -0.69166635    2.88420756   2       5  H
+   -0.77789011   -0.64612187    3.12833412   2       6  H
+
+outcell: Unit cell vectors (Ang):
+       10.000000    0.000000    0.000000
+        0.000000   10.000000    0.000000
+        0.000000    0.000000    8.000000
+
+outcell: Cell vector modules (Ang)   :   10.000000   10.000000    8.000000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    800.0000
+Gamma-point calculation with multiply-connected orbital pairs
+Folding of H and S implicitly performed
+<dSpData1D:S at geom step 1
+  <sparsity:sparsity for geom step 1
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 7>
+  <dData1D:(new from dSpData1D) n=144, refcount: 1>
+refcount: 1>
+new_DM -- step:     1
+Initializing Density Matrix...
+DM filled with atomic data:
+<dSpData2D:DM initialized from atoms
+  <sparsity:sparsity for geom step 1
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 8>
+  <dData2D:DM n=144 m=1, refcount: 1>
+refcount: 1>
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+InitMesh: MESH = 64 x 64 x 50 = 204800
+InitMesh: Mesh cutoff (required, used) =   100.000   107.960 Ry
+New grid distribution [1]: sub = 2
+
+stepf: Fermi-Dirac step function
+
+siesta: Program's energy decomposition (eV):
+siesta: Ebs     =      -143.619470
+siesta: Eions   =      1631.708957
+siesta: Ena     =       349.548218
+siesta: Ekin    =       745.768364
+siesta: Enl     =      -131.317375
+siesta: Eso     =         0.000000
+siesta: Edftu   =         0.000000
+siesta: DEna    =       -30.914349
+siesta: DUscf   =         6.876211
+siesta: DUext   =         0.000000
+siesta: Ex      =      -205.330910
+siesta: Ec      =       -25.352253
+siesta: Exc     =      -230.683163
+siesta: EbV     =         0.000000
+siesta: eta*DQ  =         0.000000
+siesta: Emadel  =         0.000000
+siesta: Emeta   =         0.000000
+siesta: Emolmec =         0.000000
+siesta: Ekinion =         0.000000
+siesta: Eharris =      -918.161350
+siesta: Etot    =      -922.431051
+siesta: FreeEng =      -922.431051
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -918.161350     -922.431051     -922.431051  0.663639 -3.739158  6.681348
+timer: Routine,Calls,Time,% = IterSCF        1       0.016  15.46
+   scf:    2     -925.244042     -924.002894     -924.002894  0.134191 -3.010797  3.223485
+   scf:    3     -924.618082     -924.442371     -924.442371  0.114513 -2.435715  0.746827
+   scf:    4     -924.464409     -924.453714     -924.453714  0.010643 -2.500978  0.535275
+   scf:    5     -924.471660     -924.463461     -924.463461  0.023771 -2.611895  0.131896
+   scf:    6     -924.463996     -924.463747     -924.463747  0.003650 -2.614904  0.073292
+   scf:    7     -924.463789     -924.463778     -924.463778  0.002130 -2.613082  0.022399
+   scf:    8     -924.463786     -924.463783     -924.463783  0.000136 -2.610705  0.012612
+   scf:    9     -924.463794     -924.463788     -924.463788  0.000411 -2.606696  0.006505
+   scf:   10     -924.463791     -924.463790     -924.463790  0.000184 -2.605874  0.003828
+   scf:   11     -924.463791     -924.463790     -924.463790  0.000191 -2.605161  0.002754
+   scf:   12     -924.463790     -924.463790     -924.463790  0.000027 -2.605148  0.002122
+   scf:   13     -924.463790     -924.463790     -924.463790  0.000034 -2.605204  0.000797
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000344595
+max |H_out - H_in|      (eV) :     0.0007967290
+SCF cycle converged after 13 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+siesta: E_KS(eV) =             -924.4638
+
+siesta: E_KS - E_eggbox =      -924.4638
+
+siesta: Atomic forces (eV/Ang):
+     1    0.077970   -1.707731    0.198214
+     2    2.218887    0.978149    0.171547
+     3   -2.268821    0.812387    0.042386
+     4    0.548803    1.621932    0.215063
+     5    1.696965   -0.668786   -0.439700
+     6   -2.262738   -1.045001    0.242863
+----------------------------------------
+   Tot    0.011066   -0.009050    0.430374
+----------------------------------------
+   Max    2.268821
+   Res    1.234911    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    2.268821    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      -16.43       -6.07       -0.07       -0.51        0.72       -0.65
+(Free)E + p*V (eV/cell)     -920.7085
+Target enthalpy (eV/cell)     -924.4638
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.007874   -0.000478    0.000525
+        -0.000478   -0.003133   -0.000378
+         0.000525   -0.000378    0.000028
+
+siesta: Pressure (static):          5.86348515  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.010253   -0.000406    0.000447
+        -0.000406   -0.003788   -0.000321
+         0.000447   -0.000321   -0.000041
+
+siesta: Pressure (total):          7.52085999  kBar
+ MD restart: Read old positions and Nose variables from NOSE_RESTART
+
+siesta: Temp_ion =    1535.687 K
+
+                     ====================================
+                        Begin MD step =      2
+                     ====================================
+
+outcoor: Atomic coordinates (Ang):                          
+    0.02059870   -0.04294374   -0.00679031   1       1  O
+    0.69775196    0.66976090    0.02883822   2       2  H
+   -0.70782806    0.61668886   -0.01942310   2       3  H
+   -0.01491346    0.04311186    3.04049456   1       4  O
+    0.65526112   -0.66215360    2.87265547   2       5  H
+   -0.73334005   -0.62440657    3.13438236   2       6  H
+
+outcell: Unit cell vectors (Ang):
+       10.000000    0.000000    0.000000
+        0.000000   10.000000    0.000000
+        0.000000    0.000000    8.000000
+
+outcell: Cell vector modules (Ang)   :   10.000000   10.000000    8.000000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    800.0000
+Gamma-point calculation with multiply-connected orbital pairs
+Folding of H and S implicitly performed
+<dSpData1D:S at geom step 2
+  <sparsity:sparsity for geom step 2
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 7>
+  <dData1D:(new from dSpData1D) n=144, refcount: 1>
+refcount: 1>
+new_DM -- step:     2
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 2
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=144 m=1, refcount: 1>
+refcount: 1>
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+InitMesh: MESH = 64 x 64 x 50 = 204800
+InitMesh: Mesh cutoff (required, used) =   100.000   107.960 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -922.333381     -923.622748     -923.622748  0.097972 -2.188765  0.935337
+   scf:    2     -923.420741     -923.596326     -923.596326  0.084411 -1.706319  1.246674
+   scf:    3     -923.713045     -923.678354     -923.678354  0.047848 -1.991806  0.085797
+   scf:    4     -923.678644     -923.678502     -923.678502  0.001633 -1.999763  0.061294
+   scf:    5     -923.678753     -923.678643     -923.678643  0.004115 -2.022431  0.008243
+   scf:    6     -923.678646     -923.678644     -923.678644  0.000132 -2.024013  0.003975
+   scf:    7     -923.678645     -923.678645     -923.678645  0.000131 -2.025276  0.001121
+   scf:    8     -923.678645     -923.678645     -923.678645  0.000023 -2.025275  0.000793
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000228033
+max |H_out - H_in|      (eV) :     0.0007929077
+SCF cycle converged after 8 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+siesta: E_KS(eV) =             -923.6786
+
+siesta: Atomic forces (eV/Ang):
+     1    0.265267   -4.872454    0.146172
+     2    4.414987    2.643681    0.295061
+     3   -4.655039    2.344023   -0.007467
+     4    0.286223    4.652386    0.276138
+     5    4.154361   -2.440377   -1.074235
+     6   -4.453497   -2.331513    0.608485
+----------------------------------------
+   Tot    0.012302   -0.004253    0.244153
+----------------------------------------
+   Max    4.872454
+   Res    2.880736    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    4.872454    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      -27.59      -14.40       -0.24       -0.98        1.77       -0.04
+(Free)E + p*V (eV/cell)     -916.6493
+Target enthalpy (eV/cell)     -923.6786
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.015439   -0.000146    0.001196
+        -0.000146   -0.008389   -0.000680
+         0.001196   -0.000680   -0.000068
+
+siesta: Pressure (static):         12.76241750  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.017223   -0.000023    0.001102
+        -0.000023   -0.008990   -0.000609
+         0.001102   -0.000609   -0.000147
+
+siesta: Pressure (total):         14.07797746  kBar
+
+siesta: Temp_ion =     444.340 K
+
+                     ====================================
+                        Begin MD step =      3
+                     ====================================
+
+outcoor: Atomic coordinates (Ang):                          
+    0.02256471   -0.04482556   -0.00686957   1       1  O
+    0.69747134    0.66409566    0.03775088   2       2  H
+   -0.70904556    0.60425462   -0.01633609   2       3  H
+   -0.01553108    0.04577000    3.04602338   1       4  O
+    0.63381468   -0.65586859    2.85099187   2       5  H
+   -0.73113588   -0.62485294    3.14616040   2       6  H
+
+outcell: Unit cell vectors (Ang):
+       10.000000    0.000000    0.000000
+        0.000000   10.000000    0.000000
+        0.000000    0.000000    8.000000
+
+outcell: Cell vector modules (Ang)   :   10.000000   10.000000    8.000000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    800.0000
+Gamma-point calculation with multiply-connected orbital pairs
+Folding of H and S implicitly performed
+<dSpData1D:S at geom step 3
+  <sparsity:sparsity for geom step 3
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 7>
+  <dData1D:(new from dSpData1D) n=144, refcount: 1>
+refcount: 1>
+new_DM -- step:     3
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 3
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=144 m=1, refcount: 1>
+refcount: 1>
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+InitMesh: MESH = 64 x 64 x 50 = 204800
+InitMesh: Mesh cutoff (required, used) =   100.000   107.960 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -923.470085     -923.577794     -923.577794  0.028374 -1.972736  0.122435
+   scf:    2     -923.576440     -923.577852     -923.577852  0.010767 -1.932846  0.120696
+   scf:    3     -923.578929     -923.578597     -923.578597  0.005463 -1.956794  0.016033
+   scf:    4     -923.578621     -923.578609     -923.578609  0.000516 -1.958630  0.011104
+   scf:    5     -923.578630     -923.578621     -923.578621  0.001235 -1.962591  0.002243
+   scf:    6     -923.578621     -923.578621     -923.578621  0.000056 -1.962639  0.001183
+   scf:    7     -923.578621     -923.578621     -923.578621  0.000054 -1.962712  0.000361
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000544663
+max |H_out - H_in|      (eV) :     0.0003611788
+SCF cycle converged after 7 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+siesta: E_KS(eV) =             -923.5786
+
+siesta: Atomic forces (eV/Ang):
+     1    0.347344   -5.176677    0.107671
+     2    4.514697    2.807375    0.342153
+     3   -4.832198    2.491859   -0.005651
+     4   -0.227817    5.032513    0.317080
+     5    4.712464   -2.916193   -1.404640
+     6   -4.499007   -2.236243    0.706721
+----------------------------------------
+   Tot    0.015483    0.002633    0.063333
+----------------------------------------
+   Max    5.176677
+   Res    3.062090    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    5.176677    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      -26.42      -14.60       -0.44       -1.41        2.22        0.59
+(Free)E + p*V (eV/cell)     -916.6781
+Target enthalpy (eV/cell)     -923.5786
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.016070    0.000287    0.001484
+         0.000287   -0.008938   -0.000919
+         0.001484   -0.000919   -0.000156
+
+siesta: Pressure (static):         13.43927799  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.016489    0.000368    0.001388
+         0.000368   -0.009115   -0.000880
+         0.001388   -0.000879   -0.000273
+
+siesta: Pressure (total):         13.81992607  kBar
+
+siesta: Temp_ion =     310.459 K
+
+                     ====================================
+                        Begin MD step =      4
+                     ====================================
+
+outcoor: Atomic coordinates (Ang):                          
+    0.02472955   -0.04979150   -0.00688416   1       1  O
+    0.73991602    0.68502245    0.04986222   2       2  H
+   -0.75598637    0.61545638   -0.01331613   2       3  H
+   -0.01628207    0.05142272    3.05171728   1       4  O
+    0.65705820   -0.67720813    2.81613105   2       5  H
+   -0.77151698   -0.64645966    3.16457453   2       6  H
+
+outcell: Unit cell vectors (Ang):
+       10.000000    0.000000    0.000000
+        0.000000   10.000000    0.000000
+        0.000000    0.000000    8.000000
+
+outcell: Cell vector modules (Ang)   :   10.000000   10.000000    8.000000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    800.0000
+Gamma-point calculation with multiply-connected orbital pairs
+Folding of H and S implicitly performed
+<dSpData1D:S at geom step 4
+  <sparsity:sparsity for geom step 4
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 7>
+  <dData1D:(new from dSpData1D) n=144, refcount: 1>
+refcount: 1>
+new_DM -- step:     4
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 4
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=144 m=1, refcount: 1>
+refcount: 1>
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+InitMesh: MESH = 64 x 64 x 50 = 204800
+InitMesh: Mesh cutoff (required, used) =   100.000   107.960 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -925.109278     -924.303867     -924.303867  0.084598 -2.315365  0.870866
+   scf:    2     -924.074098     -924.265913     -924.265913  0.085363 -2.769155  1.272866
+   scf:    3     -924.390629     -924.353812     -924.353812  0.048462 -2.497319  0.066570
+   scf:    4     -924.353981     -924.353898     -924.353898  0.001118 -2.489018  0.048890
+   scf:    5     -924.354085     -924.353997     -924.353997  0.002665 -2.473150  0.008092
+   scf:    6     -924.354006     -924.354002     -924.354002  0.000445 -2.471802  0.002452
+   scf:    7     -924.354003     -924.354003     -924.354003  0.000172 -2.471415  0.000627
+   scf:    8     -924.354003     -924.354003     -924.354003  0.000014 -2.471463  0.000424
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000142033
+max |H_out - H_in|      (eV) :     0.0004236442
+SCF cycle converged after 8 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+siesta: E_KS(eV) =             -924.3540
+
+siesta: Atomic forces (eV/Ang):
+     1    0.210067   -2.345902    0.164507
+     2    2.371917    1.315249    0.235136
+     3   -2.540893    1.126159    0.041371
+     4   -0.400290    2.214262    0.015383
+     5    2.774550   -1.465376   -0.989110
+     6   -2.395397   -0.835692    0.424637
+----------------------------------------
+   Tot    0.019954    0.008700   -0.108075
+----------------------------------------
+   Max    2.774550
+   Res    1.549472    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    2.774550    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      -15.03       -6.84       -0.45       -1.31        1.76        0.56
+(Free)E + p*V (eV/cell)     -920.6383
+Target enthalpy (eV/cell)     -924.3540
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.009189    0.000380    0.001067
+         0.000380   -0.004179   -0.000756
+         0.001067   -0.000755   -0.000068
+
+siesta: Pressure (static):          7.17571437  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.009381    0.000351    0.001096
+         0.000351   -0.004270   -0.000821
+         0.001097   -0.000820   -0.000284
+
+siesta: Pressure (total):          7.44167200  kBar
+
+siesta: Temp_ion =    1359.498 K
+
+                     ====================================
+                        Begin MD step =      5
+                     ====================================
+
+outcoor: Atomic coordinates (Ang):                          
+    0.02700987   -0.05613571   -0.00680042   1       1  O
+    0.80460822    0.71829776    0.06414251   2       2  H
+   -0.82675281    0.63726238   -0.00991868   2       3  H
+   -0.01726869    0.05837190    3.05739405   1       4  O
+    0.70644784   -0.71231481    2.77207214   2       5  H
+   -0.83437733   -0.67587403    3.18692158   2       6  H
+
+outcell: Unit cell vectors (Ang):
+       10.000000    0.000000    0.000000
+        0.000000   10.000000    0.000000
+        0.000000    0.000000    8.000000
+
+outcell: Cell vector modules (Ang)   :   10.000000   10.000000    8.000000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    800.0000
+Gamma-point calculation with multiply-connected orbital pairs
+Folding of H and S implicitly performed
+<dSpData1D:S at geom step 5
+  <sparsity:sparsity for geom step 5
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 7>
+  <dData1D:(new from dSpData1D) n=144, refcount: 1>
+refcount: 1>
+new_DM -- step:     5
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 5
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=144 m=1, refcount: 1>
+refcount: 1>
+Note: For starting DM, Qtot, Tr[D*S] =         16.00000000         15.98034657
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+InitMesh: MESH = 64 x 64 x 50 = 204800
+InitMesh: Mesh cutoff (required, used) =   100.000   107.960 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -925.513124     -924.581095     -924.581095  0.132016 -2.958551  1.531960
+   scf:    2     -923.467349     -924.348096     -924.348096  0.165160 -3.734482  2.653915
+   scf:    3     -924.897565     -924.743314     -924.743314  0.098396 -3.240603  0.113917
+   scf:    4     -924.743870     -924.743609     -924.743609  0.001577 -3.222873  0.085201
+   scf:    5     -924.744157     -924.743895     -924.743895  0.003272 -3.202440  0.032543
+   scf:    6     -924.744002     -924.743953     -924.743953  0.001797 -3.194495  0.005226
+   scf:    7     -924.743958     -924.743956     -924.743956  0.000373 -3.193387  0.001365
+   scf:    8     -924.743956     -924.743956     -924.743956  0.000052 -3.193371  0.000632
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000520473
+max |H_out - H_in|      (eV) :     0.0006321840
+SCF cycle converged after 8 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+siesta: E_KS(eV) =             -924.7440
+
+siesta: Atomic forces (eV/Ang):
+     1    0.028762    0.597217    0.276873
+     2    0.015948   -0.266192    0.068619
+     3    0.011875   -0.278084    0.083948
+     4   -0.303022   -0.859392   -0.470229
+     5    0.378965    0.293673   -0.251595
+     6   -0.106431    0.530552    0.033528
+----------------------------------------
+   Tot    0.026096    0.017773   -0.258856
+----------------------------------------
+   Max    0.859392
+   Res    0.352222    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.859392    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -2.88        1.36       -0.24       -0.85        0.89        0.30
+(Free)E + p*V (eV/cell)     -924.4499
+Target enthalpy (eV/cell)     -924.7440
+
+siesta: Stress tensor (static) (eV/Ang**3):
+        -0.000437    0.000248    0.000285
+         0.000248    0.001318   -0.000323
+         0.000285   -0.000323    0.000196
+
+siesta: Pressure (static):         -0.57567742  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+        -0.001799    0.000184    0.000552
+         0.000184    0.000849   -0.000529
+         0.000553   -0.000528   -0.000153
+
+siesta: Pressure (total):          0.58894828  kBar
+
+siesta: Temp_ion =    1931.854 K
+
+                     ====================================
+                        Begin MD step =      6
+                     ====================================
+
+outcoor: Atomic coordinates (Ang):                          
+    0.02929456   -0.06208778   -0.00655185   1       1  O
+    0.86908826    0.74886881    0.07899164   2       2  H
+   -0.89700988    0.65631602   -0.00574633   2       3  H
+   -0.01843068    0.06476902    3.06275823   1       4  O
+    0.75914444   -0.74444707    2.72588097   2       5  H
+   -0.89789154   -0.70010562    3.20946032   2       6  H
+
+outcell: Unit cell vectors (Ang):
+       10.000000    0.000000    0.000000
+        0.000000   10.000000    0.000000
+        0.000000    0.000000    8.000000
+
+outcell: Cell vector modules (Ang)   :   10.000000   10.000000    8.000000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    800.0000
+Gamma-point calculation with multiply-connected orbital pairs
+Folding of H and S implicitly performed
+<dSpData1D:S at geom step 6
+  <sparsity:sparsity for geom step 6
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 7>
+  <dData1D:(new from dSpData1D) n=144, refcount: 1>
+refcount: 1>
+new_DM -- step:     6
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 6
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=144 m=1, refcount: 1>
+refcount: 1>
+Note: For starting DM, Qtot, Tr[D*S] =         16.00000000         15.96214450
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+InitMesh: MESH = 64 x 64 x 50 = 204800
+InitMesh: Mesh cutoff (required, used) =   100.000   107.960 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -924.915648     -924.239603     -924.239603  0.126811 -0.475345  1.666641
+   scf:    2     -922.267641     -923.770537     -923.770537  0.202311 -4.429267  3.378806
+   scf:    3     -924.680332     -924.439626     -924.439626  0.127605 -3.869030  0.125540
+   scf:    4     -924.440481     -924.440101     -924.440101  0.001802 -3.848302  0.094472
+   scf:    5     -924.440805     -924.440466     -924.440466  0.002981 -3.830747  0.043627
+   scf:    6     -924.440655     -924.440570     -924.440570  0.002408 -3.819333  0.004337
+   scf:    7     -924.440573     -924.440572     -924.440572  0.000268 -3.818443  0.001248
+   scf:    8     -924.440572     -924.440572     -924.440572  0.000048 -3.818338  0.000695
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000475723
+max |H_out - H_in|      (eV) :     0.0006950535
+SCF cycle converged after 8 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+siesta: E_KS(eV) =             -924.4406
+
+siesta: Atomic forces (eV/Ang):
+     1   -0.085337    2.317228    0.376061
+     2   -1.518675   -1.218872   -0.066292
+     3    1.673020   -1.086506    0.104852
+     4   -0.209889   -2.702315   -0.871805
+     5   -1.228599    1.387178    0.347419
+     6    1.399003    1.323730   -0.266314
+----------------------------------------
+   Tot    0.029522    0.020444   -0.376081
+----------------------------------------
+   Max    2.702315
+   Res    1.263737    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    2.702315    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        6.74        6.95        0.13       -0.27       -0.05        0.16
+(Free)E + p*V (eV/cell)     -926.7398
+Target enthalpy (eV/cell)     -924.4406
+
+siesta: Stress tensor (static) (eV/Ang**3):
+         0.006277    0.000137   -0.000445
+         0.000137    0.004936    0.000098
+        -0.000444    0.000098    0.000508
+
+siesta: Pressure (static):         -6.25965746  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+         0.004204    0.000102   -0.000034
+         0.000102    0.004335   -0.000167
+        -0.000034   -0.000167    0.000083
+
+siesta: Pressure (total):         -4.60471788  kBar
+
+siesta: Temp_ion =    1499.262 K
+
+                     ====================================
+                        Begin MD step =      7
+                     ====================================
+
+outcoor: Atomic coordinates (Ang):                          
+    0.03151310   -0.06661750   -0.00608055   1       1  O
+    0.91878316    0.76771463    0.09311517   2       2  H
+   -0.95098434    0.66497238   -0.00061068   2       3  H
+   -0.01971016    0.06951106    3.06756647   1       4  O
+    0.79987640   -0.76325276    2.68328165   2       5  H
+   -0.94775826   -0.71166303    3.22933150   2       6  H
+
+outcell: Unit cell vectors (Ang):
+       10.000000    0.000000    0.000000
+        0.000000   10.000000    0.000000
+        0.000000    0.000000    8.000000
+
+outcell: Cell vector modules (Ang)   :   10.000000   10.000000    8.000000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    800.0000
+Gamma-point calculation with multiply-connected orbital pairs
+Folding of H and S implicitly performed
+<dSpData1D:S at geom step 7
+  <sparsity:sparsity for geom step 7
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 7>
+  <dData1D:(new from dSpData1D) n=144, refcount: 1>
+refcount: 1>
+new_DM -- step:     7
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 7
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=144 m=1, refcount: 1>
+refcount: 1>
+Note: For starting DM, Qtot, Tr[D*S] =         16.00000000         15.96215693
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+InitMesh: MESH = 64 x 64 x 50 = 204800
+InitMesh: Mesh cutoff (required, used) =   100.000   107.960 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -924.265980     -923.799327     -923.799327  0.088132 -1.088539  1.277825
+   scf:    2     -922.236417     -923.401875     -923.401875  0.169847 -4.716021  2.917404
+   scf:    3     -924.092255     -923.920500     -923.920500  0.111974 -1.273999  0.102351
+   scf:    4     -923.921138     -923.920849     -923.920849  0.001288 -1.261074  0.075412
+   scf:    5     -923.921358     -923.921115     -923.921115  0.002443 -1.249392  0.030969
+   scf:    6     -923.921208     -923.921164     -923.921164  0.001643 -1.242902  0.002564
+   scf:    7     -923.921165     -923.921165     -923.921165  0.000135 -1.242487  0.001117
+   scf:    8     -923.921165     -923.921165     -923.921165  0.000032 -1.242407  0.000615
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000318147
+max |H_out - H_in|      (eV) :     0.0006154597
+SCF cycle converged after 8 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+siesta: E_KS(eV) =             -923.9212
+
+siesta: Atomic forces (eV/Ang):
+     1   -0.135835    3.056323    0.438898
+     2   -2.314567   -1.648783   -0.153399
+     3    2.535119   -1.424851    0.111624
+     4   -0.164100   -3.499959   -1.126680
+     5   -2.076296    1.880517    0.718971
+     6    2.191828    1.655025   -0.451770
+----------------------------------------
+   Tot    0.036150    0.018272   -0.462357
+----------------------------------------
+   Max    3.499959
+   Res    1.760343    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    3.499959    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       13.95       10.09        0.63        0.30       -0.95        0.11
+(Free)E + p*V (eV/cell)     -928.0283
+Target enthalpy (eV/cell)     -923.9212
+
+siesta: Stress tensor (static) (eV/Ang**3):
+         0.010360    0.000081   -0.000962
+         0.000081    0.006653    0.000396
+        -0.000962    0.000396    0.000793
+
+siesta: Pressure (static):         -9.50980897  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+         0.008709    0.000071   -0.000592
+         0.000070    0.006300    0.000187
+        -0.000592    0.000188    0.000392
+
+siesta: Pressure (total):         -8.22545304  kBar
+
+siesta: Temp_ion =     722.322 K
+
+                     ====================================
+                        Begin MD step =      8
+                     ====================================
+
+outcoor: Atomic coordinates (Ang):                          
+    0.03363476   -0.06929160   -0.00535079   1       1  O
+    0.94624956    0.77084426    0.10568810   2       2  H
+   -0.98061543    0.66010159    0.00554316   2       3  H
+   -0.02107840    0.07213130    3.07166822   1       4  O
+    0.82069564   -0.76415258    2.64778125   2       5  H
+   -0.97655517   -0.70749735    3.24479131   2       6  H
+
+outcell: Unit cell vectors (Ang):
+       10.000000    0.000000    0.000000
+        0.000000   10.000000    0.000000
+        0.000000    0.000000    8.000000
+
+outcell: Cell vector modules (Ang)   :   10.000000   10.000000    8.000000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    800.0000
+Gamma-point calculation with multiply-connected orbital pairs
+Folding of H and S implicitly performed
+<dSpData1D:S at geom step 8
+  <sparsity:sparsity for geom step 8
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 7>
+  <dData1D:(new from dSpData1D) n=144, refcount: 1>
+refcount: 1>
+new_DM -- step:     8
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 8
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=144 m=1, refcount: 1>
+refcount: 1>
+Note: For starting DM, Qtot, Tr[D*S] =         16.00000000         15.98052650
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+InitMesh: MESH = 64 x 64 x 50 = 204800
+InitMesh: Mesh cutoff (required, used) =   100.000   107.960 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -923.847856     -923.580081     -923.580081  0.031328 -1.398776  0.555521
+   scf:    2     -923.239815     -923.491137     -923.491137  0.077325 -1.667083  1.334246
+   scf:    3     -923.637809     -923.603218     -923.603218  0.052933 -1.477049  0.052679
+   scf:    4     -923.603411     -923.603317     -923.603317  0.000964 -1.472814  0.037374
+   scf:    5     -923.603483     -923.603408     -923.603408  0.001896 -1.466300  0.006326
+   scf:    6     -923.603412     -923.603410     -923.603410  0.000344 -1.465357  0.001687
+   scf:    7     -923.603410     -923.603410     -923.603410  0.000052 -1.465252  0.000818
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000524429
+max |H_out - H_in|      (eV) :     0.0008175880
+SCF cycle converged after 7 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6       8
+
+siesta: E_KS(eV) =             -923.6034
+
+siesta: Atomic forces (eV/Ang):
+     1   -0.149456    3.205611    0.464624
+     2   -2.642093   -1.754976   -0.200530
+     3    2.891743   -1.483009    0.112280
+     4   -0.128564   -3.656695   -1.262309
+     5   -2.454167    2.012409    0.913833
+     6    2.520481    1.696344   -0.555074
+----------------------------------------
+   Tot    0.037943    0.019684   -0.527176
+----------------------------------------
+   Max    3.656695
+   Res    1.923780    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    3.656695    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       18.45       11.10        1.18        0.74       -1.67        0.07
+(Free)E + p*V (eV/cell)     -928.7183
+Target enthalpy (eV/cell)     -923.6034
+
+siesta: Stress tensor (static) (eV/Ang**3):
+         0.012281    0.000045   -0.001264
+         0.000045    0.007012    0.000553
+        -0.001264    0.000554    0.001047
+
+siesta: Pressure (static):        -10.86255080  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+         0.011518    0.000047   -0.001043
+         0.000047    0.006926    0.000461
+        -0.001043    0.000462    0.000737
+
+siesta: Pressure (total):        -10.24376757  kBar
+
+siesta: Temp_ion =     240.367 K
+
+                     ====================================
+                        Begin MD step =      9
+                     ====================================
+
+outcoor: Atomic coordinates (Ang):                          
+    0.03565233   -0.07003448   -0.00434898   1       1  O
+    0.94855276    0.75736588    0.11627742   2       2  H
+   -0.98270869    0.64124939    0.01271485   2       3  H
+   -0.02251370    0.07255158    3.07498804   1       4  O
+    0.81817449   -0.74602712    2.62116707   2       5  H
+   -0.98132886   -0.68732909    3.25489644   2       6  H
+
+outcell: Unit cell vectors (Ang):
+       10.000000    0.000000    0.000000
+        0.000000   10.000000    0.000000
+        0.000000    0.000000    8.000000
+
+outcell: Cell vector modules (Ang)   :   10.000000   10.000000    8.000000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    800.0000
+Gamma-point calculation with multiply-connected orbital pairs
+Folding of H and S implicitly performed
+<dSpData1D:S at geom step 9
+  <sparsity:sparsity for geom step 9
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 7>
+  <dData1D:(new from dSpData1D) n=144, refcount: 1>
+refcount: 1>
+new_DM -- step:     9
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 9
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=144 m=1, refcount: 1>
+refcount: 1>
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6      10
+
+InitMesh: MESH = 64 x 64 x 50 = 204800
+InitMesh: Mesh cutoff (required, used) =   100.000   107.960 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -923.537166     -923.656573     -923.656573  0.036368 -1.392335  0.315243
+   scf:    2     -923.569476     -923.633967     -923.633967  0.043588 -1.256524  0.690498
+   scf:    3     -923.671310     -923.662724     -923.662724  0.029708 -1.354487  0.020989
+   scf:    4     -923.662812     -923.662766     -923.662766  0.001006 -1.356673  0.014460
+   scf:    5     -923.662836     -923.662806     -923.662806  0.002137 -1.361930  0.002286
+   scf:    6     -923.662807     -923.662806     -923.662806  0.000073 -1.362324  0.001101
+   scf:    7     -923.662807     -923.662806     -923.662806  0.000068 -1.362641  0.000378
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000675458
+max |H_out - H_in|      (eV) :     0.0003783888
+SCF cycle converged after 7 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6      10
+
+siesta: E_KS(eV) =             -923.6628
+
+siesta: Atomic forces (eV/Ang):
+     1   -0.140250    2.943600    0.453537
+     2   -2.641849   -1.629787   -0.212854
+     3    2.893896   -1.350536    0.112693
+     4   -0.055207   -3.377699   -1.310010
+     5   -2.524997    1.906843    0.981161
+     6    2.511633    1.523900   -0.596032
+----------------------------------------
+   Tot    0.043227    0.016322   -0.571505
+----------------------------------------
+   Max    3.377699
+   Res    1.853982    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    3.377699    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       19.61       10.07        1.64        0.99       -2.10       -0.02
+(Free)E + p*V (eV/cell)     -928.8750
+Target enthalpy (eV/cell)     -923.6628
+
+siesta: Stress tensor (static) (eV/Ang**3):
+         0.012360   -0.000023   -0.001376
+        -0.000023    0.006347    0.000595
+        -0.001376    0.000595    0.001224
+
+siesta: Pressure (static):        -10.64467114  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+         0.012237   -0.000010   -0.001313
+        -0.000010    0.006285    0.000619
+        -0.001312    0.000620    0.001023
+
+siesta: Pressure (total):        -10.43875853  kBar
+
+siesta: Temp_ion =     325.788 K
+
+                     ====================================
+                        Begin MD step =     10
+                     ====================================
+
+outcoor: Atomic coordinates (Ang):                          
+    0.03757262   -0.06901598   -0.00308330   1       1  O
+    0.92586901    0.72857312    0.12478346   2       2  H
+   -0.95743400    0.60975856    0.02090343   2       3  H
+   -0.02397229    0.07095365    3.07750386   1       4  O
+    0.79180341   -0.70999977    2.60400633   2       5  H
+   -0.96232980   -0.65289239    3.25929968   2       6  H
+
+outcell: Unit cell vectors (Ang):
+       10.000000    0.000000    0.000000
+        0.000000   10.000000    0.000000
+        0.000000    0.000000    8.000000
+
+outcell: Cell vector modules (Ang)   :   10.000000   10.000000    8.000000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    800.0000
+Gamma-point calculation with multiply-connected orbital pairs
+Folding of H and S implicitly performed
+<dSpData1D:S at geom step 10
+  <sparsity:sparsity for geom step 10
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 7>
+  <dData1D:(new from dSpData1D) n=144, refcount: 1>
+refcount: 1>
+new_DM -- step:    10
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 10
+    nrows_g=12 nrows=12 sparsity=1.0000 nnzs=144, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=144 m=1, refcount: 1>
+refcount: 1>
+Note: For starting DM, Qtot, Tr[D*S] =         16.00000000         16.03667606
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6      10
+
+InitMesh: MESH = 64 x 64 x 50 = 204800
+InitMesh: Mesh cutoff (required, used) =   100.000   107.960 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -923.258359     -923.994063     -923.994063  0.092938 -4.106824  1.053440
+   scf:    2     -923.062203     -923.758112     -923.758112  0.138186 -0.544222  2.266412
+   scf:    3     -924.162831     -924.067790     -924.067790  0.094295 -0.903561  0.093117
+   scf:    4     -924.068372     -924.068095     -924.068095  0.002006 -0.908674  0.063831
+   scf:    5     -924.068523     -924.068330     -924.068330  0.003334 -0.922676  0.014337
+   scf:    6     -924.068350     -924.068341     -924.068341  0.000785 -0.928089  0.003781
+   scf:    7     -924.068342     -924.068342     -924.068342  0.000103 -0.928873  0.001365
+   scf:    8     -924.068342     -924.068342     -924.068342  0.000041 -0.929012  0.000973
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000413940
+max |H_out - H_in|      (eV) :     0.0009732350
+SCF cycle converged after 8 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       6      10
+
+siesta: E_KS(eV) =             -924.0683
+
+siesta: Atomic forces (eV/Ang):
+     1   -0.103036    2.256142    0.390496
+     2   -2.290119   -1.258470   -0.180472
+     3    2.509995   -1.019361    0.117039
+     4    0.093965   -2.658816   -1.267880
+     5   -2.304336    1.576377    0.901080
+     6    2.140496    1.123491   -0.563670
+----------------------------------------
+   Tot    0.046966    0.019363   -0.603407
+----------------------------------------
+   Max    2.658816
+   Res    1.544188    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    2.658816    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       16.72        7.07        1.89        0.95       -2.08       -0.18
+(Free)E + p*V (eV/cell)     -928.3422
+Target enthalpy (eV/cell)     -924.0683
+
+siesta: Stress tensor (static) (eV/Ang**3):
+         0.010514   -0.000145   -0.001254
+        -0.000145    0.004747    0.000488
+        -0.001254    0.000489    0.001289
+
+siesta: Pressure (static):         -8.83844009  kBar
+
+siesta: Stress tensor (total) (eV/Ang**3):
+         0.010436   -0.000111   -0.001297
+        -0.000112    0.004411    0.000595
+        -0.001297    0.000596    0.001179
+
+siesta: Pressure (total):         -8.55935059  kBar
+
+siesta: Temp_ion =     922.173 K
+
+siesta: Program's energy decomposition (eV):
+siesta: Ebs     =      -176.336023
+siesta: Eions   =      1631.708957
+siesta: Ena     =       350.759352
+siesta: Ekin    =       682.111363
+siesta: Enl     =      -108.156891
+siesta: Eso     =         0.000000
+siesta: Edftu   =         0.000000
+siesta: DEna    =        -1.719649
+siesta: DUscf   =         2.981883
+siesta: DUext   =         0.000000
+siesta: Ex      =      -193.600716
+siesta: Ec      =       -24.734728
+siesta: Exc     =      -218.335444
+siesta: EbV     =         0.000000
+siesta: eta*DQ  =         0.000000
+siesta: Emadel  =         0.000000
+siesta: Emeta   =         0.000000
+siesta: Emolmec =         0.000000
+siesta: Ekinion =         0.595978
+siesta: Eharris =      -923.472365
+siesta: Etot    =      -923.472365
+siesta: FreeEng =      -923.472365
+
+siesta: Final energy (eV):
+siesta:  Band Struct. =    -176.336023
+siesta:       Kinetic =     682.111363
+siesta:       Hartree =     909.248396
+siesta:         Edftu =       0.000000
+siesta:       Eso     =       0.000000
+siesta:    Ext. field =       0.000000
+siesta:         Exch. =    -193.600716
+siesta:         Corr. =     -24.734728
+siesta:     Bulk bias =       0.000000
+siesta:   Exch.-corr. =    -218.335444
+siesta:  Ion-electron =   -2390.916908
+siesta:       Ion-ion =      93.824251
+siesta:       Ekinion =       0.595978
+siesta: D3 dispersion =       0.000000
+siesta:         Total =    -923.472365
+siesta:         Fermi =      -0.929012
+
+siesta: Atomic forces (eV/Ang):
+siesta:      1   -0.103036    2.256142    0.390496
+siesta:      2   -2.290119   -1.258470   -0.180472
+siesta:      3    2.509995   -1.019361    0.117039
+siesta:      4    0.093965   -2.658816   -1.267880
+siesta:      5   -2.304336    1.576377    0.901080
+siesta:      6    2.140496    1.123491   -0.563670
+siesta: ----------------------------------------
+siesta:    Tot    0.046966    0.019363   -0.603407
+
+siesta: Stress tensor (static) (eV/Ang**3):
+siesta:     0.010514   -0.000145   -0.001254
+siesta:    -0.000145    0.004747    0.000488
+siesta:    -0.001254    0.000489    0.001289
+
+siesta: Cell volume =        800.000000 Ang**3
+
+siesta: Pressure (static):
+siesta:                Solid            Molecule  Units
+siesta:          -0.00006008          0.00000639  Ry/Bohr**3
+siesta:          -0.00551646          0.00058709  eV/Ang**3
+siesta:          -8.83844009          0.94063100  kBar
+(Free)E+ p_basis*V_orbitals  =        -923.568961
+(Free)Eharris+ p_basis*V_orbitals  =        -923.568961
+
+siesta: Electric dipole (a.u.)  =   -0.112052    0.017600   -0.000000
+siesta: Electric dipole (Debye) =   -0.284809    0.044735   -0.000000
+
+cite: Please see "nose.bib" for an exhaustive BiBTeX file.
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: This calculation has made use of the following articles
+cite: which are encouraged to be cited in a published work.
+        Primary SIESTA paper
+          DOI: www.doi.org/10.1088/0953-8984/14/11/302
+
+
+timer: Elapsed wall time (sec) =       1.973
+timer: CPU execution times (sec):
+
+Routine            Calls   Time/call    Tot.time        %
+siesta                 1       1.973       1.973   100.00
+Setup                  1       0.036       0.036     1.81
+bands                  1       0.000       0.000     0.00
+KSV_init               1       0.000       0.000     0.00
+IterGeom              10       0.194       1.937    98.17
+geom_init             10       0.036       0.361    18.31
+state_init            10       0.000       0.005     0.25
+hsparse               10       0.000       0.000     0.02
+overlap               10       0.000       0.002     0.12
+Setup_H0              10       0.020       0.198    10.02
+naefs                 20       0.000       0.001     0.03
+MolMec                20       0.000       0.000     0.00
+kinefsm               20       0.000       0.003     0.14
+nlefsm                20       0.001       0.015     0.76
+DHSCF_Init            10       0.018       0.181     9.16
+DHSCF1                10       0.002       0.024     1.22
+INITMESH              10       0.000       0.000     0.00
+DHSCF2                10       0.016       0.157     7.93
+REMESH                10       0.000       0.005     0.24
+REORD                284       0.000       0.046     2.35
+PHION                 10       0.004       0.042     2.12
+COMM_BSC             438       0.000       0.059     3.01
+POISON               112       0.007       0.794    40.23
+fft                  224       0.003       0.632    32.04
+setup_H               92       0.015       1.425    72.26
+DHSCF                102       0.017       1.701    86.25
+DHSCF3               102       0.015       1.565    79.32
+rhoofd               102       0.001       0.051     2.61
+XC                   102       0.005       0.506    25.66
+GXC-CellXC           102       0.004       0.442    22.38
+vmat                 102       0.000       0.045     2.29
+IterSCF               82       0.016       1.281    64.93
+compute_dm            82       0.000       0.005     0.26
+diagon                82       0.000       0.005     0.25
+r-eigvec              82       0.000       0.004     0.20
+r-buildHS             82       0.000       0.000     0.00
+rdiag                 82       0.000       0.004     0.19
+rdiag1                82       0.000       0.000     0.02
+rdiag2                82       0.000       0.000     0.02
+rdiag3                82       0.000       0.002     0.09
+rdiag4                82       0.000       0.001     0.03
+r-buildD              82       0.000       0.000     0.02
+MIXER                 72       0.000       0.001     0.04
+PostSCF               10       0.029       0.290    14.69
+DHSCF4                10       0.014       0.137     6.92
+dfscf                 10       0.009       0.093     4.70
+overfsm               10       0.000       0.000     0.02
+state_analysis        10       0.000       0.002     0.08
+siesta_move           10       0.000       0.002     0.11
+Analysis               1       0.000       0.000     0.01
+optical                1       0.000       0.000     0.00
+  
+
+>> End of run:  15-SEP-2023  10:45:08
+Job completed

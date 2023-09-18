@@ -1,0 +1,1442 @@
+Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Architecture    : ----
+Compiler version: GNU-11.3.0
+Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
+PP flags        : ----
+Libraries       : ----
+Parallelisations: none
+GEMM3M support
+NetCDF support
+NetCDF-4 support
+Lua support
+
+Runtime information:
+* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/07.ForceConstants/work/born_nc
+* Running in serial mode.
+>> Start of run:  15-SEP-2023  10:44:30
+
+                           *********************** 
+                           *  WELCOME TO SIESTA  * 
+                           *********************** 
+
+reinit: Reading from standard input
+reinit: Dumping input in INPUT_TMP.10256
+************************** Dump of input data file ****************************
+%include ../../basejob.fdf
+SystemLabel       born_nc
+Spin non-collinear
+BornCharge T
+%block PolarizationGrids
+7  3  3
+3  7  3
+3  3  7
+%endblock PolarizationGrids
+************************** End of input data file *****************************
+
+reinit: -----------------------------------------------------------------------
+reinit: System Name: si2 Force constants
+reinit: -----------------------------------------------------------------------
+reinit: System Label: born_nc
+reinit: -----------------------------------------------------------------------
+
+initatom: Reading input for the pseudopotentials and atomic orbitals ----------
+Species number:   1 Atomic number:   14 Label: Si
+
+
+---- Processing specs for species: Si
+Ground state valence configuration:   3s02  3p02
+Reading pseudopotential information in formatted form from:
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/Si.psf
+
+---- Pseudopotential check for Si
+
+Pseudized shells:
+3s( 2.00) rc: 1.89
+3p( 2.00) rc: 1.89
+3d( 0.00) rc: 1.89
+4f( 0.00) rc: 1.89
+Valence configuration for ps generation: (assumed as above)
+For Si, standard SIESTA heuristics set lmxkb to 2
+ (one more than the basis l, including polarization orbitals).
+Use PS.lmax or PS.KBprojectors blocks to override.
+
+<basis_specs>
+===============================================================================
+Si                   Z=  14    Mass=  28.090        Charge= 0.17977+309
+Lmxo=1 Lmxkb= 2    BasisType=split      Semic=F
+L=0  Nsemic=0  Cnfigmx=3
+          i=1  nzeta=1  polorb=0  (3s)
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    0.0000    
+            lambdas:    1.0000    
+L=1  Nsemic=0  Cnfigmx=3
+          i=1  nzeta=1  polorb=0  (3p)
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    0.0000    
+            lambdas:    1.0000    
+-------------------------------------------------------------------------------
+L=0  Nkbl=1  erefs: 0.17977+309
+L=1  Nkbl=1  erefs: 0.17977+309
+L=2  Nkbl=1  erefs: 0.17977+309
+===============================================================================
+</basis_specs>
+
+atom: Called for Si                    (Z =  14)
+
+read_vps: Pseudopotential generation method:
+read_vps: ATM3      Troullier-Martins                       
+Valence charge in pseudo generation:    4.00000
+
+xc_check: Exchange-correlation functional:
+xc_check: Ceperley-Alder
+V l=0 = -2*Zval/r beyond r=  2.5494
+V l=1 = -2*Zval/r beyond r=  2.5494
+V l=2 = -2*Zval/r beyond r=  2.5494
+All V_l potentials equal beyond r=  1.8652
+This should be close to max(r_c) in ps generation
+All pots = -2*Zval/r beyond r=  2.5494
+Using large-core scheme (fit) for Vlocal
+
+atom: Estimated core radius    2.54944
+
+atom: Including non-local core corrections could be a good idea
+Fit of Vlocal with continuous 2nd derivative
+Fitting vlocal at       1.9364
+Choosing vlocal chloc cutoff:776  2.853027
+qtot up to nchloc:    3.99976076
+atom: Maximum radius for chlocal:    2.85303
+atom: Maximum radius for r*vlocal+2*Zval:    2.85303
+
+KBgen: Kleinman-Bylander projectors: 
+GHOST: No ghost state for L =  0
+   l= 0   rc=  1.936440   el= -0.796617   Ekb=  4.661340   kbcos=  0.299756
+GHOST: No ghost state for L =  1
+   l= 1   rc=  1.936440   el= -0.307040   Ekb=  1.494238   kbcos=  0.301471
+GHOST: No ghost state for L =  2
+   l= 2   rc=  1.936440   el=  0.002313   Ekb= -2.808672   kbcos= -0.054903
+
+KBgen: Total number of Kleinman-Bylander projectors:   9
+atom: -------------------------------------------------------------------------
+
+atom: SANKEY-TYPE ORBITALS:
+
+SPLIT: Orbitals with angular momentum L= 0
+
+SPLIT: Basis orbitals for state 3s
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.020000 Ry
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    5.007352
+                 energy =   -0.777669
+                kinetic =    0.573829
+    potential(screened) =   -1.351499
+       potential(ionic) =   -3.827441
+
+SPLIT: Orbitals with angular momentum L= 1
+
+SPLIT: Basis orbitals for state 3p
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.020000 Ry
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    6.270866
+                 energy =   -0.288955
+                kinetic =    0.877930
+    potential(screened) =   -1.166885
+       potential(ionic) =   -3.426998
+atom: Total number of Sankey-type orbitals:  4
+
+atm_pop: Valence configuration (for local Pseudopot. screening):
+ 3s( 2.00)                                                            
+ 3p( 2.00)                                                            
+Vna: chval, zval:    4.00000   4.00000
+
+Vna:  Cut-off radius for the neutral-atom potential:   6.270866
+
+atom: _________________________________________________________________________
+
+prinput: Basis input 
+
+PAO.BasisType split     
+
+%block ChemicalSpeciesLabel
+    1   14 Si                      # Species index, atomic number, species label
+%endblock ChemicalSpeciesLabel
+
+%block PAO.Basis                 # Define Basis set
+# WARNING: This information might be incomplete!
+Si                    2                    # Species label, number of l-shells
+ n=3   0   1                         # n, l, Nzeta 
+   5.007   
+   1.000   
+ n=3   1   1                         # n, l, Nzeta 
+   6.271   
+   1.000   
+%endblock PAO.Basis
+
+prinput: ----------------------------------------------------------------------
+
+Dumping basis to NetCDF file Si.ion.nc
+coor:   Atomic-coordinates input format  =     Fractional
+
+siesta: Atomic coordinates (Bohr) and species
+siesta:      0.00000   0.00000   0.00000  1        1
+siesta:      2.56530   2.56530   2.56530  1        2
+
+siesta: System type = bulk      
+
+initatomlists: Number of atoms, orbitals, and projectors:      2     8    18
+
+siesta: ******************** Simulation parameters ****************************
+siesta:
+siesta: The following are some of the parameters of the simulation.
+siesta: A complete list of the parameters used, including default values,
+siesta: can be found in file out.fdf
+siesta:
+redata: Spin configuration                          = non-collinear
+redata: Number of spin components                   = 4
+redata: Time-Reversal Symmetry                      = F
+redata: Spin spiral                                 = F
+redata: Long output                                 =   F
+redata: Number of Atomic Species                    =        1
+redata: Charge density info will appear in .RHO file
+redata: Write Mulliken Pop.                         = NO
+redata: Matel table size (NRTAB)                    =     1024
+redata: Mesh Cutoff                                 =   130.0000 Ry
+redata: Net charge of the system                    =     0.0000 |e|
+redata: Min. number of SCF Iter                     =        0
+redata: Max. number of SCF Iter                     =     1000
+redata: SCF convergence failure will abort job
+redata: SCF mix quantity                            = Hamiltonian
+redata: Mix DM or H after convergence               =   F
+redata: Recompute H after scf cycle                 =   F
+redata: Mix DM in first SCF step                    =   T
+redata: Write Pulay info on disk                    =   F
+redata: New DM Occupancy tolerance                  = 0.000000000001
+redata: No kicks to SCF
+redata: DM Mixing Weight for Kicks                  =     0.5000
+redata: Require Harris convergence for SCF          =   F
+redata: Harris energy tolerance for SCF             =     0.000100 eV
+redata: Require DM convergence for SCF              =   T
+redata: DM tolerance for SCF                        =     0.000100
+redata: Require EDM convergence for SCF             =   F
+redata: EDM tolerance for SCF                       =     0.001000 eV
+redata: Require H convergence for SCF               =   T
+redata: Hamiltonian tolerance for SCF               =     0.001000 eV
+redata: Require (free) Energy convergence for SCF   =   F
+redata: (free) Energy tolerance for SCF             =     0.000100 eV
+redata: Using DFT-D3 dispersion                     =   F
+redata: Using Saved Data (generic)                  =   F
+redata: Use continuation files for DM               =   F
+redata: Neglect nonoverlap interactions             =   F
+redata: Method of Calculation                       = Diagonalization
+redata: Electronic Temperature                      =   299.9869 K
+redata: Fix the spin of the system                  =   F
+redata: Max. number of TDED Iter                    =        1
+redata: Number of TDED substeps                     =        3
+redata: Dynamics option                             = Force Constants Matrix Calculation
+redata: Atomic displ for force constants            =     0.0212  Ang
+redata: First atom to move                          =        1
+redata: Last atom to move                           =        2
+mix.SCF: Pulay mixing                            = Pulay
+mix.SCF:    Variant                              = stable
+mix.SCF:    History steps                        = 2
+mix.SCF:    Linear mixing weight                 =     0.250000
+mix.SCF:    Mixing weight                        =     0.250000
+mix.SCF:    SVD condition                        = 0.1000E-07
+mix.SCF: Spin-component mixing                   all
+redata: Save all siesta data in one NC              =   F
+redata: ***********************************************************************
+
+%block SCF.Mixers
+  Pulay
+%endblock SCF.Mixers
+
+%block SCF.Mixer.Pulay
+  # Mixing method
+  method pulay
+  variant stable
+
+  # Mixing options
+  weight 0.2500
+  weight.linear 0.2500
+  history 2
+%endblock SCF.Mixer.Pulay
+
+DM_history_depth set to one for 'Forces' run
+Size of DM history Fstack: 1
+Total number of electrons:     8.000000
+Total ionic charge:     8.000000
+
+siesta: k-grid: Number of k-points = 1
+siesta: k-point is Gamma-only
+
+diag: Algorithm                                     = D&C
+diag: Used triangular part                          = Lower
+diag: Absolute tolerance                            =  0.100E-15
+diag: Orthogonalization factor                      =  0.100E-05
+diag: Memory factor                                 =  1.0000
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+
+ts: **************************************************************
+ts: Save H and S matrices                           =    F
+ts: Save DM and EDM matrices                        =    F
+ts: Only save the overlap matrix S                  =    F
+ts: **************************************************************
+
+************************ Begin: TS CHECKS AND WARNINGS ************************
+************************ End: TS CHECKS AND WARNINGS **************************
+
+
+                     ====================================
+                        Begin FC step =      0
+                        Undisplaced coordinates
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 0
+  <sparsity:sparsity for geom step 0
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:     1
+Initializing Density Matrix...
+DM filled with atomic data:
+<dSpData2D:DM initialized from atoms
+  <sparsity:sparsity for geom step 0
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 8>
+  <dData2D:DM n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000    4.00000 }     4.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+stepf: Fermi-Dirac step function
+
+siesta: Program's energy decomposition (eV):
+siesta: Ebs     =       -46.737489
+siesta: Eions   =       380.802124
+siesta: Ena     =       115.502488
+siesta: Ekin    =       115.572468
+siesta: Enl     =        29.933002
+siesta: Eso     =         0.000000
+siesta: Edftu   =         0.000000
+siesta: DEna    =        -8.119944
+siesta: DUscf   =         1.765371
+siesta: DUext   =         0.000000
+siesta: Ex      =       -58.139482
+siesta: Ec      =       -10.408074
+siesta: Exc     =       -68.547556
+siesta: EbV     =         0.000000
+siesta: eta*DQ  =         0.000000
+siesta: Emadel  =         0.000000
+siesta: Emeta   =         0.000000
+siesta: Emolmec =         0.000000
+siesta: Ekinion =         0.000000
+siesta: Eharris =      -173.640154
+siesta: Etot    =      -194.696295
+siesta: FreeEng =      -194.696296
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -173.640154     -194.696295     -194.696296  0.726175 -2.357804  2.041248
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+timer: Routine,Calls,Time,% = IterSCF        1       0.024  20.78
+   scf:    2     -194.696297     -194.696296     -194.696296  0.000000 -2.134133  1.530936
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+   scf:    3     -194.696296     -194.696296     -194.696296  0.000000 -1.348968  0.000001
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000000000
+max |H_out - H_in|      (eV) :     0.0000007227
+SCF cycle converged after 3 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6963
+
+siesta: E_KS - E_eggbox =      -194.6963
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot    0.000000    0.000000   -0.000000
+----------------------------------------
+   Max    0.000000
+   Res    0.000000    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.000000    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -515.35     -515.35     -515.35       -0.00       -0.00       -0.00
+(Free)E + p*V (eV/cell)     -181.8218
+Target enthalpy (eV/cell)     -194.6963
+
+born_charge: implemented only for spin-polarized 
+born_charge: or paramagnetic calculations
+
+                     ====================================
+                        Begin FC step =      1
+                         displace atom 1
+                         in direction 1 by -0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 1
+  <sparsity:sparsity for geom step 1
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:     2
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 1
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635933
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot   -0.010426   -0.000000   -0.000000
+----------------------------------------
+   Max    0.795758
+   Res    0.456431    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.03     -518.41     -518.41       23.80       -0.00       -0.00
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+                     ====================================
+                        Begin FC step =      2
+                         displace atom 1
+                         in direction 1 by  0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 2
+  <sparsity:sparsity for geom step 2
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:     3
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 2
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635932
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot    0.010426    0.000000    0.000000
+----------------------------------------
+   Max    0.795758
+   Res    0.456432    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.03     -518.41     -518.41      -23.80       -0.00       -0.00
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+born_charge: implemented only for spin-polarized 
+born_charge: or paramagnetic calculations
+
+                     ====================================
+                        Begin FC step =      3
+                         displace atom 1
+                         in direction 2 by -0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 3
+  <sparsity:sparsity for geom step 3
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:     4
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 3
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635933
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot   -0.000000   -0.010426   -0.000000
+----------------------------------------
+   Max    0.795758
+   Res    0.456431    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.41     -518.03     -518.41       -0.00       23.80       -0.00
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+                     ====================================
+                        Begin FC step =      4
+                         displace atom 1
+                         in direction 2 by  0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 4
+  <sparsity:sparsity for geom step 4
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:     5
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 4
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635932
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot    0.000000    0.010426    0.000000
+----------------------------------------
+   Max    0.795758
+   Res    0.456432    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.41     -518.03     -518.41       -0.00      -23.80       -0.00
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+born_charge: implemented only for spin-polarized 
+born_charge: or paramagnetic calculations
+
+                     ====================================
+                        Begin FC step =      5
+                         displace atom 1
+                         in direction 3 by -0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 5
+  <sparsity:sparsity for geom step 5
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:     6
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 5
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {   -0.00000    0.00000   -0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635933
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot   -0.000000   -0.000000   -0.010426
+----------------------------------------
+   Max    0.795758
+   Res    0.456431    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.41     -518.41     -518.03       -0.00       -0.00       23.80
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+                     ====================================
+                        Begin FC step =      6
+                         displace atom 1
+                         in direction 3 by  0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 6
+  <sparsity:sparsity for geom step 6
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:     7
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 6
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {   -0.00000    0.00000   -0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635932
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot    0.000000    0.000000    0.010426
+----------------------------------------
+   Max    0.795758
+   Res    0.456432    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.41     -518.41     -518.03       -0.00       -0.00      -23.80
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+born_charge: implemented only for spin-polarized 
+born_charge: or paramagnetic calculations
+
+                     ====================================
+                        Begin FC step =      7
+                         displace atom 2
+                         in direction 1 by -0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 7
+  <sparsity:sparsity for geom step 7
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:     8
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 7
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635932
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot   -0.010426   -0.000000   -0.000000
+----------------------------------------
+   Max    0.795758
+   Res    0.456432    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.03     -518.41     -518.41      -23.80       -0.00       -0.00
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+                     ====================================
+                        Begin FC step =      8
+                         displace atom 2
+                         in direction 1 by  0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 8
+  <sparsity:sparsity for geom step 8
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:     9
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 8
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {   -0.00000    0.00000   -0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {   -0.00000    0.00000   -0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635933
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {   -0.00000    0.00000   -0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot    0.010426    0.000000    0.000000
+----------------------------------------
+   Max    0.795758
+   Res    0.456431    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.03     -518.41     -518.41       23.80       -0.00       -0.00
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+born_charge: implemented only for spin-polarized 
+born_charge: or paramagnetic calculations
+
+                     ====================================
+                        Begin FC step =      9
+                         displace atom 2
+                         in direction 2 by -0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 9
+  <sparsity:sparsity for geom step 9
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:    10
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 9
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {   -0.00000    0.00000   -0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635932
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {   -0.00000    0.00000    0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot   -0.000000   -0.010426   -0.000000
+----------------------------------------
+   Max    0.795758
+   Res    0.456432    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.41     -518.03     -518.41       -0.00      -23.80       -0.00
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+                     ====================================
+                        Begin FC step =     10
+                         displace atom 2
+                         in direction 2 by  0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 10
+  <sparsity:sparsity for geom step 10
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:    11
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 10
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {   -0.00000    0.00000   -0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {   -0.00000    0.00000   -0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635933
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {   -0.00000    0.00000   -0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot    0.000000    0.010426    0.000000
+----------------------------------------
+   Max    0.795758
+   Res    0.456431    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.41     -518.03     -518.41       -0.00       23.80       -0.00
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+born_charge: implemented only for spin-polarized 
+born_charge: or paramagnetic calculations
+
+                     ====================================
+                        Begin FC step =     11
+                         displace atom 2
+                         in direction 3 by -0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 11
+  <sparsity:sparsity for geom step 11
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:    12
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 11
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635932
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot   -0.000000   -0.000000   -0.010426
+----------------------------------------
+   Max    0.795758
+   Res    0.456432    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.41     -518.41     -518.03       -0.00       -0.00      -23.80
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+                     ====================================
+                        Begin FC step =     12
+                         displace atom 2
+                         in direction 3 by  0.021167 Ang
+                     ====================================
+
+superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
+superc: Number of atoms, orbitals, and projectors:    250   1000   2250
+
+outcell: Unit cell vectors (Ang):
+        0.000000    2.715000    2.715000
+        2.715000    0.000000    2.715000
+        2.715000    2.715000    0.000000
+
+outcell: Cell vector modules (Ang)   :    3.839590    3.839590    3.839590
+outcell: Cell angles (23,13,12) (deg):     60.0000     60.0000     60.0000
+outcell: Cell volume (Ang**3)        :     40.0258
+<dSpData1D:S at geom step 12
+  <sparsity:sparsity for geom step 12
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 7>
+  <dData1D:(new from dSpData1D) n=2116, refcount: 1>
+refcount: 1>
+new_DM -- step:    13
+Re-using DM from previous geometries...
+Number of DMs in history: 1
+ DM extrapolation coefficients: 
+1   1.00000
+New DM after history re-use:
+<dSpData2D:SpM extrapolated using coords
+  <sparsity:sparsity for geom step 12
+    nrows_g=8 nrows=8 sparsity=33.0625 nnzs=2116, refcount: 9>
+  <dData2D:(temp array for extrapolation) n=2116 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    0.00000    0.00000   -0.00000 }     0.00000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+InitMesh: MESH = 24 x 24 x 24 = 13824
+InitMesh: Mesh cutoff (required, used) =   130.000   161.974 Ry
+New grid distribution [1]: sub = 2
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -194.679948     -194.689318     -194.689318  0.009529 -1.349271  0.037791
+     spin moment: {S} , |S| = {   -0.00000    0.00000   -0.00000 }     0.00000
+   scf:    2     -194.689308     -194.689315     -194.689315  0.000502 -1.349112  0.002508
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+   scf:    3     -194.689317     -194.689318     -194.689318  0.000403 -1.349114  0.000415
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+   scf:    4     -194.689318     -194.689318     -194.689318  0.000059 -1.349113  0.000064
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000591820
+max |H_out - H_in|      (eV) :     0.0000635933
+SCF cycle converged after 4 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      26      56
+
+siesta: E_KS(eV) =             -194.6893
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot    0.000000    0.000000    0.010426
+----------------------------------------
+   Max    0.795758
+   Res    0.456431    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.795758    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -518.41     -518.41     -518.03       -0.00       -0.00       23.80
+(Free)E + p*V (eV/cell)     -181.7416
+Target enthalpy (eV/cell)     -194.6893
+
+born_charge: implemented only for spin-polarized 
+born_charge: or paramagnetic calculations
+
+siesta: Program's energy decomposition (eV):
+siesta: Ebs     =       -46.736530
+siesta: Eions   =       380.802124
+siesta: Ena     =       115.501633
+siesta: Ekin    =       115.577679
+siesta: Enl     =        29.935837
+siesta: Eso     =         0.000000
+siesta: Edftu   =         0.000000
+siesta: DEna    =        -8.120435
+siesta: DUscf   =         1.765883
+siesta: DUext   =         0.000000
+siesta: Ex      =       -58.139668
+siesta: Ec      =       -10.408124
+siesta: Exc     =       -68.547791
+siesta: EbV     =         0.000000
+siesta: eta*DQ  =         0.000000
+siesta: Emadel  =         0.000000
+siesta: Emeta   =         0.000000
+siesta: Emolmec =         0.000000
+siesta: Ekinion =         0.000000
+siesta: Eharris =      -194.689318
+siesta: Etot    =      -194.689318
+siesta: FreeEng =      -194.689318
+
+siesta: Final energy (eV):
+siesta:  Band Struct. =     -46.736530
+siesta:       Kinetic =     115.577679
+siesta:       Hartree =      23.678106
+siesta:         Edftu =       0.000000
+siesta:       Eso     =       0.000000
+siesta:    Ext. field =       0.000000
+siesta:         Exch. =     -58.139668
+siesta:         Corr. =     -10.408124
+siesta:     Bulk bias =       0.000000
+siesta:   Exch.-corr. =     -68.547791
+siesta:  Ion-electron =    -120.258466
+siesta:       Ion-ion =    -145.138846
+siesta:       Ekinion =       0.000000
+siesta: D3 dispersion =       0.000000
+siesta:         Total =    -194.689318
+siesta:         Fermi =      -1.349113
+
+siesta: Atomic forces (eV/Ang):
+siesta:      1   -0.000000   -0.000000    0.795758
+siesta:      2    0.000000    0.000000   -0.785332
+siesta: ----------------------------------------
+siesta:    Tot    0.000000    0.000000    0.010426
+
+siesta: Stress tensor (static) (eV/Ang**3):
+siesta:    -0.323563    0.014856   -0.000000
+siesta:     0.014856   -0.323563   -0.000000
+siesta:    -0.000000   -0.000000   -0.323325
+
+siesta: Cell volume =         40.025752 Ang**3
+
+siesta: Pressure (static):
+siesta:                Solid            Molecule  Units
+siesta:           0.00352315          0.00362201  Ry/Bohr**3
+siesta:           0.32348384          0.33256048  eV/Ang**3
+siesta:         518.28384785        532.82638642  kBar
+(Free)E+ p_basis*V_orbitals  =        -194.112618
+(Free)Eharris+ p_basis*V_orbitals  =        -194.112618
+     spin moment: {S} , |S| = {    0.00000    0.00000    0.00000 }     0.00000
+
+cite: Please see "born_nc.bib" for an exhaustive BiBTeX file.
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: This calculation has made use of the following articles
+cite: which are encouraged to be cited in a published work.
+        Primary SIESTA paper
+          DOI: www.doi.org/10.1088/0953-8984/14/11/302
+
+
+timer: Elapsed wall time (sec) =       2.893
+timer: CPU execution times (sec):
+
+Routine            Calls   Time/call    Tot.time        %
+siesta                 1       2.893       2.893   100.00
+Setup                  1       0.018       0.018     0.63
+bands                  1       0.000       0.000     0.00
+KSV_init               1       0.000       0.000     0.00
+IterGeom              13       0.221       2.874    99.36
+geom_init             13       0.060       0.777    26.87
+state_init            13       0.003       0.043     1.49
+hsparse               13       0.000       0.004     0.15
+overlap               13       0.000       0.004     0.14
+Setup_H0              13       0.033       0.433    14.95
+naefs                 26       0.000       0.001     0.05
+MolMec                26       0.000       0.000     0.00
+kinefsm               26       0.000       0.006     0.20
+nlefsm                26       0.003       0.085     2.94
+DHSCF_Init            13       0.030       0.384    13.29
+DHSCF1                13       0.005       0.065     2.26
+INITMESH              13       0.000       0.000     0.00
+DHSCF2                13       0.025       0.319    11.03
+REMESH                13       0.003       0.041     1.43
+REORD                759       0.000       0.010     0.35
+PHION                 13       0.017       0.218     7.53
+COMM_BSC            1310       0.000       0.012     0.42
+POISON                90       0.000       0.021     0.71
+fft                  180       0.000       0.013     0.44
+setup_H               64       0.023       1.477    51.08
+DHSCF                 77       0.030       2.327    80.46
+DHSCF3                77       0.023       1.778    61.46
+rhoofd                77       0.010       0.779    26.92
+XC                    77       0.002       0.190     6.57
+GXC-CellXC            77       0.002       0.183     6.32
+vmat                  77       0.010       0.765    26.45
+IterSCF               51       0.023       1.194    41.28
+compute_dm            51       0.000       0.011     0.36
+diagon                51       0.000       0.010     0.33
+cdiag                 51       0.000       0.003     0.12
+cdiag1                51       0.000       0.000     0.01
+cdiag2                51       0.000       0.000     0.02
+cdiag3                51       0.000       0.002     0.06
+cdiag4                51       0.000       0.000     0.01
+MIXER                 38       0.000       0.002     0.06
+PostSCF               13       0.069       0.899    31.09
+DHSCF4                13       0.042       0.550    19.01
+dfscf                 13       0.037       0.479    16.56
+overfsm               13       0.000       0.003     0.09
+state_analysis        13       0.000       0.002     0.07
+siesta_move           13       0.000       0.000     0.01
+Analysis               1       0.000       0.000     0.01
+optical                1       0.000       0.000     0.00
+  
+
+>> End of run:  15-SEP-2023  10:44:33
+Job completed

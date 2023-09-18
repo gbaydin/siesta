@@ -26,6 +26,12 @@ cmake --install _build
 If all required dependencies are found this will succeed, otherwise
 follow below instructions.
 
+If you want to run a few quick tests to check your SIESTA installation:
+
+```shell
+cd _build
+ctest -L simple -E verify
+```
 
 ## Compilation flags
 
@@ -630,21 +636,37 @@ It exposes the Lua language for scripting capabilities.
 
 ## Tests
 
-CMake integrates a testing framework.
+CMake integrates a testing framework, which is exercised
+by executing the ``ctest`` program under the build directory.
 
-Not all tests are present, this is a work-in-progress.
-```shell
-ctest <options>
-```
 If the required external libraries have been compiled as part of
 the current CMake invocation, installation tests for them will
 also be executed.
 
+If you want to run only a minimal set of tests, you can select
+the simplest representative cases by choosing the label "simple":
+
+```shell
+ctest -L simple <options>
+```
+
+One can test separately the execution of the tests and the numerical precision
+of the results (when compared to the provided reference outputs). The latter
+test involves the setting of appropriate tolerances, and its results might sometimes
+depend on the libraries used or on whether MPI is used or not. Further work is
+being done on the architecture of the verification process, to make it more robust
+and complete.
+
+To test only the execution, use, in the build directory:
+
+```
+ctest -E verify
+```
+
+(this will exclude tests whose names contain the 'verify' string).
 
 
-
-
-_Experimental_) SPACK packages are available in Config/spack_package_defs
+## _Experimental_) SPACK packages are available in Config/spack_package_defs
 
    After setting up spack and defining compilers, etc, a user can simply install
    a new repo with the 'siesta-project' namespace:

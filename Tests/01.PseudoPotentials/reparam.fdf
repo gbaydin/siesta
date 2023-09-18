@@ -1,0 +1,9 @@
+SystemLabel         reparam
+
+Reparametrize.Pseudos T
+
+%block ChemicalSpeciesLabel
+ 1  14  Si.psf
+%endblock ChemicalSpeciesLabel
+
+%include ../../basejob.fdf
