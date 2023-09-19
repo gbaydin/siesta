@@ -49,6 +49,13 @@ if (WITH_MPI)
 
 else()
 
+  # specific preprocessor variables for compilation of MS itself
+  target_compile_definitions(
+   ${PROJECT_NAME}-libms
+   PRIVATE
+   HAVE_LAPACK
+  )
+
   # add LAPACK dependency
   target_link_libraries(${PROJECT_NAME}-libms
     PUBLIC
