@@ -193,6 +193,7 @@ procedure(alloc_memory_event_interf), pointer ::  &
       dealloc_E1,                                     &
       dealloc_r1, dealloc_r2, dealloc_r3, dealloc_r4, &
       dealloc_d1, dealloc_d2, dealloc_d3, dealloc_d4, &
+      dealloc_d5,                                     &
       dealloc_c1, dealloc_c2,                         &
       dealloc_z1, dealloc_z2, dealloc_z3, dealloc_z4, &
       dealloc_l1, dealloc_l2, dealloc_l3,             &
@@ -205,6 +206,7 @@ procedure(alloc_memory_event_interf), pointer ::  &
       realloc_E1,                                     &
       realloc_r1, realloc_r2, realloc_r3, realloc_r4, &
       realloc_d1, realloc_d2, realloc_d3, realloc_d4, &
+      realloc_d5,                                     &
       realloc_c1, realloc_c2,                         &
       realloc_z1, realloc_z2, realloc_z3, realloc_z4, & 
       realloc_l1, realloc_l2, realloc_l3,             &
@@ -829,6 +831,53 @@ if (NEEDS_COPY) then
   call alloc_err( IERR, name, routine, old_bounds )
 end if
 END SUBROUTINE realloc_d4
+! ==================================================================
+SUBROUTINE realloc_d5( array, i1min,i1max, i2min,i2max, &
+                              i3min,i3max, i4min,i4max, &
+                              i5min,i5max, &
+                       name, routine, copy, shrink )
+implicit none
+character, parameter                    :: type='D'
+integer, parameter                      :: rank=5
+real(DP), dimension(:,:,:,:,:), pointer :: array, old_array
+integer,                    intent(in)  :: i1min,i1max, i2min,i2max, &
+                                           i3min,i3max, i4min,i4max, &
+                                           i5min,i5max
+character(len=*), optional, intent(in)  :: name, routine
+logical,          optional, intent(in)  :: copy, shrink
+integer, dimension(2,rank)              :: b, c, new_bounds, old_bounds
+ASSOCIATED_ARRAY = associated(array)
+if (ASSOCIATED_ARRAY) then
+  old_array => array
+  old_bounds(1,:) = lbound(old_array)
+  old_bounds(2,:) = ubound(old_array)
+end if
+new_bounds(1,:) = (/ i1min, i2min, i3min, i4min, i5min /)
+new_bounds(2,:) = (/ i1max, i2max, i3max, i4max, i5max /)
+call options( b, c, old_bounds, new_bounds, copy, shrink )
+if (NEEDS_DEALLOC .and. .not.NEEDS_COPY) then
+  call alloc_count( -size(old_array), type, name, routine )
+  deallocate(old_array,stat=IERR)
+  call alloc_err( IERR, name, routine, old_bounds )
+end if
+if (NEEDS_ALLOC) then
+  allocate( array(b(1,1):b(2,1),b(1,2):b(2,2), &
+                 b(1,3):b(2,3),b(1,4):b(2,4), &
+                 b(1,5):b(2,5)),stat=IERR)
+  call alloc_err( IERR, name, routine, new_bounds )
+  call alloc_count( size(array), type, name, routine )
+  array = 0._dp
+end if
+if (NEEDS_COPY) then
+  array(c(1,1):c(2,1),c(1,2):c(2,2),c(1,3):c(2,3),c(1,4):c(2,4), &
+        c(1,5):c(2,5))= &
+  old_array(c(1,1):c(2,1),c(1,2):c(2,2),c(1,3):c(2,3),c(1,4):c(2,4), &
+            c(1,5):c(2,5))
+  call alloc_count( -size(old_array), type, name, routine )
+  deallocate(old_array,stat=IERR)
+  call alloc_err( IERR, name, routine, old_bounds )
+end if
+END SUBROUTINE realloc_d5
 
 ! ==================================================================
 ! Single precision complex array reallocs
@@ -1604,6 +1653,17 @@ if (associated(array)) then
   call alloc_err( IERR, name, routine )
 end if
 END SUBROUTINE dealloc_d4
+! ==================================================================
+SUBROUTINE dealloc_d5( array, name, routine )
+implicit none
+real(DP), dimension(:,:,:,:,:), pointer :: array
+character(len=*), optional, intent(in)  :: name, routine
+if (associated(array)) then
+  call alloc_count( -size(array), 'D', name, routine )
+  deallocate(array,stat=IERR)
+  call alloc_err( IERR, name, routine )
+end if
+END SUBROUTINE dealloc_d5
 ! ==================================================================
 ! COMPLEX versions
 !
