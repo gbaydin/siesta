@@ -549,13 +549,25 @@ C Write eigenvalues
      .        path = path + sqrt( (kpoint(1,ik)-kpoint(1,ik-1))**2 +
      .                            (kpoint(2,ik)-kpoint(2,ik-1))**2 +
      .                            (kpoint(3,ik)-kpoint(3,ik-1))**2 )
-            write(iu,'(f10.6,10f12.4,/,(10x,10f12.4))')
-     .         path, ((ek(io,ispin,ik)/eV,io=1,no_u),
-     .         ispin=1,spin%spinor)
+            if ( no_u == 10 ) then
+              write(iu,'(f10.6,10f12.4)')
+     .           path, ((ek(io,ispin,ik)/eV,io=1,no_u),
+     .           ispin=1,spin%spinor)
+            else
+              write(iu,'(f10.6,10f12.4,/,(10x,10f12.4))')
+     .           path, ((ek(io,ispin,ik)/eV,io=1,no_u),
+     .           ispin=1,spin%spinor)
+            endif
           else
+            if ( no_u == 8 ) then
+              write(iu,'(3f9.5,8f12.4)')
+     .        kpoint(1,ik), kpoint(2,ik), kpoint(3,ik),
+     .        ((ek(io,ispin,ik)/eV,io=1,no_u),ispin=1,spin%spinor)
+            else
             write(iu,'(3f9.5,8f12.4,/,(27x,8f12.4))')
      .        kpoint(1,ik), kpoint(2,ik), kpoint(3,ik),
      .        ((ek(io,ispin,ik)/eV,io=1,no_u),ispin=1,spin%spinor)
+            endif
           endif
         enddo
 
