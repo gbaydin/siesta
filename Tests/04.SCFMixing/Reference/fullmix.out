@@ -1,0 +1,1276 @@
+Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Architecture    : ----
+Compiler version: GNU-11.3.0
+Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
+PP flags        : ----
+Libraries       : ----
+Parallelisations: none
+GEMM3M support
+NetCDF support
+NetCDF-4 support
+Lua support
+
+Runtime information:
+* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/04.SCFMixing/work/fullmix
+* Running in serial mode.
+>> Start of run:  15-SEP-2023  10:43:13
+
+                           *********************** 
+                           *  WELCOME TO SIESTA  * 
+                           *********************** 
+
+reinit: Reading from standard input
+reinit: Dumping input in INPUT_TMP.33139
+************************** Dump of input data file ****************************
+%include ../../basejob.fdf
+SystemLabel         fullmix
+Mixer.Debug.MPI
+SCF.Mixer.Weight 0.01
+SCF.Mixer.History 4
+SCF.Mixer.Restart 2
+SCF.Mixer.Restart.Save 3
+%block SCF.Mixers
+  linear-before
+  pulay
+  broyden
+  linear-after
+  kick
+%endblock
+%block SCF.Mixer.linear-before
+  method linear
+  iterations 2
+  history 2
+  next pulay
+%endblock
+%block SCF.Mixer.pulay
+  method pulay
+  iterations 10
+  next kick
+  next.conv linear-after
+%endblock
+%block SCF.Mixer.linear-after
+  method linear
+  w 0.025
+%endblock
+%block SCF.Mixer.kick
+  method linear
+  w 0.1
+  iterations 1
+  next broyden
+%endblock
+%block SCF.Mixer.broyden
+  method broyden
+  iterations 10
+  next kick
+  next.conv linear-after
+%endblock
+************************** End of input data file *****************************
+
+reinit: -----------------------------------------------------------------------
+reinit: System Name: Linear Fe3 cluster.
+reinit: -----------------------------------------------------------------------
+reinit: System Label: fullmix
+reinit: -----------------------------------------------------------------------
+
+initatom: Reading input for the pseudopotentials and atomic orbitals ----------
+Species number:   1 Atomic number:   26 Label: Fe_nc
+
+
+---- Processing specs for species: Fe_nc
+Ground state valence configuration:   4s02  3d06
+Reading pseudopotential information in formatted form from:
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/Fe_nc.psf
+
+---- Pseudopotential check for Fe
+
+Pseudized shells:
+4s( 1.00) rc: 2.00
+4p( 0.00) rc: 2.00
+3d( 7.00) rc: 2.00
+4f( 0.00) rc: 2.00
+Valence configuration for ps generation: (assumed as above)
+For Fe_nc, standard SIESTA heuristics set lmxkb to 3
+ (one more than the basis l, including polarization orbitals).
+Use PS.lmax or PS.KBprojectors blocks to override.
+
+<basis_specs>
+===============================================================================
+Fe_nc                Z=  26    Mass=  55.850        Charge= 0.17977+309
+Lmxo=2 Lmxkb= 3    BasisType=split      Semic=F
+L=0  Nsemic=0  Cnfigmx=4
+          i=1  nzeta=1  polorb=0  (4s)
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    0.0000    
+            lambdas:    1.0000    
+L=1  Nsemic=0  Cnfigmx=4
+          i=1  nzeta=0  polorb=0  (4p)  (empty shell (??) )
+L=2  Nsemic=0  Cnfigmx=3
+          i=1  nzeta=1  polorb=0  (3d)
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    0.0000    
+            lambdas:    1.0000    
+-------------------------------------------------------------------------------
+L=0  Nkbl=1  erefs: 0.17977+309
+L=1  Nkbl=1  erefs: 0.17977+309
+L=2  Nkbl=1  erefs: 0.17977+309
+L=3  Nkbl=1  erefs: 0.17977+309
+===============================================================================
+</basis_specs>
+
+atom: Called for Fe_nc                 (Z =  26)
+
+read_vps: Pseudopotential generation method:
+read_vps: ATM3      Troullier-Martins                       
+Valence charge in pseudo generation:    8.00000
+
+read_vps: Pseudopotential includes a core correction:
+read_vps: Pseudo-core for xc-correction
+
+xc_check: Exchange-correlation functional:
+xc_check: Ceperley-Alder
+V l=0 = -2*Zval/r beyond r=  2.8345
+V l=1 = -2*Zval/r beyond r=  2.8345
+V l=2 = -2*Zval/r beyond r=  2.8345
+V l=3 = -2*Zval/r beyond r=  2.8345
+All V_l potentials equal beyond r=  1.9726
+This should be close to max(r_c) in ps generation
+All pots = -2*Zval/r beyond r=  2.8345
+Using large-core scheme (fit) for Vlocal
+
+atom: Estimated core radius    2.83451
+Fit of Vlocal with continuous 2nd derivative
+Fitting vlocal at       2.0480
+Choosing vlocal chloc cutoff:833  3.132630
+qtot up to nchloc:    7.99939873
+atom: Maximum radius for chlocal:    3.13263
+atom: Maximum radius for r*vlocal+2*Zval:    3.13263
+
+KBgen: Kleinman-Bylander projectors: 
+GHOST: No ghost state for L =  0
+   l= 0   rc=  2.047986   el= -0.319855   Ekb=  3.923406   kbcos=  0.252820
+GHOST: No ghost state for L =  1
+   l= 1   rc=  2.047986   el= -0.070931   Ekb=  3.313875   kbcos=  0.157841
+GHOST: No ghost state for L =  2
+   l= 2   rc=  2.022544   el= -0.307264   Ekb=-12.478630   kbcos= -0.654791
+GHOST: No ghost state for L =  3
+   l= 3   rc=  2.047986   el=  0.003534   Ekb= -1.656634   kbcos= -0.005966
+
+KBgen: Total number of Kleinman-Bylander projectors:  16
+atom: -------------------------------------------------------------------------
+
+atom: SANKEY-TYPE ORBITALS:
+
+SPLIT: Orbitals with angular momentum L= 0
+
+SPLIT: Basis orbitals for state 4s
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.020000 Ry
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    6.799774
+                 energy =   -0.302238
+                kinetic =    0.298810
+    potential(screened) =   -0.601048
+       potential(ionic) =   -5.818758
+
+SPLIT: Orbitals with angular momentum L= 2
+
+SPLIT: Basis orbitals for state 3d
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.020000 Ry
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    4.022404
+                 energy =   -0.287031
+                kinetic =    8.952870
+    potential(screened) =   -9.239901
+       potential(ionic) =  -18.247427
+atom: Total number of Sankey-type orbitals:  6
+
+atm_pop: Valence configuration (for local Pseudopot. screening):
+ 4s( 2.00)                                                            
+ 4p( 0.00)                                                            
+ 3d( 6.00)                                                            
+Vna: chval, zval:    8.00000   8.00000
+
+Vna:  Cut-off radius for the neutral-atom potential:   6.799774
+comcore: Pseudo-core radius Rcore=  3.874354
+
+atom: _________________________________________________________________________
+
+prinput: Basis input 
+
+PAO.BasisType split     
+
+%block ChemicalSpeciesLabel
+    1   26 Fe_nc                   # Species index, atomic number, species label
+%endblock ChemicalSpeciesLabel
+
+%block PAO.Basis                 # Define Basis set
+# WARNING: This information might be incomplete!
+Fe_nc                 2                    # Species label, number of l-shells
+ n=4   0   1                         # n, l, Nzeta 
+   6.800   
+   1.000   
+ n=3   2   1                         # n, l, Nzeta 
+   4.022   
+   1.000   
+%endblock PAO.Basis
+
+prinput: ----------------------------------------------------------------------
+
+Dumping basis to NetCDF file Fe_nc.ion.nc
+coor:   Atomic-coordinates input format  =     Cartesian coordinates
+coor:                                            (in Bohr units)
+
+siesta: Atomic coordinates (Bohr) and species
+siesta:      0.00000   0.00000   3.64400  1        1
+siesta:      0.00000   0.00000   0.00000  1        2
+siesta:      0.00000   0.00000  -3.64400  1        3
+
+siesta: System type = bulk      
+
+initatomlists: Number of atoms, orbitals, and projectors:      3    18    48
+
+siesta: ******************** Simulation parameters ****************************
+siesta:
+siesta: The following are some of the parameters of the simulation.
+siesta: A complete list of the parameters used, including default values,
+siesta: can be found in file out.fdf
+siesta:
+redata: Spin configuration                          = non-collinear
+redata: Number of spin components                   = 4
+redata: Time-Reversal Symmetry                      = F
+redata: Spin spiral                                 = F
+redata: Long output                                 =   F
+redata: Number of Atomic Species                    =        1
+redata: Charge density info will appear in .RHO file
+redata: Write Mulliken Pop.                         = Atomic and Orbital charges
+redata: Matel table size (NRTAB)                    =     1024
+redata: Mesh Cutoff                                 =   150.0000 Ry
+redata: Net charge of the system                    =     0.0000 |e|
+redata: Min. number of SCF Iter                     =        0
+redata: Max. number of SCF Iter                     =     1000
+redata: SCF convergence failure will abort job
+redata: SCF mix quantity                            = Hamiltonian
+redata: Mix DM or H after convergence               =   F
+redata: Recompute H after scf cycle                 =   F
+redata: Mix DM in first SCF step                    =   T
+redata: Write Pulay info on disk                    =   F
+redata: New DM Occupancy tolerance                  = 0.000000000001
+redata: No kicks to SCF
+redata: DM Mixing Weight for Kicks                  =     0.5000
+redata: Require Harris convergence for SCF          =   F
+redata: Harris energy tolerance for SCF             =     0.000100 eV
+redata: Require DM convergence for SCF              =   T
+redata: DM tolerance for SCF                        =     0.000100
+redata: Require EDM convergence for SCF             =   F
+redata: EDM tolerance for SCF                       =     0.001000 eV
+redata: Require H convergence for SCF               =   T
+redata: Hamiltonian tolerance for SCF               =     0.001000 eV
+redata: Require (free) Energy convergence for SCF   =   F
+redata: (free) Energy tolerance for SCF             =     0.000100 eV
+redata: Using DFT-D3 dispersion                     =   F
+redata: Using Saved Data (generic)                  =   F
+redata: Use continuation files for DM               =   F
+redata: Neglect nonoverlap interactions             =   F
+redata: Method of Calculation                       = Diagonalization
+redata: Electronic Temperature                      =   299.9869 K
+redata: Fix the spin of the system                  =   F
+redata: Max. number of TDED Iter                    =        1
+redata: Number of TDED substeps                     =        3
+redata: Dynamics option                             = Single-point calculation
+mix.SCF: Debug messages                          = T
+mix.SCF: Linear mixing                           = linear-before
+mix.SCF:    Mixing weight                        =     0.010000
+mix.SCF:    Carried history steps                = 2
+mix.SCF:    Number of mixing iterations          = 2
+mix.SCF:    Following mixer                      = pulay
+mix.SCF: Pulay mixing                            = pulay
+mix.SCF:    Variant                              = stable
+mix.SCF:    History steps                        = 2
+mix.SCF:    Linear mixing weight                 =     0.010000
+mix.SCF:    Mixing weight                        =     0.010000
+mix.SCF:    SVD condition                        = 0.1000E-07
+mix.SCF:    Restart steps                        = 2
+mix.SCF:    Restart save steps                   = 1
+mix.SCF:    Number of mixing iterations          = 10
+mix.SCF:    Following mixer                      = kick
+mix.SCF:    Following mixer upon convergence     = linear-after
+mix.SCF: Broyden mixing                          = broyden
+mix.SCF:    History steps                        = 2
+mix.SCF:    Linear mixing weight                 =     0.010000
+mix.SCF:    Inverse Jacobian weight              =     0.010000
+mix.SCF:    Weight prime                         =     0.010000
+mix.SCF:    SVD condition                        = 0.1000E-07
+mix.SCF:    Restart steps                        = 2
+mix.SCF:    Restart save steps                   = 1
+mix.SCF:    Number of mixing iterations          = 10
+mix.SCF:    Following mixer                      = kick
+mix.SCF:    Following mixer upon convergence     = linear-after
+mix.SCF: Linear mixing                           = linear-after
+mix.SCF:    Mixing weight                        =     0.025000
+mix.SCF: Linear mixing                           = kick
+mix.SCF:    Mixing weight                        =     0.100000
+mix.SCF:    Number of mixing iterations          = 1
+mix.SCF:    Following mixer                      = broyden
+mix.SCF: Spin-component mixing                   all
+redata: Save all siesta data in one NC              =   F
+redata: ***********************************************************************
+
+%block SCF.Mixers
+  linear-before
+  pulay
+  broyden
+  linear-after
+  kick
+%endblock SCF.Mixers
+
+%block SCF.Mixer.linear-before
+  # Mixing method
+  method linear
+
+  # Mixing options
+  weight 0.0100
+  history 2
+
+  # Continuation options
+  iterations 2
+  next pulay
+%endblock SCF.Mixer.linear-before
+
+%block SCF.Mixer.pulay
+  # Mixing method
+  method pulay
+  variant stable
+
+  # Mixing options
+  weight 0.0100
+  weight.linear 0.0100
+  history 2
+  restart 2
+  restart.save 1
+
+  # Continuation options
+  iterations 10
+  next kick
+  next.conv linear-after
+%endblock SCF.Mixer.pulay
+
+%block SCF.Mixer.broyden
+  # Mixing method
+  method broyden
+
+  # Mixing options
+  weight 0.0100
+  weight.linear 0.0100
+  weight.prime 0.0100
+  history 2
+  restart 2
+  restart.save 1
+
+  # Continuation options
+  iterations 10
+  next kick
+  next.conv linear-after
+%endblock SCF.Mixer.broyden
+
+%block SCF.Mixer.linear-after
+  # Mixing method
+  method linear
+
+  # Mixing options
+  weight 0.0250
+%endblock SCF.Mixer.linear-after
+
+%block SCF.Mixer.kick
+  # Mixing method
+  method linear
+
+  # Mixing options
+  weight 0.1000
+
+  # Continuation options
+  iterations 1
+  next broyden
+%endblock SCF.Mixer.kick
+
+DM_history_depth set to one: no extrapolation allowed by default for geometry relaxation
+Size of DM history Fstack: 1
+Total number of electrons:    24.000000
+Total ionic charge:    24.000000
+
+siesta: k-grid: Number of k-points = 1
+siesta: k-point is Gamma-only
+
+diag: Algorithm                                     = D&C
+diag: Used triangular part                          = Lower
+diag: Absolute tolerance                            =  0.100E-15
+diag: Orthogonalization factor                      =  0.100E-05
+diag: Memory factor                                 =  1.0000
+
+
+ts: **************************************************************
+ts: Save H and S matrices                           =    F
+ts: Save DM and EDM matrices                        =    F
+ts: Only save the overlap matrix S                  =    F
+ts: **************************************************************
+
+************************ Begin: TS CHECKS AND WARNINGS ************************
+************************ End: TS CHECKS AND WARNINGS **************************
+
+
+                     ====================================
+                        Single-point calculation
+                     ====================================
+
+outcell: Unit cell vectors (Ang):
+        6.350124    0.000000    0.000000
+        0.000000    6.350124    0.000000
+        0.000000    0.000000   10.583540
+
+outcell: Cell vector modules (Ang)   :    6.350124    6.350124   10.583540
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    426.7715
+Gamma-point calculation with interaction between periodic images
+Some features might not work optimally:
+e.g. DM initialization from atomic data
+<dSpData1D:S at geom step 0
+  <sparsity:sparsity for geom step 0
+    nrows_g=18 nrows=18 sparsity=1.0000 nnzs=324, refcount: 7>
+  <dData1D:(new from dSpData1D) n=324, refcount: 1>
+refcount: 1>
+new_DM -- step:     1
+Initializing Density Matrix...
+DM filled with atomic data (user-defined):
+<dSpData2D:DM initialized from atoms
+  <sparsity:sparsity for geom step 0
+    nrows_g=18 nrows=18 sparsity=1.0000 nnzs=324, refcount: 8>
+  <dData2D:DM n=324 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    1.50000    0.00000    0.00000 }     1.50000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      18
+
+InitMesh: MESH = 48 x 48 x 80 = 184320
+InitMesh: Mesh cutoff (required, used) =   150.000   157.914 Ry
+New grid distribution [1]: sub = 2
+
+stepf: Fermi-Dirac step function
+
+siesta: Program's energy decomposition (eV):
+siesta: Ebs     =       225.226561
+siesta: Eions   =      2141.484345
+siesta: Ena     =        95.469235
+siesta: Ekin    =      2791.368611
+siesta: Enl     =     -1766.516496
+siesta: Eso     =         0.000000
+siesta: Edftu   =         0.000000
+siesta: DEna    =      -106.368419
+siesta: DUscf   =        49.262273
+siesta: DUext   =         0.000000
+siesta: Ex      =     -1114.853521
+siesta: Ec      =       -97.621249
+siesta: Exc     =     -1212.474770
+siesta: EbV     =         0.000000
+siesta: eta*DQ  =         0.000000
+siesta: Emadel  =         0.000000
+siesta: Emeta   =         0.000000
+siesta: Emolmec =         0.000000
+siesta: Ekinion =         0.000000
+siesta: Eharris =     -2224.490428
+siesta: Etot    =     -2290.743912
+siesta: FreeEng =     -2290.851611
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1    -2224.490428    -2290.743912    -2290.851611  0.980577 -7.864619 33.987991
+     spin moment: {S} , |S| = {    1.74296    0.00000   -0.00000 }     1.74296
+mix (0): linear
+mix (0): next%n_hist = 1 / 2
+mix (0): alpha = 0.1000E-01
+timer: Routine,Calls,Time,% = IterSCF        1       0.047  17.63
+   scf:    2    -2300.128597    -2295.592143    -2295.688346  0.098145 -7.736139 31.115020
+     spin moment: {S} , |S| = {    1.63642    0.00000   -0.00000 }     1.63642
+mix (0): linear
+mix (0): next%n_hist = 1 / 2
+mix (0): alpha = 0.1000E-01
+mix (0): switching mixer --> pulay
+   scf:    3    -2303.676073    -2299.737016    -2299.822410  0.045498 -7.607059 28.580092
+     spin moment: {S} , |S| = {    1.51476    0.00000    0.00000 }     1.51476
+mix (0): Pulay
+mix (0): n_hist = 2 / 2
+mix (0): G =   0.010000, sum(alpha) = 0.1115E+02, alpha =  0.1115E+02
+   scf:    4    -2140.750267    -2267.151431    -2267.151467  0.450077 -5.740989 24.029843
+     spin moment: {S} , |S| = {    2.30359    0.00000   -0.00000 }     2.30359
+mix (0): Pulay
+mix (0): n_hist = 2 / 2
+mix (0): G =   0.010000, sum(alpha) = -.5504E+00, alpha =  -.5504E+00
+mix: Pulay -- resetting history
+mix (0): saved hist = 1
+   scf:    5    -2325.310992    -2315.773602    -2315.784101  0.256051 -6.737485 13.926666
+     spin moment: {S} , |S| = {    1.57722    0.00000   -0.00000 }     1.57722
+mix (0): Pulay
+mix (0): n_hist = 2 / 2
+mix (0): G =   0.010000, sum(alpha) = -.3604E-01, alpha =  -.3604E-01
+   scf:    6    -2316.014270    -2315.896411    -2315.907503  0.005108 -6.583731 13.620124
+     spin moment: {S} , |S| = {    1.55472    0.00000   -0.00000 }     1.55472
+mix (0): Pulay
+mix (0): n_hist = 2 / 2
+mix (0): G =   0.010000, sum(alpha) = 0.3308E+02, alpha =  0.3308E+02
+mix: Pulay -- resetting history
+mix (0): saved hist = 1
+   scf:    7    -2318.293488    -2322.414319    -2322.414329  0.596700 -1.805995  6.722048
+     spin moment: {S} , |S| = {    1.06092    0.00000   -0.00000 }     1.06092
+mix (0): Pulay
+mix (0): n_hist = 2 / 2
+mix (0): G =   0.010000, sum(alpha) = -.1719E+00, alpha =  -.1719E+00
+   scf:    8    -2325.302342    -2324.040722    -2324.040763  0.036085 -2.654141  4.790898
+     spin moment: {S} , |S| = {    1.17655    0.00000   -0.00000 }     1.17655
+mix (0): Pulay
+mix (0): n_hist = 2 / 2
+mix (0): G =   0.010000, sum(alpha) = 0.1362E+01, alpha =  0.1362E+01
+mix: Pulay -- resetting history
+mix (0): saved hist = 1
+   scf:    9    -2324.964839    -2325.074369    -2325.074656  0.067888 -3.808809  1.763976
+     spin moment: {S} , |S| = {    1.39638    0.00000    0.00000 }     1.39638
+mix (0): Pulay
+mix (0): n_hist = 2 / 2
+mix (0): G =   0.010000, sum(alpha) = -.1447E+00, alpha =  -.1447E+00
+   scf:   10    -2325.064266    -2325.077084    -2325.077319  0.008001 -3.630494  1.509854
+     spin moment: {S} , |S| = {    1.36948    0.00000   -0.00000 }     1.36948
+mix (0): Pulay
+mix (0): n_hist = 2 / 2
+mix (0): G =   0.010000, sum(alpha) = 0.6056E+00, alpha =  0.6056E+00
+mix: Pulay -- resetting history
+mix (0): saved hist = 1
+   scf:   11    -2325.078099    -2325.077687    -2325.077912  0.003247 -3.513147  1.434319
+     spin moment: {S} , |S| = {    1.36499    0.00000   -0.00000 }     1.36499
+mix (0): Pulay
+mix (0): n_hist = 2 / 2
+mix (0): G =   0.010000, sum(alpha) = 0.6979E+01, alpha =  0.6979E+01
+   scf:   12    -2325.090785    -2325.084697    -2325.084879  0.018830 -2.693711  0.657074
+     spin moment: {S} , |S| = {    1.35296    0.00000   -0.00000 }     1.35296
+mix (0): Pulay
+mix (0): n_hist = 2 / 2
+mix (0): G =   0.010000, sum(alpha) = 0.1201E+00, alpha =  0.1201E+00
+mix: Pulay -- resetting history
+mix (0): saved hist = 1
+mix (0): switching mixer --> kick
+   scf:   13    -2325.099727    -2325.093079    -2325.093269  0.002781 -2.595941  0.680264
+     spin moment: {S} , |S| = {    1.36054    0.00000   -0.00000 }     1.36054
+mix (0): linear
+mix (0): alpha = 0.1000E+00
+mix (0): switching mixer --> broyden
+   scf:   14    -2324.957152    -2325.060316    -2325.060590  0.018751 -2.603794  0.968133
+     spin moment: {S} , |S| = {    1.41444    0.00000    0.00000 }     1.41444
+mix (0): Broyden
+mix (0): Broyden (initial), alpha = 0.1000E-01
+   scf:   15    -2325.111122    -2325.089621    -2325.089871  0.004820 -2.604922  0.555954
+     spin moment: {S} , |S| = {    1.40131    0.00000    0.00000 }     1.40131
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.6355E+02
+mix (0): G =   0.010000, sum(coeff) = 0.1203E+01, coeff =  0.1203E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   16    -2325.106719    -2325.104180    -2325.104402  0.005719 -2.607112  0.476223
+     spin moment: {S} , |S| = {    1.38574    0.00000   -0.00000 }     1.38574
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.7048E+02
+mix (0): G =   0.010000, sum(coeff) = -.2510E-01, coeff =  -.2510E-01
+   scf:   17    -2325.104981    -2325.104581    -2325.104804  0.000370 -2.607818  0.472641
+     spin moment: {S} , |S| = {    1.38649    0.00000   -0.00000 }     1.38649
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.7081E+02
+mix (0): G =   0.010000, sum(coeff) = 0.4029E+02, coeff =  0.4029E+02
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   18    -2325.125165    -2325.115793    -2325.116053  0.015046 -2.636440  0.302034
+     spin moment: {S} , |S| = {    1.41817    0.00000    0.00000 }     1.41817
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.9006E+02
+mix (0): G =   0.010000, sum(coeff) = 0.5007E+00, coeff =  0.5007E+00
+   scf:   19    -2325.120421    -2325.118280    -2325.118564  0.007531 -2.650824  0.193715
+     spin moment: {S} , |S| = {    1.43543    0.00000    0.00000 }     1.43543
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1065E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1379E+01, coeff =  0.1379E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   20    -2325.117341    -2325.118156    -2325.118478  0.010350 -2.670506  0.163580
+     spin moment: {S} , |S| = {    1.45929    0.00000    0.00000 }     1.45929
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1118E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1495E+00, coeff =  0.1495E+00
+   scf:   21    -2325.117640    -2325.117910    -2325.118238  0.001410 -2.673299  0.146085
+     spin moment: {S} , |S| = {    1.46327    0.00000    0.00000 }     1.46327
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1150E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1377E+01, coeff =  0.1377E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   22    -2325.117152    -2325.117545    -2325.117881  0.001831 -2.676960  0.122904
+     spin moment: {S} , |S| = {    1.46862    0.00000   -0.00000 }     1.46862
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1196E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1466E+00, coeff =  0.1466E+00
+   scf:   23    -2325.117712    -2325.117629    -2325.117965  0.000207 -2.677311  0.120201
+     spin moment: {S} , |S| = {    1.46934    0.00000    0.00000 }     1.46934
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1201E+03
+mix (0): G =   0.010000, sum(coeff) = 0.7642E+01, coeff =  0.7642E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+mix (0): switching mixer --> kick
+   scf:   24    -2325.119016    -2325.118320    -2325.118655  0.001583 -2.679787  0.097809
+     spin moment: {S} , |S| = {    1.47480    0.00000    0.00000 }     1.47480
+mix (0): linear
+mix (0): alpha = 0.1000E+00
+mix (0): switching mixer --> broyden
+   scf:   25    -2325.120504    -2325.119439    -2325.119766  0.001816 -2.677822  0.081585
+     spin moment: {S} , |S| = {    1.47529    0.00000   -0.00000 }     1.47529
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1283E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1421E+01, coeff =  0.1421E+01
+   scf:   26    -2325.122516    -2325.121065    -2325.121379  0.003313 -2.678384  0.069413
+     spin moment: {S} , |S| = {    1.48370    0.00000   -0.00000 }     1.48370
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1311E+03
+mix (0): G =   0.010000, sum(coeff) = 0.3347E-01, coeff =  0.3347E-01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   27    -2325.121135    -2325.121104    -2325.121419  0.000128 -2.678371  0.064147
+     spin moment: {S} , |S| = {    1.48509    0.00000    0.00000 }     1.48509
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1323E+03
+mix (0): G =   0.010000, sum(coeff) = -.4696E-01, coeff =  -.4696E-01
+   scf:   28    -2325.121154    -2325.121130    -2325.121444  0.000117 -2.678253  0.064664
+     spin moment: {S} , |S| = {    1.48513    0.00000    0.00000 }     1.48513
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1322E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2469E+01, coeff =  0.2469E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   29    -2325.121283    -2325.121208    -2325.121520  0.000326 -2.677845  0.064361
+     spin moment: {S} , |S| = {    1.48553    0.00000   -0.00000 }     1.48553
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1322E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1500E+01, coeff =  0.1500E+01
+   scf:   30    -2325.121454    -2325.121333    -2325.121643  0.000469 -2.677128  0.061122
+     spin moment: {S} , |S| = {    1.48657    0.00000   -0.00000 }     1.48657
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1330E+03
+mix (0): G =   0.010000, sum(coeff) = 0.4381E+01, coeff =  0.4381E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   31    -2325.122103    -2325.121741    -2325.122041  0.001912 -2.673926  0.042146
+     spin moment: {S} , |S| = {    1.49190    0.00000   -0.00000 }     1.49190
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1375E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1030E+01, coeff =  0.1030E+01
+   scf:   32    -2325.122068    -2325.121926    -2325.122216  0.001854 -2.670623  0.021865
+     spin moment: {S} , |S| = {    1.49812    0.00000   -0.00000 }     1.49812
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1426E+03
+mix (0): G =   0.010000, sum(coeff) = 0.4097E+00, coeff =  0.4097E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   33    -2325.121945    -2325.121940    -2325.122227  0.000760 -2.669285  0.016551
+     spin moment: {S} , |S| = {    1.50123    0.00000   -0.00000 }     1.50123
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1440E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1110E+00, coeff =  0.1110E+00
+   scf:   34    -2325.121951    -2325.121946    -2325.122233  0.000085 -2.669156  0.017528
+     spin moment: {S} , |S| = {    1.50204    0.00000   -0.00000 }     1.50204
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1437E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2154E+00, coeff =  0.2154E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+mix (0): switching mixer --> kick
+   scf:   35    -2325.121960    -2325.121953    -2325.122241  0.000046 -2.669149  0.019152
+     spin moment: {S} , |S| = {    1.50261    0.00000   -0.00000 }     1.50261
+mix (0): linear
+mix (0): alpha = 0.1000E+00
+mix (0): switching mixer --> broyden
+   scf:   36    -2325.122058    -2325.122007    -2325.122296  0.000382 -2.669357  0.022388
+     spin moment: {S} , |S| = {    1.50643    0.00000   -0.00000 }     1.50643
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1425E+03
+mix (0): G =   0.010000, sum(coeff) = -.4331E+00, coeff =  -.4331E+00
+   scf:   37    -2325.121968    -2325.121988    -2325.122276  0.000168 -2.669290  0.019284
+     spin moment: {S} , |S| = {    1.50485    0.00000   -0.00000 }     1.50485
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1433E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1494E+00, coeff =  0.1494E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   38    -2325.121445    -2325.121810    -2325.122093  0.000817 -2.669312  0.070699
+     spin moment: {S} , |S| = {    1.50321    0.00000   -0.00000 }     1.50321
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1308E+03
+mix (0): G =   0.010000, sum(coeff) = -.9416E+00, coeff =  -.9416E+00
+   scf:   39    -2325.122005    -2325.121993    -2325.122281  0.000807 -2.669309  0.016660
+     spin moment: {S} , |S| = {    1.50514    0.00000   -0.00000 }     1.50514
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1440E+03
+mix (0): G =   0.010000, sum(coeff) = -.1749E-01, coeff =  -.1749E-01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   40    -2325.122003    -2325.121998    -2325.122286  0.000025 -2.669326  0.016400
+     spin moment: {S} , |S| = {    1.50549    0.00000   -0.00000 }     1.50549
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1440E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2367E+02, coeff =  0.2367E+02
+   scf:   41    -2325.122218    -2325.122107    -2325.122396  0.000598 -2.669753  0.009949
+     spin moment: {S} , |S| = {    1.51404    0.00000   -0.00000 }     1.51404
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1457E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1438E+01, coeff =  0.1438E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   42    -2325.122336    -2325.122219    -2325.122510  0.000845 -2.670362  0.008534
+     spin moment: {S} , |S| = {    1.52654    0.00000   -0.00000 }     1.52654
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1461E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1468E-02, coeff =  0.1468E-02
+   scf:   43    -2325.122224    -2325.122222    -2325.122513  0.000023 -2.670362  0.008518
+     spin moment: {S} , |S| = {    1.52680    0.00000   -0.00000 }     1.52680
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1461E+03
+mix (0): G =   0.010000, sum(coeff) = -.3376E+00, coeff =  -.3376E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   44    -2325.122225    -2325.122223    -2325.122514  0.000014 -2.670362  0.008508
+     spin moment: {S} , |S| = {    1.52696    0.00000   -0.00000 }     1.52696
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1461E+03
+mix (0): G =   0.010000, sum(coeff) = 0.4307E-01, coeff =  0.4307E-01
+   scf:   45    -2325.122228    -2325.122226    -2325.122517  0.000022 -2.670361  0.008493
+     spin moment: {S} , |S| = {    1.52722    0.00000   -0.00000 }     1.52722
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1461E+03
+mix (0): G =   0.010000, sum(coeff) = 0.3784E+00, coeff =  0.3784E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+mix (0): switching mixer --> kick
+   scf:   46    -2325.122232    -2325.122229    -2325.122520  0.000030 -2.670360  0.008471
+     spin moment: {S} , |S| = {    1.52758    0.00000   -0.00000 }     1.52758
+mix (0): linear
+mix (0): alpha = 0.1000E+00
+mix (0): switching mixer --> broyden
+   scf:   47    -2325.122276    -2325.122252    -2325.122542  0.000215 -2.670355  0.008315
+     spin moment: {S} , |S| = {    1.53016    0.00000    0.00000 }     1.53016
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1462E+03
+mix (0): G =   0.010000, sum(coeff) = 0.3182E+01, coeff =  0.3182E+01
+   scf:   48    -2325.122425    -2325.122333    -2325.122621  0.000800 -2.670337  0.007732
+     spin moment: {S} , |S| = {    1.53977    0.00000    0.00000 }     1.53977
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1463E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1274E+01, coeff =  0.1274E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   49    -2325.122456    -2325.122402    -2325.122690  0.001259 -2.670414  0.029251
+     spin moment: {S} , |S| = {    1.55657    0.00000   -0.00000 }     1.55657
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1407E+03
+mix (0): G =   0.010000, sum(coeff) = -.9239E+00, coeff =  -.9239E+00
+   scf:   50    -2325.122271    -2325.122344    -2325.122632  0.001144 -2.670348  0.007638
+     spin moment: {S} , |S| = {    1.54127    0.00000   -0.00000 }     1.54127
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1464E+03
+mix (0): G =   0.010000, sum(coeff) = -.1309E-01, coeff =  -.1309E-01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   51    -2325.122350    -2325.122347    -2325.122635  0.000034 -2.670353  0.007612
+     spin moment: {S} , |S| = {    1.54170    0.00000    0.00000 }     1.54170
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1464E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2439E+01, coeff =  0.2439E+01
+   scf:   52    -2325.122366    -2325.122357    -2325.122645  0.000103 -2.670370  0.007534
+     spin moment: {S} , |S| = {    1.54298    0.00000    0.00000 }     1.54298
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1464E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2799E+01, coeff =  0.2799E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   53    -2325.122414    -2325.122384    -2325.122672  0.000306 -2.670420  0.007300
+     spin moment: {S} , |S| = {    1.54679    0.00000    0.00000 }     1.54679
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1464E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2208E+01, coeff =  0.2208E+01
+   scf:   54    -2325.122513    -2325.122444    -2325.122731  0.000693 -2.670534  0.006768
+     spin moment: {S} , |S| = {    1.55543    0.00000    0.00000 }     1.55543
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1466E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2092E+01, coeff =  0.2092E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   55    -2325.122706    -2325.122554    -2325.122839  0.001462 -2.670767  0.005643
+     spin moment: {S} , |S| = {    1.57372    0.00000    0.00000 }     1.57372
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1469E+03
+mix (0): G =   0.010000, sum(coeff) = 0.7929E+00, coeff =  0.7929E+00
+   scf:   56    -2325.122726    -2325.122627    -2325.122911  0.001171 -2.670948  0.004739
+     spin moment: {S} , |S| = {    1.58841    0.00000    0.00000 }     1.58841
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1471E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1046E+01, coeff =  0.1046E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+mix (0): switching mixer --> kick
+   scf:   57    -2325.122781    -2325.122689    -2325.122971  0.001234 -2.671136  0.003783
+     spin moment: {S} , |S| = {    1.60393    0.00000    0.00000 }     1.60393
+mix (0): linear
+mix (0): alpha = 0.1000E+00
+mix (0): switching mixer --> broyden
+   scf:   58    -2325.122691    -2325.122692    -2325.122974  0.000130 -2.671247  0.006339
+     spin moment: {S} , |S| = {    1.60553    0.00000    0.00000 }     1.60553
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1467E+03
+mix (0): G =   0.010000, sum(coeff) = -.7302E+00, coeff =  -.7302E+00
+   scf:   59    -2325.122620    -2325.122647    -2325.122930  0.000953 -2.671040  0.004443
+     spin moment: {S} , |S| = {    1.59318    0.00000    0.00000 }     1.59318
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1472E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1019E-01, coeff =  0.1019E-01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   60    -2325.122648    -2325.122648    -2325.122931  0.000039 -2.671054  0.004442
+     spin moment: {S} , |S| = {    1.59325    0.00000    0.00000 }     1.59325
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1472E+03
+mix (0): G =   0.010000, sum(coeff) = -.9019E+00, coeff =  -.9019E+00
+   scf:   61    -2325.122648    -2325.122648    -2325.122931  0.000039 -2.671051  0.004433
+     spin moment: {S} , |S| = {    1.59335    0.00000    0.00000 }     1.59335
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1472E+03
+mix (0): G =   0.010000, sum(coeff) = -.2011E-01, coeff =  -.2011E-01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   62    -2325.122649    -2325.122649    -2325.122932  0.000011 -2.671061  0.004423
+     spin moment: {S} , |S| = {    1.59350    0.00000    0.00000 }     1.59350
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1472E+03
+mix (0): G =   0.010000, sum(coeff) = 0.8456E+00, coeff =  0.8456E+00
+   scf:   63    -2325.122651    -2325.122650    -2325.122933  0.000020 -2.671078  0.004405
+     spin moment: {S} , |S| = {    1.59379    0.00000    0.00000 }     1.59379
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1472E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1374E+01, coeff =  0.1374E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   64    -2325.122654    -2325.122652    -2325.122935  0.000038 -2.671112  0.004372
+     spin moment: {S} , |S| = {    1.59433    0.00000    0.00000 }     1.59433
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1472E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2356E+01, coeff =  0.2356E+01
+   scf:   65    -2325.122662    -2325.122657    -2325.122940  0.000101 -2.671199  0.004283
+     spin moment: {S} , |S| = {    1.59576    0.00000    0.00000 }     1.59576
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1473E+03
+mix (0): G =   0.010000, sum(coeff) = 0.3755E+01, coeff =  0.3755E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   66    -2325.122697    -2325.122676    -2325.122959  0.000390 -2.671533  0.003943
+     spin moment: {S} , |S| = {    1.60125    0.00000    0.00000 }     1.60125
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1473E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1383E+01, coeff =  0.1383E+01
+   scf:   67    -2325.122729    -2325.122699    -2325.122983  0.000548 -2.671994  0.003466
+     spin moment: {S} , |S| = {    1.60896    0.00000    0.00000 }     1.60896
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1475E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1095E+00, coeff =  0.1095E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+mix (0): switching mixer --> kick
+   scf:   68    -2325.122705    -2325.122702    -2325.122986  0.000069 -2.672047  0.003407
+     spin moment: {S} , |S| = {    1.60992    0.00000    0.00000 }     1.60992
+mix (0): linear
+mix (0): alpha = 0.1000E+00
+mix (0): switching mixer --> broyden
+   scf:   69    -2325.122710    -2325.122706    -2325.122989  0.000088 -2.672066  0.003343
+     spin moment: {S} , |S| = {    1.61108    0.00000    0.00000 }     1.61108
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1475E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1396E+01, coeff =  0.1396E+01
+   scf:   70    -2325.122724    -2325.122715    -2325.122998  0.000227 -2.672166  0.003165
+     spin moment: {S} , |S| = {    1.61416    0.00000    0.00000 }     1.61416
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1476E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2642E+01, coeff =  0.2642E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   71    -2325.122643    -2325.122695    -2325.122981  0.000908 -2.672506  0.032499
+     spin moment: {S} , |S| = {    1.62806    0.00000   -0.00000 }     1.62806
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1399E+03
+mix (0): G =   0.010000, sum(coeff) = -.9859E+00, coeff =  -.9859E+00
+   scf:   72    -2325.122704    -2325.122715    -2325.122999  0.000887 -2.672173  0.003148
+     spin moment: {S} , |S| = {    1.61446    0.00000    0.00000 }     1.61446
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1476E+03
+mix (0): G =   0.010000, sum(coeff) = -.1177E-02, coeff =  -.1177E-02
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   73    -2325.122716    -2325.122716    -2325.122999  0.000009 -2.672175  0.003141
+     spin moment: {S} , |S| = {    1.61459    0.00000    0.00000 }     1.61459
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1476E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2940E+00, coeff =  0.2940E+00
+   scf:   74    -2325.122717    -2325.122716    -2325.123000  0.000011 -2.672177  0.003133
+     spin moment: {S} , |S| = {    1.61473    0.00000    0.00000 }     1.61473
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1476E+03
+mix (0): G =   0.010000, sum(coeff) = 0.3426E+00, coeff =  0.3426E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   75    -2325.122717    -2325.122717    -2325.123000  0.000012 -2.672179  0.003124
+     spin moment: {S} , |S| = {    1.61489    0.00000    0.00000 }     1.61489
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1476E+03
+mix (0): G =   0.010000, sum(coeff) = 0.3706E+00, coeff =  0.3706E+00
+   scf:   76    -2325.122718    -2325.122717    -2325.123001  0.000012 -2.672181  0.003115
+     spin moment: {S} , |S| = {    1.61506    0.00000    0.00000 }     1.61506
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1476E+03
+mix (0): G =   0.010000, sum(coeff) = 0.3905E+00, coeff =  0.3905E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   77    -2325.122718    -2325.122718    -2325.123001  0.000013 -2.672183  0.003106
+     spin moment: {S} , |S| = {    1.61523    0.00000    0.00000 }     1.61523
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1476E+03
+mix (0): G =   0.010000, sum(coeff) = 0.4023E+00, coeff =  0.4023E+00
+   scf:   78    -2325.122719    -2325.122718    -2325.123002  0.000013 -2.672186  0.003096
+     spin moment: {S} , |S| = {    1.61541    0.00000    0.00000 }     1.61541
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1476E+03
+mix (0): G =   0.010000, sum(coeff) = 0.4067E+00, coeff =  0.4067E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+mix (0): switching mixer --> kick
+   scf:   79    -2325.122719    -2325.122719    -2325.123002  0.000013 -2.672188  0.003086
+     spin moment: {S} , |S| = {    1.61559    0.00000    0.00000 }     1.61559
+mix (0): linear
+mix (0): alpha = 0.1000E+00
+mix (0): switching mixer --> broyden
+   scf:   80    -2325.122724    -2325.122721    -2325.123005  0.000079 -2.672202  0.003027
+     spin moment: {S} , |S| = {    1.61666    0.00000    0.00000 }     1.61666
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1476E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2270E+01, coeff =  0.2270E+01
+   scf:   81    -2325.122738    -2325.122729    -2325.123013  0.000217 -2.672241  0.002865
+     spin moment: {S} , |S| = {    1.61962    0.00000    0.00000 }     1.61962
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1476E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2786E+01, coeff =  0.2786E+01
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   82    -2325.122791    -2325.122754    -2325.123037  0.000814 -2.672392  0.002246
+     spin moment: {S} , |S| = {    1.63083    0.00000    0.00000 }     1.63083
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1478E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1378E+01, coeff =  0.1378E+01
+   scf:   83    -2325.122826    -2325.122778    -2325.123061  0.001125 -2.672592  0.001389
+     spin moment: {S} , |S| = {    1.64635    0.00000    0.00000 }     1.64635
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1480E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1883E+00, coeff =  0.1883E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   84    -2325.122786    -2325.122781    -2325.123065  0.000214 -2.672628  0.001224
+     spin moment: {S} , |S| = {    1.64933    0.00000    0.00000 }     1.64933
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1481E+03
+mix (0): G =   0.010000, sum(coeff) = 0.1103E+01, coeff =  0.1103E+01
+   scf:   85    -2325.122789    -2325.122785    -2325.123068  0.000239 -2.672668  0.001039
+     spin moment: {S} , |S| = {    1.65266    0.00000    0.00000 }     1.65266
+mix (0): Broyden
+mix (0): n_hist = 2 / 2
+mix (0): weights =  0.1481E+03
+mix (0): G =   0.010000, sum(coeff) = 0.2268E+00, coeff =  0.2268E+00
+mix: Broyden -- resetting history
+mix (0): saved hist = 1
+   scf:   86    -2325.122786    -2325.122785    -2325.123069  0.000056 -2.672677  0.000995
+     spin moment: {S} , |S| = {    1.65346    0.00000    0.00000 }     1.65346
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000564796
+max |H_out - H_in|      (eV) :     0.0009949124
+SCF cycle converged after 86 iterations
+
+:!: SCF cycle continuation mixer: linear-after
+mix (0): linear
+mix (0): alpha = 0.2500E-01
+   scf:   87    -2325.122785    -2325.122785    -2325.123069  0.000006 -2.672677  0.000989
+     spin moment: {S} , |S| = {    1.65356    0.00000    0.00000 }     1.65356
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000059133
+max |H_out - H_in|      (eV) :     0.0009891642
+SCF cycle converged after 87 iterations
+mix (0): resetting history of all mixers
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      18
+
+siesta: E_KS(eV) =            -2325.1228
+
+siesta: E_KS - E_eggbox =     -2325.1228
+     spin moment: {S} , |S| = {    1.65356    0.00000    0.00000 }     1.65356
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot   -0.000000    0.000000    0.000000
+----------------------------------------
+   Max    0.211211
+   Res    0.099566    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.211211    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        7.90        7.90        1.23       -0.00       -0.00       -0.00
+(Free)E + p*V (eV/cell)    -2326.6351
+Target enthalpy (eV/cell)    -2325.1231
+
+mulliken: Atomic and Orbital Populations:
+
+Species: Fe_nc               
+
+Atom      Orb        Charge      Spin       Svec
+----------------------------------------------------------------
+    1  1 4s         1.50458   0.08154     -0.015   0.000   0.080
+    1  2 3dxy       1.26495   0.73018      0.083   0.000   0.725
+    1  3 3dyz       1.35728   0.52932      0.011   0.000   0.529
+    1  4 3dz2       1.35376   0.52379      0.022   0.000   0.523
+    1  5 3dxz       1.35728   0.52932      0.011   0.000   0.529
+    1  6 3dx2-y2    1.26483   0.73030      0.083   0.000   0.726
+    1     Total     8.10268   3.11891      0.196   0.000   3.113
+
+    2  1 4s         1.01248   0.03975      0.040   0.000   0.000
+    2  2 3dxy       1.47010   0.43143      0.431   0.000  -0.000
+    2  3 3dyz       1.28545   0.12295      0.123   0.000  -0.000
+    2  4 3dz2       1.27084   0.11417      0.114   0.000   0.000
+    2  5 3dxz       1.28545   0.12295      0.123   0.000  -0.000
+    2  6 3dx2-y2    1.47032   0.43121      0.431   0.000   0.000
+    2     Total     7.79463   1.26246      1.262   0.000   0.000
+
+    3  1 4s         1.50458   0.08154     -0.015   0.000  -0.080
+    3  2 3dxy       1.26495   0.73018      0.083   0.000  -0.725
+    3  3 3dyz       1.35728   0.52932      0.011   0.000  -0.529
+    3  4 3dz2       1.35376   0.52379      0.022   0.000  -0.523
+    3  5 3dxz       1.35728   0.52932      0.011   0.000  -0.529
+    3  6 3dx2-y2    1.26483   0.73030      0.083   0.000  -0.726
+    3     Total     8.10268   3.11891      0.196   0.000  -3.113
+
+----------------------------------------------------------------
+Total              24.00000   1.65356      1.654   0.000   0.000
+
+
+siesta: Program's energy decomposition (eV):
+siesta: Ebs     =      -117.175864
+siesta: Eions   =      2141.484345
+siesta: Ena     =        95.469235
+siesta: Ekin    =      2390.297934
+siesta: Enl     =     -1485.945312
+siesta: Eso     =         0.000000
+siesta: Edftu   =         0.000000
+siesta: DEna    =       -34.933054
+siesta: DUscf   =         4.059922
+siesta: DUext   =         0.000000
+siesta: Ex      =     -1057.869666
+siesta: Ec      =       -94.717498
+siesta: Exc     =     -1152.587164
+siesta: EbV     =         0.000000
+siesta: eta*DQ  =         0.000000
+siesta: Emadel  =         0.000000
+siesta: Emeta   =         0.000000
+siesta: Emolmec =         0.000000
+siesta: Ekinion =         0.000000
+siesta: Eharris =     -2325.122785
+siesta: Etot    =     -2325.122785
+siesta: FreeEng =     -2325.123069
+
+siesta: Final energy (eV):
+siesta:  Band Struct. =    -117.175864
+siesta:       Kinetic =    2390.297934
+siesta:       Hartree =    1426.696079
+siesta:         Edftu =       0.000000
+siesta:       Eso     =       0.000000
+siesta:    Ext. field =       0.000000
+siesta:         Exch. =   -1057.869666
+siesta:         Corr. =     -94.717498
+siesta:     Bulk bias =       0.000000
+siesta:   Exch.-corr. =   -1152.587164
+siesta:  Ion-electron =   -4795.831782
+siesta:       Ion-ion =    -193.697851
+siesta:       Ekinion =       0.000000
+siesta: D3 dispersion =       0.000000
+siesta:         Total =   -2325.122785
+siesta:         Fermi =      -2.672677
+
+siesta: Atomic forces (eV/Ang):
+siesta:      1    0.000000    0.000000   -0.211211
+siesta:      2   -0.000000    0.000000    0.000000
+siesta:      3   -0.000000    0.000000    0.211211
+siesta: ----------------------------------------
+siesta:    Tot   -0.000000    0.000000    0.000000
+
+siesta: Stress tensor (static) (eV/Ang**3):
+siesta:     0.004930   -0.000000   -0.000000
+siesta:    -0.000000    0.004930    0.000000
+siesta:    -0.000000   -0.000000    0.000769
+
+siesta: Cell volume =        426.771459 Ang**3
+
+siesta: Pressure (static):
+siesta:                Solid            Molecule  Units
+siesta:          -0.00003859         -0.00003166  Ry/Bohr**3
+siesta:          -0.00354304         -0.00290681  eV/Ang**3
+siesta:          -5.67663021         -4.65727735  kBar
+(Free)E+ p_basis*V_orbitals  =       -2324.240966
+(Free)Eharris+ p_basis*V_orbitals  =       -2324.240966
+     spin moment: {S} , |S| = {    1.65356    0.00000    0.00000 }     1.65356
+
+cite: Please see "fullmix.bib" for an exhaustive BiBTeX file.
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: This calculation has made use of the following articles
+cite: which are encouraged to be cited in a published work.
+        Primary SIESTA paper
+          DOI: www.doi.org/10.1088/0953-8984/14/11/302
+
+
+timer: Elapsed wall time (sec) =       4.316
+timer: CPU execution times (sec):
+
+Routine            Calls   Time/call    Tot.time        %
+siesta                 1       4.315       4.315   100.00
+Setup                  1       0.021       0.021     0.50
+bands                  1       0.000       0.000     0.00
+KSV_init               1       0.000       0.000     0.00
+IterGeom               1       4.294       4.294    99.49
+geom_init              1       0.197       0.197     4.56
+state_init             1       0.014       0.014     0.32
+hsparse                1       0.000       0.000     0.00
+overlap                1       0.013       0.013     0.31
+Setup_H0               1       0.139       0.139     3.22
+naefs                  2       0.000       0.000     0.00
+MolMec                 2       0.000       0.000     0.00
+kinefsm                2       0.006       0.012     0.29
+nlefsm                 2       0.040       0.079     1.83
+DHSCF_Init             1       0.048       0.048     1.10
+DHSCF1                 1       0.008       0.008     0.19
+INITMESH               1       0.000       0.000     0.00
+DHSCF2                 1       0.039       0.039     0.91
+REMESH                 1       0.003       0.003     0.06
+REORD                732       0.000       0.147     3.42
+PHION                  1       0.021       0.021     0.48
+COMM_BSC            1430       0.000       0.236     5.48
+POISON                90       0.005       0.445    10.30
+fft                  180       0.002       0.354     8.20
+setup_H               88       0.045       4.000    92.69
+DHSCF                 89       0.046       4.084    94.64
+DHSCF3                89       0.045       4.032    93.42
+rhoofd                89       0.004       0.334     7.73
+XC                    89       0.026       2.326    53.89
+GXC-CellXC            89       0.023       2.042    47.33
+vmat                  89       0.003       0.296     6.85
+IterSCF               87       0.046       3.996    92.61
+compute_dm            87       0.000       0.026     0.59
+diagon                87       0.000       0.025     0.58
+cdiag                 87       0.000       0.018     0.42
+cdiag1                87       0.000       0.001     0.03
+cdiag2                87       0.000       0.002     0.05
+cdiag3                87       0.000       0.012     0.28
+cdiag4                87       0.000       0.001     0.03
+MIXER                 86       0.000       0.002     0.05
+PostSCF                1       0.099       0.099     2.29
+DHSCF4                 1       0.052       0.052     1.21
+dfscf                  1       0.036       0.036     0.84
+overfsm                1       0.000       0.000     0.00
+state_analysis         1       0.000       0.000     0.00
+siesta_move            1       0.000       0.000     0.00
+Analysis               1       0.000       0.000     0.00
+optical                1       0.000       0.000     0.00
+  
+
+>> End of run:  15-SEP-2023  10:43:17
+Job completed

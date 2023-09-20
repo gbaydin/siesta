@@ -1,0 +1,6 @@
+%include ../../basejob.fdf
+SystemLabel     pbesol
+
+xc.functional   GGA
+xc.authors      PBEsol
+

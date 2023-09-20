@@ -1153,7 +1153,27 @@ that govern the majority of \siesta\ modules.
 % end of developer
 \fi
 
+\subsection{Known Issues}
+\label{sec:installissues}
+\index{compile!issues}
 
+\begin{description}
+  \item[Cray]%
+  There are few known issues when compiling \siesta\ with Cray compilers.
+
+  \begin{itemize}
+    \item Compilation with debug information "-g" fails for Cray Compiler
+          versions lower than 14.0.3.
+
+    \item For Cray versions 15.0 or higher available on certain systems,
+    it might be mandatory to manually add a compiler flag for OpenMP
+    compilations. For example:
+
+      \begin{shellexample}
+        cmake -B _build ...[Your Options Here]... -DFortran_FLAGS="-fopenmp"
+      \end{shellexample}
+  \end{itemize}
+\end{description}
 \section{EXECUTION OF THE PROGRAM}
 
 A fast way to test your installation of \siesta\ and get a feeling for

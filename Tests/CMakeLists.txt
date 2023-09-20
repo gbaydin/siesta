@@ -1,6 +1,48 @@
-file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/install_tests")
+# This is the main engine for SIESTA tests.
+# We should probably leave only the "simple" tests as the default
+# without their output verification. This can be done by choosing
+# the appropriate tests when making the cmake targets (maybe via labels?)
 
-#
+file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/install_tests")
+set(_TEST_PSEUDO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Pseudos")
+set(_TEST_GLOB_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+
+file(COPY out_digest.awk DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
+file(COPY cmp_digest.sh DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
+
+function(siesta_parseout)
+  # Parse output files.
+  set(options SERIAL)
+  set(oneValueArgs NAME OUTDIR OUTFILE PARENT)
+  set(multiValueArgs EXTRA_FILES LABELS)
+  cmake_parse_arguments(_spout "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+
+  if(DEFINED _spout_UNPARSED_ARGUMENTS)
+    if(NOT DEFINED _spout_NAME)
+      # get name from the first argument
+      list(POP_BACK _spout_UNPARSED_ARGUMENTS _spout_NAME)
+    endif()
+    list(LENGTH _spout_UNPARSED_ARGUMENTS _spout_len)
+    if(_spout_len GREATER 0)
+      message(FATAL_ERROR "Unparsed arguments in siesta_test test=${_spout_NAME}"
+        "Arguments are:\n" "  ${_spout_UNPARSED_ARGUMENTS}")
+    endif()
+  endif()
+
+  set(_spout_REFDIR "${CMAKE_CURRENT_SOURCE_DIR}/Reference")
+
+  add_test(
+    NAME "verify-${_spout_NAME}"
+    COMMAND bash ${_TEST_GLOB_DIR}/cmp_digest.sh ${_spout_OUTDIR}/${_spout_OUTFILE}.out ${_spout_REFDIR}/${_spout_NAME}.out
+  )
+  set_tests_properties(verify-${_spout_NAME}
+    PROPERTIES
+      ENVIRONMENT "SCRIPTS_DIR=${_TEST_GLOB_DIR}"
+      LABELS "${_spout_LABELS}"
+      DEPENDS "${_spout_PARENT}")
+  # Possible way to enforce dependency: FIXTURES_REQUIRED "${_spout_OUTFILE}-dep"
+endfunction()
+
 #  Function to set up tests
 #
 # It accepts a few arguments
@@ -14,14 +56,14 @@ file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/install_tests")
 #  WITH_MPI
 #  WITH_OPENMP
 #  num_ranks
-function(siesta_test)
+### SUBTEST
+function(siesta_subtest)
   set(options SERIAL)
-  set(oneValueArgs NAME MPI_NPROC PSEUDO_DIR)
-  set(multiValueArgs EXTRA_FILES)
+  set(oneValueArgs NAME MPI_NPROC PSEUDO_DIR NAME_ALTER TEST_EXE)
+  set(multiValueArgs EXTRA_FILES LABELS)
   cmake_parse_arguments(_stest "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
   # Check for bad arguments
-
   # A single unparsed-argument will be the equivalent of NAME
   # in case it has not been passed.
   if(DEFINED _stest_UNPARSED_ARGUMENTS)
@@ -36,7 +78,6 @@ function(siesta_test)
         "  ${_stest_UNPARSED_ARGUMENTS}")
     endif()
   endif()
-
 
   # Keyword only options
   # In this case serial may be used to overwrite MPI and OpenMP tests
@@ -85,12 +126,17 @@ function(siesta_test)
   endif()
 
   if(NOT DEFINED _stest_PSEUDO_DIR)
-    set(_stest_PSEUDO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Pseudos")
+     set(_stest_PSEUDO_DIR "${_TEST_PSEUDO_DIR}")
   endif()
   message(VERBOSE "test(${_stest_NAME}) will be using pseudos from: ${_stest_PSEUDO_DIR}")
 
   # Build up the variables
-  set(_stest_test ${_stest_NAME}) # name of test
+  # First set the test name
+  if(DEFINED _stest_NAME_ALTER)
+    set(_stest_test ${_stest_NAME_ALTER})
+  else()
+    set(_stest_test ${_stest_NAME})
+  endif()
   set(_stest_env "SIESTA_PS_PATH=${_stest_PSEUDO_DIR}") # env-vars to add
   set(_stest_pre "")
   set(_stest_post "")
@@ -99,7 +145,7 @@ function(siesta_test)
       ${MPIEXEC_NUMPROC_FLAG} ${_stest_MPI_NPROC} ${MPIEXEC_PREFLAGS}
       )
     set(_stest_post
-      ${MPIEXEC_POSTFLAGS}
+      "${MPIEXEC_POSTFLAGS}"
       )
     set(_stest_test "${_stest_test}_mpi_np${_stest_MPI_NPROC}")
   endif()
@@ -112,59 +158,81 @@ function(siesta_test)
   # Create the working directory
   # Since we might have multiple tests for the same directory,
   # we will need to parse the options before doing anything
-  set(_stest_wdir "${CMAKE_CURRENT_BINARY_DIR}/${_stest_test}")
+  set(_stest_tdir "${CMAKE_CURRENT_BINARY_DIR}/${_stest_test}")
+  set(_stest_wdir "${CMAKE_CURRENT_BINARY_DIR}/${_stest_test}/work")
+  get_filename_component(_stest_parent_dir "${CMAKE_CURRENT_BINARY_DIR}" NAME)
 
   # Now we can prepare the test directory:
+  file(MAKE_DIRECTORY "${_stest_tdir}")
   file(MAKE_DIRECTORY "${_stest_wdir}")
-  file(COPY "${_stest_NAME}/${_stest_NAME}.fdf"
-    DESTINATION "${_stest_wdir}")
+  file(GLOB _stest_FDF_FILES "*.fdf")
+  file(COPY ${_stest_FDF_FILES} DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
 
   # Copy in extra files
   if(DEFINED _stest_EXTRA_FILES)
     message(VERBOSE "test(${_stest_NAME}) copying extra files: ${_stest_EXTRA_FILES}")
     foreach(_extra IN LISTS _stest_EXTRA_FILES)
-      file(COPY "${_stest_NAME}/${_extra}" DESTINATION "${_stest_wdir}")
+      file(COPY "${_extra}" DESTINATION "${_stest_wdir}")
     endforeach()
   endif()
 
+  # Dirty fix for transiesta test.
+  if(DEFINED _stest_TEST_EXE)
+    set(_stest_EXE ${_stest_TEST_EXE})
+  else()
+    set(_stest_EXE ${PROJECT_NAME}-siesta)
+  endif()
+
+  set(_stest_FULL_NAME "${_stest_EXE}-${_stest_parent_dir}-${_stest_test}")
   # Now add the test
-
-if( WITH_MPI AND (NOT _stest_SERIAL) )
-  add_test(
-    NAME "siesta-${_stest_test}"
-    COMMAND ${MPIEXEC_EXECUTABLE} ${_stest_pre} $<TARGET_FILE:${PROJECT_NAME}-siesta> -out OUT ${_stest_NAME}.fdf ${_stest_post}
-    WORKING_DIRECTORY "${_stest_wdir}"  )
-else()
-  add_test(
-    NAME "siesta-${_stest_test}"
-    COMMAND $<TARGET_FILE:${PROJECT_NAME}-siesta> -out OUT ${_stest_NAME}.fdf ${_stest_post}
-    WORKING_DIRECTORY "${_stest_wdir}"  )
-endif()
-
+  if( WITH_MPI AND (NOT _stest_SERIAL) )
+    add_test(
+      NAME "${_stest_FULL_NAME}"
+      COMMAND ${MPIEXEC_EXECUTABLE} ${_stest_pre} $<TARGET_FILE:${_stest_EXE}> -out ${_stest_test}.out ../../${_stest_NAME}.fdf ${_stest_post}
+      WORKING_DIRECTORY "${_stest_wdir}"  )
+  else()
+    add_test(
+      NAME "${_stest_FULL_NAME}"
+      COMMAND $<TARGET_FILE:${_stest_EXE}> -out ${_stest_test}.out ../../${_stest_NAME}.fdf ${_stest_post}
+      WORKING_DIRECTORY "${_stest_wdir}"  )
+  endif()
   # Add environment variables to the test
-  foreach(_env IN LISTS _stest_env)
-    set_tests_properties(siesta-${_stest_test}
-      PROPERTIES
-      ENVIRONMENT "${_env}")
-  endforeach()
-
+  set_tests_properties(${_stest_FULL_NAME}
+    PROPERTIES
+      ENVIRONMENT "${_stest_env}"
+      LABELS "${_stest_LABELS}")
+  # Possible way to enforce dependency: FIXTURES_SETUP "${_stest_test}-dep"
   list(POP_BACK CMAKE_MESSAGE_INDENT)
+
+  # Add output verification
+  if(DEFINED _stest_NAME_ALTER)
+    siesta_parseout(${_stest_NAME_ALTER}
+                    PARENT ${_stest_FULL_NAME} OUTFILE ${_stest_test}
+                    OUTDIR ${_stest_wdir} LABELS "${_stest_LABELS}")
+  else()
+    siesta_parseout(${_stest_NAME}
+                    PARENT ${_stest_FULL_NAME} OUTFILE ${_stest_test}
+                    OUTDIR ${_stest_wdir} LABELS "${_stest_LABELS}")
+  endif()
 
 endfunction()
 
+add_subdirectory(00.BasisSets)
+add_subdirectory(01.PseudoPotentials)
+add_subdirectory(02.SpinPolarization)
+add_subdirectory(03.SpinOrbit)
+add_subdirectory(04.SCFMixing)
+add_subdirectory(05.Bands)
+add_subdirectory(06.DensityOfStates)
+add_subdirectory(07.ForceConstants)
+add_subdirectory(08.GeometryOptimization)
+add_subdirectory(09.MolecularDynamics)
+add_subdirectory(10.Functionals)
+add_subdirectory(11.ElectronicProperties)
+add_subdirectory(12.Solvers)
+add_subdirectory(13.MiscOptions)
+add_subdirectory(14.FileIO)
+add_subdirectory(15.TDDFT)
+add_subdirectory(16.TranSiesta)
 
-siesta_test(h2o)
-#siesta_test(ch4)
-siesta_test(wannier
-  EXTRA_FILES wannier.nnkp wannier.win)
-
-siesta_test(si_pdos_kgrid)
-
-if(WITH_LUA)
-  siesta_test(lua_h2o
-    EXTRA_FILES siesta.lua)
-endif()
-
-if(WITH_DFTD3)
-  siesta_test(NAME dftd3)
-endif()
+add_subdirectory(Dependency_Tests)
