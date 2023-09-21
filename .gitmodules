@@ -10,6 +10,7 @@
 [submodule "External/libgridxc"]
 	path = External/libgridxc
 	url = https://gitlab.com/siesta-project/libraries/libgridxc.git
+	branch = handlers
 [submodule "External/Lua-Engine/flook"]
 	path = External/Lua-Engine/flook
 	url = https://github.com/ElectronicStructureLibrary/flook.git
