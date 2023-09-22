@@ -56,15 +56,15 @@ BEGIN{
 #
 # optical
 #
-/Checking f-sum rule/ {f_sum_rule = $5} # {printf "  %-20s %20.6f\n", "f-sum rule:", $5}
+/Checking f-sum rule/ {optical=1; f_sum_rule = $5} # {printf "  %-20s %20.6f\n", "f-sum rule:", $5}
 #
 # spin
 #
-/\(Qup-Qdown\)/ {Spin_pol = $7} #{printf "  %-20s %20.6f\n", "Spin-pol:", $7}
+/\(Qup-Qdown\)/ {spin=1; Spin_pol = $7} #{printf "  %-20s %20.6f\n", "Spin-pol:", $7}
 #
 # mulliken
 #
-/mulliken: Qtot / {Qtot = $4} #{printf "  %-20s %20.6f\n", "Qtot:", $4}
+/mulliken: Qtot / {mulliken=1; Qtot = $4} #{printf "  %-20s %20.6f\n", "Qtot:", $4}
 
 END{
     print "energies:"
@@ -84,12 +84,12 @@ END{
     print "forces:"
     printf "  %-20s %20.6f\n", "Res_force:", Res_force
     printf "  %-20s %20.6f\n", "Max-force:", Max_force
-    print "spin:"
-    printf "  %-20s %20.6f\n", "Spin_pol:", Spin_pol
-    print "mulliken:"
-    printf "  %-20s %20.6f\n", "Qtot:", Qtot
-    print "optical:"
-    printf "  %-20s %20.6f\n", "f_sum_rule:", f_sum_rule
+    if (spin)  print "spin:"
+    if (spin) printf "  %-20s %20.6f\n", "Spin_pol:", Spin_pol
+    if (mulliken) print "mulliken:"
+    if (mulliken) printf "  %-20s %20.6f\n", "Qtot:", Qtot
+    if (optical) print "optical:"
+    if (optical) printf "  %-20s %20.6f\n", "f_sum_rule:", f_sum_rule
     
 
 }
