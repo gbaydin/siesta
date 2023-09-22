@@ -92,7 +92,7 @@ Currently the default toolchain will be decided with:
 To gain complete control of the compiler flags (without adding the toolchain
 ones) you will have to select the `none` toolchain and set the flags.
 ```shell
-cmake -DSIESTA_TOOLCHAIN=none -DFortran_FLAGS="-Os -Dasheusatoehu"
+cmake -DSIESTA_TOOLCHAIN=none -DFortran_FLAGS="-Os -DSOME__VAR"
 ```
 
 A custom toolchain may contain any setting of variables. They can
@@ -172,7 +172,6 @@ cmake ... -j 4
 to build using 4 processes.
 
 
-
 ## Options
 
 Siesta provides a set of options that controls the capabilities
@@ -180,36 +179,33 @@ or some intricate feature of Siesta. The generic Siesta executable
 should be sufficient for most, but some may need different details.
 
 - `WITH_GRID_SP=OFF|ON` use single-precision grid operations (`ON`).
-  Can greatly reduce the memory requirements for large mesh-cutoffs
-  and/or large unit-cells. At the expense of some precision.
+  It an reduce the memory requirements for large mesh-cutoffs
+  and/or large unit-cells, at the expense of some precision.
   The default is to use double precision `-DWITH_GRID_SP=OFF`
-
 
 
 ## Dependencies
 
-Siesta heavily relies on numerous dependencies, some are required
-while some are optional.
+Siesta relies on a number of dependencies, some required
+and some optional.
 
-To ease the installation several of the packages are shipped in the
-Siesta source tree. These can be checked out by doing:
+To ease the installation, submodule references to several packages are contained in the
+Siesta source tree. The appropriate sources can be checked out by doing:
+
 ```shell
 git submodule update --init --recursive
 ```
-to fetch all of them.  
+
 If users do not have internet access on the compiling machine one must
 send the sources by other means. To aid this procedure one may use
 the `stage_submodules.sh` script to gather all sources for later uploading.
 
-Ensure that the required packages are present in these environment variables:
-
-- `CMAKE_PREFIX_PATH` variable
-- `PKG_CONFIG_PATH` variable
+Ensure that the required packages are pointed to by the environment variable
+`CMAKE_PREFIX_PATH`.
 
 For instance:
 ```shell
 CMAKE_PREFIX_PATH=/path/libxc/share/cmake:/path/libgridxc/share/cmake
-PKG_CONFIG_PATH=/path/libxc/lib/pkgconfig:/path/libgridxc/pkgconfig
 cmake ...
 ```
 which ensures that CMake can search in the appropriate directories.
@@ -220,7 +216,7 @@ cmake ... -DCMAKE_PREFIX_PATH=/path/libxc/share/cmake;/path/libgridxc/share/cmak
 Note the different delimiters, `:` (Unix OS) vs. `;` (CMake list separator).
 
 
-Here they are listed together with their options:
+Here is the list of dependencies together with their options:
 
 
 #### BLAS (required)
@@ -574,9 +570,6 @@ Here are flags for each of these sub-dependencies.
   useful for testing clones with fixes/changes or.
 
 
-
-
-
 #### NetCDF (highly recommended)
 
 Enable writing NetCDF files for faster (parallel) IO and
@@ -605,23 +598,17 @@ with Siesta which are required for TBtrans.
   This is automatically detected.
   The default is sufficient.
 
-
-
 #### ELPA (recommended)
 
 See `Config/cmake/Modules/FindCustomElpa.cmake` for details on
 how to link against ELPA.
 
-
-
 #### FFTW
 
-The FFTW library is only used in the Util/STM/ol-stm utility.
+The FFTW library is currently only used in the Util/STM/ol-stm utility.
 
 - `WITH_FFTW=ON|OFF` to enable, disable support respectively.
   Defaults to `ON` if found.
-
-
 
 #### FLOOK
 
@@ -637,6 +624,23 @@ It exposes the Lua language for scripting capabilities.
 Turn on the `WITH_WANNIER90` option and use an *environment* variable `WANNIER90_PACKAGE`
 that points to a pristine wannier90-3.1.0.tar.gz file.  This file will be unpacked,
 patched, and compiled into a wrapper library that Siesta can use directly.
+
+### Use of options not supported directly by CMake
+
+Some options are not yet supported directly by the CMake framework, but
+they can still be supported indirectly.
+
+For example, if it is desired to use the MUMPS library in TranSiesta, the library
+needs to be pre-compiled, and the following CMake variable specified:
+
+```
+ -DFortran_FLAGS="-DSIESTA__MUMPS -L/path/to/mumps/lib -lzmumps -lmumps_common <>"
+```
+where '<>' are any libraries that MUMPS depends on, and '/path/to/mumps' is the root
+of the MUMPS installation.
+
+This mechanism is general, even if a bit coarse. It is expected that native CMake support
+for all options will be offered soon.
 
 
 ## Tests
@@ -692,7 +696,7 @@ ctest -E verify
 
      spack repo list
      
-   At this point, the spack recipes pull sources from development
+   At this point, the spack recipes might pull sources from development
    branches of Siesta, without a well-defined source id. This is
    a temporary situation during the final stages of development of
    the CMake framework and the update of the dependency libraries.
