@@ -85,7 +85,7 @@ SIESTA_OBJS += m_uuid.o object_debug.o class_Sparsity.o \
 LOCAL_OBJS= atompla.o colinear.o denchar.o length.o \
             local_reinit.o matvect.o neighb.o \
             planed.o ranger.o readpla.o \
-            redata_denchar.o rhoofr.o \
+            redata_denchar.o rhoofr.o wannofr.o \
 	    timer_local.o wavofr.o wrout.o
 
 ALL_OBJS_DENCHAR= $(SIESTA_OBJS) $(LOCAL_OBJS)
@@ -171,6 +171,7 @@ ranger.o: precision.o
 readpla.o: precision.o
 redata_denchar.o: precision.o
 rhoofr.o: atmfuncs.o chemical.o listsc.o planed.o precision.o
+wannofr.o: atmfuncs.o chemical.o planed.o precision.o
 wavofr.o: atmfuncs.o chemical.o planed.o precision.o
 wrout.o: precision.o
 class_ddata1d.o: class_Data1D.o

@@ -97,6 +97,23 @@ MODULE siesta_options
                               !   (for non spin-polarized calculations).
 
 !----------------------------------------------------
+! Wannier90 within SIESTA interface
+  logical :: w90_wrapper_processing 
+                                 ! Will we call the Wannier90 subroutines
+                                 !   directly from SIESTA?
+                                 !   (not as an external post-processing tool)
+  integer :: n_wannier_manifolds ! Number of bands manifolds that will be 
+                                 !   considered for Wannier transformation
+  integer :: w90_index_perturbed_manifold 
+                                 ! Index of the manifold that will be perturbed
+                                 !   with a chemical potential
+  logical :: w90_r_between_manifolds ! Will we compute the position operator
+                                     !   matrix elements between bands in
+                                     !   different manifolds?
+  logical :: w90_mmn_diagonal        ! Will we force the matrix elements of the
+                                     !   Mmn matrix to be diagonal between 
+                                     !   bands of different manifolds?
+!----------------------------------------------------
   logical :: writef        ! Write atomic forces at every geometry step?
   logical :: writek        ! Write the k vectors of the BZ integration mesh?
   logical :: writic        ! Write the initial atomic ccordinates?

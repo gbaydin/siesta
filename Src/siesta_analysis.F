@@ -42,11 +42,11 @@
       use kpoint_scf_m, only: kpoint_scf, gamma_scf
       use parallel, only: IOnode
       use parallel, only: SIESTA_worker
-      use files,       only : label_length
       use m_energies
       use m_steps, only: final
       use m_ntm
       use m_spin,         only: spin
+      use m_spin,         only: SpOrb, NonCol
       use m_dipol
       use m_eo
       use m_forces,          only: fa
@@ -55,6 +55,15 @@
       use m_partial_charges, only: want_partial_charges
       use m_iodm_old,        only: read_spmatrix
       use m_siesta2wannier90, only: siesta2wannier90
+      use m_switch_local_projection, only: switch_local_projection
+#ifdef SIESTA__WANNIER90
+      use m_w90_wrapper,   only: compute_matrices
+      use m_w90_wrapper,   only: compute_wannier
+      use m_w90_wrapper,   only: deallocate_wannier
+      use w90_wrapper_types, only: wannier_coefficients_needed
+      use m_wannier_in_nao,  only: wannier_in_nao
+      use class_dSpData2D,   only: val
+#endif
 
       use m_ts_global_vars, only: TSrun
       
@@ -73,10 +82,9 @@
 
       real(dp)          :: polxyz(3,spin%Grid)  ! Autom., small
       real(dp)          :: polR(3,spin%Grid)    ! Autom., small
-      real(dp)          :: qaux
       real(dp), pointer :: ebk(:,:,:)       ! Band energies
 
-      integer           :: j, ix, ind, ik, io, ispin
+      integer           :: ix, ik, io, ispin, index_manifold
       integer           :: wfs_band_min, wfs_band_max, max_n_states
       real(dp)          :: g2max, current_ef
       type(filesOut_t)  :: filesOut  ! blank output file names
@@ -523,6 +531,33 @@
                     ! as no forces are calculated
                     ! todo: make all these optional
       endif
+
+C    
+C     Call Wannier90_in_Siesta here, 
+C
+#ifdef SIESTA__WANNIER90
+      if( w90_wrapper_processing ) then
+!       Loop on the number of manifolds
+!       n_wannier_manifolds is defined in siesta_options
+        do index_manifold = 1, n_wannier_manifolds
+!         Transfer all the parameters to the variables
+!         that will be used in the wannierization routines.
+!         Those routines comes from the WANNIER90 code.
+          call switch_local_projection( index_manifold )
+          do ispin = 1, spin%H
+            call diagonalizeHk( ispin )
+            call compute_matrices( ispin, index_manifold )
+            call compute_wannier( ispin, index_manifold )
+            if (wannier_coefficients_needed) then
+               call wannier_in_nao( ispin, index_manifold )
+            endif
+          enddo 
+        enddo
+        call deallocate_wannier()
+        w90_wrapper_processing = .false.
+      endif
+#endif
+
 C    
 C     Call the wannier90 interface here, as local_DOS destroys the DM...
 C

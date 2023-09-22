@@ -1864,6 +1864,19 @@ subroutine read_options( na, ns, nspin )
   end if
 #endif
 
+  !
+  !   Wannier90 within SIESTA -related flags
+  !
+
+  n_wannier_manifolds = fdf_block_linecount( 'Wannier.Manifolds' )
+  if( n_wannier_manifolds .ne. 0 ) w90_wrapper_processing = .true.
+
+  w90_r_between_manifolds = fdf_get( 'Wannier.Manifolds.R.between', .false. )
+
+  w90_index_perturbed_manifold = fdf_get( 'Wannier.Manifold.IndexPerturbed', 1 )
+
+  w90_mmn_diagonal = fdf_get( 'Wannier.Mmn.Diagonal', .false. )
+
   if (ionode) then
      write(6,'(2a)') 'redata: ', repeat('*', 71)
   endif

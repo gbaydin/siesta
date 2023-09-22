@@ -1,0 +1,650 @@
+Siesta Version  : 4.0-root-337-gd833d9579
+Architecture    : ----
+Compiler version: GNU-12.3.0
+Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
+PP flags        : ----
+Libraries       : ----
+Parallelisations: none
+NetCDF support
+NetCDF-4 support
+Lua support
+
+Runtime information:
+* Directory : /SomePath/_lowdin-serial/Tests/17.Wannier90/graphene_w90/work
+* Running in serial mode.
+>> Start of run:  19-SEP-2023  14:51:49
+
+                           *********************** 
+                           *  WELCOME TO SIESTA  * 
+                           *********************** 
+
+reinit: Reading from file ../../graphene_w90.fdf
+
+reinit: -----------------------------------------------------------------------
+reinit: System Name: graphene
+reinit: -----------------------------------------------------------------------
+reinit: System Label: graphene
+reinit: -----------------------------------------------------------------------
+
+initatom: Reading input for the pseudopotentials and atomic orbitals ----------
+Species number:   1 Atomic number:    6 Label: C
+Species number:   2 Atomic number:   -1 Label: Ghost-H (floating PAOs)
+
+
+---- Processing specs for species: C
+Ground state valence configuration:   2s02  2p02
+Reading pseudopotential information in formatted form from:
+  /SomePath/Tests/Pseudos/C.psf
+
+---- Processing specs for species: Ghost-H
+Ground state valence configuration:   1s01
+Reading pseudopotential information in formatted form from:
+  /SomePath/Tests/Pseudos/Ghost-H.psf
+
+---- Pseudopotential check for C 
+
+Pseudized shells:
+2s( 2.00) rc: 1.49
+2p( 2.00) rc: 1.52
+3d( 0.00) rc: 1.58
+Valence configuration for ps generation: (assumed as above)
+
+---- Pseudopotential check for H 
+
+Pseudized shells:
+1s( 1.00) rc: 1.43
+2p( 0.00) rc: 1.25
+3d( 0.00) rc: 1.25
+4f( 0.00) rc: 1.25
+Valence configuration for ps generation: (assumed as above)
+For C, standard SIESTA heuristics set lmxkb to 2
+ (one more than the basis l, including polarization orbitals).
+Use PS.lmax or PS.KBprojectors blocks to override.
+
+<basis_specs>
+===============================================================================
+C                    Z=   6    Mass=  12.010        Charge= 0.17977+309
+Lmxo=1 Lmxkb= 2    BasisType=split      Semic=F
+L=0  Nsemic=0  Cnfigmx=2
+          i=1  nzeta=1  polorb=0  (2s)
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    4.0880    
+            lambdas:    1.0000    
+L=1  Nsemic=0  Cnfigmx=2
+          i=1  nzeta=1  polorb=0  (2p)
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    4.8700    
+            lambdas:    1.0000    
+-------------------------------------------------------------------------------
+L=0  Nkbl=1  erefs: 0.17977+309
+L=1  Nkbl=1  erefs: 0.17977+309
+L=2  Nkbl=1  erefs: 0.17977+309
+===============================================================================
+</basis_specs>
+
+atom: Called for C                     (Z =   6)
+
+read_vps: Pseudopotential generation method:
+read_vps: ATM3      Troullier-Martins                       
+Valence charge in pseudo generation:    4.00000
+
+xc_check: Exchange-correlation functional:
+xc_check: GGA Perdew, Burke & Ernzerhof 1996
+xc_check: WARNING: Pseudopotential generated with LDA CA functional
+V l=0 = -2*Zval/r beyond r=  1.4666
+V l=1 = -2*Zval/r beyond r=  1.5038
+V l=2 = -2*Zval/r beyond r=  1.5612
+All V_l potentials equal beyond r=  1.5612
+This should be close to max(r_c) in ps generation
+All pots = -2*Zval/r beyond r=  1.5612
+Using small-core scheme (local charge) for Vlocal
+
+VLOCAL_FROM_CHLOCAL: 99.0% of the norm of Vloc inside     17.809 Ry
+VLOCAL_FROM_CHLOCAL: 99.9% of the norm of Vloc inside     40.586 Ry
+atom: Maximum radius for chlocal:    1.88329
+atom: Maximum radius for r*vlocal+2*Zval:    1.72547
+
+KBgen: Kleinman-Bylander projectors: 
+GHOST: No ghost state for L =  0
+   l= 0   rc=  1.747182   el= -1.017934   Ekb=  5.175264   kbcos=  0.302937
+GHOST: No ghost state for L =  1
+   l= 1   rc=  1.747182   el= -0.411266   Ekb= -4.326455   kbcos= -0.373421
+GHOST: No ghost state for L =  2
+   l= 2   rc=  1.955272   el=  0.001971   Ekb= -1.015784   kbcos= -0.009894
+
+KBgen: Total number of Kleinman-Bylander projectors:   9
+atom: -------------------------------------------------------------------------
+
+atom: SANKEY-TYPE ORBITALS:
+
+SPLIT: Orbitals with angular momentum L= 0
+
+SPLIT: Basis orbitals for state 2s
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    4.088342
+                 energy =   -0.997553
+                kinetic =    0.913418
+    potential(screened) =   -1.910971
+       potential(ionic) =   -5.520388
+
+SPLIT: Orbitals with angular momentum L= 1
+
+SPLIT: Basis orbitals for state 2p
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    4.870301
+                 energy =   -0.393343
+                kinetic =    2.601505
+    potential(screened) =   -2.994848
+       potential(ionic) =   -6.510548
+atom: Total number of Sankey-type orbitals:  4
+
+atm_pop: Valence configuration (for local Pseudopot. screening):
+ 2s( 2.00)                                                            
+ 2p( 2.00)                                                            
+Vna: chval, zval:    4.00000   4.00000
+
+Vna:  Cut-off radius for the neutral-atom potential:   4.870301
+
+atom: _________________________________________________________________________
+
+<basis_specs>
+===============================================================================
+Ghost-H              Z=  -1    Mass= 0.10000E+41    Charge= 0.17977+309
+Lmxo=0 Lmxkb=-1    BasisType=split      Semic=F
+L=0  Nsemic=0  Cnfigmx=1
+          i=1  nzeta=1  polorb=0  (1s)
+            splnorm:   0.15000    
+               vcte:    0.0000    
+               rinn:    0.0000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    5.0000    
+            lambdas:    1.0000    
+===============================================================================
+</basis_specs>
+
+atom: Called for Ghost-H               (Z =  -1) ( Floating basis ) 
+
+read_vps: Pseudopotential generation method:
+read_vps: ATM 3.2.2 Troullier-Martins                       
+Valence charge in pseudo generation:    1.00000
+
+xc_check: Exchange-correlation functional:
+xc_check: GGA Perdew, Burke & Ernzerhof 1996
+atom: -------------------------------------------------------------------------
+
+atom: SANKEY-TYPE ORBITALS:
+
+SPLIT: Orbitals with angular momentum L= 0
+
+SPLIT: Basis orbitals for state 1s
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    5.075940
+                 energy =   -0.465027
+                kinetic =    0.933757
+    potential(screened) =   -1.398784
+       potential(ionic) =   -1.923607
+atom: Total number of Sankey-type orbitals:  1
+
+atom: _________________________________________________________________________
+
+prinput: Basis input 
+
+PAO.BasisType split     
+
+%block ChemicalSpeciesLabel
+    1    6 C                       # Species index, atomic number, species label
+    2   -1 Ghost-H                 # Species index, atomic number, species label
+%endblock ChemicalSpeciesLabel
+
+%block PAO.Basis                 # Define Basis set
+# WARNING: This information might be incomplete!
+C                     2                    # Species label, number of l-shells
+ n=2   0   1                         # n, l, Nzeta 
+   4.088   
+   1.000   
+ n=2   1   1                         # n, l, Nzeta 
+   4.870   
+   1.000   
+Ghost-H               1                    # Species label, number of l-shells
+ n=1   0   1                         # n, l, Nzeta 
+   5.076   
+   1.000   
+%endblock PAO.Basis
+
+prinput: ----------------------------------------------------------------------
+
+Dumping basis to NetCDF file C.ion.nc
+Dumping basis to NetCDF file Ghost-H.ion.nc
+coor:   Atomic-coordinates input format  =     Fractional
+
+siesta: Atomic coordinates (Bohr) and species
+siesta:      2.77223   0.00000   0.00000  1        1
+siesta:      5.54446   0.00000   0.00000  1        2
+siesta:      4.15834   0.00000   0.00000  2        3
+siesta:      2.07917  -1.20041   0.00000  2        4
+siesta:      2.07917   1.20041   0.00000  2        5
+
+siesta: System type = slab      
+
+initatomlists: Number of atoms, orbitals, and projectors:      5    11    18
+
+siesta: ******************** Simulation parameters ****************************
+siesta:
+siesta: The following are some of the parameters of the simulation.
+siesta: A complete list of the parameters used, including default values,
+siesta: can be found in file out.fdf
+siesta:
+redata: Spin configuration                          = none
+redata: Number of spin components                   = 1
+redata: Time-Reversal Symmetry                      = T
+redata: Spin spiral                                 = F
+redata: Long output                                 =   F
+redata: Number of Atomic Species                    =        2
+redata: Charge density info will appear in .RHO file
+redata: Write Mulliken Pop.                         = Atomic and Orbital charges
+redata: Matel table size (NRTAB)                    =     1024
+redata: Mesh Cutoff                                 =   600.0000 Ry
+redata: Net charge of the system                    =     0.0000 |e|
+redata: Min. number of SCF Iter                     =        0
+redata: Max. number of SCF Iter                     =      500
+redata: SCF convergence failure will abort job
+redata: SCF mix quantity                            = Hamiltonian
+redata: Mix DM or H after convergence               =   F
+redata: Recompute H after scf cycle                 =   F
+redata: Mix DM in first SCF step                    =   T
+redata: Write Pulay info on disk                    =   F
+redata: New DM Occupancy tolerance                  = 0.000000000001
+redata: No kicks to SCF
+redata: DM Mixing Weight for Kicks                  =     0.5000
+redata: Require Harris convergence for SCF          =   F
+redata: Harris energy tolerance for SCF             =     0.000100 eV
+redata: Require DM convergence for SCF              =   T
+redata: DM tolerance for SCF                        =     0.000100
+redata: Require EDM convergence for SCF             =   F
+redata: EDM tolerance for SCF                       =     0.001000 eV
+redata: Require H convergence for SCF               =   T
+redata: Hamiltonian tolerance for SCF               =     0.001000 eV
+redata: Require (free) Energy convergence for SCF   =   F
+redata: (free) Energy tolerance for SCF             =     0.000100 eV
+redata: Using DFT-D3 dispersion                     =   F
+redata: Using Saved Data (generic)                  =   F
+redata: Use continuation files for DM               =   T
+redata: Neglect nonoverlap interactions             =   F
+redata: Method of Calculation                       = Diagonalization
+redata: Electronic Temperature                      =   870.3328 K
+redata: Fix the spin of the system                  =   F
+redata: Max. number of TDED Iter                    =        1
+redata: Number of TDED substeps                     =        3
+redata: Dynamics option                             = Single-point calculation
+mix.SCF: Pulay mixing                            = Pulay
+mix.SCF:    Variant                              = stable
+mix.SCF:    History steps                        = 5
+mix.SCF:    Linear mixing weight                 =     0.100000
+mix.SCF:    Mixing weight                        =     0.100000
+mix.SCF:    SVD condition                        = 0.1000E-07
+redata: Save all siesta data in one NC              =   F
+redata: ***********************************************************************
+
+%block SCF.Mixers
+  Pulay
+%endblock SCF.Mixers
+
+%block SCF.Mixer.Pulay
+  # Mixing method
+  method pulay
+  variant stable
+
+  # Mixing options
+  weight 0.1000
+  weight.linear 0.1000
+  history 5
+%endblock SCF.Mixer.Pulay
+
+DM_history_depth set to one: no extrapolation allowed by default for geometry relaxation
+Size of DM history Fstack: 1
+Total number of electrons:     8.000000
+Total ionic charge:     8.000000
+k-point displ. along   1 input, could be:     0.00    0.50
+k-point displ. along   2 input, could be:     0.00    0.50
+ Kpoints in:          220 . Kpoints trimmed:          211
+
+siesta: k-grid: Number of k-points = 211
+siesta: k-points from Monkhorst-Pack grid
+siesta: k-cutoff (effective) =    14.670 Ang
+siesta: k-point supercell and displacements
+siesta: k-grid:    20     0     0      0.000
+siesta: k-grid:     0    20     0      0.000
+siesta: k-grid:     0     0     1      0.000
+k-point displ. along   1 input, could be:     0.00    0.50
+k-point displ. along   2 input, could be:     0.00    0.50
+ Kpoints in:          220 . Kpoints trimmed:          211
+
+siesta: PDOS k-grid: Number of k-points = 211
+siesta: PDOS k-points from Monkhorst-Pack grid
+siesta: PDOS k-cutoff (effective) =     0.000 Ang
+siesta: PDOS k-point supercell and displacements
+siesta: k-grid:    20     0     0      0.000
+siesta: k-grid:     0    20     0      0.000
+siesta: k-grid:     0     0     1      0.000
+
+diag: Algorithm                                     = D&C
+diag: Used triangular part                          = Lower
+diag: Absolute tolerance                            =  0.100E-15
+diag: Orthogonalization factor                      =  0.100E-05
+diag: Memory factor                                 =  1.0000
+Using current reciprocal lattice vectors for BandLinesScale
+Beware any cell changes by the end of the run
+Using current reciprocal lattice vectors for BandLinesScale
+Beware any cell changes by the end of the run
+
+superc: Internal auxiliary supercell:     7 x     7 x     1  =      49
+superc: Number of atoms, orbitals, and projectors:    245    539    882
+
+
+ts: **************************************************************
+ts: Save H and S matrices                           =    F
+ts: Save DM and EDM matrices                        =    F
+ts: Only save the overlap matrix S                  =    F
+ts: **************************************************************
+
+************************ Begin: TS CHECKS AND WARNINGS ************************
+************************ End: TS CHECKS AND WARNINGS **************************
+
+... Calling wannier90 to generate k-point neighbor information
+... See file _nnkp.wout for information
+
+                     ====================================
+                        Single-point calculation
+                     ====================================
+
+superc: Internal auxiliary supercell:     7 x     7 x     1  =      49
+superc: Number of atoms, orbitals, and projectors:    245    539    882
+
+outcell: Unit cell vectors (Ang):
+        2.200500   -1.270459    0.000000
+        2.200500    1.270459    0.000000
+        0.000000    0.000000   29.340000
+
+outcell: Cell vector modules (Ang)   :    2.540919    2.540919   29.340000
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     60.0000
+outcell: Cell volume (Ang**3)        :    164.0485
+<dSpData1D:S at geom step 0
+  <sparsity:sparsity for geom step 0
+    nrows_g=11 nrows=11 sparsity=19.8760 nnzs=2405, refcount: 8>
+  <dData1D:(new from dSpData1D) n=2405, refcount: 1>
+refcount: 1>
+new_DM -- step:     1
+Initializing Density Matrix...
+
+Attempting to read DM from file... Failed...
+DM filled with atomic data:
+<dSpData2D:DM initialized from atoms
+  <sparsity:sparsity for geom step 0
+    nrows_g=11 nrows=11 sparsity=19.8760 nnzs=2405, refcount: 9>
+  <dData2D:DM n=2405 m=1, refcount: 1>
+refcount: 1>
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      22      76
+
+InitMesh: MESH = 36 x 36 x 450 = 583200
+InitMesh: Mesh cutoff (required, used) =   600.000   650.139 Ry
+New grid distribution [1]: sub = 2
+
+stepf: Fermi-Dirac step function
+
+siesta: Program's energy decomposition (eV):
+siesta: Ebs     =      -120.021960
+siesta: Eions   =       498.569969
+siesta: Ena     =        96.671828
+siesta: Ekin    =       201.556632
+siesta: Enl     =       -26.450393
+siesta: Eso     =         0.000000
+siesta: Edftu   =         0.000000
+siesta: DEna    =         8.394991
+siesta: DUscf   =         0.315045
+siesta: DUext   =         0.000000
+siesta: Ex      =       -81.957032
+siesta: Ec      =        -9.103605
+siesta: Exc     =       -91.060638
+siesta: EbV     =         0.000000
+siesta: eta*DQ  =         0.000000
+siesta: Emadel  =         0.000000
+siesta: Emeta   =         0.000000
+siesta: Emolmec =         0.000000
+siesta: Ekinion =         0.000000
+siesta: Eharris =      -309.694496
+siesta: Etot    =      -309.142503
+siesta: FreeEng =      -309.142611
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1     -309.694496     -309.142503     -309.142611  1.448989 -4.363513  1.927321
+timer: Routine,Calls,Time,% = IterSCF        1       0.196  29.34
+   scf:    2     -309.143245     -309.142874     -309.142984  0.001108 -4.527682  1.731971
+   scf:    3     -309.145943     -309.144419     -309.144543  0.009825 -5.983245  0.001094
+   scf:    4     -309.144419     -309.144419     -309.144543  0.000089 -5.985956  0.001899
+   scf:    5     -309.144419     -309.144419     -309.144543  0.000010 -5.984436  0.000132
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000098915
+max |H_out - H_in|      (eV) :     0.0001316058
+SCF cycle converged after 5 iterations
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      22      76
+
+siesta: E_KS(eV) =             -309.1444
+
+siesta: E_KS - E_eggbox =      -309.1444
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot    0.000000   -0.000000   -0.000000
+----------------------------------------
+   Max    0.000006
+   Res    0.000002    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.000006    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       17.00       16.99        0.01        0.00        0.00       -0.00
+(Free)E + p*V (eV/cell)     -310.3050
+Target enthalpy (eV/cell)     -309.1445
+
+mulliken: Atomic and Orbital Populations:
+
+Species: C                   
+Atom  Qatom  Qorb
+               2s      2py     2pz     2px     
+   1  3.923   0.994   0.965   1.000   0.965
+   2  3.923   0.994   0.965   1.000   0.965
+
+Species: Ghost-H             
+Atom  Qatom  Qorb
+               1s      
+   3  0.051   0.051
+   4  0.051   0.051
+   5  0.051   0.051
+
+mulliken: Qtot =        8.000
+Computing bands...
+
+siesta: PDOS info
+siesta: E1 -- E2, sigma [eV], nhist:  -70.000 --    5.000    0.150 3000
+
+siesta: Program's energy decomposition (eV):
+siesta: Ebs     =      -119.834467
+siesta: Eions   =       498.569969
+siesta: Ena     =        96.671828
+siesta: Ekin    =       201.875646
+siesta: Enl     =       -26.639424
+siesta: Eso     =         0.000000
+siesta: Edftu   =         0.000000
+siesta: DEna    =         8.295415
+siesta: DUscf   =         0.309689
+siesta: DUext   =         0.000000
+siesta: Ex      =       -81.985850
+siesta: Ec      =        -9.101754
+siesta: Exc     =       -91.087604
+siesta: EbV     =         0.000000
+siesta: eta*DQ  =         0.000000
+siesta: Emadel  =         0.000000
+siesta: Emeta   =         0.000000
+siesta: Emolmec =         0.000000
+siesta: Ekinion =         0.000000
+siesta: Eharris =      -309.144419
+siesta: Etot    =      -309.144419
+siesta: FreeEng =      -309.144543
+
+siesta: Final energy (eV):
+siesta:  Band Struct. =    -119.834467
+siesta:       Kinetic =     201.875646
+siesta:       Hartree =    2236.649940
+siesta:         Edftu =       0.000000
+siesta:       Eso     =       0.000000
+siesta:    Ext. field =       0.000000
+siesta:         Exch. =     -81.985850
+siesta:         Corr. =      -9.101754
+siesta:     Bulk bias =       0.000000
+siesta:   Exch.-corr. =     -91.087604
+siesta:  Ion-electron =   -4676.369264
+siesta:       Ion-ion =    2019.786863
+siesta:       Ekinion =       0.000000
+siesta: D3 dispersion =       0.000000
+siesta:         Total =    -309.144419
+siesta:         Fermi =      -5.984436
+
+siesta: Stress tensor (static) (eV/Ang**3):
+siesta:     0.010608   -0.000000    0.000000
+siesta:    -0.000000    0.010605   -0.000000
+siesta:     0.000000    0.000000    0.000009
+
+siesta: Cell volume =        164.048485 Ang**3
+
+siesta: Pressure (static):
+siesta:                Solid            Molecule  Units
+siesta:          -0.00007704         -0.00007704  Ry/Bohr**3
+siesta:          -0.00707388         -0.00707386  eV/Ang**3
+siesta:         -11.33372865        -11.33370136  kBar
+(Free)E+ p_basis*V_orbitals  =        -308.555624
+(Free)Eharris+ p_basis*V_orbitals  =        -308.555624
+
+siesta: Electric dipole (a.u.)  =   -0.000000   -0.000000   -0.000000
+siesta: Electric dipole (Debye) =   -0.000000   -0.000000   -0.000000
+
+switch_local_projection: Populating the relevant matrices for 
+switch_local_projection: calling WANNIER90 directly from SIESTA
+switch_local_projection: band manifold = entangled
+
+compute_pw_matrix: Computing the matrix elements of a plane wave
+
+mmn: Overlap matrices between periodic part of wavefunctions
+mmn: written in graphene.manifold.entangled.mmn file
+
+amn: Overlap matrices between trial projection functions and wavefunctions
+amn: written in graphene.manifold.entangled.amn file
+
+eig: Eigenvalues of the Hamiltonian 
+eig: written in graphene.manifold.entangled.eigW file
+
+compute_matrices: All the information dumped in the corresponding files
+compute_matrices: End of the interface between Siesta and Wannier90
+... Calling wannier90 for this manifold
+... See file graphene.manifold.entangled.wout for information
+
+cite: Please see "graphene.bib" for an exhaustive BiBTeX file.
+cite: Please clearly indicate Siesta version in published work: 4.0-root-337-gd833d9579
+cite: This calculation has made use of the following articles
+cite: which are encouraged to be cited in a published work.
+        Primary SIESTA paper
+          DOI: www.doi.org/10.1088/0953-8984/14/11/302
+        Maximally Localized Wannier Function paper
+          DOI: www.doi.org/10.1103/PhysRevB.56.12847
+        Wannier90 paper, version 3.X
+          DOI: www.doi.org/10.1088/1361-648x/ab51ff
+        Review paper on Maximally Localized Wannier functions
+          DOI: www.doi.org/10.1103/RevModPhys.84.1419
+
+
+timer: Elapsed wall time (sec) =       7.568
+timer: CPU execution times (sec):
+
+Routine            Calls   Time/call    Tot.time        %
+siesta                 1       7.538       7.538   100.00
+Setup                  1       0.129       0.129     1.71
+bands                  3       0.002       0.007     0.09
+KSV_init               1       0.000       0.000     0.00
+IterGeom               1       1.951       1.951    25.88
+geom_init              1       0.343       0.343     4.55
+state_init             1       0.005       0.005     0.07
+hsparse                1       0.000       0.000     0.01
+overlap                1       0.002       0.002     0.03
+Setup_H0               1       0.175       0.175     2.33
+naefs                  2       0.000       0.000     0.00
+MolMec                 2       0.000       0.000     0.00
+kinefsm                2       0.001       0.002     0.03
+nlefsm                 2       0.007       0.013     0.18
+DHSCF_Init             1       0.164       0.164     2.17
+DHSCF1                 1       0.023       0.023     0.30
+INITMESH               1       0.000       0.000     0.00
+DHSCF2                 1       0.141       0.141     1.87
+REMESH                 1       0.010       0.010     0.13
+REORD                 22       0.000       0.010     0.13
+PHION                  1       0.094       0.094     1.24
+COMM_BSC              31       0.000       0.009     0.12
+POISON                 8       0.012       0.098     1.30
+fft                   16       0.005       0.076     1.00
+setup_H                6       0.166       0.994    13.18
+DHSCF                  7       0.231       1.617    21.45
+DHSCF3                 7       0.165       1.155    15.33
+rhoofd                 7       0.045       0.313     4.16
+XC                     7       0.074       0.516     6.85
+GXC-CellXC             7       0.072       0.506     6.71
+gridxc@cellXC          7       0.072       0.506     6.71
+vmat                   7       0.026       0.180     2.39
+IterSCF                5       0.195       0.976    12.95
+compute_dm             5       0.029       0.143     1.90
+diagon                 5       0.029       0.143     1.90
+c-eigval            1206       0.000       0.052     0.70
+c-buildHS           1206       0.000       0.039     0.51
+cdiag               2872       0.000       0.042     0.56
+cdiag1              2872       0.000       0.004     0.05
+cdiag2              2872       0.000       0.005     0.06
+cdiag3              2872       0.000       0.021     0.28
+c-eigvec            1055       0.000       0.053     0.70
+cdiag4              1666       0.000       0.002     0.03
+c-buildD            1055       0.000       0.042     0.55
+MIXER                  4       0.000       0.000     0.00
+PostSCF                1       0.631       0.631     8.37
+DHSCF4                 1       0.461       0.461     6.12
+dfscf                  1       0.432       0.432     5.73
+overfsm                1       0.000       0.000     0.00
+state_analysis         1       0.000       0.000     0.01
+siesta_move            1       0.000       0.000     0.00
+Analysis               1       5.457       5.457    72.39
+pdos                   1       0.046       0.046     0.61
+optical                1       0.000       0.000     0.00
+diagonalizeHk          1       0.022       0.022     0.29
+delk                   8       0.062       0.497     6.60
+Mmn                    1       0.256       0.256     3.39
+overkkneig          3200       0.000       0.087     1.15
+Amn                    1       0.094       0.094     1.25
+  
+
+>> End of run:  19-SEP-2023  14:51:57
+Job completed

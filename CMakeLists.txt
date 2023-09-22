@@ -33,6 +33,7 @@ include(SiestaFlags)
 option(WITH_GRID_SP "Use single-precision for grid magnitudes" FALSE)
 
 option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
+option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
 #--------------------------------------
 
 
@@ -266,6 +267,11 @@ siesta_add_subdirectory_option(
   NITEMS 2
   OPTION WITH_FLOOK
   )
+
+# Search for wannier90 code
+if (WITH_WANNIER90)
+  add_subdirectory("External/Wannier")
+endif()
 
 
 if( WITH_MPI )

@@ -82,6 +82,7 @@ WITH_GRIDXC=1
 # Needed for PEXSI (ELSI) support
 #LIBS_CPLUS=-lstdc++ -lmpi_cxx
 
+
 #===========================================================
 # Compiler names and flags
 #
@@ -225,6 +226,7 @@ ifeq ($(WITH_NETCDF),1)
    endif
 endif
 
+
 ifeq ($(WITH_FLOOK),1)
  ifndef FLOOK_ROOT
    $(error you need to define FLOOK_ROOT in your arch.make)
@@ -310,9 +312,29 @@ PSML_LIBS=$(shell PKG_CONFIG_PATH=$(PKG_PATH) $(PKG_CONFIG_EXECUTABLE) --libs li
 GRIDXC_INCFLAGS=$(shell PKG_CONFIG_PATH=$(PKG_PATH)  $(PKG_CONFIG_EXECUTABLE) --cflags libgridxc) $(LIBXC_INCFLAGS)
 GRIDXC_LIBS=$(shell PKG_CONFIG_PATH=$(PKG_PATH) $(PKG_CONFIG_EXECUTABLE) --libs libgridxc) $(LIBXC_LIBS)
 
+# If selected, the wannier90 wrapper is also compiled here
+ifeq ($(WITH_WANNIER90),1)
+ ifndef WANNIER90_PACKAGE
+   $(error you need to define WANNIER90_PACKAGE in your arch.make)
+ endif
+ FPPFLAGS_WANNIER90 = $(DEFS_PREFIX)-DSIESTA__WANNIER90
+ FPPFLAGS += $(FPPFLAGS_WANNIER90) 
+ EXTLIBS += libwannier90
+
+ WANNIER90_INCFLAGS = $(shell PKG_CONFIG_PATH=$(PKG_PATH) pkg-config --cflags libwannier90)
+ WANNIER90_LIBS = $(shell PKG_CONFIG_PATH=$(PKG_PATH) pkg-config --libs libwannier90)
+
+ INCFLAGS += $(WANNIER90_INCFLAGS)
+ LIBS += $(WANNIER90_LIBS)
+endif
+
 else
 
 #  Use of pre-installed required libraries
+
+   $(info Note that defining 'WITH_AUTOMATIC_REQ_LIBS=1')
+   $(info you get automatic compilation of required libraries)
+
 
 # FDF -- must use pkg-config/pkgconf
 ifndef FDF_ROOT
@@ -401,6 +423,19 @@ ifeq ($(WITH_GRIDXC),1)
   endif
 endif
 #
+ifeq ($(WITH_WANNIER90),1)
+ ifndef WANNIER90_ROOT
+   $(info If you are going to use a pre-installed (wrapped) wannier90)
+   $(info You need to define a proper (patched) WANNIER90_ROOT in your arch.make)
+   $(info ... but this is fragile. Better to define 'WITH_AUTOMATIC_REQ_LIBS=1')
+   $(info     and have 'WANNIER90_PACKAGE' point to a pristine wannier90-3.1.0.tar.gz tarball)
+   $(info -----)
+   $(error You need to define a proper (patched) WANNIER90_ROOT in your arch.make)
+ endif
+ WANNIER90_INCFLAGS=$(shell PKG_CONFIG_PATH=$(WANNIER90_ROOT)/lib/pkgconfig  pkg-config --cflags libwannier90)
+ WANNIER90_LIBS=$(shell PKG_CONFIG_PATH=$(WANNIER90_ROOT)/lib/pkgconfig  pkg-config --libs libwannier90)
+endif
+
 EXTLIBS=
 #-----------
 #  End of section for pre-installed required libraries
