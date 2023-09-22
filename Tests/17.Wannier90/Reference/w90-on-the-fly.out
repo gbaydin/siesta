@@ -1,23 +1,216 @@
-Siesta Version  : 5.0.0-alpha-XX
+Siesta Version  : 5.0.0-alpha-97-g89cf657e6
 Architecture    : ----
-Compiler version: GNU-9.4.0
-Compiler flags  : ; -g -O0
+Compiler version: GNU-11.3.0
+Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
 PP flags        : ----
 Libraries       : ----
-Parallelisations: MPI
+Parallelisations: none
+GEMM3M support
 NetCDF support
 NetCDF-4 support
+Lua support
 
 Runtime information:
-* Directory : /SomePath/w90-on-the-fly
-* Running on 2 nodes in parallel.
->> Start of run:   9-NOV-2022  15:13:51
+* Directory : /home/fnpedron/Siesta/siesta-master/Tests/17.Wannier90/work/w90-on-the-fly
+* Running in serial mode.
+>> Start of run:  22-SEP-2023  15:03:27
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
-reinit: Reading from file w90-on-the-fly.fdf
+reinit: Reading from standard input
+reinit: Dumping input in INPUT_TMP.59238
+************************** Dump of input data file ****************************
+## This is a simpler version of the SrTiO3 example,
+##   with fewer k-points and lower cutoffs
+SystemName      Strontium titanate (SrTiO3) cubic structure
+#               Cubic phase
+#               LDA functional, Ceperley-Alder parametrization
+#               Theoretical lattice constant
+#               Mesh Cutoff: 150 Ry
+#               Monkhorst-Pack grid: 2 x 2 x 2 ; displaced 0.5 0.5 0.5
+SystemLabel	w90-on-the-fly
+NumberOfSpecies	3
+NumberOfAtoms	5
+%block ChemicalSpeciesLabel
+      1      38     Sr
+      2      22     Ti
+      3       8     O
+%endblock ChemicalSpeciesLabel
+%block PS.lmax
+   Sr    3
+   Ti    3
+    O    3
+%endblock PS.lmax
+%block PAO.Basis
+Sr   5      1.64000
+ n=4   0   1   E   155.00000     6.00000
+     6.49993
+     1.00000
+ n=5   0   2   E   149.48000     6.50000
+     6.99958     5.49957
+     1.00000     1.00000
+ n=4   1   1   E   148.98000     5.61000
+     6.74964
+     1.00000
+ n=5   1   1   E     4.57000     1.20000
+     4.00000
+     1.00000
+ n=4   2   1   E   146.26000     6.09000
+     6.63062
+     1.00000
+Ti    5      1.91
+ n=3    0    1   E     93.95      5.20
+   5.69946662616249
+   1.00000000000000
+ n=3    1    1   E     95.47      5.20
+   5.69941339465994
+   1.00000000000000
+ n=4    0    2   E     96.47      5.60
+   6.09996398975307        5.09944363262274
+   1.00000000000000        1.00000000000000
+ n=3    2    2   E     46.05      4.95
+   5.94327035784617        4.70009988294302
+   1.00000000000000        1.00000000000000
+ n=4    1    1   E      0.50      1.77
+   3.05365979938936
+   1.00000000000000
+O     3     -0.28
+ n=2    0    2   E     40.58      3.95
+   4.95272270428712        3.60331408800389
+   1.00000000000000        1.00000000000000
+ n=2    1    2   E     36.78      4.35
+   4.99990228025066        3.89745395068600
+   1.00000000000000        1.00000000000000
+ n=3    2    1   E     21.69      0.93
+   2.73276990670788
+   1.00000000000000
+%endblock PAO.Basis
+LatticeConstant       3.874 Ang       # Theoretical lattice constant for the
+                                      #    cubic phase
+%block LatticeVectors
+  1.00  0.00  0.00
+  0.00  1.00  0.00
+  0.00  0.00  1.00
+%endblock LatticeVectors
+AtomicCoordinatesFormat	     Fractional
+%block AtomicCoordinatesAndAtomicSpecies
+  0.00  0.00  0.00       1      87.62       Sr
+  0.50  0.50  0.50       2      47.867      Ti
+  0.00  0.50  0.50       3      15.9994     O
+  0.50  0.00  0.50       3      15.9994     O
+  0.50  0.50  0.00       3      15.9994     O
+%endblock AtomicCoordinatesAndAtomicSpecies
+WriteCoorStep           .true.        #  Write the atomic coordinates to
+                                      #     standard output at every
+                                      #     MD time step or relaxation step.
+%block kgrid_Monkhorst_Pack
+   2  0  0  0.5
+   0  2  0  0.5
+   0  0  2  0.5
+%endblock kgrid_Monkhorst_Pack
+#
+# DFT, Grid, SCF
+#
+XC.Functional          LDA
+XC.Authors             CA
+MeshCutoff             150 Ry      # Defines the plane wave cutoff for the grid
+DM.NumberPulay         3           # It controls the Pulay convergence
+                                   #   accelerator.
+DM.UseSaveDM           .false.     # Use the Density Matrix from the DM file
+                                   #   if found
+DM.Tolerance           1.d-3       # Tolerance in maximum difference
+                                   # between input and output DM
+MaxSCFIterations       100         # Maximum number of SCF Iterations
+ElectronicTemperature  0.075 eV    # Electronic Temperature for the smearing
+                                   #   of the Fermi-Dirac occupation function
+SCF.MixAfterConvergence .false.    # Logical variable to indicate whether mixing
+                                   #   is done in the last SCF cycle
+                                   #   (after convergence has been achieved)
+                                   #   or not.
+                                   #   Not mixing after convergence improves
+                                   #   the quality of the final Kohn-Sham
+                                   #   energy and of the forces when mixing
+                                   #   the DM.
+# Variables related with the Wannierization of the manifolds
+#
+%block Wannier.Manifolds
+  first
+  second
+  third
+%endblock
+%block Wannier.Manifold.first
+  # Indices of the initial and final band of the manifold
+  bands 12 20
+  # Indices of the orbitals that will be used as localized trial orbitals
+  #   (any number of lines allowed)
+  trial-orbitals [36 37 38]
+  trial-orbitals [49 50 51]
+  trial-orbitals [62 63 64]
+  # Number of iterations for the minimization of \Omega
+  spreading.nitt 0
+  wannier_plot 3
+  fermi_surface_plot true
+  write_hr true
+  write_tb true
+%endblock
+%block Wannier.Manifold.second
+  bands 21 23
+  trial-orbitals [24 25 27]
+  spreading.nitt 0
+  wannier_plot 3
+  fermi_surface_plot true
+  write_hr true
+  write_tb true
+%endblock
+%block Wannier.Manifold.third
+  bands 12 23
+  spreading.nitt 0
+  trial-orbitals 24 25 27
+  trial-orbitals [36 37 38]
+  trial-orbitals [49 50 51]
+  trial-orbitals 62 63 64
+  wannier_plot 3
+  fermi_surface_plot true
+  write_hr true
+  write_tb true
+%endblock
+Wannier.Manifolds.Unk  .false.
+Wannier.k [2 2 2]
+#  *************************************************************************
+#                     Input variables for Denchar
+#  (besides SystemLabel, NumberOfSpecies and ChemicalSpecies, defined above)
+#  *************************************************************************
+WriteDenchar                     .true.
+Denchar.TypeOfRun           3D
+Denchar.PlotCharge          .true.
+Denchar.PlotWaveFunctions   .true.
+Denchar.CoorUnits      bohr            # Format for coordinate of the points
+                                       # Bohr
+                                       # Ang
+Denchar.DensityUnits   Ele/bohr**3     # Units of Charge Density
+                                       # Ele/bohr**3
+                                       # Ele/Ang**3
+                                       # Ele/UnitCell
+Denchar.MinX           -10.0  bohr      # Minimum coord of the window in X-dir
+Denchar.MaxX            10.0  bohr      # Maximum coord of the window in X-dir
+Denchar.MinY           -10.0  bohr      # Minimum coord of the window in Y-dir
+Denchar.MaxY            10.0  bohr      # Maximum coord of the window in Y-dir
+Denchar.MinZ           -10.0  bohr      # Minimum coord of the window in Z-dir
+Denchar.MaxZ            10.0  bohr      # Maximum coord of the window in Z-dir
+Denchar.NumberPointsX    20            # Number of points in X-axis
+Denchar.NumberPointsY    20            # Number of points in Y-axis
+Denchar.NumberPointsZ    20            # Number of points in Z-axis
+Denchar.PlaneGeneration  ThreeAtomicIndices      # Option to generate the plane
+                                                 # NormalVector
+                                                 # TwoLine
+                                                 # ThreePoints
+                                                 # ThreeAtomicIndices
+%block Denchar.Indices3Atoms                # Indices of three atoms
+   2  3  4
+%endblock Denchar.Indices3Atoms
+************************** End of input data file *****************************
 
 reinit: -----------------------------------------------------------------------
 reinit: System Name: Strontium titanate (SrTiO3) cubic structure
@@ -31,17 +224,20 @@ Species number:   2 Atomic number:   22 Label: Ti
 Species number:   3 Atomic number:    8 Label: O
 
 
- ---- Processing specs for species: Sr
+---- Processing specs for species: Sr
 Ground state valence configuration:   5s02
-Reading pseudopotential information in formatted form from Sr.psf
+Reading pseudopotential information in formatted form from:
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/Sr.psf
 
- ---- Processing specs for species: Ti
+---- Processing specs for species: Ti
 Ground state valence configuration:   4s02  3d02
-Reading pseudopotential information in formatted form from Ti.psf
+Reading pseudopotential information in formatted form from:
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/Ti.psf
 
- ---- Processing specs for species: O
+---- Processing specs for species: O
 Ground state valence configuration:   2s02  2p04
-Reading pseudopotential information in formatted form from O.psf
+Reading pseudopotential information in formatted form from:
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/O.psf
 Semicore shell(s) with  8 electrons included in the valence for Sr
 Semicore shell(s) with  8 electrons included in the valence for Ti
 
@@ -603,8 +799,6 @@ Vna:  Cut-off radius for the neutral-atom potential:   5.055603
 atom: _________________________________________________________________________
 
 prinput: Basis input 
-* WARNING: This information might be incomplete!!!
-----------------------------------------------------------
 
 PAO.BasisType split     
 
@@ -615,7 +809,7 @@ PAO.BasisType split
 %endblock ChemicalSpeciesLabel
 
 %block PAO.Basis                 # Define Basis set
-# WARNING: This information might be incomplete!!!
+# WARNING: This information might be incomplete!
 Sr                    5   1.640            # Label, l-shells, ionic net charge
  n=4   0   1                         # n, l, Nzeta 
    6.602   
@@ -716,6 +910,7 @@ redata: Require H convergence for SCF               =   T
 redata: Hamiltonian tolerance for SCF               =     0.001000 eV
 redata: Require (free) Energy convergence for SCF   =   F
 redata: (free) Energy tolerance for SCF             =     0.000100 eV
+redata: Using DFT-D3 dispersion                     =   F
 redata: Using Saved Data (generic)                  =   F
 redata: Use continuation files for DM               =   F
 redata: Neglect nonoverlap interactions             =   F
@@ -753,27 +948,17 @@ DM_history_depth set to one: no extrapolation allowed by default for geometry re
 Size of DM history Fstack: 1
 Total number of electrons:    40.000000
 Total ionic charge:    40.000000
-
-* ProcessorY, Blocksize:    2  24
-
-
-* Orbital distribution balance (max,min):    48    24
-
  Kpoints in:            4 . Kpoints trimmed:            4
 
-siesta: k-grid: Number of k-points =         4
+siesta: k-grid: Number of k-points = 4
 siesta: k-points from Monkhorst-Pack grid
 siesta: k-cutoff (effective) =     3.874 Ang
 siesta: k-point supercell and displacements
-siesta: k-grid:    2   0   0      0.500
-siesta: k-grid:    0   2   0      0.500
-siesta: k-grid:    0   0   2      0.500
+siesta: k-grid:     2     0     0      0.500
+siesta: k-grid:     0     2     0      0.500
+siesta: k-grid:     0     0     2      0.500
 
 diag: Algorithm                                     = D&C
-diag: Parallel over k                               =   F
-diag: Use parallel 2D distribution                  =   F
-diag: Parallel block-size                           = 24
-diag: Parallel distribution                         =     1 x     2
 diag: Used triangular part                          = Lower
 diag: Absolute tolerance                            =  0.100E-15
 diag: Orthogonalization factor                      =  0.100E-05
@@ -817,25 +1002,22 @@ outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
 outcell: Cell volume (Ang**3)        :     58.1405
 <dSpData1D:S at geom step 0
   <sparsity:sparsity for geom step 0
-    nrows_g=72 nrows=48 sparsity=12.1142 nnzs=62800, refcount: 8>
-  <dData1D:(new from dSpData1D) n=62800, refcount: 1>
+    nrows_g=72 nrows=72 sparsity=18.0802 nnzs=93728, refcount: 8>
+  <dData1D:(new from dSpData1D) n=93728, refcount: 1>
 refcount: 1>
 new_DM -- step:     1
 Initializing Density Matrix...
 DM filled with atomic data:
 <dSpData2D:DM initialized from atoms
   <sparsity:sparsity for geom step 0
-    nrows_g=72 nrows=48 sparsity=12.1142 nnzs=62800, refcount: 9>
-  <dData2D:DM n=62800 m=1, refcount: 1>
+    nrows_g=72 nrows=72 sparsity=18.0802 nnzs=93728, refcount: 9>
+  <dData2D:DM n=93728 m=1, refcount: 1>
 refcount: 1>
-No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      41     364
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      43     364
 
 InitMesh: MESH = 30 x 30 x 30 = 27000
 InitMesh: Mesh cutoff (required, used) =   150.000   165.739 Ry
 New grid distribution [1]: sub = 2
-New grid distribution [2]: sub = 2
-New grid distribution [3]: sub = 2
-Setting up quadratic distribution...
 
 stepf: Fermi-Dirac step function
 
@@ -853,6 +1035,7 @@ siesta: DUext   =         0.000000
 siesta: Ex      =      -557.041274
 siesta: Ec      =       -66.035383
 siesta: Exc     =      -623.076657
+siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
@@ -863,19 +1046,19 @@ siesta: Etot    =     -3705.203195
 siesta: FreeEng =     -3705.203195
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1    -3614.065859    -3705.203195    -3705.203195  2.106804 -4.888077 19.027280
-timer: Routine,Calls,Time,% = IterSCF        1       1.126   1.48
-   scf:    2    -3756.279202    -3735.965576    -3735.965576  0.757385 -5.636822  5.375211
-   scf:    3    -3733.267336    -3738.364036    -3738.364036  0.800544 -5.795907  6.339717
-   scf:    4    -3730.514451    -3734.856185    -3734.856186  0.195797 -5.880093 11.006663
-   scf:    5    -3741.706337    -3739.805842    -3739.805842  0.351747 -5.612842  1.685545
-   scf:    6    -3739.907748    -3739.900120    -3739.900120  0.040746 -5.291504  0.149711
-   scf:    7    -3739.901144    -3739.900865    -3739.900865  0.003386 -5.315607  0.027518
-   scf:    8    -3739.900900    -3739.900889    -3739.900889  0.001356 -5.317244  0.008248
-   scf:    9    -3739.900893    -3739.900891    -3739.900891  0.000538 -5.315029  0.003854
-   scf:   10    -3739.900892    -3739.900892    -3739.900892  0.000293 -5.314235  0.002548
-   scf:   11    -3739.900892    -3739.900892    -3739.900892  0.000106 -5.314069  0.001147
-   scf:   12    -3739.900892    -3739.900892    -3739.900892  0.000067 -5.314206  0.000195
+   scf:    1    -3614.065859    -3705.203195    -3705.203195  2.106804 -4.888080 19.027280
+timer: Routine,Calls,Time,% = IterSCF        1       0.230   0.49
+   scf:    2    -3756.279202    -3735.965576    -3735.965576  0.757385 -5.636825  5.375211
+   scf:    3    -3733.267336    -3738.364036    -3738.364036  0.800544 -5.795911  6.339717
+   scf:    4    -3730.514451    -3734.856185    -3734.856186  0.195797 -5.880097 11.006663
+   scf:    5    -3741.706337    -3739.805842    -3739.805842  0.351747 -5.612846  1.685545
+   scf:    6    -3739.907748    -3739.900120    -3739.900120  0.040746 -5.291508  0.149711
+   scf:    7    -3739.901145    -3739.900865    -3739.900865  0.003386 -5.315611  0.027518
+   scf:    8    -3739.900900    -3739.900889    -3739.900889  0.001356 -5.317247  0.008248
+   scf:    9    -3739.900893    -3739.900891    -3739.900891  0.000538 -5.315032  0.003854
+   scf:   10    -3739.900892    -3739.900892    -3739.900892  0.000293 -5.314239  0.002548
+   scf:   11    -3739.900892    -3739.900892    -3739.900892  0.000106 -5.314073  0.001147
+   scf:   12    -3739.900892    -3739.900892    -3739.900892  0.000067 -5.314210  0.000195
 
 SCF Convergence by DM+H criterion
 max |DM_out - DM_in|         :     0.0000669082
@@ -883,7 +1066,7 @@ max |H_out - H_in|      (eV) :     0.0001951421
 SCF cycle converged after 12 iterations
 
 Using DM_out to compute the final energy and forces
-No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      41     364
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      43     364
 
 siesta: E_KS(eV) =            -3739.9009
 
@@ -891,14 +1074,14 @@ siesta: E_KS - E_eggbox =     -3739.9009
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
-   Tot    0.000000   -0.000000   -0.000000
+   Tot    0.000000    0.000000   -0.000000
 ----------------------------------------
    Max    0.000000
    Res    0.000000    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
    Max    0.000000    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       10.24       10.24       10.24        0.00       -0.00        0.00
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       10.24       10.24       10.24        0.00        0.00       -0.00
 (Free)E + p*V (eV/cell)    -3740.2724
 Target enthalpy (eV/cell)    -3739.9009
 
@@ -916,6 +1099,7 @@ siesta: DUext   =         0.000000
 siesta: Ex      =      -533.790987
 siesta: Ec      =       -65.023393
 siesta: Exc     =      -598.814380
+siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
@@ -934,17 +1118,19 @@ siesta:       Eso     =       0.000000
 siesta:    Ext. field =       0.000000
 siesta:         Exch. =    -533.790987
 siesta:         Corr. =     -65.023393
+siesta:     Bulk bias =       0.000000
 siesta:   Exch.-corr. =    -598.814380
 siesta:  Ion-electron =   -3576.764903
 siesta:       Ion-ion =   -2231.629479
 siesta:       Ekinion =       0.000000
+siesta: D3 dispersion =       0.000000
 siesta:         Total =   -3739.900892
-siesta:         Fermi =      -5.314206
+siesta:         Fermi =      -5.314210
 
 siesta: Stress tensor (static) (eV/Ang**3):
-siesta:     0.006389    0.000000   -0.000000
-siesta:     0.000000    0.006389    0.000000
-siesta:    -0.000000    0.000000    0.006389
+siesta:     0.006389    0.000000    0.000000
+siesta:    -0.000000    0.006389   -0.000000
+siesta:     0.000000    0.000000    0.006389
 
 siesta: Cell volume =         58.140512 Ang**3
 
@@ -952,484 +1138,75 @@ siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
 siesta:          -0.00006959         -0.00006959  Ry/Bohr**3
 siesta:          -0.00638931         -0.00638931  eV/Ang**3
-siesta:         -10.23691401        -10.23691400  kBar
+siesta:         -10.23691429        -10.23691429  kBar
 (Free)E+ p_basis*V_orbitals  =       -3737.016068
 (Free)Eharris+ p_basis*V_orbitals  =       -3737.016068
 
-switch_local_projection: Populating the relevant matrices for 
-switch_local_projection: calling WANNIER90 directly from SIESTA
-switch_local_projection: band manifold = first
-
-compute_pw_matrix: Computing the matrix elements of a plane wave
-
-mmn: Overlap matrices between periodic part of wavefunctions
-mmn: written in w90-on-the-fly.manifold.first.mmn file
-Registered Wannier projectors:
-   106  wann_twin_orb  1 -1  5.0556
-   107       wann_orb  1  0  5.0556
-   108  wann_twin_orb  1  1  5.0556
-   109  wann_twin_orb  1 -1  5.0556
-   110       wann_orb  1  0  5.0556
-   111  wann_twin_orb  1  1  5.0556
-   112  wann_twin_orb  1 -1  5.0556
-   113       wann_orb  1  0  5.0556
-   114  wann_twin_orb  1  1  5.0556
-
-amn: Overlap matrices between trial projection functions and wavefunctions
-amn: written in w90-on-the-fly.manifold.first.amn file
-
-eig: Eigenvalues of the Hamiltonian 
-eig: written in w90-on-the-fly.manifold.first.eigW file
-
-compute_matrices: All the information dumped in the corresponding files
-compute_matrices: End of the interface between Siesta and Wannier90
- Wannier90: Execution started on  9Nov2022 at 15:15:33 
-
-             +---------------------------------------------------+
-             |                                                   |
-             |                   WANNIER90                       |
-             |                                                   |
-             +---------------------------------------------------+
-             |                                                   |
-             |        Welcome to the Maximally-Localized         |
-             |        Generalized Wannier Functions code         |
-             |            http://www.wannier.org                 |
-             |                                                   |
-             |                                                   |
-             |  Wannier90 Developer Group:                       |
-             |    Giovanni Pizzi    (EPFL)                       |
-             |    Valerio Vitale    (Cambridge)                  |
-             |    David Vanderbilt  (Rutgers University)         |
-             |    Nicola Marzari    (EPFL)                       |
-             |    Ivo Souza         (Universidad del Pais Vasco) |
-             |    Arash A. Mostofi  (Imperial College London)    |
-             |    Jonathan R. Yates (University of Oxford)       |
-             |                                                   |
-             |  For the full list of Wannier90 3.x authors,      |
-             |  please check the code documentation and the      |
-             |  README on the GitHub page of the code            |
-             |                                                   |
-             |                                                   |
-             |  Please cite                                      |
-             |                                                   |
-             |  [ref] "Wannier90 as a community code:            |
-             |        new features and applications",            |
-             |        G. Pizzi et al., J. Phys. Cond. Matt. 32,  |
-             |        165902 (2020).                             |
-             |        http://doi.org/10.1088/1361-648X/ab51ff    |
-             |                                                   |
-             |  in any publications arising from the use of      |
-             |  this code. For the method please cite            |
-             |                                                   |
-             |  [ref] "Maximally Localized Generalised Wannier   |
-             |         Functions for Composite Energy Bands"     |
-             |         N. Marzari and D. Vanderbilt              |
-             |         Phys. Rev. B 56 12847 (1997)              |
-             |                                                   |
-             |  [ref] "Maximally Localized Wannier Functions     |
-             |         for Entangled Energy Bands"               |
-             |         I. Souza, N. Marzari and D. Vanderbilt    |
-             |         Phys. Rev. B 65 035109 (2001)             |
-             |                                                   |
-             |                                                   |
-             | Copyright (c) 1996-2020                           |
-             |        The Wannier90 Developer Group and          |
-             |        individual contributors                    |
-             |                                                   |
-             |      Release: 3.1.0        5th March    2020      |
-             |                                                   |
-             | This program is free software; you can            |
-             | redistribute it and/or modify it under the terms  |
-             | of the GNU General Public License as published by |
-             | the Free Software Foundation; either version 2 of |
-             | the License, or (at your option) any later version|
-             |                                                   |
-             | This program is distributed in the hope that it   |
-             | will be useful, but WITHOUT ANY WARRANTY; without |
-             | even the implied warranty of MERCHANTABILITY or   |
-             | FITNESS FOR A PARTICULAR PURPOSE. See the GNU     |
-             | General Public License for more details.          |
-             |                                                   |
-             | You should have received a copy of the GNU General|
-             | Public License along with this program; if not,   |
-             | write to the Free Software Foundation, Inc.,      |
-             | 675 Mass Ave, Cambridge, MA 02139, USA.           |
-             |                                                   |
-             +---------------------------------------------------+
-             |    Execution started on  9Nov2022 at 15:15:33     |
-             +---------------------------------------------------+
- 
- ******************************************************************************
- * -> Using CODATA 2006 constant values                                       *
- *    (http://physics.nist.gov/cuu/Constants/index.html)                      *
- * -> Using Bohr value from CODATA                                            *
- ******************************************************************************
- 
-
- Running in parallel on   2 CPUs
-
-
-                                    ------
-                                    SYSTEM
-                                    ------
-
-                              Lattice Vectors (Ang)
-                    a_1     3.874000   0.000000   0.000000
-                    a_2     0.000000   3.874000   0.000000
-                    a_3     0.000000   0.000000   3.874000
-
-                   Unit Cell Volume:      58.14051  (Ang^3)
-
-                        Reciprocal-Space Vectors (Ang^-1)
-                    b_1     1.621886   0.000000   0.000000
-                    b_2     0.000000   1.621886   0.000000
-                    b_3     0.000000   0.000000   1.621886
-  
- *------------------------------------------*
- |   Site    Cartesian Coordinate (Ang)     |
- +------------------------------------------+
- | Sr   1    0.00000   0.00000   0.00000    |
- | Ti   1    1.93700   1.93700   1.93700    |
- | O    1    0.00000   1.93700   1.93700    |
- | O    2    1.93700   0.00000   1.93700    |
- | O    3    1.93700   1.93700   0.00000    |
- *------------------------------------------*
-                                ------------
-                                K-POINT GRID
-                                ------------
-  
-             Grid size =  2 x  2 x  2      Total points =    8
-  
-  
- *---------------------------------- MAIN ------------------------------------*
- |  Number of Wannier Functions               :                 9             |
- |  Number of Objective Wannier Functions     :                 9             |
- |  Number of input Bloch states              :                 9             |
- |  Output verbosity (1=low, 5=high)          :                 1             |
- |  Timing Level (1=low, 5=high)              :                 1             |
- |  Optimisation (0=memory, 3=speed)          :                 3             |
- |  Length Unit                               :               Ang             |
- |  Post-processing setup (write *.nnkp)      :                 F             |
- |  Using Gamma-only branch of algorithms     :                 F             |
- *----------------------------------------------------------------------------*
- *------------------------------- WANNIERISE ---------------------------------*
- |  Total number of iterations                :                 0             |
- |  Number of CG steps before reset           :                 5             |
- |  Trial step length for line search         :             2.000             |
- |  Convergence tolerence                     :         0.100E-09             |
- |  Convergence window                        :                -1             |
- |  Iterations between writing output         :                 1             |
- |  Iterations between backing up to disk     :               100             |
- |  Write r^2_nm to file                      :                 F             |
- |  Write xyz WF centres to file              :                 F             |
- |  Write on-site energies <0n|H|0n> to file  :                 F             |
- |  Use guiding centre to control phases      :                 F             |
- |  Use phases for initial projections        :                 F             |
- *----------------------------------------------------------------------------*
- *-------------------------------- PLOTTING ----------------------------------*
- |  Plotting Fermi surface                    :                 T             |
- |   Number of plotting points (along b_1)    :                50             |
- |   Plotting format                          :          xcrysden             |
- *----------------------------------------------------------------------------*
- |  Plotting Hamiltonian in WF basis          :                 T             |
- *----------------------------------------------------------------------------*
- Time to read parameters        0.000 (sec)
-
- Reading overlaps from w90-on-the-fly.manifold.first.mmn    : siesta2wannier90: Siesta for Wannier90
-
- Reading projections from w90-on-the-fly.manifold.first.amn : siesta2wannier90: Siesta for Wannier90
-
- Time to read overlaps          0.007 (sec)
-
- Writing checkpoint file w90-on-the-fly.manifold.first.chk... done
-
-
- *------------------------------- WANNIERISE ---------------------------------*
- +--------------------------------------------------------------------+<-- CONV
- | Iter  Delta Spread     RMS Gradient      Spread (Ang^2)      Time  |<-- CONV
- +--------------------------------------------------------------------+<-- CONV
-
- ------------------------------------------------------------------------------
- Initial State
-  WF centre and spread    1  (  0.000000,  1.937000,  1.937000 )     1.02171330
-  WF centre and spread    2  ( -0.000000,  1.937000,  1.937000 )     1.02171330
-  WF centre and spread    3  ( -0.000000,  1.937000,  1.937000 )     0.84747939
-  WF centre and spread    4  (  1.937000, -0.000000,  1.937000 )     0.84747939
-  WF centre and spread    5  (  1.937000,  0.000000,  1.937000 )     1.02171330
-  WF centre and spread    6  (  1.937000, -0.000000,  1.937000 )     1.02171330
-  WF centre and spread    7  (  1.937000,  1.937000,  0.000000 )     1.02171330
-  WF centre and spread    8  (  1.937000,  1.937000, -0.000000 )     0.84747938
-  WF centre and spread    9  (  1.937000,  1.937000,  0.000000 )     1.02171330
-  Sum of centres and spreads ( 11.622000, 11.622000, 11.622000 )     8.67271794
-
-      0     0.867E+01     0.0000000000        8.6727179437       0.00  <-- CONV
-        O_D=      0.0000000 O_OD=      0.0781590 O_TOT=      8.6727179 <-- SPRD
- ------------------------------------------------------------------------------
- Final State
-  WF centre and spread    1  (  0.000000,  1.937000,  1.937000 )     1.02171330
-  WF centre and spread    2  ( -0.000000,  1.937000,  1.937000 )     1.02171330
-  WF centre and spread    3  ( -0.000000,  1.937000,  1.937000 )     0.84747939
-  WF centre and spread    4  (  1.937000, -0.000000,  1.937000 )     0.84747939
-  WF centre and spread    5  (  1.937000,  0.000000,  1.937000 )     1.02171330
-  WF centre and spread    6  (  1.937000, -0.000000,  1.937000 )     1.02171330
-  WF centre and spread    7  (  1.937000,  1.937000,  0.000000 )     1.02171330
-  WF centre and spread    8  (  1.937000,  1.937000, -0.000000 )     0.84747938
-  WF centre and spread    9  (  1.937000,  1.937000,  0.000000 )     1.02171330
-  Sum of centres and spreads ( 11.622000, 11.622000, 11.622000 )     8.67271794
-
-         Spreads (Ang^2)       Omega I      =     8.594558974
-        ================       Omega D      =     0.000000000
-                               Omega OD     =     0.078158969
-    Final Spread (Ang^2)       Omega Total  =     8.672717944
- ------------------------------------------------------------------------------
- Time for wannierise            0.001 (sec)
-
- Writing checkpoint file w90-on-the-fly.manifold.first.chk... done
-
- *---------------------------------------------------------------------------*
- |                               PLOTTING                                    |
- *---------------------------------------------------------------------------*
-
-
- Calculating Fermi surface
-
- Time to calculate interpolated Fermi surface       2.002 (sec)
-
- Time for plotting              2.068 (sec)
- Total Execution Time           2.078 (sec)
-
- *===========================================================================*
- |                             TIMING INFORMATION                            |
- *===========================================================================*
- |    Tag                                                Ncalls      Time (s)|
- |---------------------------------------------------------------------------|
- |kmesh: get                                        :         1         0.019|
- |overlap: allocate                                 :         1         0.000|
- |overlap: read                                     :         1         0.007|
- |wann: main                                        :         1         0.001|
- |plot: main                                        :         1         2.068|
- *---------------------------------------------------------------------------*
-
- All done: wannier90 exiting
-
-switch_local_projection: Populating the relevant matrices for 
-switch_local_projection: calling WANNIER90 directly from SIESTA
-switch_local_projection: band manifold = second
-
-compute_pw_matrix: Computing the matrix elements of a plane wave
-
-mmn: Overlap matrices between periodic part of wavefunctions
-mmn: written in w90-on-the-fly.manifold.second.mmn file
-Registered Wannier projectors:
-   115       wann_orb  2 -2  5.9533
-   116  wann_twin_orb  2 -1  5.9533
-   117  wann_twin_orb  2  1  5.9533
-
-amn: Overlap matrices between trial projection functions and wavefunctions
-amn: written in w90-on-the-fly.manifold.second.amn file
-
-eig: Eigenvalues of the Hamiltonian 
-eig: written in w90-on-the-fly.manifold.second.eigW file
-
-compute_matrices: All the information dumped in the corresponding files
-compute_matrices: End of the interface between Siesta and Wannier90
- Wannier90: Execution started on  9Nov2022 at 15:15:40 
- Time to read parameters        0.000 (sec)
-
- Reading overlaps from w90-on-the-fly.manifold.second.mmn    : siesta2wannier90: Siesta for Wannier90
-
- Reading projections from w90-on-the-fly.manifold.second.amn : siesta2wannier90: Siesta for Wannier90
-
- Time to read overlaps          0.001 (sec)
-
- Writing checkpoint file w90-on-the-fly.manifold.second.chk... done
-
-
- *------------------------------- WANNIERISE ---------------------------------*
- +--------------------------------------------------------------------+<-- CONV
- | Iter  Delta Spread     RMS Gradient      Spread (Ang^2)      Time  |<-- CONV
- +--------------------------------------------------------------------+<-- CONV
-
- ------------------------------------------------------------------------------
- Initial State
-  WF centre and spread    1  (  1.937000,  1.937000,  1.937000 )     1.19030020
-  WF centre and spread    2  (  1.937000,  1.937000,  1.937000 )     1.19030020
-  WF centre and spread    3  (  1.937000,  1.937000,  1.937000 )     1.19030020
-  Sum of centres and spreads (  5.811000,  5.811000,  5.811000 )     3.57090059
-
-      0     0.357E+01     0.0000000000        3.5709005926       7.12  <-- CONV
-        O_D=      0.0000000 O_OD=      0.0000000 O_TOT=      3.5709006 <-- SPRD
- ------------------------------------------------------------------------------
- Final State
-  WF centre and spread    1  (  1.937000,  1.937000,  1.937000 )     1.19030020
-  WF centre and spread    2  (  1.937000,  1.937000,  1.937000 )     1.19030020
-  WF centre and spread    3  (  1.937000,  1.937000,  1.937000 )     1.19030020
-  Sum of centres and spreads (  5.811000,  5.811000,  5.811000 )     3.57090059
-
-         Spreads (Ang^2)       Omega I      =     3.570900593
-        ================       Omega D      =     0.000000000
-                               Omega OD     =     0.000000000
-    Final Spread (Ang^2)       Omega Total  =     3.570900593
- ------------------------------------------------------------------------------
- Time for wannierise            0.000 (sec)
-
- Writing checkpoint file w90-on-the-fly.manifold.second.chk... done
-
- *---------------------------------------------------------------------------*
- |                               PLOTTING                                    |
- *---------------------------------------------------------------------------*
-
-
- Calculating Fermi surface
-
- Time to calculate interpolated Fermi surface       0.598 (sec)
-
- Time for plotting              0.609 (sec)
- Total Execution Time           7.602 (sec)
-
- *===========================================================================*
- |                             TIMING INFORMATION                            |
- *===========================================================================*
- |    Tag                                                Ncalls      Time (s)|
- |---------------------------------------------------------------------------|
- |kmesh: get                                        :         1         0.019|
- |overlap: allocate                                 :         2         0.000|
- |overlap: read                                     :         2         0.008|
- |wann: main                                        :         2         0.002|
- |plot: main                                        :         2         2.678|
- *---------------------------------------------------------------------------*
-
- All done: wannier90 exiting
-
-switch_local_projection: Populating the relevant matrices for 
-switch_local_projection: calling WANNIER90 directly from SIESTA
-switch_local_projection: band manifold = third
-
-compute_pw_matrix: Computing the matrix elements of a plane wave
-
-mmn: Overlap matrices between periodic part of wavefunctions
-mmn: written in w90-on-the-fly.manifold.third.mmn file
-Registered Wannier projectors:
-   118       wann_orb  2 -2  5.9533
-   119  wann_twin_orb  2 -1  5.9533
-   120  wann_twin_orb  2  1  5.9533
-   121  wann_twin_orb  1 -1  5.0556
-   122       wann_orb  1  0  5.0556
-   123  wann_twin_orb  1  1  5.0556
-   124  wann_twin_orb  1 -1  5.0556
-   125       wann_orb  1  0  5.0556
-   126  wann_twin_orb  1  1  5.0556
-   127  wann_twin_orb  1 -1  5.0556
-   128       wann_orb  1  0  5.0556
-   129  wann_twin_orb  1  1  5.0556
-
-amn: Overlap matrices between trial projection functions and wavefunctions
-amn: written in w90-on-the-fly.manifold.third.amn file
-
-eig: Eigenvalues of the Hamiltonian 
-eig: written in w90-on-the-fly.manifold.third.eigW file
-
-compute_matrices: All the information dumped in the corresponding files
-compute_matrices: End of the interface between Siesta and Wannier90
- Wannier90: Execution started on  9Nov2022 at 15:15:47 
- Time to read parameters        0.000 (sec)
-
- Reading overlaps from w90-on-the-fly.manifold.third.mmn    : siesta2wannier90: Siesta for Wannier90
-
- Reading projections from w90-on-the-fly.manifold.third.amn : siesta2wannier90: Siesta for Wannier90
-
- Time to read overlaps          0.010 (sec)
-
- Writing checkpoint file w90-on-the-fly.manifold.third.chk... done
-
-
- *------------------------------- WANNIERISE ---------------------------------*
- +--------------------------------------------------------------------+<-- CONV
- | Iter  Delta Spread     RMS Gradient      Spread (Ang^2)      Time  |<-- CONV
- +--------------------------------------------------------------------+<-- CONV
-
- ------------------------------------------------------------------------------
- Initial State
-  WF centre and spread    1  (  1.937000,  1.937000,  1.937000 )     0.76043206
-  WF centre and spread    2  (  1.937000,  1.937000,  1.937000 )     0.76043206
-  WF centre and spread    3  (  1.937000,  1.937000,  1.937000 )     0.76043206
-  WF centre and spread    4  (  0.000000,  1.937000,  1.937000 )     0.83796252
-  WF centre and spread    5  (  0.000000,  1.937000,  1.937000 )     0.83796251
-  WF centre and spread    6  ( -0.000000,  1.937000,  1.937000 )     0.84747939
-  WF centre and spread    7  (  1.937000, -0.000000,  1.937000 )     0.84747939
-  WF centre and spread    8  (  1.937000,  0.000000,  1.937000 )     0.83796251
-  WF centre and spread    9  (  1.937000,  0.000000,  1.937000 )     0.83796252
-  WF centre and spread   10  (  1.937000,  1.937000,  0.000000 )     0.83796252
-  WF centre and spread   11  (  1.937000,  1.937000, -0.000000 )     0.84747938
-  WF centre and spread   12  (  1.937000,  1.937000,  0.000000 )     0.83796252
-  Sum of centres and spreads ( 17.433000, 17.433000, 17.433000 )     9.85150943
-
-      0     0.985E+01     0.0000000000        9.8515094287      14.17  <-- CONV
-        O_D=      0.0000000 O_OD=      0.1832031 O_TOT=      9.8515094 <-- SPRD
- ------------------------------------------------------------------------------
- Final State
-  WF centre and spread    1  (  1.937000,  1.937000,  1.937000 )     0.76043206
-  WF centre and spread    2  (  1.937000,  1.937000,  1.937000 )     0.76043206
-  WF centre and spread    3  (  1.937000,  1.937000,  1.937000 )     0.76043206
-  WF centre and spread    4  (  0.000000,  1.937000,  1.937000 )     0.83796252
-  WF centre and spread    5  (  0.000000,  1.937000,  1.937000 )     0.83796251
-  WF centre and spread    6  ( -0.000000,  1.937000,  1.937000 )     0.84747939
-  WF centre and spread    7  (  1.937000, -0.000000,  1.937000 )     0.84747939
-  WF centre and spread    8  (  1.937000,  0.000000,  1.937000 )     0.83796251
-  WF centre and spread    9  (  1.937000,  0.000000,  1.937000 )     0.83796252
-  WF centre and spread   10  (  1.937000,  1.937000,  0.000000 )     0.83796252
-  WF centre and spread   11  (  1.937000,  1.937000, -0.000000 )     0.84747938
-  WF centre and spread   12  (  1.937000,  1.937000,  0.000000 )     0.83796252
-  Sum of centres and spreads ( 17.433000, 17.433000, 17.433000 )     9.85150943
-
-         Spreads (Ang^2)       Omega I      =     9.668306350
-        ================       Omega D      =     0.000000000
-                               Omega OD     =     0.183203078
-    Final Spread (Ang^2)       Omega Total  =     9.851509429
- ------------------------------------------------------------------------------
- Time for wannierise            0.000 (sec)
-
- Writing checkpoint file w90-on-the-fly.manifold.third.chk... done
-
- *---------------------------------------------------------------------------*
- |                               PLOTTING                                    |
- *---------------------------------------------------------------------------*
-
-
- Calculating Fermi surface
-
- Time to calculate interpolated Fermi surface       2.916 (sec)
-
- Time for plotting              2.985 (sec)
- Total Execution Time          16.918 (sec)
-
- *===========================================================================*
- |                             TIMING INFORMATION                            |
- *===========================================================================*
- |    Tag                                                Ncalls      Time (s)|
- |---------------------------------------------------------------------------|
- |kmesh: get                                        :         1         0.019|
- |overlap: allocate                                 :         3         0.000|
- |overlap: read                                     :         3         0.018|
- |wann: main                                        :         3         0.002|
- |plot: main                                        :         3         5.662|
- *---------------------------------------------------------------------------*
-
- All done: wannier90 exiting
-
 cite: Please see "w90-on-the-fly.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 4.0-root-317-gc94180821-dirty
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-97-g89cf657e6
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
-        Maximally Localized Wannier Function paper
-          DOI: www.doi.org/10.1103/PhysRevB.56.12847
-        Wannier90 paper, version 3.X
-          DOI: www.doi.org/10.1088/1361-648x/ab51ff
-        Review paper on Maximally Localized Wannier functions
-          DOI: www.doi.org/10.1103/RevModPhys.84.1419
 
 
->> End of run:   9-NOV-2022  15:15:50
+timer: Elapsed wall time (sec) =      50.956
+timer: CPU execution times (sec):
+
+Routine            Calls   Time/call    Tot.time        %
+siesta                 1      50.314      50.314   100.00
+Setup                  1       0.092       0.092     0.18
+bands                  1       0.000       0.000     0.00
+KSV_init               1       0.000       0.000     0.00
+IterGeom               1      50.069      50.069    99.51
+geom_init              1      46.724      46.724    92.86
+state_init             1       6.095       6.095    12.11
+hsparse                1       0.026       0.026     0.05
+overlap                1       6.040       6.040    12.00
+Setup_H0               1      40.491      40.491    80.48
+naefs                  2       0.002       0.003     0.01
+MolMec                 2       0.000       0.000     0.00
+kinefsm                2       2.634       5.268    10.47
+nlefsm                 2      17.563      35.127    69.81
+DHSCF_Init             1       0.229       0.229     0.46
+DHSCF1                 1       0.009       0.009     0.02
+INITMESH               1       0.000       0.000     0.00
+DHSCF2                 1       0.220       0.220     0.44
+REMESH                 1       0.038       0.038     0.08
+REORD                 37       0.000       0.001     0.00
+PHION                  1       0.167       0.167     0.33
+COMM_BSC              62       0.000       0.001     0.00
+POISON                16       0.001       0.010     0.02
+fft                   32       0.000       0.006     0.01
+setup_H               13       0.181       2.350     4.67
+DHSCF                 15       0.208       3.120     6.20
+DHSCF3                15       0.181       2.711     5.39
+rhoofd                15       0.108       1.617     3.21
+XC                    15       0.003       0.044     0.09
+GXC-CellXC            15       0.003       0.044     0.09
+vmat                  14       0.074       1.035     2.06
+IterSCF               12       0.214       2.563     5.09
+compute_dm            12       0.027       0.321     0.64
+diagon                12       0.026       0.318     0.63
+c-eigval              48       0.002       0.081     0.16
+c-buildHS             48       0.001       0.057     0.11
+cdiag                 96       0.001       0.076     0.15
+cdiag1                96       0.000       0.004     0.01
+cdiag2                96       0.000       0.017     0.03
+cdiag3                96       0.001       0.052     0.10
+c-eigvec              48       0.002       0.110     0.22
+cdiag4                48       0.000       0.001     0.00
+c-buildD              48       0.003       0.125     0.25
+MIXER                 11       0.001       0.012     0.02
+PostSCF                1       0.782       0.782     1.55
+DHSCF4                 1       0.408       0.408     0.81
+dfscf                  1       0.386       0.386     0.77
+overfsm                1       0.013       0.013     0.03
+state_analysis         1       0.000       0.000     0.00
+siesta_move            1       0.000       0.000     0.00
+Analysis               1       0.153       0.153     0.30
+optical                1       0.000       0.000     0.00
+  
+
+>> End of run:  22-SEP-2023  15:04:18
 Job completed

@@ -1,4 +1,4 @@
-Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Siesta Version  : 5.0.0-alpha-97-g89cf657e6
 Architecture    : ----
 Compiler version: GNU-11.3.0
 Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
@@ -11,16 +11,16 @@ NetCDF-4 support
 Lua support
 
 Runtime information:
-* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/03.SpinOrbit/work/FePt-offsite
+* Directory : /home/fnpedron/Siesta/siesta-master/Tests/03.SpinOrbit/work/FePt-offsite
 * Running in serial mode.
->> Start of run:  15-SEP-2023  10:42:26
+>> Start of run:  22-SEP-2023  14:56:55
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.86208
+reinit: Dumping input in INPUT_TMP.68017
 ************************** Dump of input data file ****************************
 SystemName              FePt distorted bulk structure -- soc test
 SystemLabel             FePt-offsite
@@ -79,12 +79,12 @@ Species number:   2 Atomic number:   78 Label: Pt_fept_SOC
 ---- Processing specs for species: Fe_fept_SOC
 Ground state valence configuration:   4s02  3d06
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/Fe_fept_SOC.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/Fe_fept_SOC.psf
 
 ---- Processing specs for species: Pt_fept_SOC
 Ground state valence configuration:   6s01  5d09
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/Pt_fept_SOC.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/Pt_fept_SOC.psf
 
 ---- Pseudopotential check for Fe
 
@@ -698,7 +698,7 @@ siesta:         336.51279880        522.74295112  kBar
      spin moment: {S} , |S| = {    0.00000    1.48738   -0.00000 }     1.48738
 
 cite: Please see "FePt-offsite.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-97-g89cf657e6
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
@@ -707,59 +707,59 @@ cite: which are encouraged to be cited in a published work.
           DOI: www.doi.org/10.1088/0953-8984/24/8/086005
 
 
-timer: Elapsed wall time (sec) =       5.604
+timer: Elapsed wall time (sec) =       5.709
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       5.604       5.604   100.00
-Setup                  1       0.055       0.055     0.97
+siesta                 1       5.709       5.709   100.00
+Setup                  1       0.053       0.053     0.93
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               1       5.549       5.549    99.02
-geom_init              1       4.968       4.968    88.65
-state_init             1       0.197       0.197     3.52
+IterGeom               1       5.656       5.656    99.07
+geom_init              1       5.063       5.063    88.69
+state_init             1       0.200       0.200     3.50
 hsparse                1       0.004       0.004     0.08
-overlap                1       0.175       0.175     3.12
-Setup_H0               1       4.744       4.744    84.64
+overlap                1       0.178       0.178     3.12
+Setup_H0               1       4.836       4.836    84.70
 naefs                  2       0.000       0.000     0.01
 MolMec                 2       0.000       0.000     0.00
-kinefsm                2       0.088       0.176     3.14
-nlefsm                 2       2.438       4.875    87.00
+kinefsm                2       0.089       0.179     3.13
+nlefsm                 2       2.484       4.968    87.02
 DHSCF_Init             1       0.013       0.013     0.23
 DHSCF1                 1       0.001       0.001     0.02
 INITMESH               1       0.000       0.000     0.00
-DHSCF2                 1       0.011       0.011     0.20
+DHSCF2                 1       0.012       0.012     0.20
 REMESH                 1       0.002       0.002     0.03
 REORD                 84       0.000       0.000     0.01
 PHION                  1       0.008       0.008     0.14
 COMM_BSC             134       0.000       0.000     0.01
 POISON                 9       0.000       0.000     0.01
 fft                   18       0.000       0.000     0.00
-setup_H                7       0.025       0.172     3.06
-DHSCF                  8       0.029       0.229     4.09
-DHSCF3                 8       0.024       0.192     3.42
-rhoofd                 8       0.011       0.088     1.56
-XC                     8       0.002       0.016     0.28
-GXC-CellXC             8       0.002       0.015     0.28
-vmat                   8       0.011       0.087     1.56
-IterSCF                6       0.033       0.196     3.49
-compute_dm             6       0.005       0.033     0.58
-diagon                 6       0.005       0.031     0.55
-cdiag                 48       0.000       0.006     0.11
-cdiag1                48       0.000       0.000     0.01
+setup_H                7       0.025       0.175     3.06
+DHSCF                  8       0.029       0.232     4.07
+DHSCF3                 8       0.024       0.194     3.40
+rhoofd                 8       0.011       0.088     1.55
+XC                     8       0.002       0.017     0.29
+GXC-CellXC             8       0.002       0.016     0.29
+vmat                   8       0.011       0.088     1.54
+IterSCF                6       0.034       0.202     3.54
+compute_dm             6       0.006       0.035     0.61
+diagon                 6       0.006       0.033     0.58
+cdiag                 48       0.000       0.007     0.12
+cdiag1                48       0.000       0.001     0.01
 cdiag2                48       0.000       0.001     0.02
-cdiag3                48       0.000       0.004     0.07
+cdiag3                48       0.000       0.004     0.08
 cdiag4                24       0.000       0.000     0.00
-MIXER                  6       0.002       0.011     0.20
-PostSCF                1       0.385       0.385     6.86
+MIXER                  6       0.002       0.012     0.22
+PostSCF                1       0.389       0.389     6.81
 DHSCF4                 1       0.038       0.038     0.67
-dfscf                  1       0.035       0.035     0.63
+dfscf                  1       0.036       0.036     0.63
 overfsm                1       0.002       0.002     0.03
-state_analysis         1       0.000       0.000     0.00
+state_analysis         1       0.000       0.000     0.01
 siesta_move            1       0.000       0.000     0.00
 Analysis               1       0.000       0.000     0.01
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  15-SEP-2023  10:42:32
+>> End of run:  22-SEP-2023  14:57:01
 Job completed

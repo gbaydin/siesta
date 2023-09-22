@@ -1,4 +1,4 @@
-Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Siesta Version  : 5.0.0-alpha-97-g89cf657e6
 Architecture    : ----
 Compiler version: GNU-11.3.0
 Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
@@ -11,16 +11,16 @@ NetCDF-4 support
 Lua support
 
 Runtime information:
-* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/13.MiscOptions/work/dip_corr_vac
+* Directory : /home/fnpedron/Siesta/siesta-master/Tests/13.MiscOptions/work/dip_corr_vac
 * Running in serial mode.
->> Start of run:  15-SEP-2023  10:47:01
+>> Start of run:  22-SEP-2023  15:02:23
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.60791
+reinit: Dumping input in INPUT_TMP.95104
 ************************** Dump of input data file ****************************
 %include ../../basejob.fdf
 SystemLabel     dip_corr_vac
@@ -44,12 +44,12 @@ Species number:   2 Atomic number:    1 Label: H
 ---- Processing specs for species: O
 Ground state valence configuration:   2s02  2p04
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/O.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/O.psf
 
 ---- Processing specs for species: H
 Ground state valence configuration:   1s01
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/H.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/H.psf
 
 ---- Pseudopotential check for O 
 
@@ -504,7 +504,7 @@ siesta: FreeEng =      -924.766103
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
    scf:    1     -918.488517     -924.766103     -924.766103  0.606823 -6.965605  2.462978
-timer: Routine,Calls,Time,% = IterSCF        1       0.062   7.74
+timer: Routine,Calls,Time,% = IterSCF        1       0.085   8.23
 Dipole moment in unit cell =       0.0000       0.0000       0.0000 D
 Electric field for dipole correction =    -0.000000    -0.000000    -0.000000 eV/Ang/e
    scf:    2     -926.856506     -926.022634     -926.022634  0.108388 -6.866648  1.029812
@@ -634,69 +634,69 @@ siesta: Electric dipole (a.u.)  =    0.000000    0.000001    0.000000
 siesta: Electric dipole (Debye) =    0.000000    0.000002    0.000000
 
 cite: Please see "dip_corr_vac.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-97-g89cf657e6
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
-timer: Elapsed wall time (sec) =       1.682
+timer: Elapsed wall time (sec) =       2.264
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       1.682       1.682   100.00
-Setup                  1       0.038       0.038     2.24
+siesta                 1       2.263       2.263   100.00
+Setup                  1       0.047       0.047     2.07
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               1       1.644       1.644    97.73
-geom_init              1       0.702       0.702    41.77
-state_init             1       0.052       0.052     3.07
+IterGeom               1       2.216       2.216    97.91
+geom_init              1       0.904       0.904    39.95
+state_init             1       0.066       0.066     2.93
 hsparse                1       0.000       0.000     0.02
-overlap                1       0.051       0.051     3.03
-Setup_H0               1       0.592       0.592    35.17
+overlap                1       0.065       0.065     2.89
+Setup_H0               1       0.753       0.753    33.27
 naefs                  2       0.000       0.000     0.02
 MolMec                 2       0.000       0.000     0.00
-kinefsm                2       0.025       0.050     2.97
-nlefsm                 2       0.214       0.428    25.45
-DHSCF_Init             1       0.115       0.115     6.85
-DHSCF1                 1       0.012       0.012     0.69
+kinefsm                2       0.032       0.064     2.83
+nlefsm                 2       0.270       0.540    23.84
+DHSCF_Init             1       0.151       0.151     6.67
+DHSCF1                 1       0.014       0.014     0.60
 INITMESH               1       0.000       0.000     0.00
-DHSCF2                 1       0.104       0.104     6.15
-REMESH                 1       0.005       0.005     0.30
-REORD                 34       0.001       0.022     1.34
-PHION                  1       0.067       0.067     4.00
-COMM_BSC              55       0.001       0.029     1.70
-POISON                14       0.015       0.208    12.38
-fft                   28       0.005       0.142     8.43
-setup_H               12       0.061       0.737    43.82
-DHSCF                 13       0.076       0.992    58.98
-DHSCF3                13       0.061       0.798    47.43
-rhoofd                13       0.014       0.181    10.78
-XC                    13       0.014       0.182    10.85
-GXC-CellXC            13       0.012       0.158     9.39
-vmat                  13       0.010       0.126     7.51
-IterSCF               11       0.062       0.681    40.52
-compute_dm            11       0.000       0.002     0.13
-diagon                11       0.000       0.002     0.13
-r-eigvec              11       0.000       0.002     0.11
+DHSCF2                 1       0.137       0.137     6.07
+REMESH                 1       0.006       0.006     0.29
+REORD                 34       0.001       0.030     1.32
+PHION                  1       0.089       0.089     3.95
+COMM_BSC              55       0.001       0.037     1.64
+POISON                14       0.020       0.282    12.45
+fft                   28       0.007       0.190     8.40
+setup_H               12       0.088       1.053    46.52
+DHSCF                 13       0.107       1.386    61.23
+DHSCF3                13       0.087       1.132    50.02
+rhoofd                13       0.020       0.265    11.70
+XC                    13       0.020       0.264    11.64
+GXC-CellXC            13       0.018       0.233    10.28
+vmat                  13       0.014       0.187     8.26
+IterSCF               11       0.088       0.973    42.96
+compute_dm            11       0.000       0.003     0.12
+diagon                11       0.000       0.003     0.12
+r-eigvec              11       0.000       0.002     0.10
 r-buildHS             11       0.000       0.000     0.00
 rdiag                 11       0.000       0.002     0.10
 rdiag1                11       0.000       0.000     0.02
 rdiag2                11       0.000       0.000     0.01
 rdiag3                11       0.000       0.001     0.06
-rdiag4                11       0.000       0.000     0.01
+rdiag4                11       0.000       0.000     0.00
 r-buildD              11       0.000       0.000     0.01
 MIXER                 10       0.000       0.000     0.01
-PostSCF                1       0.259       0.259    15.43
-DHSCF4                 1       0.194       0.194    11.56
-dfscf                  1       0.175       0.175    10.40
-overfsm                1       0.000       0.000     0.03
+PostSCF                1       0.339       0.339    14.98
+DHSCF4                 1       0.254       0.254    11.21
+dfscf                  1       0.228       0.228    10.09
+overfsm                1       0.001       0.001     0.03
 state_analysis         1       0.000       0.000     0.01
 siesta_move            1       0.000       0.000     0.00
 Analysis               1       0.000       0.000     0.01
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  15-SEP-2023  10:47:02
+>> End of run:  22-SEP-2023  15:02:25
 Job completed
