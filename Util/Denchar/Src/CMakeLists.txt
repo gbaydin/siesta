@@ -16,6 +16,7 @@ set(sources
   rhoofr.f
   timer_local.f
   wavofr.f
+  wannofr.f
   wrout.f
 )
 
