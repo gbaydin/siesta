@@ -25,6 +25,8 @@
 
   module m_chempotwann
 
+#ifdef SIESTA__WANNIER90
+
   use precision,        only: dp               ! Double precision
   use atomlist,         only: no_u             ! Number of orbitals in the unit cell
   use atomlist,         only: no_s             ! Number of atoms in the supercell
@@ -59,7 +61,6 @@
 
   CONTAINS
 
-#ifdef SIESTA__WANNIER90
 
 !> \brief General purpose of the subroutine chempotwann
 !!
@@ -411,13 +412,6 @@
 
    end subroutine chempotwann
 
-#else
-
-   subroutine chempotwann()
-   end subroutine chempotwann
-
-#endif
-
    subroutine compute_H_chempotwann( H_chempotwann )
 
 !  In this subroutine an extra potential to the DFT hamiltonian is computed.
@@ -505,5 +499,10 @@
    enddo 
 
    end subroutine add_Hamiltonian_chempotwann
-!
-  end module m_chempotwann
+   !
+#else
+   ! Basically empty module
+   integer :: dummy_chempotwann
+#endif /* SIESTA__WANNIER90 */
+   
+ end module m_chempotwann
