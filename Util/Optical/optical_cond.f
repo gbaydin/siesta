@@ -14,6 +14,7 @@ C   Modified by DSP, January  2006
 
       program optical
 
+      use units, only: eV, Pi
       implicit none
       
       integer, parameter :: dp = selected_real_kind(10,100)
@@ -63,7 +64,7 @@ C
        DO 100 I=1,NE
           E=OMEGA(I)
           CALL INTEG1(E,K)
-          K=2.0D0/(4.0D0*DATAN(1.0D0))*K
+          K=2.0D0/Pi*K
           E1(I)=K
           WRITE(8,*) E,1.0d0+K
 100    CONTINUE
@@ -75,7 +76,7 @@ C
        DO 110 I=1,NE
           E=OMEGA(I)
           CALL INTEG2(E,K)
-           K=-2.0D0/(4.0D0*DATAN(1.0D0))*K*E
+           K=-2.0D0/Pi*K*E
           WRITE(8,*) E,K
 110    CONTINUE
        CLOSE(8)
@@ -107,7 +108,7 @@ C      Drude term?
          OPEN(UNIT=8,FILE='e2.Drude.out',status='unknown')
          do i=1,ne
 C*****************from eV to Ha****************
-             e=omega(i)/13.6058d0/2.0d0
+             e=omega(i)*eV/2.0d0
 C**********************************************
              e1(i)=e1(i) - drude/(e**2+gamm**2)
              e2(i)=e2(i) + gamm*drude/(e+1.0d-20)/(e**2+gamm**2)    
@@ -140,7 +141,7 @@ C  OPTICAL  CONDUCTIVITY IN (ohm*m)**-1
           WRITE(10,*) OMEGA(I),K
           WRITE(11,*) OMEGA(I),REFL
           WRITE(12,*) 
-     .     OMEGA(I), OMEGA(I)*LAMBDA*K*(16.0D0*DATAN(1.0D0))
+     .     OMEGA(I), OMEGA(I)*LAMBDA*K*4*Pi
           WRITE(13,*) OMEGA(I),COND*OMEGA(I)*E2(I)
 120    CONTINUE
        CLOSE(9)

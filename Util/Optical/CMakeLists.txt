@@ -1,5 +1,8 @@
 add_executable( optical optical_cond.f )
 add_executable( optical_input optical_input.f )
+
+target_link_libraries(optical
+  PRIVATE ${PROJECT_NAME}-libunits)
 target_link_libraries(optical_input
   PRIVATE ${PROJECT_NAME}-libunits)
 

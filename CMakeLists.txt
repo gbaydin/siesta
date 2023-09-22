@@ -35,9 +35,11 @@ option(WITH_GRID_SP "Use single-precision for grid magnitudes" FALSE)
 option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
 option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
 
-option(WITH_UNITS_CONVENTION
-  "Decide which units ${PROJECT_NAME} should be compiled with [original,legacy,codata2018]"
+set(WITH_UNITS_CONVENTION
   "CODATA2018"
+  CACHE STRING
+  "Decide which units ${PROJECT_NAME} should be compiled with [original,legacy,codata2018]"
+  FORCE
   )
 
 # Determine compile options (globally)
