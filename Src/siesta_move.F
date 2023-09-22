@@ -436,7 +436,7 @@
 #ifdef SIESTA__FLOOK
       ! We have already moved the atoms, communicate with lua
       call slua_call(LUA, LUA_AFTER_MOVE)
-#end
+#endif
 
 ! Output memory use at the end of this geometry step
       if (cml_p) then
