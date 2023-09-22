@@ -19,6 +19,8 @@ grouped under headings representing past (and upcoming) releases.
 
 ### Changes
 
+* Removed legacy makefile-based building system. CMake can be used for configuration and building.
+
 * New "wrapper-library" interface to Wannier90, allowing Siesta to drive Wannier90 on-the-fly
   instead of using the customary workflow of preparing the inputs, running Wannier90, and re-running
   Siesta. A separate download of the pristine Wannier90 sources is required.
