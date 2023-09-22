@@ -8277,6 +8277,14 @@ There are two options to obtain the partial density of states
   \end{fdfexample}
   This specifies the energies with respect to the Fermi-level.
 
+  The broadening of the states is the Gaussian distribution with the peak
+  width being $w$:
+  \begin{equation}
+    f(E) = \frac{1}{w\sqrt{\pi}}\exp\left[-\left(\frac{E-\epsilon}{w}\right)^2\right],
+  \end{equation}
+  where $\epsilon$ is the eigenvalue of the state. Note that the peak width
+  is equivalent to $\sigma\sqrt2=w$, with $\sigma$ being the standard deviation.
+
   By default the projected density of states is generated for the same
   grid of points in reciprocal space as used for the SCF calculation.
   However, a separate set of K-points, usually on a finer grid, can be
