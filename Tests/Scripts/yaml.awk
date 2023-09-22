@@ -27,8 +27,8 @@ BEGIN{
 #
 # energy components
 #
-/siesta: Ebs / {printf "  %-20s %20.6f\n", "Ebs:", $4}
-/siesta: Eions /  {printf "  %-20s %20.6f\n", "Eions:", $4}
+/siesta: Ebs / {Ebs = $4} # {printf "  %-20s %20.6f\n", "Ebs:", $4}
+/siesta: Eions / {Eions = $4}  #  {printf "  %-20s %20.6f\n", "Eions:", $4}
 /siesta: Ena   /  {printf "  %-20s %20.6f\n", "Ena:", $4}
 /siesta: Ekin  /  {printf "  %-20s %20.6f\n", "Ekin:", $4}
 /siesta: Edftu /  {printf "  %-20s %20.6f\n", "Edftu:", $4}
@@ -65,3 +65,9 @@ BEGIN{
 # mulliken
 #
 /mulliken: Qtot / {printf "  %-20s %20.6f\n", "Qtot:", $4}
+
+END{
+    printf "end-section:"
+    printf "  %-20s %20.6f\n", "Ebs:", Ebs
+    printf "  %-20s %20.6f\n", "Eions:", Eions
+}
