@@ -26,10 +26,11 @@ module flook_siesta
   integer, parameter, public :: LUA_FORCES = 4
   ! when moving the atoms, right after the FORCES step
   integer, parameter, public :: LUA_MOVE = 5
+  integer, parameter, public :: LUA_AFTER_MOVE = 6
   ! when Siesta is about to do analysis
-  integer, parameter, public :: LUA_ANALYSIS = 6
+  integer, parameter, public :: LUA_ANALYSIS = 7
   ! when SIESTA is complete, just before it exists
-  integer, parameter, public :: LUA_FINALIZE = 7
+  integer, parameter, public :: LUA_FINALIZE = 8
 
 #ifdef SIESTA__FLOOK
 
@@ -64,8 +65,9 @@ siesta = { &
     SCF_LOOP = 3, &
     FORCES = 4, &
     MOVE = 5, &
-    ANALYSIS = 6, &
-    FINALIZE = 7, &
+    AFTER_MOVE = 6, &
+    ANALYSIS = 7, &
+    FINALIZE = 8, &
     state = 0, &
     IOprint = function(self, ...) &
        if self.IONode then &
@@ -257,6 +259,8 @@ siesta_comm = function(...) end'
        tmp = 'FORCES'
      case ( LUA_MOVE )
        tmp = 'MOVE'
+     case ( LUA_AFTER_MOVE )
+       tmp = 'AFTER_MOVE'
      case ( LUA_ANALYSIS )
        tmp = 'ANALYSIS'
      case ( LUA_FINALIZE )

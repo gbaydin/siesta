@@ -12412,6 +12412,14 @@ end
     reuse the same geometry as just analyzed.
 
     \note \program{siesta.state == siesta.MOVE}.
+    
+    \option[After-move]%
+    Right after determining the atomic coordinates for the next step.
+    Therefore, this is the first thing that is done with the new 
+    atomic coordinates.
+
+    \note \program{siesta.state == siesta.AFTER_MOVE}.
+
 
     \option[Analysis]%
     Just before \siesta\ completes and exits.
