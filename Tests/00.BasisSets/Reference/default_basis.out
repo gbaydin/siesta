@@ -1,4 +1,4 @@
-Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Siesta Version  : 5.0.0-alpha-97-g89cf657e6
 Architecture    : ----
 Compiler version: GNU-11.3.0
 Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
@@ -11,16 +11,16 @@ NetCDF-4 support
 Lua support
 
 Runtime information:
-* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/00.BasisSets/work/default_basis
+* Directory : /home/fnpedron/Siesta/siesta-master/Tests/00.BasisSets/work/default_basis
 * Running in serial mode.
->> Start of run:  15-SEP-2023  10:40:03
+>> Start of run:  22-SEP-2023  14:56:17
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.42900
+reinit: Dumping input in INPUT_TMP.29128
 ************************** Dump of input data file ****************************
 %include ../../basejob.fdf
 SystemLabel         default_basis
@@ -55,12 +55,12 @@ Species number:   2 Atomic number:    1 Label: H
 ---- Processing specs for species: O
 Ground state valence configuration:   2s02  2p04
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/O.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/O.psf
 
 ---- Processing specs for species: H
 Ground state valence configuration:   1s01
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/H.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/H.psf
 
 ---- Pseudopotential check for O 
 
@@ -523,7 +523,7 @@ siesta: FreeEng =      -465.103211
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
    scf:    1     -467.647553     -465.103211     -465.103211  1.461544 -4.492965  6.422263
-timer: Routine,Calls,Time,% = IterSCF        1       0.015   1.43
+timer: Routine,Calls,Time,% = IterSCF        1       0.016   1.45
    scf:    2     -466.028191     -465.650789     -465.650789  0.046382 -3.446913  2.545257
    scf:    3     -465.738756     -465.724864     -465.724864  0.025160 -2.721778  0.351946
 SCF_NOT_CONV: SCF did not converge  in maximum number of steps.
@@ -617,69 +617,69 @@ siesta: Electric dipole (a.u.)  =   -0.000000    0.530842   -0.000000
 siesta: Electric dipole (Debye) =   -0.000000    1.349267   -0.000000
 
 cite: Please see "default_basis.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-97-g89cf657e6
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
-timer: Elapsed wall time (sec) =       1.143
+timer: Elapsed wall time (sec) =       1.173
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       1.143       1.143   100.00
-Setup                  1       0.042       0.042     3.71
+siesta                 1       1.173       1.173   100.00
+Setup                  1       0.041       0.041     3.47
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               1       1.100       1.100    96.25
-geom_init              1       1.023       1.023    89.55
-state_init             1       0.111       0.111     9.73
+IterGeom               1       1.132       1.132    96.49
+geom_init              1       1.053       1.053    89.79
+state_init             1       0.113       0.113     9.60
 hsparse                1       0.000       0.000     0.00
-overlap                1       0.111       0.111     9.71
-Setup_H0               1       0.897       0.897    78.47
+overlap                1       0.112       0.112     9.58
+Setup_H0               1       0.925       0.925    78.89
 naefs                  2       0.000       0.000     0.02
 MolMec                 2       0.000       0.000     0.00
-kinefsm                2       0.057       0.114     9.99
-nlefsm                 2       0.380       0.761    66.56
-DHSCF_Init             1       0.022       0.022     1.95
+kinefsm                2       0.057       0.114     9.72
+nlefsm                 2       0.394       0.787    67.13
+DHSCF_Init             1       0.024       0.024     2.07
 DHSCF1                 1       0.002       0.002     0.21
 INITMESH               1       0.000       0.000     0.00
-DHSCF2                 1       0.020       0.020     1.73
-REMESH                 1       0.001       0.001     0.08
-REORD                 18       0.000       0.003     0.23
-PHION                  1       0.008       0.008     0.71
-COMM_BSC              23       0.000       0.003     0.26
-POISON                 6       0.007       0.042     3.72
-fft                   12       0.003       0.034     2.98
-setup_H                4       0.015       0.061     5.38
-DHSCF                  5       0.018       0.089     7.82
-DHSCF3                 5       0.015       0.076     6.62
-rhoofd                 5       0.001       0.007     0.60
-XC                     5       0.003       0.017     1.48
-GXC-CellXC             5       0.003       0.013     1.17
-vmat                   5       0.001       0.006     0.51
-IterSCF                3       0.016       0.047     4.11
-compute_dm             3       0.000       0.000     0.03
-diagon                 3       0.000       0.000     0.03
-r-eigvec               3       0.000       0.000     0.03
+DHSCF2                 1       0.022       0.022     1.85
+REMESH                 1       0.001       0.001     0.07
+REORD                 18       0.000       0.003     0.25
+PHION                  1       0.008       0.008     0.72
+COMM_BSC              23       0.000       0.003     0.28
+POISON                 6       0.007       0.043     3.68
+fft                   12       0.003       0.033     2.84
+setup_H                4       0.016       0.063     5.37
+DHSCF                  5       0.018       0.091     7.78
+DHSCF3                 5       0.015       0.077     6.58
+rhoofd                 5       0.002       0.008     0.67
+XC                     5       0.004       0.018     1.49
+GXC-CellXC             5       0.003       0.014     1.19
+vmat                   5       0.001       0.005     0.44
+IterSCF                3       0.016       0.049     4.16
+compute_dm             3       0.000       0.001     0.05
+diagon                 3       0.000       0.001     0.04
+r-eigvec               3       0.000       0.000     0.04
 r-buildHS              3       0.000       0.000     0.00
-rdiag                  3       0.000       0.000     0.03
+rdiag                  3       0.000       0.000     0.04
 rdiag1                 3       0.000       0.000     0.00
 rdiag2                 3       0.000       0.000     0.00
-rdiag3                 3       0.000       0.000     0.01
-rdiag4                 3       0.000       0.000     0.00
+rdiag3                 3       0.000       0.000     0.02
+rdiag4                 3       0.000       0.000     0.01
 r-buildD               3       0.000       0.000     0.00
 MIXER                  3       0.000       0.000     0.00
-PostSCF                1       0.029       0.029     2.57
-DHSCF4                 1       0.014       0.014     1.19
+PostSCF                1       0.030       0.030     2.53
+DHSCF4                 1       0.014       0.014     1.20
 dfscf                  1       0.011       0.011     0.97
 overfsm                1       0.000       0.000     0.01
-state_analysis         1       0.000       0.000     0.02
+state_analysis         1       0.000       0.000     0.01
 siesta_move            1       0.000       0.000     0.00
 Analysis               1       0.000       0.000     0.02
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  15-SEP-2023  10:40:04
+>> End of run:  22-SEP-2023  14:56:18
 Job completed

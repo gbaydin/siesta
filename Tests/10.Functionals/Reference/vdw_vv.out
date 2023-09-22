@@ -1,4 +1,4 @@
-Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Siesta Version  : 5.0.0-alpha-97-g89cf657e6
 Architecture    : ----
 Compiler version: GNU-11.3.0
 Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
@@ -11,16 +11,16 @@ NetCDF-4 support
 Lua support
 
 Runtime information:
-* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/10.Functionals/work/vdw_vv
+* Directory : /home/fnpedron/Siesta/siesta-master/Tests/10.Functionals/work/vdw_vv
 * Running in serial mode.
->> Start of run:  15-SEP-2023  10:45:31
+>> Start of run:  22-SEP-2023  15:00:02
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.70725
+reinit: Dumping input in INPUT_TMP.54509
 ************************** Dump of input data file ****************************
 %include ../../basejob.fdf
 SystemLabel     vdw_vv
@@ -41,7 +41,7 @@ Species number:   1 Atomic number:    6 Label: C
 ---- Processing specs for species: C
 Ground state valence configuration:   2s02  2p02
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/C.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/C.psf
 
 ---- Pseudopotential check for C 
 
@@ -397,7 +397,7 @@ siesta: FreeEng =      -615.477055
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
    scf:    1     -606.689940     -615.477055     -615.477055  1.305700 -5.677017  0.340635
-timer: Routine,Calls,Time,% = IterSCF        1       0.112  14.55
+timer: Routine,Calls,Time,% = IterSCF        1       0.131  13.60
    scf:    2     -615.484922     -615.481059     -615.481059  0.002740 -5.598031  0.232300
    scf:    3     -615.487919     -615.484807     -615.484807  0.004898 -5.422628  0.012918
    scf:    4     -615.484839     -615.484824     -615.484824  0.000459 -5.422891  0.007959
@@ -489,70 +489,70 @@ siesta:         489.26514555        489.56904855  kBar
 (Free)Eharris+ p_basis*V_orbitals  =        -613.692420
 
 cite: Please see "vdw_vv.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-97-g89cf657e6
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
-timer: Elapsed wall time (sec) =       1.814
+timer: Elapsed wall time (sec) =       2.261
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       1.814       1.814   100.00
-Setup                  1       0.375       0.375    20.69
+siesta                 1       2.254       2.254   100.00
+Setup                  1       0.521       0.521    23.10
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               1       1.438       1.438    79.26
-geom_init              1       0.283       0.283    15.63
-state_init             1       0.059       0.059     3.27
-hsparse                1       0.007       0.007     0.40
-overlap                1       0.034       0.034     1.89
-Setup_H0               1       0.171       0.171     9.45
+IterGeom               1       1.732       1.732    76.86
+geom_init              1       0.310       0.310    13.76
+state_init             1       0.064       0.064     2.85
+hsparse                1       0.008       0.008     0.35
+overlap                1       0.038       0.038     1.68
+Setup_H0               1       0.186       0.186     8.27
 naefs                  2       0.000       0.000     0.02
 MolMec                 2       0.000       0.000     0.00
-kinefsm                2       0.021       0.043     2.36
-nlefsm                 2       0.095       0.191    10.53
-DHSCF_Init             1       0.028       0.028     1.55
-DHSCF1                 1       0.001       0.001     0.08
+kinefsm                2       0.023       0.046     2.04
+nlefsm                 2       0.103       0.206     9.13
+DHSCF_Init             1       0.033       0.033     1.44
+DHSCF1                 1       0.002       0.002     0.07
 INITMESH               1       0.000       0.000     0.00
-DHSCF2                 1       0.027       0.027     1.47
-REMESH                 1       0.003       0.003     0.19
+DHSCF2                 1       0.031       0.031     1.37
+REMESH                 1       0.004       0.004     0.17
 REORD                 28       0.000       0.000     0.01
-PHION                  1       0.021       0.021     1.15
+PHION                  1       0.024       0.024     1.08
 COMM_BSC              43       0.000       0.000     0.01
 POISON                11       0.000       0.001     0.03
 fft                   22       0.000       0.000     0.02
-setup_H                9       0.052       0.470    25.92
-DHSCF                 10       0.064       0.638    35.18
-DHSCF3                10       0.052       0.519    28.64
-rhoofd                10       0.022       0.216    11.93
-XC                    10       0.014       0.135     7.45
-GXC-CellXC            10       0.013       0.135     7.44
-vmat                  10       0.017       0.167     9.20
-IterSCF                8       0.110       0.883    48.68
-compute_dm             8       0.057       0.457    25.20
-diagon                 8       0.057       0.456    25.15
-c-eigval             200       0.001       0.140     7.70
-c-buildHS            200       0.001       0.123     6.77
-cdiag                400       0.000       0.049     2.69
-cdiag1               400       0.000       0.003     0.14
-cdiag2               400       0.000       0.009     0.51
-cdiag3               400       0.000       0.034     1.87
-c-eigvec             200       0.001       0.154     8.52
+setup_H                9       0.066       0.591    26.21
+DHSCF                 10       0.077       0.769    34.12
+DHSCF3                10       0.064       0.642    28.47
+rhoofd                10       0.026       0.256    11.36
+XC                    10       0.016       0.161     7.14
+GXC-CellXC            10       0.016       0.161     7.13
+vmat                  10       0.022       0.224     9.92
+IterSCF                8       0.142       1.133    50.25
+compute_dm             8       0.074       0.592    26.27
+diagon                 8       0.074       0.591    26.22
+c-eigval             200       0.001       0.184     8.18
+c-buildHS            200       0.001       0.162     7.19
+cdiag                400       0.000       0.064     2.85
+cdiag1               400       0.000       0.004     0.16
+cdiag2               400       0.000       0.012     0.54
+cdiag3               400       0.000       0.045     1.98
+c-eigvec             200       0.001       0.198     8.80
 cdiag4               200       0.000       0.001     0.04
-c-buildD             200       0.001       0.161     8.86
-MIXER                  7       0.000       0.003     0.16
-PostSCF                1       0.271       0.271    14.92
-DHSCF4                 1       0.119       0.119     6.54
-dfscf                  1       0.116       0.116     6.40
-overfsm                1       0.009       0.009     0.52
+c-buildD             200       0.001       0.207     9.18
+MIXER                  7       0.000       0.003     0.13
+PostSCF                1       0.289       0.289    12.83
+DHSCF4                 1       0.127       0.127     5.65
+dfscf                  1       0.125       0.125     5.53
+overfsm                1       0.010       0.010     0.45
 state_analysis         1       0.000       0.000     0.01
 siesta_move            1       0.000       0.000     0.00
 Analysis               1       0.001       0.001     0.03
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  15-SEP-2023  10:45:33
+>> End of run:  22-SEP-2023  15:00:04
 Job completed

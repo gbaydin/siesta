@@ -1,26 +1,26 @@
-Siesta Version  : 5.0.0-alpha-141-g3603999d4-dirty
+Siesta Version  : 5.0.0-alpha-97-g89cf657e6
 Architecture    : ----
 Compiler version: GNU-11.3.0
 Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
 PP flags        : ----
 Libraries       : ----
-Parallelisations: MPI
+Parallelisations: none
 GEMM3M support
 NetCDF support
 NetCDF-4 support
 Lua support
 
 Runtime information:
-* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/15.TDDFT/work/TDDFT_h2o2
-* Running on 2 nodes in parallel.
->> Start of run:  15-SEP-2023  11:58:43
+* Directory : /home/fnpedron/Siesta/siesta-master/Tests/15.TDDFT/work/TDDFT_h2o2
+* Running in serial mode.
+>> Start of run:  22-SEP-2023  15:03:10
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.62652
+reinit: Dumping input in INPUT_TMP.42749
 ************************** Dump of input data file ****************************
 SystemName TDDFT_h2o
 SystemLabel TDDFT_h2o
@@ -75,12 +75,12 @@ Species number:   2 Atomic number:    1 Label: H
 ---- Processing specs for species: O
 Ground state valence configuration:   2s02  2p04
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/O.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/O.psf
 
 ---- Processing specs for species: H
 Ground state valence configuration:   1s01
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/H.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/H.psf
 
 ---- Pseudopotential check for O 
 
@@ -473,20 +473,10 @@ Size of DM history Fstack: 1
 Total number of electrons:     8.000000
 Total ionic charge:     8.000000
 
-* ProcessorY, Blocksize:    2  12
-
-
-* Orbital distribution balance (max,min):    12    11
-
-
 siesta: k-grid: Number of k-points = 1
 siesta: k-point is Gamma-only
 
 diag: Algorithm                                     = D&C
-diag: Parallel over k                               =   F
-diag: Use parallel 2D distribution                  =   F
-diag: Parallel block-size                           = 12
-diag: Parallel distribution                         =     1 x     2
 diag: Used triangular part                          = Lower
 diag: Absolute tolerance                            =  0.100E-15
 diag: Orthogonalization factor                      =  0.100E-05
@@ -517,25 +507,22 @@ outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
 outcell: Cell volume (Ang**3)        :   1000.0000
 <dSpData1D:S at geom step 1
   <sparsity:sparsity for geom step 1
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 7>
-  <dData1D:(new from dSpData1D) n=276, refcount: 1>
+    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 7>
+  <dData1D:(new from dSpData1D) n=529, refcount: 1>
 refcount: 1>
 new_DM -- step:     1
 Initializing Density Matrix...
 DM filled with atomic data:
 <dSpData2D:DM initialized from atoms
   <sparsity:sparsity for geom step 1
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 8>
-  <dData2D:DM n=276 m=1, refcount: 1>
+    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 8>
+  <dData2D:DM n=529 m=1, refcount: 1>
 refcount: 1>
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
 InitMesh: MESH = 80 x 80 x 80 = 512000
 InitMesh: Mesh cutoff (required, used) =   150.000   176.881 Ry
 New grid distribution [1]: sub = 2
-New grid distribution [2]: sub = 2
-New grid distribution [3]: sub = 2
-Setting up quadratic distribution...
 
 iowavef: reading initial KS wavefunctions from file
 Computing DM from initial KS wavefunctions
@@ -603,14 +590,14 @@ siesta: Stress tensor (static) (eV/Ang**3):
          0.000047    0.000067   -0.000001
          0.000000   -0.000001   -0.000132
 
-siesta: Pressure (static):          0.03125534  kBar
+siesta: Pressure (static):          0.03125538  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
          0.000006    0.000005    0.000000
          0.000047    0.000067   -0.000001
          0.000000   -0.000001   -0.000132
 
-siesta: Pressure (total):          0.03125534  kBar
+siesta: Pressure (total):          0.03125538  kBar
 
 siesta: Temp_ion =       0.000 K
 
@@ -628,25 +615,22 @@ outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
 outcell: Cell volume (Ang**3)        :   1000.0000
 <dSpData1D:S at geom step 2
   <sparsity:sparsity for geom step 2
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 7>
-  <dData1D:(new from dSpData1D) n=276, refcount: 1>
+    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 7>
+  <dData1D:(new from dSpData1D) n=529, refcount: 1>
 refcount: 1>
 new_DM -- step:     2
 Initializing Density Matrix...
 DM filled with atomic data:
 <dSpData2D:DM initialized from atoms
   <sparsity:sparsity for geom step 2
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 8>
-  <dData2D:DM n=276 m=1, refcount: 1>
+    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 8>
+  <dData2D:DM n=529 m=1, refcount: 1>
 refcount: 1>
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
 InitMesh: MESH = 80 x 80 x 80 = 512000
 InitMesh: Mesh cutoff (required, used) =   150.000   176.881 Ry
 New grid distribution [1]: sub = 2
-New grid distribution [2]: sub = 2
-New grid distribution [3]: sub = 2
-Setting up quadratic distribution...
 chgbasis: Computing DM in new basis
 
                    ************************
@@ -710,14 +694,14 @@ siesta: Stress tensor (static) (eV/Ang**3):
          0.000025    0.000042   -0.000001
          0.000000   -0.000001   -0.000131
 
-siesta: Pressure (static):          0.03055332  kBar
+siesta: Pressure (static):          0.03055339  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
          0.000031    0.000032    0.000000
          0.000025    0.000042   -0.000001
          0.000000   -0.000001   -0.000131
 
-siesta: Pressure (total):          0.03055332  kBar
+siesta: Pressure (total):          0.03055339  kBar
 
 siesta: Temp_ion =       0.000 K
 
@@ -735,25 +719,22 @@ outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
 outcell: Cell volume (Ang**3)        :   1000.0000
 <dSpData1D:S at geom step 3
   <sparsity:sparsity for geom step 3
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 7>
-  <dData1D:(new from dSpData1D) n=276, refcount: 1>
+    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 7>
+  <dData1D:(new from dSpData1D) n=529, refcount: 1>
 refcount: 1>
 new_DM -- step:     3
 Initializing Density Matrix...
 DM filled with atomic data:
 <dSpData2D:DM initialized from atoms
   <sparsity:sparsity for geom step 3
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 8>
-  <dData2D:DM n=276 m=1, refcount: 1>
+    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 8>
+  <dData2D:DM n=529 m=1, refcount: 1>
 refcount: 1>
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
 InitMesh: MESH = 80 x 80 x 80 = 512000
 InitMesh: Mesh cutoff (required, used) =   150.000   176.881 Ry
 New grid distribution [1]: sub = 2
-New grid distribution [2]: sub = 2
-New grid distribution [3]: sub = 2
-Setting up quadratic distribution...
 chgbasis: Computing DM in new basis
 
                    ************************
@@ -817,14 +798,14 @@ siesta: Stress tensor (static) (eV/Ang**3):
         -0.000003    0.000011   -0.000001
          0.000000   -0.000001   -0.000129
 
-siesta: Pressure (static):          0.03020260  kBar
+siesta: Pressure (static):          0.03020269  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
          0.000062    0.000066    0.000000
         -0.000003    0.000011   -0.000001
          0.000000   -0.000001   -0.000129
 
-siesta: Pressure (total):          0.03020261  kBar
+siesta: Pressure (total):          0.03020270  kBar
 
 siesta: Temp_ion =       0.000 K
 
@@ -842,25 +823,22 @@ outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
 outcell: Cell volume (Ang**3)        :   1000.0000
 <dSpData1D:S at geom step 4
   <sparsity:sparsity for geom step 4
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 7>
-  <dData1D:(new from dSpData1D) n=276, refcount: 1>
+    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 7>
+  <dData1D:(new from dSpData1D) n=529, refcount: 1>
 refcount: 1>
 new_DM -- step:     4
 Initializing Density Matrix...
 DM filled with atomic data:
 <dSpData2D:DM initialized from atoms
   <sparsity:sparsity for geom step 4
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 8>
-  <dData2D:DM n=276 m=1, refcount: 1>
+    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 8>
+  <dData2D:DM n=529 m=1, refcount: 1>
 refcount: 1>
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
 InitMesh: MESH = 80 x 80 x 80 = 512000
 InitMesh: Mesh cutoff (required, used) =   150.000   176.881 Ry
 New grid distribution [1]: sub = 2
-New grid distribution [2]: sub = 2
-New grid distribution [3]: sub = 2
-Setting up quadratic distribution...
 chgbasis: Computing DM in new basis
 
                    ************************
@@ -924,14 +902,14 @@ siesta: Stress tensor (static) (eV/Ang**3):
         -0.000025   -0.000013   -0.000001
          0.000000   -0.000001   -0.000130
 
-siesta: Pressure (static):          0.03076682  kBar
+siesta: Pressure (static):          0.03076691  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
          0.000086    0.000093    0.000000
         -0.000025   -0.000013   -0.000001
          0.000000   -0.000001   -0.000130
 
-siesta: Pressure (total):          0.03076683  kBar
+siesta: Pressure (total):          0.03076692  kBar
 
 siesta: Temp_ion =       0.000 K
 
@@ -949,25 +927,22 @@ outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
 outcell: Cell volume (Ang**3)        :   1000.0000
 <dSpData1D:S at geom step 5
   <sparsity:sparsity for geom step 5
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 7>
-  <dData1D:(new from dSpData1D) n=276, refcount: 1>
+    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 7>
+  <dData1D:(new from dSpData1D) n=529, refcount: 1>
 refcount: 1>
 new_DM -- step:     5
 Initializing Density Matrix...
 DM filled with atomic data:
 <dSpData2D:DM initialized from atoms
   <sparsity:sparsity for geom step 5
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 8>
-  <dData2D:DM n=276 m=1, refcount: 1>
+    nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 8>
+  <dData2D:DM n=529 m=1, refcount: 1>
 refcount: 1>
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
 InitMesh: MESH = 80 x 80 x 80 = 512000
 InitMesh: Mesh cutoff (required, used) =   150.000   176.881 Ry
 New grid distribution [1]: sub = 2
-New grid distribution [2]: sub = 2
-New grid distribution [3]: sub = 2
-Setting up quadratic distribution...
 chgbasis: Computing DM in new basis
 
                    ************************
@@ -1031,14 +1006,14 @@ siesta: Stress tensor (static) (eV/Ang**3):
         -0.000031   -0.000020   -0.000001
          0.000000   -0.000001   -0.000133
 
-siesta: Pressure (static):          0.03217748  kBar
+siesta: Pressure (static):          0.03217754  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
          0.000093    0.000101    0.000000
         -0.000031   -0.000020   -0.000001
          0.000000   -0.000001   -0.000133
 
-siesta: Pressure (total):          0.03217750  kBar
+siesta: Pressure (total):          0.03217757  kBar
 
 siesta: Temp_ion =       0.000 K
 
@@ -1102,7 +1077,7 @@ siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
 siesta:           0.00000022         -0.00000002  Ry/Bohr**3
 siesta:           0.00002008         -0.00000193  eV/Ang**3
-siesta:           0.03217748         -0.00309773  kBar
+siesta:           0.03217754         -0.00309773  kBar
 (Free)E+ p_basis*V_orbitals  =        -465.220258
 (Free)Eharris+ p_basis*V_orbitals  =        -568.515660
 
@@ -1110,12 +1085,57 @@ siesta: Electric dipole (a.u.)  =   -0.359970   -0.417774    0.000135
 siesta: Electric dipole (Debye) =   -0.914952   -1.061876    0.000344
 
 cite: Please see "TDDFT_h2o.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-141-g3603999d4-dirty
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-97-g89cf657e6
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
->> End of run:  15-SEP-2023  11:58:45
+timer: Elapsed wall time (sec) =       3.045
+timer: CPU execution times (sec):
+
+Routine            Calls   Time/call    Tot.time        %
+siesta                 1       3.037       3.037   100.00
+Setup                  1       0.043       0.043     1.41
+bands                  1       0.000       0.000     0.00
+KSV_init               1       0.000       0.000     0.00
+IterGeom               5       0.599       2.994    98.58
+state_init             5       0.025       0.126     4.15
+hsparse                5       0.000       0.000     0.01
+overlap                5       0.025       0.125     4.10
+Setup_H0               5       0.268       1.342    44.17
+naefs                 10       0.000       0.000     0.02
+MolMec                10       0.000       0.000     0.00
+kinefsm               10       0.012       0.123     4.04
+nlefsm                10       0.095       0.953    31.36
+DHSCF_Init             5       0.054       0.269     8.87
+DHSCF1                 5       0.006       0.030     1.00
+INITMESH               5       0.000       0.000     0.00
+DHSCF2                 5       0.048       0.239     7.87
+REMESH                 5       0.002       0.010     0.33
+REORD                100       0.001       0.058     1.89
+PHION                  5       0.020       0.098     3.22
+COMM_BSC             135       0.001       0.073     2.40
+POISON                35       0.020       0.692    22.78
+fft                   70       0.007       0.520    17.13
+sankey_change_b        5       0.000       0.001     0.03
+setup_H               25       0.044       1.091    35.92
+DHSCF                 30       0.050       1.511    49.76
+DHSCF3                30       0.044       1.320    43.45
+rhoofd                30       0.003       0.103     3.38
+XC                    30       0.009       0.282     9.28
+GXC-CellXC            30       0.007       0.216     7.12
+vmat                  30       0.003       0.076     2.50
+cn_evolg              25       0.000       0.002     0.07
+DHSCF4                 5       0.038       0.192     6.31
+dfscf                  5       0.030       0.148     4.88
+overfsm                5       0.000       0.001     0.02
+state_analysis         5       0.000       0.001     0.03
+siesta_move            5       0.000       0.000     0.01
+Analysis               1       0.000       0.000     0.01
+optical                1       0.000       0.000     0.00
+  
+
+>> End of run:  22-SEP-2023  15:03:13
 Job completed

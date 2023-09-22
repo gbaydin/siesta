@@ -1,4 +1,4 @@
-Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Siesta Version  : 5.0.0-alpha-97-g89cf657e6
 Architecture    : ----
 Compiler version: GNU-11.3.0
 Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
@@ -11,16 +11,16 @@ NetCDF-4 support
 Lua support
 
 Runtime information:
-* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/13.MiscOptions/work/shift_cop
+* Directory : /home/fnpedron/Siesta/siesta-master/Tests/13.MiscOptions/work/shift_cop
 * Running in serial mode.
->> Start of run:  15-SEP-2023  10:47:24
+>> Start of run:  22-SEP-2023  15:02:53
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.83603
+reinit: Dumping input in INPUT_TMP.25858
 ************************** Dump of input data file ****************************
 %include ../../basejob_2.fdf
 SystemLabel     shift_cop
@@ -50,12 +50,12 @@ Species number:   2 Atomic number:    1 Label: H
 ---- Processing specs for species: O
 Ground state valence configuration:   2s02  2p04
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/O.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/O.psf
 
 ---- Processing specs for species: H
 Ground state valence configuration:   1s01
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/H.psf
+  /home/fnpedron/Siesta/siesta-master/Tests/Pseudos/H.psf
 
 ---- Pseudopotential check for O 
 
@@ -506,7 +506,7 @@ siesta: FreeEng =     -1853.440861
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
    scf:    1    -1850.296729    -1853.440861    -1853.440861  0.636704 -7.027410  4.063975
-timer: Routine,Calls,Time,% = IterSCF        1       0.084   9.09
+timer: Routine,Calls,Time,% = IterSCF        1       0.108   9.41
    scf:    2    -1857.911837    -1856.077053    -1856.077053  0.095243 -6.559535  1.383125
    scf:    3    -1856.590166    -1856.464979    -1856.464979  0.056244 -6.413386  0.369022
    scf:    4    -1856.483634    -1856.474811    -1856.474811  0.004996 -6.480200  0.211004
@@ -621,63 +621,63 @@ siesta: Electric dipole (a.u.)  =   -0.000000    0.000000   -0.000000
 siesta: Electric dipole (Debye) =   -0.000000    0.000000   -0.000000
 
 cite: Please see "shift_cop.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-97-g89cf657e6
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
-timer: Elapsed wall time (sec) =       2.180
+timer: Elapsed wall time (sec) =       2.756
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       2.180       2.180   100.00
-Setup                  1       0.036       0.036     1.67
+siesta                 1       2.749       2.749   100.00
+Setup                  1       0.049       0.049     1.77
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               1       2.143       2.143    98.30
-geom_init              1       0.808       0.808    37.07
-state_init             1       0.051       0.051     2.36
+IterGeom               1       2.699       2.699    98.20
+geom_init              1       0.989       0.989    35.96
+state_init             1       0.065       0.065     2.38
 hsparse                1       0.001       0.001     0.03
-overlap                1       0.050       0.050     2.31
-Setup_H0               1       0.670       0.670    30.74
-naefs                  2       0.000       0.000     0.02
+overlap                1       0.064       0.064     2.32
+Setup_H0               1       0.815       0.815    29.64
+naefs                  2       0.000       0.001     0.02
 MolMec                 2       0.000       0.000     0.00
-kinefsm                2       0.025       0.049     2.25
-nlefsm                 2       0.214       0.428    19.63
-DHSCF_Init             1       0.196       0.196     8.98
-DHSCF1                 1       0.009       0.009     0.43
+kinefsm                2       0.029       0.059     2.14
+nlefsm                 2       0.253       0.505    18.38
+DHSCF_Init             1       0.254       0.254     9.24
+DHSCF1                 1       0.011       0.011     0.41
 INITMESH               1       0.000       0.000     0.00
-DHSCF2                 1       0.186       0.186     8.55
-REMESH                 1       0.010       0.010     0.48
-REORD                 36       0.000       0.015     0.71
-PHION                  1       0.140       0.140     6.44
-COMM_BSC              59       0.000       0.021     0.97
-POISON                15       0.010       0.144     6.60
-fft                   30       0.003       0.096     4.41
-setup_H               13       0.084       1.093    50.14
-DHSCF                 14       0.100       1.406    64.48
-DHSCF3                14       0.084       1.176    53.92
-rhoofd                14       0.027       0.375    17.22
-XC                    14       0.023       0.324    14.84
-GXC-CellXC            14       0.022       0.301    13.82
-vmat                  14       0.019       0.264    12.11
-IterSCF               12       0.085       1.015    46.57
-compute_dm            12       0.001       0.006     0.30
-diagon                12       0.001       0.006     0.29
-r-eigvec              12       0.000       0.005     0.22
+DHSCF2                 1       0.243       0.243     8.83
+REMESH                 1       0.014       0.014     0.52
+REORD                 36       0.000       0.017     0.62
+PHION                  1       0.181       0.181     6.59
+COMM_BSC              59       0.000       0.021     0.77
+POISON                15       0.012       0.178     6.47
+fft                   30       0.004       0.121     4.40
+setup_H               13       0.110       1.434    52.18
+DHSCF                 14       0.129       1.801    65.50
+DHSCF3                14       0.109       1.528    55.58
+rhoofd                14       0.036       0.499    18.14
+XC                    14       0.030       0.416    15.13
+GXC-CellXC            14       0.028       0.396    14.41
+vmat                  14       0.025       0.351    12.78
+IterSCF               12       0.111       1.336    48.61
+compute_dm            12       0.001       0.008     0.30
+diagon                12       0.001       0.008     0.30
+r-eigvec              12       0.001       0.006     0.23
 r-buildHS             12       0.000       0.000     0.00
-rdiag                 12       0.000       0.005     0.22
-rdiag1                12       0.000       0.000     0.02
+rdiag                 12       0.001       0.006     0.23
+rdiag1                12       0.000       0.001     0.02
 rdiag2                12       0.000       0.001     0.03
-rdiag3                12       0.000       0.003     0.15
+rdiag3                12       0.000       0.004     0.15
 rdiag4                12       0.000       0.000     0.01
-r-buildD              12       0.000       0.001     0.06
-MIXER                 11       0.000       0.000     0.02
-PostSCF                1       0.319       0.319    14.63
-DHSCF4                 1       0.230       0.230    10.56
-dfscf                  1       0.198       0.198     9.08
+r-buildD              12       0.000       0.002     0.06
+MIXER                 11       0.000       0.000     0.01
+PostSCF                1       0.374       0.374    13.61
+DHSCF4                 1       0.273       0.273     9.92
+dfscf                  1       0.237       0.237     8.61
 overfsm                1       0.001       0.001     0.04
 state_analysis         1       0.000       0.000     0.01
 siesta_move            1       0.000       0.000     0.00
@@ -685,5 +685,5 @@ Analysis               1       0.000       0.000     0.02
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  15-SEP-2023  10:47:26
+>> End of run:  22-SEP-2023  15:02:56
 Job completed
