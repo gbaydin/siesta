@@ -29,21 +29,21 @@ BEGIN{
 #
 /siesta: Ebs / {Ebs = $4} # {printf "  %-20s %20.6f\n", "Ebs:", $4}
 /siesta: Eions / {Eions = $4}  #  {printf "  %-20s %20.6f\n", "Eions:", $4}
-/siesta: Ena   /  {printf "  %-20s %20.6f\n", "Ena:", $4}
-/siesta: Ekin  /  {printf "  %-20s %20.6f\n", "Ekin:", $4}
-/siesta: Edftu /  {printf "  %-20s %20.6f\n", "Edftu:", $4}
-/siesta: Eso   /  {printf "  %-20s %20.6f\n", "Eso:", $4}
-/siesta: Enl   / {printf "  %-20s %20.6f\n", "Enl:", $4}
-/siesta: Eharris / {printf   "  %-20s %20.6f\n", "Eharris:", $4}
-/siesta: Etot / {printf "  %-20s %20.6f\n", "Etot:", $4}
-/siesta: FreeEng / {printf "  %-20s %20.6f\n", "FreeEng:", $4}
-/siesta: E_KS\(eV\)/  {printf "  %-20s %20.6f\n", "KS E:", $4}
-/siesta: Eharris\(eV\)/  {printf "  %-20s %20.6f\n", "Harris E:", $4}
+/siesta: Ena   / {Ena = $4} #{printf "  %-20s %20.6f\n", "Ena:", $4}
+/siesta: Ekin  / {Ekin = $4} # {printf "  %-20s %20.6f\n", "Ekin:", $4}
+/siesta: Edftu / {Edftu = $4} # {printf "  %-20s %20.6f\n", "Edftu:", $4}
+/siesta: Eso   / {Eso = $4} #{printf "  %-20s %20.6f\n", "Eso:", $4}
+/siesta: Enl   / {Enl = $4} #{printf "  %-20s %20.6f\n", "Enl:", $4}
+/siesta: Eharris / {Eharris = $4} #  {printf   "  %-20s %20.6f\n", "Eharris:", $4}
+/siesta: Etot / {Etot = $4} # {printf "  %-20s %20.6f\n", "Etot:", $4}
+/siesta: FreeEng / {FreeEng = $4} #{printf "  %-20s %20.6f\n", "FreeEng:", $4}
+/siesta: E_KS\(eV\)/ {KS_E = $4} # {printf "  %-20s %20.6f\n", "KS E:", $4}
+/siesta: Eharris\(eV\)/ {Harris_E = $4 } # {printf "  %-20s %20.6f\n", "Harris E:", $4}
 #
 #forces
 #
-/sqrt\( Sum f/ {printf "  %-20s %20.6f\n", "Res force:", $2}
-/constrained/ {printf "  %-20s %20.6f\n", "Max force:", $2}
+/sqrt\( Sum f/ {Res_force = $2} #{printf "  %-20s %20.6f\n", "Res force:", $2}
+/constrained/ {Max_force = $2} # {printf "  %-20s %20.6f\n", "Max force:", $2}
 #
 #pressure
 #
@@ -56,18 +56,40 @@ BEGIN{
 #
 # optical
 #
-/Checking f-sum rule/  {printf "  %-20s %20.6f\n", "f-sum rule:", $5}
+/Checking f-sum rule/ {f_sum_rule = $5} # {printf "  %-20s %20.6f\n", "f-sum rule:", $5}
 #
 # spin
 #
-/\(Qup-Qdown\)/ {printf "  %-20s %20.6f\n", "Spin-pol:", $7}
+/\(Qup-Qdown\)/ {Spin_pol = $7} #{printf "  %-20s %20.6f\n", "Spin-pol:", $7}
 #
 # mulliken
 #
-/mulliken: Qtot / {printf "  %-20s %20.6f\n", "Qtot:", $4}
+/mulliken: Qtot / {Qtot = $4} #{printf "  %-20s %20.6f\n", "Qtot:", $4}
 
 END{
-    printf "end-section:"
+    print "energies:"
     printf "  %-20s %20.6f\n", "Ebs:", Ebs
     printf "  %-20s %20.6f\n", "Eions:", Eions
+    printf "  %-20s %20.6f\n", "Ena:", Ena
+    printf "  %-20s %20.6f\n", "Ekin:", Ekin
+    printf "  %-20s %20.6f\n", "Edftu:", Edftu
+    printf "  %-20s %20.6f\n", "Eso:", Eso
+    printf "  %-20s %20.6f\n", "Enl:", Enl
+    printf "  %-20s %20.6f\n", "Eharris:", Eharris
+    printf "  %-20s %20.6f\n", "Etot:", Etot
+    printf "  %-20s %20.6f\n", "FreeEng:", FreeEng
+    printf "  %-20s %20.6f\n", "KS_E:", KS_E
+    printf "  %-20s %20.6f\n", "Harris_E:", Harris_E
+    printf "  %-20s %20.6f\n", "Etot:", Etot
+    print "forces:"
+    printf "  %-20s %20.6f\n", "Res_force:", Res_force
+    printf "  %-20s %20.6f\n", "Max-force:", Max_force
+    print "spin:"
+    printf "  %-20s %20.6f\n", "Spin_pol:", Spin_pol
+    print "mulliken:"
+    printf "  %-20s %20.6f\n", "Qtot:", Qtot
+    print "optical:"
+    printf "  %-20s %20.6f\n", "f_sum_rule:", f_sum_rule
+    
+
 }
