@@ -296,7 +296,7 @@ endif()
 
 add_subdirectory("Src/libsys")
 add_subdirectory("Src/easy-fdict")
-add_subdirectory("Src/ncps/src/libxc-compat")
+add_subdirectory("Src/libxc-compat")
 add_subdirectory("Src/ncps/src")
 add_subdirectory("Src/psoplib/src")
 add_subdirectory("Src/MatrixSwitch/src")
