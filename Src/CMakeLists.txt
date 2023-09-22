@@ -205,6 +205,7 @@ set(libsiesta_sources
   m_char.f90
   m_charge_add.F90
   m_check_walltime.f90
+  m_chempotwann.F90 
   m_chess.F90
   m_cite.F90
   m_convergence.f90
@@ -302,6 +303,7 @@ set(libsiesta_sources
   m_stress.F90
   m_supercell.F90
   m_svd.F90
+  m_switch_local_proj.F90 
   m_target_stress.F90
   m_test_io.F90
   m_timer.F90
@@ -351,6 +353,8 @@ set(libsiesta_sources
   m_vee_integrals.F90
   m_wallclock.f90
   m_walltime.f90
+  m_wannier_in_nao.F90
+  m_w90_wrapper.F90
   m_writedelk.F
   m_zminim.F90
   madelung.f
@@ -500,6 +504,8 @@ set(libsiesta_sources
   vmatsp.F90
   vmb.F
   volcel.f
+  wannier90_types.f
+  w90_wrapper_types.f 
   wavefunctions.F90
   write_inp_wannier.F90
   write_md_record.F
@@ -536,6 +542,7 @@ target_compile_definitions(${PROJECT_NAME}-libsiesta
   $<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
   $<$<BOOL:${WITH_FLOOK}>:SIESTA__FLOOK>
   $<$<BOOL:${WITH_DFTD3}>:SIESTA__DFTD3>
+  $<$<BOOL:${WITH_WANNIER90}>:SIESTA__WANNIER90>
 )
 
 #get_target_property(out SCALAPACK::SCALAPACK INTERFACE_LINK_LIBRARIES)
@@ -563,6 +570,7 @@ target_link_libraries(${PROJECT_NAME}-libsiesta
   $<$<BOOL:${WITH_MPI}>:mpi_siesta>
   # Optional dependencies
   $<$<BOOL:${WITH_FLOOK}>:flook::flook>
+  $<$<BOOL:${WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
   $<$<OR:$<BOOL:${WITH_NCDF}>,$<BOOL:${WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
   $<$<BOOL:${WITH_DFTD3}>:s-dftd3::s-dftd3>
   $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
@@ -606,6 +614,7 @@ set_property(
   APPEND PROPERTY COMPILE_DEFINITIONS
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
   $<$<BOOL:${HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
+  "$<$<BOOL:${WITH_WANNIER90}>:SIESTA__WANNIER90>"
   )
 
 # Add 3m options

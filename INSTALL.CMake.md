@@ -632,6 +632,11 @@ It exposes the Lua language for scripting capabilities.
 - `WITH_FLOOK=ON|OFF` to enable, disable support respectively.
   Defaults to `ON` if found.
 
+#### Wannier90 "wrapper-library" interface
+
+Turn on the `WITH_WANNIER90` option and use an *environment* variable `WANNIER90_PACKAGE`
+that points to a pristine wannier90-3.1.0.tar.gz file.  This file will be unpacked,
+patched, and compiled into a wrapper library that Siesta can use directly.
 
 
 ## Tests

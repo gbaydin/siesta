@@ -19,9 +19,14 @@ grouped under headings representing past (and upcoming) releases.
 
 ### Changes
 
+* New "wrapper-library" interface to Wannier90, allowing Siesta to drive Wannier90 on-the-fly
+  instead of using the customary workflow of preparing the inputs, running Wannier90, and re-running
+  Siesta. A separate download of the pristine Wannier90 sources is required.
+  
 * Added a new lua checkpoint, AFTER_MOVE, right after the new atomic coordinates are
   determined (Pol Febrer).
 
+     
 * Implement a new unit-handling paradigm in fdf: the units table and associated 'inquire_unit'
   function are implemented by the client code (Siesta). The libfdf library processes units by
   calling an appropriate procedure pointer. 
