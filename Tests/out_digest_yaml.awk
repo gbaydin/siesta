@@ -1,18 +1,16 @@
 #
-# Simple awk script to create a "digest" of key results in a
+# Simple awk script to create a "digest" in YAML format of key results in a
 # SIESTA .out file.
 # This digest can then be compared with a reference to help in
 # finding discrepancies.
-# The tolerances (widths of decimal fields) in this version are
-# hard-wired.
 #
-# A. Garcia, Feb. 2011
+# A. Garcia, Sep 2023
 #
 # basic params
 #
 BEGIN{
     print "%YAML 1.2"; print "---";
-    print ""; print "siesta:"
+    print ""; print "unsorted:"
 }
 /k-grid: Cutoff / {printf "  %-20s %20.6f\n", "kgrid-cutoff:", $6}
 # New outputs use a different string for this. Note that they may also contain
@@ -27,23 +25,23 @@ BEGIN{
 #
 # energy components
 #
-/siesta: Ebs / {Ebs = $4} # {printf "  %-20s %20.6f\n", "Ebs:", $4}
-/siesta: Eions / {Eions = $4}  #  {printf "  %-20s %20.6f\n", "Eions:", $4}
-/siesta: Ena   / {Ena = $4} #{printf "  %-20s %20.6f\n", "Ena:", $4}
-/siesta: Ekin  / {Ekin = $4} # {printf "  %-20s %20.6f\n", "Ekin:", $4}
-/siesta: Edftu / {Edftu = $4} # {printf "  %-20s %20.6f\n", "Edftu:", $4}
-/siesta: Eso   / {Eso = $4} #{printf "  %-20s %20.6f\n", "Eso:", $4}
-/siesta: Enl   / {Enl = $4} #{printf "  %-20s %20.6f\n", "Enl:", $4}
-/siesta: Eharris / {Eharris = $4} #  {printf   "  %-20s %20.6f\n", "Eharris:", $4}
-/siesta: Etot / {Etot = $4} # {printf "  %-20s %20.6f\n", "Etot:", $4}
-/siesta: FreeEng / {FreeEng = $4} #{printf "  %-20s %20.6f\n", "FreeEng:", $4}
-/siesta: E_KS\(eV\)/ {KS_E = $4} # {printf "  %-20s %20.6f\n", "KS E:", $4}
-/siesta: Eharris\(eV\)/ {Harris_E = $4 } # {printf "  %-20s %20.6f\n", "Harris E:", $4}
+/siesta: Ebs / {Ebs = $4} 
+/siesta: Eions / {Eions = $4}
+/siesta: Ena   / {Ena = $4} 
+/siesta: Ekin  / {Ekin = $4}
+/siesta: Edftu / {Edftu = $4}
+/siesta: Eso   / {Eso = $4} 
+/siesta: Enl   / {Enl = $4} 
+/siesta: Eharris / {Eharris = $4}
+/siesta: Etot / {Etot = $4} 
+/siesta: FreeEng / {FreeEng = $4}
+/siesta: E_KS\(eV\)/ {KS_E = $4} 
+/siesta: Eharris\(eV\)/ {Harris_E = $4 }
 #
 #forces
 #
-/sqrt\( Sum f/ {Res_force = $2} #{printf "  %-20s %20.6f\n", "Res force:", $2}
-/constrained/ {Max_force = $2} # {printf "  %-20s %20.6f\n", "Max force:", $2}
+/sqrt\( Sum f/ {Res_force = $2} 
+/constrained/ {Max_force = $2} 
 #
 #pressure
 #
@@ -56,17 +54,21 @@ BEGIN{
 #
 # optical
 #
-/Checking f-sum rule/ {optical=1; f_sum_rule = $5} # {printf "  %-20s %20.6f\n", "f-sum rule:", $5}
+/Checking f-sum rule/ {optical=1; f_sum_rule = $5}
 #
 # spin
 #
-/\(Qup-Qdown\)/ {spin=1; Spin_pol = $7} #{printf "  %-20s %20.6f\n", "Spin-pol:", $7}
+/\(Qup-Qdown\)/ {spin=1; Spin_pol = $7} 
 #
 # mulliken
 #
-/mulliken: Qtot / {mulliken=1; Qtot = $4} #{printf "  %-20s %20.6f\n", "Qtot:", $4}
+/mulliken: Qtot / {mulliken=1; Qtot = $4} 
 
 END{
+    #
+    # Print in sets all the variables that could be gathered 
+    # Note that these will be the last values seen (for example, for energies)
+    #
     print "energies:"
     printf "  %-20s %20.6f\n", "Ebs:", Ebs
     printf "  %-20s %20.6f\n", "Eions:", Eions
@@ -90,6 +92,4 @@ END{
     if (mulliken) printf "  %-20s %20.6f\n", "Qtot:", Qtot
     if (optical) print "optical:"
     if (optical) printf "  %-20s %20.6f\n", "f_sum_rule:", f_sum_rule
-    
-
 }

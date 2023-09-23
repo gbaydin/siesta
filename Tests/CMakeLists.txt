@@ -8,6 +8,7 @@ set(_TEST_PSEUDO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Pseudos")
 set(_TEST_GLOB_DIR "${CMAKE_CURRENT_BINARY_DIR}")
 
 file(COPY out_digest.awk DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
+file(COPY out_digest_yaml.awk DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
 file(COPY cmp_digest.sh DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
 
 function(siesta_parseout)
