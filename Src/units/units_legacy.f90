@@ -36,182 +36,160 @@ module units_legacy_m
   public :: inquire_unit
 
   ! Data generated from table: legacy
-  integer(ip), parameter :: nu = 134
+  integer, parameter :: nu = 134
   character(8), save :: dimm(nu)
   character(10), save :: name(nu)
   real(dp), save :: unit(nu)
-  data (dimm(iu), name(iu), unit(iu), iu=1, 3) / &
-      'mass    ', 'g         ', 1.d-3, &
-      'mass    ', 'kg        ', 1.d0, &
-      'mass    ', 'amu       ', 1.66054d-27 /
+  data dimm(1)/'mass    '/, name(1)/'g         '/, unit(1)/1.d-3/
+  data dimm(2)/'mass    '/, name(2)/'kg        '/, unit(2)/1.d0/
+  data dimm(3)/'mass    '/, name(3)/'amu       '/, unit(3)/1.66054d-27/
 
-  data (dimm(iu), name(iu), unit(iu), iu=4, 9) / &
-      'length  ', 'm         ', 1.d0, &
-      'length  ', 'cm        ', 1.d-2, &
-      'length  ', 'nm        ', 1.d-9, &
-      'length  ', 'pm        ', 1.d-12, &
-      'length  ', 'Ang       ', 1.d-10, &
-      'length  ', 'Bohr      ', 0.529177d-10 /
+  data dimm(4)/'length  '/, name(4)/'m         '/, unit(4)/1.d0/
+  data dimm(5)/'length  '/, name(5)/'cm        '/, unit(5)/1.d-2/
+  data dimm(6)/'length  '/, name(6)/'nm        '/, unit(6)/1.d-9/
+  data dimm(7)/'length  '/, name(7)/'pm        '/, unit(7)/1.d-12/
+  data dimm(8)/'length  '/, name(8)/'Ang       '/, unit(8)/1.d-10/
+  data dimm(9)/'length  '/, name(9)/'Bohr      '/, unit(9)/0.529177d-10/
 
-  data (dimm(iu), name(iu), unit(iu), iu=10, 19) / &
-      'energy  ', 'J         ', 1.d0, &
-      'energy  ', 'kJ        ', 1.d3, &
-      'energy  ', 'erg       ', 1.d-7, &
-      'energy  ', 'meV       ', 1.60219d-22, &
-      'energy  ', 'eV        ', 1.60219d-19, &
-      'energy  ', 'mRy       ', 2.17991d-21, &
-      'energy  ', 'Ry        ', 2.17991d-18, &
-      'energy  ', 'mHa       ', 4.35982d-21, &
-      'energy  ', 'mHartree  ', 4.35982d-21, &
-      'energy  ', 'Ha        ', 4.35982d-18 /
-  data (dimm(iu), name(iu), unit(iu), iu=20, 29) / &
-      'energy  ', 'Hartree   ', 4.35982d-18, &
-      'energy  ', 'K         ', 1.38066d-23, &
-      'energy  ', 'Kelvin    ', 1.38066d-23, &
-      'energy  ', 'kcal/mol  ', 6.94780d-21, &
-      'energy  ', 'kJ/mol    ', 1.6606d-21, &
-      'energy  ', 'Hz        ', 6.6262d-34, &
-      'energy  ', 'THz       ', 6.6262d-22, &
-      'energy  ', 'cm-1      ', 1.986d-23, &
-      'energy  ', 'cm^-1     ', 1.986d-23, &
-      'energy  ', 'cm**-1    ', 1.986d-23 /
+  data dimm(10)/'energy  '/, name(10)/'J         '/, unit(10)/1.d0/
+  data dimm(11)/'energy  '/, name(11)/'kJ        '/, unit(11)/1.d3/
+  data dimm(12)/'energy  '/, name(12)/'erg       '/, unit(12)/1.d-7/
+  data dimm(13)/'energy  '/, name(13)/'meV       '/, unit(13)/1.60219d-22/
+  data dimm(14)/'energy  '/, name(14)/'eV        '/, unit(14)/1.60219d-19/
+  data dimm(15)/'energy  '/, name(15)/'mRy       '/, unit(15)/2.17991d-21/
+  data dimm(16)/'energy  '/, name(16)/'Ry        '/, unit(16)/2.17991d-18/
+  data dimm(17)/'energy  '/, name(17)/'mHa       '/, unit(17)/4.35982d-21/
+  data dimm(18)/'energy  '/, name(18)/'mHartree  '/, unit(18)/4.35982d-21/
+  data dimm(19)/'energy  '/, name(19)/'Ha        '/, unit(19)/4.35982d-18/
+  data dimm(20)/'energy  '/, name(20)/'Hartree   '/, unit(20)/4.35982d-18/
+  data dimm(21)/'energy  '/, name(21)/'K         '/, unit(21)/1.38066d-23/
+  data dimm(22)/'energy  '/, name(22)/'Kelvin    '/, unit(22)/1.38066d-23/
+  data dimm(23)/'energy  '/, name(23)/'kcal/mol  '/, unit(23)/6.94780d-21/
+  data dimm(24)/'energy  '/, name(24)/'kJ/mol    '/, unit(24)/1.6606d-21/
+  data dimm(25)/'energy  '/, name(25)/'Hz        '/, unit(25)/6.6262d-34/
+  data dimm(26)/'energy  '/, name(26)/'THz       '/, unit(26)/6.6262d-22/
+  data dimm(27)/'energy  '/, name(27)/'cm-1      '/, unit(27)/1.986d-23/
+  data dimm(28)/'energy  '/, name(28)/'cm^-1     '/, unit(28)/1.986d-23/
+  data dimm(29)/'energy  '/, name(29)/'cm**-1    '/, unit(29)/1.986d-23/
 
-  data (dimm(iu), name(iu), unit(iu), iu=30, 39) / &
-      'time    ', 's         ', 1.d0, &
-      'time    ', 'ns        ', 1.d-9, &
-      'time    ', 'ps        ', 1.d-12, &
-      'time    ', 'fs        ', 1.d-15, &
-      'time    ', 'min       ', 60.d0, &
-      'time    ', 'mins      ', 60.d0, &
-      'time    ', 'hour      ', 3600.d0, &
-      'time    ', 'hours     ', 3600.d0, &
-      'time    ', 'day       ', 86400.d0, &
-      'time    ', 'days      ', 86400.d0 /
+  data dimm(30)/'time    '/, name(30)/'s         '/, unit(30)/1.d0/
+  data dimm(31)/'time    '/, name(31)/'ns        '/, unit(31)/1.d-9/
+  data dimm(32)/'time    '/, name(32)/'ps        '/, unit(32)/1.d-12/
+  data dimm(33)/'time    '/, name(33)/'fs        '/, unit(33)/1.d-15/
+  data dimm(34)/'time    '/, name(34)/'min       '/, unit(34)/60.d0/
+  data dimm(35)/'time    '/, name(35)/'mins      '/, unit(35)/60.d0/
+  data dimm(36)/'time    '/, name(36)/'hour      '/, unit(36)/3600.d0/
+  data dimm(37)/'time    '/, name(37)/'hours     '/, unit(37)/3600.d0/
+  data dimm(38)/'time    '/, name(38)/'day       '/, unit(38)/86400.d0/
+  data dimm(39)/'time    '/, name(39)/'days      '/, unit(39)/86400.d0/
 
-  data (dimm(iu), name(iu), unit(iu), iu=40, 43) / &
-      'force   ', 'N         ', 1.d0, &
-      'force   ', 'eV/Ang    ', 1.60219d-9, &
-      'force   ', 'Ry/Bohr   ', 4.11943d-8, &
-      'force   ', 'Ha/Bohr   ', 8.23886d-08 /
+  data dimm(40)/'force   '/, name(40)/'N         '/, unit(40)/1.d0/
+  data dimm(41)/'force   '/, name(41)/'eV/Ang    '/, unit(41)/1.60219d-9/
+  data dimm(42)/'force   '/, name(42)/'Ry/Bohr   '/, unit(42)/4.11943d-8/
+  data dimm(43)/'force   '/, name(43)/'Ha/Bohr   '/, unit(43)/8.23886d-08/
 
-  data (dimm(iu), name(iu), unit(iu), iu=44, 53) / &
-      'pressure', 'Pa        ', 1.d0, &
-      'pressure', 'GPa       ', 1.d9, &
-      'pressure', 'atm       ', 1.01325d5, &
-      'pressure', 'bar       ', 1.d5, &
-      'pressure', 'kbar      ', 1.d8, &
-      'pressure', 'Mbar      ', 1.d11, &
-      'pressure', 'eV/Ang**3 ', 1.60219d11, &
-      'pressure', 'eV/Ang^3  ', 1.60219d11, &
-      'pressure', 'Ry/Bohr**3', 1.47108d13, &
-      'pressure', 'Ry/Bohr^3 ', 1.47108d13 /
-  data (dimm(iu), name(iu), unit(iu), iu=54, 55) / &
-      'pressure', 'Ha/Bohr^3 ', 2.94216d13, &
-      'pressure', 'Ha/Bohr**3', 2.94216d13 /
+  data dimm(44)/'pressure'/, name(44)/'Pa        '/, unit(44)/1.d0/
+  data dimm(45)/'pressure'/, name(45)/'GPa       '/, unit(45)/1.d9/
+  data dimm(46)/'pressure'/, name(46)/'atm       '/, unit(46)/1.01325d5/
+  data dimm(47)/'pressure'/, name(47)/'bar       '/, unit(47)/1.d5/
+  data dimm(48)/'pressure'/, name(48)/'kbar      '/, unit(48)/1.d8/
+  data dimm(49)/'pressure'/, name(49)/'Mbar      '/, unit(49)/1.d11/
+  data dimm(50)/'pressure'/, name(50)/'eV/Ang**3 '/, unit(50)/1.60219d11/
+  data dimm(51)/'pressure'/, name(51)/'eV/Ang^3  '/, unit(51)/1.60219d11/
+  data dimm(52)/'pressure'/, name(52)/'Ry/Bohr**3'/, unit(52)/1.47108d13/
+  data dimm(53)/'pressure'/, name(53)/'Ry/Bohr^3 '/, unit(53)/1.47108d13/
+  data dimm(54)/'pressure'/, name(54)/'Ha/Bohr^3 '/, unit(54)/2.94216d13/
+  data dimm(55)/'pressure'/, name(55)/'Ha/Bohr**3'/, unit(55)/2.94216d13/
 
-  data (dimm(iu), name(iu), unit(iu), iu=56, 59) / &
-      'surftens', 'N/m       ', 1.d0, &
-      'surftens', 'mN/m      ', 1.d3, &
-      'surftens', 'dyn/cm    ', 1.d3, &
-      'surftens', 'erg/cm**2 ', 1.d3 /
+  data dimm(56)/'surftens'/, name(56)/'N/m       '/, unit(56)/1.d0/
+  data dimm(57)/'surftens'/, name(57)/'mN/m      '/, unit(57)/1.d3/
+  data dimm(58)/'surftens'/, name(58)/'dyn/cm    '/, unit(58)/1.d3/
+  data dimm(59)/'surftens'/, name(59)/'erg/cm**2 '/, unit(59)/1.d3/
 
-  data (dimm(iu), name(iu), unit(iu), iu=60, 61) / &
-      'charge  ', 'c         ', 1.d0, &
-      'charge  ', 'e         ', 1.602177d-19 /
+  data dimm(60)/'charge  '/, name(60)/'c         '/, unit(60)/1.d0/
+  data dimm(61)/'charge  '/, name(61)/'e         '/, unit(61)/1.602177d-19/
 
-  data (dimm(iu), name(iu), unit(iu), iu=62, 66) / &
-      'dipole  ', 'c*m       ', 1.d0, &
-      'dipole  ', 'D         ', 3.33564d-30, &
-      'dipole  ', 'Debye     ', 3.33564d-30, &
-      'dipole  ', 'e*Bohr    ', 8.47835d-30, &
-      'dipole  ', 'e*Ang     ', 1.602177d-29 /
+  data dimm(62)/'dipole  '/, name(62)/'c*m       '/, unit(62)/1.d0/
+  data dimm(63)/'dipole  '/, name(63)/'D         '/, unit(63)/3.33564d-30/
+  data dimm(64)/'dipole  '/, name(64)/'Debye     '/, unit(64)/3.33564d-30/
+  data dimm(65)/'dipole  '/, name(65)/'e*Bohr    '/, unit(65)/8.47835d-30/
+  data dimm(66)/'dipole  '/, name(66)/'e*Ang     '/, unit(66)/1.602177d-29/
 
-  data (dimm(iu), name(iu), unit(iu), iu=67, 68) / &
-      'mominert', 'kg*m**2   ', 1.d0, &
-      'mominert', 'Ry*fs**2  ', 2.17991d-48 /
+  data dimm(67)/'mominert'/, name(67)/'kg*m**2   '/, unit(67)/1.d0/
+  data dimm(68)/'mominert'/, name(68)/'Ry*fs**2  '/, unit(68)/2.17991d-48/
 
-  data (dimm(iu), name(iu), unit(iu), iu=69, 77) / &
-      'efield  ', 'V/m       ', 1.d0, &
-      'efield  ', 'V/cm      ', 1.d2, &
-      'efield  ', 'V/um      ', 1.d6, &
-      'efield  ', 'V/nm      ', 1.d9, &
-      'efield  ', 'V/Ang     ', 1.d10, &
-      'efield  ', 'V/Bohr    ', 1.8897268d10, &
-      'efield  ', 'Ry/Bohr/e ', 2.5711273d11, &
-      'efield  ', 'Ha/Bohr/e ', 5.1422546d11, &
-      'efield  ', 'Har/Bohr/e', 5.1422546d11 /
+  data dimm(69)/'efield  '/, name(69)/'V/m       '/, unit(69)/1.d0/
+  data dimm(70)/'efield  '/, name(70)/'V/cm      '/, unit(70)/1.d2/
+  data dimm(71)/'efield  '/, name(71)/'V/um      '/, unit(71)/1.d6/
+  data dimm(72)/'efield  '/, name(72)/'V/nm      '/, unit(72)/1.d9/
+  data dimm(73)/'efield  '/, name(73)/'V/Ang     '/, unit(73)/1.d10/
+  data dimm(74)/'efield  '/, name(74)/'V/Bohr    '/, unit(74)/1.8897268d10/
+  data dimm(75)/'efield  '/, name(75)/'Ry/Bohr/e '/, unit(75)/2.5711273d11/
+  data dimm(76)/'efield  '/, name(76)/'Ha/Bohr/e '/, unit(76)/5.1422546d11/
+  data dimm(77)/'efield  '/, name(77)/'Har/Bohr/e'/, unit(77)/5.1422546d11/
 
-  data (dimm(iu), name(iu), unit(iu), iu=78, 79) / &
-      'angle   ', 'deg       ', 1.d0, &
-      'angle   ', 'rad       ', 5.72957795d1 /
+  data dimm(78)/'angle   '/, name(78)/'deg       '/, unit(78)/1.d0/
+  data dimm(79)/'angle   '/, name(79)/'rad       '/, unit(79)/5.72957795d1/
 
-  data (dimm(iu), name(iu), unit(iu), iu=80, 87) / &
-      'torque  ', 'meV/deg   ', 1.0d-3, &
-      'torque  ', 'meV/rad   ', 1.745533d-5, &
-      'torque  ', 'eV/deg    ', 1.0d0, &
-      'torque  ', 'eV/rad    ', 1.745533d-2, &
-      'torque  ', 'mRy/deg   ', 13.6058d-3, &
-      'torque  ', 'mRy/rad   ', 0.237466d-3, &
-      'torque  ', 'Ry/deg    ', 13.6058d0, &
-      'torque  ', 'Ry/rad    ', 0.237466d0 /
+  data dimm(80)/'torque  '/, name(80)/'meV/deg   '/, unit(80)/1.0d-3/
+  data dimm(81)/'torque  '/, name(81)/'meV/rad   '/, unit(81)/1.745533d-5/
+  data dimm(82)/'torque  '/, name(82)/'eV/deg    '/, unit(82)/1.0d0/
+  data dimm(83)/'torque  '/, name(83)/'eV/rad    '/, unit(83)/1.745533d-2/
+  data dimm(84)/'torque  '/, name(84)/'mRy/deg   '/, unit(84)/13.6058d-3/
+  data dimm(85)/'torque  '/, name(85)/'mRy/rad   '/, unit(85)/0.237466d-3/
+  data dimm(86)/'torque  '/, name(86)/'Ry/deg    '/, unit(86)/13.6058d0/
+  data dimm(87)/'torque  '/, name(87)/'Ry/rad    '/, unit(87)/0.237466d0/
 
-  data (dimm(iu), name(iu), unit(iu), iu=88, 89) / &
-      'bfield  ', 'Tesla     ', 1., &
-      'bfield  ', 'G         ', 1.d-4 /
+  data dimm(88)/'bfield  '/, name(88)/'Tesla     '/, unit(88)/1./
+  data dimm(89)/'bfield  '/, name(89)/'G         '/, unit(89)/1.d-4/
 
-  data (dimm(iu), name(iu), unit(iu), iu=90, 99) / &
-      'byte    ', 'byte      ', 1.00000000000000000e+00_dp, &
-      'byte    ', 'kB        ', 1.d3, &
-      'byte    ', 'kiB       ', 1.02400000000000000e+03_dp, &
-      'byte    ', 'MB        ', 1.d6, &
-      'byte    ', 'MiB       ', 1.04857600000000000e+06_dp, &
-      'byte    ', 'GB        ', 1.d9, &
-      'byte    ', 'GiB       ', 1.07374182400000000e+09_dp, &
-      'byte    ', 'TB        ', 1.d12, &
-      'byte    ', 'TiB       ', 1.09951162777600000e+12_dp, &
-      'byte    ', 'PB        ', 1.d15 /
-  data (dimm(iu), name(iu), unit(iu), iu=100, 100) / &
-      'byte    ', 'PiB       ', 1.12589990684262400e+15_dp /
+  data dimm(90)/'byte    '/, name(90)/'byte      '/, unit(90)/1.00000000000000000e+00_dp/
+  data dimm(91)/'byte    '/, name(91)/'kB        '/, unit(91)/1.d3/
+  data dimm(92)/'byte    '/, name(92)/'kiB       '/, unit(92)/1.02400000000000000e+03_dp/
+  data dimm(93)/'byte    '/, name(93)/'MB        '/, unit(93)/1.d6/
+  data dimm(94)/'byte    '/, name(94)/'MiB       '/, unit(94)/1.04857600000000000e+06_dp/
+  data dimm(95)/'byte    '/, name(95)/'GB        '/, unit(95)/1.d9/
+  data dimm(96)/'byte    '/, name(96)/'GiB       '/, unit(96)/1.07374182400000000e+09_dp/
+  data dimm(97)/'byte    '/, name(97)/'TB        '/, unit(97)/1.d12/
+  data dimm(98)/'byte    '/, name(98)/'TiB       '/, unit(98)/1.09951162777600000e+12_dp/
+  data dimm(99)/'byte    '/, name(99)/'PB        '/, unit(99)/1.d15/
+  data dimm(100)/'byte    '/, name(100)/'PiB       '/, unit(100)/1.12589990684262400e+15_dp/
 
-  data (dimm(iu), name(iu), unit(iu), iu=101, 110) / &
-      'velocity', 'm/s       ', 1.d0, &
-      'velocity', 'cm/s      ', 1.d-2, &
-      'velocity', 'mm/s      ', 1.d-3, &
-      'velocity', 'nm/s      ', 1.d-9, &
-      'velocity', 'Ang/ns    ', 1.d-1, &
-      'velocity', 'Ang/ps    ', 1.d2, &
-      'velocity', 'Ang/fs    ', 1.d5, &
-      'velocity', 'Bohr/ns   ', 0.529177d-1, &
-      'velocity', 'Bohr/ps   ', 0.529177d2, &
-      'velocity', 'Bohr/fs   ', 0.529177d5 /
+  data dimm(101)/'velocity'/, name(101)/'m/s       '/, unit(101)/1.d0/
+  data dimm(102)/'velocity'/, name(102)/'cm/s      '/, unit(102)/1.d-2/
+  data dimm(103)/'velocity'/, name(103)/'mm/s      '/, unit(103)/1.d-3/
+  data dimm(104)/'velocity'/, name(104)/'nm/s      '/, unit(104)/1.d-9/
+  data dimm(105)/'velocity'/, name(105)/'Ang/ns    '/, unit(105)/1.d-1/
+  data dimm(106)/'velocity'/, name(106)/'Ang/ps    '/, unit(106)/1.d2/
+  data dimm(107)/'velocity'/, name(107)/'Ang/fs    '/, unit(107)/1.d5/
+  data dimm(108)/'velocity'/, name(108)/'Bohr/ns   '/, unit(108)/0.529177d-1/
+  data dimm(109)/'velocity'/, name(109)/'Bohr/ps   '/, unit(109)/0.529177d2/
+  data dimm(110)/'velocity'/, name(110)/'Bohr/fs   '/, unit(110)/0.529177d5/
 
-  data (dimm(iu), name(iu), unit(iu), iu=111, 120) / &
-      'freq    ', '1/s       ', 1.d0, &
-      'freq    ', '1/ns      ', 1.d9, &
-      'freq    ', '1/ps      ', 1.d12, &
-      'freq    ', '1/Ang     ', 1.d10, &
-      'freq    ', '1/Bohr    ', 1.88972687777435532e+10_dp, &
-      'freq    ', '1/fs      ', 1.d15, &
-      'freq    ', 's**-1     ', 1.d0, &
-      'freq    ', 's^-1      ', 1.d0, &
-      'freq    ', 's-1       ', 1.d0, &
-      'freq    ', 'ns**-1    ', 1.d9 /
-  data (dimm(iu), name(iu), unit(iu), iu=121, 130) / &
-      'freq    ', 'ns^-1     ', 1.d9, &
-      'freq    ', 'ns-1      ', 1.d9, &
-      'freq    ', 'ps**-1    ', 1.d12, &
-      'freq    ', 'ps^-1     ', 1.d12, &
-      'freq    ', 'ps-1      ', 1.d12, &
-      'freq    ', 'Ang**-1   ', 1.d10, &
-      'freq    ', 'Ang^-1    ', 1.d10, &
-      'freq    ', 'Ang-1     ', 1.d10, &
-      'freq    ', 'Bohr**-1  ', 1.88972687777435532e+10_dp, &
-      'freq    ', 'Bohr^-1   ', 1.88972687777435532e+10_dp /
-  data (dimm(iu), name(iu), unit(iu), iu=131, 134) / &
-      'freq    ', 'Bohr-1    ', 1.88972687777435532e+10_dp, &
-      'freq    ', 'fs**-1    ', 1.d15, &
-      'freq    ', 'fs^-1     ', 1.d15, &
-      'freq    ', 'fs-1      ', 1.d15 /
+  data dimm(111)/'freq    '/, name(111)/'1/s       '/, unit(111)/1.d0/
+  data dimm(112)/'freq    '/, name(112)/'1/ns      '/, unit(112)/1.d9/
+  data dimm(113)/'freq    '/, name(113)/'1/ps      '/, unit(113)/1.d12/
+  data dimm(114)/'freq    '/, name(114)/'1/Ang     '/, unit(114)/1.d10/
+  data dimm(115)/'freq    '/, name(115)/'1/Bohr    '/, unit(115)/1.88972687777435532e+10_dp/
+  data dimm(116)/'freq    '/, name(116)/'1/fs      '/, unit(116)/1.d15/
+  data dimm(117)/'freq    '/, name(117)/'s**-1     '/, unit(117)/1.d0/
+  data dimm(118)/'freq    '/, name(118)/'s^-1      '/, unit(118)/1.d0/
+  data dimm(119)/'freq    '/, name(119)/'s-1       '/, unit(119)/1.d0/
+  data dimm(120)/'freq    '/, name(120)/'ns**-1    '/, unit(120)/1.d9/
+  data dimm(121)/'freq    '/, name(121)/'ns^-1     '/, unit(121)/1.d9/
+  data dimm(122)/'freq    '/, name(122)/'ns-1      '/, unit(122)/1.d9/
+  data dimm(123)/'freq    '/, name(123)/'ps**-1    '/, unit(123)/1.d12/
+  data dimm(124)/'freq    '/, name(124)/'ps^-1     '/, unit(124)/1.d12/
+  data dimm(125)/'freq    '/, name(125)/'ps-1      '/, unit(125)/1.d12/
+  data dimm(126)/'freq    '/, name(126)/'Ang**-1   '/, unit(126)/1.d10/
+  data dimm(127)/'freq    '/, name(127)/'Ang^-1    '/, unit(127)/1.d10/
+  data dimm(128)/'freq    '/, name(128)/'Ang-1     '/, unit(128)/1.d10/
+  data dimm(129)/'freq    '/, name(129)/'Bohr**-1  '/, unit(129)/1.88972687777435532e+10_dp/
+  data dimm(130)/'freq    '/, name(130)/'Bohr^-1   '/, unit(130)/1.88972687777435532e+10_dp/
+  data dimm(131)/'freq    '/, name(131)/'Bohr-1    '/, unit(131)/1.88972687777435532e+10_dp/
+  data dimm(132)/'freq    '/, name(132)/'fs**-1    '/, unit(132)/1.d15/
+  data dimm(133)/'freq    '/, name(133)/'fs^-1     '/, unit(133)/1.d15/
+  data dimm(134)/'freq    '/, name(134)/'fs-1      '/, unit(134)/1.d15/
 
 contains
 

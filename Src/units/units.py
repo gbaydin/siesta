@@ -512,7 +512,7 @@ if args.out_format == "fortran":
     # Now write everything
     ind = ' ' * 2
     print(ind + '! Data generated from table: {}'.format(args.table))
-    print(ind + 'integer(ip), parameter :: nu = {}'.format(total_units(units)))
+    print(ind + 'integer, parameter :: nu = {}'.format(total_units(units)))
     print(ind + 'character({}), save :: dimm(nu)'.format(dimm_l))
     print(ind + 'character({}), save :: name(nu)'.format(name_l))
     print(ind + 'real(dp), save :: unit(nu)')
@@ -521,32 +521,28 @@ if args.out_format == "fortran":
     # Double precision has (up to) 17 significant digits.
     fmt_f = "'{0:" + str(dimm_l) + "s}', '{1:" + str(name_l) + "s}', {2:<.17e}_dp"
 
-    def get_line(field, unit, val):
+    def get_dict(field, unit, val):
+        """ Convert to dict """
+        dimm_f = "'{0:" + str(dimm_l) + "s}'"
+        unit_f = "'{0:" + str(name_l) + "s}'"
         if isinstance(val, (float, int)):
-            return fmt_f.format(field, unit, val)
-        # we convert "e" to "d", this will enable us to retain double
-        # precision for data
-        return fmt_s.format(field, unit, val.replace("e", "d"))
+            val_f = "{0:<.17e}_dp"
+        else:
+            val = val.replace("e", "d")
+            val_f = "{0:s}"
+        return {"dimm": dimm_f.format(field),
+                "unit": unit_f.format(unit),
+                "val": val_f.format(val)}
 
     N = 0
     for field in units:
-        # Number of units for this field
-        nunits = len(units[field])
-
-        iind = ind + ' ' * 4
         for i, unit in enumerate(units[field]):
-            if i % max_units == 0:
-                if i > 0:
-                    N += n
-                n = min(len(units[field])-i, max_units)
-                print(ind + 'data (dimm(iu), name(iu), unit(iu), iu={}, {}) / &'.format(N+1, N+n))
-            if i % max_units == n - 1:
-                # End with '/
-                print(iind + get_line(field, p(unit), units[field][unit]) + ' /')
-            else:
-                print(iind + get_line(field, p(unit), units[field][unit]) + ', &')
+            N += 1
+            print(ind + 'data dimm({i})/{dimm}/, name({i})/{unit}/, unit({i})/{val}/'
+                  .format(i=N, **get_dict(field, p(unit), units[field][unit])))
+
         print()
-        N += n
+
 elif args.out_format == "latex-table":
 
     fmt = f"{{0:{dimm_l}s}} & {{1:{name_l}s}} \\\\"
