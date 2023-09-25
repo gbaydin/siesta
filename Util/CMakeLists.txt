@@ -17,6 +17,7 @@
   add_subdirectory("Grimme")
   add_subdirectory("Helpers")
   add_subdirectory("HSX")
+  add_subdirectory("JobList/Src")
   add_subdirectory("WFS")
   add_subdirectory("VCA")
   add_subdirectory("Macroave/Src")

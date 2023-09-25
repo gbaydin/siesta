@@ -1,6 +1,6 @@
-Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Siesta Version  : 5.0.0-alpha-120-g24fa496ce-dirty
 Architecture    : ----
-Compiler version: GNU-11.3.0
+Compiler version: GNU-11.4.0
 Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
 PP flags        : ----
 Libraries       : ----
@@ -13,14 +13,14 @@ Lua support
 Runtime information:
 * Directory : /home/fnpedron/Siesta/siesta-dev/Tests/12.Solvers/work/si_on
 * Running in serial mode.
->> Start of run:  15-SEP-2023  10:46:54
+>> Start of run:  25-SEP-2023   9:47:39
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.53627
+reinit: Dumping input in INPUT_TMP.09163
 ************************** Dump of input data file ****************************
 %include ../../basejob.fdf
 SystemLabel     si_on
@@ -361,67 +361,67 @@ New grid distribution [1]: sub = 2
 ordern: enum =     32.0000
 
 ordern: ioptlwf =  1
-cgwf: iter =    1      grad =        -123.993824      Eb(Ry) =      -4.741362
-cgwf: iter =    2      grad =         -10.220446      Eb(Ry) =      -7.470833
-cgwf: iter =    3      grad =          -6.991039      Eb(Ry) =      -8.715145
-cgwf: iter =    4      grad =          -5.537617      Eb(Ry) =      -9.177676
-cgwf: iter =    5      grad =          -2.703931      Eb(Ry) =      -9.620156
-cgwf: iter =    6      grad =          -2.355189      Eb(Ry) =      -9.909044
-cgwf: iter =    7      grad =          -1.692053      Eb(Ry) =     -10.153604
-cgwf: iter =    8      grad =          -1.176484      Eb(Ry) =     -10.307374
-cgwf: iter =    9      grad =          -0.637967      Eb(Ry) =     -10.425326
-cgwf: iter =   10      grad =          -0.479403      Eb(Ry) =     -10.492537
-cgwf: iter =   11      grad =          -0.395528      Eb(Ry) =     -10.542615
-cgwf: iter =   12      grad =          -0.263006      Eb(Ry) =     -10.587966
-cgwf: iter =   13      grad =          -0.129480      Eb(Ry) =     -10.609568
-cgwf: iter =   14      grad =          -0.083012      Eb(Ry) =     -10.621930
-cgwf: iter =   15      grad =          -0.098159      Eb(Ry) =     -10.632166
-cgwf: iter =   16      grad =          -0.075063      Eb(Ry) =     -10.643814
-cgwf: iter =   17      grad =          -0.063156      Eb(Ry) =     -10.651856
-cgwf: iter =   18      grad =          -0.055583      Eb(Ry) =     -10.659085
-cgwf: iter =   19      grad =          -0.029853      Eb(Ry) =     -10.661921
-cgwf: iter =   20      grad =          -0.020730      Eb(Ry) =     -10.664308
-cgwf: iter =   21      grad =          -0.027725      Eb(Ry) =     -10.667364
-cgwf: iter =   22      grad =          -0.023923      Eb(Ry) =     -10.672503
-cgwf: iter =   23      grad =          -0.033282      Eb(Ry) =     -10.676504
-cgwf: iter =   24      grad =          -0.016093      Eb(Ry) =     -10.678256
-cgwf: iter =   25      grad =          -0.014723      Eb(Ry) =     -10.679714
-cgwf: iter =   26      grad =          -0.013979      Eb(Ry) =     -10.681840
-cgwf: iter =   27      grad =          -0.007869      Eb(Ry) =     -10.683653
-cgwf: iter =   28      grad =          -0.017371      Eb(Ry) =     -10.685164
-cgwf: iter =   29      grad =          -0.024245      Eb(Ry) =     -10.688321
-cgwf: iter =   30      grad =          -0.016845      Eb(Ry) =     -10.691947
-cgwf: iter =   31      grad =          -0.019323      Eb(Ry) =     -10.694219
-cgwf: iter =   32      grad =          -0.009678      Eb(Ry) =     -10.696527
-cgwf: iter =   33      grad =          -0.003989      Eb(Ry) =     -10.697640
-cgwf: iter =   34      grad =          -0.002065      Eb(Ry) =     -10.698006
-cgwf: iter =   35      grad =          -0.001456      Eb(Ry) =     -10.698245
-cgwf: iter =   36      grad =          -0.001287      Eb(Ry) =     -10.698494
-cgwf: iter =   37      grad =          -0.000739      Eb(Ry) =     -10.698609
-cgwf: iter =   38      grad =          -0.000759      Eb(Ry) =     -10.698747
-cgwf: iter =   39      grad =          -0.000605      Eb(Ry) =     -10.698845
-cgwf: iter =   40      grad =          -0.000427      Eb(Ry) =     -10.698911
-cgwf: iter =   41      grad =          -0.000378      Eb(Ry) =     -10.698991
-cgwf: iter =   42      grad =          -0.000232      Eb(Ry) =     -10.699026
-cgwf: iter =   43      grad =          -0.000194      Eb(Ry) =     -10.699060
-cgwf: iter =   44      grad =          -0.000115      Eb(Ry) =     -10.699084
-cgwf: iter =   45      grad =          -0.000081      Eb(Ry) =     -10.699096
-cgwf: iter =   46      grad =          -0.000050      Eb(Ry) =     -10.699107
-cgwf: iter =   47      grad =          -0.000066      Eb(Ry) =     -10.699115
-cgwf: iter =   48      grad =          -0.000062      Eb(Ry) =     -10.699124
-cgwf: iter =   49      grad =          -0.000044      Eb(Ry) =     -10.699133
-cgwf: iter =   50      grad =          -0.000040      Eb(Ry) =     -10.699139
-cgwf: iter =   51      grad =          -0.000022      Eb(Ry) =     -10.699144
-cgwf: iter =   52      grad =          -0.000020      Eb(Ry) =     -10.699147
-cgwf: iter =   53      grad =          -0.000010      Eb(Ry) =     -10.699149
-cgwf: iter =   54      grad =          -0.000007      Eb(Ry) =     -10.699150
-cgwf: iter =   55      grad =          -0.000004      Eb(Ry) =     -10.699151
-cgwf: iter =   56      grad =          -0.000002      Eb(Ry) =     -10.699151
-cgwf: iter =   57      grad =          -0.000003      Eb(Ry) =     -10.699152
-cgwf: iter =   58      grad =          -0.000002      Eb(Ry) =     -10.699152
-cgwf: iter =   59      grad =          -0.000001      Eb(Ry) =     -10.699152
-cgwf: iter =   60      grad =          -0.000002      Eb(Ry) =     -10.699153
-cgwf: iter =   61      grad =          -0.000001      Eb(Ry) =     -10.699153
+cgwf: iter =    1      grad =        -123.993100      Eb(Ry) =      -4.741383
+cgwf: iter =    2      grad =         -10.220394      Eb(Ry) =      -7.470844
+cgwf: iter =    3      grad =          -6.991006      Eb(Ry) =      -8.715152
+cgwf: iter =    4      grad =          -5.537582      Eb(Ry) =      -9.177682
+cgwf: iter =    5      grad =          -2.703921      Eb(Ry) =      -9.620161
+cgwf: iter =    6      grad =          -2.355175      Eb(Ry) =      -9.909048
+cgwf: iter =    7      grad =          -1.692045      Eb(Ry) =     -10.153608
+cgwf: iter =    8      grad =          -1.176480      Eb(Ry) =     -10.307377
+cgwf: iter =    9      grad =          -0.637969      Eb(Ry) =     -10.425330
+cgwf: iter =   10      grad =          -0.479401      Eb(Ry) =     -10.492541
+cgwf: iter =   11      grad =          -0.395528      Eb(Ry) =     -10.542619
+cgwf: iter =   12      grad =          -0.263006      Eb(Ry) =     -10.587970
+cgwf: iter =   13      grad =          -0.129479      Eb(Ry) =     -10.609572
+cgwf: iter =   14      grad =          -0.083012      Eb(Ry) =     -10.621933
+cgwf: iter =   15      grad =          -0.098158      Eb(Ry) =     -10.632170
+cgwf: iter =   16      grad =          -0.075066      Eb(Ry) =     -10.643818
+cgwf: iter =   17      grad =          -0.063160      Eb(Ry) =     -10.651861
+cgwf: iter =   18      grad =          -0.055586      Eb(Ry) =     -10.659089
+cgwf: iter =   19      grad =          -0.029856      Eb(Ry) =     -10.661926
+cgwf: iter =   20      grad =          -0.020732      Eb(Ry) =     -10.664313
+cgwf: iter =   21      grad =          -0.027727      Eb(Ry) =     -10.667369
+cgwf: iter =   22      grad =          -0.023925      Eb(Ry) =     -10.672509
+cgwf: iter =   23      grad =          -0.033285      Eb(Ry) =     -10.676510
+cgwf: iter =   24      grad =          -0.016094      Eb(Ry) =     -10.678263
+cgwf: iter =   25      grad =          -0.014724      Eb(Ry) =     -10.679720
+cgwf: iter =   26      grad =          -0.013980      Eb(Ry) =     -10.681847
+cgwf: iter =   27      grad =          -0.007870      Eb(Ry) =     -10.683660
+cgwf: iter =   28      grad =          -0.017370      Eb(Ry) =     -10.685171
+cgwf: iter =   29      grad =          -0.024243      Eb(Ry) =     -10.688327
+cgwf: iter =   30      grad =          -0.016843      Eb(Ry) =     -10.691953
+cgwf: iter =   31      grad =          -0.019318      Eb(Ry) =     -10.694225
+cgwf: iter =   32      grad =          -0.009676      Eb(Ry) =     -10.696532
+cgwf: iter =   33      grad =          -0.003988      Eb(Ry) =     -10.697645
+cgwf: iter =   34      grad =          -0.002064      Eb(Ry) =     -10.698011
+cgwf: iter =   35      grad =          -0.001455      Eb(Ry) =     -10.698250
+cgwf: iter =   36      grad =          -0.001287      Eb(Ry) =     -10.698498
+cgwf: iter =   37      grad =          -0.000739      Eb(Ry) =     -10.698613
+cgwf: iter =   38      grad =          -0.000759      Eb(Ry) =     -10.698752
+cgwf: iter =   39      grad =          -0.000605      Eb(Ry) =     -10.698849
+cgwf: iter =   40      grad =          -0.000426      Eb(Ry) =     -10.698915
+cgwf: iter =   41      grad =          -0.000378      Eb(Ry) =     -10.698995
+cgwf: iter =   42      grad =          -0.000231      Eb(Ry) =     -10.699030
+cgwf: iter =   43      grad =          -0.000194      Eb(Ry) =     -10.699064
+cgwf: iter =   44      grad =          -0.000115      Eb(Ry) =     -10.699088
+cgwf: iter =   45      grad =          -0.000081      Eb(Ry) =     -10.699100
+cgwf: iter =   46      grad =          -0.000050      Eb(Ry) =     -10.699112
+cgwf: iter =   47      grad =          -0.000066      Eb(Ry) =     -10.699119
+cgwf: iter =   48      grad =          -0.000062      Eb(Ry) =     -10.699129
+cgwf: iter =   49      grad =          -0.000044      Eb(Ry) =     -10.699138
+cgwf: iter =   50      grad =          -0.000040      Eb(Ry) =     -10.699143
+cgwf: iter =   51      grad =          -0.000022      Eb(Ry) =     -10.699148
+cgwf: iter =   52      grad =          -0.000020      Eb(Ry) =     -10.699151
+cgwf: iter =   53      grad =          -0.000010      Eb(Ry) =     -10.699153
+cgwf: iter =   54      grad =          -0.000007      Eb(Ry) =     -10.699154
+cgwf: iter =   55      grad =          -0.000004      Eb(Ry) =     -10.699155
+cgwf: iter =   56      grad =          -0.000002      Eb(Ry) =     -10.699156
+cgwf: iter =   57      grad =          -0.000003      Eb(Ry) =     -10.699156
+cgwf: iter =   58      grad =          -0.000002      Eb(Ry) =     -10.699157
+cgwf: iter =   59      grad =          -0.000001      Eb(Ry) =     -10.699157
+cgwf: iter =   60      grad =          -0.000002      Eb(Ry) =     -10.699157
+cgwf: iter =   61      grad =          -0.000001      Eb(Ry) =     -10.699157
 
 cgwf:  CG tolerance reached
 
@@ -429,39 +429,39 @@ denmat: qtot (before DM normalization) =      32.0000
 ordern: qtot (after  DM normalization) =      32.0000
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =      -287.787256
-siesta: Eions   =      1523.208494
-siesta: Ena     =       462.009951
-siesta: Ekin    =       336.837860
-siesta: Enl     =       114.438704
+siesta: Ebs     =      -287.785090
+siesta: Eions   =      1523.196529
+siesta: Ena     =       462.006254
+siesta: Ekin    =       336.835382
+siesta: Enl     =       114.437857
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =        20.689386
-siesta: DUscf   =         1.692881
+siesta: DEna    =        20.689152
+siesta: DUscf   =         1.692867
 siesta: DUext   =         0.000000
-siesta: Ex      =      -219.777007
-siesta: Ec      =       -40.701449
-siesta: Exc     =      -260.478456
+siesta: Ex      =      -219.775344
+siesta: Ec      =       -40.701134
+siesta: Exc     =      -260.476478
 siesta: EbV     =         0.000000
-siesta: eta*DQ  =         0.000000
+siesta: eta*DQ  =        -0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =      -838.570362
-siesta: Etot    =      -848.018169
-siesta: FreeEng =      -848.018169
+siesta: Eharris =      -838.563682
+siesta: Etot    =      -848.011494
+siesta: FreeEng =      -848.011494
 
 siesta: iscf =    1
-Eharris(eV) =       -838.5704  E_KS(eV) =       -848.0182  dDmax =   1.224781
+Eharris(eV) =       -838.5637  E_KS(eV) =       -848.0115  dDmax =   1.224782
 
-timer: Routine,Calls,Time,% = IterSCF        1       0.481  27.86
+timer: Routine,Calls,Time,% = IterSCF        1       0.469  28.16
 
 ordern: enum =     32.0000
-cgwf: iter =    1      grad =          -0.000020      Eb(Ry) =     -10.668341
-cgwf: iter =    2      grad =          -0.000014      Eb(Ry) =     -10.668345
-cgwf: iter =    3      grad =          -0.000010      Eb(Ry) =     -10.668346
-cgwf: iter =    4      grad =          -0.000000      Eb(Ry) =     -10.668347
+cgwf: iter =    1      grad =          -0.000020      Eb(Ry) =     -10.668345
+cgwf: iter =    2      grad =          -0.000014      Eb(Ry) =     -10.668349
+cgwf: iter =    3      grad =          -0.000010      Eb(Ry) =     -10.668350
+cgwf: iter =    4      grad =          -0.000000      Eb(Ry) =     -10.668351
 
 cgwf:  CG tolerance reached
 
@@ -469,14 +469,14 @@ denmat: qtot (before DM normalization) =      32.0000
 ordern: qtot (after  DM normalization) =      32.0000
 
 siesta: iscf =    2
-Eharris(eV) =       -848.0205  E_KS(eV) =       -848.0194  dDmax =   0.000503
+Eharris(eV) =       -848.0139  E_KS(eV) =       -848.0127  dDmax =   0.000503
 
 
 ordern: enum =     32.0000
-cgwf: iter =    1      grad =          -0.000143      Eb(Ry) =     -10.584566
-cgwf: iter =    2      grad =          -0.000066      Eb(Ry) =     -10.584597
-cgwf: iter =    3      grad =          -0.000058      Eb(Ry) =     -10.584609
-cgwf: iter =    4      grad =          -0.000000      Eb(Ry) =     -10.584612
+cgwf: iter =    1      grad =          -0.000143      Eb(Ry) =     -10.584569
+cgwf: iter =    2      grad =          -0.000066      Eb(Ry) =     -10.584600
+cgwf: iter =    3      grad =          -0.000058      Eb(Ry) =     -10.584612
+cgwf: iter =    4      grad =          -0.000000      Eb(Ry) =     -10.584615
 
 cgwf:  CG tolerance reached
 
@@ -484,11 +484,11 @@ denmat: qtot (before DM normalization) =      32.0000
 ordern: qtot (after  DM normalization) =      32.0000
 
 siesta: iscf =    3
-Eharris(eV) =       -848.0219  E_KS(eV) =       -848.0207  dDmax =   0.001328
+Eharris(eV) =       -848.0152  E_KS(eV) =       -848.0140  dDmax =   0.001328
 
 
 ordern: enum =     32.0000
-cgwf: iter =    1      grad =          -0.000000      Eb(Ry) =     -10.584723
+cgwf: iter =    1      grad =          -0.000000      Eb(Ry) =     -10.584726
 
 cgwf:  CG tolerance reached
 
@@ -496,11 +496,11 @@ denmat: qtot (before DM normalization) =      32.0000
 ordern: qtot (after  DM normalization) =      32.0000
 
 siesta: iscf =    4
-Eharris(eV) =       -848.0207  E_KS(eV) =       -848.0207  dDmax =   0.000020
+Eharris(eV) =       -848.0140  E_KS(eV) =       -848.0140  dDmax =   0.000020
 
 
 ordern: enum =     32.0000
-cgwf: iter =    1      grad =          -0.000001      Eb(Ry) =     -10.585115
+cgwf: iter =    1      grad =          -0.000001      Eb(Ry) =     -10.585118
 
 cgwf:  CG tolerance reached
 
@@ -508,79 +508,79 @@ denmat: qtot (before DM normalization) =      32.0000
 ordern: qtot (after  DM normalization) =      32.0000
 
 siesta: iscf =    5
-Eharris(eV) =       -848.0207  E_KS(eV) =       -848.0207  dDmax =   0.000041
+Eharris(eV) =       -848.0140  E_KS(eV) =       -848.0140  dDmax =   0.000041
 
 
 SCF Convergence by DM+H criterion
-max |DM_out - DM_in|         :     0.0000409535
-max |H_out - H_in|      (eV) :     0.0003628768
+max |DM_out - DM_in|         :     0.0000409573
+max |H_out - H_in|      (eV) :     0.0003624865
 SCF cycle converged after 5 iterations
 
 Using DM_out to compute the final energy and forces
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       8     141
 
-siesta: E_KS(eV) =             -848.0207
+siesta: E_KS(eV) =             -848.0140
 
-siesta: E_KS - E_eggbox =      -848.0207
+siesta: E_KS - E_eggbox =      -848.0140
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
    Tot    0.000004    0.000014   -0.000001
 ----------------------------------------
-   Max    0.001203
+   Max    0.001202
    Res    0.000516    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    0.001203    constrained
+   Max    0.001202    constrained
 
 Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):     -112.22     -112.22     -112.22       -0.00       -0.00       -0.00
-(Free)E + p*V (eV/cell)     -836.8070
-Target enthalpy (eV/cell)     -848.0207
+(Free)E + p*V (eV/cell)     -836.8005
+Target enthalpy (eV/cell)     -848.0140
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =      -288.042087
-siesta: Eions   =      1523.208494
-siesta: Ena     =       462.009951
-siesta: Ekin    =       336.514183
-siesta: Enl     =       114.351350
+siesta: Ebs     =      -288.039921
+siesta: Eions   =      1523.196529
+siesta: Ena     =       462.006254
+siesta: Ekin    =       336.511705
+siesta: Enl     =       114.350503
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =        21.015790
-siesta: DUscf   =         1.662282
+siesta: DEna    =        21.015556
+siesta: DUscf   =         1.662269
 siesta: DUext   =         0.000000
-siesta: Ex      =      -219.671641
-siesta: Ec      =       -40.694113
-siesta: Exc     =      -260.365753
+siesta: Ex      =      -219.669977
+siesta: Ec      =       -40.693798
+siesta: Exc     =      -260.363775
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =        -0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =      -848.020693
-siesta: Etot    =      -848.020692
-siesta: FreeEng =      -848.020692
+siesta: Eharris =      -848.014019
+siesta: Etot    =      -848.014017
+siesta: FreeEng =      -848.014017
 
 siesta: Final energy (eV):
-siesta:  Band Struct. =    -288.042087
-siesta:       Kinetic =     336.514183
-siesta:       Hartree =      58.526934
+siesta:  Band Struct. =    -288.039921
+siesta:       Kinetic =     336.511705
+siesta:       Hartree =      58.526416
 siesta:         Edftu =       0.000000
 siesta:       Eso     =       0.000000
 siesta:    Ext. field =       0.000000
-siesta:         Exch. =    -219.671641
-siesta:         Corr. =     -40.694113
+siesta:         Exch. =    -219.669977
+siesta:         Corr. =     -40.693798
 siesta:     Bulk bias =       0.000000
-siesta:   Exch.-corr. =    -260.365753
-siesta:  Ion-electron =    -402.118645
-siesta:       Ion-ion =    -580.577410
+siesta:   Exch.-corr. =    -260.363775
+siesta:  Ion-electron =    -402.115545
+siesta:       Ion-ion =    -580.572819
 siesta:       Ekinion =       0.000000
 siesta: D3 dispersion =       0.000000
-siesta:         Total =    -848.020692
+siesta:         Total =    -848.014017
 siesta:         Fermi =       0.000000
 
 siesta: Stress tensor (static) (eV/Ang**3):
 siesta:    -0.070040   -0.000001   -0.000001
-siesta:    -0.000001   -0.070041    0.000000
+siesta:    -0.000001   -0.070040    0.000000
 siesta:    -0.000001   -0.000000   -0.070040
 
 siesta: Cell volume =        160.103007 Ang**3
@@ -588,70 +588,70 @@ siesta: Cell volume =        160.103007 Ang**3
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
 siesta:           0.00076283          0.00076264  Ry/Bohr**3
-siesta:           0.07004041          0.07002283  eV/Ang**3
-siesta:         112.21831912        112.19015673  kBar
-(Free)E+ p_basis*V_orbitals  =        -844.185344
-(Free)Eharris+ p_basis*V_orbitals  =        -844.185346
+siesta:           0.07003970          0.07002213  eV/Ang**3
+siesta:         112.21597345        112.18782453  kBar
+(Free)E+ p_basis*V_orbitals  =        -844.178623
+(Free)Eharris+ p_basis*V_orbitals  =        -844.178625
 
 cite: Please see "si_on.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-120-g24fa496ce-dirty
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
-timer: Elapsed wall time (sec) =       5.449
+timer: Elapsed wall time (sec) =       5.316
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       5.449       5.449   100.00
-Setup                  1       0.019       0.019     0.35
+siesta                 1       5.316       5.316   100.00
+Setup                  1       0.018       0.018     0.34
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               1       5.429       5.429    99.64
-geom_init              1       1.226       1.226    22.51
-state_init             1       0.035       0.035     0.65
-hsparse                1       0.003       0.003     0.05
-overlap                1       0.032       0.032     0.60
-Setup_H0               1       0.769       0.769    14.11
+IterGeom               1       5.297       5.297    99.64
+geom_init              1       1.177       1.177    22.15
+state_init             1       0.034       0.034     0.65
+hsparse                1       0.002       0.002     0.05
+overlap                1       0.032       0.032     0.59
+Setup_H0               1       0.729       0.729    13.71
 naefs                  2       0.000       0.000     0.00
 MolMec                 2       0.000       0.000     0.00
-kinefsm                2       0.020       0.040     0.73
-nlefsm                 2       0.096       0.192     3.53
-DHSCF_Init             1       0.572       0.572    10.51
-DHSCF1                 1       0.018       0.018     0.32
+kinefsm                2       0.018       0.037     0.69
+nlefsm                 2       0.084       0.167     3.14
+DHSCF_Init             1       0.559       0.559    10.52
+DHSCF1                 1       0.017       0.017     0.32
 INITMESH               1       0.000       0.000     0.00
-DHSCF2                 1       0.555       0.555    10.18
-REMESH                 1       0.027       0.027     0.50
-REORD                 22       0.000       0.005     0.10
-PHION                  1       0.477       0.477     8.76
-COMM_BSC              31       0.000       0.006     0.11
-POISON                 8       0.005       0.044     0.80
-fft                   16       0.002       0.029     0.54
-setup_H                6       0.434       2.603    47.77
-DHSCF                  7       0.646       4.524    83.03
-DHSCF3                 7       0.434       3.039    55.78
-rhoofd                 7       0.252       1.765    32.40
-XC                     7       0.016       0.115     2.11
-GXC-CellXC             7       0.016       0.111     2.03
-vmat                   7       0.157       1.101    20.20
-IterSCF                5       0.447       2.237    41.05
-compute_dm             5       0.011       0.055     1.01
-gradient              76       0.000       0.018     0.33
-ener3                 71       0.000       0.034     0.62
+DHSCF2                 1       0.542       0.542    10.20
+REMESH                 1       0.028       0.028     0.52
+REORD                 22       0.000       0.004     0.08
+PHION                  1       0.465       0.465     8.76
+COMM_BSC              31       0.000       0.005     0.09
+POISON                 8       0.006       0.045     0.85
+fft                   16       0.002       0.033     0.62
+setup_H                6       0.425       2.552    48.01
+DHSCF                  7       0.634       4.438    83.49
+DHSCF3                 7       0.425       2.976    55.98
+rhoofd                 7       0.240       1.683    31.66
+XC                     7       0.016       0.111     2.09
+GXC-CellXC             7       0.015       0.107     2.01
+vmat                   7       0.161       1.127    21.20
+IterSCF                5       0.438       2.191    41.21
+compute_dm             5       0.010       0.052     0.98
+gradient              76       0.000       0.017     0.31
+ener3                 71       0.000       0.032     0.60
 denmat                 5       0.000       0.002     0.03
-iolwf                  5       0.000       0.001     0.01
+iolwf                  5       0.000       0.000     0.01
 MIXER                  4       0.000       0.000     0.00
-PostSCF                1       1.966       1.966    36.07
-DHSCF4                 1       1.485       1.485    27.25
-dfscf                  1       1.431       1.431    26.27
-overfsm                1       0.007       0.007     0.13
+PostSCF                1       1.929       1.929    36.28
+DHSCF4                 1       1.462       1.462    27.50
+dfscf                  1       1.411       1.411    26.55
+overfsm                1       0.007       0.007     0.14
 state_analysis         1       0.000       0.000     0.00
 siesta_move            1       0.000       0.000     0.00
 Analysis               1       0.000       0.000     0.00
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  15-SEP-2023  10:46:59
+>> End of run:  25-SEP-2023   9:47:44
 Job completed

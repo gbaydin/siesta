@@ -64,7 +64,7 @@
 #endif
 #ifdef SIESTA__FLOOK
       use siesta_dicts, only : dict_variable_add
-      use flook_siesta, only : slua_call, LUA_MOVE
+      use flook_siesta, only : slua_call, LUA_MOVE, LUA_AFTER_MOVE
 #endif
 
       implicit none
@@ -452,6 +452,11 @@
            call mm_charges%update( na_u, xa, ucell )
          endif
        end select
+
+#ifdef SIESTA__FLOOK
+      ! We have already moved the atoms, communicate with lua
+      call slua_call(LUA, LUA_AFTER_MOVE)
+#endif
 
 ! Output memory use at the end of this geometry step
       if (cml_p) then

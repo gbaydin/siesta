@@ -1,6 +1,6 @@
-Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Siesta Version  : 5.0.0-alpha-120-g24fa496ce-dirty
 Architecture    : ----
-Compiler version: GNU-11.3.0
+Compiler version: GNU-11.4.0
 Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
 PP flags        : ----
 Libraries       : ----
@@ -13,14 +13,14 @@ Lua support
 Runtime information:
 * Directory : /home/fnpedron/Siesta/siesta-dev/Tests/08.GeometryOptimization/work/broyden
 * Running in serial mode.
->> Start of run:  15-SEP-2023  10:44:38
+>> Start of run:  25-SEP-2023   9:45:24
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.17990
+reinit: Dumping input in INPUT_TMP.73589
 ************************** Dump of input data file ****************************
 %include ../../basejob.fdf
 SystemLabel      broyden
@@ -93,7 +93,7 @@ Use PS.lmax or PS.KBprojectors blocks to override.
 
 <basis_specs>
 ===============================================================================
-Mg                   Z=  12    Mass=  24.310        Charge= 0.17977+309
+Mg                   Z=  12    Mass=  24.305        Charge= 0.17977+309
 Lmxo=0 Lmxkb= 1    BasisType=split      Semic=F
 L=0  Nsemic=0  Cnfigmx=3
           i=1  nzeta=1  polorb=0  (3s)
@@ -173,7 +173,7 @@ atom: _________________________________________________________________________
 
 <basis_specs>
 ===============================================================================
-C                    Z=   6    Mass=  12.010        Charge= 0.17977+309
+C                    Z=   6    Mass=  12.011        Charge= 0.17977+309
 Lmxo=1 Lmxkb= 2    BasisType=split      Semic=F
 L=0  Nsemic=0  Cnfigmx=2
           i=1  nzeta=1  polorb=0  (2s)
@@ -278,7 +278,7 @@ atom: _________________________________________________________________________
 
 <basis_specs>
 ===============================================================================
-O                    Z=   8    Mass=  16.000        Charge= 0.17977+309
+O                    Z=   8    Mass=  15.999        Charge= 0.17977+309
 Lmxo=1 Lmxkb= 2    BasisType=split      Semic=F
 L=0  Nsemic=0  Cnfigmx=2
           i=1  nzeta=1  polorb=0  (2s)
@@ -422,15 +422,15 @@ coor:   Atomic-coordinates input format  =     Fractional
 
 siesta: Atomic coordinates (Bohr) and species
 siesta:      0.00000   0.00000   0.00000  1        1
-siesta:     12.51930   5.59740   3.66414  1        2
+siesta:     12.51929   5.59740   3.66414  1        2
 siesta:      6.25965   2.79870   1.83207  2        3
 siesta:     -6.25965  -2.79870  -1.83207  2        4
 siesta:      7.25136   0.58061   1.83207  3        5
 siesta:      6.25965   4.12944  -0.20079  3        6
-siesta:      5.26794   3.68605   3.86493  3        7
+siesta:      5.26793   3.68605   3.86493  3        7
 siesta:     -7.25136  -0.58061  -1.83207  3        8
 siesta:     -6.25965  -4.12944   0.20079  3        9
-siesta:     -5.26794  -3.68605  -3.86493  3       10
+siesta:     -5.26793  -3.68605  -3.86493  3       10
 
 siesta: System type = bulk      
 
@@ -479,7 +479,7 @@ redata: Using Saved Data (generic)                  =   F
 redata: Use continuation files for DM               =   F
 redata: Neglect nonoverlap interactions             =   F
 redata: Method of Calculation                       = Diagonalization
-redata: Electronic Temperature                      =   299.9869 K
+redata: Electronic Temperature                      =   299.9863 K
 redata: Fix the spin of the system                  =   F
 redata: Max. number of TDED Iter                    =        1
 redata: Number of TDED substeps                     =        3
@@ -594,76 +594,76 @@ New grid distribution [1]: sub = 2
 stepf: Fermi-Dirac step function
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =      -559.300172
-siesta: Eions   =      5228.674091
-siesta: Ena     =      1092.439512
-siesta: Ekin    =      2368.221822
-siesta: Enl     =      -393.822424
+siesta: Ebs     =      -559.296151
+siesta: Eions   =      5228.633019
+siesta: Ena     =      1092.430864
+siesta: Ekin    =      2368.203523
+siesta: Enl     =      -393.819428
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =       -89.190056
-siesta: DUscf   =        20.521824
+siesta: DEna    =       -89.189424
+siesta: DUscf   =        20.521663
 siesta: DUext   =         0.000000
-siesta: Ex      =      -641.769954
-siesta: Ec      =       -77.870392
-siesta: Exc     =      -719.640347
+siesta: Ex      =      -641.764976
+siesta: Ec      =       -77.869784
+siesta: Exc     =      -719.634760
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =     -2906.805002
-siesta: Etot    =     -2950.143759
-siesta: FreeEng =     -2950.143759
+siesta: Eharris =     -2906.782055
+siesta: Etot    =     -2950.120580
+siesta: FreeEng =     -2950.120580
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1    -2906.805002    -2950.143759    -2950.143759  1.750345 -2.715900  4.570995
-timer: Routine,Calls,Time,% = IterSCF        1       0.015   5.69
-   scf:    2    -2960.919149    -2956.161349    -2956.161349  0.178394 -2.906893  2.257603
-   scf:    3    -2958.275241    -2957.724723    -2957.724723  0.174380 -2.952016  0.581425
-   scf:    4    -2957.781372    -2957.754321    -2957.754321  0.009051 -2.870270  0.352531
-   scf:    5    -2957.789656    -2957.774816    -2957.774816  0.019071 -2.725591  0.051678
-   scf:    6    -2957.775698    -2957.775281    -2957.775281  0.002064 -2.722985  0.024709
-   scf:    7    -2957.775544    -2957.775436    -2957.775436  0.001708 -2.724743  0.011447
-   scf:    8    -2957.775441    -2957.775439    -2957.775439  0.000138 -2.727551  0.007527
-   scf:    9    -2957.775441    -2957.775440    -2957.775440  0.000193 -2.733599  0.001800
-   scf:   10    -2957.775441    -2957.775440    -2957.775440  0.000047 -2.734310  0.000885
+   scf:    1    -2906.782055    -2950.120580    -2950.120580  1.750345 -2.715871  4.570959
+timer: Routine,Calls,Time,% = IterSCF        1       0.015   5.80
+   scf:    2    -2960.895878    -2956.138118    -2956.138118  0.178394 -2.906863  2.257585
+   scf:    3    -2958.251997    -2957.701482    -2957.701482  0.174381 -2.951986  0.581420
+   scf:    4    -2957.758130    -2957.731079    -2957.731079  0.009051 -2.870242  0.352528
+   scf:    5    -2957.766414    -2957.751575    -2957.751575  0.019071 -2.725564  0.051678
+   scf:    6    -2957.752456    -2957.752039    -2957.752039  0.002064 -2.722958  0.024709
+   scf:    7    -2957.752302    -2957.752195    -2957.752195  0.001708 -2.724716  0.011447
+   scf:    8    -2957.752199    -2957.752197    -2957.752197  0.000138 -2.727524  0.007527
+   scf:    9    -2957.752199    -2957.752198    -2957.752198  0.000193 -2.733571  0.001800
+   scf:   10    -2957.752199    -2957.752199    -2957.752199  0.000047 -2.734283  0.000885
 
 SCF Convergence by DM+H criterion
-max |DM_out - DM_in|         :     0.0000466734
-max |H_out - H_in|      (eV) :     0.0008854473
+max |DM_out - DM_in|         :     0.0000466735
+max |H_out - H_in|      (eV) :     0.0008854363
 SCF cycle converged after 10 iterations
 
 Using DM_out to compute the final energy and forces
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      96      85
 
-siesta: E_KS(eV) =            -2957.7754
+siesta: E_KS(eV) =            -2957.7522
 
-siesta: E_KS - E_eggbox =     -2957.7754
+siesta: E_KS - E_eggbox =     -2957.7522
 
 siesta: Atomic forces (eV/Ang):
      1    0.000000   -0.000000    0.000000
      2   -0.000000    0.000000    0.000000
      3    0.001177    0.000289   -0.003342
      4   -0.001177   -0.000289    0.003342
-     5    3.372491   -7.544361   -0.001012
-     6   -0.000012    4.524831   -6.912602
-     7   -3.373749    3.020158    6.917345
-     8   -3.372491    7.544361    0.001012
-     9    0.000012   -4.524831    6.912602
-    10    3.373749   -3.020158   -6.917345
+     5    3.372472   -7.544317   -0.001012
+     6   -0.000013    4.524806   -6.912563
+     7   -3.373730    3.020142    6.917306
+     8   -3.372472    7.544317    0.001012
+     9    0.000013   -4.524806    6.912563
+    10    3.373730   -3.020142   -6.917306
 ----------------------------------------
    Tot    0.000000    0.000000   -0.000000
 ----------------------------------------
-   Max    7.544361
-   Res    3.695966    sqrt( Sum f_i^2 / 3N )
+   Max    7.544317
+   Res    3.695945    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    7.544361    constrained
+   Max    7.544317    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      123.83     -223.45     -272.98       56.75      126.91      194.02
-(Free)E + p*V (eV/cell)    -2950.5534
-Target enthalpy (eV/cell)    -2899.6262
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      123.83     -223.45     -272.98       56.74      126.91      194.02
+(Free)E + p*V (eV/cell)    -2950.5301
+Target enthalpy (eV/cell)    -2899.6023
 
 Broyden_optim: max_history for broyden:   6
 Broyden_optim: cycle on maxit: T
@@ -678,14 +678,14 @@ Broyden_optim: No of elements:     30
 outcoor: Atomic coordinates (fractional):                   
     0.00000000   -0.00000000    0.00000000   1       1  Mg
     0.50000000    0.50000000    0.50000000   1       2  Mg
-    0.25001042    0.25000850    0.24998226   2       3  C
-   -0.25001042   -0.25000850   -0.24998226   2       4  C
-    0.56409662   -0.06409452    0.24999463   3       5  O
-    0.25000080    0.56408609   -0.06408736   3       6  O
-   -0.06411198    0.25000356    0.56411253   3       7  O
-   -0.56409662    0.06409452   -0.24999463   3       8  O
-   -0.25000080   -0.56408609    0.06408736   3       9  O
-    0.06411198   -0.25000356   -0.56411253   3      10  O
+    0.25001043    0.25000850    0.24998226   2       3  C
+   -0.25001043   -0.25000850   -0.24998226   2       4  C
+    0.56409673   -0.06409462    0.24999463   3       5  O
+    0.25000080    0.56408620   -0.06408747   3       6  O
+   -0.06411210    0.25000356    0.56411264   3       7  O
+   -0.56409673    0.06409462   -0.24999463   3       8  O
+   -0.25000080   -0.56408620    0.06408747   3       9  O
+    0.06411210   -0.25000356   -0.56411264   3      10  O
 
 superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
 superc: Number of atoms, orbitals, and projectors:   1250   4250  10000
@@ -714,7 +714,7 @@ New DM after history re-use:
     nrows_g=34 nrows=34 sparsity=8.4689 nnzs=9790, refcount: 9>
   <dData2D:(temp array for extrapolation) n=9790 m=1, refcount: 1>
 refcount: 1>
-Note: For starting DM, Qtot, Tr[D*S] =         48.00000000         47.83995763
+Note: For starting DM, Qtot, Tr[D*S] =         48.00000000         47.83995770
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:     114      85
 
 InitMesh: MESH = 24 x 24 x 24 = 13824
@@ -722,65 +722,65 @@ InitMesh: Mesh cutoff (required, used) =    50.000    63.482 Ry
 New grid distribution [1]: sub = 2
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1    -2957.356841    -2956.202083    -2956.202083  0.483285 -3.419496  4.415786
-   scf:    2    -2918.353299    -2947.016425    -2947.016425  0.642587 -4.235630  7.674790
-   scf:    3    -2964.661324    -2959.748404    -2959.748404  0.385855 -4.518780  0.264541
-   scf:    4    -2959.784867    -2959.772411    -2959.772411  0.017871 -4.494139  0.156589
-   scf:    5    -2959.778868    -2959.775718    -2959.775718  0.002332 -4.479871  0.107569
-   scf:    6    -2959.780543    -2959.778395    -2959.778395  0.004867 -4.453354  0.009012
-   scf:    7    -2959.778415    -2959.778407    -2959.778407  0.000270 -4.454700  0.005149
-   scf:    8    -2959.778410    -2959.778409    -2959.778409  0.000129 -4.456226  0.002251
-   scf:    9    -2959.778410    -2959.778409    -2959.778409  0.000067 -4.457290  0.001004
-   scf:   10    -2959.778410    -2959.778410    -2959.778410  0.000056 -4.457937  0.000104
+   scf:    1    -2957.333590    -2956.178853    -2956.178853  0.483286 -3.419459  4.415761
+   scf:    2    -2918.330222    -2946.993235    -2946.993235  0.642588 -4.235597  7.674744
+   scf:    3    -2964.638067    -2959.725163    -2959.725163  0.385856 -4.518740  0.264541
+   scf:    4    -2959.761626    -2959.749170    -2959.749170  0.017871 -4.494099  0.156588
+   scf:    5    -2959.755627    -2959.752478    -2959.752478  0.002332 -4.479831  0.107569
+   scf:    6    -2959.757303    -2959.755155    -2959.755155  0.004867 -4.453315  0.009012
+   scf:    7    -2959.755175    -2959.755167    -2959.755167  0.000270 -4.454661  0.005149
+   scf:    8    -2959.755170    -2959.755169    -2959.755169  0.000129 -4.456187  0.002251
+   scf:    9    -2959.755169    -2959.755169    -2959.755169  0.000067 -4.457251  0.001004
+   scf:   10    -2959.755169    -2959.755169    -2959.755169  0.000056 -4.457898  0.000104
 
 SCF Convergence by DM+H criterion
-max |DM_out - DM_in|         :     0.0000555247
-max |H_out - H_in|      (eV) :     0.0001035588
+max |DM_out - DM_in|         :     0.0000555244
+max |H_out - H_in|      (eV) :     0.0001035516
 SCF cycle converged after 10 iterations
 
 Using DM_out to compute the final energy and forces
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:     114      85
 
-siesta: E_KS(eV) =            -2959.7784
+siesta: E_KS(eV) =            -2959.7552
 
 siesta: Atomic forces (eV/Ang):
-     1   -0.000000    0.000000   -0.000000
-     2    0.000000   -0.000000    0.000000
-     3   -0.000442    0.000661    0.003212
-     4    0.000442   -0.000661   -0.003212
-     5   -0.971413    2.174488   -0.001304
-     6   -0.000496   -1.304922    1.993990
-     7    0.972010   -0.867845   -1.992840
-     8    0.971413   -2.174488    0.001304
-     9    0.000496    1.304922   -1.993990
-    10   -0.972009    0.867845    1.992840
+     1    0.000000   -0.000000    0.000000
+     2    0.000000    0.000000    0.000000
+     3   -0.000443    0.000663    0.003212
+     4    0.000443   -0.000663   -0.003212
+     5   -0.971406    2.174473   -0.001304
+     6   -0.000496   -1.304913    1.993976
+     7    0.972003   -0.867840   -1.992824
+     8    0.971406   -2.174473    0.001304
+     9    0.000496    1.304913   -1.993976
+    10   -0.972003    0.867840    1.992824
 ----------------------------------------
-   Tot    0.000000   -0.000000   -0.000000
+   Tot   -0.000000   -0.000000    0.000000
 ----------------------------------------
-   Max    2.174488
-   Res    1.065215    sqrt( Sum f_i^2 / 3N )
+   Max    2.174473
+   Res    1.065207    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    2.174488    constrained
+   Max    2.174473    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      191.46      239.26      246.12       -7.77      -17.65      -26.83
-(Free)E + p*V (eV/cell)    -2972.8976
-Target enthalpy (eV/cell)    -2901.6292
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      191.45      239.26      246.11       -7.77      -17.65      -26.83
+(Free)E + p*V (eV/cell)    -2972.8741
+Target enthalpy (eV/cell)    -2901.6053
 
                      ====================================
                         Begin Broyden opt. move =      2
                      ====================================
 
 outcoor: Atomic coordinates (fractional):                   
-   -0.00000000    0.00000000   -0.00000000   1       1  Mg
+   -0.00000000   -0.00000000    0.00000000   1       1  Mg
     0.50000000    0.50000000    0.50000000   1       2  Mg
     0.25000222    0.25000571    0.24999550   2       3  C
    -0.25000222   -0.25000571   -0.24999550   2       4  C
-    0.55589020   -0.05588154    0.24998926   3       5  O
-    0.24999846    0.55587220   -0.05587205   3       6  O
-   -0.05590702    0.25001123    0.55590196   3       7  O
-   -0.55589020    0.05588154   -0.24998926   3       8  O
-   -0.24999846   -0.55587220    0.05587205   3       9  O
-    0.05590702   -0.25001123   -0.55590196   3      10  O
+    0.55589029   -0.05588163    0.24998926   3       5  O
+    0.24999846    0.55587229   -0.05587215   3       6  O
+   -0.05590713    0.25001123    0.55590207   3       7  O
+   -0.55589029    0.05588163   -0.24998926   3       8  O
+   -0.24999846   -0.55587229    0.05587215   3       9  O
+    0.05590713   -0.25001123   -0.55590207   3      10  O
 
 superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
 superc: Number of atoms, orbitals, and projectors:   1250   4250  10000
@@ -809,7 +809,7 @@ New DM after history re-use:
     nrows_g=34 nrows=34 sparsity=8.7699 nnzs=10138, refcount: 9>
   <dData2D:(temp array for extrapolation) n=10138 m=1, refcount: 1>
 refcount: 1>
-Note: For starting DM, Qtot, Tr[D*S] =         48.00000000         48.06697294
+Note: For starting DM, Qtot, Tr[D*S] =         48.00000000         48.06697304
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:     114      85
 
 InitMesh: MESH = 24 x 24 x 24 = 13824
@@ -817,46 +817,46 @@ InitMesh: Mesh cutoff (required, used) =    50.000    63.482 Ry
 New grid distribution [1]: sub = 2
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1    -2957.760839    -2960.049499    -2960.049499  0.101816 -4.248991  0.895344
-   scf:    2    -2958.641933    -2959.711180    -2959.711180  0.137189 -4.367671  1.490928
-   scf:    3    -2960.355637    -2960.187246    -2960.187246  0.089809 -4.312364  0.057669
-   scf:    4    -2960.188127    -2960.187695    -2960.187695  0.000937 -4.322578  0.038251
-   scf:    5    -2960.188390    -2960.188079    -2960.188079  0.001806 -4.342058  0.002286
-   scf:    6    -2960.188082    -2960.188081    -2960.188081  0.000115 -4.342087  0.000939
-   scf:    7    -2960.188081    -2960.188081    -2960.188081  0.000049 -4.341929  0.000639
+   scf:    1    -2957.737608    -2960.026254    -2960.026254  0.101816 -4.248956  0.895338
+   scf:    2    -2958.618698    -2959.687938    -2959.687938  0.137189 -4.367633  1.490916
+   scf:    3    -2960.332390    -2960.164000    -2960.164000  0.089809 -4.312327  0.057668
+   scf:    4    -2960.164881    -2960.164449    -2960.164449  0.000937 -4.322541  0.038251
+   scf:    5    -2960.165144    -2960.164833    -2960.164833  0.001806 -4.342021  0.002286
+   scf:    6    -2960.164836    -2960.164835    -2960.164835  0.000115 -4.342050  0.000939
+   scf:    7    -2960.164835    -2960.164835    -2960.164835  0.000049 -4.341892  0.000639
 
 SCF Convergence by DM+H criterion
 max |DM_out - DM_in|         :     0.0000491188
-max |H_out - H_in|      (eV) :     0.0006386611
+max |H_out - H_in|      (eV) :     0.0006386538
 SCF cycle converged after 7 iterations
 
 Using DM_out to compute the final energy and forces
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:     114      85
 
-siesta: E_KS(eV) =            -2960.1881
+siesta: E_KS(eV) =            -2960.1648
 
 siesta: Atomic forces (eV/Ang):
-     1   -0.000000   -0.000000    0.000000
-     2   -0.000000    0.000000    0.000000
-     3   -0.000132    0.000060    0.002046
-     4    0.000132   -0.000059   -0.002045
-     5   -0.451314    1.009595    0.000211
-     6   -0.000169   -0.605773    0.925898
-     7    0.450920   -0.403315   -0.924252
-     8    0.451314   -1.009595   -0.000211
-     9    0.000169    0.605773   -0.925898
-    10   -0.450920    0.403314    0.924251
+     1    0.000000   -0.000000    0.000000
+     2    0.000000   -0.000000    0.000000
+     3   -0.000132    0.000059    0.002047
+     4    0.000132   -0.000059   -0.002047
+     5   -0.451312    1.009588    0.000211
+     6   -0.000168   -0.605769    0.925893
+     7    0.450918   -0.403311   -0.924247
+     8    0.451312   -1.009588   -0.000211
+     9    0.000168    0.605769   -0.925893
+    10   -0.450918    0.403311    0.924247
 ----------------------------------------
-   Tot    0.000000   -0.000001    0.000000
+   Tot    0.000000    0.000000   -0.000000
 ----------------------------------------
-   Max    1.009595
-   Res    0.494466    sqrt( Sum f_i^2 / 3N )
+   Max    1.009588
+   Res    0.494463    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    1.009595    constrained
+   Max    1.009588    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      179.64      148.70      144.30        5.11       11.15       17.18
-(Free)E + p*V (eV/cell)    -2969.3492
-Target enthalpy (eV/cell)    -2902.0389
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      179.63      148.70      144.29        5.11       11.15       17.18
+(Free)E + p*V (eV/cell)    -2969.3259
+Target enthalpy (eV/cell)    -2902.0150
 
                      ====================================
                         Begin Broyden opt. move =      3
@@ -866,13 +866,13 @@ outcoor: Atomic coordinates (fractional):
     0.00000000   -0.00000000    0.00000000   1       1  Mg
     0.50000000    0.50000000    0.50000000   1       2  Mg
     0.24999688    0.25000053    0.25000807   2       3  C
-   -0.24999689   -0.25000053   -0.25000806   2       4  C
-    0.55070632   -0.05070001    0.24999207   3       5  O
-    0.24999656    0.55068792   -0.05068577   3       6  O
-   -0.05073131    0.25001035    0.55072712   3       7  O
-   -0.55070632    0.05070001   -0.24999207   3       8  O
-   -0.24999656   -0.55068792    0.05068577   3       9  O
-    0.05073132   -0.25001036   -0.55072712   3      10  O
+   -0.24999688   -0.25000053   -0.25000807   2       4  C
+    0.55070636   -0.05070006    0.24999207   3       5  O
+    0.24999656    0.55068796   -0.05068581   3       6  O
+   -0.05073136    0.25001036    0.55072716   3       7  O
+   -0.55070636    0.05070006   -0.24999207   3       8  O
+   -0.24999656   -0.55068796    0.05068581   3       9  O
+    0.05073136   -0.25001036   -0.55072716   3      10  O
 
 superc: Internal auxiliary supercell:     5 x     5 x     5  =     125
 superc: Number of atoms, orbitals, and projectors:   1250   4250  10000
@@ -908,180 +908,180 @@ InitMesh: Mesh cutoff (required, used) =    50.000    63.482 Ry
 New grid distribution [1]: sub = 2
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1    -2958.743044    -2960.221819    -2960.221819  0.065723 -4.111730  0.558413
-   scf:    2    -2959.749779    -2960.112961    -2960.112961  0.082063 -4.230869  0.872073
-   scf:    3    -2960.335448    -2960.275039    -2960.275039  0.052214 -4.168517  0.033566
-   scf:    4    -2960.275352    -2960.275199    -2960.275199  0.000549 -4.175223  0.022556
-   scf:    5    -2960.275444    -2960.275335    -2960.275335  0.001097 -4.188287  0.000983
-   scf:    6    -2960.275336    -2960.275336    -2960.275336  0.000039 -4.188158  0.000588
+   scf:    1    -2958.719796    -2960.198575    -2960.198575  0.065724 -4.111695  0.558413
+   scf:    2    -2959.726532    -2960.089717    -2960.089717  0.082063 -4.230833  0.872072
+   scf:    3    -2960.312206    -2960.251796    -2960.251796  0.052214 -4.168481  0.033566
+   scf:    4    -2960.252109    -2960.251956    -2960.251956  0.000549 -4.175187  0.022556
+   scf:    5    -2960.252201    -2960.252092    -2960.252092  0.001097 -4.188251  0.000983
+   scf:    6    -2960.252092    -2960.252092    -2960.252092  0.000039 -4.188122  0.000588
 
 SCF Convergence by DM+H criterion
-max |DM_out - DM_in|         :     0.0000393247
-max |H_out - H_in|      (eV) :     0.0005879027
+max |DM_out - DM_in|         :     0.0000393254
+max |H_out - H_in|      (eV) :     0.0005879063
 SCF cycle converged after 6 iterations
 
 Using DM_out to compute the final energy and forces
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:     114      85
 
-siesta: E_KS(eV) =            -2960.2753
+siesta: E_KS(eV) =            -2960.2521
 
 siesta: Atomic forces (eV/Ang):
      1   -0.000000    0.000000   -0.000000
-     2    0.000000    0.000000   -0.000000
-     3   -0.000197    0.000270    0.001112
-     4    0.000197   -0.000271   -0.001113
-     5    0.002360   -0.005547    0.000382
-     6    0.000013    0.003337   -0.004901
-     7    0.011859   -0.010831   -0.024097
-     8   -0.002360    0.005547   -0.000382
-     9   -0.000013   -0.003336    0.004901
-    10   -0.011859    0.010832    0.024098
+     2   -0.000000   -0.000000    0.000000
+     3   -0.000197    0.000271    0.001110
+     4    0.000197   -0.000271   -0.001110
+     5    0.002362   -0.005549    0.000383
+     6    0.000012    0.003338   -0.004902
+     7    0.011857   -0.010831   -0.024095
+     8   -0.002362    0.005550   -0.000383
+     9   -0.000012   -0.003339    0.004902
+    10   -0.011857    0.010832    0.024095
 ----------------------------------------
-   Tot   -0.000001    0.000003   -0.000000
+   Tot    0.000000    0.000000   -0.000000
 ----------------------------------------
-   Max    0.024098
-   Res    0.007796    sqrt( Sum f_i^2 / 3N )
+   Max    0.024095
+   Res    0.007795    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    0.024098    constrained
+   Max    0.024095    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      172.69       95.39       85.60       13.32       27.36       42.74
-(Free)E + p*V (eV/cell)    -2967.1305
-Target enthalpy (eV/cell)    -2902.1261
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      172.68       95.38       85.59       13.32       27.36       42.74
+(Free)E + p*V (eV/cell)    -2967.1071
+Target enthalpy (eV/cell)    -2902.1022
 
 outcoor: Relaxed atomic coordinates (fractional):           
     0.00000000   -0.00000000    0.00000000   1       1  Mg
     0.50000000    0.50000000    0.50000000   1       2  Mg
     0.24999688    0.25000053    0.25000807   2       3  C
-   -0.24999689   -0.25000053   -0.25000806   2       4  C
-    0.55070632   -0.05070001    0.24999207   3       5  O
-    0.24999656    0.55068792   -0.05068577   3       6  O
-   -0.05073131    0.25001035    0.55072712   3       7  O
-   -0.55070632    0.05070001   -0.24999207   3       8  O
-   -0.24999656   -0.55068792    0.05068577   3       9  O
-    0.05073132   -0.25001036   -0.55072712   3      10  O
+   -0.24999688   -0.25000053   -0.25000807   2       4  C
+    0.55070636   -0.05070006    0.24999207   3       5  O
+    0.24999656    0.55068796   -0.05068581   3       6  O
+   -0.05073136    0.25001036    0.55072716   3       7  O
+   -0.55070636    0.05070006   -0.24999207   3       8  O
+   -0.24999656   -0.55068796    0.05068581   3       9  O
+    0.05073136   -0.25001036   -0.55072716   3      10  O
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =      -600.742790
-siesta: Eions   =      5228.674091
-siesta: Ena     =      1098.444695
-siesta: Ekin    =      2244.596327
-siesta: Enl     =      -348.372393
+siesta: Ebs     =      -600.738342
+siesta: Eions   =      5228.633019
+siesta: Ena     =      1098.436010
+siesta: Ekin    =      2244.578927
+siesta: Enl     =      -348.369724
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =       -35.728693
-siesta: DUscf   =         6.467742
+siesta: DEna    =       -35.728473
+siesta: DUscf   =         6.467692
 siesta: DUext   =         0.000000
-siesta: Ex      =      -620.081778
-siesta: Ec      =       -76.927145
-siesta: Exc     =      -697.008923
+siesta: Ex      =      -620.076962
+siesta: Ec      =       -76.926544
+siesta: Exc     =      -697.003506
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =     -2960.275336
-siesta: Etot    =     -2960.275336
-siesta: FreeEng =     -2960.275336
+siesta: Eharris =     -2960.252092
+siesta: Etot    =     -2960.252092
+siesta: FreeEng =     -2960.252092
 
 siesta: Final energy (eV):
-siesta:  Band Struct. =    -600.742790
-siesta:       Kinetic =    2244.596327
-siesta:       Hartree =     931.698178
+siesta:  Band Struct. =    -600.738342
+siesta:       Kinetic =    2244.578927
+siesta:       Hartree =     931.690217
 siesta:         Edftu =       0.000000
 siesta:       Eso     =       0.000000
 siesta:    Ext. field =       0.000000
-siesta:         Exch. =    -620.081778
-siesta:         Corr. =     -76.927145
+siesta:         Exch. =    -620.076962
+siesta:         Corr. =     -76.926544
 siesta:     Bulk bias =       0.000000
-siesta:   Exch.-corr. =    -697.008923
-siesta:  Ion-electron =   -3795.404665
-siesta:       Ion-ion =   -1644.156253
+siesta:   Exch.-corr. =    -697.003506
+siesta:  Ion-electron =   -3795.373992
+siesta:       Ion-ion =   -1644.143738
 siesta:       Ekinion =       0.000000
 siesta: D3 dispersion =       0.000000
-siesta:         Total =   -2960.275336
-siesta:         Fermi =      -4.188158
+siesta:         Total =   -2960.252092
+siesta:         Fermi =      -4.188122
 
 siesta: Stress tensor (static) (eV/Ang**3):
-siesta:     0.107780    0.026675    0.017076
-siesta:     0.026675    0.059535    0.008314
-siesta:     0.017076    0.008314    0.053424
+siesta:     0.107779    0.026675    0.017076
+siesta:     0.026675    0.059534    0.008314
+siesta:     0.017076    0.008314    0.053423
 
 siesta: Cell volume =         93.166340 Ang**3
 
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
-siesta:          -0.00080138         -0.00079960  Ry/Bohr**3
-siesta:          -0.07357986         -0.07341678  eV/Ang**3
-siesta:        -117.88921431       -117.62792743  kBar
-(Free)E+ p_basis*V_orbitals  =       -2959.081039
-(Free)Eharris+ p_basis*V_orbitals  =       -2959.081039
+siesta:          -0.00080137         -0.00079960  Ry/Bohr**3
+siesta:          -0.07357862         -0.07341561  eV/Ang**3
+siesta:        -117.88595344       -117.62477152  kBar
+(Free)E+ p_basis*V_orbitals  =       -2959.057781
+(Free)Eharris+ p_basis*V_orbitals  =       -2959.057781
 
 cite: Please see "broyden.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-120-g24fa496ce-dirty
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
-timer: Elapsed wall time (sec) =       1.194
+timer: Elapsed wall time (sec) =       1.128
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       1.194       1.194   100.00
-Setup                  1       0.058       0.058     4.86
+siesta                 1       1.128       1.128   100.00
+Setup                  1       0.055       0.055     4.84
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               4       0.284       1.136    95.07
-geom_init              4       0.116       0.465    38.91
-state_init             4       0.048       0.193    16.15
-hsparse                4       0.004       0.017     1.44
-overlap                4       0.003       0.012     0.96
-Setup_H0               4       0.061       0.244    20.40
-naefs                  8       0.000       0.003     0.21
+IterGeom               4       0.268       1.073    95.10
+geom_init              4       0.111       0.446    39.51
+state_init             4       0.046       0.184    16.34
+hsparse                4       0.004       0.016     1.43
+overlap                4       0.003       0.011     0.99
+Setup_H0               4       0.058       0.233    20.67
+naefs                  8       0.000       0.002     0.22
 MolMec                 8       0.000       0.000     0.00
-kinefsm                8       0.002       0.014     1.19
-nlefsm                 8       0.018       0.147    12.28
-DHSCF_Init             4       0.029       0.118     9.86
-DHSCF1                 4       0.003       0.013     1.08
+kinefsm                8       0.002       0.014     1.21
+nlefsm                 8       0.018       0.140    12.42
+DHSCF_Init             4       0.028       0.112     9.96
+DHSCF1                 4       0.003       0.013     1.11
 INITMESH               4       0.000       0.000     0.00
-DHSCF2                 4       0.026       0.105     8.78
-REMESH                 4       0.005       0.018     1.51
-REORD                114       0.000       0.001     0.12
-PHION                  4       0.015       0.062     5.19
-COMM_BSC             176       0.000       0.002     0.13
-POISON                45       0.000       0.009     0.79
-fft                   90       0.000       0.006     0.52
-setup_H               37       0.007       0.245    20.52
-DHSCF                 41       0.009       0.370    31.01
-DHSCF3                41       0.007       0.269    22.55
-rhoofd                41       0.003       0.118     9.85
-XC                    41       0.001       0.045     3.77
-GXC-CellXC            41       0.001       0.044     3.71
-vmat                  41       0.002       0.092     7.71
-IterSCF               33       0.015       0.500    41.87
-compute_dm            33       0.008       0.274    22.98
-diagon                33       0.008       0.274    22.92
-c-eigval             396       0.000       0.072     6.03
-c-buildHS            396       0.000       0.043     3.64
-cdiag                792       0.000       0.085     7.12
-cdiag1               792       0.000       0.004     0.34
-cdiag2               792       0.000       0.016     1.33
-cdiag3               792       0.000       0.059     4.97
-c-eigvec             396       0.000       0.102     8.50
+DHSCF2                 4       0.025       0.100     8.84
+REMESH                 4       0.004       0.017     1.54
+REORD                114       0.000       0.001     0.11
+PHION                  4       0.015       0.059     5.26
+COMM_BSC             176       0.000       0.001     0.12
+POISON                45       0.000       0.009     0.81
+fft                   90       0.000       0.006     0.55
+setup_H               37       0.006       0.227    20.08
+DHSCF                 41       0.008       0.343    30.39
+DHSCF3                41       0.006       0.249    22.04
+rhoofd                41       0.003       0.107     9.51
+XC                    41       0.001       0.044     3.88
+GXC-CellXC            41       0.001       0.043     3.83
+vmat                  41       0.002       0.084     7.45
+IterSCF               33       0.014       0.469    41.53
+compute_dm            33       0.008       0.265    23.49
+diagon                33       0.008       0.264    23.44
+c-eigval             396       0.000       0.069     6.12
+c-buildHS            396       0.000       0.043     3.77
+cdiag                792       0.000       0.080     7.08
+cdiag1               792       0.000       0.004     0.32
+cdiag2               792       0.000       0.015     1.33
+cdiag3               792       0.000       0.056     4.94
+c-eigvec             396       0.000       0.097     8.56
 cdiag4               396       0.000       0.003     0.22
-c-buildD             396       0.000       0.099     8.28
-MIXER                 29       0.000       0.002     0.16
-PostSCF                4       0.042       0.169    14.17
-DHSCF4                 4       0.025       0.101     8.46
-dfscf                  4       0.018       0.072     5.99
-overfsm                4       0.001       0.003     0.25
-state_analysis         4       0.000       0.001     0.05
-siesta_move            4       0.000       0.000     0.03
+c-buildD             396       0.000       0.098     8.67
+MIXER                 29       0.000       0.001     0.11
+PostSCF                4       0.039       0.158    13.96
+DHSCF4                 4       0.024       0.094     8.35
+dfscf                  4       0.017       0.068     6.06
+overfsm                4       0.001       0.003     0.26
+state_analysis         4       0.000       0.000     0.04
+siesta_move            4       0.000       0.000     0.02
 Analysis               1       0.001       0.001     0.05
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  15-SEP-2023  10:44:39
+>> End of run:  25-SEP-2023   9:45:25
 Job completed
