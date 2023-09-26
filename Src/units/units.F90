@@ -17,6 +17,11 @@ module units
 
   public
 
+  ! Also public : unit_convfac
+
+  integer, parameter, private :: dp = selected_real_kind(14,100)
+
+  !--------------------------------
 ! Internally, siesta works with length: Bohr.
 !                               energy: Rydberg.
 !                                 time: femtosecond
@@ -55,5 +60,97 @@ module units
   !!    eV  = unit_conversion_factor('eV','ryd',...)
   !!    ...
   !! end subroutine units_initialization
+
+CONTAINS
   
+  ! This function is a drop-in replacement for 'fdf_convfac' that can be
+  ! used independently of fdf (in particular, in phases before fdf is set up).
+  !
+    function unit_convfac(from, to) result(factor)
+       character(len=*), intent(in)   :: from, to
+       real(dp)                       :: factor
+
+       integer :: stat
+       character(len=256) :: msg
+
+       external :: die
+
+       factor = unit_convfac_work(from, to, stat, msg)
+
+       if (stat /= 0) then
+          call die('unit_convfac', trim(msg))
+       endif
+     end function unit_convfac
+! ------
+     
+    function unit_convfac_work(from,to,stat,msg) result (factor)
+
+      use units_common_m, only: leqi
+      
+    implicit none
+
+    character(len=*), intent(in)   :: from, to
+    integer, intent(out)           :: stat
+    character(len=*), intent(out)  :: msg
+    real(dp)                       :: factor
+
+    character(len=20)      :: phys_dim_to, phys_dim_from
+    character(len=20)      :: unit_name_to, unit_name_from
+    character(len=40)      :: new_from
+    real(dp)               :: value_to, value_from
+    
+    call inquire_unit(to, stat, phys_dim_to, unit_name_to, value_to)
+    if (stat == -1) then
+       msg = 'Unknown unit = ' // trim(to)
+       RETURN
+    else if (stat == 1) then
+       msg = 'Ambiguous unit (please fix the code to specify physical dimension) = ' // trim(to)
+       RETURN
+    endif
+       
+    call inquire_unit(from, stat, phys_dim_from, unit_name_from, value_from)
+    if (stat == -1) then
+       msg = 'Unknown unit = ' // trim(from)
+       RETURN
+    else if (stat == 1) then
+       ! "from" unit is ambiguous. 
+       if (len_trim(phys_dim_from) > 0) then
+          msg = 'Unit name ' // trim(from) // &
+               ' is ambiguous, even with qualification.'
+          RETURN
+       else
+          ! Try casting the physical dimension to that of 'to'
+          new_from = trim(phys_dim_to) // ":" // trim(from)
+          call inquire_unit(new_from, stat, phys_dim_from, unit_name_from, value_from)
+          if (stat == -1) then
+             msg = 'Unit name ' // trim(from) // &
+                  ' is ambiguous and cast to target (' // trim(new_from) // ') does not exist'
+             RETURN
+          else if (stat == 1) then
+             msg = 'Ambiguous unit even after casting! (case sensitivity needed?) = ' &
+                   // trim(new_from)
+             RETURN
+          else
+          ! Do nothing. 
+          endif
+       endif
+       
+    else
+       ! Do nothing.
+          
+    endif
+
+    ! Final checks
+    if (.not. leqi(phys_dim_to, phys_dim_from)) then
+       msg = "Incompatible dimensions: " &
+            // trim(phys_dim_to) // ":" // trim(unit_name_to) // " , " &
+            // trim(phys_dim_from) // ":" // trim(unit_name_from)
+       stat = -1
+       RETURN
+    endif
+
+    factor = value_from / value_to
+
+  END FUNCTION unit_convfac_work
+
 end module

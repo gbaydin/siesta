@@ -29,7 +29,8 @@ add_executable(permute permute.F)
 
 target_link_libraries(macroave
                       PRIVATE
-		      ${PROJECT_NAME}-libsys)
+		      ${PROJECT_NAME}-libsys
+		      ${PROJECT_NAME}-libunits)
 		      
 install(
   TARGETS macroave
