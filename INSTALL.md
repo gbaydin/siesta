@@ -700,4 +700,24 @@ ctest -E verify
    branches of Siesta, without a well-defined source id. This is
    a temporary situation during the final stages of development of
    the CMake framework and the update of the dependency libraries.
- 
+
+
+## Deprecated options
+
+### Units definitions
+
+Since Siesta 5.0 the internal units in Siesta is relying on CODATA-2018 units.
+This means that there are some numerical differences from older versions.
+These may seem subtle, but sometimes may produce results different from
+older calculations.
+
+One can select the units conversion by using this cmake invocation:
+```shell
+# this will use the same units as in the 4 series and older
+cmake ... -DWITH_UNITS_CONVENTION=legacy
+# this will use the new units (the default)
+cmake ... -DWITH_UNITS_CONVENTION=codata2018
+```
+It is **NOT** recommended to use the `legacy` scheme for anything but
+tests. The new units should *always* be preferred.
+

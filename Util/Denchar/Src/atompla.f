@@ -21,6 +21,7 @@ C **********************************************************************
       use fdf, only: fdf_bmatch, fdf_bintegers
       USE fdf_parse, only: parsed_line, digest, match
       USE SYS, only: die
+      ! use units, only: Ang     -- see usage below
 
       IMPLICIT NONE
 
@@ -112,7 +113,7 @@ C Rotate the coordinates -----------------------------------------------
   
 C        IF (ISCALE .EQ. 2) THEN
 C          DO IX = 1,3
-C           XAPLANE(IX,INDICES(IAT))=XAPLANE(IX,INDICES(IAT))*0.529177D0
+C           XAPLANE(IX,INDICES(IAT))=XAPLANE(IX,INDICES(IAT)) / Ang
 C          ENDDO
 C        ENDIF
 

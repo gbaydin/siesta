@@ -1,6 +1,6 @@
-Siesta Version  : 5.0.0-alpha-144-gee61ae255
+Siesta Version  : 5.0.0-alpha-120-g24fa496ce-dirty
 Architecture    : ----
-Compiler version: GNU-11.3.0
+Compiler version: GNU-11.4.0
 Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
 PP flags        : ----
 Libraries       : ----
@@ -13,14 +13,14 @@ Lua support
 Runtime information:
 * Directory : /home/fnpedron/Siesta/siesta-dev/Tests/14.FileIO/work/kp_file
 * Running in serial mode.
->> Start of run:  15-SEP-2023  10:47:34
+>> Start of run:  25-SEP-2023   9:48:18
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.93964
+reinit: Dumping input in INPUT_TMP.47796
 ************************** Dump of input data file ****************************
 %include ../../basejob.fdf
 SystemLabel     kp_file
@@ -74,7 +74,7 @@ Use PS.lmax or PS.KBprojectors blocks to override.
 
 <basis_specs>
 ===============================================================================
-O                    Z=   8    Mass=  16.000        Charge= 0.17977+309
+O                    Z=   8    Mass=  15.999        Charge= 0.17977+309
 Lmxo=2 Lmxkb= 3    BasisType=split      Semic=F
 L=0  Nsemic=0  Cnfigmx=2
           i=1  nzeta=2  polorb=0  (2s)
@@ -214,7 +214,7 @@ atom: _________________________________________________________________________
 
 <basis_specs>
 ===============================================================================
-H                    Z=   1    Mass=  1.0100        Charge= 0.17977+309
+H                    Z=   1    Mass=  1.0080        Charge= 0.17977+309
 Lmxo=1 Lmxkb= 2    BasisType=split      Semic=F
 L=0  Nsemic=0  Cnfigmx=1
           i=1  nzeta=2  polorb=1  (1s)  (to be polarized perturbatively)
@@ -351,9 +351,9 @@ siesta:      1.43052   1.10738   0.00000  2        2
 siesta:     -1.43052   1.10738   0.00000  2        3
 
 siesta: Automatic unit cell vectors (Ang):
-siesta:    7.286412    0.000000    0.000000
-siesta:    0.000000    5.746952    0.000000
-siesta:    0.000000    0.000000    5.621012
+siesta:    7.286415    0.000000    0.000000
+siesta:    0.000000    5.746954    0.000000
+siesta:    0.000000    0.000000    5.621015
 
 siesta: System type = molecule  
 
@@ -402,7 +402,7 @@ redata: Using Saved Data (generic)                  =   F
 redata: Use continuation files for DM               =   F
 redata: Neglect nonoverlap interactions             =   F
 redata: Method of Calculation                       = Diagonalization
-redata: Electronic Temperature                      =   299.9869 K
+redata: Electronic Temperature                      =   299.9863 K
 redata: Fix the spin of the system                  =   F
 redata: Max. number of TDED Iter                    =        1
 redata: Number of TDED substeps                     =        3
@@ -461,13 +461,13 @@ ts: **************************************************************
                      ====================================
 
 outcell: Unit cell vectors (Ang):
-        7.286412    0.000000    0.000000
-        0.000000    5.746952    0.000000
-        0.000000    0.000000    5.621012
+        7.286415    0.000000    0.000000
+        0.000000    5.746954    0.000000
+        0.000000    0.000000    5.621015
 
-outcell: Cell vector modules (Ang)   :    7.286412    5.746952    5.621012
+outcell: Cell vector modules (Ang)   :    7.286415    5.746954    5.621015
 outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
-outcell: Cell volume (Ang**3)        :    235.3780
+outcell: Cell volume (Ang**3)        :    235.3783
 <dSpData1D:S at geom step 0
   <sparsity:sparsity for geom step 0
     nrows_g=23 nrows=23 sparsity=1.0000 nnzs=529, refcount: 7>
@@ -490,204 +490,204 @@ New grid distribution [1]: sub = 2
 stepf: Fermi-Dirac step function
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =       -86.527792
-siesta: Eions   =       815.854478
-siesta: Ena     =       175.155695
-siesta: Ekin    =       370.751214
-siesta: Enl     =       -67.181693
+siesta: Ebs     =       -86.527126
+siesta: Eions   =       815.848070
+siesta: Ena     =       175.154322
+siesta: Ekin    =       370.748346
+siesta: Enl     =       -67.181182
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =       -13.606153
-siesta: DUscf   =         1.705518
+siesta: DEna    =       -13.606065
+siesta: DUscf   =         1.705506
 siesta: DUext   =         0.000000
-siesta: Ex      =      -103.468840
-siesta: Ec      =       -12.744195
-siesta: Exc     =      -116.213035
+siesta: Ex      =      -103.468037
+siesta: Ec      =       -12.744095
+siesta: Exc     =      -116.212133
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =      -467.643428
-siesta: Etot    =      -465.242933
-siesta: FreeEng =      -465.242933
+siesta: Eharris =      -467.639744
+siesta: Etot    =      -465.239276
+siesta: FreeEng =      -465.239276
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1     -467.643428     -465.242933     -465.242933  1.438866 -4.255292  6.304075
-timer: Routine,Calls,Time,% = IterSCF        1       0.003   0.30
-   scf:    2     -466.123353     -465.762348     -465.762348  0.046623 -3.205178  2.536058
-   scf:    3     -465.848173     -465.834936     -465.834936  0.025062 -2.451503  0.346694
-   scf:    4     -465.839979     -465.837605     -465.837605  0.010781 -2.372505  0.255428
-   scf:    5     -465.839569     -465.838995     -465.838995  0.023618 -2.153578  0.044621
-   scf:    6     -465.839204     -465.839112     -465.839112  0.001580 -2.150941  0.027741
-   scf:    7     -465.839166     -465.839141     -465.839141  0.000885 -2.151223  0.014628
-   scf:    8     -465.839154     -465.839148     -465.839148  0.000436 -2.153368  0.010016
-   scf:    9     -465.839151     -465.839150     -465.839150  0.000473 -2.157437  0.003322
-   scf:   10     -465.839150     -465.839150     -465.839150  0.000044 -2.158863  0.001940
-   scf:   11     -465.839150     -465.839150     -465.839150  0.000014 -2.159868  0.001317
-   scf:   12     -465.839150     -465.839150     -465.839150  0.000015 -2.160052  0.000747
+   scf:    1     -467.639744     -465.239276     -465.239276  1.438865 -4.255262  6.304028
+timer: Routine,Calls,Time,% = IterSCF        1       0.003   0.31
+   scf:    2     -466.119690     -465.758687     -465.758687  0.046623 -3.205156  2.536040
+   scf:    3     -465.844512     -465.831275     -465.831275  0.025062 -2.451485  0.346691
+   scf:    4     -465.836317     -465.833944     -465.833944  0.010781 -2.372488  0.255426
+   scf:    5     -465.835908     -465.835333     -465.835333  0.023618 -2.153563  0.044621
+   scf:    6     -465.835543     -465.835451     -465.835451  0.001580 -2.150925  0.027741
+   scf:    7     -465.835504     -465.835480     -465.835480  0.000885 -2.151207  0.014628
+   scf:    8     -465.835493     -465.835487     -465.835487  0.000436 -2.153352  0.010016
+   scf:    9     -465.835490     -465.835489     -465.835489  0.000473 -2.157422  0.003322
+   scf:   10     -465.835489     -465.835489     -465.835489  0.000044 -2.158847  0.001940
+   scf:   11     -465.835489     -465.835489     -465.835489  0.000014 -2.159852  0.001317
+   scf:   12     -465.835489     -465.835489     -465.835489  0.000015 -2.160036  0.000747
 
 SCF Convergence by DM+H criterion
-max |DM_out - DM_in|         :     0.0000151487
-max |H_out - H_in|      (eV) :     0.0007470742
+max |DM_out - DM_in|         :     0.0000151488
+max |H_out - H_in|      (eV) :     0.0007470763
 SCF cycle converged after 12 iterations
 
 Using DM_out to compute the final energy and forces
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
-siesta: E_KS(eV) =             -465.8392
+siesta: E_KS(eV) =             -465.8355
 
-siesta: E_KS - E_eggbox =      -465.8392
+siesta: E_KS - E_eggbox =      -465.8355
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
-   Tot    0.000000    0.055860    0.000000
+   Tot    0.000000    0.055859    0.000000
 ----------------------------------------
-   Max    0.690656
-   Res    0.379852    sqrt( Sum f_i^2 / 3N )
+   Max    0.690669
+   Res    0.379861    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    0.690656    constrained
+   Max    0.690669    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      -19.92       -3.51       22.43        0.00       -0.00       -0.00
-(Free)E + p*V (eV/cell)     -465.7901
-Target enthalpy (eV/cell)     -465.8392
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):      -19.92       -3.51       22.43        0.00        0.00       -0.00
+(Free)E + p*V (eV/cell)     -465.7864
+Target enthalpy (eV/cell)     -465.8355
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =      -104.741022
-siesta: Eions   =       815.854478
-siesta: Ena     =       175.155695
-siesta: Ekin    =       350.790354
-siesta: Enl     =       -61.961792
+siesta: Ebs     =      -104.740223
+siesta: Eions   =       815.848070
+siesta: Ena     =       175.154322
+siesta: Ekin    =       350.787629
+siesta: Enl     =       -61.961319
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =        -1.781771
-siesta: DUscf   =         0.727479
+siesta: DEna    =        -1.781767
+siesta: DUscf   =         0.727473
 siesta: DUext   =         0.000000
-siesta: Ex      =      -100.319153
-siesta: Ec      =       -12.595483
-siesta: Exc     =      -112.914636
+siesta: Ex      =      -100.318373
+siesta: Ec      =       -12.595385
+siesta: Exc     =      -112.913757
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =      -465.839150
-siesta: Etot    =      -465.839150
-siesta: FreeEng =      -465.839150
+siesta: Eharris =      -465.835489
+siesta: Etot    =      -465.835489
+siesta: FreeEng =      -465.835489
 
 siesta: Final energy (eV):
-siesta:  Band Struct. =    -104.741022
-siesta:       Kinetic =     350.790354
-siesta:       Hartree =     382.623144
+siesta:  Band Struct. =    -104.740223
+siesta:       Kinetic =     350.787629
+siesta:       Hartree =     382.620180
 siesta:         Edftu =       0.000000
 siesta:       Eso     =       0.000000
 siesta:    Ext. field =       0.000000
-siesta:         Exch. =    -100.319153
-siesta:         Corr. =     -12.595483
+siesta:         Exch. =    -100.318373
+siesta:         Corr. =     -12.595385
 siesta:     Bulk bias =       0.000000
-siesta:   Exch.-corr. =    -112.914636
-siesta:  Ion-electron =   -1072.833513
-siesta:       Ion-ion =     -13.504498
+siesta:   Exch.-corr. =    -112.913757
+siesta:  Ion-electron =   -1072.825214
+siesta:       Ion-ion =     -13.504327
 siesta:       Ekinion =       0.000000
 siesta: D3 dispersion =       0.000000
-siesta:         Total =    -465.839150
-siesta:         Fermi =      -2.160052
+siesta:         Total =    -465.835489
+siesta:         Fermi =      -2.160036
 
 siesta: Atomic forces (eV/Ang):
-siesta:      1    0.000000   -0.459943    0.000000
-siesta:      2    0.690656    0.257901   -0.000000
-siesta:      3   -0.690656    0.257901   -0.000000
+siesta:      1    0.000000   -0.459964    0.000000
+siesta:      2    0.690669    0.257912   -0.000000
+siesta:      3   -0.690669    0.257912   -0.000000
 siesta: ----------------------------------------
-siesta:    Tot    0.000000    0.055860    0.000000
+siesta:    Tot    0.000000    0.055859    0.000000
 
 siesta: Stress tensor (static) (eV/Ang**3):
 siesta:    -0.012434   -0.000000   -0.000000
-siesta:    -0.000000   -0.002190   -0.000000
-siesta:    -0.000000    0.000000    0.013999
+siesta:    -0.000000   -0.002191    0.000000
+siesta:     0.000000    0.000000    0.013999
 
-siesta: Cell volume =        235.378012 Ang**3
+siesta: Cell volume =        235.378261 Ang**3
 
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
 siesta:           0.00000227         -0.00001818  Ry/Bohr**3
-siesta:           0.00020852         -0.00166944  eV/Ang**3
-siesta:           0.33409394         -2.67476159  kBar
-(Free)E+ p_basis*V_orbitals  =        -465.253983
-(Free)Eharris+ p_basis*V_orbitals  =        -465.253983
+siesta:           0.00020858         -0.00166942  eV/Ang**3
+siesta:           0.33417773         -2.67471341  kBar
+(Free)E+ p_basis*V_orbitals  =        -465.250315
+(Free)Eharris+ p_basis*V_orbitals  =        -465.250315
 
-siesta: Electric dipole (a.u.)  =   -0.000000    0.558297   -0.000000
-siesta: Electric dipole (Debye) =   -0.000000    1.419050   -0.000000
+siesta: Electric dipole (a.u.)  =    0.000000    0.558297   -0.000000
+siesta: Electric dipole (Debye) =    0.000000    1.419049   -0.000000
 
-dhscf: Vacuum level (max, mean) =    0.636991   -0.068255 eV
+dhscf: Vacuum level (max, mean) =    0.636986   -0.068255 eV
 
 cite: Please see "kp_file.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-144-gee61ae255
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-120-g24fa496ce-dirty
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
-timer: Elapsed wall time (sec) =       1.074
+timer: Elapsed wall time (sec) =       1.043
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       1.074       1.074   100.00
-Setup                  1       0.040       0.040     3.73
+siesta                 1       1.043       1.043   100.00
+Setup                  1       0.037       0.037     3.52
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               1       1.030       1.030    95.93
-geom_init              1       0.985       0.985    91.72
-state_init             1       0.114       0.114    10.57
+IterGeom               1       1.004       1.004    96.19
+geom_init              1       0.960       0.960    91.97
+state_init             1       0.110       0.110    10.55
 hsparse                1       0.000       0.000     0.01
-overlap                1       0.113       0.113    10.54
-Setup_H0               1       0.869       0.869    80.93
+overlap                1       0.110       0.110    10.53
+Setup_H0               1       0.847       0.847    81.20
 naefs                  2       0.000       0.000     0.02
 MolMec                 2       0.000       0.000     0.00
-kinefsm                2       0.057       0.114    10.60
-nlefsm                 2       0.375       0.750    69.84
-DHSCF_Init             1       0.006       0.006     0.51
+kinefsm                2       0.055       0.110    10.57
+nlefsm                 2       0.366       0.732    70.15
+DHSCF_Init             1       0.005       0.005     0.50
 DHSCF1                 1       0.001       0.001     0.08
 INITMESH               1       0.000       0.000     0.00
-DHSCF2                 1       0.005       0.005     0.43
+DHSCF2                 1       0.004       0.004     0.42
 REMESH                 1       0.000       0.000     0.03
 REORD                 37       0.000       0.001     0.06
 PHION                  1       0.003       0.003     0.29
 COMM_BSC              62       0.000       0.001     0.06
-POISON                16       0.000       0.006     0.54
-fft                   32       0.000       0.004     0.38
-setup_H               13       0.002       0.031     2.87
-DHSCF                 15       0.003       0.042     3.89
-DHSCF3                15       0.002       0.036     3.38
+POISON                16       0.000       0.006     0.55
+fft                   32       0.000       0.004     0.39
+setup_H               13       0.002       0.030     2.90
+DHSCF                 15       0.003       0.040     3.85
+DHSCF3                15       0.002       0.035     3.37
 rhoofd                15       0.001       0.008     0.72
-XC                    15       0.001       0.013     1.18
-GXC-CellXC            15       0.001       0.012     1.15
-vmat                  14       0.000       0.006     0.52
-IterSCF               12       0.003       0.037     3.40
-compute_dm            12       0.001       0.007     0.68
-diagon                12       0.001       0.007     0.67
+XC                    15       0.001       0.013     1.21
+GXC-CellXC            15       0.001       0.012     1.18
+vmat                  14       0.000       0.006     0.55
+IterSCF               12       0.003       0.036     3.44
+compute_dm            12       0.001       0.007     0.71
+diagon                12       0.001       0.007     0.71
 c-eigval              60       0.000       0.002     0.22
-c-buildHS             60       0.000       0.000     0.03
-cdiag                120       0.000       0.006     0.57
+c-buildHS             60       0.000       0.000     0.02
+cdiag                120       0.000       0.006     0.60
 cdiag1               120       0.000       0.000     0.02
-cdiag2               120       0.000       0.001     0.09
-cdiag3               120       0.000       0.004     0.42
-c-eigvec              60       0.000       0.004     0.41
+cdiag2               120       0.000       0.001     0.10
+cdiag3               120       0.000       0.005     0.44
+c-eigvec              60       0.000       0.004     0.43
 cdiag4                60       0.000       0.000     0.01
 c-buildD              60       0.000       0.000     0.04
 MIXER                 11       0.000       0.000     0.01
-PostSCF                1       0.008       0.008     0.79
-DHSCF4                 1       0.005       0.005     0.50
-dfscf                  1       0.005       0.005     0.43
+PostSCF                1       0.008       0.008     0.76
+DHSCF4                 1       0.005       0.005     0.49
+dfscf                  1       0.004       0.004     0.42
 overfsm                1       0.000       0.000     0.01
-writeHSX               1       0.000       0.000     0.01
+writeHSX               1       0.000       0.000     0.00
 state_analysis         1       0.000       0.000     0.01
 siesta_move            1       0.000       0.000     0.00
-Analysis               1       0.003       0.003     0.32
+Analysis               1       0.003       0.003     0.28
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  15-SEP-2023  10:47:35
+>> End of run:  25-SEP-2023   9:48:19
 Job completed

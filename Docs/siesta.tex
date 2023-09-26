@@ -8277,6 +8277,14 @@ There are two options to obtain the partial density of states
   \end{fdfexample}
   This specifies the energies with respect to the Fermi-level.
 
+  The broadening of the states is the Gaussian distribution with the peak
+  width being $w$:
+  \begin{equation}
+    f(E) = \frac{1}{w\sqrt{\pi}}\exp\left[-\left(\frac{E-\epsilon}{w}\right)^2\right],
+  \end{equation}
+  where $\epsilon$ is the eigenvalue of the state. Note that the peak width
+  is equivalent to $\sigma\sqrt2=w$, with $\sigma$ being the standard deviation.
+
   By default the projected density of states is generated for the same
   grid of points in reciprocal space as used for the SCF calculation.
   However, a separate set of K-points, usually on a finer grid, can be
@@ -14926,91 +14934,21 @@ Ram\'on Areces.
 \section{APPENDIX: Physical unit names recognized by FDF}
 \label{sec:fdf-units}
 
-\begin{center}
-\begin{tabular}{llr}
-Magnitude & Unit name & MKS value \\
-\hline
-mass     & kg         & 1.E0 \\
-mass     & g          & 1.E-3 \\
-mass     & amu        & 1.66054E-27 \\
-length   & m          & 1.E0 \\
-length   & cm         & 1.E-2 \\
-length   & nm         & 1.E-9 \\
-length   & Ang        & 1.E-10 \\
-length   & Bohr       & 0.529177E-10 \\
-time     & s          & 1.E0 \\
-time     & fs         & 1.E-15 \\
-time     & ps         & 1.E-12 \\
-time     & ns         & 1.E-9 \\
-time     & mins       & 60.E0 \\
-time     & hours      & 3.6E3 \\
-time     & days       & 8.64E4 \\
-energy   & J          & 1.E0 \\
-energy   & erg        & 1.E-7 \\
-energy   & eV         & 1.60219E-19 \\
-energy   & meV        & 1.60219E-22 \\
-energy   & Ry         & 2.17991E-18 \\
-energy   & mRy        & 2.17991E-21 \\
-energy   & Hartree    & 4.35982E-18 \\
-energy   & Ha         & 4.35982E-18 \\
-energy   & K          & 1.38066E-23 \\
-energy   & kcal/mol   & 6.94780E-21 \\
-energy   & mHartree   & 4.35982E-21 \\
-energy   & mHa        & 4.35982E-21 \\
-energy   & kJ/mol     & 1.6606E-21 \\
-energy   & Hz         & 6.6262E-34 \\
-energy   & THz        & 6.6262E-22 \\
-energy   & cm-1       & 1.986E-23 \\
-energy   & cm**-1     & 1.986E-23 \\
-energy   & cm\^~-1      & 1.986E-23 \\
-force    & N          & 1.E0 \\
-force    & eV/Ang     & 1.60219E-9 \\
-force    & Ry/Bohr    & 4.11943E-8 \\
-\hline
-\end{tabular}
+Since \siesta\ 5.0 the units follow the CODATA 2018 values. This
+affects comparisons with prior versions of \siesta\ due to small
+numeric differences.
 
-\begin{tabular}{llr}
-Magnitude & Unit name & MKS value \\
-\hline
-pressure & Pa         & 1.E0 \\
-pressure & MPa        & 1.E6 \\
-pressure & GPa        & 1.E9 \\
-pressure & atm        & 1.01325E5 \\
-pressure & bar        & 1.E5 \\
-pressure & Kbar       & 1.E8 \\
-pressure & Mbar       & 1.E11 \\
-pressure & Ry/Bohr**3 & 1.47108E13 \\
-pressure & eV/Ang**3  & 1.60219E11 \\
-charge   & C          & 1.E0 \\
-charge   & e          & 1.602177E-19 \\
-dipole   & C*m        & 1.E0 \\
-dipole   & D          & 3.33564E-30 \\
-dipole   & debye      & 3.33564E-30 \\
-dipole   & e*Bohr     & 8.47835E-30 \\
-dipole   & e*Ang      & 1.602177E-29 \\
-MomInert & Kg*m**2    & 1.E0 \\
-MomInert & Ry*fs**2   & 2.17991E-48 \\
-Efield   & V/m        & 1.E0 \\
-Efield   & V/nm       & 1.E9  \\
-Efield   & V/Ang      & 1.E10 \\
-Efield   & V/Bohr     & 1.8897268E10 \\
-Efield   & Ry/Bohr/e  & 2.5711273E11 \\
-Efield   & Har/Bohr/e & 5.1422546E11 \\
-Efield   & Ha/Bohr/e  & 5.1422546E11 \\
-angle    & deg        & 1.d0 \\
-angle    & rad        & 5.72957795E1 \\
-torque   & eV/deg     & 1.E0 \\
-torque   & eV/rad     & 1.745533E-2 \\
-torque   & Ry/deg     & 13.6058E0 \\
-torque   & Ry/rad     & 0.237466E0 \\
-torque   & meV/deg    & 1.E-3 \\
-torque   & meV/rad    & 1.745533E-5 \\
-torque   & mRy/deg    & 13.6058E-3 \\
-torque   & mRy/rad    & 0.237466E-3 \\
-\hline
-\end{tabular}
-\end{center}
+To compare numerical values between \siesta\ 5.0 and prior versions one
+have to recompile 5.0 with
+\begin{shellexample}
+  cmake [.....] -DWITH_UNITS_CONVENTION=legacy
+\end{shellexample}
+\index{compile!pre-processor!-DSIESTA\_\_UNITS\_ORIGINAL}. Please
+\emph{only} use this for comparisons and not for production runs.
 
+\program{fdf} accepts nearly all conventional units used in physics
+and chemistry. If a unit is not accepted a list of accepted units for
+the requested dimension will be printed to standard out.
 
 \newpage
 \section{APPENDIX: XML Output}
