@@ -682,6 +682,15 @@ string(STRIP "${SIESTA_VERSION}" SIESTA_VERSION)
 message(STATUS "SIESTA_VERSION: ${SIESTA_VERSION}")
 message(VERBOSE " --- stderr from version script:  ${VERSION_STDERR}")
 
+# Create string with line breaks and continuations in order to not exceed
+# the maximum line length (132 characters) of Fortran 2003.
+# There is not check that the maximum number of continuation lines
+# (255 in Fortran 2003) is not exceeded.
+string(REPEAT "." 128 manydots)
+string(CONCAT manydots_regex_pattern "(" "${manydots}" ")")
+string(REGEX REPLACE "${manydots_regex_pattern}" "\\1\&\n\&"
+  "Fortran_FLAGS_CURRENT_multiline" "${Fortran_FLAGS_CURRENT}")
+
 # Create version file with the version string implemented
 # TODO this will only be generated at cmake generation, i.e.
 #  git pull | cmake --build_build -- siesta-siesta
