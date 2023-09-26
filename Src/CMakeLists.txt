@@ -519,8 +519,6 @@ set(libsiesta_sources
 
 )
 
-add_subdirectory(units)
-
 add_library(${PROJECT_NAME}-libsiesta "${libsiesta_sources}")
 # this makes it easier to build using cmake --target libsiesta
 add_library(libsiesta ALIAS ${PROJECT_NAME}-libsiesta)

@@ -714,9 +714,9 @@ older calculations.
 One can select the units conversion by using this cmake invocation:
 ```shell
 # this will use the same units as in the 4 series and older
-cmake ... -DWITH_UNITS_CONVENTION=legacy
+cmake ... -DWITH_UNIT_CONVENTION=legacy
 # this will use the new units (the default)
-cmake ... -DWITH_UNITS_CONVENTION=codata2018
+cmake ... -DWITH_UNIT_CONVENTION=codata2018
 ```
 It is **NOT** recommended to use the `legacy` scheme for anything but
 tests. The new units should *always* be preferred.

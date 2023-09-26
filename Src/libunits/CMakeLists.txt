@@ -7,23 +7,31 @@ add_library(
   units_common.f90
   )
 
+target_link_libraries(
+  ${PROJECT_NAME}-libunits
+  PUBLIC
+  ${PROJECT_NAME}-libsys
+)
+
+
 # This is duplicated in ${PROJECT_SOURCE_DIR}/CMakeLists.txt
 # The reason is that we might remove the legacy code in all codes
 # and fully resort to only handling this in units* files in this library.
 # That would be the longterm goal.
 
 # Lower case the units
-string(TOLOWER "${WITH_UNITS_CONVENTION}" siesta_units_convention)
-if("${siesta_units_convention}" STREQUAL "original" OR
-   "${siesta_units_convention}" STREQUAL "legacy")
+string(TOLOWER "${WITH_UNIT_CONVENTION}" siesta_unit_convention)
+if("${siesta_unit_convention}" STREQUAL "original" OR
+   "${siesta_unit_convention}" STREQUAL "legacy")
   target_compile_definitions(${PROJECT_NAME}-libunits
     PUBLIC
     SIESTA__UNITS_ORIGINAL)
-elseif("${siesta_units_convention}" STREQUAL "codata2018")
+elseif("${siesta_unit_convention}" STREQUAL "codata2018")
   # pass - do nothing - the default
 else()
-  message(FATAL_ERROR "Unknown argument for WITH_UNITS_CONVENTION; not one of [original|legacy,codata2018]")
+  message(FATAL_ERROR "Unknown argument for WITH_UNIT_CONVENTION; not one of [original|legacy,codata2018]")
 endif()
+message(STATUS "Siesta using units: ${siesta_unit_convention}")
 
 # Ensure module files are added to the inclusion
 target_include_directories(
