@@ -10,7 +10,7 @@ grouped under headings representing past (and upcoming) releases.
 
 * The default FFT ProcessorY value is determined with a different scheme. Executions that are
   sensitive to this value can set the FFT.Processory.traditional fdf variable.
-  
+
 * The labels in the Mulliken analysis CML blocks have been changed to use "population" instead of "charge".
 
 * The HSX file format has changed to reduce disk-space and increase precision.
@@ -32,7 +32,7 @@ grouped under headings representing past (and upcoming) releases.
 * New "wrapper-library" interface to Wannier90, allowing Siesta to drive Wannier90 on-the-fly
   instead of using the customary workflow of preparing the inputs, running Wannier90, and re-running
   Siesta. A separate download of the pristine Wannier90 sources is required.
-  
+
 * Added a new lua checkpoint, AFTER_MOVE, right after the new atomic coordinates are
   determined (Pol Febrer).
 
@@ -41,7 +41,7 @@ grouped under headings representing past (and upcoming) releases.
 
 * Implement a new unit-handling paradigm in fdf: the units table and associated 'inquire_unit'
   function are implemented by the client code (Siesta). The libfdf library processes units by
-  calling an appropriate procedure pointer. 
+  calling an appropriate procedure pointer.
 
 * Use an external libfdf library. This is a new required dependency, which can be satisfied via
   an installed package, a submodule, or a direct fetch from the libfdf repository.
@@ -72,7 +72,7 @@ grouped under headings representing past (and upcoming) releases.
      care of the broadcast of the fdf database object. This removes
      the need for multiple compilations of the library to suit each
      client.
-     
+
    * The rest of the internal libraries (in directories under Src)
      have been made to follow the same scheme of single compilation:
      MPI, psoplib, ncps, MatrixSwitch, and the linear-algebra
@@ -104,8 +104,10 @@ grouped under headings representing past (and upcoming) releases.
 
    * New experimental spack recipes (intended to be used for now in a
      separately configured spack repo) are available.
-     
-   
+
+   * CMake framework also supports the automated running of tests via ctest.
+
+
 * Made the DFT+U scheme compatible with spin-orbit coupling.
 
 * Added support for PSML pseudopotential files:
@@ -156,6 +158,31 @@ grouped under headings representing past (and upcoming) releases.
 * Implementation of Real-Time TDDFT (Rafi Ullah)
 
 * Added OpenMP nesting information (only print-out)
+
+* Removed unused python scripts across all utilities.
+
+* Fixed a lot of issues with Cray compilers.
+
+* Now a default value of 1.0 Ang is used for the lattice constant.
+  This ensures that a proper unit cell is recognized and Siesta
+  does not default to the isolated molecule treatment.
+
+* Changed the default value for BlockSize, to enable both better
+  runtimes and improve the default compatibility with GPU-enabled
+  versions of ELPA.
+
+* Extended allocation functions to support 5-dimensional arrays.
+
+* Huge rework of Siesta Tests directory:
+
+  * All of the tests that were intended as physics-relevant examples can
+    now be found under the /Examples folder.
+  * Tests now are categorized according to the functionality they are
+    testing within Siesta. Total runtimes have been shortened by a lot,
+    and new reference outputs are provided.
+  * Tests support ctest automation to run during after CMake builds.
+  * Tests have a run script within each folder that provides an easy way
+    to run with an already compiled version of Siesta.
 
 
 # 4.1.X versions
@@ -407,7 +434,7 @@ grouped under headings representing past (and upcoming) releases.
 
 * Small memory reduction by de-allocating unused siesta memory when
    entering transiesta.
-   
+
 * Fixed the box Poisson for N-electrode calculations when using
    skewed electrodes. Thanks to Azar Ostovan and Thomas Frederiksen.
 
@@ -439,7 +466,7 @@ grouped under headings representing past (and upcoming) releases.
 
 * Enabled output file on tbtrans command line:
      tbtrans --out TBT.out RUN.fdf
-   is (more or less) equivalent to:   
+   is (more or less) equivalent to:
      tbtrans RUN.fdf > TBT.out
 
 * Made Fermi charge correction more aggressive for faster convergence.
@@ -490,7 +517,7 @@ grouped under headings representing past (and upcoming) releases.
 
 * Several fixes for bugs reported for the b1 release. See Docs/CHANGES
 
-## 4.1-b1  (2016-08-31) Beta release  
+## 4.1-b1  (2016-08-31) Beta release
 
 Please see the Manual for full details
 
@@ -520,9 +547,9 @@ Please see the Manual for full details
       contain the Hamiltonian at various stages through the SCF.
       Currently they are intended for developers and may be removed in
       the final 4.1 release.  You may delete these without problems.
-      
+
 ### New features
-    
+
 * LDA+U (Javier Junquera)
 
     * Full incorporation of the LDA+U implementation in SIESTA
@@ -568,7 +595,7 @@ Please see the Manual for full details
     * Fully OpenMP threaded
     * Start directly from transiesta enabled
     * Temperature gradients as non-equilibrium a possibility
-    
+
 * Complete rewrite of tbtrans utility (Nick R. Papior)
 
     * Made tbtrans a stand-alone utility for user-defined tight-binding method
@@ -583,9 +610,9 @@ Please see the Manual for full details
     * Fully OpenMP threaded and/or MPI parallelized
     * DOS and bulk transmission for electrodes
     * Gf-DOS/spectral-DOS for device region
-      
+
 * Mixing routines rewritten (Nick R. Papior)
-    
+
     * New mixing schemes Pulay (Guarenteed Reduction)
     * Custom mixing restart options (full user customizability)
 
@@ -599,10 +626,10 @@ Please see the Manual for full details
     nearly all siesta related information in one file.
 
 * Enabled convergence control of density-, energy density matrices,
-   Hamiltonian and energy. 
+   Hamiltonian and energy.
 
 * LUA scripting in siesta (Nick R. Papior)
-    
+
     * This is an experimental feature
 
 * Gate calculations (Nick R. Papior)
@@ -770,7 +797,7 @@ This version includes the van der Waals functionals, the new
 load-balancing code for real-space grid operations, a Wannier90
 interface, a new Orbital-Minimization-Method solver, and other
 improvements and bug fixes that have been part of the development
-version for some time. 
+version for some time.
 
 ### Backward compatibility issues
 

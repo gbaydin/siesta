@@ -179,7 +179,7 @@ or some intricate feature of Siesta. The generic Siesta executable
 should be sufficient for most, but some may need different details.
 
 - `WITH_GRID_SP=OFF|ON` use single-precision grid operations (`ON`).
-  It an reduce the memory requirements for large mesh-cutoffs
+  It can reduce the memory requirements for large mesh-cutoffs
   and/or large unit-cells, at the expense of some precision.
   The default is to use double precision `-DWITH_GRID_SP=OFF`
 
@@ -195,6 +195,10 @@ Siesta source tree. The appropriate sources can be checked out by doing:
 ```shell
 git submodule update --init --recursive
 ```
+
+This option requires versions of git 2.13 and above, and is only available
+for versions of Siesta that have been accessed via `git clone`. Release and
+source code direct downloads do not feature this capability. 
 
 If users do not have internet access on the compiling machine one must
 send the sources by other means. To aid this procedure one may use
@@ -268,6 +272,9 @@ Example:
 cmake ... -DSCALAPACK_LIBRARY="-lmkl=cluster" \
 	  -DBLAS_LIBRARY=NONE -DLAPACK_LIBRARY=NONE
 ```
+For certain versions of unix-based Scalapack installations, this flag needs to
+be set explicitely to `-DSCALAPACK_LIBRARY="-lscalapack-openmpi"` (or the variant
+you want to use). If not, CMake will fail to find it.
 
 
 #### MPI (highly recommended)
@@ -695,7 +702,7 @@ ctest -E verify
    spack repository chain, those can be avoided. Check:
 
      spack repo list
-     
+
    At this point, the spack recipes might pull sources from development
    branches of Siesta, without a well-defined source id. This is
    a temporary situation during the final stages of development of
