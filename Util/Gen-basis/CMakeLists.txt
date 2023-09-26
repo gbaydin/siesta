@@ -57,6 +57,13 @@ list(
 
 )
 
+if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
+  #
+  # We might need to resolve the 'timer' reference in gridxc_wrappers
+  #
+  list(APPEND sources  local_timer.f90)
+endif()
+
 add_executable(
    gen-basis
    ${sources}
