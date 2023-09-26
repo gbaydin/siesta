@@ -49,7 +49,7 @@ CONTAINS
 
 #ifdef SIESTA__GRIDXC_HAS_PP
     call gridxc_set_error_handler(die)
-    call gridxc_set_alloc_error_handler(die)
+    call gridxc_set_alloc_error_handler(alloc_die)
     call gridxc_set_alloc_event_handler(alloc_memory_event)
     call gridxc_set_timer_start_handler(gridxc_timer_start)
     call gridxc_set_timer_stop_handler(gridxc_timer_stop)
@@ -129,6 +129,16 @@ end subroutine siesta_set_handlers
       call pxfabort()
 #endif
       end subroutine die
+
+!------------------------------------------------
+      ! Note extra argument here
+      subroutine alloc_die(str,code)
+        character(len=*), intent(in) :: str
+        integer, intent(in)          :: code
+        write(*,*) "gridxc alloc error: "// trim(str)
+        if (code == 0) call die(str)
+      end subroutine alloc_die
+!------------------------------------------------
       
       subroutine message(level,str)
 
