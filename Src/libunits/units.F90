@@ -67,18 +67,17 @@ CONTAINS
   ! used independently of fdf (in particular, in phases before fdf is set up).
   !
     function unit_convfac(from, to) result(factor)
+       use sys, only: die
        character(len=*), intent(in)   :: from, to
        real(dp)                       :: factor
 
        integer :: stat
        character(len=256) :: msg
 
-       external :: die
-
        factor = unit_convfac_work(from, to, stat, msg)
 
        if (stat /= 0) then
-          call die('unit_convfac', trim(msg))
+          call die('unit_convfac' // trim(msg))
        endif
      end function unit_convfac
 ! ------
