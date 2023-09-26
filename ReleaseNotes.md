@@ -8,6 +8,13 @@ grouped under headings representing past (and upcoming) releases.
 
 ### Backward compatibility issues
 
+* Unit precisions has changed. From version 5 and onwards the units used will be based on the
+  CODATA values. This change results in print-out changes and possibly some changes in many-step
+  MD simulations. Printouts of energies in eV and lengths in Ang results in a change.
+   v5 ENERGY [eV]  = 0.9999921447466303 * v4 ENERGY [eV]
+   v5 LENGTH [Ang] = 1.0000003985490675 * v4 LENGTH [Ang]
+  More details can be found in Src/libunits directory.
+
 * The default FFT ProcessorY value is determined with a different scheme. Executions that are
   sensitive to this value can set the FFT.Processory.traditional fdf variable.
 
@@ -16,14 +23,6 @@ grouped under headings representing past (and upcoming) releases.
 * The HSX file format has changed to reduce disk-space and increase precision.
 
 * Mixtures of exchange-correlation functionals should now be specified in the XC.mix block
-
-* Unit precisions has changed. From version 5 and onwards the units used will be based on the
-  CODATA values. This change results in print-out changes and possibly some changes in many-step
-  MD simulations. Printouts of energies in eV and lengths in Ang results in a change.
-   v5 ENERGY [eV]  = 0.9999921447466303 * v4 ENERGY [eV]
-   v5 LENGTH [Ang] = 1.0000003985490675 * v4 LENGTH [Ang]
-  More details can be found in Src/units directory.
-
 
 ### Changes
 
