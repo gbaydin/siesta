@@ -94,6 +94,17 @@ set(_compat TRUE)
 list(APPEND CMAKE_MESSAGE_INDENT "  ")
 message(CHECK_START "Checking for libgridxc compatibility")
 
+#
+# If we are dealing with a pre-compiled library we can check the
+# actual code by trying to compile. If not, i.e. we are compiling
+# the source on the fly (submodule/fetch), we have to rely on
+# "feature variables" in the libgridxc CMake code. In this case,
+# modern versions of libgridxc use "procedure pointers" for error
+# reporting and for allocation and timing events. They define the
+# variable LIBGRIDXC_HAS_PROCEDURE_POINTERS as True.
+# See the 'else' stage of the following 'if' block.
+#
+
 if( "${${_name}_FOUND_METHOD}" STREQUAL "cmake" OR
     "${${_name}_FOUND_METHOD}" STREQUAL "pkgconf")
 
@@ -191,23 +202,24 @@ else()
 endif()
 
 
-# Figure out whether psml uses the procedure pointer, or not
+# Figure out whether libgridxc uses procedure pointers, or not
 set(CMAKE_REQUIRED_LIBRARIES libgridxc::libgridxc)
 check_fortran_source_compiles("use gridxc, only: gridxc_set_error_handler; end
   ${_libgridxc_stub}"
-  LIBGRIDXC_HAS_ERROR_PROCEDURE_POINTER SRC_EXT F90)
+  LIBGRIDXC_HAS_PROCEDURE_POINTERS SRC_EXT F90)
 unset(CMAKE_REQUIRED_LIBRARIES)
 
 else()# check for source download
 
-set(LIBGRIDXC_USES_PROCEDURE_POINTER FALSE CACHE BOOL "Whether the sources uses the procedure pointer or not")
-mark_as_advanced(LIBGRIDXC_USES_PROCEDURE_POINTER)
+ if (LIBGRIDXC_HAS_PROCEDURE_POINTERS)
+    message(STATUS "libgridxc (from source/fetch) has procedure pointers")
+ endif()
 
 endif()
 
 # Final clean-up of the search
 if(LIBGRIDXC_FOUND AND _compat)
-  if( LIBGRIDXC_HAS_ERROR_PROCEDURE_POINTER )
+  if( LIBGRIDXC_HAS_PROCEDURE_POINTERS )
     set(LIBGRIDXC_USES_PROCEDURE_POINTER TRUE)
   else()
     set(LIBGRIDXC_USES_PROCEDURE_POINTER FALSE)
