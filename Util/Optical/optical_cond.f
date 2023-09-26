@@ -14,7 +14,7 @@ C   Modified by DSP, January  2006
 
       program optical
 
-      use units, only: eV, Pi
+      use units, only: eV, Pi, unit_convfac
       implicit none
       
       integer, parameter :: dp = selected_real_kind(10,100)
@@ -32,9 +32,11 @@ C   Modified by DSP, January  2006
        integer :: i
 C    TODO UNITS       
 C   FROM eV to cm**-1
-       real(dp), PARAMETER :: LAMBDA = 8067.422_dp
+       real(dp) :: LAMBDA ! ~ 8065
 C   from eV to (meter*ohm)**-1 (conductivity)
        real(dp), PARAMETER :: COND = 13445.4_dp
+
+       LAMBDA = unit_convfac('energy:eV', 'cm**-1')
 
        DRUD=.false.
        GAMM=0.0d0
