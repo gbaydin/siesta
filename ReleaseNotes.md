@@ -191,6 +191,12 @@ grouped under headings representing past (and upcoming) releases.
   * Tests have a run script within each folder that provides an easy way
     to run with an already compiled version of Siesta.
 
+* New defaults available for the following variables, which now reflect better
+  their intended usage:
+  * DM.UseSaveDM now defaults to true, unless UseSaveData (deprecated option)
+    is specified. In that case, it will default to the value of UseSaveData.
+  * SaveHS now defaults to true.
+  * ChangeKgridInMD now defaults to true.
 
 # 4.1.X versions
 

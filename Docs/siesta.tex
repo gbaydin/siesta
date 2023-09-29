@@ -3877,7 +3877,7 @@ is equivalent to their precedence.
 
 \end{fdfentry}
 
-\begin{fdflogicalF}{ChangeKgridInMD}
+\begin{fdflogicalT}{ChangeKgridInMD}
 
   If \fdftrue, the $k$-point grid is recomputed at every
   iteration during MD runs that potentially change the unit cell:
@@ -3886,12 +3886,12 @@ is equivalent to their precedence.
   every iteration of a variable-cell optimization and after each step
   in a ``siesta-as-server'' run.
 
-  It is defaulted to \fdffalse\ for historical reasons. The rationale
-  was to avoid sudden jumps in some properties when the sampling
-  changes, but if the calculation is well-converged there should be no
-  problems if the update is enabled.
+  The only reason to set it to \fdffalse\ would be to avoid sudden
+  jumps in some properties when the sampling changes; but if the
+  calculation is well-converged there should be no problems when
+  the update is enabled.
 
-\end{fdflogicalF}
+\end{fdflogicalT}
 
 
 \begin{fdflogicalT}{TimeReversalSymmetryForKpoints}
@@ -5632,7 +5632,7 @@ The Density matrix can be:
 \end{verbatim}
 
 
-\begin{fdflogicalF}{DM!UseSaveDM}
+\begin{fdflogicalT}{DM!UseSaveDM}
   \index{reading saved data!density matrix}
 
   Instructs to read the density matrix stored in file
@@ -5645,7 +5645,7 @@ The Density matrix can be:
   option. This may be advantageous when going from non-polarized
   calculations to polarized, and beyond, see \fdf{Spin} for details.
 
-\end{fdflogicalF}
+\end{fdflogicalT}
 
 \begin{fdflogicalT}{DM!Init.Unfold}
   \fdfdepend{DM!UseSaveDM}
@@ -6497,7 +6497,7 @@ the issue (see Sec.~\ref{sec:filtering}).
 \end{fdflogicalF}
 
 
-\begin{fdflogicalF}{SaveHS}
+\begin{fdflogicalT}{SaveHS}
   \index{output!Hamiltonian \& overlap}
 
   Instructs to write the Hamiltonian and overlap matrices, as well as
@@ -6523,7 +6523,7 @@ the issue (see Sec.~\ref{sec:filtering}).
   See also the \fdf{Write!DMHS.NetCDF} and \fdf{Write!DMHS.History.NetCDF}
   options.
 
-\end{fdflogicalF}
+\end{fdflogicalT}
 
 \subsubsection{The auxiliary supercell}
 

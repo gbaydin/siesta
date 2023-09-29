@@ -667,7 +667,11 @@ subroutine read_options( na, ns, nspin )
   endif
 
   ! Use continuation DM files
-  usesavedm = fdf_get('DM.UseSaveDM',usesaveddata)
+  if fdf_defined('UseSaveData') then
+     usesavedm = fdf_get('DM.UseSaveDM', usesaveddata )
+  else
+     usesavedm = fdf_get('DM.UseSaveDM', .true. )
+  endif
   if (ionode) then
      write(6,1) 'redata: Use continuation files for DM',  usesavedm
   endif
@@ -1742,7 +1746,7 @@ subroutine read_options( na, ns, nspin )
 
 
   writec                 = fdf_get( 'WriteCoorStep', outlng )
-  savehs                 = fdf_get( 'SaveHS', .false. )
+  savehs                 = fdf_get( 'SaveHS', .true. )
   initdmaux              = fdf_get( 'ReInitialiseDM', .TRUE. )
   allow_dm_reuse         = fdf_get( 'DM.AllowReuse', .TRUE. )
   allow_dm_extrapolation = fdf_get( 'DM.AllowExtrapolation', .TRUE. )
@@ -1760,7 +1764,7 @@ subroutine read_options( na, ns, nspin )
   if (idyn.ne.6) then
      bornz = .false.
   endif
-  change_kgrid_in_md           = fdf_get('ChangeKgridInMD', .false.)
+  change_kgrid_in_md           = fdf_get('ChangeKgridInMD', .true.)
   RelaxCellOnly                = fdf_get('MD.RelaxCellOnly', .false.)
   RemoveIntraMolecularPressure = fdf_get( &
        'MD.RemoveIntraMolecularPressure', .false.)
