@@ -4,7 +4,9 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
-# Development version
+# 5.0.X versions
+
+## 5.0.0-beta1 (2023-09-29) Beta Feature Release
 
 ### Backward compatibility issues
 
