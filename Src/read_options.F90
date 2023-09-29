@@ -667,7 +667,7 @@ subroutine read_options( na, ns, nspin )
   endif
 
   ! Use continuation DM files
-  if fdf_defined('UseSaveData') then
+  if (fdf_defined('UseSaveData')) then
      usesavedm = fdf_get('DM.UseSaveDM', usesaveddata )
   else
      usesavedm = fdf_get('DM.UseSaveDM', .true. )
