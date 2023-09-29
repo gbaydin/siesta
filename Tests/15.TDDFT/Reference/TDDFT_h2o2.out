@@ -1,4 +1,4 @@
-Siesta Version  : 5.0.0-alpha-120-g24fa496ce-dirty
+Siesta Version  : 5.0.0-alpha-123-gfb8fd7d02
 Architecture    : ----
 Compiler version: GNU-11.4.0
 Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
@@ -13,14 +13,14 @@ Lua support
 Runtime information:
 * Directory : /home/fnpedron/Siesta/siesta-dev/Tests/15.TDDFT/work/TDDFT_h2o2
 * Running in serial mode.
->> Start of run:  25-SEP-2023   9:48:21
+>> Start of run:  28-SEP-2023  15:40:43
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.51352
+reinit: Dumping input in INPUT_TMP.36643
 ************************** Dump of input data file ****************************
 SystemName TDDFT_h2o
 SystemLabel TDDFT_h2o
@@ -113,8 +113,8 @@ Lmxo=2 Lmxkb= 3    BasisType=split      Semic=F
 L=0  Nsemic=0  Cnfigmx=2
           i=1  nzeta=2  polorb=0  (2s)
             splnorm:   0.15000    
-               vcte:    0.0000    
-               rinn:    0.0000    
+               vcte:    40.000    
+               rinn:  -0.90000    
                qcoe:    0.0000    
                qyuk:    0.0000    
                qwid:   0.10000E-01
@@ -123,8 +123,8 @@ L=0  Nsemic=0  Cnfigmx=2
 L=1  Nsemic=0  Cnfigmx=2
           i=1  nzeta=2  polorb=1  (2p)  (to be polarized perturbatively)
             splnorm:   0.15000    
-               vcte:    0.0000    
-               rinn:    0.0000    
+               vcte:    40.000    
+               rinn:  -0.90000    
                qcoe:    0.0000    
                qyuk:    0.0000    
                qwid:   0.10000E-01
@@ -140,7 +140,9 @@ L=3  Nkbl=1  erefs: 0.17977+309
 ===============================================================================
 </basis_specs>
 
+Using PAO.SplitTailNorm
 atom: Called for O                     (Z =   8)
+Maximum radius (at nrval) set to   50.00000 8518
 
 read_vps: Pseudopotential generation method:
 read_vps: ATM3      Troullier-Martins                       
@@ -148,29 +150,29 @@ Valence charge in pseudo generation:    6.00000
 
 xc_check: Exchange-correlation functional:
 xc_check: Ceperley-Alder
-V l=0 = -2*Zval/r beyond r=  1.1278
-V l=1 = -2*Zval/r beyond r=  1.1278
-V l=2 = -2*Zval/r beyond r=  1.1278
-V l=3 = -2*Zval/r beyond r=  1.1138
-All V_l potentials equal beyond r=  1.1278
+V l=0 = -2*Zval/r beyond r=  1.1366
+V l=1 = -2*Zval/r beyond r=  1.1332
+V l=2 = -2*Zval/r beyond r=  1.1298
+V l=3 = -2*Zval/r beyond r=  1.1264
+All V_l potentials equal beyond r=  1.1355
 This should be close to max(r_c) in ps generation
-All pots = -2*Zval/r beyond r=  1.1278
+All pots = -2*Zval/r beyond r=  1.1366
 Using small-core scheme (local charge) for Vlocal
 
-VLOCAL_FROM_CHLOCAL: 99.0% of the norm of Vloc inside     34.126 Ry
-VLOCAL_FROM_CHLOCAL: 99.9% of the norm of Vloc inside     77.774 Ry
-atom: Maximum radius for chlocal:    1.37759
-atom: Maximum radius for r*vlocal+2*Zval:    1.24646
+VLOCAL_FROM_CHLOCAL: 99.0% of the norm of Vloc inside     33.667 Ry
+VLOCAL_FROM_CHLOCAL: 99.9% of the norm of Vloc inside     76.727 Ry
+atom: Maximum radius for chlocal:    1.37241
+atom: Maximum radius for r*vlocal+2*Zval:    1.25469
 
 KBgen: Kleinman-Bylander projectors: 
 GHOST: No ghost state for L =  0
-   l= 0   rc=  1.294105   el= -1.742414   Ekb=  9.135903   kbcos=  0.326910
+   l= 0   rc=  1.293209   el= -1.742414   Ekb=  9.076872   kbcos=  0.325320
 GHOST: No ghost state for L =  1
-   l= 1   rc=  1.294105   el= -0.676589   Ekb= -8.124878   kbcos= -0.395047
+   l= 1   rc=  1.284119   el= -0.676589   Ekb= -8.194485   kbcos= -0.396010
 GHOST: No ghost state for L =  2
-   l= 2   rc=  1.448233   el=  0.002386   Ekb= -2.039267   kbcos= -0.003484
+   l= 2   rc=  1.433152   el=  0.013307   Ekb= -2.071665   kbcos= -0.003690
 GHOST: No ghost state for L =  3
-   l= 3   rc=  1.561052   el=  0.003508   Ekb= -0.799141   kbcos= -0.000344
+   l= 3   rc=  1.540891   el=  0.019584   Ekb= -0.817137   kbcos= -0.000371
 
 KBgen: Total number of Kleinman-Bylander projectors:  16
 atom: -------------------------------------------------------------------------
@@ -183,57 +185,60 @@ SPLIT: Orbitals with angular momentum L= 0
 SPLIT: Basis orbitals for state 2s
 
 SPLIT: PAO cut-off radius determined from an
-SPLIT: energy shift=  0.020000 Ry
+SPLIT: energy shift=  0.010000 Ry
+Split based on tail norm
 
    izeta = 1
                  lambda =    1.000000
-                     rc =    3.305093
-                 energy =   -1.723766
-                kinetic =    1.614911
-    potential(screened) =   -3.338677
-       potential(ionic) =  -11.304675
+                     rc =    3.560943
+                 energy =   -1.731321
+                kinetic =    1.587329
+    potential(screened) =   -3.318651
+       potential(ionic) =  -11.260325
 
    izeta = 2
-                 rmatch =    2.510382
+                 rmatch =    2.319910
               splitnorm =    0.150000
-                 energy =   -1.471299
-                kinetic =    2.446434
-    potential(screened) =   -3.917732
-       potential(ionic) =  -12.476133
+                 energy =   -1.319217
+                kinetic =    2.736746
+    potential(screened) =   -4.055963
+       potential(ionic) =  -12.745464
 
 SPLIT: Orbitals with angular momentum L= 1
 
 SPLIT: Basis orbitals for state 2p
 
 SPLIT: PAO cut-off radius determined from an
-SPLIT: energy shift=  0.020000 Ry
+SPLIT: energy shift=  0.010000 Ry
+Split based on tail norm
 
    izeta = 1
                  lambda =    1.000000
-                     rc =    3.937239
-                 energy =   -0.658841
-                kinetic =    5.005986
-    potential(screened) =   -5.664827
-       potential(ionic) =  -13.452360
+                     rc =    4.290924
+                 energy =   -0.665565
+                kinetic =    4.934810
+    potential(screened) =   -5.600376
+       potential(ionic) =  -13.346429
 
    izeta = 2
-                 rmatch =    2.541963
+                 rmatch =    2.782200
               splitnorm =    0.150000
-                 energy =   -0.367441
-                kinetic =    7.530509
-    potential(screened) =   -7.897949
-       potential(ionic) =  -16.611953
+                 energy =   -0.468052
+                kinetic =    6.936835
+    potential(screened) =   -7.404886
+       potential(ionic) =  -15.957492
 
 POLgen: Perturbative polarization orbital with L=  2
 
 POLgen: Polarization orbital for state 2p
+Split based on tail norm
 
    izeta = 1
-                     rc =    3.937239
-                 energy =    2.398520
-                kinetic =    4.716729
-    potential(screened) =   -2.318209
-       potential(ionic) =   -8.603170
+                     rc =    4.290924
+                 energy =    2.236783
+                kinetic =    4.278617
+    potential(screened) =   -2.041834
+       potential(ionic) =   -8.171412
 atom: Total number of Sankey-type orbitals: 13
 
 atm_pop: Valence configuration (for local Pseudopot. screening):
@@ -242,7 +247,7 @@ atm_pop: Valence configuration (for local Pseudopot. screening):
  3d( 0.00)                                                            
 Vna: chval, zval:    6.00000   6.00000
 
-Vna:  Cut-off radius for the neutral-atom potential:   3.937239
+Vna:  Cut-off radius for the neutral-atom potential:   4.290924
 
 atom: _________________________________________________________________________
 
@@ -253,8 +258,8 @@ Lmxo=1 Lmxkb= 2    BasisType=split      Semic=F
 L=0  Nsemic=0  Cnfigmx=1
           i=1  nzeta=2  polorb=1  (1s)  (to be polarized perturbatively)
             splnorm:   0.15000    
-               vcte:    0.0000    
-               rinn:    0.0000    
+               vcte:    40.000    
+               rinn:  -0.90000    
                qcoe:    0.0000    
                qyuk:    0.0000    
                qwid:   0.10000E-01
@@ -269,7 +274,9 @@ L=2  Nkbl=1  erefs: 0.17977+309
 ===============================================================================
 </basis_specs>
 
+Using PAO.SplitTailNorm
 atom: Called for H                     (Z =   1)
+Maximum radius (at nrval) set to   50.00000 8518
 
 read_vps: Pseudopotential generation method:
 read_vps: ATM3      Troullier-Martins                       
@@ -277,26 +284,26 @@ Valence charge in pseudo generation:    1.00000
 
 xc_check: Exchange-correlation functional:
 xc_check: Ceperley-Alder
-V l=0 = -2*Zval/r beyond r=  1.2343
-V l=1 = -2*Zval/r beyond r=  1.2189
-V l=2 = -2*Zval/r beyond r=  1.2189
-All V_l potentials equal beyond r=  1.2343
+V l=0 = -2*Zval/r beyond r=  1.2384
+V l=1 = -2*Zval/r beyond r=  1.2321
+V l=2 = -2*Zval/r beyond r=  1.2272
+All V_l potentials equal beyond r=  1.2371
 This should be close to max(r_c) in ps generation
-All pots = -2*Zval/r beyond r=  1.2343
+All pots = -2*Zval/r beyond r=  1.2384
 Using small-core scheme (local charge) for Vlocal
 
-VLOCAL_FROM_CHLOCAL: 99.0% of the norm of Vloc inside     28.493 Ry
-VLOCAL_FROM_CHLOCAL: 99.9% of the norm of Vloc inside     64.935 Ry
-atom: Maximum radius for chlocal:    1.45251
-atom: Maximum radius for r*vlocal+2*Zval:    1.31405
+VLOCAL_FROM_CHLOCAL: 99.0% of the norm of Vloc inside     28.363 Ry
+VLOCAL_FROM_CHLOCAL: 99.9% of the norm of Vloc inside     64.639 Ry
+atom: Maximum radius for chlocal:    1.44620
+atom: Maximum radius for r*vlocal+2*Zval:    1.31026
 
 KBgen: Kleinman-Bylander projectors: 
 GHOST: No ghost state for L =  0
-   l= 0   rc=  1.364359   el= -0.467325   Ekb= -2.005361   kbcos= -0.336422
+   l= 0   rc=  1.364142   el= -0.467325   Ekb= -2.009475   kbcos= -0.336680
 GHOST: No ghost state for L =  1
-   l= 1   rc=  1.434438   el=  0.001430   Ekb= -0.501708   kbcos= -0.021697
+   l= 1   rc=  1.430269   el=  0.007562   Ekb= -0.503817   kbcos= -0.022554
 GHOST: No ghost state for L =  2
-   l= 2   rc=  1.470814   el=  0.002365   Ekb= -0.190555   kbcos= -0.002281
+   l= 2   rc=  1.469686   el=  0.013286   Ekb= -0.191752   kbcos= -0.002430
 
 KBgen: Total number of Kleinman-Bylander projectors:   9
 atom: -------------------------------------------------------------------------
@@ -309,34 +316,36 @@ SPLIT: Orbitals with angular momentum L= 0
 SPLIT: Basis orbitals for state 1s
 
 SPLIT: PAO cut-off radius determined from an
-SPLIT: energy shift=  0.020000 Ry
+SPLIT: energy shift=  0.010000 Ry
+Split based on tail norm
 
    izeta = 1
                  lambda =    1.000000
-                     rc =    4.828263
-                 energy =   -0.449375
-                kinetic =    0.929372
-    potential(screened) =   -1.378747
-       potential(ionic) =   -1.915047
+                     rc =    5.285354
+                 energy =   -0.456120
+                kinetic =    0.900445
+    potential(screened) =   -1.356565
+       potential(ionic) =   -1.890080
 
    izeta = 2
-                 rmatch =    3.854947
+                 rmatch =    3.582433
               splitnorm =    0.150000
-                 energy =   -0.336153
-                kinetic =    1.505294
-    potential(screened) =   -1.841447
-       potential(ionic) =   -2.413582
+                 energy =   -0.289774
+                kinetic =    1.649095
+    potential(screened) =   -1.938868
+       potential(ionic) =   -2.516427
 
 POLgen: Perturbative polarization orbital with L=  1
 
 POLgen: Polarization orbital for state 1s
+Split based on tail norm
 
    izeta = 1
-                     rc =    4.828263
-                 energy =    0.706972
-                kinetic =    1.396397
-    potential(screened) =   -0.689424
-       potential(ionic) =   -1.169792
+                     rc =    5.285354
+                 energy =    0.642323
+                kinetic =    1.282472
+    potential(screened) =   -0.640149
+       potential(ionic) =   -1.117275
 atom: Total number of Sankey-type orbitals:  5
 
 atm_pop: Valence configuration (for local Pseudopot. screening):
@@ -344,7 +353,7 @@ atm_pop: Valence configuration (for local Pseudopot. screening):
  2p( 0.00)                                                            
 Vna: chval, zval:    1.00000   1.00000
 
-Vna:  Cut-off radius for the neutral-atom potential:   4.828263
+Vna:  Cut-off radius for the neutral-atom potential:   5.285354
 
 atom: _________________________________________________________________________
 
@@ -361,14 +370,14 @@ PAO.BasisType split
 # WARNING: This information might be incomplete!
 O                     2                    # Species label, number of l-shells
  n=2   0   2                         # n, l, Nzeta 
-   3.305      2.510   
+   3.561      2.320   
    1.000      1.000   
  n=2   1   2 P   1                   # n, l, Nzeta, Polarization, NzetaPol
-   3.937      2.542   
+   4.291      2.782   
    1.000      1.000   
 H                     1                    # Species label, number of l-shells
  n=1   0   2 P   1                   # n, l, Nzeta, Polarization, NzetaPol
-   4.828      3.855   
+   5.285      3.582   
    1.000      1.000   
 %endblock PAO.Basis
 
@@ -539,7 +548,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 2
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5142
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -547,7 +556,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 3
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5142
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -555,7 +564,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 4
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5142
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -563,41 +572,41 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 5
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5142
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5142
 
-siesta: E_KS - E_eggbox =      -465.8018
+siesta: E_KS - E_eggbox =      -465.5142
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
-   Tot   -0.040344   -0.019721   -0.021343
+   Tot   -0.038058   -0.018272   -0.015081
 ----------------------------------------
-   Max    0.133454
-   Res    0.068549    sqrt( Sum f_i^2 / 3N )
+   Max    1.179069
+   Res    0.719562    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    0.133454    constrained
+   Max    1.179069    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        0.01        0.11       -0.21       -0.00        0.00        0.08
-(Free)E + p*V (eV/cell)     -465.7823
-Target enthalpy (eV/cell)     -465.8018
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        0.49        0.59        2.90       -0.00       -0.00        0.51
+(Free)E + p*V (eV/cell)     -466.3419
+Target enthalpy (eV/cell)     -465.5142
 
 siesta: Stress tensor (static) (eV/Ang**3):
-         0.000006    0.000005    0.000000
-         0.000047    0.000067   -0.000001
-         0.000000   -0.000001   -0.000132
+         0.000307    0.000337    0.000000
+         0.000315    0.000367    0.000000
+        -0.000000   -0.000001    0.001809
 
-siesta: Pressure (static):          0.03125476  kBar
+siesta: Pressure (static):         -1.32610524  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
-         0.000006    0.000005    0.000000
-         0.000047    0.000067   -0.000001
-         0.000000   -0.000001   -0.000132
+         0.000307    0.000337    0.000000
+         0.000315    0.000367    0.000000
+        -0.000000   -0.000001    0.001809
 
-siesta: Pressure (total):          0.03125476  kBar
+siesta: Pressure (total):         -1.32610524  kBar
 
 siesta: Temp_ion =       0.000 K
 
@@ -637,7 +646,7 @@ chgbasis: Computing DM in new basis
                      TDED Step = 1
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5142
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -645,7 +654,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 2
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5142
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -653,7 +662,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 3
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5142
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -661,7 +670,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 4
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5142
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -669,41 +678,41 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 5
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5141
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5141
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
-   Tot   -0.040341   -0.019654   -0.021339
+   Tot   -0.038326   -0.018086   -0.013668
 ----------------------------------------
-   Max    0.111156
-   Res    0.064635    sqrt( Sum f_i^2 / 3N )
+   Max    0.220590
+   Res    0.113366    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    0.111156    constrained
+   Max    0.220590    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        0.05        0.07       -0.21       -0.00        0.00        0.04
-(Free)E + p*V (eV/cell)     -465.7827
-Target enthalpy (eV/cell)     -465.8018
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -0.03       -0.06        0.54       -0.00       -0.00       -0.08
+(Free)E + p*V (eV/cell)     -465.6079
+Target enthalpy (eV/cell)     -465.5141
 
 siesta: Stress tensor (static) (eV/Ang**3):
-         0.000031    0.000032    0.000000
-         0.000025    0.000042   -0.000001
-         0.000000   -0.000001   -0.000131
+        -0.000017   -0.000023   -0.000000
+        -0.000050   -0.000039   -0.000000
+        -0.000000   -0.000000    0.000337
 
-siesta: Pressure (static):          0.03055287  kBar
+siesta: Pressure (static):         -0.15024705  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
-         0.000031    0.000032    0.000000
-         0.000025    0.000042   -0.000001
-         0.000000   -0.000001   -0.000131
+        -0.000017   -0.000023   -0.000000
+        -0.000050   -0.000039   -0.000000
+        -0.000000   -0.000000    0.000337
 
-siesta: Pressure (total):          0.03055287  kBar
+siesta: Pressure (total):         -0.15024705  kBar
 
-siesta: Temp_ion =       0.000 K
+siesta: Temp_ion =       0.001 K
 
                      ====================================
                         Begin MD step =      3
@@ -741,7 +750,7 @@ chgbasis: Computing DM in new basis
                      TDED Step = 1
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5141
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -749,7 +758,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 2
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5141
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -757,7 +766,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 3
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5141
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -765,7 +774,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 4
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5141
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -773,39 +782,39 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 5
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5141
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5141
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
-   Tot   -0.040334   -0.019564   -0.021337
+   Tot   -0.038696   -0.017693   -0.012172
 ----------------------------------------
-   Max    0.187985
-   Res    0.082490    sqrt( Sum f_i^2 / 3N )
+   Max    1.084619
+   Res    0.738293    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    0.187985    constrained
+   Max    1.084619    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        0.10        0.02       -0.21       -0.00        0.00       -0.00
-(Free)E + p*V (eV/cell)     -465.7829
-Target enthalpy (eV/cell)     -465.8018
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -0.57       -0.75       -2.43        0.00        0.00       -0.70
+(Free)E + p*V (eV/cell)     -464.7335
+Target enthalpy (eV/cell)     -465.5141
 
 siesta: Stress tensor (static) (eV/Ang**3):
-         0.000062    0.000066    0.000000
-        -0.000003    0.000011   -0.000001
-         0.000000   -0.000001   -0.000129
+        -0.000357   -0.000402   -0.000000
+        -0.000437   -0.000470   -0.000001
+         0.000000    0.000000   -0.001515
 
-siesta: Pressure (static):          0.03020226  kBar
+siesta: Pressure (static):          1.25055663  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
-         0.000062    0.000066    0.000000
-        -0.000003    0.000011   -0.000001
-         0.000000   -0.000001   -0.000129
+        -0.000357   -0.000402   -0.000000
+        -0.000437   -0.000470   -0.000001
+         0.000000    0.000000   -0.001515
 
-siesta: Pressure (total):          0.03020227  kBar
+siesta: Pressure (total):          1.25055677  kBar
 
 siesta: Temp_ion =       0.000 K
 
@@ -845,7 +854,7 @@ chgbasis: Computing DM in new basis
                      TDED Step = 1
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5141
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -853,7 +862,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 2
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5141
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -861,7 +870,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 3
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5140
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -869,7 +878,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 4
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5140
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -877,41 +886,41 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 5
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5140
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5140
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
-   Tot   -0.040321   -0.019461   -0.021326
+   Tot   -0.039019   -0.017067   -0.011434
 ----------------------------------------
-   Max    0.249030
-   Res    0.107243    sqrt( Sum f_i^2 / 3N )
+   Max    1.987613
+   Res    1.245929    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    0.249030    constrained
+   Max    1.987613    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        0.14       -0.02       -0.21       -0.00        0.00       -0.04
-(Free)E + p*V (eV/cell)     -465.7826
-Target enthalpy (eV/cell)     -465.8018
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -0.83       -1.08       -4.88        0.00       -0.00       -0.99
+(Free)E + p*V (eV/cell)     -464.1015
+Target enthalpy (eV/cell)     -465.5140
 
 siesta: Stress tensor (static) (eV/Ang**3):
-         0.000086    0.000093    0.000000
-        -0.000025   -0.000013   -0.000001
-         0.000000   -0.000001   -0.000130
+        -0.000516   -0.000579   -0.000001
+        -0.000621   -0.000674   -0.000001
+        -0.000000    0.000000   -0.003048
 
-siesta: Pressure (static):          0.03076581  kBar
+siesta: Pressure (static):          2.26309564  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
-         0.000086    0.000093    0.000000
-        -0.000025   -0.000013   -0.000001
-         0.000000   -0.000001   -0.000130
+        -0.000516   -0.000579   -0.000001
+        -0.000621   -0.000674   -0.000001
+        -0.000000    0.000000   -0.003048
 
-siesta: Pressure (total):          0.03076582  kBar
+siesta: Pressure (total):          2.26309567  kBar
 
-siesta: Temp_ion =       0.000 K
+siesta: Temp_ion =       0.002 K
 
                      ====================================
                         Begin MD step =      5
@@ -949,7 +958,7 @@ chgbasis: Computing DM in new basis
                      TDED Step = 1
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5140
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -957,7 +966,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 2
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5140
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -965,7 +974,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 3
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5139
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -973,7 +982,7 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 4
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5139
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 
@@ -981,161 +990,162 @@ cn_evolg: Computing DM after evolving TDKS wavefunctions
                      TDED Step = 5
                    ************************
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5139
 
 cn_evolg: Computing DM after evolving TDKS wavefunctions
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
-siesta: E_KS(eV) =             -465.8018
+siesta: E_KS(eV) =             -465.5138
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
-   Tot   -0.040314   -0.019356   -0.021311
+   Tot   -0.039244   -0.016230   -0.012011
 ----------------------------------------
-   Max    0.267020
-   Res    0.115653    sqrt( Sum f_i^2 / 3N )
+   Max    2.369685
+   Res    1.268844    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    0.267020    constrained
+   Max    2.369685    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        0.15       -0.03       -0.21       -0.00        0.00       -0.05
-(Free)E + p*V (eV/cell)     -465.7817
-Target enthalpy (eV/cell)     -465.8018
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -0.60       -0.80       -5.82       -0.00       -0.00       -0.74
+(Free)E + p*V (eV/cell)     -464.0117
+Target enthalpy (eV/cell)     -465.5138
 
 siesta: Stress tensor (static) (eV/Ang**3):
-         0.000093    0.000101    0.000000
-        -0.000031   -0.000020   -0.000001
-         0.000000   -0.000001   -0.000133
+        -0.000375   -0.000422   -0.000001
+        -0.000461   -0.000497   -0.000001
+        -0.000000   -0.000000   -0.003635
 
-siesta: Pressure (static):          0.03217773  kBar
+siesta: Pressure (static):          2.40660366  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
-         0.000093    0.000101    0.000000
-        -0.000031   -0.000020   -0.000001
-         0.000000   -0.000001   -0.000133
+        -0.000375   -0.000422   -0.000001
+        -0.000461   -0.000497   -0.000001
+        -0.000000   -0.000000   -0.003635
 
-siesta: Pressure (total):          0.03217776  kBar
+siesta: Pressure (total):          2.40660431  kBar
 
-siesta: Temp_ion =       0.000 K
+siesta: Temp_ion =       0.014 K
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =      -103.294591
-siesta: Eions   =       815.848070
-siesta: Ena     =       175.049214
-siesta: Ekin    =       352.184186
-siesta: Enl     =       -62.350253
+siesta: Ebs     =      -104.539104
+siesta: Eions   =       810.513381
+siesta: Ena     =       174.034835
+siesta: Ekin    =       351.372049
+siesta: Enl     =       -64.667115
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =         0.008735
-siesta: DUscf   =         0.750246
+siesta: DEna    =         0.009680
+siesta: DUscf   =         0.843424
 siesta: DUext   =         0.000000
-siesta: Ex      =      -100.246349
-siesta: Ec      =       -12.594747
-siesta: Exc     =      -112.841096
+siesta: Ex      =       -99.885534
+siesta: Ec      =       -12.593751
+siesta: Exc     =      -112.479285
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
-siesta: Ekinion =         0.000000
-siesta: Eharris =      -569.096357
-siesta: Etot    =      -465.801767
-siesta: FreeEng =      -465.801767
+siesta: Ekinion =         0.000004
+siesta: Eharris =      -570.052921
+siesta: Etot    =      -465.513817
+siesta: FreeEng =      -465.513817
 
 siesta: Final energy (eV):
-siesta:  Band Struct. =    -103.294591
-siesta:       Kinetic =     352.184186
-siesta:       Hartree =     455.576870
+siesta:  Band Struct. =    -104.539104
+siesta:       Kinetic =     351.372049
+siesta:       Hartree =     454.145117
 siesta:         Edftu =       0.000000
 siesta:       Eso     =       0.000000
 siesta:    Ext. field =       0.000000
-siesta:         Exch. =    -100.246349
-siesta:         Corr. =     -12.594747
+siesta:         Exch. =     -99.885534
+siesta:         Corr. =     -12.593751
 siesta:     Bulk bias =       0.000000
-siesta:   Exch.-corr. =    -112.841096
-siesta:  Ion-electron =   -1218.785977
-siesta:       Ion-ion =      58.064252
-siesta:       Ekinion =       0.000000
+siesta:   Exch.-corr. =    -112.479285
+siesta:  Ion-electron =   -1216.658278
+siesta:       Ion-ion =      58.106622
+siesta:       Ekinion =       0.000004
 siesta: D3 dispersion =       0.000000
-siesta:         Total =    -465.801767
+siesta:         Total =    -465.513817
 siesta:         Fermi =       0.000000
 
 siesta: Atomic forces (eV/Ang):
-siesta:      1   -0.267020    0.064817   -0.006993
-siesta:      2    0.112267   -0.044020   -0.095130
-siesta:      3    0.114438   -0.040152    0.080812
+siesta:      1    0.913875    1.147327   -0.006971
+siesta:      2   -0.477469   -0.583278   -2.369685
+siesta:      3   -0.475649   -0.580278    2.364646
 siesta: ----------------------------------------
-siesta:    Tot   -0.040314   -0.019356   -0.021311
+siesta:    Tot   -0.039244   -0.016230   -0.012011
 
 siesta: Stress tensor (static) (eV/Ang**3):
-siesta:     0.000093    0.000101    0.000000
-siesta:    -0.000031   -0.000020   -0.000001
-siesta:     0.000000   -0.000001   -0.000133
+siesta:    -0.000375   -0.000422   -0.000001
+siesta:    -0.000461   -0.000497   -0.000001
+siesta:    -0.000000   -0.000000   -0.003635
 
 siesta: Cell volume =       1000.001196 Ang**3
 
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
-siesta:           0.00000022         -0.00000002  Ry/Bohr**3
-siesta:           0.00002008         -0.00000193  eV/Ang**3
-siesta:           0.03217773         -0.00309755  kBar
-(Free)E+ p_basis*V_orbitals  =        -465.216592
-(Free)Eharris+ p_basis*V_orbitals  =        -568.511183
+siesta:           0.00001636         -0.00000003  Ry/Bohr**3
+siesta:           0.00150208         -0.00000282  eV/Ang**3
+siesta:           2.40660366         -0.00451988  kBar
+(Free)E+ p_basis*V_orbitals  =        -464.801184
+(Free)Eharris+ p_basis*V_orbitals  =        -569.340288
 
-siesta: Electric dipole (a.u.)  =   -0.359970   -0.417774    0.000135
-siesta: Electric dipole (Debye) =   -0.914952   -1.061876    0.000344
+siesta: Electric dipole (a.u.)  =   -0.389145   -0.456020    0.000135
+siesta: Electric dipole (Debye) =   -0.989108   -1.159088    0.000342
 
 cite: Please see "TDDFT_h2o.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-120-g24fa496ce-dirty
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-123-gfb8fd7d02
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
-timer: Elapsed wall time (sec) =       2.344
+timer: Elapsed wall time (sec) =       2.483
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       2.330       2.330   100.00
-Setup                  1       0.038       0.038     1.62
+siesta                 1       2.482       2.482   100.00
+Setup                  1       0.070       0.070     2.81
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               5       0.458       2.292    98.36
-state_init             5       0.022       0.111     4.78
+IterGeom               5       0.482       2.411    97.18
+state_init             5       0.022       0.110     4.42
 hsparse                5       0.000       0.000     0.01
-overlap                5       0.022       0.110     4.74
-Setup_H0               5       0.212       1.062    45.58
-naefs                 10       0.000       0.000     0.01
+overlap                5       0.022       0.109     4.38
+Setup_H0               5       0.218       1.088    43.85
+naefs                 10       0.000       0.000     0.02
 MolMec                10       0.000       0.000     0.00
-kinefsm               10       0.011       0.109     4.70
-nlefsm                10       0.074       0.736    31.60
-DHSCF_Init             5       0.044       0.219     9.38
-DHSCF1                 5       0.005       0.024     1.04
+kinefsm               10       0.011       0.109     4.40
+nlefsm                10       0.073       0.727    29.30
+DHSCF_Init             5       0.051       0.254    10.23
+DHSCF1                 5       0.006       0.029     1.18
 INITMESH               5       0.000       0.000     0.00
-DHSCF2                 5       0.039       0.194     8.34
-REMESH                 5       0.002       0.008     0.33
-REORD                100       0.000       0.042     1.81
-PHION                  5       0.016       0.078     3.36
-COMM_BSC             135       0.000       0.046     1.97
-POISON                35       0.016       0.549    23.55
-fft                   70       0.006       0.425    18.22
+DHSCF2                 5       0.045       0.225     9.05
+REMESH                 5       0.002       0.011     0.43
+REORD                100       0.000       0.039     1.58
+PHION                  5       0.020       0.099     4.01
+COMM_BSC             135       0.000       0.043     1.72
+POISON                35       0.016       0.570    22.96
+fft                   70       0.006       0.450    18.13
 sankey_change_b        5       0.000       0.001     0.03
-setup_H               25       0.032       0.810    34.76
-DHSCF                 30       0.037       1.107    47.50
-DHSCF3                30       0.032       0.967    41.52
-rhoofd                30       0.003       0.080     3.44
-XC                    30       0.006       0.194     8.31
-GXC-CellXC            30       0.005       0.154     6.61
-vmat                  30       0.002       0.061     2.62
+setup_H               25       0.035       0.863    34.79
+DHSCF                 30       0.040       1.203    48.48
+DHSCF3                30       0.034       1.032    41.61
+rhoofd                30       0.003       0.097     3.92
+XC                    30       0.007       0.216     8.72
+GXC-CellXC            30       0.006       0.178     7.18
+gridxc@cellXC         30       0.006       0.178     7.17
+vmat                  30       0.002       0.073     2.95
 cn_evolg              25       0.000       0.002     0.07
-DHSCF4                 5       0.028       0.139     5.97
-dfscf                  5       0.022       0.108     4.65
+DHSCF4                 5       0.034       0.170     6.87
+dfscf                  5       0.027       0.136     5.47
 overfsm                5       0.000       0.001     0.02
-state_analysis         5       0.000       0.001     0.04
-siesta_move            5       0.000       0.000     0.02
+state_analysis         5       0.000       0.001     0.03
+siesta_move            5       0.000       0.000     0.01
 Analysis               1       0.000       0.000     0.01
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  25-SEP-2023   9:48:24
+>> End of run:  28-SEP-2023  15:40:45
 Job completed

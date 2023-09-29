@@ -22,7 +22,15 @@ grouped under headings representing past (and upcoming) releases.
 
 * The HSX file format has changed to reduce disk-space and increase precision.
 
-* Mixtures of exchange-correlation functionals should now be specified in the XC.mix block
+* Mixtures of exchange-correlation functionals should now be specified in the XC.mix block.
+
+* Defaults for basis sets have been changed:
+   PAO.EnergyShift has been halved to 0.01 Ry (changed form 0.02 Ry)
+   PAO.SoftDefault is now true (changed from false)
+   PAO.OldStylePolOrbs is now false (changed from true)
+   PAO.FixSplitTable is now true (changed from false)
+   PAO.SplitNormH is now 0.45 (changed from PAO.SplitNorm)
+   ReparametrizePseudos is now true (changed from false)
 
 ### Changes
 

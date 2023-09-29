@@ -1,6 +1,6 @@
 SystemLabel         reparam
 
-Reparametrize.Pseudos T
+Reparametrize.Pseudos F
 
 %block ChemicalSpeciesLabel
  1  14  Si.psf
