@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -6,14 +6,14 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
       module basis_specs
-! 
+!
 ! Alberto Garcia, August 2000, based on 'classic' redbasis.
-! 
+!
 ! Processes the basis information in an fdf file and populates
 ! the "basis specifications" data structures.
-! 
+!
 ! Here is a guide to the behavior of the main routine "read_basis_specs":
-! 
+!
 ! * Find out the number of species
 ! * Allocate storage for the data structures
 ! * Determine any "global" basis specification parameters:
@@ -27,29 +27,29 @@
 ! * Set up the information about the ground state of the atom.
 ! * Read information about the valence charge density in the
 !   pseudopotential file and determine whether there are semicore
-!   states. 
+!   states.
 !   (A further semicore analysis is in 'autobasis')
 ! * Read the optional fdf blocks:
 !   AtomicMass  (routine remass)
 !   PAO.BasisSize - Overrides the default 'basis_size' on a per-species basis.
 !   PAO.PolarizationScheme - Whether to use the standard perturbative approach
-!                            for polarization orbitals, or to promote the shell             
+!                            for polarization orbitals, or to promote the shell
 !                            to a stand-alone status.
 !   PAO.Basis - This is the most complex block, very flexible but in
 !               need  of spelling-out the specific restrictions. Line by
 !               line, these are:
-! 
-!   1st:   Species_label number_of_l_shells [basis_type] [ionic_charge] 
-! 
+!
+!   1st:   Species_label number_of_l_shells [basis_type] [ionic_charge]
+!
 !   For each l_shell:
 !     [n= n] l nzeta [P [ nzeta_pol]] [E vcte rinn] [Q qcoe [qyuk [qwid]]] [F cutoff]
 !   where 'n= n' is *mandatory* if the species has any semicore states,
-!   and the 'P' (polarization), E (soft confinement potential), 
+!   and the 'P' (polarization), E (soft confinement potential),
 !   'Q' (charge confinement), and 'F' (filteret) sections are optional and can appear
-!   in any order after nzeta. 
-! 
-!          rc_1  rc_2 .... rc_nzeta  
-! 
+!   in any order after nzeta.
+!
+!          rc_1  rc_2 .... rc_nzeta
+!
 !   are the cutoff radii in bohrs. This line is mandatory
 !   If the number of rc's for a given shell is less than the number of
 !   'zetas', the program will assign the last rc value to the remaining
@@ -57,62 +57,62 @@
 !   useful for Bessel suites of orbitals.
 !   A line containing contraction (scale) factors is optional, but if it
 !   appears, the values *must be* real numbers. The same extension feature
-!   as for the rc values works here.      
+!   as for the rc values works here.
 !   --------------------------------------------------------------------
-! 
+!
 !   After processing PAO.Basis (if it exists), whatever PAO information
-!   which is not already available is determined in routine 'autobasis', 
+!   which is not already available is determined in routine 'autobasis',
 !   using the following defaults:
-! 
+!
 !   (There is a first check to make sure that species
-!   with Bessel floating orbitals  have been included in 
+!   with Bessel floating orbitals  have been included in
 !   the PAO.Basis block)
-!   
+!
 !   The maximum angular momentum for the basis (lmxo) (excluding any
 !   polarization orbitals) is set to that of the ground state, as returned by
 !   routine 'lmxofz' from Z. If there are any semicore states with a
 !   higher l, lmxo is set to the maximum l needed.
-! 
+!
 !   Each l-shell contains just one shell of PAOS, with n set
 !   to the appropriate ground state value, except in the case
-!   of semicore states, which add further lower-lying shells.      
-! 
+!   of semicore states, which add further lower-lying shells.
+!
 !   Nzeta is determined by the first two characters of the 'basis_size'
 !   string: 1 for 'sz' and  2 for 'dz'. Lower-lying semicore states
 !   get nzeta=1. Nzeta will be zero (for the top-most shell) if the
-!   ground-state valence shell for this l is empty.      
-!      
+!   ground-state valence shell for this l is empty.
+!
 !   There are no 'per l-shell' polarization orbitals, except if the
 !   third character of 'basis_size' is 'p' (as in 'dzp'), in which
-!   case polarization orbitals are defined so they have the minimum      
-!   angular momentum l such that there are no occupied orbitals 
-!   with the same l in the valence shell of the ground-state 
+!   case polarization orbitals are defined so they have the minimum
+!   angular momentum l such that there are no occupied orbitals
+!   with the same l in the valence shell of the ground-state
 !   atomic configuration. They polarize the corresponding l-1 shell.
 !   (See above for generation scheme)
 !
 !   The Soft-Confinement parameters 'rinn' and 'vcte' are set to 0.0
-!   The Charge-Confinement parameters 'qcoe', 'qyuk' and 'qwid' 
+!   The Charge-Confinement parameters 'qcoe', 'qyuk' and 'qwid'
 !   are set to 0.0, 0.0 and 0.01
-! 
+!
 !   rc(1:nzeta) is set to 0.0
 !   lambda(1:nzeta) is set to 1.0  (this is a change from old practice)
 !
 !  ----------------------------------
-!  
+!
 !   Next come the blocks associated to the KB projectors:
-! 
+!
 !   Block PS.lmax (routine relmxkb) assigns a per-species maximum l for
 !   the KB projectors. Internally, it sets the 'lmxb_requested'
 !   component of the data structure, which by default is -1.
-!  
+!
 !   Block PS.KBprojectors (optional) sets the number of KB projectors
 !   per angular momentum. The same routine which reads this block
 !   (readkb) also sets any appropriate defaults:
-! 
-! 
+!
+!
 !   If the species does not appear in the  PS.KBprojectors block, then
 !       Setting of lmxkb:
-!       If lmxkb is set in PS.lmax, 
+!       If lmxkb is set in PS.lmax,
 !          set it to that
 !       else
 !          Use PAO information: (routine set_default_lmxkb)
@@ -125,8 +125,8 @@
 !       contains semilocal components up to lmax_pseudo, lmxkb is
 !       set to this number.
 !       (Note that this is appropriate for the new behavior of using
-!       just Vlocal for any channels for which there is no V_l(r).)      
-      
+!       just Vlocal for any channels for which there is no V_l(r).)
+
 !       The  number of KB projectors per l is set to the number of
 !       n-shells in the corresponding PAO shell with the same l. For l
 !       greater than lmxo, it is set to 1. The reference energies are
@@ -141,12 +141,12 @@
 !       Even later, support for "semicore" orbitals was added. A new ('nsm') index was
 !       used to distinguish the different orbitals in a l-shell. Polarization orbitals
 !       were not brought into this classification.
-!       In this version, 'lmxo' takes into account any polarization orbitals.      
-! 
+!       In this version, 'lmxo' takes into account any polarization orbitals.
+!
 !       Future work should probably remove the separate treatment of polarization orbitals.
 !       (Note that if *all* orbitals are specified in a PAO.Basis block, in effect turning
 !       perturbative polarization orbitals into 'normal' orbitals, this problem is not present.)
-!     
+!
 ! =======================================================================
 !
       use precision
@@ -189,7 +189,7 @@
       logical, parameter        :: restricted_grid_default = .true.
 
       real(dp), save, public    :: rmax_radial_grid
-      
+
       public :: read_basis_specs
       public :: label2species
 
@@ -219,11 +219,11 @@
 
 !------------------------------------------------------------------------
       reparametrize_pseudos =
-     $   fdf_boolean('ReparametrizePseudos',.false.)
+     $   fdf_boolean('ReparametrizePseudos',.true.)
 !
 !        r(i) = b * ( exp(a*(i-1)) - 1 )
 !        spacing near zero: delta = a*b
-!        If the desired spacing at r=R is delta*(1+beta), 
+!        If the desired spacing at r=R is delta*(1+beta),
 !        then:
 !               a = beta*delta/R
 !               b = R/beta
@@ -240,7 +240,7 @@
 
 !
 !     Whether or not to restrict integration grids to an odd number
-!     of points (and hence to shift rcs accordingly)     
+!     of points (and hence to shift rcs accordingly)
 !
       restricted_grid =
      $     fdf_boolean("Restricted.Radial.Grid",
@@ -263,14 +263,14 @@
 
 C Read information about defaults for soft confinement
 
-      lsoft  = fdf_boolean('PAO.SoftDefault',.false.)
-      softRc = fdf_double('PAO.SoftInnerRadius',0.9d0)
-      softPt = fdf_double('PAO.SoftPotential',40.0d0)
+      lsoft  = fdf_boolean( 'PAO.SoftDefault'    , .true.  )
+      softRc = fdf_double(  'PAO.SoftInnerRadius', 0.9_dp  )
+      softPt = fdf_double(  'PAO.SoftPotential'  , 40.0_dp )
 
 C Sanity checks on values
 
-      softRc = max(softRc,0.00d0)
-      softRc = min(softRc,0.99d0)
+      softRc = max(softRc,0.00_dp)
+      softRc = min(softRc,0.99_dp)
       softPt = abs(softPt)
 !
 !     Read defaults for split_norm parameter
@@ -483,7 +483,7 @@ C Sanity checks on values
       lpol = 0
 
       if (fdf_block('PS.KBprojectors',bfdf) ) then
- 
+
 ! First pass to find out about lmxkb and set any defaults.
 
         do while(fdf_bline(bfdf, pline))    !! over species
@@ -537,7 +537,7 @@ C Sanity checks on values
 !      Fix defaults and allocate kbshells
 !
         basp=>basis_parameters(isp)
-        if (basp%lmxkb .eq. -1) then ! not set in KBprojectors 
+        if (basp%lmxkb .eq. -1) then ! not set in KBprojectors
           if (basp%lmxkb_requested.eq.-1) then ! not set in PS.lmax
             basp%lmxkb = set_default_lmxkb(isp) ! Use PAO info
           else
@@ -553,7 +553,7 @@ C Sanity checks on values
             else
               ! Set equal to the number of PAO shells with this l
               ! (with minimum of 1 and maximum of 2)
-              k%nkbl = basp%lshell(l)%nn     
+              k%nkbl = basp%lshell(l)%nn
               if (k%nkbl > 2) then
                 write(6,"(a,i1,a)") 'Warning: More than 2 PAOs for l=',
      $                l, '. The number of KB projs is capped at 2'
@@ -588,7 +588,7 @@ C Sanity checks on values
       enddo
 !
 !     Now re-scan the block (if it exists) and fill in as instructed
-!            
+!
       if (fdf_block('PS.KBprojectors',bfdf) ) then
 
         do while(fdf_bline(bfdf, pline))     !! over species
@@ -672,7 +672,7 @@ C Sanity checks on values
 !      Check that we have enough semilocal components...
 !
          basp=>basis_parameters(isp)
-         lmax_pseudo = basp%pseudopotential%npotd - 1 
+         lmax_pseudo = basp%pseudopotential%npotd - 1
          if (basp%lmxkb > lmax_pseudo) then
             write(6,'(a,i1,a)')
      .           trim(basp%ps_file_spec) //
@@ -686,14 +686,14 @@ C Sanity checks on values
 !---------------------------------------------------------------
 
       subroutine repaobasis()
-      
+
       use m_ncps, only: get_n_semicore_shells
 
       integer isp, ish, nn, i, ind, l, indexp, index_splnorm
       integer nrcs_zetas
       integer :: nsemic_shells(0:3)
-      logical :: will_have_polarization_orb 
-      
+      logical :: will_have_polarization_orb
+
       type(block_fdf)            :: bfdf
       type(parsed_line), pointer :: pline
 
@@ -724,7 +724,7 @@ C Sanity checks on values
      $                               basp%ground_state%n(0:3),
      $                               nsemic_shells)
         endif
-        
+
         !! Check whether there are optional type and ionic charge
         if (fdf_bnnames(pline) .eq. 2)
      .    basp%basis_type = fdf_bnames(pline,2)
@@ -808,7 +808,7 @@ C Sanity checks on values
               call die("Need vcte and rinn after E in PAO.Basis")
             endif
           elseif (lsoft) then
-            s%vcte = softPt 
+            s%vcte = softPt
             s%rinn = -softRc
           else
             s%vcte = 0.0_dp
@@ -816,7 +816,7 @@ C Sanity checks on values
           endif
 !
 ! Charge confinement
-! 
+!
           if (fdf_bsearch(pline,'Q',indexp)) then
             if (fdf_bmatch(pline,'vvv',after=indexp)) then
                s%qcoe = fdf_bvalues(pline,ind=1,after=indexp)
@@ -831,7 +831,7 @@ C Sanity checks on values
                s%qyuk = 0.0_dp
                s%qwid = 0.01_dp
             else
-               call die("Need one, two or three real numbers after Q in 
+               call die("Need one, two or three real numbers after Q in
      .                   PAO.Basis")
             endif
           else
@@ -856,7 +856,7 @@ C Sanity checks on values
           s%rc(:) = 0.d0
           s%lambda(:) = 1.d0
           if (.not. fdf_bline(bfdf,pline)) call die("No rc's")
-          
+
           ! Use the last rc entered for the successive zetas
           ! if there are not enough values (useful for Bessel)
           nrcs_zetas = fdf_bnvalues(pline)
@@ -890,13 +890,13 @@ C Sanity checks on values
             if (.not. fdf_bmatch(pline,'r')) then
               ! New shell or species
               ! Default values for the scale factors
-              if (.not. fdf_bbackspace(bfdf)) 
+              if (.not. fdf_bbackspace(bfdf))
      .          call die('repaobasis: ERROR in PAO.Basis block')
               cycle shells
             else
               ! Read scale factors
               ! Use the last scale factor entered for the successive zetas
-              ! if there are not enough values 
+              ! if there are not enough values
                nrcs_zetas = fdf_bnreals(pline)
                if (nrcs_zetas < 1) then
                  call die("Need at least one scale factor in PAO.Basis")
@@ -929,7 +929,7 @@ C Sanity checks on values
           call initialize(ls)
           ls%l = l
           will_have_polarization_orb = .false.
-          
+
           ! Search for tmp_shells with given l
           nn = 0
           do ish= 1, basp%nshells_tmp
@@ -940,14 +940,14 @@ C Sanity checks on values
                nn = nn + 1
                will_have_polarization_orb = .true.
             endif
-            
+
           enddo
 
           if (will_have_polarization_orb) then
              ! We still give the option of treating the polarization
              ! orbital requested through a "P" option in the PAO.Basis block
              ! with a non-perturbative scheme. The main choices are handled
-             ! by code in 'read_polarization_scheme', and result in the 
+             ! by code in 'read_polarization_scheme', and result in the
              ! setting of the variable 'non_perturbative_polorbs' in the
              ! specification derived type.
 
@@ -955,7 +955,7 @@ C Sanity checks on values
              ! with the same angular momentum as the polarization orbital.
              ! In that case, the pol orb will have a node. The algorithm
              ! to generate it is not robust enough, so, if the fallback has
-             ! been enabled (it is not by default), we switch to generating
+             ! been enabled (it is by default), we switch to generating
              ! the orbital explicitly (unless forced by the user in the
              ! PAO.Polarization.Scheme block or with a global setting)
              if (nn >= 2) then
@@ -967,18 +967,21 @@ C Sanity checks on values
      .                     "Fallback to non-perturbative " //
      $                     "polarization scheme for",
      $                     trim(basp%label)
+                      write(6,'(a)')
+     .                     "Please see the manual if this is not " //
+     $                     "desired in principle"
                    endif
                 endif
              endif
 
           endif
-                
+
           ls%nn = nn
           if (nn.eq.0) then
             !! What else do we do here?
-            cycle loop_l  
+            cycle loop_l
           endif
-                                     !! 
+                                     !!
           allocate(ls%shell(1:nn))
           ! Collect previously allocated shells
           ind = 0
@@ -1225,30 +1228,30 @@ c given by the general input PAO.BasisSize, or its default value.
       integer isp, indexp
 
       type(qconf_options_t), pointer :: s
-      
+
       ! Global options that might apply to all species
-      
-      non_perturbative_pols = 
+
+      non_perturbative_pols =
      $     fdf_boolean('PAO.Polarization.NonPerturbative',
      $                 .false.)
       ! Allow legacy option
-      non_perturbative_pols = 
+      non_perturbative_pols =
      $     fdf_boolean('PAO.NonPerturbative.Polarization.Orbitals',
      $                 non_perturbative_pols)
-      
+
       ! Enable fallback to non-perturbative polarization orbitals
       ! in cases where the algorithm might fail
-      non_perturbative_pols_fallback = 
+      non_perturbative_pols_fallback =
      $     fdf_boolean(
      $     'PAO.Polarization.NonPerturbative.Fallback',
-     $                 .false.)
+     $                 .true.)
 
       loop: do isp=1, nsp
          basp=>basis_parameters(isp)
 
          basp%non_perturbative_polorbs = non_perturbative_pols
          basp%non_pert_polorbs_fallback =
-     $                          non_perturbative_pols_fallback 
+     $                          non_perturbative_pols_fallback
 
          if (non_perturbative_pols) then
             basp%non_pert_polorbs_req = .true.
@@ -1275,15 +1278,15 @@ c given by the general input PAO.BasisSize, or its default value.
           endif
 
           basp => basis_parameters(isp)
-             
+
           string = fdf_bnames(pline,2)
-             
+
           select case (trim(string))
           case ("non-perturbative")
-             
+
              basp%non_perturbative_polorbs = .true.
              basp%non_pert_polorbs_req = .true.
-             
+
              ! Optional charge confinement options
 
              if (fdf_bsearch(pline,'Q',indexp)) then
@@ -1307,9 +1310,9 @@ c given by the general input PAO.BasisSize, or its default value.
      $                  "in PAO.Polarization.Scheme")
                 endif
              endif
-             
+
           case ("perturbative")
-             
+
              if (basp%non_pert_polorbs_req) then
                 write(6,'(a,1x,a)')
      .            "'Perturbative' Setting in PAO.PolarizationScheme" //
@@ -1318,7 +1321,7 @@ c given by the general input PAO.BasisSize, or its default value.
              endif
              basp%non_perturbative_polorbs = .false.
              basp%force_perturbative_polorbs = .true.
-             
+
           case default
              call die("Bad keyword in PAO.PolarizationScheme")
           end select
@@ -1391,14 +1394,14 @@ c (according to atmass subroutine).
         do while(fdf_bline(bfdf,pline))
           if (.not. fdf_bmatch(pline,'iv'))
      .      call die("Wrong format in AtomicMass")
-          isp = fdf_bintegers(pline,1)                                 
-          if (isp .gt. nsp .or. isp .lt. 1)                   
-     .      call die("Wrong specnum in AtomicMass")        
-          basp => basis_parameters(isp)                         
-          basp%mass = fdf_bvalues(pline,2)                             
-          write(6,"(a, i4, a, f12.5)")                        
-     .         'remass: Read atomic mass for species ', isp,  
-     .         ' as ', basp%mass                              
+          isp = fdf_bintegers(pline,1)
+          if (isp .gt. nsp .or. isp .lt. 1)
+     .      call die("Wrong specnum in AtomicMass")
+          basp => basis_parameters(isp)
+          basp%mass = fdf_bvalues(pline,2)
+          write(6,"(a, i4, a, f12.5)")
+     .         'remass: Read atomic mass for species ', isp,
+     .         ' as ', basp%mass
         enddo
       endif
 
@@ -1437,7 +1440,7 @@ c (according to atmass subroutine).
       if(leqi(str,'TZP3')) str='tzp3'
       if(leqi(str,'TZ3P')) str='tzp3'
       if(leqi(str,'TZTP')) str='tzp3'
- 
+
       if ( (str.ne.'szp').and.(str.ne.'sz').and.
      .     (str.ne.'dz') .and.(str.ne.'dzp') .and.
      .     (str.ne.'tz') .and.(str.ne.'tzp') .and.
@@ -1447,7 +1450,7 @@ c (according to atmass subroutine).
         write(6,'(/,2a,/,9(a,/))')
      .    'size_name: Incorrect basis-size option specified,',
      .    ' active options are:',
-     .    '  SZ or MINIMAL', 
+     .    '  SZ or MINIMAL',
      .    '  SZP, SZSP, SZ1P, SZP1',
      .    '  DZ ',
      .    '  DZP, DZSP, DZP1, DZ1P or STANDARD',
@@ -1502,10 +1505,10 @@ c (according to atmass subroutine).
 
       basp%semic = .false.
       if (basp%bessel) return
-      
+
       zval_vps = basp%pseudopotential%zval
       zval = basp%ground_state%z_valence
-      
+
       if (abs(Zval-zval_vps).lt.tiny) return
 
       ndiff = nint(abs(Zval-zval_vps))
@@ -1553,15 +1556,15 @@ c (according to atmass subroutine).
             call die("stopping program")
          endif
          !
-         ! Set the default max l 
+         ! Set the default max l
          !
          basp%lmxo = basp%ground_state%lmax_valence
 
          ! Check whether we need to consider larger l's due to
          ! semicore states.
-         
+
          if (basp%bessel) then
-            ! There are no semicore states 
+            ! There are no semicore states
             nsemic_shells(:) = 0
 
          else if (basp%synthetic) then
@@ -1580,11 +1583,11 @@ c (according to atmass subroutine).
      $                                 basp%ground_state%n(0:3),
      $                                 nsemic_shells)
          endif
-         
+
          do l=0,ubound(nsemic_shells,dim=1)
             if (nsemic_shells(l) > 0) basp%lmxo = max(l,basp%lmxo)
          enddo
-         
+
          ! Check whether we need to consider larger l's due to
          ! polarization orbitals (this is a new behavior -- in the
          ! case of perturbative pol orbs, the highest-l shell will remain empty)
@@ -1605,7 +1608,7 @@ c (according to atmass subroutine).
                ! Check whether there are already other (semicore) shells
                ! In that case, the pol orb will have a node. The algorithm
                ! to generate it is not robust enough, so, if the fallback has
-               ! been enabled (it is not by default), we switch to generating
+               ! been enabled (it is by default), we switch to generating
                ! the orbital explicitly (unless forced by the user in the block)
                if (nsemic_shells(l) >= 1) then
                   if (basp%non_pert_polorbs_fallback) then
@@ -1616,6 +1619,9 @@ c (according to atmass subroutine).
      .                     "Fallback to non-perturbative " //
      $                     "polarization scheme for",
      $                     trim(basp%label)
+                        write(6,'(a)')
+     .                     "Please see the manual if this is not " //
+     $                     "desired in principle"
                      endif
                   endif
                endif
@@ -1623,7 +1629,7 @@ c (according to atmass subroutine).
             endif
             enddo loop_pol2
          endif
-        
+
          allocate (basp%lshell(0:basp%lmxo))
 
          if (basp%basis_size(1:2) .eq. 'sz') nzeta = 1
@@ -1639,7 +1645,7 @@ c (according to atmass subroutine).
             ls%nn = nsh
             !
             allocate(ls%shell(1:nsh))
-            !     
+            !
             ! Inner shells get a single-z orbital
             !
             do i = 1, nsh -1
@@ -1658,7 +1664,7 @@ c (according to atmass subroutine).
                s%nzeta_pol = 0
 
                if (lsoft) then
-                  s%vcte = softPt 
+                  s%vcte = softPt
                   s%rinn = -softRc
                else
                   s%rinn = 0.d0
@@ -1676,12 +1682,12 @@ c (according to atmass subroutine).
                endif
             enddo
             ! Do the final (canonical valence)  shell
-            !  
+            !
             s => ls%shell(nsh)
             call initialize(s)
             s%l = l
             s%n = basp%ground_state%n(l)
-            if (basp%ground_state%occupied(l)) then   
+            if (basp%ground_state%occupied(l)) then
                s%nzeta = nzeta
             else
                s%nzeta = 0  ! This might be a polarization orbital... **, and still be counted as a "shell"
@@ -1696,7 +1702,7 @@ c (according to atmass subroutine).
             s%nzeta_pol = 0
 
             if (lsoft) then
-               s%vcte = softPt 
+               s%vcte = softPt
                s%rinn = -softRc
             else
                s%rinn = 0.d0
@@ -1728,10 +1734,10 @@ c (according to atmass subroutine).
 
          if (basp%basis_size(3:3) .eq. 'p') then
 
-         ! Polarization orbitals are defined so they have the minimum      
-         ! angular momentum l such that there are no occupied orbitals 
-         ! with the same l in the valence shell of the ground-state 
-         ! atomic configuration. They polarize the corresponding l-1    
+         ! Polarization orbitals are defined so they have the minimum
+         ! angular momentum l such that there are no occupied orbitals
+         ! with the same l in the valence shell of the ground-state
+         ! atomic configuration. They polarize the corresponding l-1
          ! shell.
 
          ! note that we go up to l=4 to make the loop simpler.
@@ -1753,7 +1759,7 @@ c (according to atmass subroutine).
 
                ! Note that l goes from 1 to 4
                if ( (.not. basp%ground_state%occupied(l)) ) then
-    
+
                   if (basp%non_perturbative_polorbs) then
                      ls=>basp%lshell(l)
                      nsh = size(ls%shell)
@@ -1766,9 +1772,9 @@ c (according to atmass subroutine).
                      allocate(s%lambda(1:s%nzeta))
                      s%rc(1:s%nzeta) = 0.0d0
                      s%lambda(1:s%nzeta) = 1.0d0
-                     
+
                      s%polarization_shell = .true.
-                     
+
                      ! Optional charge confinement
                      ! for non-perturbative polarization orbitals
                      ! This does not seem to be really necessary for
@@ -1784,7 +1790,7 @@ c (according to atmass subroutine).
      $                       "PAO.Polarization.Charge.Confinement",
      $                       0.0_dp)
                      endif
-                     
+
                      ls_parent=> basp%lshell(l-1)
                      nsh = size(ls_parent%shell) ! Parent is the last (l-1) shell
                      s%shell_being_polarized => ls_parent%shell(nsh)
@@ -1792,11 +1798,11 @@ c (according to atmass subroutine).
                      ls_parent%shell(nsh)%polarized = .false.
                      ls_parent%shell(nsh)%was_polarized = .true.
                      ls_parent%shell(nsh)%nzeta_pol = 0
-                     
+
                      EXIT loop_angmom       ! Polarize only one shell!
                   endif
 
-                  ! Normal treatment 
+                  ! Normal treatment
                   ls=>basp%lshell(l-1)
                   nsh = size(ls%shell) ! Use only the last shell
                   s => ls%shell(nsh)
@@ -1829,7 +1835,7 @@ c (according to atmass subroutine).
          endif
 
       enddo loop
-            
+
       end subroutine autobasis
 
       End module basis_specs
