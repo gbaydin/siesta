@@ -197,6 +197,7 @@ C needed to move data from/to the current distribution to/from the
 C previous ones.
 C
 C ==================================================================
+        use m_mpi_utils, only : barrier
       implicit none
 C     Passed arguments
       integer, optional,  intent(in) :: iDistr
@@ -209,10 +210,9 @@ C     Local variables
       character(len=*), parameter :: errMsg = myName//'ERROR: '
       integer                     :: ii, jj, PY, PZ, PP, ProcessorZ,
      &                               blocY, blocZ, nremY, nremZ,
-     &                               iniY, iniZ, dimY, dimZ, nsize
+     &                               iniY, iniZ, dimY, dimZ
       type(meshDisType),  pointer :: distr
       logical,               save :: firstime=.true.
-      integer, pointer            :: box(:,:,:), mybox(:,:)
 !------------------------------------------------------------------------- BEGIN
       call timer( 'INITMESH', 1 )
 
@@ -292,7 +292,10 @@ C       the vector "wload" among the several processes
           call die( errMsg // 'Wrong parameters' )
         endif
 
+        print*, "DATADISTR", node
         call buildDataDistr( oDistr, nm, wload )
+        print*, "DATADISTRDONE", node
+        call barrier()
 
 #endif
       endif
@@ -349,7 +352,7 @@ C     Local variables
       character(len=*), parameter :: myName =
      &    moduName//'initMeshDistr_explicit '
       character(len=*), parameter :: errMsg = myName//'ERROR: '
-      integer                     :: PP, d_nml(3), ii, jj
+      integer                     :: ii, jj
 #ifdef MPI
       integer :: ierr, se_nml(2,3)
 #endif
@@ -431,9 +434,7 @@ C     Input variables
 C     Local variables
       integer          :: bsize, maxncom
       integer, pointer :: box(:,:)
-      integer          :: ii, jj, imax1, imax2, lsize, Lbox(2,3), nsp
-      integer, pointer :: box1(:,:), box2(:,:), nsize(:)
-      logical          :: inters
+      integer          :: ii, nsp
 !------------------------------------------------------------------------- BEGIN
       tBuffSize = 0
       do ii= 1, ndistr
@@ -765,7 +766,7 @@ C     From clustered to sequential
       real(grid_p), intent(out) :: tbuf(*)
       integer                   :: n
       ! Local variables
-      integer                   :: I1, I2, I3, J1, J2, J3, K1, K2, K3
+      integer                   :: I1, I2, I3, J1, J2, J3, K1
       integer                   :: NN
       integer                   :: lbox(2,3), lsize(3)
       logical                   :: inters
@@ -846,7 +847,7 @@ C     From clustered to sequential
       real(grid_p),  intent(in) :: tbuf(*)
       real(grid_p), intent(out) :: fdst(*)
       ! Local variables
-      integer                   :: I1, I2, I3, J1, J2, J3, K1, K2, K3
+      integer                   :: I1, I2, I3, J1, K1, K2, K3
       integer                   :: NN
       integer                   :: lbox(2,3), lsize(3)
       logical                   :: inters
@@ -960,7 +961,7 @@ C     Passed arguments
       real(grid_p),    intent(in) :: fsrc(*)
       real(grid_p),   intent(out) :: fdst(*)
 C     Local variables
-      integer                     :: ii, nm(3), nsize, ind, ncom,
+      integer                     :: nm(3), nsize, ind, ncom,
      &                               nsp, me, nsrc(3), ndst(3), icom,
      &                               sb_index, csize, ierr,
      &                               nr, ns, index, insm, onsm
@@ -1110,12 +1111,12 @@ C     Local variables
       integer                     :: I1, I2, I3, J1, J2, J3, K1, K2, K3,
      &                               ind, ncom, icom, NSRC(3), NDST(3),
      &                               ME, MaxSize, Xsize, Ysize, Zsize,
-     &                               Lbox(2,3)
+     &                               Lbox(2,3), insm, onsm
       integer, pointer            :: src(:), dst(:), Sbox(:,:),
      &                               Dbox(:,:)
       type(meshDisType),  pointer :: idis, odis
       logical                     :: inters
-      integer,            pointer :: TBUF(:)
+      integer          ,  pointer :: TBUF(:)
 #ifdef MPI
       integer                     :: MPIerror, Status(MPI_Status_Size)
 #endif
@@ -1123,7 +1124,8 @@ C     Local variables
       if (nodes == 1) then
          call die("Called _int version of distMeshData for n=1")
       else
-C       The communications are stored in a triangular structure.
+        ! The communications are stored in a triangular structure.
+
         if (iDistr.gt.oDistr) then
           ind  = ((iDistr-1)*(iDistr-2))/2 + oDistr
           ncom = meshCommu(ind)%ncom
@@ -1138,11 +1140,13 @@ C       The communications are stored in a triangular structure.
 
         idis => meshDistr(iDistr)
         odis => meshDistr(oDistr)
+        insm = idis%nsm
+        onsm = idis%nsm
 
         ME  = Node + 1
 
-C       Compute the maximum size of the buffer needed to transfer data
-C       among the several processes
+        ! Compute the maximum size of the buffer needed to transfer data
+        ! among the several processes
         maxSize = 0
         do icom= 1, ncom
           if (src(icom).ne.dst(icom)) then
@@ -1156,22 +1160,18 @@ C       among the several processes
           endif
         enddo
 
-        if (MaxSize.gt.0) then
+        if ( MaxSize > 0 ) then
           nullify( TBUF )
           call re_alloc( TBUF, 1, MaxSize, 'TBUF', moduName )
         endif
 
         Sbox => idis%box(:,:,ME)
-        NSRC(1) = Sbox(2,1) - Sbox(1,1) + 1
-        NSRC(2) = Sbox(2,2) - Sbox(1,2) + 1
-        NSRC(3) = Sbox(2,3) - Sbox(1,3) + 1
+        NSRC(:) = Sbox(2,:) - Sbox(1,:) + 1
         Dbox => odis%box(:,:,ME)
-        NDST(1) = Dbox(2,1) - Dbox(1,1) + 1
-        NDST(2) = Dbox(2,2) - Dbox(1,2) + 1
-        NDST(3) = Dbox(2,3) - Dbox(1,3) + 1
+        NDST(:) = Dbox(2,:) - Dbox(1,:) + 1
 
-        if (itr.eq.KEEP) then
-C         From sequencial to sequencial
+        if (itr == KEEP) then
+          ! From sequencial to sequencial
           do icom= 1, ncom
             Sbox => idis%box(:,:,src(icom))
             Dbox => odis%box(:,:,dst(icom))
@@ -1179,9 +1179,10 @@ C         From sequencial to sequencial
             Xsize = Lbox(2,1) - Lbox(1,1) + 1
             Ysize = Lbox(2,2) - Lbox(1,2) + 1
             Zsize = Lbox(2,3) - Lbox(1,3) + 1
+
             if (src(icom).eq.ME) then
               if (dst(icom).eq.ME) then
-C               SRC and DST are the current process
+                ! SRC and DST are the current process
                 J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)
                 K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)
                 do I3 = 1, Zsize
@@ -1202,7 +1203,7 @@ C               SRC and DST are the current process
                   K3 = K3 + NDST(1)*NDST(2)
                 enddo
               else
-C               We should send data to process dst(icom)-1
+                ! We should send data to process dst(icom)-1
                 J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)
                 K1 = 1
                 do I3 = 1, Zsize
@@ -1218,6 +1219,7 @@ C               We should send data to process dst(icom)-1
                   enddo
                   J3 = J3 + NSRC(1)*NSRC(2)
                 enddo
+                print*, "MPISEND", node, dst(icom)-1
 #ifdef MPI
                 call MPI_Send( TBUF, Xsize*Ysize*Zsize,
      &                         MPI_Integer, dst(icom)-1, 1,
@@ -1225,7 +1227,8 @@ C               We should send data to process dst(icom)-1
 #endif
               endif
             else
-C             We should receive data from process src(icom)-1
+              ! We should receive data from process src(icom)-1
+              print*, "MPIRECV", node, src(icom)-1
 #ifdef MPI
               call mpi_recv( TBUF, Xsize*Ysize*Zsize,
      &                       MPI_Integer, src(icom)-1, 1,
@@ -1247,6 +1250,7 @@ C             We should receive data from process src(icom)-1
                 K3 = K3 + NDST(1)*NDST(2)
               enddo
             endif
+
           enddo
         else
           if (Node.eq.0) then
@@ -2278,20 +2282,12 @@ C     Local variables
 !--------------------------------------------------------------------------- END
       end subroutine gathExtMeshData
 
-      function inters( box, cBox, nsm1, nsm2 ) result(v)
+      function inters( box, cBox ) result(v)
       implicit none
-      integer, intent(in) :: box(2,3), cBox(2,3)
-      integer, intent(in), optional :: nsm1, nsm2
-
-      integer  :: obox(2,3)
-      logical  :: v, intersec
-
-      if ( (present(nsm1)) .and. (present(nsm2)) ) then
-        call boxIntersection(box, cbox, obox, intersec, nsm1, nsm2)
-      else
-        call boxIntersection(box, cbox, obox, intersec)
-      endif
-      v = intersec
+      integer    :: box(2,3), cBox(2,3)
+      logical    :: v
+      v = .not. ( ANY(box(1,:).gt.cBox(2,:)) .or.
+     &            ANY(box(2,:).lt.cBox(1,:)) )
       end function inters
 
       function contained( box, cBox ) result(v)
@@ -2419,7 +2415,6 @@ C     Local variables
 
       recursive function getTotal( this ) result(v)
       use m_mpi_utils, only : globalize_sum
-      use mpi_siesta,  only : MPI_Comm_World
       implicit none
       class(wloadBOX) :: this
       integer(i8b)    :: v, v_in
@@ -2429,7 +2424,6 @@ C     Local variables
 
       recursive function getWload( this, cBox, cdir ) result(v)
       use m_mpi_utils, only : globalize_sum
-      use mpi_siesta,  only : MPI_Comm_World
       implicit none
       class(wloadBOX) :: this
       integer         :: cBox(2,3), cdir
@@ -2525,7 +2519,7 @@ C     Use a linear interpolation to find cut point
       do while(last-frst.gt.1)
         i = i + 1
         obj = frst + NINT(REAL((last-frst)*
-     &    (owload-fwload))/(lwload-fwload))
+     &    (owload-fwload),kind=dp)/(lwload-fwload))
         if (obj==frst) then
           obj = frst + 1
         else if (obj==last) then
@@ -2684,12 +2678,17 @@ C     Local variables
 C     Initiallize a recursive box containing all the domain
       dbox(1,:) = 1
       dbox(2,:) = nm
+      print*, "INITREBOX", node
       call reBox%INIT( dBox, NODES )
 C     Initiallize a recursive box containing local domain workload
       box => iDistr%box(:,:,NODE+1)
       call wlBox%INIT( box, wload )
+      print*, "WBOXIN", node
+      call flush()
 C     Split the global domain, using the local work load array
       call reBox%recSplit( wlBox, wlBox%getTotal( ) )
+      print*, "RECSPLIT", node
+      call flush()
 C     Extract the new data distribution
       ii = reBox%ExtractBoxes( oDistr )
 C      ii = reBox%PrintBoxes( wlBox )
@@ -2697,11 +2696,15 @@ C      ii = reBox%PrintBoxes( wlBox )
 C     Precompute the communications needed to move data between the new data
 C     distribution and the previous ones.
       jj = ((index-2)*(index-1))/2 + 1
+      print*, "DO CMC", node, index
+      call flush()
       do ii=1, index-1
         iDistr => meshDistr(ii)
         call compMeshComm( iDistr, oDistr, meshCommu(jj) )
         jj = jj + 1
       enddo
+      print*, "CMCDONE", node
+      call flush()
 
       call reBox%FREE( )
       call wlBox%FREE( )
@@ -2735,7 +2738,6 @@ C    * 3 ...
 C
 C ==================================================================
       subroutine compMeshComm( distr1, distr2, mcomm )
-      use scheComm
       implicit none
 C     Passed arguments
       type(meshDisType),   intent(in) :: distr1, distr2
@@ -2753,60 +2755,71 @@ C     Local variables
       ncom = 0
       sbox => distr1%box(:,:,NODE+1)
       rbox => distr2%box(:,:,NODE+1)
-      if ( inters( sbox, rbox, distr1%nsm, distr2%nsm ) ) then
+      if ( inters( sbox, rbox ) ) then
         ncom = ncom + 1
         src(ncom) = NODE+1
         dst(ncom) = NODE+1
       endif
       fac2 = 1
+
       do ii = 0, NODES-2
         i2 = ISHFT(ii,-1)+1
         IB = ISHFT(i2,1)
         fac1 = MERGE(1,-1,MOD(NODE,IB)/I2==0)
+
         oNode = NODE + (ii/2+1)*fac1*fac2
-        if (oNode.lt.0) oNode = oNode + NODES
-        if (oNode.ge.NODES) oNode = oNode - NODES
-        if (NODE.lt.oNODE) then
+        if (oNode < 0)      oNode = oNode + NODES
+        if (oNode >= NODES) oNode = oNode - NODES
+
+        if ( NODE < oNODE ) then
           sbox => distr1%box(:,:,NODE+1)
           rbox => distr2%box(:,:,oNODE+1)
-          if ( inters( sbox, rbox, distr1%nsm, distr2%nsm ) ) then
+          if ( inters( sbox, rbox ) ) then
             ncom = ncom + 1
             src(ncom) = NODE+1
             dst(ncom) = oNODE+1
           endif
           sbox => distr1%box(:,:,oNODE+1)
           rbox => distr2%box(:,:,NODE+1)
-          if ( inters( sbox, rbox, distr1%nsm, distr2%nsm ) ) then
+          if ( inters( sbox, rbox ) ) then
             ncom = ncom + 1
             src(ncom) = oNODE+1
             dst(ncom) = NODE+1
           endif
+
         else
           sbox => distr1%box(:,:,oNODE+1)
           rbox => distr2%box(:,:,NODE+1)
-          if ( inters( sbox, rbox, distr1%nsm, distr2%nsm ) ) then
+          if ( inters( sbox, rbox ) ) then
             ncom = ncom + 1
             src(ncom) = oNODE+1
             dst(ncom) = NODE+1
           endif
           sbox => distr1%box(:,:,NODE+1)
           rbox => distr2%box(:,:,oNODE+1)
-          if ( inters( sbox, rbox, distr1%nsm, distr2%nsm ) ) then
+          if ( inters( sbox, rbox ) ) then
             ncom = ncom + 1
             src(ncom) = NODE+1
             dst(ncom) = oNODE+1
           endif
+
         endif
         fac2 = -fac2
       enddo
 
-C     Save data in the comm structure
+
+      ! Save data in the comm structure
       nullify( mcomm%src, mcomm%dst )
       call re_alloc( mcomm%src, 1, ncom, 'mcomm%src', moduName )
       call re_alloc( mcomm%dst, 1, ncom, 'mcomm%dst', moduName )
       mcomm%src = src(:ncom)
       mcomm%dst = dst(:ncom)
       mcomm%ncom = ncom
+
+      print*, "COMMNODE", node, "TOTAL", ncom
+      do ii = 1, ncom
+        print*, "COMMNODE", node, "COMM", ii, src(ii)-1, dst(ii)-1
+      enddo
 
       call de_alloc( src, 'src', moduName )
       call de_alloc( dst, 'dst', moduName )
