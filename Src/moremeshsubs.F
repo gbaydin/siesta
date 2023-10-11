@@ -851,10 +851,9 @@ C     From clustered to sequential
       integer                   :: lbox(2,3), lsize(3)
       logical                   :: inters
 
-      call boxIntersection( Sbox, Dbox, Lbox, inters, insm, onsm )
-
       if (itr==1) then
         ! From clustered to sequential
+        call boxIntersection( Sbox, Dbox, Lbox, inters )
         J1 = 1
         K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*nsm
         do I3 = Lbox(1,3), Lbox(2,3)
@@ -874,6 +873,7 @@ C     From clustered to sequential
         enddo
       else if (itr==-1) then
         ! From sequencial to clustered
+        call boxIntersection( Sbox, Dbox, Lbox, inters )
         J1 = 1
         K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*nsm
         do I3 = Lbox(1,3), Lbox(2,3)
@@ -893,6 +893,7 @@ C     From clustered to sequential
         enddo
       else
         ! From sequencial to sequencial or from clustered to clustered
+        call boxIntersection( Sbox, Dbox, Lbox, inters, insm, onsm )
         Lsize = Lbox(2,:) - Lbox(1,:) + 1
         J1 = 1
         K3 = (Lbox(1,3) - (Dbox(1,3)-1)*onsm-1)*NDST(1)*NDST(2)
