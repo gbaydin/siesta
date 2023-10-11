@@ -67,6 +67,9 @@
      &                              setup_wf_kpoints
       use m_new_dm,           only: get_allowed_history_depth
       use m_object_debug,     only: set_object_debug_level
+      use siesta_cml
+      use gridXC,  only : getXC=>gridxc_getXC   ! Returns the XC functional to be used
+
 #ifdef DEBUG_XC
       USE siestaXC, only: setDebugOutputUnit
 #endif /* DEBUG_XC */
@@ -89,6 +92,10 @@
       use flook_siesta, only : slua_init, slua_call, LUA_INITIALIZE
 #endif
 
+#ifdef SIESTA__WANNIER90
+      use m_w90_wrapper,   only: setup_w90_wrapper
+#endif
+
 #ifdef NCDF_4
       use netcdf_ncdf
 #endif
@@ -102,6 +109,7 @@
 #ifdef MPI
       logical :: initialized
       integer :: MPIerror  ! Return error code in MPI routines
+      integer :: MPI_compare_result 
 #endif
       real(dp):: veclen       ! Length of a unit-cell vector
       integer :: i, is, ispin, n_dm_items
@@ -114,6 +122,14 @@
       integer :: npSIESTA
       external :: read_options
       external :: reset_messages_file
+
+      integer :: nf, nXCfunc
+      integer, parameter :: MaxFunc = 10
+      character(len=20) :: XCauth(MaxFunc)
+      character(len=20) :: XCfunc(MaxFunc)
+      real(dp) :: XCweightX(MaxFunc)
+      real(dp) :: XCweightC(MaxFunc)
+      character(len=2) :: idx_string
 
 !---------------------------------------------------------------------- BEGIN
 ! Initialise MPI unless siesta is running as a subroutine
@@ -309,6 +325,28 @@ C     Initialise MPI and set processor number
 #else
       call gridxc_init()
 #endif
+
+!     Write exchange-correlation functional to .cml file
+      call getXC( nXCfunc, XCfunc, XCauth, XCweightX, XCweightC )
+
+      if ( cml_p ) then
+        call cmlStartPropertyList(xf=mainXML, title='XC.Mix',
+     .                              dictRef='siesta:xc')
+        do nf = 1,nXCfunc
+          write(idx_string, "(I0.2)") nf
+          call cmlStartPropertyList(mainXML, id=idx_string)
+          call cmlAddProperty(xf=mainXML, dictRef='siesta:xc_func',
+     .                    title='Functional', value=trim(XCfunc(nf)))
+          call cmlAddProperty(xf=mainXML, dictRef='siesta:xc_auth',
+     .                    title='Authors', value=trim(XCauth(nf)))
+          call cmlAddProperty(xf=mainXML, dictRef='siesta:weight_ex',
+     .                    title='Weight(Ex)', value=XCweightX(nf))
+          call cmlAddProperty(xf=mainXML, dictRef='siesta:weight_ec',
+     .                    title='Weight(Ec)', value=XCweightC(nf))
+          call cmlEndPropertyList(xf=mainXML)
+        enddo
+        call cmlEndPropertyList(xf=mainXML)
+      endif
 
 !     Initialise force field component
       call inittwobody( )
@@ -652,6 +690,19 @@ C     Initialise MPI and set processor number
 
       ! Call a preprocess step right after initialization
       call slua_call(LUA,LUA_INITIALIZE)
+
+#endif
+
+!     Initialize WANNIER90 to be run directly in SIESTA
+#ifdef SIESTA__WANNIER90
+      if( w90_wrapper_processing ) then
+!
+!       Set up all the variables required to run WANNIER90 within SIESTA
+!       (not as a postprocessing tool)
+!       At this step, these variables are only known at the IONode
+!
+        call setup_w90_wrapper()
+      endif
 
 #endif
 

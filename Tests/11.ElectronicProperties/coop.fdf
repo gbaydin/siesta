@@ -1,0 +1,6 @@
+%include ../../basejob.fdf
+SystemLabel     coop
+
+COOP.write    T
+WFS.EnergyMax 10.0 eV
+

@@ -1,0 +1,5 @@
+%include ../../basejob.fdf
+SystemLabel     denchar
+
+Write.Denchar T
+

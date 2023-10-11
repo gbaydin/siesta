@@ -74,7 +74,7 @@ module m_cite
   ! Increment this after having added a new
   ! citation!
   ! OTHERWISE YOU WILL EXPERIENCE A SEG-FAULT.
-  integer, parameter :: N_citations = 10
+  integer, parameter :: N_citations = 16
 
   private
 
@@ -89,6 +89,7 @@ module m_cite
   integer, parameter :: LEN_JOURNAL = 128
   integer, parameter :: LEN_VOLUME = 32
   integer, parameter :: LEN_ISSUE = 32
+  integer, parameter :: LEN_PAGE  = 32
 
   type citation
     character(len=LEN_COMMENT) :: comment = STR_NULL
@@ -101,6 +102,7 @@ module m_cite
     integer :: year = 0
     character(len=LEN_VOLUME) :: volume = STR_NULL
     character(len=LEN_ISSUE) :: issue = STR_NULL
+     character(len=LEN_PAGE) :: page = STR_NULL
     character(len=LEN_CITEKEY) :: cite_key = STR_NULL
     character(len=LEN_DOI) :: doi = STR_NULL
     integer :: ID = 0
@@ -218,6 +220,24 @@ contains
       case ( "10.1088/0953-8984/24/8/086005" )
         ! Off-site SOC
         lID = 10
+      case ( "10.1103/PhysRevB.56.12847" )
+        ! Maximally Localized Wannier Function Paper
+        lID = 11
+      case ( "10.1016/j.cpc.2014.05.003" )
+        ! Wannier90 paper
+        lID = 12
+      case ( "arXiv/cond-mat/0407677" )
+        ! Lowdin orthogonalization
+        lID = 13
+      case ( "10.1088/1361-648x/ab51ff" )
+        ! Wannier90 paper (version 3.0.0)
+        lID = 14
+      case ( "10.1103/RevModPhys.84.1419" )
+        ! MLWF review
+        lID = 15
+      case ( "10.1103/PhysRevB.106.155401" )
+        ! Bulk-bias
+        lID = 16
       end select
 
     end if
@@ -228,11 +248,14 @@ contains
     case ( 1 )
       ! Siesta paper
       cit%comment = "Primary SIESTA paper"
+       cit%author = "J. M. Soler and E. Artacho and J. D. Gale and A. Garcia and J. Junquera and P. Ordejon and D. Sanchez-Portal"
+       cit%title = "The SIESTA method for ab initio order-N materials simulations"
       cit%doi = "10.1088/0953-8984/14/11/302"
       cit%journal = "Journal of Physics: Condensed Matter"
       cit%year = 2002
       cit%volume = "14"
       cit%issue = "11"
+       cit%page = "2745"
       cit%cite_key = "Soler2002"
 
     case ( 2 )
@@ -337,6 +360,86 @@ contains
       cit%cite_key = "Cuadrado2012"
       cit%doi = "10.1088/0953-8984/24/8/086005"
 
+    case ( 11 )
+       ! Maximally Localized Wannier Function Paper
+       cit%comment = "Maximally Localized Wannier Function paper"
+       cit%author = "N. Marzari and D. Vanderbilt"
+       cit%title = "Maximally localized generalized Wannier functions for composite energy bands"
+       cit%doi = "10.1103/PhysRevB.56.12847"
+       cit%journal = "Physical Review B"
+       cit%year = 1997
+       cit%volume = "56"
+       cit%issue = "20"
+       cit%page = "12847"
+       cit%cite_key = "Marzari1997"
+       
+    case ( 12 )
+       ! Wannier90 paper
+       cit%comment = "Wannier90 paper"
+       cit%author = "A. A. Mostofi and J. R. Yates and G. Pizzi and Y.-S. Lee and I. Souza and D. Vanderbilt and N. Marzari"
+       cit%title = "An updated version of wannier90: A tool for obtaining maximally-localised Wannier functions"
+       cit%doi = "10.1016/j.cpc.2014.05.003"
+       cit%journal = "Comput. Phys. Commun."
+       cit%year = 2014
+       cit%volume = "185"
+       cit%issue = "8"
+       cit%page = "2309"
+       cit%cite_key = "Wannier90"
+
+    case ( 13 )
+       ! article with the explanation of the Lowdin orthonormalization 
+       ! is explained
+       cit%comment = "Lowdin orthonormalization"
+       cit%author = "J. Iniguez and T. Yildirim"
+       cit%title = "Unusual structural tuning of magnetism in cuprate perovskites"
+       cit%doi = "https://arxiv.org/pdf/cond-mat/0407677v1.pdf"
+       cit%journal = "arXiv:cond-mat/0407677"
+       cit%year = 2004
+       cit%volume = ""
+       cit%issue = ""
+       cit%page = ""
+       cit%cite_key = "Lowdin"
+
+    case ( 14 )
+       ! article describing the Wannier90 code, version 3.X
+       cit%comment = "Wannier90 paper, version 3.X"
+       cit%author = "G. Pizzi et al."
+       cit%title = "Wannier90 as a community code: new features and applications"
+       cit%doi = "10.1088/1361-648x/ab51ff"
+       cit%journal = "J. Phys.: Condens. Matter"
+       cit%year = 2020
+       cit%volume = "32"
+       cit%issue = "16"
+       cit%page = "165902"
+       cit%cite_key = "Wannier90-v3.0.0"
+       
+    case ( 15 )
+       ! review on Maximally Localized Wannier function
+       cit%comment = "Review paper on Maximally Localized Wannier functions"
+       cit%author = "N. Marzari et al."
+       cit%title = "Maximally localized Wannier functions: Theory and applications"
+       cit%doi = "10.1103/RevModPhys.84.1419"
+       cit%journal = "Rev. Mod. Phys."
+       cit%year = 2012
+       cit%volume = "84"
+       cit%issue = "4"
+       cit%page = "1419"
+       cit%cite_key = "MLWF-review"
+       
+    case ( 16 )
+      ! Bulk-bias
+      cit%comment = "Bulk-bias calculations"
+      cit%title = "Simple approach to current-induced bond weakening &
+          &in ballistic conductors"
+      cit%author = "Papior, N. and Leitherer, S. and Brandbyge, M."
+      cit%journal = "Physical Review B"
+      cit%year = 2022
+      cit%volume = "106"
+      cit%issue = "155401"
+      cit%cite_key = "Papior22BulkBias"
+      cit%doi = "10.1103/PhysRevB.106.155401"
+
+
     case default
       ! Not found
       cit%ID = 0
@@ -393,6 +496,10 @@ contains
     if ( cit%issue /= STR_NULL ) then
       write(iu, '(t3,3a)') &
           'issue = {',trim(cit%issue),'},'
+    end if
+    if ( cit%page  /= STR_NULL ) then
+       write(iu, '(t3,3a)') &
+            'page = {',trim(cit%page),'},'
     end if
     if ( cit%doi /= STR_NULL ) then
       write(iu, '(t3,3a)') &

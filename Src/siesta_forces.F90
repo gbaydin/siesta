@@ -103,6 +103,11 @@ contains
 
     use m_initwf, only: initwf
 
+#ifdef SIESTA__WANNIER90
+    use w90_wrapper_types, only: compute_chempotwann
+    use w90_wrapper_types, only: compute_chempotwann_after_scf
+#endif
+
     integer, intent(inout)  :: istep
 
     integer :: iscf
@@ -351,7 +356,7 @@ contains
              call compute_max_diff(Hold, H, dHmax)
              
           else
-             
+
              call setup_hamiltonian( iscf )
              call compute_max_diff(Hold, H, dHmax)
                           
@@ -366,7 +371,6 @@ contains
           ! Calculate current charge based on the density matrix
           call dm_charge(spin, DM_2D, S_1D, Qcur)
           dQ = Qcur - Qtot
-
           call compute_energies( iscf )
           if ( mix_charge ) then
              call compute_charge_diff( drhog )
@@ -386,6 +390,7 @@ contains
                dDmax, dHmax, dEmax, dQ, &
                conv_harris, conv_freeE, &
                SCFconverged )
+
           
           ! ** Check this heuristic
           if ( mixH ) then
@@ -431,6 +436,35 @@ contains
           end if
 
           if ( monitor_forces_in_scf ) call compute_forces()
+
+#ifdef SIESTA__WANNIER90
+          if( SCFconverged .and. compute_chempotwann .and. &
+ &             (.not. compute_chempotwann_after_scf) ) then
+            if ( IONode ) then
+               write(*,"(/,a)") &
+ &               "siesta_forces: Switching the computation of the "
+               write(*,"(a)")   &
+ &               "siesta_forces:   Hamiltonian matrix elements from the"
+               write(*,"(a)")   &
+ &               "siesta_forces:   chemical potential on the Wannier functions."
+               write(*,"(a)")   &  
+ &               "siesta_forces: Initiating self-consistency cicles again"
+               write(*,"(a)")   &
+ &               "siesta_forces:   adding the new hamiltonian matrix elements"
+               write(*,"(a)")   &
+ &               "siesta_forces:   assuming frozen shape of the Wanniers" 
+               write(*,"(a,/)")   &
+ &               "siesta_forces:   obtained after the first SCF" 
+            end if
+            compute_chempotwann_after_scf  = .true.
+            SCFconverged                   = .false.
+            mix_scf_first                  = .false.
+            iscf                           = 0
+            call timer( timer_str_scf, 2 )
+            call print_timings( first_scf, istep == inicoor )
+            cycle
+          endif
+#endif
 
           ! Mix_after_convergence preserves the old behavior of
           ! the program.

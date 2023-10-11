@@ -117,6 +117,14 @@
          iwf(1:nk,j) = wfs_band_min - 1 + j
       enddo
 
+!!     For debugging
+!      write(6,*)' nwfs = ', nwfs
+!      write(6,*)' nwfslist = ', nwflist
+!      do j=1, nwfs
+!         write(6,*) ' iwf = ', iwf(1:nk,j) 
+!      enddo
+!!     End debugging
+
 !     The energy window, if allowed, will take effect inside the routine
 !     that writes to file, as the energies are not yet known
 
@@ -232,7 +240,7 @@ C Check syntax
             if (nr .ne. 3) then
               write(msg,'(a,/,a)')
      .          'writewave: syntax ERROR in %block WaveFuncKPoints:',
-     .          trim(fdf_getline(bfdf%mark))
+     .          trim(pline%line)
               call die(msg)
             endif
 
@@ -249,7 +257,7 @@ C Check that line contains 'from', 'to' and maybe 'step'
               if ((nn .ne. 2) .and. (nn .ne. 3)) then
                 write(msg,'(a,/,a)')
      .            'writewave: syntax ERROR in %block WaveFuncKPoints:',
-     .            trim(fdf_getline(bfdf%mark))
+     .            trim(pline%line)
                 call die(msg)
               endif
               name1 = fdf_bnames(pline,1)
@@ -258,14 +266,14 @@ C Check that line contains 'from', 'to' and maybe 'step'
               if (name1 .ne. 'from' .or. name2 .ne. 'to') then
                 write(msg,'(a,/,a)')
      .            'writewave: syntax ERROR in %block WaveFuncKPoints:',
-     .            trim(fdf_getline(bfdf%mark))
+     .            trim(pline%line)
                 call die(msg)
               endif
               if (nn .eq. 3) then
                 if (name3 .ne. 'step') then
                   write(msg,'(a,/,a)')
      .             'writewave: syntax ERROR in %block WaveFuncKPoints:',
-     .             trim(fdf_getline(bfdf%mark))
+     .             trim(pline%line)
                   call die(msg)
                 endif
               endif
@@ -297,7 +305,7 @@ C #X.XXX #Y.YYY #Z.ZZZ
 C Bad syntax
             write(msg,'(a,/,a)')
      .        'writewave: syntax ERROR in %block WaveFuncKPoints:',
-     .        trim(fdf_getline(bfdf%mark))
+     .        trim(pline%line)
             call die(msg)
           endif
         enddo
@@ -659,8 +667,10 @@ C This is the only exit point
       use parallelsubs, only : GlobalToLocalOrb, WhichNodeOrb
       use units,        only : eV
       use kpoint_scf_m, only: kpoint_scf
+      use siesta_options, only:  w90_wrapper_processing
 #ifdef MPI
       use mpi_siesta
+      use parallelsubs, only : set_blocksizedefault
 #endif
 
       implicit          none
@@ -680,6 +690,9 @@ C  Internal variables .............................................
       integer  BNode, iie, iw, indwf, j, ind, iu
       integer  :: blocksize_saved
       integer number_of_wfns
+      integer blocksizeincbands_wannier
+      integer blocksizesave
+      logical wwfsave
       integer, allocatable  :: ind_wfn(:)
       real(dp)  :: kpoint_weight
       real(SP), dimension(:,:), allocatable :: aux   !! NOTE SP
@@ -703,6 +716,20 @@ C Allocate auxiliary arrays
          endif
       endif
 
+C Set BlockSize.
+C It might be different from the usual value if the 
+C Wannier functions are going to be printed instead of the bands
+#ifdef MPI
+      if( w90_wrapper_processing ) then
+        call set_blocksizedefault( Nodes,nuo,blocksizeincbands_wannier )
+        blocksizesave = Module_Blocksize
+        Module_Blocksize     = blocksizeincbands_wannier
+
+        wwfsave = wwf
+        wwf     = .false.
+      endif
+#endif
+
 C Find file name, and open for Node 0
 
       if (Node .eq. 0) then
@@ -710,6 +737,7 @@ C Find file name, and open for Node 0
         open(iu,file=wfs_filename,form="unformatted",position='append',
      .        status='old')
       endif
+
 
       if (wfs_energy_window) then  
          allocate(ind_wfn(nwflist(ik)))
@@ -851,10 +879,13 @@ C eigenvector is now stored in aux in Node 0, and can be printed
            write(iu) indwf
            write(iu) eo(indwf)/eV
            write(iu) (aux(1:,j), j=1,nuotot)
+!!         For debugging
+!          write(6,*) (aux(1:,j), j=1,nuotot)
+!!         End debugging
         endif
 
       enddo
-      
+
 C Close output file
 
       if (Node .eq. 0) then
@@ -863,6 +894,13 @@ C Close output file
 
       ! Restore blocksize value in module
       Module_blocksize = blocksize_saved
+
+#ifdef MPI
+      if( w90_wrapper_processing ) then
+        Module_Blocksize = blocksizesave
+        wwf = wwfsave 
+      endif
+#endif
 
 C Deallocate auxiliary arrays
 

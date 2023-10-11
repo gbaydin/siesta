@@ -1,0 +1,5 @@
+%include ../../basejob.fdf
+SystemLabel     kp_file
+
+kGrid.File kp_file.KP
+

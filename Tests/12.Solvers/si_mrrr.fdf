@@ -1,0 +1,5 @@
+%include ../../basejob.fdf
+SystemLabel     si_mrrr
+
+Diag.Algorithm MRRR
+

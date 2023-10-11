@@ -1,0 +1,892 @@
+Siesta Version  : 5.0.0-alpha-123-gfb8fd7d02
+Architecture    : ----
+Compiler version: GNU-11.4.0
+Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
+PP flags        : ----
+Libraries       : ----
+Parallelisations: none
+GEMM3M support
+NetCDF support
+NetCDF-4 support
+Lua support
+
+Runtime information:
+* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/04.SCFMixing/work/pulay
+* Running in serial mode.
+>> Start of run:  28-SEP-2023  15:35:44
+
+                           *********************** 
+                           *  WELCOME TO SIESTA  * 
+                           *********************** 
+
+reinit: Reading from standard input
+reinit: Dumping input in INPUT_TMP.38059
+************************** Dump of input data file ****************************
+%include ../../basejob.fdf
+SystemLabel        pulay
+Mixer.Debug.MPI
+SCF.Mixer.Weight 0.01
+SCF.Mixer.History 6
+%block SCF.Mixers
+  pulay
+  pulay-GR
+%endblock
+%block SCF.Mixer.pulay
+  method pulay
+  iterations 12
+  next pulay-GR
+%endblock
+%block SCF.Mixer.pulay-GR
+  method pulay
+  variant GR
+  iterations 12
+  next pulay
+%endblock
+************************** End of input data file *****************************
+
+reinit: -----------------------------------------------------------------------
+reinit: System Name: Linear Fe3 cluster.
+reinit: -----------------------------------------------------------------------
+reinit: System Label: pulay
+reinit: -----------------------------------------------------------------------
+
+initatom: Reading input for the pseudopotentials and atomic orbitals ----------
+Species number:   1 Atomic number:   26 Label: Fe_nc
+
+
+---- Processing specs for species: Fe_nc
+Ground state valence configuration:   4s02  3d06
+Reading pseudopotential information in formatted form from:
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/Fe_nc.psf
+
+---- Pseudopotential check for Fe
+
+Pseudized shells:
+4s( 1.00) rc: 2.00
+4p( 0.00) rc: 2.00
+3d( 7.00) rc: 2.00
+4f( 0.00) rc: 2.00
+Valence configuration for ps generation: (assumed as above)
+For Fe_nc, standard SIESTA heuristics set lmxkb to 3
+ (one more than the basis l, including polarization orbitals).
+Use PS.lmax or PS.KBprojectors blocks to override.
+
+<basis_specs>
+===============================================================================
+Fe_nc                Z=  26    Mass=  55.845        Charge= 0.17977+309
+Lmxo=2 Lmxkb= 3    BasisType=split      Semic=F
+L=0  Nsemic=0  Cnfigmx=4
+          i=1  nzeta=1  polorb=0  (4s)
+            splnorm:   0.15000    
+               vcte:    40.000    
+               rinn:  -0.90000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    0.0000    
+            lambdas:    1.0000    
+L=1  Nsemic=0  Cnfigmx=4
+          i=1  nzeta=0  polorb=0  (4p)  (empty shell (??) )
+L=2  Nsemic=0  Cnfigmx=3
+          i=1  nzeta=1  polorb=0  (3d)
+            splnorm:   0.15000    
+               vcte:    40.000    
+               rinn:  -0.90000    
+               qcoe:    0.0000    
+               qyuk:    0.0000    
+               qwid:   0.10000E-01
+                rcs:    0.0000    
+            lambdas:    1.0000    
+-------------------------------------------------------------------------------
+L=0  Nkbl=1  erefs: 0.17977+309
+L=1  Nkbl=1  erefs: 0.17977+309
+L=2  Nkbl=1  erefs: 0.17977+309
+L=3  Nkbl=1  erefs: 0.17977+309
+===============================================================================
+</basis_specs>
+
+Using PAO.SplitTailNorm
+atom: Called for Fe_nc                 (Z =  26)
+Maximum radius (at nrval) set to   50.00000 8518
+
+read_vps: Pseudopotential generation method:
+read_vps: ATM3      Troullier-Martins                       
+Valence charge in pseudo generation:    8.00000
+
+read_vps: Pseudopotential includes a core correction:
+read_vps: Pseudo-core for xc-correction
+
+xc_check: Exchange-correlation functional:
+xc_check: Ceperley-Alder
+V l=0 = -2*Zval/r beyond r=  2.8472
+V l=1 = -2*Zval/r beyond r=  2.8472
+V l=2 = -2*Zval/r beyond r=  2.8472
+V l=3 = -2*Zval/r beyond r=  2.8472
+All V_l potentials equal beyond r=  1.9894
+This should be close to max(r_c) in ps generation
+All pots = -2*Zval/r beyond r=  2.8472
+Using large-core scheme (fit) for Vlocal
+
+atom: Estimated core radius    2.84716
+Fit of Vlocal with continuous 2nd derivative
+Fitting vlocal at       1.9954
+Choosing vlocal chloc cutoff:***  3.100644
+qtot up to nchloc:    8.00000259
+atom: Maximum radius for chlocal:    3.10064
+atom: Maximum radius for r*vlocal+2*Zval:    3.10064
+
+KBgen: Kleinman-Bylander projectors: 
+GHOST: No ghost state for L =  0
+   l= 0   rc=  1.991366   el= -0.319855   Ekb=  3.826230   kbcos=  0.253712
+GHOST: No ghost state for L =  1
+   l= 1   rc=  2.019582   el= -0.070931   Ekb=  3.335986   kbcos=  0.155791
+GHOST: No ghost state for L =  2
+   l= 2   rc=  1.989365   el= -0.307264   Ekb=-12.632066   kbcos= -0.657060
+GHOST: No ghost state for L =  3
+   l= 3   rc=  2.015527   el=  0.019538   Ekb= -1.701666   kbcos= -0.006384
+
+KBgen: Total number of Kleinman-Bylander projectors:  16
+atom: -------------------------------------------------------------------------
+
+atom: SANKEY-TYPE ORBITALS:
+
+SPLIT: Orbitals with angular momentum L= 0
+
+SPLIT: Basis orbitals for state 4s
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.010000 Ry
+Split based on tail norm
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    7.355669
+                 energy =   -0.308198
+                kinetic =    0.284874
+    potential(screened) =   -0.593072
+       potential(ionic) =   -5.763042
+
+SPLIT: Orbitals with angular momentum L= 2
+
+SPLIT: Basis orbitals for state 3d
+
+SPLIT: PAO cut-off radius determined from an
+SPLIT: energy shift=  0.010000 Ry
+Split based on tail norm
+
+   izeta = 1
+                 lambda =    1.000000
+                     rc =    4.584362
+                 energy =   -0.296412
+                kinetic =    8.773647
+    potential(screened) =   -9.070058
+       potential(ionic) =  -18.006145
+atom: Total number of Sankey-type orbitals:  6
+
+atm_pop: Valence configuration (for local Pseudopot. screening):
+ 4s( 2.00)                                                            
+ 4p( 0.00)                                                            
+ 3d( 6.00)                                                            
+Vna: chval, zval:    8.00000   8.00000
+
+Vna:  Cut-off radius for the neutral-atom potential:   7.355669
+comcore: Pseudo-core radius Rcore=  3.839063
+
+atom: _________________________________________________________________________
+
+prinput: Basis input 
+
+PAO.BasisType split     
+
+%block ChemicalSpeciesLabel
+    1   26 Fe_nc                   # Species index, atomic number, species label
+%endblock ChemicalSpeciesLabel
+
+%block PAO.Basis                 # Define Basis set
+# WARNING: This information might be incomplete!
+Fe_nc                 2                    # Species label, number of l-shells
+ n=4   0   1                         # n, l, Nzeta 
+   7.356   
+   1.000   
+ n=3   2   1                         # n, l, Nzeta 
+   4.584   
+   1.000   
+%endblock PAO.Basis
+
+prinput: ----------------------------------------------------------------------
+
+Dumping basis to NetCDF file Fe_nc.ion.nc
+coor:   Atomic-coordinates input format  =     Cartesian coordinates
+coor:                                            (in Bohr units)
+
+siesta: Atomic coordinates (Bohr) and species
+siesta:      0.00000   0.00000   3.64400  1        1
+siesta:      0.00000   0.00000   0.00000  1        2
+siesta:      0.00000   0.00000  -3.64400  1        3
+
+siesta: System type = bulk      
+
+initatomlists: Number of atoms, orbitals, and projectors:      3    18    48
+
+siesta: ******************** Simulation parameters ****************************
+siesta:
+siesta: The following are some of the parameters of the simulation.
+siesta: A complete list of the parameters used, including default values,
+siesta: can be found in file out.fdf
+siesta:
+redata: Spin configuration                          = non-collinear
+redata: Number of spin components                   = 4
+redata: Time-Reversal Symmetry                      = F
+redata: Spin spiral                                 = F
+redata: Long output                                 =   F
+redata: Number of Atomic Species                    =        1
+redata: Charge density info will appear in .RHO file
+redata: Write Mulliken Pop.                         = Atomic and Orbital charges
+redata: Matel table size (NRTAB)                    =     1024
+redata: Mesh Cutoff                                 =   150.0000 Ry
+redata: Net charge of the system                    =     0.0000 |e|
+redata: Min. number of SCF Iter                     =        0
+redata: Max. number of SCF Iter                     =     1000
+redata: SCF convergence failure will abort job
+redata: SCF mix quantity                            = Hamiltonian
+redata: Mix DM or H after convergence               =   F
+redata: Recompute H after scf cycle                 =   F
+redata: Mix DM in first SCF step                    =   T
+redata: Write Pulay info on disk                    =   F
+redata: New DM Occupancy tolerance                  = 0.000000000001
+redata: No kicks to SCF
+redata: DM Mixing Weight for Kicks                  =     0.5000
+redata: Require Harris convergence for SCF          =   F
+redata: Harris energy tolerance for SCF             =     0.000100 eV
+redata: Require DM convergence for SCF              =   T
+redata: DM tolerance for SCF                        =     0.000100
+redata: Require EDM convergence for SCF             =   F
+redata: EDM tolerance for SCF                       =     0.001000 eV
+redata: Require H convergence for SCF               =   T
+redata: Hamiltonian tolerance for SCF               =     0.001000 eV
+redata: Require (free) Energy convergence for SCF   =   F
+redata: (free) Energy tolerance for SCF             =     0.000100 eV
+redata: Using DFT-D3 dispersion                     =   F
+redata: Using Saved Data (generic)                  =   F
+redata: Use continuation files for DM               =   F
+redata: Neglect nonoverlap interactions             =   F
+redata: Method of Calculation                       = Diagonalization
+redata: Electronic Temperature                      =   299.9863 K
+redata: Fix the spin of the system                  =   F
+redata: Max. number of TDED Iter                    =        1
+redata: Number of TDED substeps                     =        3
+redata: Dynamics option                             = Single-point calculation
+mix.SCF: Debug messages                          = T
+mix.SCF: Pulay mixing                            = pulay
+mix.SCF:    Variant                              = stable
+mix.SCF:    History steps                        = 6
+mix.SCF:    Linear mixing weight                 =     0.010000
+mix.SCF:    Mixing weight                        =     0.010000
+mix.SCF:    SVD condition                        = 0.1000E-07
+mix.SCF:    Number of mixing iterations          = 12
+mix.SCF:    Following mixer                      = pulay-GR
+mix.SCF: Pulay mixing                            = pulay-GR
+mix.SCF:    Variant                              = GR
+mix.SCF:    History steps                        = 6
+mix.SCF:    Linear mixing weight                 =     0.010000
+mix.SCF:    Mixing weight                        =     0.010000
+mix.SCF:    SVD condition                        = 0.1000E-07
+mix.SCF:    Number of mixing iterations          = 12
+mix.SCF:    Following mixer                      = pulay
+mix.SCF: Spin-component mixing                   all
+redata: Save all siesta data in one NC              =   F
+redata: ***********************************************************************
+
+%block SCF.Mixers
+  pulay
+  pulay-GR
+%endblock SCF.Mixers
+
+%block SCF.Mixer.pulay
+  # Mixing method
+  method pulay
+  variant stable
+
+  # Mixing options
+  weight 0.0100
+  weight.linear 0.0100
+  history 6
+
+  # Continuation options
+  iterations 12
+  next pulay-GR
+%endblock SCF.Mixer.pulay
+
+%block SCF.Mixer.pulay-GR
+  # Mixing method
+  method pulay
+  variant GR
+
+  # Mixing options
+  weight 0.0100
+  weight.linear 0.0100
+  history 6
+
+  # Continuation options
+  iterations 12
+  next pulay
+%endblock SCF.Mixer.pulay-GR
+
+DM_history_depth set to one: no extrapolation allowed by default for geometry relaxation
+Size of DM history Fstack: 1
+Total number of electrons:    24.000000
+Total ionic charge:    24.000000
+
+siesta: k-grid: Number of k-points = 1
+siesta: k-point is Gamma-only
+
+diag: Algorithm                                     = D&C
+diag: Used triangular part                          = Lower
+diag: Absolute tolerance                            =  0.100E-15
+diag: Orthogonalization factor                      =  0.100E-05
+diag: Memory factor                                 =  1.0000
+
+
+ts: **************************************************************
+ts: Save H and S matrices                           =    F
+ts: Save DM and EDM matrices                        =    F
+ts: Only save the overlap matrix S                  =    F
+ts: **************************************************************
+
+************************ Begin: TS CHECKS AND WARNINGS ************************
+************************ End: TS CHECKS AND WARNINGS **************************
+
+
+                     ====================================
+                        Single-point calculation
+                     ====================================
+
+outcell: Unit cell vectors (Ang):
+        6.350127    0.000000    0.000000
+        0.000000    6.350127    0.000000
+        0.000000    0.000000   10.583544
+
+outcell: Cell vector modules (Ang)   :    6.350127    6.350127   10.583544
+outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
+outcell: Cell volume (Ang**3)        :    426.7720
+Gamma-point calculation with interaction between periodic images
+Some features might not work optimally:
+e.g. DM initialization from atomic data
+<dSpData1D:S at geom step 0
+  <sparsity:sparsity for geom step 0
+    nrows_g=18 nrows=18 sparsity=1.0000 nnzs=324, refcount: 7>
+  <dData1D:(new from dSpData1D) n=324, refcount: 1>
+refcount: 1>
+new_DM -- step:     1
+Initializing Density Matrix...
+DM filled with atomic data (user-defined):
+<dSpData2D:DM initialized from atoms
+  <sparsity:sparsity for geom step 0
+    nrows_g=18 nrows=18 sparsity=1.0000 nnzs=324, refcount: 8>
+  <dData2D:DM n=324 m=4, refcount: 1>
+refcount: 1>
+     spin moment: {S} , |S| = {    1.50000    0.00000    0.00000 }     1.50000
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      18
+
+InitMesh: MESH = 48 x 48 x 80 = 184320
+InitMesh: Mesh cutoff (required, used) =   150.000   157.914 Ry
+New grid distribution [1]: sub = 2
+
+stepf: Fermi-Dirac step function
+
+siesta: Program's energy decomposition (eV):
+siesta: Ebs     =       233.382980
+siesta: Eions   =      2102.576618
+siesta: Ena     =        92.089899
+siesta: Ekin    =      2830.136646
+siesta: Enl     =     -1830.437030
+siesta: Eso     =         0.000000
+siesta: Edftu   =         0.000000
+siesta: DEna    =      -119.241817
+siesta: DUscf   =        55.250614
+siesta: DUext   =         0.000000
+siesta: Ex      =     -1119.237717
+siesta: Ec      =       -98.052084
+siesta: Exc     =     -1217.289801
+siesta: EbV     =         0.000000
+siesta: eta*DQ  =         0.000000
+siesta: Emadel  =         0.000000
+siesta: Emeta   =         0.000000
+siesta: Emolmec =         0.000000
+siesta: Ekinion =         0.000000
+siesta: Eharris =     -2221.519245
+siesta: Etot    =     -2292.068105
+siesta: FreeEng =     -2292.162149
+
+        iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
+   scf:    1    -2221.519245    -2292.068105    -2292.162149  0.995856 -9.385094 33.781828
+     spin moment: {S} , |S| = {    1.52849    0.00000   -0.00000 }     1.52849
+mix (0): Pulay
+mix (0): Pulay (initial), alpha = 0.1000E-01
+timer: Routine,Calls,Time,% = IterSCF        1       0.049  16.99
+   scf:    2    -2298.521583    -2295.456764    -2295.547618  0.093184 -9.233019 31.112265
+     spin moment: {S} , |S| = {    1.40963    0.00000    0.00000 }     1.40963
+mix (0): Pulay
+mix (0): n_hist = 2 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.7871E+01, alpha =  0.7871E+01
+   scf:    3    -2292.106488    -2306.914465    -2306.982794  0.317035 -7.619771 19.423955
+     spin moment: {S} , |S| = {    3.05128    0.00000    0.00000 }     3.05128
+mix (0): Pulay
+mix (0): n_hist = 3 / 6
+mix (0): G =   0.010000, sum(alpha) = -.4221E+02, alpha =  -.4692E+02 0.4705E+01
+mix (0): f(x)[coeff] == 0 :   0.9972E+01,0.0000E+00
+   scf:    4    -2190.224266    -2278.922020    -2278.997382  0.700628 -8.415218 40.903501
+     spin moment: {S} , |S| = {    1.61341    0.00000    0.00000 }     1.61341
+mix (0): Pulay
+mix (0): n_hist = 4 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.2126E+02, alpha =  0.1311E+02 0.4803E+01 0.3347E+01
+mix (0): f(x)[coeff] == 0 :   -.7176E+00,0.1845E+01  -.7176E+00,-.1845E+01
+   scf:    5    -2330.176363    -2313.024333    -2313.024333  0.733120 -2.341563 15.537883
+     spin moment: {S} , |S| = {    0.97875    0.00000   -0.00000 }     0.97875
+mix (0): Pulay
+mix (0): n_hist = 5 / 6
+mix (0): G =   0.010000, sum(alpha) = -.4641E+01, alpha =  -.2785E+01 -.6596E+00 -.1124E+01 -.7353E-01
+mix (0): f(x)[coeff] == 0 :   -.2162E+00,0.1582E+01  -.2162E+00,-.1582E+01  -.1485E+02,0.0000E+00
+   scf:    6    -2307.607622    -2324.943050    -2324.943344  0.269960 -3.171637  8.685934
+     spin moment: {S} , |S| = {    1.60500    0.00000   -0.00000 }     1.60500
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = -.2855E+01, alpha =  -.9096E+00 -.4798E+00 -.6802E+00 -.6632E-01 -.7195E+00
+mix (0): f(x)[coeff] == 0 :   0.5593E+00,0.1038E+01  0.5593E+00,-.1038E+01  -.6054E+00,0.7366E+00  -.6054E+00,-.7366E+00
+   scf:    7    -2328.409341    -2327.021781    -2327.021916  0.046799 -3.200082  4.827922
+     spin moment: {S} , |S| = {    1.51988    0.00000   -0.00000 }     1.51988
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = -.7811E+01, alpha =  -.2407E+00 -.4174E+00 -.1394E+00 -.1343E+01 -.5671E+01
+mix (0): f(x)[coeff] == 0 :   0.2583E+00,0.3995E+00  0.2583E+00,-.3995E+00  -.3767E+00,0.2136E+00  -.3767E+00,-.2136E+00
+   scf:    8    -2320.255143    -2325.891112    -2325.891116  0.119941 -2.706026  4.812057
+     spin moment: {S} , |S| = {    1.24020    0.00000   -0.00000 }     1.24020
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = -.1108E+02, alpha =  -.3586E+00 -.2332E+00 -.1585E+01 -.8781E+01 -.1178E+00
+mix (0): f(x)[coeff] == 0 :   0.1031E+00,0.3086E+00  0.1031E+00,-.3086E+00  -.3868E+00,0.0000E+00  -.7440E+02,0.0000E+00
+   scf:    9    -2321.777539    -2323.997001    -2323.997001  0.030780 -2.256910  6.651245
+     spin moment: {S} , |S| = {    1.17197    0.00000   -0.00000 }     1.17197
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = -.2492E+02, alpha =  0.2731E+00 -.1823E+01 -.4664E+01 0.2080E+01 -.2079E+02
+mix (0): f(x)[coeff] == 0 :   -.3389E+00,0.0000E+00  0.1154E+00,0.0000E+00  0.1618E+00,0.5564E+00  0.1618E+00,-.5564E+00
+   scf:   10    -2265.722530    -2310.811493    -2310.811719  0.738755 -6.686314 16.646331
+     spin moment: {S} , |S| = {    2.09616    0.00000    0.00000 }     2.09616
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.4657E+01, alpha =  -.4787E+00 0.2099E+01 -.4239E+01 0.7917E+01 -.6416E+00
+mix (0): f(x)[coeff] == 0 :   0.3133E+00,0.0000E+00  0.1117E+00,0.4351E+00  0.1117E+00,-.4351E+00  0.1180E+02,0.0000E+00
+   scf:   11    -2300.921856    -2323.018295    -2323.018295  0.747952 -2.109510  7.576688
+     spin moment: {S} , |S| = {    1.15475    0.00000   -0.00000 }     1.15475
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.4522E+01, alpha =  -.5634E+01 0.2976E+01 -.9211E+01 0.8240E+01 0.8151E+01
+mix (0): f(x)[coeff] == 0 :   0.8671E+00,0.0000E+00  -.1780E-01,0.6575E+00  -.1780E-01,-.6575E+00  -.1842E+01,0.0000E+00
+   scf:   12    -2327.578422    -2327.728080    -2327.728216  0.154541 -3.812323  1.000938
+     spin moment: {S} , |S| = {    1.51011    0.00000    0.00000 }     1.51011
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.5891E+02, alpha =  -.1368E+01 -.3749E+02 0.5171E+02 0.5167E+02 -.5604E+01
+mix (0): f(x)[coeff] == 0 :   -.1336E+01,0.0000E+00  -.3487E-01,0.0000E+00  0.5205E+00,0.0000E+00  0.1007E+02,0.0000E+00
+mix (0): switching mixer --> pulay-GR
+   scf:   13    -2326.559600    -2327.305869    -2327.306403  0.042320 -4.344388  3.071591
+     spin moment: {S} , |S| = {    1.59781    0.00000    0.00000 }     1.59781
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   14    -2327.797938    -2327.588180    -2327.588637  0.015795 -4.341856  1.827860
+     spin moment: {S} , |S| = {    1.56556    0.00000    0.00000 }     1.56556
+mix (0): Pulay, GR
+mix (0): n_hist = 2 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.1330E+01, alpha =  0.1330E+01
+   scf:   15    -2327.583621    -2327.715614    -2327.715956  0.030060 -4.336311  0.761162
+     spin moment: {S} , |S| = {    1.49834    0.00000   -0.00000 }     1.49834
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   16    -2327.737096    -2327.727859    -2327.728210  0.002915 -4.337137  0.527415
+     spin moment: {S} , |S| = {    1.50559    0.00000   -0.00000 }     1.50559
+mix (0): Pulay, GR
+mix (0): n_hist = 3 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.5158E+02, alpha =  0.3297E+01 0.4828E+02
+mix (0): f(x)[coeff] == 0 :   -.6829E-01,0.0000E+00
+   scf:   17    -2327.721016    -2327.737972    -2327.738300  0.015130 -4.346874  0.318078
+     spin moment: {S} , |S| = {    1.50741    0.00000    0.00000 }     1.50741
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   18    -2327.743790    -2327.741295    -2327.741618  0.001574 -4.346633  0.192867
+     spin moment: {S} , |S| = {    1.50365    0.00000    0.00000 }     1.50365
+mix (0): Pulay, GR
+mix (0): n_hist = 4 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.6790E+02, alpha =  -.2468E+01 0.2820E+00 0.7008E+02
+mix (0): f(x)[coeff] == 0 :   0.1857E+00,0.0000E+00  -.1897E+00,0.0000E+00
+   scf:   19    -2327.738457    -2327.742865    -2327.743187  0.005352 -4.355498  0.180296
+     spin moment: {S} , |S| = {    1.50768    0.00000   -0.00002 }     1.50768
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   20    -2327.744420    -2327.743754    -2327.744078  0.000870 -4.355677  0.111179
+     spin moment: {S} , |S| = {    1.50993    0.00000   -0.00001 }     1.50993
+mix (0): Pulay, GR
+mix (0): n_hist = 5 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.1598E+02, alpha =  0.2416E+00 -.3259E-01 0.1487E+00 0.1562E+02
+mix (0): f(x)[coeff] == 0 :   0.1228E+00,0.2134E+00  0.1228E+00,-.2134E+00  -.2552E+00,0.0000E+00
+   scf:   21    -2327.743442    -2327.744182    -2327.744513  0.002968 -4.357152  0.049834
+     spin moment: {S} , |S| = {    1.51992    0.00000    0.00016 }     1.51992
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   22    -2327.744371    -2327.744290    -2327.744620  0.000317 -4.357050  0.026153
+     spin moment: {S} , |S| = {    1.51934    0.00000    0.00008 }     1.51934
+mix (0): Pulay, GR
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.1749E+02, alpha =  0.3861E+00 0.1362E+00 -.8885E+00 0.4848E+01 0.1301E+02
+mix (0): f(x)[coeff] == 0 :   0.2449E+00,0.2758E+00  0.2449E+00,-.2758E+00  -.4313E+00,0.1794E+00  -.4313E+00,-.1794E+00
+   scf:   23    -2327.744692    -2327.744481    -2327.744790  0.001145 -4.353754  0.009688
+     spin moment: {S} , |S| = {    1.53001    0.00000   -0.00004 }     1.53001
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   24    -2327.744490    -2327.744486    -2327.744794  0.000064 -4.353739  0.005176
+     spin moment: {S} , |S| = {    1.52999    0.00000   -0.00002 }     1.52999
+mix (0): Pulay, GR
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.3216E+01, alpha =  0.3125E-02 -.2318E-01 0.6444E-02 0.1667E+00 0.3063E+01
+mix (0): f(x)[coeff] == 0 :   -.1476E+00,0.1807E+00  -.1476E+00,-.1807E+00  0.1204E+00,0.6525E-01  0.1204E+00,-.6525E-01
+mix (0): switching mixer --> pulay
+   scf:   25    -2327.744527    -2327.744507    -2327.744811  0.000226 -4.352954  0.004128
+     spin moment: {S} , |S| = {    1.53172    0.00000    0.00001 }     1.53172
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = -.3033E+00, alpha =  0.2199E+00 -.2716E+00 -.2732E+00 0.2409E-01 -.2469E-02
+mix (0): f(x)[coeff] == 0 :   -.1383E+01,0.0000E+00  0.5348E+00,0.0000E+00  0.5304E+01,0.9606E+01  0.5304E+01,-.9606E+01
+   scf:   26    -2327.744179    -2327.744404    -2327.744677  0.000880 -4.344429  0.041576
+     spin moment: {S} , |S| = {    1.52978    0.00000    0.00001 }     1.52978
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = -.3220E+01, alpha =  -.2333E-01 -.2281E-01 -.1184E-01 -.4087E-02 -.3158E+01
+mix (0): f(x)[coeff] == 0 :   0.2052E+00,0.2300E+00  0.2052E+00,-.2300E+00  -.2059E+00,0.1880E+00  -.2059E+00,-.1880E+00
+   scf:   27    -2327.744506    -2327.744478    -2327.744787  0.000594 -4.354632  0.025301
+     spin moment: {S} , |S| = {    1.53103    0.00000    0.00001 }     1.53103
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = -.2572E+00, alpha =  -.8430E-04 0.4027E-02 -.3303E-02 0.1663E+00 -.4242E+00
+mix (0): f(x)[coeff] == 0 :   -.2640E-01,0.1473E+00  -.2640E-01,-.1473E+00  0.2093E-01,0.0000E+00  0.4239E+00,0.0000E+00
+   scf:   28    -2327.744458    -2327.744496    -2327.744802  0.000499 -4.353191  0.012380
+     spin moment: {S} , |S| = {    1.53217    0.00000    0.00001 }     1.53217
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.8129E+01, alpha =  -.1040E+00 0.5197E-01 -.9409E+01 0.4703E+01 0.1289E+02
+mix (0): f(x)[coeff] == 0 :   0.6974E+00,0.0000E+00  0.3847E-04,0.1044E+00  0.3847E-04,-.1044E+00  -.1062E+01,0.0000E+00
+   scf:   29    -2327.729683    -2327.739668    -2327.739936  0.004755 -4.345992  0.313179
+     spin moment: {S} , |S| = {    1.52310    0.00000   -0.00001 }     1.52310
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.3485E+01, alpha =  0.6311E-02 0.9599E+00 0.1038E+01 0.2265E+01 -.7838E+00
+mix (0): f(x)[coeff] == 0 :   -.6621E-02,0.0000E+00  -.2456E+00,0.5465E+00  -.2456E+00,-.5465E+00  0.3388E+01,0.0000E+00
+   scf:   30    -2327.744571    -2327.744508    -2327.744815  0.004554 -4.353385  0.004116
+     spin moment: {S} , |S| = {    1.53246    0.00000   -0.00001 }     1.53246
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.1907E+01, alpha =  -.3177E+00 -.3112E+00 0.1038E-01 0.1249E+01 0.1277E+01
+mix (0): f(x)[coeff] == 0 :   0.6285E+00,0.0000E+00  -.3131E+00,0.5531E+00  -.3131E+00,-.5531E+00  -.9801E+00,0.0000E+00
+   scf:   31    -2327.744519    -2327.744514    -2327.744820  0.000096 -4.353355  0.004039
+     spin moment: {S} , |S| = {    1.53341    0.00000   -0.00001 }     1.53341
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.4982E+01, alpha =  0.5427E+00 0.1351E+01 -.2734E+01 -.3043E+01 0.8865E+01
+mix (0): f(x)[coeff] == 0 :   -.4285E+00,0.0000E+00  -.3475E+00,0.0000E+00  0.5596E+00,0.3131E+00  0.5596E+00,-.3131E+00
+   scf:   32    -2327.744590    -2327.744547    -2327.744857  0.000697 -4.353802  0.003429
+     spin moment: {S} , |S| = {    1.54050    0.00000   -0.00002 }     1.54050
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.1667E+01, alpha =  0.7922E+00 0.2866E+01 0.2895E+01 -.5719E+01 0.8328E+00
+mix (0): f(x)[coeff] == 0 :   -.2868E+00,0.2064E+00  -.2868E+00,-.2064E+00  0.1226E+01,0.0000E+00  0.6215E+01,0.0000E+00
+   scf:   33    -2327.744566    -2327.744556    -2327.744867  0.000235 -4.353981  0.003224
+     spin moment: {S} , |S| = {    1.54305    0.00000   -0.00002 }     1.54305
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.7176E+01, alpha =  0.5662E+00 0.5829E+00 0.3397E+01 -.8763E+00 0.3506E+01
+mix (0): f(x)[coeff] == 0 :   -.1363E+00,0.3916E+00  -.1363E+00,-.3916E+00  0.2613E+00,0.9333E+00  0.2613E+00,-.9333E+00
+   scf:   34    -2327.744601    -2327.744574    -2327.744890  0.000585 -4.354332  0.002757
+     spin moment: {S} , |S| = {    1.54939    0.00000   -0.00003 }     1.54939
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = -.8151E+01, alpha =  0.1811E-01 -.2844E+01 0.2202E+01 -.1261E+02 0.5081E+01
+mix (0): f(x)[coeff] == 0 :   0.6400E-02,0.0000E+00  0.3862E-01,0.4804E+00  0.3862E-01,-.4804E+00  0.2398E+01,0.0000E+00
+   scf:   35    -2327.744658    -2327.744600    -2327.744924  0.001263 -4.355037  0.001810
+     spin moment: {S} , |S| = {    1.56262    0.00000   -0.00001 }     1.56262
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.1078E+01, alpha =  0.6604E+00 -.1724E+00 0.7432E+00 -.2398E+00 0.8701E-01
+mix (0): f(x)[coeff] == 0 :   -.4933E-01,0.9816E+00  -.4933E-01,-.9816E+00  0.1427E+01,0.2413E+01  0.1427E+01,-.2413E+01
+   scf:   36    -2327.744602    -2327.744601    -2327.744926  0.000092 -4.355040  0.001738
+     spin moment: {S} , |S| = {    1.56361    0.00000   -0.00001 }     1.56361
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.2054E+01, alpha =  0.1401E+00 -.9290E+00 0.4510E+00 -.2499E+00 0.2642E+01
+mix (0): f(x)[coeff] == 0 :   -.3240E+00,0.6721E+00  -.3240E+00,-.6721E+00  0.5777E+00,0.0000E+00  0.1650E+00,0.0000E+00
+mix (0): switching mixer --> pulay-GR
+   scf:   37    -2327.744604    -2327.744602    -2327.744927  0.000075 -4.354922  0.001675
+     spin moment: {S} , |S| = {    1.56444    0.00000    0.00000 }     1.56444
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   38    -2327.744603    -2327.744602    -2327.744927  0.000004 -4.354916  0.001670
+     spin moment: {S} , |S| = {    1.56450    0.00000    0.00000 }     1.56450
+mix (0): Pulay, GR
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.4767E+02, alpha =  0.9789E-03 0.3218E-01 0.2355E-02 0.2357E+00 0.4740E+02
+mix (0): f(x)[coeff] == 0 :   0.5112E-01,0.7748E-01  0.5112E-01,-.7748E-01  -.7546E-01,0.0000E+00  -.3176E-01,0.0000E+00
+   scf:   39    -2327.744620    -2327.744611    -2327.744932  0.000267 -4.354504  0.001386
+     spin moment: {S} , |S| = {    1.56806    0.00000   -0.00001 }     1.56806
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   40    -2327.744611    -2327.744611    -2327.744932  0.000006 -4.354502  0.001382
+     spin moment: {S} , |S| = {    1.56812    0.00000   -0.00001 }     1.56812
+mix (0): Pulay, GR
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.4103E+00, alpha =  -.1124E-02 -.6563E-01 0.1779E+00 0.6451E+00 -.3459E+00
+mix (0): f(x)[coeff] == 0 :   -.4167E+00,0.0000E+00  -.1644E-01,0.0000E+00  0.2293E+00,0.0000E+00  0.2069E+01,0.0000E+00
+   scf:   41    -2327.744619    -2327.744615    -2327.744934  0.000144 -4.354310  0.001239
+     spin moment: {S} , |S| = {    1.57012    0.00000    0.00001 }     1.57012
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   42    -2327.744615    -2327.744615    -2327.744934  0.000003 -4.354310  0.001236
+     spin moment: {S} , |S| = {    1.57018    0.00000    0.00000 }     1.57018
+mix (0): Pulay, GR
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.2410E+01, alpha =  -.4022E-01 0.1694E+00 0.2805E+00 -.3756E+00 0.2376E+01
+mix (0): f(x)[coeff] == 0 :   -.3714E+00,0.0000E+00  0.1812E+00,0.0000E+00  0.1742E+00,0.4704E+00  0.1742E+00,-.4704E+00
+   scf:   43    -2327.744616    -2327.744615    -2327.744935  0.000026 -4.354266  0.001220
+     spin moment: {S} , |S| = {    1.57048    0.00000   -0.00000 }     1.57048
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   44    -2327.744615    -2327.744615    -2327.744935  0.000003 -4.354266  0.001216
+     spin moment: {S} , |S| = {    1.57053    0.00000   -0.00000 }     1.57053
+mix (0): Pulay, GR
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.9551E+01, alpha =  0.1580E+00 0.1352E+00 -.5068E+00 -.9127E+00 0.1068E+02
+mix (0): f(x)[coeff] == 0 :   -.2508E+00,0.1982E+00  -.2508E+00,-.1982E+00  0.2935E+00,0.2422E+00  0.2935E+00,-.2422E+00
+   scf:   45    -2327.744616    -2327.744615    -2327.744935  0.000030 -4.354226  0.001214
+     spin moment: {S} , |S| = {    1.57053    0.00000    0.00000 }     1.57053
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   46    -2327.744615    -2327.744615    -2327.744935  0.000004 -4.354227  0.001210
+     spin moment: {S} , |S| = {    1.57058    0.00000    0.00000 }     1.57058
+mix (0): Pulay, GR
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.1693E+00, alpha =  -.4627E-02 0.1424E+00 0.2443E+00 -.6693E+00 0.4565E+00
+mix (0): f(x)[coeff] == 0 :   -.3143E+00,0.0000E+00  0.3098E-01,0.0000E+00  0.8748E+00,0.5249E+00  0.8748E+00,-.5249E+00
+   scf:   47    -2327.744617    -2327.744616    -2327.744935  0.000029 -4.354218  0.001185
+     spin moment: {S} , |S| = {    1.57099    0.00000   -0.00000 }     1.57099
+mix (0): Pulay, GR
+mix (0): Direct mixing, alpha = 0.1000E-01
+   scf:   48    -2327.744616    -2327.744616    -2327.744935  0.000003 -4.354219  0.001183
+     spin moment: {S} , |S| = {    1.57103    0.00000   -0.00000 }     1.57103
+mix (0): Pulay, GR
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.1031E+03, alpha =  -.4970E+00 0.4226E+01 -.6145E+00 -.2360E+00 0.1002E+03
+mix (0): f(x)[coeff] == 0 :   -.3850E+00,0.0000E+00  0.1360E+00,0.3052E+00  0.1360E+00,-.3052E+00  0.1154E+00,0.0000E+00
+mix (0): switching mixer --> pulay
+   scf:   49    -2327.744625    -2327.744619    -2327.744940  0.000346 -4.354194  0.000914
+     spin moment: {S} , |S| = {    1.57608    0.00000    0.00001 }     1.57608
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.5468E-01, alpha =  0.1011E+01 0.1101E+00 0.7856E-01 -.1488E+01 0.3433E+00
+mix (0): f(x)[coeff] == 0 :   -.4539E+00,0.6915E+00  -.4539E+00,-.6915E+00  0.1019E+01,0.0000E+00  0.4224E+01,0.0000E+00
+   scf:   50    -2327.744632    -2327.744623    -2327.744944  0.000577 -4.354149  0.000648
+     spin moment: {S} , |S| = {    1.58322    0.00000   -0.00000 }     1.58322
+mix (0): Pulay
+mix (0): n_hist = 6 / 6
+mix (0): G =   0.010000, sum(alpha) = 0.1414E+01, alpha =  -.2563E+00 -.3883E-01 0.1393E+01 -.1781E+00 0.4945E+00
+mix (0): f(x)[coeff] == 0 :   -.3955E+00,0.0000E+00  0.4403E+00,0.0000E+00  0.1577E+00,0.1718E+01  0.1577E+00,-.1718E+01
+   scf:   51    -2327.744622    -2327.744623    -2327.744944  0.000054 -4.354174  0.000705
+     spin moment: {S} , |S| = {    1.58379    0.00000    0.00000 }     1.58379
+
+SCF Convergence by DM+H criterion
+max |DM_out - DM_in|         :     0.0000538021
+max |H_out - H_in|      (eV) :     0.0007051706
+SCF cycle converged after 51 iterations
+mix (0): resetting history of all mixers
+
+Using DM_out to compute the final energy and forces
+No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      18
+
+siesta: E_KS(eV) =            -2327.7446
+
+siesta: E_KS - E_eggbox =     -2327.7446
+     spin moment: {S} , |S| = {    1.58379    0.00000    0.00000 }     1.58379
+
+siesta: Atomic forces (eV/Ang):
+----------------------------------------
+   Tot    0.000000   -0.000000    0.000000
+----------------------------------------
+   Max    0.630539
+   Res    0.297237    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    0.630539    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        8.52        8.52      -14.97       -0.00       -0.00       -0.00
+(Free)E + p*V (eV/cell)    -2327.9284
+Target enthalpy (eV/cell)    -2327.7449
+
+mulliken: Atomic and Orbital Populations:
+
+Species: Fe_nc               
+
+Atom      Orb        Charge      Spin       Svec
+----------------------------------------------------------------
+    1  1 4s         1.48528   0.10506     -0.015   0.000   0.104
+    1  2 3dxy       1.26340   0.73105      0.081   0.000   0.727
+    1  3 3dyz       1.35280   0.53479      0.012   0.000   0.535
+    1  4 3dz2       1.36890   0.51028      0.018   0.000   0.510
+    1  5 3dxz       1.35280   0.53479      0.012   0.000   0.535
+    1  6 3dx2-y2    1.26329   0.73116      0.081   0.000   0.727
+    1     Total     8.08647   3.14215      0.189   0.000   3.136
+
+    2  1 4s         1.03144   0.03991      0.040   0.000  -0.000
+    2  2 3dxy       1.47350   0.40862      0.409   0.000  -0.000
+    2  3 3dyz       1.29439   0.11782      0.118   0.000  -0.000
+    2  4 3dz2       1.25962   0.11414      0.114   0.000  -0.000
+    2  5 3dxz       1.29439   0.11782      0.118   0.000  -0.000
+    2  6 3dx2-y2    1.47371   0.40843      0.408   0.000  -0.000
+    2     Total     7.82706   1.20673      1.207   0.000  -0.000
+
+    3  1 4s         1.48528   0.10506     -0.015   0.000  -0.104
+    3  2 3dxy       1.26340   0.73105      0.081   0.000  -0.727
+    3  3 3dyz       1.35281   0.53479      0.012   0.000  -0.535
+    3  4 3dz2       1.36890   0.51028      0.018   0.000  -0.510
+    3  5 3dxz       1.35281   0.53479      0.012   0.000  -0.535
+    3  6 3dx2-y2    1.26329   0.73116      0.081   0.000  -0.727
+    3     Total     8.08647   3.14215      0.189   0.000  -3.136
+
+----------------------------------------------------------------
+Total              24.00000   1.58379      1.584   0.000   0.000
+
+
+siesta: Program's energy decomposition (eV):
+siesta: Ebs     =      -152.175641
+siesta: Eions   =      2102.576618
+siesta: Ena     =        92.089899
+siesta: Ekin    =      2339.332472
+siesta: Enl     =     -1481.786858
+siesta: Eso     =         0.000000
+siesta: Edftu   =         0.000000
+siesta: DEna    =       -33.774116
+siesta: DUscf   =         3.942877
+siesta: DUext   =         0.000000
+siesta: Ex      =     -1050.578161
+siesta: Ec      =       -94.394118
+siesta: Exc     =     -1144.972280
+siesta: EbV     =         0.000000
+siesta: eta*DQ  =         0.000000
+siesta: Emadel  =         0.000000
+siesta: Emeta   =         0.000000
+siesta: Emolmec =         0.000000
+siesta: Ekinion =         0.000000
+siesta: Eharris =     -2327.744622
+siesta: Etot    =     -2327.744623
+siesta: FreeEng =     -2327.744944
+
+siesta: Final energy (eV):
+siesta:  Band Struct. =    -152.175641
+siesta:       Kinetic =    2339.332472
+siesta:       Hartree =    1395.645401
+siesta:         Edftu =       0.000000
+siesta:       Eso     =       0.000000
+siesta:    Ext. field =       0.000000
+siesta:         Exch. =   -1050.578161
+siesta:         Corr. =     -94.394118
+siesta:     Bulk bias =       0.000000
+siesta:   Exch.-corr. =   -1144.972280
+siesta:  Ion-electron =   -4726.073367
+siesta:       Ion-ion =    -191.676849
+siesta:       Ekinion =       0.000000
+siesta: D3 dispersion =       0.000000
+siesta:         Total =   -2327.744623
+siesta:         Fermi =      -4.354174
+
+siesta: Atomic forces (eV/Ang):
+siesta:      1    0.000000   -0.000000    0.630531
+siesta:      2    0.000000    0.000000    0.000009
+siesta:      3   -0.000000   -0.000000   -0.630539
+siesta: ----------------------------------------
+siesta:    Tot    0.000000   -0.000000    0.000000
+
+siesta: Stress tensor (static) (eV/Ang**3):
+siesta:     0.005315    0.000000   -0.000000
+siesta:    -0.000000    0.005315    0.000000
+siesta:    -0.000000   -0.000000   -0.009341
+
+siesta: Cell volume =        426.771969 Ang**3
+
+siesta: Pressure (static):
+siesta:                Solid            Molecule  Units
+siesta:          -0.00000468         -0.00002537  Ry/Bohr**3
+siesta:          -0.00042984         -0.00232917  eV/Ang**3
+siesta:          -0.68867596         -3.73174502  kBar
+(Free)E+ p_basis*V_orbitals  =       -2326.595862
+(Free)Eharris+ p_basis*V_orbitals  =       -2326.595862
+     spin moment: {S} , |S| = {    1.58379    0.00000    0.00000 }     1.58379
+
+cite: Please see "pulay.bib" for an exhaustive BiBTeX file.
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-123-gfb8fd7d02
+cite: This calculation has made use of the following articles
+cite: which are encouraged to be cited in a published work.
+        Primary SIESTA paper
+          DOI: www.doi.org/10.1088/0953-8984/14/11/302
+
+
+timer: Elapsed wall time (sec) =       2.870
+timer: CPU execution times (sec):
+
+Routine            Calls   Time/call    Tot.time        %
+siesta                 1       2.870       2.870   100.00
+Setup                  1       0.034       0.034     1.19
+bands                  1       0.000       0.000     0.00
+KSV_init               1       0.000       0.000     0.00
+IterGeom               1       2.835       2.835    98.80
+geom_init              1       0.205       0.205     7.13
+state_init             1       0.013       0.013     0.47
+hsparse                1       0.000       0.000     0.00
+overlap                1       0.013       0.013     0.45
+Setup_H0               1       0.144       0.144     5.01
+naefs                  2       0.000       0.000     0.00
+MolMec                 2       0.000       0.000     0.00
+kinefsm                2       0.006       0.012     0.42
+nlefsm                 2       0.039       0.078     2.72
+DHSCF_Init             1       0.054       0.054     1.89
+DHSCF1                 1       0.009       0.009     0.33
+INITMESH               1       0.000       0.000     0.00
+DHSCF2                 1       0.045       0.045     1.56
+REMESH                 1       0.003       0.003     0.11
+REORD                444       0.000       0.074     2.59
+PHION                  1       0.025       0.025     0.86
+COMM_BSC             854       0.000       0.114     3.96
+POISON                54       0.005       0.269     9.36
+fft                  108       0.002       0.216     7.51
+setup_H               52       0.049       2.541    88.55
+DHSCF                 53       0.050       2.645    92.16
+DHSCF3                53       0.049       2.581    89.93
+rhoofd                53       0.005       0.287    10.01
+XC                    53       0.027       1.443    50.28
+GXC-CellXC            53       0.024       1.298    45.22
+gridxc@cellXC         53       0.024       1.297    45.21
+vmat                  53       0.005       0.250     8.70
+IterSCF               51       0.049       2.517    87.69
+compute_dm            51       0.000       0.014     0.49
+diagon                51       0.000       0.014     0.48
+cdiag                 51       0.000       0.010     0.35
+cdiag1                51       0.000       0.001     0.03
+cdiag2                51       0.000       0.001     0.05
+cdiag3                51       0.000       0.007     0.23
+cdiag4                51       0.000       0.001     0.02
+MIXER                 50       0.000       0.003     0.09
+PostSCF                1       0.113       0.113     3.95
+DHSCF4                 1       0.064       0.064     2.23
+dfscf                  1       0.047       0.047     1.63
+overfsm                1       0.000       0.000     0.00
+state_analysis         1       0.000       0.000     0.01
+siesta_move            1       0.000       0.000     0.00
+Analysis               1       0.000       0.000     0.01
+optical                1       0.000       0.000     0.00
+  
+
+>> End of run:  28-SEP-2023  15:35:47
+Job completed
