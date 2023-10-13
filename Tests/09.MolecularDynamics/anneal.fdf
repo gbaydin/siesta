@@ -1,0 +1,9 @@
+%include ../../basejob.fdf
+SystemLabel           anneal
+
+MD.TypeOfRun          anneal
+MD.AnnealOption       Temperature
+MD.InitialTemperature 100 K
+MD.TargetTemperature  600 K
+MD.TauRelax           25 fs
+

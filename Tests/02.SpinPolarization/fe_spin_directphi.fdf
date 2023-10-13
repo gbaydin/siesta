@@ -1,0 +1,6 @@
+%include ../../basejob.fdf
+SystemLabel         fe_spin_directphi
+
+Spin polarized
+DirectPhi True
+

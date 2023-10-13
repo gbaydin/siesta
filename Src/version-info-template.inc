@@ -10,18 +10,18 @@ module version_info
 implicit none
 
 character(len=*), parameter :: version_str = &
-   "@SIESTA_VERSION@"
+"@SIESTA_VERSION@"
 character(len=*), parameter :: compiler_version = &
-   "@CMAKE_Fortran_COMPILER_ID@-@CMAKE_Fortran_COMPILER_VERSION@"
+"@CMAKE_Fortran_COMPILER_ID@-@CMAKE_Fortran_COMPILER_VERSION@"
 
 character(len=*), parameter :: siesta_arch= &
-   " ---- "
+" ---- "
 character(len=*), parameter :: fflags= &
-   "@Fortran_FLAGS_CURRENT@"
+"@Fortran_FLAGS_CURRENT_multiline@"
 character(len=*), parameter :: fppflags= &
-   " ---- "
+" ---- "
 character(len=*), parameter :: libs= &
-   " ---- "
+" ---- "
 
 private
 public :: version_str

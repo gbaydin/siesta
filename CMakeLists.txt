@@ -33,7 +33,13 @@ include(SiestaFlags)
 option(WITH_GRID_SP "Use single-precision for grid magnitudes" FALSE)
 
 option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
-#--------------------------------------
+option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
+
+set(WITH_UNIT_CONVENTION
+  "CODATA2018"
+  CACHE STRING
+  "Decide which units ${PROJECT_NAME} should be compiled with [original,legacy,codata2018]"
+  )
 
 
 # Follow GNU conventions for installing directories
@@ -267,6 +273,11 @@ siesta_add_subdirectory_option(
   OPTION WITH_FLOOK
   )
 
+# Search for wannier90 code
+if (WITH_WANNIER90)
+  add_subdirectory("External/Wannier")
+endif()
+
 
 if( WITH_MPI )
   # no need to search for ELPA in non-mpi environments
@@ -289,8 +300,9 @@ if( WITH_MPI )
 endif()
 
 add_subdirectory("Src/libsys")
+add_subdirectory("Src/libunits")
 add_subdirectory("Src/easy-fdict")
-add_subdirectory("Src/ncps/src/libxc-compat")
+add_subdirectory("Src/libxc-compat")
 add_subdirectory("Src/ncps/src")
 add_subdirectory("Src/psoplib/src")
 add_subdirectory("Src/MatrixSwitch/src")

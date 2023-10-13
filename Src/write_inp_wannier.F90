@@ -21,33 +21,38 @@ subroutine writemmn( ispin )
 ! based on a previous subroutine by R. Korytar
 ! 
   use precision, only: dp
-  use m_siesta2wannier90, only: seedname ! Seed for the name of the file 
+  use m_switch_local_projection, only: seedname 
+                                         ! Seed for the name of the file 
                                          !   where the Wannier90
                                          !   code, when used as a postprocessing
                                          !   tool, dumps the information.
-  use m_siesta2wannier90, only: numincbands! Number of included bands 
+  use m_switch_local_projection, only: numincbands
+                                         ! Number of included bands 
                                          !   for wannierization
-  use m_siesta2wannier90, only: numkpoints ! Total number of k-points
+  use m_switch_local_projection, only: numkpoints ! Total number of k-points
                                          !   for which the overlap of the
                                          !   periodic part of the wavefunct
                                          !   with a neighbour k-point will
                                          !   be computed
-  use m_siesta2wannier90, only: nncount  ! Number of neighbour k-points
-  use m_siesta2wannier90, only: nnlist   ! nnlist(ikp,inn) is the index of the 
-                                         !   inn-neighbour of ikp-point
+  use m_switch_local_projection, only: nncount  
+                                         ! Number of neighbour k-points
+  use m_switch_local_projection, only: nnlist_neig  
+                                         ! nnlist_neig(ikp,inn) is the index of
+                                         !   the inn-neighbour of ikp-point
                                          !   in the Monkhorst-Pack grid 
                                          !   folded to the 
                                          !   first Brillouin zone
-  use m_siesta2wannier90, only: nnfolding ! nnfolding(i,ikp,inn) is the 
+  use m_switch_local_projection, only: nnfolding ! nnfolding(i,ikp,inn) is the 
                                          !   i-component 
                                          !   of the reciprocal lattice vector 
                                          !   (in reduced units) that brings
                                          !   the inn-neighbour specified in 
-                                         !   nnlist (which is in the first BZ)  
+                                         !   nnlist_neig 
+                                         !   (which is in the first BZ)  
                                          !   to the actual \vec{k} + \vec{b} 
                                          !   that we need.
                                          !   In reciprocal lattice units.
-  use m_siesta2wannier90, only: Mmnkb    ! Matrix of the overlaps of 
+  use m_switch_local_projection, only: Mmnkb    ! Matrix of the overlaps of 
                                          !   periodic parts of Bloch waves.
                                          !   <u_{m k}|u_{n k+b}>
                                          !   The first two indices refer to 
@@ -127,7 +132,7 @@ subroutine writemmn( ispin )
 !        to the actual \vec{k} + \vec{b} that we need.
 
       write( unit=mmnunit, fmt="(i5,i5,3x,3i4)", err=1984 )         &
- &      ik, nnlist(ik,inn), g
+ &      ik, nnlist_neig(ik,inn), g
 
 !     Subsequent numincbands x numincbands lines of each block: 
 !     two real numbers per line. 
@@ -138,7 +143,8 @@ subroutine writemmn( ispin )
 
       do nband = 1,numincbands(ispin)
         do mband = 1,numincbands(ispin)
-        write( unit=mmnunit, fmt="(f12.5,2x,f12.5)", err=1984 )     &
+!        write( unit=mmnunit, fmt="(f12.5,2x,f12.5)", err=1984 )     &
+        write( unit=mmnunit, fmt="(f24.16,2x,f24.16)", err=1984 )   &
  &         real(  Mmnkb(mband,nband,ik,inn),dp ),                   &
  &         aimag( Mmnkb(mband,nband,ik,inn) )
         enddo  ! End loop on bands      (mband)
@@ -151,7 +157,7 @@ subroutine writemmn( ispin )
 
   write(6,'(/,a)')  &
  &  'mmn: Overlap matrices between periodic part of wavefunctions'
-  write(6,'(a,/)')  &
+  write(6,'(a)')  &
  &  'mmn: written in ' // trim(seedname) // '.mmn file'
 
   return
@@ -182,20 +188,23 @@ subroutine writeamn( ispin )
 ! based on a previous subroutine by R. Korytar
 ! 
   use precision, only: dp
-  use m_siesta2wannier90, only: seedname ! Seed for the name of the file 
+  use m_switch_local_projection, only: seedname ! Seed for the name of the file 
                                          !   where the Wannier90
                                          !   code, when used as a postprocessing
                                          !   tool, dumps the information.
-  use m_siesta2wannier90, only: numincbands! Number of included bands 
+  use m_switch_local_projection, only: numincbands
+                                         ! Number of included bands 
                                          !   for wannierization
-  use m_siesta2wannier90, only: numkpoints ! Total number of k-points
+  use m_switch_local_projection, only: numkpoints 
+                                         ! Total number of k-points
                                          !   for which the overlap of the
                                          !   periodic part of the wavefunct
                                          !   with a neighbour k-point will
                                          !   be computed
-  use m_siesta2wannier90, only: numproj  ! Total number of projection centers,
+  use m_switch_local_projection, only: numproj  ! Total number of projection centers,
                                          !   equal to the number of MLWF
-  use m_siesta2wannier90, only: Amnmat   ! Projections of a trial function
+  use m_switch_local_projection, only: Amnmat   
+                                         ! Projections of a trial function
                                          !   with a Bloch orbital
                                          !   <\psi_{m k}|g_n>
 
@@ -220,10 +229,10 @@ subroutine writeamn( ispin )
   external     :: io_close  ! Close a logical unit
 
 
-! Asign a logical unit to the file where the Amn matrices will be written
+! Assign a logical unit to the file where the Amn matrices will be written
   call io_assign( amnunit )
 
-! Asign a name to the file where the Amn matrices will be written
+! Assign a name to the file where the Amn matrices will be written
   amnfilename = trim( seedname )// ".amn"
 
 ! Open the output file where the Amn matrices will be written
@@ -240,7 +249,7 @@ subroutine writeamn( ispin )
 !      periodic part of the wavefunction with a neighbour k-point will be 
 !      computed
 !   numproj:     the number of projections
-  write( unit=amnunit, fmt="(i5,1x,i5,1x,i2)", err=1992 )             &
+  write( unit=amnunit, fmt="(i5,1x,i5,1x,i5)", err=1992 )             &
  &  numincbands(ispin), numkpoints, numproj
 
 ! Subsequent numincbands x numproj x numkpoint lines:  
@@ -254,7 +263,8 @@ subroutine writeamn( ispin )
   do ik = 1, numkpoints
     do iproj = 1, numproj
       do mband = 1, numincbands(ispin)
-        write(unit=amnunit,fmt="(3i5,1x,f12.5,2x,f12.5)",err=1992)      &
+!        write(unit=amnunit,fmt="(3i5,1x,f12.5,2x,f12.5)",err=1992)      &
+        write(unit=amnunit,fmt="(3i5,1x,f24.16,2x,f24.16)",err=1992)   &
  &         mband, iproj, ik,                                           &
  &         real(Amnmat(mband,iproj,ik),dp),aimag(Amnmat(mband,iproj,ik))
       enddo
@@ -298,18 +308,19 @@ subroutine writeeig( ispin )
 ! based on a previous subroutine by R. Korytar
 ! 
 
-  use m_siesta2wannier90, only: seedname  ! Seed for the name of the file 
+  use m_switch_local_projection, only: seedname  ! Seed for the name of the file 
                                           !   where the Wannier90
                                           !   code, when used as postprocessing
                                           !   tool, dumps the information.
-  use m_siesta2wannier90, only: numkpoints! Total number of k-points
+  use m_switch_local_projection, only: numkpoints! Total number of k-points
                                           !   for which the overlap of the
                                           !   periodic part of the wavefunct
                                           !   with a neighbour k-point will
                                           !   be computed
-  use m_siesta2wannier90, only: numincbands! Number of included bands 
+  use m_switch_local_projection, only: numincbands
+                                          ! Number of included bands 
                                           !   for wannierization
-  use m_siesta2wannier90, only: eo        ! Eigenvalues of the Hamiltonian 
+  use m_switch_local_projection, only: eo ! Eigenvalues of the Hamiltonian 
                                           !   at the numkpoints introduced in
                                           !   kpointsfrac 
                                           !   First  index: band index
@@ -362,7 +373,6 @@ subroutine writeeig( ispin )
  &  'eig: Eigenvalues of the Hamiltonian '
    write(6,'(a)')  &
  &  'eig: written in ' // trim(seedname) // '.eigW file'
-
 
 ! Close the output file where the eigenvalues will be written
   call io_close(eigunit)
@@ -451,31 +461,33 @@ subroutine writeunk( ispin )
   use siesta_geom,        only: na_u          ! Number of atoms in the unit cell
   use atomlist,           only: rmaxo         ! Maximum cutoff for atomic orb.
   use atomlist,           only: no_u          ! Number of orbitals in unit cell
-  use m_siesta2wannier90, only: latvec        ! Lattice vectors in real 
+  use m_switch_local_projection, only: latvec ! Lattice vectors in real 
                                               !   space
 
   use neighbour,          only: mneighb       ! Subroutine to compute the
                                               !   number of neighbours
-  use m_siesta2wannier90, only: numincbands   ! Number of bands for 
+  use m_switch_local_projection, only: numincbands   
+                                              ! Number of bands for 
                                               !   wannierization
                                               !   after excluding bands  
-  use m_siesta2wannier90, only: nincbands_loc ! Number of bands for 
+  use m_switch_local_projection, only: nincbands_loc 
+                                              ! Number of bands for 
                                               !   wannierization
                                               !   after excluding bands  
                                               !   in the local node
-  use m_siesta2wannier90, only: numkpoints    ! Total number of k-points
+  use m_switch_local_projection, only: numkpoints    ! Total number of k-points
                                               !   for which the overlap of
                                               !   the periodic part of the
                                               !   wavefunct with a 
                                               !   neighbour k-point will
                                               !   be computed
-  use m_siesta2wannier90, only: kpointsfrac   ! List of k points relative
+  use m_switch_local_projection, only: kpointsfrac   ! List of k points relative
                                               !   to the reciprocal 
                                               !   lattice vectors.
                                               !   First  index: component
                                               !   Second index: k-point  
                                               !      index in the list
-  use m_siesta2wannier90, only: coeffs        ! Coefficients of the
+  use m_switch_local_projection, only: coeffs ! Coefficients of the
                                               !   wavefunctions.
                                               !   First  index: orbital
                                               !   Second index: band
@@ -795,6 +807,7 @@ CONTAINS
   use atmfuncs,           only: phiatm        ! Subroutine to compute the
                                               !   atomic orbital at a point
 
+  use units,              only: Ang
 !-----------------------------------------------------------------
     integer, intent(in) :: ix, iy, iz
     integer, intent(in) :: nbands          ! Number of bands to process
@@ -889,8 +902,11 @@ CONTAINS
 !
 !           Transform Bohr^(-3/2) to Ang^(-3/2)
 !
+#ifdef SIESTA__UNITS_ORIGINAL
             values(1:nbands) =  2.59775721_dp * values(1:nbands)
-
+#else
+            values(1:nbands) =  Ang**(1.5_dp) * values(1:nbands)
+#endif
           end subroutine periodicpart
 
 end subroutine writeunk

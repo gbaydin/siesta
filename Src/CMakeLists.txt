@@ -124,7 +124,7 @@ set(libsiesta_sources
   domain_decom.F
   doping_uniform.F
   dot.f
-  dynamics.f
+  dynamics.F
   egandd.F
   eggbox.F
   electrostatic.f
@@ -205,6 +205,7 @@ set(libsiesta_sources
   m_char.f90
   m_charge_add.F90
   m_check_walltime.f90
+  m_chempotwann.F90 
   m_chess.F90
   m_cite.F90
   m_convergence.f90
@@ -302,6 +303,7 @@ set(libsiesta_sources
   m_stress.F90
   m_supercell.F90
   m_svd.F90
+  m_switch_local_proj.F90 
   m_target_stress.F90
   m_test_io.F90
   m_timer.F90
@@ -351,6 +353,8 @@ set(libsiesta_sources
   m_vee_integrals.F90
   m_wallclock.f90
   m_walltime.f90
+  m_wannier_in_nao.F90
+  m_w90_wrapper.F90
   m_writedelk.F
   m_zminim.F90
   madelung.f
@@ -493,13 +497,14 @@ set(libsiesta_sources
   ts_show_regions.f90
   typecell.f
   uncell.f
-  units.f90
   vacuum_level.f90
   velocity_shift.F90
   vmat.F90
   vmatsp.F90
   vmb.F
   volcel.f
+  wannier90_types.f
+  w90_wrapper_types.f 
   wavefunctions.F90
   write_inp_wannier.F90
   write_md_record.F
@@ -536,6 +541,7 @@ target_compile_definitions(${PROJECT_NAME}-libsiesta
   $<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
   $<$<BOOL:${WITH_FLOOK}>:SIESTA__FLOOK>
   $<$<BOOL:${WITH_DFTD3}>:SIESTA__DFTD3>
+  $<$<BOOL:${WITH_WANNIER90}>:SIESTA__WANNIER90>
 )
 
 #get_target_property(out SCALAPACK::SCALAPACK INTERFACE_LINK_LIBRARIES)
@@ -557,12 +563,14 @@ target_link_libraries(${PROJECT_NAME}-libsiesta
   ${PROJECT_NAME}-libncps
   ${PROJECT_NAME}-libpsop
   ${PROJECT_NAME}-libms
+  ${PROJECT_NAME}-libunits
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
   $<$<BOOL:${WITH_MPI}>:mpi_siesta>
   # Optional dependencies
   $<$<BOOL:${WITH_FLOOK}>:flook::flook>
+  $<$<BOOL:${WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
   $<$<OR:$<BOOL:${WITH_NCDF}>,$<BOOL:${WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
   $<$<BOOL:${WITH_DFTD3}>:s-dftd3::s-dftd3>
   $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
@@ -606,6 +614,7 @@ set_property(
   APPEND PROPERTY COMPILE_DEFINITIONS
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
   $<$<BOOL:${HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
+  "$<$<BOOL:${WITH_WANNIER90}>:SIESTA__WANNIER90>"
   )
 
 # Add 3m options
@@ -672,6 +681,15 @@ string(REGEX REPLACE "\n" " " SIESTA_VERSION "${SIESTA_VERSION}")
 string(STRIP "${SIESTA_VERSION}" SIESTA_VERSION)
 message(STATUS "SIESTA_VERSION: ${SIESTA_VERSION}")
 message(VERBOSE " --- stderr from version script:  ${VERSION_STDERR}")
+
+# Create string with line breaks and continuations in order to not exceed
+# the maximum line length (132 characters) of Fortran 2003.
+# There is not check that the maximum number of continuation lines
+# (255 in Fortran 2003) is not exceeded.
+string(REPEAT "." 128 manydots)
+string(CONCAT manydots_regex_pattern "(" "${manydots}" ")")
+string(REGEX REPLACE "${manydots_regex_pattern}" "\\1\&\n\&"
+  "Fortran_FLAGS_CURRENT_multiline" "${Fortran_FLAGS_CURRENT}")
 
 # Create version file with the version string implemented
 # TODO this will only be generated at cmake generation, i.e.
