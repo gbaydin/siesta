@@ -197,7 +197,7 @@ C needed to move data from/to the current distribution to/from the
 C previous ones.
 C
 C ==================================================================
-        use m_mpi_utils, only : barrier
+
       implicit none
 C     Passed arguments
       integer, optional,  intent(in) :: iDistr
@@ -292,11 +292,7 @@ C       the vector "wload" among the several processes
           call die( errMsg // 'Wrong parameters' )
         endif
 
-        print*, "DATADISTR", node
         call buildDataDistr( oDistr, nm, wload )
-        print*, "DATADISTRDONE", node
-        call barrier()
-
 #endif
       endif
       if (Node == 0) then
@@ -1219,7 +1215,6 @@ C     Local variables
                   enddo
                   J3 = J3 + NSRC(1)*NSRC(2)
                 enddo
-                print*, "MPISEND", node, dst(icom)-1
 #ifdef MPI
                 call MPI_Send( TBUF, Xsize*Ysize*Zsize,
      &                         MPI_Integer, dst(icom)-1, 1,
@@ -1228,7 +1223,6 @@ C     Local variables
               endif
             else
               ! We should receive data from process src(icom)-1
-              print*, "MPIRECV", node, src(icom)-1
 #ifdef MPI
               call mpi_recv( TBUF, Xsize*Ysize*Zsize,
      &                       MPI_Integer, src(icom)-1, 1,
@@ -2282,19 +2276,42 @@ C     Local variables
 !--------------------------------------------------------------------------- END
       end subroutine gathExtMeshData
 
-      function inters( box, cBox ) result(v)
+      function inters( box, cBox, nsm1, nsm2 ) result(v)
       implicit none
-      integer    :: box(2,3), cBox(2,3)
-      logical    :: v
-      v = .not. ( ANY(box(1,:).gt.cBox(2,:)) .or.
-     &            ANY(box(2,:).lt.cBox(1,:)) )
+      integer          , intent(in) :: box(2,3), cBox(2,3)
+      integer, optional, intent(in) :: nsm1, nsm2
+
+      logical :: v
+      integer :: boxSM(2,3), cBoxSM(2,3)
+
+      if ( present(nsm1) .and. present(nsm2) ) then
+        boxSM(:,:)  = (box(:,:)  - 1) * nsm1 + 1
+        cBoxSM(:,:) = (cBox(:,:) - 1) * nsm2 + 1
+        v = .not. ( ANY(boxSM(1,:) > cBoxSM(2,:)) .or.
+     &              ANY(boxSM(2,:) < cBoxSM(1,:)) )
+      else
+        v = .not. ( ANY(box(1,:) > cBox(2,:)) .or.
+     &              ANY(box(2,:) < cBox(1,:)) )
+      endif
       end function inters
 
-      function contained( box, cBox ) result(v)
+      function contained( box, cBox, nsm1, nsm2 ) result(v)
       implicit none
-      integer    :: box(2,3), cBox(2,3)
-      logical    :: v
-      v = ALL(box(1,:).ge.cBox(1,:)).and.ALL(box(2,:).le.cBox(2,:))
+      integer          , intent(in) :: box(2,3), cBox(2,3)
+      integer, optional, intent(in) :: nsm1, nsm2
+
+      logical :: v
+      integer :: boxSM(2,3), cBoxSM(2,3)
+
+      if ( present(nsm1) .and. present(nsm2) ) then
+        boxSM(:,:)  = (box(:,:)  - 1) * nsm1 + 1
+        cBoxSM(:,:) = (cBox(:,:) - 1) * nsm2 + 1
+        v = ( ALL(boxSM(1,:) >= cBoxSM(1,:)) .and.
+     &        ALL(boxSM(2,:) <= cBoxSM(2,:)) )
+      else
+        v = ( ALL(box(1,:) >= cBox(1,:)) .and.
+     &        ALL(box(2,:) <= cBox(2,:)) )
+      endif
       end function contained
 
       subroutine InitWload( this, box, wload )
@@ -2678,17 +2695,12 @@ C     Local variables
 C     Initiallize a recursive box containing all the domain
       dbox(1,:) = 1
       dbox(2,:) = nm
-      print*, "INITREBOX", node
       call reBox%INIT( dBox, NODES )
 C     Initiallize a recursive box containing local domain workload
       box => iDistr%box(:,:,NODE+1)
       call wlBox%INIT( box, wload )
-      print*, "WBOXIN", node
-      call flush()
 C     Split the global domain, using the local work load array
       call reBox%recSplit( wlBox, wlBox%getTotal( ) )
-      print*, "RECSPLIT", node
-      call flush()
 C     Extract the new data distribution
       ii = reBox%ExtractBoxes( oDistr )
 C      ii = reBox%PrintBoxes( wlBox )
@@ -2696,15 +2708,11 @@ C      ii = reBox%PrintBoxes( wlBox )
 C     Precompute the communications needed to move data between the new data
 C     distribution and the previous ones.
       jj = ((index-2)*(index-1))/2 + 1
-      print*, "DO CMC", node, index
-      call flush()
       do ii=1, index-1
         iDistr => meshDistr(ii)
         call compMeshComm( iDistr, oDistr, meshCommu(jj) )
         jj = jj + 1
       enddo
-      print*, "CMCDONE", node
-      call flush()
 
       call reBox%FREE( )
       call wlBox%FREE( )
@@ -2744,7 +2752,8 @@ C     Passed arguments
       type(meshCommType), intent(out) :: mcomm
 
 C     Local variables
-      integer           :: ii, ib, i2, onode, fac1, fac2, ncom
+      integer           :: ii, ib, i2, onode, fac1, fac2, ncom,
+     &                     nsm1, nsm2
       integer,  pointer :: src(:), dst(:), sbox(:,:), rbox(:,:)
 !------------------------------------------------------------------------- BEGIN
       call timer( "meshCom-Ca", 1 )
@@ -2755,7 +2764,10 @@ C     Local variables
       ncom = 0
       sbox => distr1%box(:,:,NODE+1)
       rbox => distr2%box(:,:,NODE+1)
-      if ( inters( sbox, rbox ) ) then
+      nsm1 = distr1%nsm
+      nsm2 = distr2%nsm
+
+      if ( inters( sbox, rbox, nsm1, nsm2 ) ) then
         ncom = ncom + 1
         src(ncom) = NODE+1
         dst(ncom) = NODE+1
@@ -2774,14 +2786,14 @@ C     Local variables
         if ( NODE < oNODE ) then
           sbox => distr1%box(:,:,NODE+1)
           rbox => distr2%box(:,:,oNODE+1)
-          if ( inters( sbox, rbox ) ) then
+          if ( inters( sbox, rbox, nsm1, nsm2 ) ) then
             ncom = ncom + 1
             src(ncom) = NODE+1
             dst(ncom) = oNODE+1
           endif
           sbox => distr1%box(:,:,oNODE+1)
           rbox => distr2%box(:,:,NODE+1)
-          if ( inters( sbox, rbox ) ) then
+          if ( inters( sbox, rbox, nsm1, nsm2 ) ) then
             ncom = ncom + 1
             src(ncom) = oNODE+1
             dst(ncom) = NODE+1
@@ -2790,14 +2802,14 @@ C     Local variables
         else
           sbox => distr1%box(:,:,oNODE+1)
           rbox => distr2%box(:,:,NODE+1)
-          if ( inters( sbox, rbox ) ) then
+          if ( inters( sbox, rbox, nsm1, nsm2 ) ) then
             ncom = ncom + 1
             src(ncom) = oNODE+1
             dst(ncom) = NODE+1
           endif
           sbox => distr1%box(:,:,NODE+1)
           rbox => distr2%box(:,:,oNODE+1)
-          if ( inters( sbox, rbox ) ) then
+          if ( inters( sbox, rbox, nsm1, nsm2 ) ) then
             ncom = ncom + 1
             src(ncom) = NODE+1
             dst(ncom) = oNODE+1
@@ -2815,11 +2827,6 @@ C     Local variables
       mcomm%src = src(:ncom)
       mcomm%dst = dst(:ncom)
       mcomm%ncom = ncom
-
-      print*, "COMMNODE", node, "TOTAL", ncom
-      do ii = 1, ncom
-        print*, "COMMNODE", node, "COMM", ii, src(ii)-1, dst(ii)-1
-      enddo
 
       call de_alloc( src, 'src', moduName )
       call de_alloc( dst, 'dst', moduName )
