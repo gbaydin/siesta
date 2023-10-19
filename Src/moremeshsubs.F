@@ -2516,7 +2516,7 @@ C     Local variables
      &                   last, i
       integer(i8b)    :: owload, fwload, lwload, cwload, eex1, eex2
       this%gwload = gwload
-      if (this%np==1) return
+      if (this%np < 2) return
 C     Choose the cut direction
       nm  = this%box(2,:) - this%box(1,:) + 1
       cdir = 3
@@ -2534,10 +2534,12 @@ C     Use a linear interpolation to find cut point
       last   = box(2,cdir)
       lwload = gwload
       i = 0
-      do while(last-frst.gt.1)
+      do while((last-frst).gt.1)
         i = i + 1
-        obj = frst + NINT(REAL((last-frst)*
-     &    (owload-fwload),kind=16)/(lwload-fwload))
+        eex1 = (last - frst) * (owload - fwload)
+        eex2 = lwload - fwload
+
+        obj = frst + nint( REAL(eex1,kind=16) / REAL(eex2,kind=16) )
         if (obj==frst) then
           obj = frst + 1
         else if (obj==last) then
@@ -2558,6 +2560,7 @@ C     Use a linear interpolation to find cut point
           lwload = cwload
         endif
       enddo
+
 C     Excess error
       eex1 = (owload-fwload)/P2
       eex2 = (lwload-owload)/P1
@@ -2703,6 +2706,7 @@ C     Initiallize a recursive box containing local domain workload
 C     Split the global domain, using the local work load array
       call reBox%recSplit( wlBox, wlBox%getTotal( ) )
 C     Extract the new data distribution
+
       ii = reBox%ExtractBoxes( oDistr )
 C      ii = reBox%PrintBoxes( wlBox )
 
