@@ -1383,6 +1383,7 @@ C         partition
 C       Create a list of communications needed to send/receive
 C       the extencil
         if (Gcom.gt.0) then
+          nullify( src, dst )
           call re_alloc( src, 1, Gcom, 'src', moduName )
           call re_alloc( dst, 1, Gcom, 'dst', moduName )
 
@@ -2536,7 +2537,7 @@ C     Use a linear interpolation to find cut point
       do while(last-frst.gt.1)
         i = i + 1
         obj = frst + NINT(REAL((last-frst)*
-     &    (owload-fwload),kind=dp)/(lwload-fwload))
+     &    (owload-fwload),kind=16)/(lwload-fwload))
         if (obj==frst) then
           obj = frst + 1
         else if (obj==last) then
