@@ -382,7 +382,7 @@
       if (present(comm)) then
          mpi_comm = comm
       endif
-      call MPI_AllReduce(local,global,1,MPI_integer,
+      call MPI_AllReduce(local,global,1,MPI_integer8,
      $     MPI_sum,MPI_Comm,MPIerror)
 #else
       global = local

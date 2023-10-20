@@ -2460,9 +2460,9 @@ C     Local variables
           call globalize_sum( v_in, v )
         else
           if (inters( this%sb1%box, cBox )) then
-            v_in = this%sb1%getWload( cBox, cdir )
+            v = this%sb1%getWload( cBox, cdir )
           else
-            v_in = this%sb2%getWload( cBox, cdir )
+            v = this%sb2%getWload( cBox, cdir )
           endif
         endif
       else
