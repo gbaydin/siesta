@@ -1,20 +1,20 @@
-
-cmake_minimum_required(VERSION 3.14)
+cmake_minimum_required(VERSION 3.17)
 
 # CMAKE_MODULE_PATH is locally searched for *.cmake files
 # before CMAKE_PREFIX_PATH.
 # We will prefer to use CMAKE_MODULE_PATH
 list(APPEND
   CMAKE_MODULE_PATH
-  ${CMAKE_CURRENT_SOURCE_DIR}/Config/cmake
+  # add the generic configuration cmake directory
+  "${CMAKE_CURRENT_SOURCE_DIR}/Config/cmake"
+  # add the external modules directory
+  "${CMAKE_CURRENT_SOURCE_DIR}/Config/cmake/Modules"
   )
 
 # Define project details
 project(
   siesta
   LANGUAGES Fortran C
-  VERSION "5.1.0"
-  # HOMEPAGE_URL requires >=3.12
   HOMEPAGE_URL "https://siesta-project.org/siesta"
   DESCRIPTION "A first-principles materials simulation code using DFT."
   )
@@ -26,62 +26,86 @@ set(SIESTA_LICENSE "GPLv3")
 include(SiestaUtils)
 siesta_util_ensure_out_of_source_build()
 
-# Default build-type 
-if(NOT CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE "ReleaseWithDebInfo")
-endif()
+# Compiler flags
+include(SiestaFlags)
 
 # -- Options ----------------------------------------
-#
-option(WITH_MPI "Build Siesta with MPI support" TRUE)
-
-option(WITH_NETCDF "Build Siesta with NetCDF support" TRUE)
-option(WITH_NCDF "Use the NCDF library" ${WITH_NETCDF})
-option(WITH_NCDF_PARALLEL "Use NCDF_PARALLEL" FALSE)
-
-option(WITH_FFTW "FFTW support (for STM/ol-stm utility)" TRUE)
-option(WITH_LIBXC "Include libxc support" FALSE)
 option(WITH_GRID_SP "Use single-precision for grid magnitudes" FALSE)
 
-option(WITH_OPENMP "Build Siesta and TBTrans with OpenMP support" FALSE)
+option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
+option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
 
-option(WITH_ELPA "Use the ELPA library (direct interface)" FALSE)
-option(WITH_LUA "Use the flook library for Lua scripting" FALSE)
+set(WITH_UNIT_CONVENTION
+  "CODATA2018"
+  CACHE STRING
+  "Decide which units ${PROJECT_NAME} should be compiled with [original,legacy,codata2018]"
+  )
 
-option(WITH_DFTD3 "Include support for DFT-D3" FALSE)
-
-# 
-option(BUILD_DOCS "Create Doxygen-based documentation (wip)" FALSE)
-#--------------------------------------
-
-# Compiler flags
-include(flags)
 
 # Follow GNU conventions for installing directories
 # This will use the bin/ include/ etc. folder structure
 include(GNUInstallDirs)
 
 # Use Pkg-Config if available
-find_package(PkgConfig)
+# Many of our sub-inclusions requires this one, so we will catch errors here
+# To not confuse users!
+find_package(PkgConfig REQUIRED)
 
-if (WITH_MPI)
-  if (NOT TARGET MPI::MPI_Fortran)
-   # Find MPI
-   find_package(MPI OPTIONAL_COMPONENTS Fortran C)
-   if( NOT MPI_Fortran_FOUND )
-     # To change the setting to not build Siesta with parallel support,
-     # use the following line
-     #set(WITH_MPI OFF CACHE BOOL "Could not find MPI" FORCE)
-     message(STATUS "MPI could not be found by CMake")
-     message(STATUS "Try setting MPI_Fortran_COMPILER to an MPI wrapper, or the MPI_HOME env variable")
-     message(STATUS "If unsuccessful, set -DWITH_MPI=OFF")
-     message(FATAL_ERROR "MPI could not be found by CMake")
-   endif()
+# Look for blas, if needed, it is not required if LAPACK ships BLAS
+find_package(CustomBlas)
+
+# Look for LAPACK
+find_package(CustomLapack REQUIRED)
+
+if(NOT TARGET MPI::MPI_Fortran)
+ # Find MPI
+ find_package(MPI OPTIONAL_COMPONENTS Fortran C)
+endif()
+
+if(MPI_Fortran_FOUND)
+  find_package(CustomScalapack)
+  if( NOT SCALAPACK_FOUND )
+    message(WARNING
+      "MPI is found, but ScaLAPACK library cannot be found (or compiled against).\n"
+      "If parallel support is required please supply the ScaLAPACK library with appropriate "
+      "flags:\n"
+      " -DSCALAPACK_LIBRARY=<lib>")
+    set(MPI_Fortran_FOUND FALSE)
   endif()
 endif()
 
-#---------------------------- OpenMP
+option(WITH_MPI "Build Siesta with MPI support" ${MPI_Fortran_FOUND})
+if( WITH_MPI )
 
+  if(NOT MPI_Fortran_FOUND)
+    message(WARNING
+      "MPI could not be found by CMake"
+      "Try setting MPI_Fortran_COMPILER to an MPI wrapper, or the MPI_HOME env variable"
+      "If unsuccessful, set -DWITH_MPI=OFF")
+    message(FATAL_ERROR "MPI was requested, but could not be found by CMake")
+  endif()
+  if( NOT SCALAPACK_FOUND )
+    message(WARNING
+      "ScaLAPACK could not be found by CMake"
+      "Try adding SCALAPACK_LIBRARIES with appropriate flags"
+      "If ScaLAPACK is not present MPI needs to be turned off:\n"
+      "  -DWITH_MPI=OFF"
+      )
+    message(FATAL_ERROR "MPI was requested, but ScaLAPACK could not be found by CMake")
+  endif()
+
+endif()
+
+# Now we can check for linear algebra stuff
+include(SiestaCheckLinalg)
+include(SiestaCheckLinalgFeatures)
+
+#---------------------------- OpenMP
+# OpenMP *must* be user-requested since it brings additional
+# overhead. We should also, for consistency check whether the LAPACK
+# and/or BLAS libraries support OpenMP in some form.
+# There is little gain when using OpenMP and BLAS libraries are not threaded.
+option(WITH_OPENMP "Build with OpenMP support (very few utilities will benefit)" FALSE)
 if( WITH_OPENMP )
 
   if(NOT TARGET OpenMP::OpenMP_Fortran)
@@ -90,115 +114,180 @@ if( WITH_OPENMP )
     if( OpenMP_FOUND )
 
       if(NOT OpenMP_Fortran_HAVE_OMPLIB_MODULE)
-             message(ERROR_FATAL
-	             "OpenMP does not have the 'omp_lib' module used by Siesta OpenMP")
+        message(ERROR_FATAL "OpenMP does not have the 'omp_lib' module used by Siesta OpenMP")
       endif()
       
     else()
-       message(ERROR_FATAL
-               "OpenMP support requested but could not find any OpenMP flags")
+      message(ERROR_FATAL "OpenMP support requested but could not find any OpenMP flags")
     endif()
   endif()
   
+endif()
+
+
+# First, a fault check for case-sensitive arguments
+# Instead of relying on multiple variants, we should just
+# kill the build.
+# The problem is that NetCDF *may* require additional
+# variables in correct case format. And if we allow upper-case
+# for the _ROOT variable, we should do so for all of the variables
+# which turns out to be a mess... (we can do a loop if we have everything,
+# but for now lets not do this.
+foreach(name IN ITEMS "PATH" "ROOT")
+  if( (DEFINED NETCDF_${name}) AND (NOT DEFINED NetCDF_${name}) )
+    message(WARNING
+      "Searching for NetCDF requires the correct case of the search."
+      "The build script detected that NETCDF_${name} is defined whereas "
+      "NetCDF_${name} is not defined.\n"
+      "The search for the NetCDF library requires that you use the "
+      "NetCDF_* format for variables. E.g. do this:\n"
+      " -DNetCDF_${name}=${NETCDF_${name}}\n"
+      "on the command-line instead.")
+    message(FATAL_ERROR "Wrong case-notation of NetCDF search variables.")
+  endif()
+endforeach()
+find_package(NetCDF 4.0.0 COMPONENTS Fortran C)
+
+
+# TODO catch WITH_NetCDF
+option(WITH_NETCDF "Build Siesta with NetCDF support" ${NetCDF_Fortran_FOUND})
+if( WITH_NETCDF )
+  # One should not be able to request NCDF without NetCDF
+  # either they should be fault-checked, or WITH_NETCDF enabled if WITH_NCDF is true
+  option(WITH_NCDF "Use the NCDF library" ${WITH_NETCDF})
+  # Only if netcdf-supports it will we add it.
+  option(WITH_NCDF_PARALLEL "Use NCDF_PARALLEL" ${NetCDF_PARALLEL})
 else()
-
-  # Create dummy empty targets
-  if(NOT TARGET OpenMP::OpenMP_Fortran)
-    add_library(OpenMP::OpenMP_Fortran INTERFACE IMPORTED)
-  endif()
-  if(NOT TARGET OpenMP::OpenMP_C)
-    add_library(OpenMP::OpenMP_C INTERFACE IMPORTED)
-  endif()
-
+  set(WITH_NCDF FALSE CACHE BOOL "Use the NCDF library" FORCE)
+  set(WITH_NCDF_PARALLEL FALSE CACHE BOOL "Use parallel NCDF library" FORCE)
+endif()
+if (WITH_NETCDF AND (NOT NetCDF_Fortran_FOUND))
+  message(WARNING
+    "NetCDF_Fortran is requested but could not be found by CMake.\n"
+    "Try setting variables these variables for searching:\n"
+    " - NetCDF_ROOT or NetCDF_PATH\n"
+    " - NetCDF_INCLUDE_DIR or NetCDF_Fortran_INCLUDE_DIR\n"
+    " - NetCDF_INCLUDE_DIRS or NetCDF_Fortran_INCLUDE_DIRS\n"
+    "to appropriate variables for discovering NetCDF fortran libraries."
+    "Another possibility would be to add the NetCDF cmake package path to\n"
+    "  CMAKE_PREFIX_PATH\n"
+    "for automatic discovery."
+    "If still unsuccessful, please disable NetCDF support with:\n"
+    "  -DWITH_NETCDF=OFF\n")
+  message(FATAL_ERROR "NetCDF could not be found by CMake")
 endif()
 
-
-if (WITH_NETCDF)
-  if(NOT TARGET NetCDF::NetCDF_Fortran)
-    if( (NOT DEFINED NetCDF_ROOT) AND (NOT DEFINED NetCDF_PATH) )
-      if( PKG_CONFIG_FOUND )
-        # Define NetCDF_PATH if not defined
-        # Use pkg-config to retrieve the path
-        pkg_get_variable(NetCDF_PATH netcdf prefix)
-      else()
-        if( DEFINED NETCDF_ROOT )
-          set(NetCDF_ROOT ${NETCDF_ROOT})
-        elseif( DEFINED NETCDF_PATH )
-          set(NetCDF_PATH ${NETCDF_PATH})
-        endif()
-      endif()
-    endif()
-    
-    # Require at least 4.0.0 version (we need >=4)
-    
-    find_package(NetCDF 4.0.0 OPTIONAL_COMPONENTS Fortran C)
-    if( NOT NetCDF_Fortran_FOUND )
-     message(STATUS "NetCDF_Fortran could not be found by CMake")
-     message(STATUS "Try setting variables: ")
-     message(STATUS "    NetCDF_ROOT or NetCDF_PATH")
-     message(STATUS " or NETCDF_ROOT or NETCDF_PATH")
-     message(STATUS " or NetCDF_INCLUDE_DIR or NetCDF_Fortran_INCLUDE_DIR")
-     message(STATUS " or NetCDF_INCLUDE_DIRS or NetCDF_Fortran_INCLUDE_DIRS")
-     message(STATUS "to appropriate values,")
-     message(STATUS "or use an appropriate path in CMAKE_PREFIX_PATH")
-     message(STATUS "If unsuccessful, set -DWITH_NETCDF=OFF")
-     message(STATUS "   (some Siesta functionalities will not be available)")
-     message(FATAL_ERROR "NetCDF could not be found by CMake")
-    endif()
-  endif()
-endif()
-#
-# Look for LAPACK
-#
-find_package(CustomLapack REQUIRED)
-include(check_lapack)
-if (WITH_MPI)
-  find_package(CustomScalapack REQUIRED)
-endif()
-
-include(check_for_linalg_features)
 
 # Handle external dependencies
 # Use proper order for xmlf90 and libpsml dependencies
+if (NOT TARGET libfdf::libfdf)
+  find_package(Customlibfdf REQUIRED)
+endif()
 
 if (NOT TARGET xmlf90::xmlf90)
-  find_package(xmlf90)
+  find_package(Customxmlf90 REQUIRED)
 endif()
 
 if (NOT TARGET libpsml::libpsml)
-  find_package(libpsml)
+  find_package(Customlibpsml REQUIRED)
+endif()
+# ensure libpsml links with xmlf90
+target_link_libraries(libpsml::libpsml INTERFACE xmlf90::xmlf90)
+
+if(NOT LIBPSML_USES_PROCEDURE_POINTER )
+
+  # Work around bug in shared library linking
+  # This should only temporarily be a hack since future
+  # psml versions will always rely on procedure pointers
+  add_library(${PROJECT_NAME}-psml_wrappers
+    STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/Src/psml_wrappers.F90"
+  )
+
+  # One cannot use OBJECT libraries as their objects are not
+  # passed down to subsequent dependent usages. I.e. that would cause
+  # name-collisions for static libraries.
+  target_link_libraries(libpsml::libpsml
+    INTERFACE
+    ${PROJECT_NAME}-psml_wrappers
+  )
+
 endif()
 
-if(WITH_LIBXC)
-  if (NOT TARGET libxc::XC_Fortran)
-     include(search_for_libxc)
+if (NOT TARGET Libxc::xc_Fortran)
+  find_package(CustomLibxc)
+  if (TARGET Libxc::xc_Fortran)
+    message(VERBOSE "Defining new target libxc::XC_Fortran...")
+    add_library(libxc::XC_Fortran INTERFACE IMPORTED)
+    target_link_libraries(libxc::XC_Fortran INTERFACE Libxc::xc_Fortran)
   endif()
-endif()  
+endif()
+option(WITH_LIBXC "Include libxc support" ${LIBXC_Fortran_FOUND})
+if( WITH_LIBXC AND (NOT LIBXC_Fortran_FOUND) )
+  message(WARNING
+    "Libxc support has been requested ${WITH_LIBXC} : ${LIBXC_Fortran_FOUND}, but the fortran libxc library cannot be found.")
+  message(FATAL_ERROR "Libxc could not be found by CMake")
+endif()
 
 if (NOT TARGET libgridxc::libgridxc)
-  include(search_for_gridxc)
+  find_package(CustomLibGridxc REQUIRED)
+endif()
+if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
+
+  add_library(${PROJECT_NAME}-gridxc_wrappers
+    STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/Src/gridxc_wrappers.F90"
+  )
+
+  target_link_libraries(libgridxc::libgridxc
+    INTERFACE
+    ${PROJECT_NAME}-gridxc_wrappers
+  )
+
 endif()
 
-if ( WITH_DFTD3 )
- add_subdirectory("External/DFTD3")
-endif()
-
-# Search for flook
-if (WITH_LUA)
-   add_subdirectory("External/Lua-Engine")
-endif()
-
-if (WITH_ELPA)
- include(search_for_elpa)
-endif()
-
-if (WITH_FFTW)
-  # For STM/ol-stm only for now
-  find_package(FFTW QUIET COMPONENTS DOUBLE_LIB)
-  if (FFTW_DOUBLE_LIB_FOUND)
-     message(STATUS "Found FFTW Double")
+option(WITH_DFTD3  "Support for DFT-D3 corrections" TRUE)
+if(WITH_DFTD3)
+  add_subdirectory("External/DFTD3")
+  if(NOT TARGET s-dftd3::s-dftd3)
+    message(WARNING "Cannot configure DFT-D3 module. Check sources in External/DFTD3")
+    set(WITH_DFTD3  FALSE CACHE BOOL "Support for DFT-D3 corrections" FORCE)
   endif()
 endif()
+
+# Search for DFTD3
+# TODO use the utility for locating it, but then revert here
+#### siesta_add_subdirectory_option(
+####   DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/External/DFTD3/"
+####   HELP "Include support for DFT-D3 corrections"
+####   NITEMS 2
+####   OPTION WITH_DFTD3
+####   )
+# TODO add a fallback for failure in DFTD3
+
+# Search for flook
+siesta_add_subdirectory_option(
+  DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/External/Lua-Engine/"
+  HELP "Include support for Lua engine through flook (custom MD + SCF interaction)"
+  NITEMS 2
+  OPTION WITH_FLOOK
+  )
+
+# Search for wannier90 code
+if (WITH_WANNIER90)
+  add_subdirectory("External/Wannier")
+endif()
+
+
+if( WITH_MPI )
+  # no need to search for ELPA in non-mpi environments
+  find_package(CustomElpa)
+  option(WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
+endif()
+
+# For STM/ol-stm only for now
+find_package(FFTW QUIET COMPONENTS DOUBLE_LIB)
+option(WITH_FFTW "FFTW support (currently only STM/ol-stm utility)" ${FFTW_DOUBLE_LIB_FOUND})
 
 
 if( WITH_MPI )
@@ -210,17 +299,14 @@ if( WITH_MPI )
   add_library(Siesta::MPI ALIAS mpi_siesta)
 endif()
 
-# FDF
-add_subdirectory("Src/fdf")
-add_library(Siesta::libfdf ALIAS fdf)
-
+add_subdirectory("Src/libsys")
+add_subdirectory("Src/libunits")
 add_subdirectory("Src/easy-fdict")
-add_subdirectory("Src/ncps/src/libxc-compat")
+add_subdirectory("Src/libxc-compat")
 add_subdirectory("Src/ncps/src")
 add_subdirectory("Src/psoplib/src")
 add_subdirectory("Src/MatrixSwitch/src")
 if (WITH_NCDF)
-  message("---- Using the NCDF library")
   add_subdirectory("Src/easy-ncdf")
 endif()
 
@@ -246,14 +332,14 @@ add_subdirectory(Docs)
 
 enable_testing()
 
-include(TestMPIConfig)
+include(SiestaTestMPIConfig)
 
 if(WITH_MPI)
   add_subdirectory("Util/MPI_test")
-endif(WITH_MPI)
+endif()
 
 add_subdirectory(Tests)
 
+include(SiestaPrintBuildInfo)
 
 #add_subdirectory("Src/ncps/examples")
-

@@ -1,0 +1,5 @@
+%include ../../basejob.fdf
+SystemLabel         fe_spin
+
+Spin polarized
+

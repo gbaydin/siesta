@@ -1,5 +1,5 @@
 #
-set(top_src_dir "${CMAKE_SOURCE_DIR}/Src")
+set(top_src_dir "${PROJECT_SOURCE_DIR}/Src")
 
 add_executable(fdf2grimme
    ${top_src_dir}/parallel.F
@@ -10,11 +10,15 @@ add_executable(fdf2grimme
    ${top_src_dir}/periodic_table.f
    ${top_src_dir}/precision.F
    grimme.f90
-   local_sys.f90
-   handlers.f
+   local_timer.f90
 )
 
-target_link_libraries(fdf2grimme fdf)
+target_link_libraries(fdf2grimme
+  PRIVATE
+  libfdf::libfdf
+  ${PROJECT_NAME}-libsys
+  ${PROJECT_NAME}-libunits
+)
 
 install(
   TARGETS fdf2grimme

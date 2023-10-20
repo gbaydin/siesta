@@ -3,7 +3,7 @@
 # was needed to avoid ninja complaining about "two paths for the same
 # .mod file"
 #
-set(top_src_dir "${CMAKE_SOURCE_DIR}/Src")
+set(top_src_dir "${PROJECT_SOURCE_DIR}/Src")
 
 # To avoid "multiple rules" in Ninja
 # Maybe turn into global-utility targets
@@ -20,9 +20,13 @@ add_executable(g2c_ng
 )
 
 # For future enabling of NetCDF in m_gridfunc
-target_link_libraries(g2c_ng PRIVATE $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>)
-target_link_libraries(g2c_ng PRIVATE aux_opts aux_gridfunc)
-target_compile_definitions(g2c_ng  PRIVATE $<$<BOOL:${WITH_NETCDF}>:CDF> )
+target_link_libraries(g2c_ng
+  PRIVATE $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  PRIVATE aux_opts aux_gridfunc
+  PRIVATE ${PROJECT_NAME}-libunits
+  )
+target_compile_definitions(g2c_ng
+  PRIVATE $<$<BOOL:${WITH_NETCDF}>:CDF> )
 		     
 install(TARGETS g2c_ng RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
 #---------------------------------------------------------------------
@@ -30,8 +34,11 @@ install(TARGETS g2c_ng RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
 add_executable(v_info v_info.f90)
 
 # For future enabling of NetCDF in m_gridfunc
-target_link_libraries(v_info PRIVATE $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>)
-target_link_libraries(v_info PRIVATE aux_gridfunc)
+target_link_libraries(v_info
+  PRIVATE $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  PRIVATE aux_gridfunc
+  PRIVATE ${PROJECT_NAME}-libunits
+  )
 target_compile_definitions(v_info  PRIVATE $<$<BOOL:${WITH_NETCDF}>:CDF> )
 		     
 install(TARGETS v_info RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
@@ -94,6 +101,7 @@ install(TARGETS cdf_get_cell RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
 
 # To avoid "multiple rules" in Ninja
 add_library(aux_fft  ${top_src_dir}/m_fft_gpfa.F)
+target_link_libraries(aux_fft PRIVATE ${PROJECT_NAME}-libsys)
 
 add_executable(cdf_laplacian
    ${top_src_dir}/reclat.f

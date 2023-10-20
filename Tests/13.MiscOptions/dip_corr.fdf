@@ -1,0 +1,5 @@
+%include ../../basejob.fdf
+SystemLabel     dip_corr
+
+Slab.DipoleCorrection True
+

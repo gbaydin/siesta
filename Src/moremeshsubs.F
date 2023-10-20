@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -19,7 +19,7 @@ C setMeshDistr      = Select a mesh distribution and set the grid sizes.
 C distMeshData      = Move data from one data distribution to another.
 C allocASynBuffer   = Allocate buffer for asynchronous
 C                     communications if necessary
-C 
+C
       MODULE moreMeshSubs
       use precision, only : grid_p, dp, i8b
       use parallel,  only : node, Nodes, ProcessorY
@@ -41,14 +41,28 @@ C
       integer, parameter, public :: QUADRATIC = 2
       integer, parameter, public :: LINEAR = 3
 
+! Nick Papior, June 2020.
+! The current implementation allows different distributions
+! to use different mesh-sub-divisions. This may be handy for
+! external libraries. However, it is not fully implemented.
+! Currently one cannot change between a SEQUENTIAL and CLUSTER
+! distribution if they have different nsm values.
+! It also won't work for KEEP with different nsm in clustered
+! mode since there may be overlaps where the clustering of values
+! is not complete.
 !
-!     Symbolic names for "reord"-type operations  
+!     Symbolic names for "reord"-type operations
 !
       integer, parameter, public :: TO_SEQUENTIAL = +1
       integer, parameter, public :: TO_CLUSTER = -1
       integer, parameter, public :: KEEP       =  0
 
       PRIVATE
+
+      interface initMeshDistr
+        module procedure initMeshDistr_wload
+        module procedure initMeshDistr_explicit
+      end interface initMeshDistr
 
       interface distMeshData
         module procedure distMeshData_rea, distMeshData_int
@@ -60,6 +74,24 @@ C
       integer,  pointer :: box(:,:,:)    ! Mesh box bounds of each node:
                                          ! box(1,iAxis,iNode)=lower bounds
                                          ! box(2,iAxis,iNode)=upper bounds
+      ! Number of mesh-subdivisions for this particular distribution
+      ! Added to be able to distribute an nsm > 1 %box, %nMesh distribution
+      ! to another  nsm == 1 %box, %nMesh distribution
+      ! Effectively this simply propagates to the boxintersection
+      ! and other related routines which uses the full grid.
+      ! There are some restrictions on the kind of redistributions
+      ! this code can handle.
+      ! Currently this should be enforced:
+      !   in_distr%nsm == out_distr%nsm:
+      !     *any* redistribution may be used
+      !   in_distr%nsm /= out_distr%nsm:
+      !     one may *only* redistribute SEQUENTIAL data
+      !     AND thus one *should* also use KEEP in such calls.
+      !     If data in clustered form needs to change nsm
+      !     it needs to do 2 redistributions:
+      !       1. TO_SEQUENTIAL
+      !       2. KEEP
+      integer :: nsm
       integer,  pointer :: indexp(:)
       integer,  pointer :: idop(:)
       real(dp), pointer :: xdop(:,:)
@@ -71,7 +103,7 @@ C
       TYPE meshCommType
       integer          :: ncom    ! Number of needed communications
       integer, pointer :: src(:)  ! Sources of communications
-      integer, pointer :: dst(:)  ! Destination of communications 
+      integer, pointer :: dst(:)  ! Destination of communications
       END TYPE meshCommType
 
 C ----------------------------------------------------------------------
@@ -132,7 +164,7 @@ C ----------------------------------------------------------------------
 
       CONTAINS
 
-      subroutine initMeshDistr( iDistr, oDistr, nm, wload )
+      subroutine initMeshDistr_wload( iDistr, oDistr, nm, nsm, wload )
 C ==================================================================
 C Computes a new data distribution and the communications needed to
 C move data from/to the current distribution to the existing ones.
@@ -144,6 +176,8 @@ C INPUT:
 C integer iDistr  : Distribution index of the input vector
 C integer oDistr  : The new data distribution index.
 C integer nm(3)   : Number of Mesh divisions of each cell vector
+C integer nsm     : Number of mesh-sub-divisions for this
+C                   particular distribution
 C integer wload   : Weights of every point of the mesh using the
 C                   input distribution
 C
@@ -163,21 +197,22 @@ C needed to move data from/to the current distribution to/from the
 C previous ones.
 C
 C ==================================================================
+
       implicit none
 C     Passed arguments
       integer, optional,  intent(in) :: iDistr
       integer,            intent(in) :: oDistr
       integer,            intent(in) :: nm(3)
+      integer,            intent(in) :: nsm
       integer, optional,  intent(in) :: wload(:)
 C     Local variables
       character(len=*), parameter :: myName = moduName//'initMeshDistr '
       character(len=*), parameter :: errMsg = myName//'ERROR: '
       integer                     :: ii, jj, PY, PZ, PP, ProcessorZ,
      &                               blocY, blocZ, nremY, nremZ,
-     &                               iniY, iniZ, dimY, dimZ, nsize
+     &                               iniY, iniZ, dimY, dimZ
       type(meshDisType),  pointer :: distr
       logical,               save :: firstime=.true.
-      integer, pointer            :: box(:,:,:), mybox(:,:)
 !------------------------------------------------------------------------- BEGIN
       call timer( 'INITMESH', 1 )
 
@@ -215,11 +250,14 @@ C     Allocate memory for the current distribution
       call re_alloc( distr%box, 1, 2, 1, 3, 1, Nodes,
      &               'distr%box', moduName )
 
+      ! Store distribution mesh-sub-divisions
+      distr%nsm = nsm
+
 C     The first distribution should be the uniform distribution
-      if (oDistr.eq.1) then
+      if ( oDistr == UNIFORM ) then
         ProcessorZ = Nodes/ProcessorY
-        blocY = (nm(2)/ProcessorY) 
-        blocZ = (nm(3)/ProcessorZ) 
+        blocY = (nm(2)/ProcessorY)
+        blocZ = (nm(3)/ProcessorZ)
         nremY = nm(2) - blocY*ProcessorY
         nremZ = nm(3) - blocZ*ProcessorZ
 
@@ -255,21 +293,117 @@ C       the vector "wload" among the several processes
         endif
 
         call buildDataDistr( oDistr, nm, wload )
-
 #endif
       endif
       if (Node == 0) then
-         write(6,"(a,i3)")"New grid distribution: ", oDistr
+        write(6,"(a,'[',i0,']: sub = ',i0)")
+     &      "New grid distribution ", oDistr, distr%nsm
+#ifdef SIESTA__DEV_INFO
          do PP= 1, Nodes
-            write(6,"(i12,3x,3(i5,a1,i5))")
-     $       PP,
+            write(6,"(i12,3x,3(i5,a1,i5))") PP,
      $       (distr%box(1,jj,PP), ":", distr%box(2,jj,PP), jj=1,3)
-         enddo 
-      endif 
+         enddo
+#endif
+      endif
 
       call timer( 'INITMESH', 2 )
 !--------------------------------------------------------------------------- END
-      end subroutine initMeshDistr
+      end subroutine initMeshDistr_wload
+
+      subroutine initMeshDistr_explicit( oDistr, start_nml,end_nml, nsm)
+C ==================================================================
+C Creates a new data distribution and the communications needed to
+C move data from/to the current distribution to the existing ones.
+C The limits of the new distributions are stored in meshDistr(oDistr).
+C ==================================================================
+C SUBROUTINE initMeshDistr_explicit( oDistr, start_nml, end_nml )
+C
+C INPUT:
+C integer oDistr  : The new data distribution index.
+C integer start_nml(3) : starting of local Mesh divisions
+C integer end_nml(3) : end of local Mesh divisions
+C integer nsm     : Number of mesh-sub-divisions for this
+C                   particular distribution
+
+C OUTPUT:
+C The output values are stored in the current module:
+C        meshDistr(oDistr)
+C        meshCommu(((oDistr-2)*(oDistr-1))/2+1:(oDistr-1)*oDistr/2)
+C
+C BEHAVIOR:
+C Create a new explicit mesh distribution defined by start_nm/end_nm (local mesh
+C divisions).
+C
+C initMeshDistr_wload *have* to be called prior to this routine.
+C ==================================================================
+#ifdef MPI
+      use mpi_siesta
+#endif
+      implicit none
+C     Passed arguments
+      integer,            intent(in) :: oDistr
+      integer,            intent(in) :: start_nml(3), end_nml(3)
+      integer,            intent(in) :: nsm
+C     Local variables
+      character(len=*), parameter :: myName =
+     &    moduName//'initMeshDistr_explicit '
+      character(len=*), parameter :: errMsg = myName//'ERROR: '
+      integer                     :: ii, jj
+#ifdef MPI
+      integer :: ierr, se_nml(2,3)
+#endif
+
+      type(meshDisType),  pointer :: distr
+!------------------------------------------------------------------------- BEGIN
+      call timer( 'INITMESH_EX', 1 )
+
+C     Check the number of mesh distribution
+      if (oDistr.gt.maxDistr)
+     &  call die( errMsg // 'oDistr.gt.maxDistr' )
+      distr => meshDistr(oDistr)
+C     Allocate memory for the current distribution
+      nullify( distr%box )
+      call re_alloc( distr%box, 1, 2, 1, 3, 1, Nodes,
+     &    'distr%box', moduName )
+
+      ! Store distribution mesh-sub-divisions
+      distr%nsm = nsm
+
+#ifdef MPI
+
+!     Collect all values and gather them directly
+!     in their respective places
+      se_nml(1,:) = start_nml(:)
+      se_nml(2,:) = end_nml(:)
+
+      call MPI_AllGather(se_nml(1,1), 6, MPI_Integer,
+     &    distr%box(1,1,1), 6, MPI_Integer, MPI_Comm_World, ierr)
+
+C     Precompute the communications needed to move data between the new
+C     data distribution and the previous ones.
+      jj = ((oDistr-2)*(oDistr-1))/2 + 1
+      do ii=1, oDistr-1
+        call compMeshComm( meshDistr(ii), distr, meshCommu(jj) )
+        jj = jj + 1
+      end do
+#else
+      distr%box(1,:,1) = start_nml(:)
+      distr%box(2,:,1) = end_nml(:)
+#endif
+
+      if ( Node == 0 ) then
+        write(6,"(a,'[',i0,']: sub = ',i0)")
+     &      "New grid distribution ", oDistr, distr%nsm
+#ifdef SIESTA__DEV_INFO
+        do PP= 1, Nodes
+          write(6,"(i12,3x,3(i5,a1,i5))") PP,
+     $        (distr%box(1,jj,PP), ":", distr%box(2,jj,PP), jj=1,3)
+        end do
+#endif
+      end if
+
+      call timer( 'INITMESH_EX', 2 )
+      end subroutine initMeshDistr_explicit
 
 C ==================================================================
 C Allocate memory buffers for asynchronous communications.
@@ -286,28 +420,25 @@ C  real(grid_p) tBuff1(:) :  Buffer for distribution 1
 C  real(grid_p) tBuff2(:) :  Buffer for other distributions
 C
 C BEHAVIOR:
-C 
+C
 C
 C ==================================================================
       subroutine allocASynBuffer( ndistr )
-      use mesh,    only : nsm
       implicit none
 C     Input variables
-      integer                     :: ndistr
+      integer, intent(in) :: ndistr
 C     Local variables
       integer          :: bsize, maxncom
       integer, pointer :: box(:,:)
-      integer          :: ii, jj, imax1, imax2, lsize, nsp, Lbox(2,3)
-      integer, pointer :: box1(:,:), box2(:,:), nsize(:)
-      logical          :: inters
+      integer          :: ii, nsp
 !------------------------------------------------------------------------- BEGIN
-      nsp       = nsm*nsm*nsm
       tBuffSize = 0
       do ii= 1, ndistr
         box => meshDistr(ii)%box(:,:,node+1)
         bsize = ( box(2,1) - box(1,1) + 1)*
      &          ( box(2,2) - box(1,2) + 1)*
      &          ( box(2,3) - box(1,3) + 1)
+        nsp = meshDistr(ii)%nsm ** 3
         tBuffSize = max(tBuffSize,bsize*nsp)
       enddo
 
@@ -358,17 +489,15 @@ C     Local variables
 !--------------------------------------------------------------------------- END
       end subroutine allocIpaDistr
 
-      subroutine setMeshDistr( iDistr, nsm, nsp, nml, nmpl, ntml, ntpl )
+      subroutine setMeshDistr( iDistr, nml, nmpl, ntml, ntpl )
 C ==================================================================
 C Fixes the new data limits and dimensions of the mesh to those of
 C the data distribution iDistr.
 C ==================================================================
-C SUBROUTINE setMeshDistr( iDistr, nsm, nsp, nml, nmpl, ntml, ntpl )
+C SUBROUTINE setMeshDistr( iDistr, nml, nmpl, ntml, ntpl )
 C
 C INPUT:
 C integer iDistr  : Distribution index of the input vector
-C integer nsm     : Number of mesh sub-divisions in each direction
-C integer nsp     : Number of sub-points of each mesh point
 C
 C OUTPUT:
 C integer nml(3)  : Local number of Mesh divisions in each cell vector
@@ -384,7 +513,7 @@ C ==================================================================
       use mesh, only: meshLim, indexp, ipa, idop, xdop
       implicit none
 C     Passed arguments
-      integer,  intent(in) :: iDistr, nsm, nsp
+      integer,  intent(in) :: iDistr
       integer, intent(out) :: nml(3), nmpl, ntml(3), ntpl
 C     Local variables
       type(meshDisType),  pointer :: distr
@@ -396,8 +525,8 @@ C     Local variables
       nml(2) = (MeshLim(2,2)-MeshLim(1,2)) + 1
       nml(3) = (MeshLim(2,3)-MeshLim(1,3)) + 1
       nmpl   = nml(1)*nml(2)*nml(3)
-      ntml   = nml*nsm
-      ntpl   = nmpl*nsp
+      ntml   = nml*distr%nsm
+      ntpl   = nmpl*distr%nsm**3
 
       indexp => distr%indexp
       idop   => distr%idop
@@ -441,6 +570,7 @@ C     Local variables
         distr => meshDistr(idis)
 
         distr%nMesh = 0
+        distr%nsm = 0
 
         if (associated(distr%box)) then
           call de_alloc( distr%box, 'distr%box', moduName )
@@ -526,11 +656,12 @@ C     From clustered to sequential
       end subroutine init_js
 
 
-      subroutine localCopy( itr, nsm, nsp, sbox, nsrc, dbox, ndst,
-     &                      js, fsrc, fdst )
+      subroutine localCopy( itr, insm, onsm, nsp, sbox, nsrc, dbox,
+     &                      ndst, js, fsrc, fdst )
+      use mesh, only : nsm
       implicit none
       ! Input/output variables
-      integer                   :: itr, nsm, nsp
+      integer                   :: itr, insm, onsm, nsp
       integer                   :: sbox(2,3), nsrc(3)
       integer                   :: dbox(2,3), ndst(3)
       integer                   :: js(*)
@@ -542,65 +673,67 @@ C     From clustered to sequential
       integer                   :: lbox(2,3), lsize(3)
       logical                   :: inters
 
-      call boxIntersection( sbox, dbox, lbox, inters )
-
       if (itr==1) then
+        call boxIntersection( Sbox, Dbox, Lbox, inters )
         ! From clustered to sequential
-        J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)*NSM
-        K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*NSM
+        J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)*nsm
+        K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*nsm
         do I3 = Lbox(1,3), Lbox(2,3)
-          J2 = (Lbox(1,2) - Sbox(1,2))*NSRC(1)*NSM*NSM
-          K2 = (Lbox(1,2) - Dbox(1,2))*NDST(1)*NSM
+          J2 = (Lbox(1,2) - Sbox(1,2))*NSRC(1)*nsm*nsm
+          K2 = (Lbox(1,2) - Dbox(1,2))*NDST(1)*nsm
           do I2 = Lbox(1,2), Lbox(2,2)
             J1 = (Lbox(1,1) - Sbox(1,1))*NSP + 1 + J2 + J3
-            K1 = (Lbox(1,1) - Dbox(1,1))*NSM + 1 + K2 + K3
+            K1 = (Lbox(1,1) - Dbox(1,1))*nsm + 1 + K2 + K3
             do I1 = Lbox(1,1), Lbox(2,1)
               DO NN= 1, NSP
                 fdst(K1+JS(NN)) = fsrc(J1)
                 J1 = J1 + 1
               ENDDO
-              K1 = K1 + NSM
+              K1 = K1 + nsm
             enddo
-            J2 = J2 + NSRC(1)*NSM*NSM
-            K2 = K2 + NDST(1)*NSM
+            J2 = J2 + NSRC(1)*nsm*nsm
+            K2 = K2 + NDST(1)*nsm
           enddo
-          J3 = J3 + NSRC(1)*NSRC(2)*NSM
-          K3 = K3 + NDST(1)*NDST(2)*NSM
+          J3 = J3 + NSRC(1)*NSRC(2)*nsm
+          K3 = K3 + NDST(1)*NDST(2)*nsm
         enddo
       else if (itr==-1) then
+        call boxIntersection( Sbox, Dbox, Lbox, inters )
         ! From sequencial to clustered
-        J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)*NSM
-        K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*NSM
+        J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)*nsm
+        K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*nsm
         do I3 = Lbox(1,3), Lbox(2,3)
-          J2 = (Lbox(1,2) - Sbox(1,2))*NSRC(1)*NSM
-          K2 = (Lbox(1,2) - Dbox(1,2))*NDST(1)*NSM*NSM
+          J2 = (Lbox(1,2) - Sbox(1,2))*NSRC(1)*nsm
+          K2 = (Lbox(1,2) - Dbox(1,2))*NDST(1)*nsm*nsm
           do I2 = Lbox(1,2), Lbox(2,2)
-            J1 = (Lbox(1,1) - Sbox(1,1))*NSM + 1 + J2 + J3
+            J1 = (Lbox(1,1) - Sbox(1,1))*nsm + 1 + J2 + J3
             K1 = (Lbox(1,1) - Dbox(1,1))*NSP + 1 + K2 + K3
             do I1 = Lbox(1,1), Lbox(2,1)
               DO NN= 1, NSP
                 fdst(K1) = fsrc(J1+JS(NN))
                 K1 = K1 + 1
               ENDDO
-              J1 = J1 + NSM
+              J1 = J1 + nsm
             enddo
-            J2 = J2 + NSRC(1)*NSM
-            K2 = K2 + NDST(1)*NSM*NSM
+            J2 = J2 + NSRC(1)*nsm
+            K2 = K2 + NDST(1)*nsm*nsm
           enddo
-          J3 = J3 + NSRC(1)*NSRC(2)*NSM
-          K3 = K3 + NDST(1)*NDST(2)*NSM
+          J3 = J3 + NSRC(1)*NSRC(2)*nsm
+          K3 = K3 + NDST(1)*NDST(2)*nsm
         enddo
       else
         ! From sequencial to sequencial or from clustered to clustered
-        Lsize = (Lbox(2,:) - Lbox(1,:) + 1)*NSM
-        J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)*NSM
-        K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*NSM
+        call boxIntersection( Sbox, Dbox, Lbox, inters, insm, onsm )
+
+        Lsize = Lbox(2,:) - Lbox(1,:) + 1
+        J3 = (Lbox(1,3) - (Sbox(1,3)-1)*insm-1)*NSRC(1)*NSRC(2)
+        K3 = (Lbox(1,3) - (Dbox(1,3)-1)*onsm-1)*NDST(1)*NDST(2)
         do I3 = 1, Lsize(3)
-          J2 = (Lbox(1,2) - Sbox(1,2))*NSRC(1)*NSM
-          K2 = (Lbox(1,2) - Dbox(1,2))*NDST(1)*NSM
+          J2 = (Lbox(1,2) - (Sbox(1,2)-1)*insm-1)*NSRC(1)
+          K2 = (Lbox(1,2) - (Dbox(1,2)-1)*onsm-1)*NDST(1)
           do I2 = 1, Lsize(2)
-            J1 = (Lbox(1,1) - Sbox(1,1))*NSM + 1 + J2 + J3
-            K1 = (Lbox(1,1) - Dbox(1,1))*NSM + 1 + K2 + K3
+            J1 = Lbox(1,1) - (Sbox(1,1)-1)*insm-1 + 1 + J2 + J3
+            K1 = Lbox(1,1) - (Dbox(1,1)-1)*onsm-1 + 1 + K2 + K3
             do I1 = 1, Lsize(1)
               fdst(K1) = fsrc(J1)
               K1 = K1 + 1
@@ -616,11 +749,12 @@ C     From clustered to sequential
       end subroutine localCopy
 
 
-      function packBuffer( itr, nsm, nsp, sbox, nsrc, dbox,
+      function packBuffer( itr, insm, onsm, nsp, sbox, nsrc, dbox,
      &                     js, fsrc, tbuf ) result(n)
+      use mesh, only : nsm
       implicit none
       ! Input/output variables
-      integer                   :: itr, nsm, nsp
+      integer                   :: itr, insm, onsm, nsp
       integer                   :: sbox(2,3), nsrc(3)
       integer                   :: dbox(2,3)
       integer                   :: js(*)
@@ -628,19 +762,18 @@ C     From clustered to sequential
       real(grid_p), intent(out) :: tbuf(*)
       integer                   :: n
       ! Local variables
-      integer                   :: I1, I2, I3, J1, J2, J3, K1, K2, K3
+      integer                   :: I1, I2, I3, J1, J2, J3, K1
       integer                   :: NN
       integer                   :: lbox(2,3), lsize(3)
       logical                   :: inters
 
-      call boxIntersection( sbox, dbox, lbox, inters )
-
       if (itr==1) then
+        call boxIntersection( Sbox, Dbox, Lbox, inters )
         ! From clustered to sequential
-        J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)*NSM
+        J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)*nsm
         K1 = 1
         do I3 = Lbox(1,3), Lbox(2,3)
-          J2 = (Lbox(1,2) - Sbox(1,2))*NSRC(1)*NSM*NSM
+          J2 = (Lbox(1,2) - Sbox(1,2))*NSRC(1)*nsm*nsm
           do I2 = Lbox(1,2), Lbox(2,2)
             J1 = (Lbox(1,1) - Sbox(1,1))*NSP + 1 + J2 + J3
             do I1 = Lbox(1,1), Lbox(2,1)
@@ -650,38 +783,40 @@ C     From clustered to sequential
                 K1 = K1 + 1
               ENDDO
             enddo
-            J2 = J2 + NSRC(1)*NSM*NSM
+            J2 = J2 + NSRC(1)*nsm*nsm
           enddo
-          J3 = J3 + NSRC(1)*NSRC(2)*NSM
+          J3 = J3 + NSRC(1)*NSRC(2)*nsm
         enddo
       else if (itr==-1) then
+        call boxIntersection( Sbox, Dbox, Lbox, inters )
         ! From sequencial to clustered
-        J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)*NSM
+        J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)*nsm
         K1 = 1
         do I3 = Lbox(1,3), Lbox(2,3)
-          J2 = (Lbox(1,2) - Sbox(1,2))*NSRC(1)*NSM
+          J2 = (Lbox(1,2) - Sbox(1,2))*NSRC(1)*nsm
           do I2 = Lbox(1,2), Lbox(2,2)
-            J1 = (Lbox(1,1) - Sbox(1,1))*NSM + 1 + J2 + J3
+            J1 = (Lbox(1,1) - Sbox(1,1))*nsm + 1 + J2 + J3
             do I1 = Lbox(1,1), Lbox(2,1)
               DO NN= 1, NSP
                 TBUF(K1) = fsrc(J1+JS(NN))
                 K1 = K1 + 1
               ENDDO
-              J1 = J1 + NSM
+              J1 = J1 + nsm
             enddo
-            J2 = J2 + NSRC(1)*NSM
+            J2 = J2 + NSRC(1)*nsm
           enddo
-          J3 = J3 + NSRC(1)*NSRC(2)*NSM
+          J3 = J3 + NSRC(1)*NSRC(2)*nsm
         enddo
       else
         ! From sequencial to sequencial or from clustered to clustered
-        Lsize = (Lbox(2,:) - Lbox(1,:) + 1)*NSM
-        J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)*NSM
+        call boxIntersection( Sbox, Dbox, Lbox, inters, insm, onsm )
+        Lsize = Lbox(2,:) - Lbox(1,:) + 1
+        J3 = (Lbox(1,3) - (Sbox(1,3)-1)*insm-1)*NSRC(1)*NSRC(2)
         K1 = 1
         do I3 = 1, Lsize(3)
-          J2 = (Lbox(1,2) - Sbox(1,2))*NSRC(1)*NSM
+          J2 = (Lbox(1,2) - (Sbox(1,2)-1)*insm-1)*NSRC(1)
           do I2 = 1, Lsize(2)
-            J1 = (Lbox(1,1) - Sbox(1,1))*NSM + 1 + J2 + J3
+            J1 = Lbox(1,1) - (Sbox(1,1)-1)*insm-1 + 1 + J2 + J3
             do I1 = 1, Lsize(1)
               TBUF(K1) = fsrc(J1)
               K1 = K1 + 1
@@ -696,49 +831,50 @@ C     From clustered to sequential
       end function packBuffer
 
 
-      subroutine unpackBuffer( itr, nsm, nsp, sbox, dbox, ndst,
+      subroutine unpackBuffer( itr, insm, onsm, nsp, sbox, dbox, ndst,
      &                         js, tbuf, fdst )
+      use mesh, only : nsm
       implicit none
       ! Input/output variables
-      integer                   :: itr, nsm, nsp
+      integer                   :: itr, insm, onsm, nsp
       integer                   :: sbox(2,3)
       integer                   :: dbox(2,3), ndst(3)
       integer                   :: js(*)
       real(grid_p),  intent(in) :: tbuf(*)
       real(grid_p), intent(out) :: fdst(*)
       ! Local variables
-      integer                   :: I1, I2, I3, J1, J2, J3, K1, K2, K3
+      integer                   :: I1, I2, I3, J1, K1, K2, K3
       integer                   :: NN
       integer                   :: lbox(2,3), lsize(3)
       logical                   :: inters
 
-      call boxIntersection( sbox, dbox, lbox, inters )
-
       if (itr==1) then
         ! From clustered to sequential
+        call boxIntersection( Sbox, Dbox, Lbox, inters )
         J1 = 1
-        K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*NSM
+        K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*nsm
         do I3 = Lbox(1,3), Lbox(2,3)
-          K2 = (Lbox(1,2) - Dbox(1,2))*NDST(1)*NSM
+          K2 = (Lbox(1,2) - Dbox(1,2))*NDST(1)*nsm
           do I2 = Lbox(1,2), Lbox(2,2)
-            K1 = (Lbox(1,1) - Dbox(1,1))*NSM + 1 + K2 + K3
+            K1 = (Lbox(1,1) - Dbox(1,1))*nsm + 1 + K2 + K3
             do I1 = Lbox(1,1), Lbox(2,1)
               DO NN= 1, NSP
                 fdst(K1+JS(NN)) = TBUF(J1)
                 J1 = J1 + 1
               ENDDO
-              K1 = K1 + NSM
+              K1 = K1 + nsm
             enddo
-            K2 = K2 + NDST(1)*NSM
+            K2 = K2 + NDST(1)*nsm
           enddo
-          K3 = K3 + NDST(1)*NDST(2)*NSM
+          K3 = K3 + NDST(1)*NDST(2)*nsm
         enddo
       else if (itr==-1) then
         ! From sequencial to clustered
+        call boxIntersection( Sbox, Dbox, Lbox, inters )
         J1 = 1
-        K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*NSM
+        K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*nsm
         do I3 = Lbox(1,3), Lbox(2,3)
-          K2 = (Lbox(1,2) - Dbox(1,2))*NDST(1)*NSM*NSM
+          K2 = (Lbox(1,2) - Dbox(1,2))*NDST(1)*nsm*nsm
           do I2 = Lbox(1,2), Lbox(2,2)
             K1 = (Lbox(1,1) - Dbox(1,1))*NSP + 1 + K2 + K3
             do I1 = Lbox(1,1), Lbox(2,1)
@@ -748,19 +884,20 @@ C     From clustered to sequential
                 J1 = J1 + 1
               ENDDO
             enddo
-            K2 = K2 + NDST(1)*NSM*NSM
+            K2 = K2 + NDST(1)*nsm*nsm
           enddo
-          K3 = K3 + NDST(1)*NDST(2)*NSM
+          K3 = K3 + NDST(1)*NDST(2)*nsm
         enddo
       else
         ! From sequencial to sequencial or from clustered to clustered
-        Lsize = (Lbox(2,:) - Lbox(1,:) + 1)*NSM
+        call boxIntersection( Sbox, Dbox, Lbox, inters, insm, onsm )
+        Lsize = Lbox(2,:) - Lbox(1,:) + 1
         J1 = 1
-        K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)*NSM
+        K3 = (Lbox(1,3) - (Dbox(1,3)-1)*onsm-1)*NDST(1)*NDST(2)
         do I3 = 1, Lsize(3)
-          K2 = (Lbox(1,2) - Dbox(1,2))*NDST(1)*NSM
+          K2 = (Lbox(1,2) - (Dbox(1,2)-1)*onsm-1)*NDST(1)
           do I2 = 1, Lsize(2)
-            K1 = (Lbox(1,1) - Dbox(1,1))*NSM + 1 + K2 + K3
+            K1 = Lbox(1,1) - (Dbox(1,1)-1)*onsm-1 + 1 + K2 + K3
             do I1 = 1, Lsize(1)
               fdst(K1) = TBUF(J1)
               K1 = K1 + 1
@@ -820,10 +957,10 @@ C     Passed arguments
       real(grid_p),    intent(in) :: fsrc(*)
       real(grid_p),   intent(out) :: fdst(*)
 C     Local variables
-      integer                     :: ii, nm(3), nsize, ind, ncom,
+      integer                     :: nm(3), nsize, ind, ncom,
      &                               nsp, me, nsrc(3), ndst(3), icom,
      &                               sb_index, csize, ierr,
-     &                               nr, ns, index
+     &                               nr, ns, index, insm, onsm
       integer                     :: status(MPI_Status_Size)
       integer,            pointer :: src(:), dst(:), sbox(:,:), js(:),
      &                               dbox(:,:), addr(:)
@@ -840,7 +977,7 @@ C     Local variables
         else if (itr .lt. 0) then
           call reord( fdst, fsrc, nm, nsm, TO_CLUSTER )
         else
-          ! Copy source to destination 
+          ! Copy source to destination
           ! This will be executed only in serial mode,
           ! so we know that the size is the total number
           ! of (small) points, but maybe this information
@@ -863,25 +1000,33 @@ C       The communications are stored in a triangular structure.
         endif
 
         idis => meshDistr(iDistr)
+        insm = idis%nsm
         odis => meshDistr(oDistr)
+        onsm = odis%nsm
 
         nsp = nsm*nsm*nsm
         me  = node + 1
 
         ! Get the boxes from send and destitnation distribution
         sbox => idis%box(:,:,me)
-        nsrc = ( sbox(2,:) - sbox(1,:) + 1)*nsm
+        nsrc = ( sbox(2,:) - sbox(1,:) + 1)*insm
         dbox => odis%box(:,:,me)
-        ndst = ( dbox(2,:) - dbox(1,:) + 1)*nsm
+        ndst = ( dbox(2,:) - dbox(1,:) + 1)*onsm
 
         ! Initiallize JS array. JS contains the distance between
         ! points of the same cluster
         nullify( js )
         call re_alloc( js, 1, nsp, 'JS', moduName )
         if (itr==1) then
+          if ( insm /= onsm )
+     &        call die("insm /= onsm: should not be called: 1")
           call init_js( nsm, ndst, js )
+
         else if (itr==-1) then
+          if ( insm /= onsm )
+     &        call die("insm /= onsm: should not be called: -1")
           call init_js( nsm, nsrc, js )
+
         endif
 
         ! Allocate addr: It will store the position in the receive buffer
@@ -899,13 +1044,13 @@ C       The communications are stored in a triangular structure.
 
           if (src(icom).eq.ME) then
             if (dst(icom).eq.ME) then
-              call localCopy( itr, nsm, nsp, sbox, nsrc, dbox, ndst,
-     &                        js, fsrc, fdst )
+              call localCopy( itr, insm, onsm, nsp, sbox, nsrc, dbox,
+     &                        ndst, js, fsrc, fdst )
             else
               ns = ns + 1
               ! Copy data to local buffer before non blocking send
-              csize = packBuffer( itr, nsm, nsp, sbox, nsrc, dbox,
-     &                            js, fsrc, tSBuff(sb_index:) )
+              csize = packBuffer( itr, insm, onsm, nsp, sbox, nsrc,
+     &                            dbox, js, fsrc, tSBuff(sb_index:) )
               call mpi_isend( tSBuff(sb_index), csize, MPI_grid_real,
      &                        dst(icom)-1, 0, MPI_COMM_WORLD,
      &                        send_rq(ns), ierr )
@@ -921,7 +1066,7 @@ C       The communications are stored in a triangular structure.
             call mpi_irecv( tRBuff(addr(nr)), csize, MPI_grid_real,
      &                        src(icom)-1, 0, MPI_COMM_WORLD,
      &                        recv_rq(nr), ierr )
-            addr(nr+1) = addr(nr) + csize
+            if (nr < ncom) addr(nr+1) = addr(nr) + csize
           endif
         enddo
 
@@ -931,7 +1076,7 @@ C       The communications are stored in a triangular structure.
           call MPI_Waitany( nr, recv_rq, index, status, ierr )
           sbox => idis%box(:,:,status(MPI_SOURCE)+1)
           ! Move data from temporal buffer to destination
-          call unpackBuffer( itr, nsm, nsp, sbox, dbox, ndst,
+          call unpackBuffer( itr, insm, onsm, nsp, sbox, dbox, ndst,
      &                       js, tRBuff(addr(index):), fdst )
         enddo
         ! Check that all non blocking send have finished
@@ -944,6 +1089,9 @@ C       The communications are stored in a triangular structure.
       end subroutine distMeshData_rea
 
       subroutine distMeshData_int( iDistr, fsrc, oDistr, fdst, itr )
+      ! This method is special given that it will never use mesh-subdivisions
+      ! I.e. this is meant for distribution of numphi indices that correspond
+      ! to orbitals located on each big mesh point
 #ifdef MPI
       use mpi_siesta
 #endif
@@ -959,12 +1107,12 @@ C     Local variables
       integer                     :: I1, I2, I3, J1, J2, J3, K1, K2, K3,
      &                               ind, ncom, icom, NSRC(3), NDST(3),
      &                               ME, MaxSize, Xsize, Ysize, Zsize,
-     &                               Lbox(2,3)
+     &                               Lbox(2,3), insm, onsm
       integer, pointer            :: src(:), dst(:), Sbox(:,:),
      &                               Dbox(:,:)
       type(meshDisType),  pointer :: idis, odis
       logical                     :: inters
-      integer,            pointer :: TBUF(:)
+      integer          ,  pointer :: TBUF(:)
 #ifdef MPI
       integer                     :: MPIerror, Status(MPI_Status_Size)
 #endif
@@ -972,7 +1120,8 @@ C     Local variables
       if (nodes == 1) then
          call die("Called _int version of distMeshData for n=1")
       else
-C       The communications are stored in a triangular structure.
+        ! The communications are stored in a triangular structure.
+
         if (iDistr.gt.oDistr) then
           ind  = ((iDistr-1)*(iDistr-2))/2 + oDistr
           ncom = meshCommu(ind)%ncom
@@ -987,11 +1136,13 @@ C       The communications are stored in a triangular structure.
 
         idis => meshDistr(iDistr)
         odis => meshDistr(oDistr)
+        insm = idis%nsm
+        onsm = idis%nsm
 
         ME  = Node + 1
 
-C       Compute the maximum size of the buffer needed to transfer data
-C       among the several processes
+        ! Compute the maximum size of the buffer needed to transfer data
+        ! among the several processes
         maxSize = 0
         do icom= 1, ncom
           if (src(icom).ne.dst(icom)) then
@@ -1005,22 +1156,18 @@ C       among the several processes
           endif
         enddo
 
-        if (MaxSize.gt.0) then
+        if ( MaxSize > 0 ) then
           nullify( TBUF )
           call re_alloc( TBUF, 1, MaxSize, 'TBUF', moduName )
         endif
 
         Sbox => idis%box(:,:,ME)
-        NSRC(1) = Sbox(2,1) - Sbox(1,1) + 1
-        NSRC(2) = Sbox(2,2) - Sbox(1,2) + 1
-        NSRC(3) = Sbox(2,3) - Sbox(1,3) + 1
+        NSRC(:) = Sbox(2,:) - Sbox(1,:) + 1
         Dbox => odis%box(:,:,ME)
-        NDST(1) = Dbox(2,1) - Dbox(1,1) + 1
-        NDST(2) = Dbox(2,2) - Dbox(1,2) + 1
-        NDST(3) = Dbox(2,3) - Dbox(1,3) + 1
+        NDST(:) = Dbox(2,:) - Dbox(1,:) + 1
 
-        if (itr.eq.0) then
-C         From sequencial to sequencial
+        if (itr == KEEP) then
+          ! From sequencial to sequencial
           do icom= 1, ncom
             Sbox => idis%box(:,:,src(icom))
             Dbox => odis%box(:,:,dst(icom))
@@ -1028,9 +1175,10 @@ C         From sequencial to sequencial
             Xsize = Lbox(2,1) - Lbox(1,1) + 1
             Ysize = Lbox(2,2) - Lbox(1,2) + 1
             Zsize = Lbox(2,3) - Lbox(1,3) + 1
+
             if (src(icom).eq.ME) then
               if (dst(icom).eq.ME) then
-C               SRC and DST are the current process
+                ! SRC and DST are the current process
                 J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)
                 K3 = (Lbox(1,3) - Dbox(1,3))*NDST(1)*NDST(2)
                 do I3 = 1, Zsize
@@ -1051,7 +1199,7 @@ C               SRC and DST are the current process
                   K3 = K3 + NDST(1)*NDST(2)
                 enddo
               else
-C               We should send data to process dst(icom)-1
+                ! We should send data to process dst(icom)-1
                 J3 = (Lbox(1,3) - Sbox(1,3))*NSRC(1)*NSRC(2)
                 K1 = 1
                 do I3 = 1, Zsize
@@ -1074,7 +1222,7 @@ C               We should send data to process dst(icom)-1
 #endif
               endif
             else
-C             We should receive data from process src(icom)-1
+              ! We should receive data from process src(icom)-1
 #ifdef MPI
               call mpi_recv( TBUF, Xsize*Ysize*Zsize,
      &                       MPI_Integer, src(icom)-1, 1,
@@ -1096,12 +1244,13 @@ C             We should receive data from process src(icom)-1
                 K3 = K3 + NDST(1)*NDST(2)
               enddo
             endif
+
           enddo
         else
           if (Node.eq.0) then
             write(*,*)'ERROR: Wrong parameter for function distMeshData'
           endif
-          call die()
+          call die("stopping program")
         endif
 
         if (MaxSize.gt.0) then
@@ -1131,21 +1280,31 @@ C Checks the three axis of the input boxes to see if there is
 C intersection between the input boxes.
 C
 C ==================================================================
-      subroutine boxIntersection( ibox1, ibox2, obox, inters )
+      subroutine boxIntersection(ibox1, ibox2, obox, inters, nsm1, nsm2)
       implicit none
 C     Passed arguments
       integer,  intent(in) :: ibox1(2,3), ibox2(2,3)
+      integer,  intent(in), optional :: nsm1, nsm2
       integer, intent(out) :: obox(2,3)
       logical, intent(out) :: inters
 C     Local variables
       integer              :: iaxis
 !------------------------------------------------------------------------- BEGIN
       inters = .true.
-      do iaxis= 1, 3
-        obox(1,iaxis) = max(ibox1(1,iaxis),ibox2(1,iaxis))
-        obox(2,iaxis) = min(ibox1(2,iaxis),ibox2(2,iaxis))
-        if (obox(2,iaxis).lt.obox(1,iaxis)) inters = .false.
-      enddo
+      if ( present(nsm1) .and. present(nsm2) ) then
+        do iaxis= 1, 3
+          obox(1,iaxis) =
+     &        max((ibox1(1,iaxis)-1)*nsm1+1,(ibox2(1,iaxis)-1)*nsm2+1)
+          obox(2,iaxis) = min(ibox1(2,iaxis)*nsm1,ibox2(2,iaxis)*nsm2)
+          if (obox(2,iaxis).lt.obox(1,iaxis)) inters = .false.
+        enddo
+      else
+        do iaxis= 1, 3
+          obox(1,iaxis) = max(ibox1(1,iaxis),ibox2(1,iaxis))
+          obox(2,iaxis) = min(ibox1(2,iaxis),ibox2(2,iaxis))
+          if (obox(2,iaxis).lt.obox(1,iaxis)) inters = .false.
+        enddo
+      endif
 !--------------------------------------------------------------------------- END
       end subroutine boxIntersection
 
@@ -1168,7 +1327,7 @@ C
 C BEHAVIOR:
 C For every dimension of the problem, search all the neightbours that
 C we have. Given the current data distribution we compute the limits
-C of our extencil and we check its intersection with all the other 
+C of our extencil and we check its intersection with all the other
 C processes. Once we know all our neightbours we call subroutine
 C scheduleComm in order to minimize the number of communications steps.
 C
@@ -1361,12 +1520,12 @@ C     Local variables
       if (.not.associated(mcomm%dst)) then
         write(6,*) 'ERROR: Trying to communicate extencil ',
      &             'with an uninitialized mesh distribution'
-        call die()
+        call die("stopping program")
       endif
       if (.not.associated(mcomm%src)) then
         write(6,*) 'ERROR: Trying to communicate extencil ',
      &             'with an uninitialized mesh distribution'
-        call die()
+        call die("stopping program")
       endif
 
       nullify(SBUF,RBUF)
@@ -2118,19 +2277,42 @@ C     Local variables
 !--------------------------------------------------------------------------- END
       end subroutine gathExtMeshData
 
-      function inters( box, cBox ) result(v)
+      function inters( box, cBox, nsm1, nsm2 ) result(v)
       implicit none
-      integer    :: box(2,3), cBox(2,3)
-      logical    :: v
-      v = .not. ( ANY(box(1,:).gt.cBox(2,:)) .or.
-     &            ANY(box(2,:).lt.cBox(1,:)) )
+      integer          , intent(in) :: box(2,3), cBox(2,3)
+      integer, optional, intent(in) :: nsm1, nsm2
+
+      logical :: v
+      integer :: boxSM(2,3), cBoxSM(2,3)
+
+      if ( present(nsm1) .and. present(nsm2) ) then
+        boxSM(:,:)  = (box(:,:)  - 1) * nsm1 + 1
+        cBoxSM(:,:) = (cBox(:,:) - 1) * nsm2 + 1
+        v = .not. ( ANY(boxSM(1,:) > cBoxSM(2,:)) .or.
+     &              ANY(boxSM(2,:) < cBoxSM(1,:)) )
+      else
+        v = .not. ( ANY(box(1,:) > cBox(2,:)) .or.
+     &              ANY(box(2,:) < cBox(1,:)) )
+      endif
       end function inters
 
-      function contained( box, cBox ) result(v)
+      function contained( box, cBox, nsm1, nsm2 ) result(v)
       implicit none
-      integer    :: box(2,3), cBox(2,3)
-      logical    :: v
-      v = ALL(box(1,:).ge.cBox(1,:)).and.ALL(box(2,:).le.cBox(2,:))
+      integer          , intent(in) :: box(2,3), cBox(2,3)
+      integer, optional, intent(in) :: nsm1, nsm2
+
+      logical :: v
+      integer :: boxSM(2,3), cBoxSM(2,3)
+
+      if ( present(nsm1) .and. present(nsm2) ) then
+        boxSM(:,:)  = (box(:,:)  - 1) * nsm1 + 1
+        cBoxSM(:,:) = (cBox(:,:) - 1) * nsm2 + 1
+        v = ( ALL(boxSM(1,:) >= cBoxSM(1,:)) .and.
+     &        ALL(boxSM(2,:) <= cBoxSM(2,:)) )
+      else
+        v = ( ALL(box(1,:) >= cBox(1,:)) .and.
+     &        ALL(box(2,:) <= cBox(2,:)) )
+      endif
       end function contained
 
       subroutine InitWload( this, box, wload )
@@ -2231,7 +2413,7 @@ C     Local variables
       class(wloadBOX) :: this
       integer         :: box(2,3), cdir
       integer         :: ibox(2,3)
-      if (inters( this%box, box ).and. 
+      if (inters( this%box, box ).and.
      &    (.not. contained( this%box, box ))) then
         if (.not. associated(this%sb1)) then
           ibox = this%box
@@ -2250,34 +2432,32 @@ C     Local variables
       end subroutine CutWload
 
       recursive function getTotal( this ) result(v)
-      use m_mpi_inplace, only : globalize_sum
-      use mpi_siesta,  only : MPI_Comm_World
+      use m_mpi_utils, only : globalize_sum
       implicit none
       class(wloadBOX) :: this
-      integer(i8b)    :: v
-      v = this%total
-      call globalize_sum( v, MPI_COMM_WORLD )
+      integer(i8b)    :: v, v_in
+      v_in = this%total
+      call globalize_sum( v_in, v )
       end function getTotal
 
       recursive function getWload( this, cBox, cdir ) result(v)
-      use m_mpi_inplace, only : globalize_sum
-      use mpi_siesta,  only : MPI_Comm_World
+      use m_mpi_utils, only : globalize_sum
       implicit none
       class(wloadBOX) :: this
       integer         :: cBox(2,3), cdir
-      integer(i8b)    :: v
+      integer(i8b)    :: v, v_in
       integer         :: ind
       if (inters( this%box, cBox )) then
         if (.not. associated(this%sb1)) then
           ind = MIN(cBox(2,cdir),this%box(2,cdir))-this%box(1,cdir)+1
           if (cdir==1) then
-            v = this%x(ind)
+            v_in = this%x(ind)
           else if (cdir==2) then
-            v = this%y(ind)
+            v_in = this%y(ind)
           else
-            v = this%z(ind)
+            v_in = this%z(ind)
           endif
-          call globalize_sum( v, MPI_COMM_WORLD )
+          call globalize_sum( v_in, v )
         else
           if (inters( this%sb1%box, cBox )) then
             v = this%sb1%getWload( cBox, cdir )
@@ -2286,8 +2466,8 @@ C     Local variables
           endif
         endif
       else
-        v = 0
-        call globalize_sum( v, MPI_COMM_WORLD )
+        v_in = 0
+        call globalize_sum( v_in, v )
       endif
       end function getWload
 
@@ -2324,7 +2504,7 @@ C
 C BEHAVIOR:
 C Split the current box between 'this->np' processors and
 C the workload array.
-C 
+C
 C ==================================================================
       recursive subroutine recSplit( this, wBox, gwload )
       implicit none
@@ -2336,7 +2516,7 @@ C     Local variables
      &                   last, i
       integer(i8b)    :: owload, fwload, lwload, cwload, eex1, eex2
       this%gwload = gwload
-      if (this%np==1) return
+      if (this%np < 2) return
 C     Choose the cut direction
       nm  = this%box(2,:) - this%box(1,:) + 1
       cdir = 3
@@ -2354,10 +2534,12 @@ C     Use a linear interpolation to find cut point
       last   = box(2,cdir)
       lwload = gwload
       i = 0
-      do while(last-frst.gt.1)
+      do while((last-frst).gt.1)
         i = i + 1
-        obj = frst + NINT(REAL((last-frst)*
-     &    (owload-fwload))/(lwload-fwload))
+        eex1 = (last - frst) * (owload - fwload)
+        eex2 = lwload - fwload
+
+        obj = frst + nint( REAL(eex1,kind=16) / REAL(eex2,kind=16) )
         if (obj==frst) then
           obj = frst + 1
         else if (obj==last) then
@@ -2378,6 +2560,7 @@ C     Use a linear interpolation to find cut point
           lwload = cwload
         endif
       enddo
+
 C     Excess error
       eex1 = (owload-fwload)/P2
       eex2 = (lwload-owload)/P1
@@ -2421,7 +2604,7 @@ C BEHAVIOR:
 C Iterative method that traverse the 'recBox'  tree looking for
 C leafs nodes. Once we find one, we save the box inside the mesh
 C distribution.
-C 
+C
 C ==================================================================
       recursive function ExtractBoxes( this, Distr, ind ) result(v)
       implicit none
@@ -2455,7 +2638,7 @@ C
 C BEHAVIOR:
 C Iterative method that traverse the 'recBox'  tree looking for
 C leafs nodes. Once we find a leaf we print its limits and work load.
-C 
+C
 C ==================================================================
       recursive function PrintBoxes( this, wBox, ind ) result(v)
       implicit none
@@ -2496,7 +2679,7 @@ C BEHAVIOR:
 C We use a recursive parallel methos to distribute the workload.
 C At every step we try to cut a workload box equally between the
 C involved processors.
-C 
+C
 C ==================================================================
       subroutine buildDataDistr( index, nm, wload )
       implicit none
@@ -2523,6 +2706,7 @@ C     Initiallize a recursive box containing local domain workload
 C     Split the global domain, using the local work load array
       call reBox%recSplit( wlBox, wlBox%getTotal( ) )
 C     Extract the new data distribution
+
       ii = reBox%ExtractBoxes( oDistr )
 C      ii = reBox%PrintBoxes( wlBox )
 
@@ -2564,17 +2748,17 @@ C    * 1 to the right/left
 C    * 2 to the left/right
 C    * 2 to the right/left
 C    * 3 ...
-C 
+C
 C ==================================================================
       subroutine compMeshComm( distr1, distr2, mcomm )
-      use scheComm
       implicit none
 C     Passed arguments
       type(meshDisType),   intent(in) :: distr1, distr2
       type(meshCommType), intent(out) :: mcomm
 
 C     Local variables
-      integer           :: ii, ib, i2, onode, fac1, fac2, ncom
+      integer           :: ii, ib, i2, onode, fac1, fac2, ncom,
+     &                     nsm1, nsm2
       integer,  pointer :: src(:), dst(:), sbox(:,:), rbox(:,:)
 !------------------------------------------------------------------------- BEGIN
       call timer( "meshCom-Ca", 1 )
@@ -2585,54 +2769,63 @@ C     Local variables
       ncom = 0
       sbox => distr1%box(:,:,NODE+1)
       rbox => distr2%box(:,:,NODE+1)
-      if (inters(sbox,rbox)) then
+      nsm1 = distr1%nsm
+      nsm2 = distr2%nsm
+
+      if ( inters( sbox, rbox, nsm1, nsm2 ) ) then
         ncom = ncom + 1
         src(ncom) = NODE+1
         dst(ncom) = NODE+1
       endif
       fac2 = 1
+
       do ii = 0, NODES-2
         i2 = ISHFT(ii,-1)+1
         IB = ISHFT(i2,1)
         fac1 = MERGE(1,-1,MOD(NODE,IB)/I2==0)
+
         oNode = NODE + (ii/2+1)*fac1*fac2
-        if (oNode.lt.0) oNode = oNode + NODES
-        if (oNode.ge.NODES) oNode = oNode - NODES
-        if (NODE.lt.oNODE) then
+        if (oNode < 0)      oNode = oNode + NODES
+        if (oNode >= NODES) oNode = oNode - NODES
+
+        if ( NODE < oNODE ) then
           sbox => distr1%box(:,:,NODE+1)
           rbox => distr2%box(:,:,oNODE+1)
-          if (inters(sbox,rbox)) then
+          if ( inters( sbox, rbox, nsm1, nsm2 ) ) then
             ncom = ncom + 1
             src(ncom) = NODE+1
             dst(ncom) = oNODE+1
           endif
           sbox => distr1%box(:,:,oNODE+1)
           rbox => distr2%box(:,:,NODE+1)
-          if (inters(sbox,rbox)) then
+          if ( inters( sbox, rbox, nsm1, nsm2 ) ) then
             ncom = ncom + 1
             src(ncom) = oNODE+1
             dst(ncom) = NODE+1
           endif
+
         else
           sbox => distr1%box(:,:,oNODE+1)
           rbox => distr2%box(:,:,NODE+1)
-          if (inters(sbox,rbox)) then
+          if ( inters( sbox, rbox, nsm1, nsm2 ) ) then
             ncom = ncom + 1
             src(ncom) = oNODE+1
             dst(ncom) = NODE+1
           endif
           sbox => distr1%box(:,:,NODE+1)
           rbox => distr2%box(:,:,oNODE+1)
-          if (inters(sbox,rbox)) then
+          if ( inters( sbox, rbox, nsm1, nsm2 ) ) then
             ncom = ncom + 1
             src(ncom) = NODE+1
             dst(ncom) = oNODE+1
           endif
+
         endif
         fac2 = -fac2
       enddo
 
-C     Save data in the comm structure
+
+      ! Save data in the comm structure
       nullify( mcomm%src, mcomm%dst )
       call re_alloc( mcomm%src, 1, ncom, 'mcomm%src', moduName )
       call re_alloc( mcomm%dst, 1, ncom, 'mcomm%dst', moduName )

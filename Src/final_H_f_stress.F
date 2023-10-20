@@ -79,6 +79,14 @@
       use grimme_dispersion_m, only : dftd3_energy_forces
 #endif
 
+#ifdef SIESTA__WANNIER90
+      use siesta_options,      only: w90_wrapper_processing
+      use w90_wrapper_types, only: compute_chempotwann_after_scf
+      use m_chempotwann,       only: add_Hamiltonian_chempotwann
+      use sparse_matrices,     only: H_chempotwann_2D
+      use class_dSpData2D,     only: val
+#endif
+
 #ifdef FINAL_CHECK_HS
       use m_compute_max_diff, only: compute_max_diff
 #endif
@@ -101,6 +109,9 @@
       complex(dp), pointer  :: H_dftu_so(:,:)
 #ifdef FINAL_CHECK_HS
       real(dp) :: diff_H
+#endif
+#ifdef SIESTA__WANNIER90
+      real(dp), pointer   :: H_chempotwann(:,:)
 #endif
 #ifdef MPI
       real(dp)              :: stresstmp(3,3)
@@ -257,6 +268,16 @@
       call overfsm( na_u, na_s, no_l, no_s, scell, xa, indxua, rmaxo,
      &              lasto, iphorb, isa, maxnh, numh, listhptr, listh,
      &              spin, Escf, fal, stressl )
+
+! Energy term coming from the chemical potential added to the Wannier functions
+#ifdef SIESTA__WANNIER90
+      if( w90_wrapper_processing ) then
+        if( compute_chempotwann_after_scf ) then
+          H_chempotwann => val(H_chempotwann_2D)
+          call add_Hamiltonian_chempotwann( H_chempotwann )
+        endif
+      endif
+#endif
 
 !     Metadynamics forces
       if (lMetaForce) then

@@ -32,6 +32,7 @@
 
       use sparse_matrices, only: H_kin_1D, H_vkb_1D
       use sparse_matrices, only: H_dftu_2D, H_dftu_so_2D
+      use sparse_matrices, only: H_chempotwann_2D
       use sparse_matrices, only: H_so_on_2D, H_so_off_2D
 
       use sparse_matrices, only: sparse_pattern
@@ -70,6 +71,7 @@
       use m_mixing_scf,      only: scf_mixs, scf_mix
 
       use m_normalize_dm, only: normalize_dm
+      use intrinsic_missing, only: VNORM
 
       use m_eo
       use files,             only: slabel
@@ -141,6 +143,9 @@
 
       external           ::  madelung, timer
       real(dp), external :: volcel
+
+      integer :: nbcell
+      real(dp):: bcell(3,3), vcross(3)
 
       integer                       :: ts_kscell_file(3,3) = 0
       real(dp)                      :: ts_kdispl_file(3) = 0.0
@@ -251,6 +256,27 @@
       end select
       
       write(6,'(t22,a)') repeat('=',36)
+
+      ! Figure out the shape of the system and initialize the periodic
+      ! directions
+      call shaper( ucell, na_u, isa, xa, shape, nbcell, bcell )
+      select case ( nbcell )
+      case ( 3 )
+        ! All directions are periodic
+        cell_periodic(:) = .true.
+      case ( 2 )
+        ! We have a single vacuum region
+        call cross(bcell(:,1), bcell(:,2), vcross)
+        vcross(:) = vcross(:) / VNORM(vcross)
+        cell_periodic(:) = .true.
+        cell_periodic(maxloc( abs(matmul(vcross, ucell)), 1)) = .false.
+      case ( 1 )
+        cell_periodic(:) = .false.
+        bcell(:,1) = bcell(:,1) / VNORM(bcell(:,1))
+        cell_periodic(maxloc( abs(matmul(bcell(:,1), ucell)), 1)) =
+     &      .true.
+      end select
+
       
 !     Print atomic coordinates
       call outcoor( ucell, xa, na_u, ' ', writec )
@@ -632,6 +658,17 @@
            call die('LDA+U and on-site spin orbit not implemented')  
          end if
       end if
+
+      if ( w90_wrapper_processing ) then
+         write(oname,"(a,i0)") "H_chempotwann at geom step ", istep
+         call newdSpData2D(sparse_pattern,spin%spinor,
+     &        block_dist,H_chempotwann_2D,name=oname)
+         ! Initialize to 0, but this matrix might be  
+         !   sporadically recalculated during the SCF.
+         ! Hence initialization MUST be performed upon
+         ! re-allocation.
+         call init_val(H_chempotwann_2D)
+      endif 
       
       if ( spin%SO_onsite ) then
         write(oname,"(a,i0)") "H_so (onsite) at geom step ", istep

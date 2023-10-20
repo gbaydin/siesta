@@ -1,13 +1,13 @@
-!     
+!
 !     Copyright (C) 1996-2016	The SIESTA group
 !     This file is distributed under the terms of the
 !     GNU General Public License: see COPYING in the top directory
 !     or http://www.gnu.org/copyleft/gpl.txt.
 !     See Docs/Contributors.txt for a list of contributors.
-!     
+!
       module m_mpi_utils
 
-      use precision, only: dp, sp
+      use precision, only: dp, sp, i8b
       use sys, only: die
 #ifdef MPI
       use mpi_siesta
@@ -20,7 +20,7 @@
       public :: globalize_or, globalize_min
       public :: barrier
       private
-      
+
       interface globalize_max
        module procedure globalize_max_dp, globalize_max_int
       end interface
@@ -28,7 +28,9 @@
        module procedure globalize_min_dp, globalize_min_int
       end interface
       interface globalize_sum
-       module procedure globalize_sum_dp, globalize_sum_int
+       module procedure globalize_sum_dp
+       module procedure globalize_sum_int
+       module procedure globalize_sum_long
        module procedure globalize_sum_v_dp
        module procedure globalize_sum_vv_dp
        module procedure globalize_sum_vv_cmplx
@@ -39,6 +41,7 @@
        module procedure broadcast_v_dp, broadcast_v_int
        module procedure broadcast_vv_dp, broadcast_vv_int
        module procedure broadcast_vvv_dp, broadcast_vvv_int
+       module procedure broadcast_v_logical
       end interface
 
       CONTAINS
@@ -222,6 +225,20 @@
 #endif
       end subroutine broadcast_logical
 
+      subroutine broadcast_v_logical(a,comm)
+      logical, dimension(:), intent(inout) :: a
+      integer, intent(in), optional :: comm
+
+#ifdef MPI
+      integer :: mpi_comm
+      mpi_comm = mpi_comm_world
+      if (present(comm)) then
+         mpi_comm = comm
+      endif
+      call MPI_Bcast(a,size(a),MPI_integer,0,
+     $     MPI_Comm,MPIerror)
+#endif
+      end subroutine broadcast_v_logical
 
       subroutine Globalize_or(local,global,comm)
       logical, intent(in) :: local
@@ -353,6 +370,24 @@
       global = local
 #endif
       end subroutine Globalize_sum_int
+
+      subroutine Globalize_sum_long(local,global,comm)
+      integer(i8b), intent(in) :: local
+      integer(i8b), intent(out) :: global
+      integer, intent(in), optional :: comm
+
+      integer :: mpi_comm
+#ifdef MPI
+      mpi_comm = mpi_comm_world
+      if (present(comm)) then
+         mpi_comm = comm
+      endif
+      call MPI_AllReduce(local,global,1,MPI_integer8,
+     $     MPI_sum,MPI_Comm,MPIerror)
+#else
+      global = local
+#endif
+      end subroutine Globalize_sum_long
 
       subroutine Globalize_max_dp(local,global,comm)
       real(dp), intent(in) :: local
