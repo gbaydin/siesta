@@ -1,0 +1,6 @@
+%include ../../basejob.fdf
+SystemLabel     net_charge
+
+NetCharge -1
+Slab.DipoleCorrection True
+

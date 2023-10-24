@@ -1,6 +1,7 @@
 # Utilities
 
   add_subdirectory("TS/TBtrans")
+  add_subdirectory("TS/PHtrans")
   add_subdirectory("TS/tscontour")
   add_subdirectory("TS/ts2ts")
   add_subdirectory("TS/tshs2tshs")
@@ -16,6 +17,7 @@
   add_subdirectory("Grimme")
   add_subdirectory("Helpers")
   add_subdirectory("HSX")
+  add_subdirectory("JobList/Src")
   add_subdirectory("WFS")
   add_subdirectory("VCA")
   add_subdirectory("Macroave/Src")

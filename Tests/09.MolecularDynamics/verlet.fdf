@@ -1,0 +1,6 @@
+%include ../../basejob.fdf
+SystemLabel           verlet
+
+MD.TypeOfRun          verlet
+MD.InitialTemperature 600 K
+

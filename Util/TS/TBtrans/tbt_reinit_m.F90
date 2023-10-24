@@ -36,6 +36,8 @@ contains
     use files, only: label_length
     use parallel, only : Node
     use fdf
+    use units,         only: inquire_unit
+
     use m_verbosity
 
 #ifdef MPI
@@ -189,12 +191,16 @@ contains
     else
        ! the other nodes will get the data structure
     endif
+
+    ! Parse the command line
+    ! Note that there could be changes to the fdf data structure
+    call tbt_parse_command_line(info=.false.)
+
 #ifdef MPI      
       call broadcast_fdf_struct(0,mpi_comm_world)
 #endif
 
-    ! Parse the command line
-    call tbt_parse_command_line(info=.false.)
+    call fdf_set_unit_handler(inquire_unit)
 
     ! Initialize the verbosity setting
     call init_verbosity('TBT.Verbosity', 5)

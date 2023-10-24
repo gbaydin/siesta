@@ -149,6 +149,8 @@ module sparse_matrices
   type(dSpData1D), public :: H_vkb_1D, H_kin_1D
   ! DFT+U Hamiltonian
   type(dSpData2D), public :: H_dftu_2D
+  ! Rigid shift of the Hamiltonian matrix elements associated with a Wannier
+  type(dSpData2D), public :: H_chempotwann_2D
   ! LDA+U Hamiltonian + SO
   type(zSpData2D), public :: H_dftu_so_2D
   ! Spin-orbit (on-site) Hamiltonian
@@ -158,6 +160,7 @@ module sparse_matrices
 
   !> Geometry density matrix history, see [here](|page|/implementation/1-auxiliary-supercell.html)
   type(Fstack_Pair_Geometry_dSpData2D), public :: DM_history
+      type(dSpData2D), public :: tight_binding_param_2D
 
   !> MPI block distribution of the orbitals in the [sparse matrices](|page|/datastructures/2-sparse.html)
   type(OrbitalDistribution), public :: block_dist
@@ -181,6 +184,7 @@ contains
     call delete( H_kin_1D )
     call delete( H_vkb_1D )
     call delete( H_dftu_2D )
+    call delete( H_chempotwann_2D )
     call delete( H_dftu_so_2D )
     call delete( H_so_on_2D )
     call delete( H_so_off_2D )
