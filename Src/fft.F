@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -72,16 +72,18 @@
       PUBLIC :: fft
       PUBLIC :: fft_init
       PUBLIC :: getFFTLims
+      PUBLIC :: fft_set_fftw
 
       PRIVATE ! Nothing is declared public beyond this point
       logical :: frsttime = .TRUE.
+
 #ifdef _FFTW_
       type(C_PTR), target :: plan_fw(3)
       type(C_PTR), target :: plan_bw(3)
-#else
+      logical             :: use_fftw = .true.
+#endif
       integer :: maxtrigs = 256
       real(dp), pointer :: trigs(:,:)
-#endif
       integer :: OldMesh(3) = (/ 0, 0, 0 /)
 
       integer :: gmesh(3)
@@ -100,6 +102,22 @@
       CONTAINS
 
 !******************************************************************************
+      subroutine fft_set_fftw( use_fftw_in )
+        !! Sets FFTW usage at runtime.
+        implicit none
+        logical, intent(in) :: use_fftw_in
+#ifdef _FFTW_
+        use_fftw = use_fftw_in
+        if ( use_fftw ) then
+          if ( node == 0 ) write(6,'(A)') "FFT: Using FFTW."
+        else
+          if ( node == 0 ) write(6,'(A)') "FFT: Using regular FFT."
+        endif
+#else
+        if ( use_fftw_in .and. (node == 0)) write(6,'(A)')
+     &     "FFT: FFTW support is not enabled in this compilation."
+#endif
+      end subroutine
 
       subroutine fft_init( ori_distr, nMesh, size1, size2 )
 C **********************************************************************
@@ -138,7 +156,12 @@ C **********************************************************************
       gmesh(1:3) = nMesh(1:3)
 
       if (frsttime) then
-#ifndef _FFTW_
+#ifdef _FFTW_
+        if ( .not. use_fftw ) then
+          nullify(trigs)
+          call re_alloc( trigs, 1, maxtrigs, 1, 3, 'trigs', 'fft' )
+        endif
+#else
         nullify(trigs)
         call re_alloc( trigs, 1, maxtrigs, 1, 3, 'trigs', 'fft' )
 #endif
@@ -162,7 +185,7 @@ C **********************************************************************
         size2 = 0
 #endif
 C
-C     Recompute plans and displacements if there is a change in the grid size or 
+C     Recompute plans and displacements if there is a change in the grid size or
 C     in the value of k_ori_distr
 C
       if ( any(OldMesh/=gmesh) .or.
@@ -201,6 +224,8 @@ C
           enddo
         endif
 #ifdef _FFTW_
+        if ( use_fftw ) then
+
         if (any(OldMesh/=0)) then
           call fftw_destroy_plan( plan_fw(1) )
           call fftw_destroy_plan( plan_fw(2) )
@@ -236,7 +261,7 @@ C
      &                                    in, inembed, istride, idist,
      &                                    in, inembed, istride, idist,
      &                                    FFTW_BACKWARD, FFTW_ESTIMATE )
- 
+
         n = (/ gmesh(3) /)
         if (ori_distr) then
           howmany = (xzdisp(pz+1)-xzdisp(pz))*(ydispl(py+1)-ydispl(py))
@@ -255,10 +280,10 @@ C
      &                                    in, inembed, istride, idist,
      &                                    FFTW_BACKWARD, FFTW_ESTIMATE )
         OldMesh = gmesh
-#else
-C
+
+      else ! use_fftw = false
+#endif
 C       Initialise the tables for the FFT if the mesh has changed
-C
         do
           lredimension = .false.
           maxmaxtrigs = maxtrigs
@@ -281,6 +306,9 @@ C
           call re_alloc( trigs, 1, maxtrigs, 1, 3, 'trigs', 'fft' )
           OldMesh(1:3) = 0
         enddo
+
+#ifdef _FFTW_
+      endif ! use_fftw
 #endif
       endif
 #ifdef MPI
@@ -323,7 +351,7 @@ C **********************************************************************
       if (k_ori_distr) then
         lbox(1,1) = 1
         lbox(2,1) = gmesh(1)
-        lbox(1,2) = ydispl(py) 
+        lbox(1,2) = ydispl(py)
         lbox(2,2) = ydispl(py+1)-1
         lbox(1,3) = zdispl(pz)
         lbox(2,3) = zdispl(pz+1)-1
@@ -398,13 +426,17 @@ C
 C       FFT in X direction
 C
         n = n1*n2a*n3a
-        if (n>0) then  
+        if (n>0) then
 #ifdef _FFTW_
-          call c_f_pointer( c_loc(f1), in, shape=[n] )
-          call fftw_execute_dft( plan(1), in, in )
-#else
-          call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,1), 2, 2*n1, n1,
-     &               n2a*n3a, -isn )
+          if ( use_fftw ) then
+            call c_f_pointer( c_loc(f1), in, shape=[n] )
+            call fftw_execute_dft( plan(1), in, in )
+          else
+#endif
+            call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,1), 2, 2*n1, n1,
+     &                 n2a*n3a, -isn )
+#ifdef _FFTW_
+          endif ! use_fftw
 #endif
         endif
 C
@@ -422,12 +454,16 @@ C
           IOffSet = 1
           do i= 1, n3b
 #ifdef _FFTW_
-            call c_f_pointer( c_loc(f2(IOffSet:IOffSet+n1b*n2-1)),
-     &                  in, shape=[n1b*n2] )
-            call fftw_execute_dft( plan(2), in, in )
-#else
-            call gpfa(f2(IOffSet:2*n),f2(IOffSet+1:2*n), trigs(:,2),
-     .            2*n1b, 2, n2, n1b, -isn )
+            if ( use_fftw ) then
+              call c_f_pointer( c_loc(f2(IOffSet:IOffSet+n1b*n2-1)),
+     &                          in, shape=[n1b*n2] )
+              call fftw_execute_dft( plan(2), in, in )
+            else
+#endif
+              call gpfa(f2(IOffSet:2*n),f2(IOffSet+1:2*n), trigs(:,2),
+     .              2*n1b, 2, n2, n1b, -isn )
+#ifdef _FFTW_
+            endif ! use_fftw
 #endif
             IOffSet = Ioffset + 2*n1b*n2
           enddo
@@ -449,11 +485,15 @@ C
         n = n3*n1c*n2c
         if (n>0) then
 #ifdef _FFTW_
-          call c_f_pointer( c_loc(f2), in, shape=[n] )
-          call fftw_execute_dft( plan(3), in, in )
-#else
-          call gpfa( f2(1:2*n), f2(2:2*n), trigs(:,3), 2*n1c*n2c, 2,
-     &    n3, n1c*n2c,-isn )
+          if ( use_fftw ) then
+            call c_f_pointer( c_loc(f2), in, shape=[n] )
+            call fftw_execute_dft( plan(3), in, in )
+          else
+#endif
+            call gpfa( f2(1:2*n), f2(2:2*n), trigs(:,3), 2*n1c*n2c, 2,
+     &                 n3, n1c*n2c,-isn )
+#ifdef _FFTW_
+          endif ! use_fftw
 #endif
         endif
 C
@@ -487,11 +527,15 @@ C
           n = n1*n2a*n3a
           if (n>0) then
 #ifdef _FFTW_
-            call c_f_pointer( c_loc(f1), in, shape=[n] )
-            call fftw_execute_dft( plan(1), in, in )
-#else
+            if ( use_fftw ) then
+              call c_f_pointer( c_loc(f1), in, shape=[n] )
+              call fftw_execute_dft( plan(1), in, in )
+            else
+#endif
             call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,1), 2, 2*n1, n1,
      &                  n2a*n3a, -isn )
+#ifdef _FFTW_
+            endif ! use_fftw
 #endif
            endif
 C
@@ -509,12 +553,16 @@ C
             IOffSet = 1
             do i= 1, n3b
 #ifdef _FFTW_
-              call c_f_pointer( c_loc(f2(IOffSet:IOffSet+n1b*n2-1)),
-     &                  in, shape=[n1b*n2] )
-              call fftw_execute_dft( plan(2), in, in )
-#else
+              if ( use_fftw ) then
+                call c_f_pointer( c_loc(f2(IOffSet:IOffSet+n1b*n2-1)),
+     &                            in, shape=[n1b*n2] )
+                call fftw_execute_dft( plan(2), in, in )
+              else
+#endif
               call gpfa(f2(IOffSet:2*n),f2(IOffSet+1:2*n), trigs(:,2),
      .              2*n1b, 2, n2, n1b, -isn )
+#ifdef _FFTW_
+              endif ! use_fftw
 #endif
               IOffSet = Ioffset + 2*n1b*n2
             enddo
@@ -532,11 +580,15 @@ C
           n = n3*n1c*n2c
           if (n>0) then
 #ifdef _FFTW_
-            call c_f_pointer( c_loc(f1), in, shape=[n] )
-            call fftw_execute_dft( plan(3), in, in )
-#else
-            call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,3), 2*n1c*n2c, 2,
-     &      n3, n1c*n2c,-isn )
+            if ( use_fftw ) then
+              call c_f_pointer( c_loc(f1), in, shape=[n] )
+              call fftw_execute_dft( plan(3), in, in )
+            else
+#endif
+              call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,3), 2*n1c*n2c, 2,
+     &                   n3, n1c*n2c,-isn )
+#ifdef _FFTW_
+            endif ! use_fftw
 #endif
           endif
         else ! isn==1
@@ -546,11 +598,15 @@ C
           n = n3*n1c*n2c
           if (n>0) then
 #ifdef  _FFTW_
-            call c_f_pointer( c_loc(f1), in, shape=[n] )
-            call fftw_execute_dft( plan(3), in, in )
-#else
+            if ( use_fftw ) then
+              call c_f_pointer( c_loc(f1), in, shape=[n] )
+              call fftw_execute_dft( plan(3), in, in )
+            else
+#endif
             call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,3), 2*n1c*n2c, 2,
      &      n3, n1c*n2c,-isn )
+#ifdef _FFTW_
+            endif ! use_fftw
 #endif
           endif
 C
@@ -568,12 +624,16 @@ C
             IOffSet = 1
             do i= 1, n3b
 #ifdef  _FFTW_
+            if ( use_fftw ) then
               call c_f_pointer( c_loc(f2(IOffSet:IOffSet+n1b*n2-1)),
      &                  in, shape=[n1b*n2] )
               call fftw_execute_dft( plan(2), in, in )
-#else
+            else
+#endif
               call gpfa(f2(IOffSet:2*n),f2(IOffSet+1:n), trigs(:,2),
      .              2*n1b, 2, n2, n1b, -isn )
+#ifdef _FFTW_
+            endif ! use_fftw
 #endif
               IOffSet = Ioffset + 2*n1b*n2
             enddo
@@ -591,11 +651,15 @@ C
           n = n1*n2a*n3a
           if (n>0) then
 #ifdef _FFTW_
-            call c_f_pointer( c_loc(f1), in, shape=[n] )
-            call fftw_execute_dft( plan(1), in, in )
-#else
+            if ( use_fftw ) then
+              call c_f_pointer( c_loc(f1), in, shape=[n] )
+              call fftw_execute_dft( plan(1), in, in )
+            else
+#endif
             call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,1), 2, 2*n1, n1,
      &                  n2a*n3a, -isn )
+#ifdef _FFTW_
+            endif ! use_fftw
 #endif
 C
 C           SCALE the result
@@ -614,11 +678,15 @@ C
 C       FFT in X direction
 C
 #ifdef _FFTW_
-        call c_f_pointer( c_loc(f1), in, shape=[n] )
-        call fftw_execute_dft( plan(1), in, in )
-#else
+        if ( use_fftw ) then
+          call c_f_pointer( c_loc(f1), in, shape=[n] )
+          call fftw_execute_dft( plan(1), in, in )
+        else
+#endif
         call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,1), 2, 2*n1, n1,
      &             n2*n3, -isn )
+#ifdef _FFTW_
+        endif ! use_fftw
 #endif
 C
 C  FFT in Y direction
@@ -626,12 +694,16 @@ C
       IOffSet = 1
       do i=0,n3-1
 #ifdef  _FFTW_
-        call c_f_pointer( c_loc(f1(IOffSet:IOffSet+n1*n2-1)),
+        if ( use_fftw ) then
+          call c_f_pointer( c_loc(f1(IOffSet:IOffSet+n1*n2-1)),
      &              in, shape=[n1*n2] )
-        call fftw_execute_dft( plan(2), in, in )
-#else
+          call fftw_execute_dft( plan(2), in, in )
+        else
+#endif
         call gpfa(f1(IOffSet:2*n),f1(IOffSet:2*n),trigs(:,2),
      .             2*n1,2,n2,n1,-isn)
+#ifdef _FFTW_
+        endif ! use_fftw
 #endif
         IOffSet = Ioffset + 2*n1*n2
       enddo
@@ -639,10 +711,14 @@ C
 C  FFT in Z direction
 C
 #ifdef  _FFTW_
-      call c_f_pointer( c_loc(f1), in, shape=[n] )
-      call fftw_execute_dft( plan(3), in, in )
-#else
+      if ( use_fftw ) then
+        call c_f_pointer( c_loc(f1), in, shape=[n] )
+        call fftw_execute_dft( plan(3), in, in )
+      else
+#endif
       call gpfa(f1(1:2*n),f1(2:2*n),trigs(:,3),2*n1*n2,2,n3,n1*n2,-isn)
+#ifdef _FFTW_
+        endif ! use_fftw
 #endif
 C
 C  Scale values
@@ -758,7 +834,7 @@ C
         call MPI_Wait( r_send, Status, ierr )
       enddo
 
-      call de_alloc( sbuf, 'sbuf', 'fft' ) 
+      call de_alloc( sbuf, 'sbuf', 'fft' )
       call de_alloc( rbuf, 'rbuf', 'fft' )
       end subroutine redistributePencil
 #endif /* MPI */
