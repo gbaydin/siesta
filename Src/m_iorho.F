@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -7,7 +7,7 @@
 !
       module m_iorho
 !
-!     To have both reading and writing, allowing a change in the 
+!     To have both reading and writing, allowing a change in the
 !     values of variables used as array dimensions, is not very
 !     safe. Thus, the old iorho has been split in three routines:
 
@@ -17,7 +17,7 @@
 !
 !     The magnitudes are saved in SINGLE PRECISION (sp), regardless
 !     of the internal precision used in the program. Historically,
-!     the internal precision has been "single". 
+!     the internal precision has been "single".
 !
 
       use precision,    only : dp, grid_p, sp
@@ -34,7 +34,7 @@
       implicit          none
 
       public :: write_rho, read_rho, check_rho
-         
+
       private
 
       CONTAINS
@@ -55,9 +55,9 @@ C Y and Z values. Hence there will be a total of mesh(2) x mesh(3)
 C records.
 
       character(len=*), intent(in) ::     fname       ! File name
-      integer, intent(in)          ::     nsm         
+      integer, intent(in)          ::     nsm
           !Number of sub-mesh points per mesh point
-          !  (not used in this version) 
+          !  (not used in this version)
       integer, intent(in)          ::     mesh(3)
           ! Number of mesh divisions of each lattice vector
       integer, intent(in)          ::     maxp
@@ -112,7 +112,7 @@ C Find file format
 C Open file
       if (Node.eq.0) then
         call io_assign( iu )
-        open( iu, file=fname, form=fform, status='unknown' )      
+        open( iu, file=fname, form=fform, status='unknown' )
       endif
 
       np = mesh(1) * mesh(2) * mesh(3)
@@ -162,7 +162,7 @@ C Work out size of density sub-matrix to be transfered
 #ifdef MPI
                 NBlock = BlockSizeY*mesh(1)
 C Work out which node block is stored on
-                BNode = (iy-1)*ProcessorZ + iz - 1
+                BNode = (iz-1)*ProcessorY + iy - 1
 
                 if (BNode.eq.0.and.Node.eq.BNode) then
 #endif
@@ -252,7 +252,7 @@ C Reads the electron density or potential at the mesh points.
 !
 ! AG: The magnitudes are saved in SINGLE PRECISION (sp), regardless
 !     of the internal precision used in the program. Historically,
-!     the internal precision has been "single". 
+!     the internal precision has been "single".
 !
 C Writen by J.Soler July 1997.
 C Parallel modifications added, while maintaining independence
@@ -292,7 +292,7 @@ C Arguments
 
 C Internal variables and arrays
       character(len=12) :: fform, fileFormat
-      integer    ip, iu, is, np, ns, 
+      integer    ip, iu, is, np, ns,
      .           BlockSizeY, BlockSizeZ, ProcessorZ,
      .           meshnsm(3), npl, NRemY, NRemZ,
      .           iy, iz, izm, Ind, ir
@@ -340,7 +340,7 @@ C Find file format
 C Open file
           if (Node.eq.0) then
             call io_assign( iu )
-            open( iu, file=fname, form=fform, status='old' )      
+            open( iu, file=fname, form=fform, status='old' )
 
 C Read cell vectors and number of points
             if (fform .eq. 'formatted') then
@@ -366,7 +366,7 @@ C Get local dimensions
           meshnsm(3) = mesh(3)/nsm
 #ifdef MPI
           call getMeshBox( UNIFORM, box )
-          npl = (box(2,1,node+1)-box(1,1,node+1)+1)*nsm* 
+          npl = (box(2,1,node+1)-box(1,1,node+1)+1)*nsm*
      &          (box(2,2,node+1)-box(1,2,node+1)+1)*nsm*
      &          (box(2,3,node+1)-box(1,3,node+1)+1)*nsm
 #else
@@ -418,7 +418,7 @@ C Work out size of density sub-matrix to be transfered
 #ifdef MPI
                 NBlock = BlockSizeY*mesh(1)
 C Work out which node block is stored on
-                BNode = (iy-1)*ProcessorZ + iz - 1
+                BNode = (iz-1)*ProcessorY + iy - 1
 
                 if (BNode.eq.0.and.Node.eq.BNode) then
 #endif
@@ -506,7 +506,7 @@ C                           equal to mesh(1)*mesh(2)*mesh(3)
 C integer nspin           : Number of spin polarizations (1 or 2)
 C integer nsm             : Number of sub-mesh points per mesh point
 C                           (not used in this version)  ??
-C logical found           : Were data found? 
+C logical found           : Were data found?
 C logical overflow        : True if maxp or nspin were changed
 
       character(len=*), intent(in) ::     fname
@@ -546,7 +546,7 @@ C Find file format
 C Open file
           if (Node.eq.0) then
             call io_assign( iu )
-            open( iu, file=fname, form=fform, status='old' )      
+            open( iu, file=fname, form=fform, status='old' )
 
 C Read cell vectors and number of points
             if (fform .eq. 'formatted') then
@@ -571,7 +571,7 @@ C Get local dimensions
           meshnsm(3) = mesh(3)/nsm
 #ifdef MPI
           call getMeshBox( UNIFORM, box )
-          npl = (box(2,1,node+1)-box(1,1,node+1)+1)*nsm* 
+          npl = (box(2,1,node+1)-box(1,1,node+1)+1)*nsm*
      &          (box(2,2,node+1)-box(1,2,node+1)+1)*nsm*
      &          (box(2,3,node+1)-box(1,3,node+1)+1)*nsm
 #else
