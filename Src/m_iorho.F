@@ -77,9 +77,9 @@ C Internal variables and arrays
 #ifdef MPI
       integer    Ind2, MPIerror, Request,
      .           Status(MPI_Status_Size), BNode, NBlock
-      real(grid_p), pointer :: bdens(:) => null()
+      real(grid_p), pointer :: bdens(:)
 #endif
-      real(sp),     pointer :: temp(:) => null()
+      real(sp),     pointer :: temp(:)
 
 #ifdef MPI
 #ifdef DEBUG
@@ -93,6 +93,7 @@ C Work out density block dimensions
      $     ' number of processors!')
       ProcessorZ = Nodes/ProcessorY
       BlockSizeY = ((((mesh(2)/nsm)-1)/ProcessorY) + 1)*nsm
+      nullify(bdens)
       call re_alloc(bdens, 1, BlockSizeY*mesh(1), 'bdens', 'write_rho')
 #else
       ProcessorZ = 1
@@ -108,6 +109,7 @@ C Find file format
         return
       endif
 
+      nullify(temp)
       call re_alloc( temp, 1, mesh(1), 'temp', 'write_rho' )
 C Open file
       if (Node.eq.0) then
@@ -302,9 +304,9 @@ C Internal variables and arrays
      .           Status(MPI_Status_Size), BNode, NBlock
       integer, pointer :: box(:,:,:)
       logical    ltmp
-      real(grid_p), pointer :: bdens(:) => null()
+      real(grid_p), pointer :: bdens(:)
 #endif
-      real(sp),     pointer :: temp(:) => null()
+      real(sp),     pointer :: temp(:)
 
       logical    baddim, found
 
@@ -316,6 +318,7 @@ C Work out density block dimensions
      $     ' number of processors!')
       ProcessorZ = Nodes/ProcessorY
       BlockSizeY = ((((mesh(2)/nsm)-1)/ProcessorY) + 1)*nsm
+      nullify( bdens )
       call re_alloc( bdens, 1, BlockSizeY*mesh(1), 'bdens', 'read_rho' )
 #else
       ProcessorZ = 1
@@ -351,6 +354,7 @@ C Read cell vectors and number of points
               read(iu) mesh, ns
             endif
           endif
+          nullify( temp )
           call re_alloc( temp, 1, mesh(1), 'temp', 'read_rho' )
 #ifdef MPI
           call MPI_Bcast(cell(1,1),9,MPI_double_precision,0,
