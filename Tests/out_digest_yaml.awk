@@ -6,6 +6,13 @@
 #
 # A. Garcia, Sep 2023
 #
+#  Section names and organization are tentative
+#  There is an "unsorted" section whose values are directly printed
+#  when found. For the stress and multi-valued variables in general one
+#  could use awk arrays to store the values and print at the end.
+#
+#  More variables could be added in an obvious manner.
+#
 # basic params
 #
 BEGIN{
