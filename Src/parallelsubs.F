@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -18,8 +18,14 @@ C
       use sys,          only : die
       implicit none
 
-      logical, public, save :: pexsi_dist 
+      logical, public, save :: pexsi_dist
       integer, public, save :: pexsi_bs
+
+      integer, private, parameter :: MAX_DEFAULT_BLOCK_SIZE = 64
+        !! Default block size for matrix operations. The routine
+        !! set_blocksizedefault downsizes this appropriately if
+        !! the number of orbitals is lower that the block size
+        !! times the number of CPUs.
 
       contains
 
@@ -74,7 +80,7 @@ C Saved variables
          else
             NorbNode = pexsi_bs
          endif
-         
+
          RETURN
       endif
 
@@ -146,7 +152,7 @@ C
 C  From parallel.h :
 C
 C  integer BlockSize = blocking size for orbital distribution across
-C                      the nodes. Choice of value affects the 
+C                      the nodes. Choice of value affects the
 C                      performance of the Scalapack routines
 C
 C  Output :
@@ -169,8 +175,8 @@ C  Local variables
          else
             lorb = 0
          endif
-         
-      else if (lspatial) then 
+
+      else if (lspatial) then
 C-------------------------
 C  Spatial distribution  -
 C-------------------------
@@ -232,7 +238,7 @@ C
 C  From parallel.h :
 C
 C  integer BlockSize = blocking size for orbital distribution across
-C                      the nodes. Choice of value affects the 
+C                      the nodes. Choice of value affects the
 C                      performance of the Scalapack routines
 C
 C  Output :
@@ -251,9 +257,9 @@ C  Local variables
       if (pexsi_dist) then
          gorb = pexsi_bs*Node + lorb
 
-      else if (lspatial) then 
+      else if (lspatial) then
 C-------------------------
-C  Spatial distribution  - 
+C  Spatial distribution  -
 C-------------------------
         GOrb = nL2G(LOrb,Node+1)
 
@@ -268,7 +274,7 @@ C-------------------------
 
           GOrb = LOrb + llimit - 1
         endif
-      else   
+      else
 C-----------------------------
 C  Blockcyclic distribution  -
 C-----------------------------
@@ -299,7 +305,7 @@ C
 C  From parallel.h :
 C
 C  integer BlockSize = blocking size for orbital distribution across
-C                      the nodes. Choice of value affects the 
+C                      the nodes. Choice of value affects the
 C                      performance of the Scalapack routines
 C
 C  Output :
@@ -313,14 +319,14 @@ C  Local variables
 
       if (pexsi_dist) then
          Node = (Gorb-1)/pexsi_bs
-         ! Check for overflow: if gorb is in the "remainder" set, 
+         ! Check for overflow: if gorb is in the "remainder" set,
          ! the above will be incorrect (e.g. 4 (or even 5) in a {0,1,2,3} set)
          ! (Consider the case norbs=13, pexsi_bs=2, nodes=5)
          if (Node > Nodes-1) Node = Nodes-1
 
-      else if (lspatial) then 
+      else if (lspatial) then
 C-------------------------
-C  Spatial distribution  - 
+C  Spatial distribution  -
 C-------------------------
         Node = nNode(GOrb)
       else if (use_dd) then
@@ -329,7 +335,7 @@ C-------------------------
          endif
         Node = dd_nnode(GOrb)
         !! Node = nNode(GOrb)
-      else   
+      else
 C-----------------------------
 C  Blockcyclic distribution  -
 C-----------------------------
@@ -398,7 +404,7 @@ C Initialise values
       do while (X>0 .and. v>f)
         ! Just consider the divisors of NODES
         if (mod(NODES,X)==0) then
-          v = real(X*X)/NODES ! ! NX/NY => NY=NODES/NX => 
+          v = real(X*X)/NODES ! ! NX/NY => NY=NODES/NX =>
           if (v<=f) then
             ! IF v is smaller than the objective,
             ! choose between (V,X) and (PV,NX)
@@ -474,7 +480,7 @@ C Choose default value as lowest of Nx and Ny
 C
 C Finds a sensible default value for the blocksize default.
 C When the number of orbitals is less than the blocksize
-C typically used then lower the blocksize to ensure that 
+C typically used then lower the blocksize to ensure that
 C some work is done on all nodes.
 C
 C Input :
@@ -501,9 +507,9 @@ C Passed arguments
 C Compare number of orbitals against sensible number
 ! Note that this number could be optimized...
 
-      if (nuotot.gt.24*Nodes) then
-        bs = 24
-      else if (nuotot.lt.Nodes) then
+      if ( nuotot > MAX_DEFAULT_BLOCK_SIZE*Nodes ) then
+        bs = MAX_DEFAULT_BLOCK_SIZE
+      else if (nuotot < Nodes) then
         bs = 1
       else
 
@@ -525,7 +531,7 @@ C Compare number of orbitals against sensible number
                exit
             endif
          enddo
-               
+
       endif
 
       end subroutine set_blocksizedefault

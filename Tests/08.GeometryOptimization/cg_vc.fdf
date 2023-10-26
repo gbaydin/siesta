@@ -1,0 +1,6 @@
+%include ../../basejob.fdf
+SystemLabel      cg_vc
+
+MD.TypeOfRun      cg
+MD.VariableCell   T
+

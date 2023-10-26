@@ -34,6 +34,7 @@ contains
     use files,       only : slabel, label_length
     use files,       only : stdin_file, stdout_file
     use siesta_master, only: input_file  ! fdf data file
+    use units,         only: inquire_unit
 
 #ifdef MPI
       use mpi_siesta, only: mpi_comm_world
@@ -186,12 +187,17 @@ contains
     else
        ! the other nodes will get the data structure
     endif
+
+    ! Parse the command line
+    ! Note that there can be modifications to the fdf structure
+    call parse_command_line(info=.false.)
+
 #ifdef MPI      
       call broadcast_fdf_struct(0,mpi_comm_world)
 #endif
-    ! Parse the command line
-    call parse_command_line(info=.false.)
 
+    call fdf_set_unit_handler(inquire_unit)
+    
     ! Define Name of the system ...
     sname = fdf_string('SystemName', ' ')
     if (Node.eq.0) then

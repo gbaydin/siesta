@@ -40,7 +40,7 @@ subroutine set_box_limits(mesh,nsm)
 ! Set up easier-to-handle per-processor sub-mesh pointers
 ! Inspired by a routine written by Rogeli Grima (BSC)
 !
-  integer, intent(in)  :: mesh(3)     ! Mesh divisions (fine points) 
+  integer, intent(in)  :: mesh(3)     ! Mesh divisions (fine points)
   integer, intent(in)  :: nsm         ! Number of fine points per big point
   integer,     pointer :: box(:,:,:)
   integer              :: p
@@ -53,7 +53,7 @@ subroutine set_box_limits(mesh,nsm)
     call re_alloc( distr%box, 1, 2, 1, 3, 1, Nodes, name='distr%box',  &
                              routine='set_box_limits' )
     initialized = .true.
- 	endif
+  endif
   do p=1, NODES
     distr%box(1,:,p) = (box(1,:,p)-1)*nsm+1
     distr%box(2,:,p) = box(2,:,p)*nsm
@@ -81,7 +81,7 @@ integer  :: xyz_id, step_id, abc_id, spin_id
 integer  :: cell_id, n1_id, n2_id, n3_id, gridfunc_id
 
 #ifdef MPI
-      integer, dimension(:), allocatable  :: npt_node 
+      integer, dimension(:), allocatable  :: npt_node
       real(grid_p), dimension(:), pointer :: grid_buf  => null()
       integer  :: MPIerror, stat(MPI_STATUS_SIZE), count, BNode
       integer  :: iNode, max_npt
@@ -164,7 +164,7 @@ integer  :: cell_id, n1_id, n2_id, n3_id, gridfunc_id
             endif
             !
             ! Fill in the information at the proper place
-            lb(1:3) = distr%box(1,1:3,BNode+1) 
+            lb(1:3) = distr%box(1,1:3,BNode+1)
             nel(1:3) = distr%box(2,1:3,BNode+1) - distr%box(1,1:3,BNode+1) + 1
             call check( nf90_put_var(ncid,gridfunc_id,grid_buf(1:npt_node(BNode)),           &
                                                     start=(/ lb(1), lb(2), lb(3), ispin/),  &
@@ -229,7 +229,7 @@ integer  :: nspin_file, mesh_file(3)
 character(len=40)  :: filename
 
 #ifdef MPI
-      integer, dimension(:), allocatable  :: npt_node 
+      integer, dimension(:), allocatable  :: npt_node
       real(grid_p), dimension(:), pointer :: grid_buf  => null()
       integer  :: MPIerror, stat(MPI_STATUS_SIZE), count, BNode
       integer  :: iNode, max_npt
@@ -280,7 +280,7 @@ character(len=40)  :: filename
                                      ! send non-contiguous arrays
       do BNode = 0, Nodes - 1
          if (Node == 0) then
-            lb(1:3) = distr%box(1,1:3,BNode+1) 
+            lb(1:3) = distr%box(1,1:3,BNode+1)
             nel(1:3) = distr%box(2,1:3,BNode+1) - distr%box(1,1:3,BNode+1) + 1
             call check( nf90_get_var(ncid,gridfunc_id,grid_buf(1:npt_node(BNode)),           &
                                                     start=(/ lb(1), lb(2), lb(3), ispin/),  &

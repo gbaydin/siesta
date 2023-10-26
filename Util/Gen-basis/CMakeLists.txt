@@ -1,15 +1,13 @@
-set(top_srcdir "${CMAKE_SOURCE_DIR}/Src")
+set(top_srcdir "${PROJECT_SOURCE_DIR}/Src")
 
 set(sources
 
   gen-basis.F
-  handlers.f
   
 )
 list(
     APPEND
     sources
-
 
     "${top_srcdir}/alloc.F90"
     "${top_srcdir}/arw.f"
@@ -51,13 +49,18 @@ list(
     "${top_srcdir}/read_xc_info.F"
     "${top_srcdir}/siesta_geom.F90"
     "${top_srcdir}/sorting.f"
-    "${top_srcdir}/sys.F"
-    "${top_srcdir}/units.f90"
     "${top_srcdir}/xml.f"
      ${top_srcdir}/m_spin.F90
      ${top_srcdir}/m_vee_integrals.F90 
 
 )
+
+if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
+  #
+  # We might need to resolve the 'timer' reference in gridxc_wrappers
+  #
+  list(APPEND sources  local_timer.f90)
+endif()
 
 add_executable(
    gen-basis
@@ -75,11 +78,13 @@ install(
  target_link_libraries(
   gen-basis
   PRIVATE
-  fdf
+  libfdf::libfdf
   libgridxc::libgridxc
   libpsml::libpsml
   ${PROJECT_NAME}-libncps
   ${PROJECT_NAME}-libpsop
+  ${PROJECT_NAME}-libsys
+  ${PROJECT_NAME}-libunits
   LAPACK::LAPACK
  )
 

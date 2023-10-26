@@ -66,10 +66,16 @@ CONTAINS
 
     ! Serial mode.
        call io_assign(lun)
+       if (.not. present(userfile)) then
+          filename = "SPMAT"
+       else
+          filename = userfile
+       endif
+
        open( lun, file=trim(filename), form="unformatted", status='unknown' )
        rewind(lun)
        no_u = no_l
-       write(lun) no_u, nspin       
+       write(lun) no_u, nspin
        write(lun) (numd(m),m=1,no_u)
        do i = 1, no_u
           write(lun) (listd(j),j=listdptr(i)+1,listdptr(i)+numd(i))
