@@ -65,7 +65,7 @@ add_executable(gen-basis gen-basis.F)
 add_executable(ioncat ioncat.f
 
      ${top_srcdir}/atmfuncs.f
-     ${top_srcdir}/spher_harm.f 
+     ${top_srcdir}/spher_harm.f
      ${top_srcdir}/m_getopts.f90
      ${top_srcdir}/chkdim.f
 )
@@ -80,6 +80,9 @@ install(
 install(
   FILES
   "ionplot.sh"
+  PERMISSIONS OWNER_EXECUTE OWNER_READ OWNER_WRITE
+              GROUP_EXECUTE GROUP_READ
+              WORLD_EXECUTE WORLD_READ
   DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 #
