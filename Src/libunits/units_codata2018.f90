@@ -34,8 +34,8 @@ module units_codata2018_m
   ! These values are not present in the *legacy* scheme.
   real(dp), parameter, public :: kg       = 1.28460971172331e27_dp
   real(dp), parameter, public :: Joule    = 1._dp/2.1798723611035e-18_dp
-  real(dp), parameter, public :: h_planck = 6.62607015e-19_dp * Joule ! in Ry/fs
-  real(dp), parameter, public :: hbar     = h_planck / pi2 ! in Ry/fs
+  real(dp), parameter, public :: h_planck = 6.62607015e-19_dp * Joule ! in Ry*fs
+  real(dp), parameter, public :: hbar     = h_planck / pi2 ! in Ry*fs
   real(dp), parameter, public :: c_light  = 299792458.0_dp ! in m/s
 
   real(dp), parameter, public :: Ang    = 1.88972612462577017_dp
