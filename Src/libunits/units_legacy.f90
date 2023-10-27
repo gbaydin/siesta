@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2022	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -11,7 +11,7 @@ module units_legacy_m
 
   implicit none
   private
-  
+
   integer, parameter :: dp = selected_real_kind(14,100)
 
   ! pi to 50 digits
@@ -21,7 +21,9 @@ module units_legacy_m
 
   real(dp), parameter, public :: kg     = 1.28460971172331e27_dp
   real(dp), parameter, public :: Joule  = 1._dp/2.1798723611035e-18_dp
-  real(dp), parameter, public :: hbar   = 6.62607015e-19_dp * Joule /  pi2 ! in Ry/fs
+  real(dp), parameter, public :: h_planck = 6.62607015e-19_dp * Joule ! in Ry/fs
+  real(dp), parameter, public :: hbar     = h_planck / pi2 ! in Ry/fs
+  real(dp), parameter, public :: c_light  = 299792458.0_dp ! in m/s
 
   real(dp), parameter, public :: Ang    = 1._dp / 0.529177_dp
   real(dp), parameter, public :: eV     = 1._dp / 13.60580_dp
