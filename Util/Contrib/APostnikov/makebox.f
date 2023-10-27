@@ -1,7 +1,8 @@
 C
       subroutine makebox(obox,rbox)
+      use units, only : Ang
 C
-C     asks for origin ans spanning vectors, 
+C     asks for origin ans spanning vectors,
 C     constructs the output box and its inversion.
 C
 C     Input:   none (interactive in/out)
@@ -10,22 +11,21 @@ C              rbox - its three spanning vectors
 C
       implicit none
       integer ii
-      double precision obox(3),rbox(3,3),b2ang
-      parameter (b2ang=0.529177)   !  Bohr to Angstroem
+      double precision obox(3),rbox(3,3)
       character unitlab*1,labunit*4
       logical unitb
 
       write (6,702)
   101 write (6,703,advance="no")
-      read (5,*) unitlab 
+      read (5,*) unitlab
       if (unitlab.eq.'B'.or.unitlab.eq.'b') then
         unitb = .true.
         labunit = 'Bohr'
       elseif (unitlab.eq.'A'.or.unitlab.eq.'a') then
         unitb = .false.
         labunit = 'Ang '
-      else 
-        write (6,*) ' Sorry, no third choice.' 
+      else
+        write (6,*) ' Sorry, no third choice.'
         goto 101
       endif
       write (6,704,advance="no") labunit
@@ -38,8 +38,8 @@ C
       read  (5,*) (rbox(ii,3),ii=1,3)
       if (unitb) then
 C       transform anything into Ang, as is standard in XCrysden:
-        obox=obox*b2ang
-        rbox=rbox*b2ang
+        obox=obox/Ang
+        rbox=rbox/Ang
       endif
       return
 
