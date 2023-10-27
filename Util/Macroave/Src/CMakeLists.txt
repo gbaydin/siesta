@@ -21,6 +21,7 @@ list(
 
   ${top_srcdir}/interpolation.f90
   ${top_srcdir}/m_fft_gpfa.F
+  ${top_srcdir}/precision.F
 
 )
 
@@ -31,7 +32,7 @@ target_link_libraries(macroave
                       PRIVATE
 		      ${PROJECT_NAME}-libsys
 		      ${PROJECT_NAME}-libunits)
-		      
+
 install(
   TARGETS macroave
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
