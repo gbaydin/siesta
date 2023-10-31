@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../base_wat_bigbox.fdf
 SystemLabel     net_charge_dope
 
 NetCharge -1

@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../base_graph.fdf
 SystemLabel     vdw_vv
 
 xc.functional   VDW
