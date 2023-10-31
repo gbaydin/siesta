@@ -26,9 +26,25 @@ tolerances:
   Exc:      0.003
   FreeEng:  0.005
   Uscf:     0.015
-  KS_E:     0.003 # Review. Set as equal to Etot.
-  Ebs:      0.003 # Review. Set as equal to Etot.
+  Ebs:      0.004
+  KS_E:     0.007
+  Eions:    0.004
+  Fermi:    0.009
   Edftu:    0.001 # Review. Arbitrary.
-  Eions:    0.001 # Review. Arbitrary.
   Eso:      0.001 # Review. Arbitrary.
   EDFTD3:   0.001 # Review. Arbitrary.
+  Res_force: 0.002
+  Max_force: 0.002
+  Spin_pol: 0.0002
+  Qtot:     0.001
+  Stress:   0.001
+  Cellvec:  0.002
+
+# Values from tolerances that are not yet incorporated:
+# siesta:fmax    0.003
+# siesta:I-e    0.018
+# siesta:E_KS_egg 0.007
+# siesta:Uscf   0.015
+# "Pressure of Solid" 0.04
+# "Pressure of Molecule" 0.04
+# "Actual Cut-Off" 0.0002
