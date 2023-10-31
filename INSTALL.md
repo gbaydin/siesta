@@ -33,6 +33,9 @@ cd _build
 ctest -L simple -E verify
 ```
 
+If you want to run the full verification for test outputs, you need
+a local Python installation with the ruamel.yaml package installed.
+
 ## Compilation flags
 
 Compilation flags are generally managed through the environment
@@ -198,7 +201,7 @@ git submodule update --init --recursive
 
 This option requires versions of git 2.13 and above, and is only available
 for versions of Siesta that have been accessed via `git clone`. Release and
-source code direct downloads do not feature this capability. 
+source code direct downloads do not feature this capability.
 
 If users do not have internet access on the compiling machine one must
 send the sources by other means. To aid this procedure one may use
