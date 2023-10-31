@@ -94,7 +94,7 @@ END{
     printf "  %-20s %20.6f\n", "Etot:", Etot
     print "forces:"
     printf "  %-20s %20.6f\n", "Res_force:", Res_force
-    printf "  %-20s %20.6f\n", "Max-force:", Max_force
+    printf "  %-20s %20.6f\n", "Max_force:", Max_force
     if (spin)  print "spin:"
     if (spin) printf "  %-20s %20.6f\n", "Spin_pol:", Spin_pol
     if (mulliken) print "mulliken:"

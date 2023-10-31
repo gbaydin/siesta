@@ -33,15 +33,17 @@ tolerances:
   Edftu:    0.001 # Review. Arbitrary.
   Eso:      0.001 # Review. Arbitrary.
   EDFTD3:   0.001 # Review. Arbitrary.
+  kgrid_cut:      0.001  # Review. Arbitrary.
+  kgrid_cut_pdos: 0.001  # Review. Arbitrary.
+  f_sum_rule:     0.0001 # Review. Arbitrary.
   Res_force: 0.002
   Max_force: 0.002
-  Spin_pol: 0.0002
+  Spin_pol:  0.0002
   Qtot:     0.001
   Stress:   0.001
   Cellvec:  0.002
 
 # Values from tolerances that are not yet incorporated:
-# siesta:fmax    0.003
 # siesta:I-e    0.018
 # siesta:E_KS_egg 0.007
 # siesta:Uscf   0.015

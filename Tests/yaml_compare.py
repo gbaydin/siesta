@@ -126,21 +126,45 @@ out_vars = yaml_out["energies"]
 tc_good = []
 tc_fail = []
 tc_skip = []
-for ( key, val ) in ref_vars.items():
-    if ( key in yaml_cfg["tolerances"] ):
-        tc_tol = yaml_cfg["tolerances"][key]
-    else:
-        tc_tol = args.abs_tol
-    siesta_tests["tolerances"][key] = tc_tol
 
-    if ( (key in out_vars) and (abs(out_vars[key] - val) < tc_tol) ):
-        tc_good.append(key)
-    else:
-        tc_fail.append(
-            {"name": key, "value": out_vars[key], "expected": val})
+for yamlkey in ["energies", "forces", "kgrid", "geometry",
+                "mulliken", "spin", "optical"]:
+    if (not yamlkey in yaml_ref):
+        continue
 
-# Store comparison results
+    ref_vars = yaml_ref[yamlkey]
+    out_vars = yaml_out[yamlkey]
+    for ( key, val ) in ref_vars.items():
+        if ( key in yaml_cfg["tolerances"] ):
+            tc_tol = yaml_cfg["tolerances"][key]
+        else:
+            tc_tol = args.abs_tol
+        siesta_tests["tolerances"][key] = tc_tol
+
+        if (not isinstance(val, list)):
+            if ( not (key in out_vars) ):
+                continue
+
+            if ( (abs(out_vars[key] - val) < tc_tol) ):
+                tc_good.append(key)
+            else:
+                tc_fail.append(
+                    {"name": key, "value": out_vars[key],
+                     "expected": val})
+        else: # Things like stress and vectors.
+            if ( not (key in out_vars) ):
+                continue
+
+            for ival in range(len(val)):
+                keyname = key + str(ival)
+                if ( (abs(out_vars[key][ival] - val[ival]) < tc_tol) ):
+                    tc_good.append(keyname)
+                else:
+                    tc_fail.append(
+                        {"name": keyname, "value": out_vars[key][ival],
+                         "expected": val[ival]} )
 tc_skip = sorted([item for item in out_vars.keys() if not item in ref_vars.keys()])
+
 
 # Store final test result
 if ( len(tc_fail) == 0 ):
