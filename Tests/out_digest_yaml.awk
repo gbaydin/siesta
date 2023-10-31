@@ -19,16 +19,17 @@ BEGIN{
     print "%YAML 1.2"; print "---";
     print ""; print "unsorted:"
 }
-/k-grid: Cutoff / {printf "  %-20s %20.6f\n", "kgrid-cutoff:", $6}
+/k-grid: Cutoff / {kgrid_cut = $6}
 # New outputs use a different string for this. Note that they may also contain
 # a prefix, so the number of columns in these lines varies, and we need to
 # identify the numerical value by counting columns starting from the last one.
-/k-cutoff \(effective\)/ {printf "  %-20s %20.6f\n", "kgrid-cutoff:", $(NF-1)}
+/: k-cutoff \(effective\)/ {kgrid_cut = $(NF-1)}
+/PDOS k-cutoff \(effective\)/ {kgrid_cut = $(NF-1)}
 #
 # basic geometry
 #
-/Cell vector modules / {printf "  %-20s [%10.6f,%10.6f,%10.6f]\n", "Cellvec:", $7, $8, $9}
-/Cell angles /     {printf "  %-20s [%10.4f,%10.4f,%10.4f]\n", "Cellang:", $6, $7, $8}
+/Cell vector modules / {cellvx = $7; cellvy = $8; cellvz = $9}
+/Cell angles / {cellaa = $6; cellab = $7; cellac = $8}
 #
 # energy components
 #
@@ -53,7 +54,7 @@ BEGIN{
 #
 #pressure
 #
-/Stress-tensor-Voigt/ {printf "  %-20s [%10.2f,%10.2f,%10.2f,%10.2f,%10.2f,%10.2f]\n", "Stress:", $3, $4, $5, $6, $7, $8}
+/Stress-tensor-Voigt/ { stress1 = $3; stress2 = $4; stress3 = $5; stress4 = $6; stress5 = $7; stress6 = $8}
 #
 # polarization
 #
@@ -100,4 +101,11 @@ END{
     if (mulliken) printf "  %-20s %20.6f\n", "Qtot:", Qtot
     if (optical) print "optical:"
     if (optical) printf "  %-20s %20.6f\n", "f_sum_rule:", f_sum_rule
+    print "kgrid:"
+    printf "  %-20s %20.6f\n", "kgrid_cut:", kgrid_cut
+    printf "  %-20s %20.6f\n", "kgrid_cut_pdos:", kgrid_cut_pdos
+    print "geometry:"
+    printf "  %-20s [%10.6f,%10.6f,%10.6f]\n", "Cellvec:", cellvx, cellvy, cellvz
+    printf "  %-20s [%10.4f,%10.4f,%10.4f]\n", "Cellang:", cellaa, cellab, cellac
+    printf "  %-20s [%10.2f,%10.2f,%10.2f,%10.2f,%10.2f,%10.2f]\n", "Stress:", stress1, stress2, stress3, stress4, stress5, stress6
 }
