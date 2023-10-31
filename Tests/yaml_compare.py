@@ -52,6 +52,11 @@ if ( not os.path.isfile(args.testdir) ):
 # A report with full details of the tests is stored in the output file listed
 # below in YAML format.
 
+# Possible error return values for this script:
+#   1 - AWK parser file not found
+#   2 - Reference file not found.
+#   3 - Test output file not found.
+#  -1 - Verification failed due to Energy tolerances.
 
 
 print("""\
@@ -169,3 +174,8 @@ print("")
 print("""\
 Test parser ran on %s (UTC).
 """ % strftime("%Y/%m/%d %H:%M:%S +0000",gmtime()))
+
+if ( siesta_tests["result"] != 'pass' ):
+    sys.exit(-1)
+
+

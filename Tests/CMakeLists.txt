@@ -7,9 +7,9 @@ file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/install_tests")
 set(_TEST_PSEUDO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Pseudos")
 set(_TEST_GLOB_DIR "${CMAKE_CURRENT_BINARY_DIR}")
 
-file(COPY out_digest.awk DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
+file(COPY test-cfg.yml DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
 file(COPY out_digest_yaml.awk DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
-file(COPY cmp_digest.sh DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
+file(COPY yaml_compare.py DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
 
 function(siesta_parseout)
   # Parse output files.
@@ -34,7 +34,12 @@ function(siesta_parseout)
 
   add_test(
     NAME "verify-${_spout_NAME}"
-    COMMAND bash ${_TEST_GLOB_DIR}/cmp_digest.sh ${_spout_OUTDIR}/${_spout_OUTFILE}.out ${_spout_REFDIR}/${_spout_NAME}.out
+    COMMAND python3 ${_TEST_GLOB_DIR}/yaml_compare.py
+            -c ${_TEST_GLOB_DIR}/test-cfg.yml
+            -p ${_TEST_GLOB_DIR}/out_digest_yaml.awk
+            -t ${_spout_OUTDIR}/${_spout_OUTFILE}.out
+            -r ${_spout_REFDIR}/${_spout_NAME}.out
+            -o ${_spout_OUTDIR}/${_spout_NAME}.yml
   )
   set_tests_properties(verify-${_spout_NAME}
     PROPERTIES
