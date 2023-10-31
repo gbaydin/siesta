@@ -32,23 +32,24 @@ BEGIN{
 #
 # energy components
 #
-/siesta: Ebs / {Ebs = $4} 
+/siesta: Ebs / {Ebs = $4}
 /siesta: Eions / {Eions = $4}
-/siesta: Ena   / {Ena = $4} 
+/siesta: Ena   / {Ena = $4}
 /siesta: Ekin  / {Ekin = $4}
 /siesta: Edftu / {Edftu = $4}
-/siesta: Eso   / {Eso = $4} 
-/siesta: Enl   / {Enl = $4} 
+/siesta: Eso   / {Eso = $4}
+/siesta: Enl   / {Enl = $4}
 /siesta: Eharris / {Eharris = $4}
-/siesta: Etot / {Etot = $4} 
+/siesta: Etot / {Etot = $4}
 /siesta: FreeEng / {FreeEng = $4}
-/siesta: E_KS\(eV\)/ {KS_E = $4} 
+/siesta: E_KS\(eV\)/ {KS_E = $4}
 /siesta: Eharris\(eV\)/ {Harris_E = $4 }
+/siesta: D3 dispersion/ {E_DFTD3 = $5}
 #
 #forces
 #
-/sqrt\( Sum f/ {Res_force = $2} 
-/constrained/ {Max_force = $2} 
+/sqrt\( Sum f/ {Res_force = $2}
+/constrained/ {Max_force = $2}
 #
 #pressure
 #
@@ -65,15 +66,15 @@ BEGIN{
 #
 # spin
 #
-/\(Qup-Qdown\)/ {spin=1; Spin_pol = $7} 
+/\(Qup-Qdown\)/ {spin=1; Spin_pol = $7}
 #
 # mulliken
 #
-/mulliken: Qtot / {mulliken=1; Qtot = $4} 
+/mulliken: Qtot / {mulliken=1; Qtot = $4}
 
 END{
     #
-    # Print in sets all the variables that could be gathered 
+    # Print in sets all the variables that could be gathered
     # Note that these will be the last values seen (for example, for energies)
     #
     print "energies:"
@@ -85,10 +86,10 @@ END{
     printf "  %-20s %20.6f\n", "Eso:", Eso
     printf "  %-20s %20.6f\n", "Enl:", Enl
     printf "  %-20s %20.6f\n", "Eharris:", Eharris
-    printf "  %-20s %20.6f\n", "Etot:", Etot
     printf "  %-20s %20.6f\n", "FreeEng:", FreeEng
     printf "  %-20s %20.6f\n", "KS_E:", KS_E
     printf "  %-20s %20.6f\n", "Harris_E:", Harris_E
+    printf "  %-20s %20.6f\n", "EDFTD3:", E_DFTD3
     printf "  %-20s %20.6f\n", "Etot:", Etot
     print "forces:"
     printf "  %-20s %20.6f\n", "Res_force:", Res_force
