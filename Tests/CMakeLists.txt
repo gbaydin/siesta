@@ -13,8 +13,7 @@ file(COPY yaml_compare.py DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
 
 function(siesta_parseout)
   # Parse output files.
-  set(options SERIAL)
-  set(oneValueArgs NAME OUTDIR OUTFILE PARENT)
+  set(oneValueArgs NAME OUTDIR OUTFILE PARENT ISSERIAL ISSIMPLE)
   set(multiValueArgs EXTRA_FILES LABELS)
   cmake_parse_arguments(_spout "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
@@ -32,20 +31,37 @@ function(siesta_parseout)
 
   set(_spout_REFDIR "${CMAKE_CURRENT_SOURCE_DIR}/Reference")
 
-  add_test(
-    NAME "verify-${_spout_NAME}"
-    COMMAND python3 ${_TEST_GLOB_DIR}/yaml_compare.py
-            -c ${_TEST_GLOB_DIR}/test-cfg.yml
-            -p ${_TEST_GLOB_DIR}/out_digest_yaml.awk
-            -t ${_spout_OUTDIR}/${_spout_OUTFILE}.out
-            -r ${_spout_REFDIR}/${_spout_NAME}.out
-            -o ${_spout_OUTDIR}/${_spout_NAME}.yml
-  )
+  if (_spout_ISSIMPLE)
+    add_test(
+      NAME "verify-${_spout_NAME}"
+      COMMAND sh -c "if [ \"\${VERIFY_TESTS:-}\" ]; \
+            then python3 ${_TEST_GLOB_DIR}/yaml_compare.py \
+            -c ${_TEST_GLOB_DIR}/test-cfg.yml \
+            -p ${_TEST_GLOB_DIR}/out_digest_yaml.awk \
+            -t ${_spout_OUTDIR}/${_spout_OUTFILE}.out \
+            -r ${_spout_REFDIR}/${_spout_NAME}.out \
+            -o ${_spout_OUTDIR}/${_spout_NAME}.yml \
+            ; else exit 127; fi"
+    )
+  else()
+    add_test(
+      NAME "verify-${_spout_NAME}"
+      COMMAND sh -c "if [ \"\${VERIFY_TESTS:-}\" ] && [ \"\${RUN_ALL_TESTS:-}\" ]; \
+            then python3 ${_TEST_GLOB_DIR}/yaml_compare.py \
+            -c ${_TEST_GLOB_DIR}/test-cfg.yml \
+            -p ${_TEST_GLOB_DIR}/out_digest_yaml.awk \
+            -t ${_spout_OUTDIR}/${_spout_OUTFILE}.out \
+            -r ${_spout_REFDIR}/${_spout_NAME}.out \
+            -o ${_spout_OUTDIR}/${_spout_NAME}.yml \
+            ; else exit 127; fi"
+    )
+  endif()
   set_tests_properties(verify-${_spout_NAME}
     PROPERTIES
       ENVIRONMENT "SCRIPTS_DIR=${_TEST_GLOB_DIR}"
       LABELS "${_spout_LABELS}"
-      DEPENDS "${_spout_PARENT}")
+      DEPENDS "${_spout_PARENT}"
+      SKIP_RETURN_CODE 127)
   # Possible way to enforce dependency: FIXTURES_REQUIRED "${_spout_OUTFILE}-dep"
 endfunction()
 
@@ -64,7 +80,7 @@ endfunction()
 #  num_ranks
 ### SUBTEST
 function(siesta_subtest)
-  set(options SERIAL)
+  set(options SERIAL IS_SIMPLE)
   set(oneValueArgs NAME MPI_NPROC PSEUDO_DIR NAME_ALTER TEST_EXE)
   set(multiValueArgs EXTRA_FILES LABELS)
   cmake_parse_arguments(_stest "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
@@ -148,7 +164,7 @@ function(siesta_subtest)
   set(_stest_post "")
   if( WITH_MPI AND (NOT _stest_SERIAL) )
     set(_stest_pre
-      ${MPIEXEC_NUMPROC_FLAG} ${_stest_MPI_NPROC} ${MPIEXEC_PREFLAGS}
+      "${MPIEXEC_NUMPROC_FLAG} ${_stest_MPI_NPROC} ${MPIEXEC_PREFLAGS}"
       )
     set(_stest_post
       "${MPIEXEC_POSTFLAGS}"
@@ -189,34 +205,68 @@ function(siesta_subtest)
     set(_stest_EXE ${PROJECT_NAME}-siesta)
   endif()
 
+  if(NOT DEFINED _stest_IS_SIMPLE)
+    set(_stest_IS_SIMPLE FALSE)
+  endif()
+
+
   set(_stest_FULL_NAME "${_stest_EXE}-${_stest_parent_dir}-${_stest_test}")
   # Now add the test
   if( WITH_MPI AND (NOT _stest_SERIAL) )
-    add_test(
-      NAME "${_stest_FULL_NAME}"
-      COMMAND ${MPIEXEC_EXECUTABLE} ${_stest_pre} $<TARGET_FILE:${_stest_EXE}> -out ${_stest_test}.out ../../${_stest_NAME}.fdf ${_stest_post}
-      WORKING_DIRECTORY "${_stest_wdir}"  )
+    if(_stest_IS_SIMPLE)
+      add_test(
+        NAME "${_stest_FULL_NAME}"
+        COMMAND sh -c "${MPIEXEC_EXECUTABLE} ${_stest_pre} \
+             $<TARGET_FILE:${_stest_EXE}> -out ${_stest_test}.out \
+             ../../${_stest_NAME}.fdf ${_stest_post}"
+        WORKING_DIRECTORY "${_stest_wdir}"  )
+    else()
+      add_test(
+        NAME "${_stest_FULL_NAME}"
+        COMMAND sh -c "if [ \"\${RUN_ALL_TESTS:-}\" ]; \
+             then ${MPIEXEC_EXECUTABLE} ${_stest_pre} \
+             $<TARGET_FILE:${_stest_EXE}> -out ${_stest_test}.out \
+             ../../${_stest_NAME}.fdf ${_stest_post} \
+             ; else exit 127; fi"
+        WORKING_DIRECTORY "${_stest_wdir}"  )
+    endif()
   else()
-    add_test(
-      NAME "${_stest_FULL_NAME}"
-      COMMAND $<TARGET_FILE:${_stest_EXE}> -out ${_stest_test}.out ../../${_stest_NAME}.fdf ${_stest_post}
-      WORKING_DIRECTORY "${_stest_wdir}"  )
+    if(_stest_IS_SIMPLE)
+      add_test(
+        NAME "${_stest_FULL_NAME}"
+        COMMAND sh -c "$<TARGET_FILE:${_stest_EXE}> \
+              -out ${_stest_test}.out \
+              ../../${_stest_NAME}.fdf ${_stest_post}"
+        WORKING_DIRECTORY "${_stest_wdir}"  )
+    else()
+      add_test(
+        NAME "${_stest_FULL_NAME}"
+        COMMAND sh -c "if [ \"\${RUN_ALL_TESTS:-}\" ]; then \
+              $<TARGET_FILE:${_stest_EXE}> -out ${_stest_test}.out \
+              ../../${_stest_NAME}.fdf ${_stest_post} \
+              ; else exit 127; fi"
+        WORKING_DIRECTORY "${_stest_wdir}"  )
+    endif()
   endif()
+
   # Add environment variables to the test
   set_tests_properties(${_stest_FULL_NAME}
     PROPERTIES
       ENVIRONMENT "${_stest_env}"
-      LABELS "${_stest_LABELS}")
+      LABELS "${_stest_LABELS}"
+      SKIP_RETURN_CODE 127)
   # Possible way to enforce dependency: FIXTURES_SETUP "${_stest_test}-dep"
   list(POP_BACK CMAKE_MESSAGE_INDENT)
 
   # Add output verification
   if(DEFINED _stest_NAME_ALTER)
-    siesta_parseout(${_stest_NAME_ALTER}
+    siesta_parseout(${_stest_NAME_ALTER} ISSIMPLE ${_stest_IS_SIMPLE}
+                    ISSERIAL ${_stest_SERIAL}
                     PARENT ${_stest_FULL_NAME} OUTFILE ${_stest_test}
                     OUTDIR ${_stest_wdir} LABELS "${_stest_LABELS}")
   else()
-    siesta_parseout(${_stest_NAME}
+    siesta_parseout(${_stest_NAME} ISSIMPLE ${_stest_IS_SIMPLE}
+                    ISSERIAL ${_stest_SERIAL}
                     PARENT ${_stest_FULL_NAME} OUTFILE ${_stest_test}
                     OUTDIR ${_stest_wdir} LABELS "${_stest_LABELS}")
   endif()

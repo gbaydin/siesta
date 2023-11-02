@@ -1,6 +1,6 @@
 
 if(WITH_DFTD3)
-  siesta_subtest(dftd3)
+  siesta_subtest(dftd3 IS_SIMPLE LABELS simple)
 endif()
 
 # This test might fail if LUA is not present.
