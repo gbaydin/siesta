@@ -201,6 +201,7 @@
       subroutine read_basis_specs()
 
       use m_ncps, only: pseudo_read
+      use gridXC, only: getXC=>gridxc_getXC
 
       character(len=15), parameter  :: basis_size_default='standard'
       character(len=10), parameter  :: basistype_default='split'
@@ -217,9 +218,24 @@
       logical synthetic_atoms, found, reparametrize_pseudos
       real(dp) :: new_a, new_b, new_rmax
 
+      integer :: ixc, nXCfunc
+      integer, parameter :: MaxFunc = 10
+      character(len=20)  :: XCauth(MaxFunc)
+      character(len=20)  :: XCfunc(MaxFunc)
 !------------------------------------------------------------------------
+
+      reparametrize_pseudos = .true.
+
+      call getXC( nXCfunc, XCfunc, XCauth )
+      do ixc = 1, nXCfunc
+        if ( XCfunc(ixc) == 'VDW' ) then
+          reparametrize_pseudos = .false.
+          exit
+        endif
+      enddo
+
       reparametrize_pseudos =
-     $   fdf_boolean('ReparametrizePseudos',.true.)
+     $   fdf_boolean( 'ReparametrizePseudos', reparametrize_pseudos )
 !
 !        r(i) = b * ( exp(a*(i-1)) - 1 )
 !        spacing near zero: delta = a*b
