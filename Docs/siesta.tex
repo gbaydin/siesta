@@ -2932,8 +2932,13 @@ orbitals and projectors).
   radii implicitly resulting from other input parameters to the actual
   values used by the program. (The small grid-point separation near r=0
   is still needed to avoid instabilities for s channels that occurred
-  with the previous (reparametrized) default spacing of 0.005 bohr. This
-  effect is not yet completely understood. )
+  with the previous -reparametrized- default spacing of 0.005 bohr. This
+  effect is not yet completely understood.)
+
+
+  \note This option is not yet available in conjunction with Van der
+  Waals functionals, and \siesta\ will automatically disable it in
+  those cases.
 
 \end{fdflogicalT}
 
