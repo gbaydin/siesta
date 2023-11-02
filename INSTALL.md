@@ -30,11 +30,23 @@ If you want to run a few quick tests to check your SIESTA installation:
 
 ```shell
 cd _build
-ctest -L simple -E verify
+ctest
 ```
 
-If you want to run the full verification for test outputs, you need
-a local Python installation with the ruamel.yaml package installed.
+Only a few tests will be run by default. If you want to run all possible
+tests, run with:
+
+```shell
+RUN_ALL_TESTS=1 ctest
+```
+Output verification is also available. You will need a local Python
+installation with the ruamel.yaml package installed. To enable test
+verification, use the VERIFY_TESTS environment variable. For example:
+
+```shell
+VERIFY_TESTS=1 ctest # Runs and verifies default tests.
+VERIFY_TESTS=1 RUN_ALL_TESTS=1 ctest  # Runs and verifies all tests.
+```
 
 ## Compilation flags
 
