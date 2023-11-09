@@ -6,6 +6,14 @@ grouped under headings representing past (and upcoming) releases.
 
 # 5.0.X versions
 
+
+### Changes
+
+* fixed serial writing/reading of NetCDF files, basically all .grid.nc files
+  in spin calculations was stored wrong, only affecting serial compilations.
+  Fixes #310
+
+
 ## 5.0.0-beta1 (2023-09-29) Beta Feature Release
 
 ### Backward compatibility issues
