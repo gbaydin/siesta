@@ -590,19 +590,12 @@ target_include_directories(${PROJECT_NAME}-libsiesta
   )
 
 
-add_executable(${PROJECT_NAME}-siesta siesta.F)
-# for target
-add_executable(siesta ALIAS ${PROJECT_NAME}-siesta)
-add_executable(${PROJECT_NAME}::siesta ALIAS ${PROJECT_NAME}-siesta)
+add_executable(siesta siesta.F)
+add_executable(${PROJECT_NAME}::siesta ALIAS siesta)
 
-target_link_libraries(${PROJECT_NAME}-siesta
+target_link_libraries(siesta
   PRIVATE
     ${PROJECT_NAME}-libsiesta
-  )
-
-set_target_properties(${PROJECT_NAME}-siesta
-  PROPERTIES
-  OUTPUT_NAME "siesta"
   )
 
 # Add diagonalization options
@@ -707,7 +700,7 @@ install(
   RUNTIME DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   )
 install(
-  TARGETS ${PROJECT_NAME}-siesta
+  TARGETS siesta
   RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
   )
 
