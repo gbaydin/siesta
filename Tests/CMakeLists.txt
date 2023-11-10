@@ -180,7 +180,7 @@ function(siesta_subtest)
   if(DEFINED _stest_TEST_EXE)
     set(_stest_EXE ${_stest_TEST_EXE})
   else()
-    set(_stest_EXE ${PROJECT_NAME}-siesta)
+    set(_stest_EXE siesta)
   endif()
 
   set(_stest_FULL_NAME "${_stest_EXE}-${_stest_parent_dir}-${_stest_test}")
