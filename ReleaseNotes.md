@@ -17,9 +17,9 @@ grouped under headings representing past (and upcoming) releases.
   in spin calculations was stored wrong, only affecting serial compilations.
   Fixes #310
 
-* compiling with OpenMP will add `_omp` to all executables. This allows one
-  to create multiple executables, with different back-ends, e.g. GPU enabled executables etc.
-  and host them in the same PATH.
+* compiling with OpenMP will add `_omp` to all executables and libraries. This allows one
+  to create multiple versions, with different back-ends, e.g. GPU enabled etc.
+  and host them in the same PATH/LD_LIBRARY_PATH.
 
 
 ## 5.0.0-beta1 (2023-09-29) Beta Feature Release
