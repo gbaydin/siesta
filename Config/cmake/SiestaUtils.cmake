@@ -15,6 +15,69 @@ separate build directory and invoke CMake from that directory.")
 
 endfunction()
 
+#[==========================[
+This function will push/pop variables to a global variable
+called SIESTA_EXECUTABLE_SUFFIX.
+This will enable one to temporarily change executable suffixes
+when subsequent usages are limited.
+#]==========================]
+set(SIESTA_EXECUTABLE_SUFFIX "${CMAKE_EXECUTABLE_SUFFIX}" CACHE INTERNAL "List of executable suffixes")
+function(siesta_exe_suffix)
+  set(options APPEND NEW POP PREPEND)
+  set(oneValueArgs SUFFIX)
+  set(multiValueArgs "")
+  cmake_parse_arguments(_esop "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+
+  # Get default suffix
+  if(NOT DEFINED _esop_SUFFIX)
+    list(LENGTH _esop_UNPARSED_ARGUMENTS nargs)
+    if(nargs GREATER 0)
+      list(POP_FRONT _esop_UNPARSED_ARGUMENTS _esop_SUFFIX)
+    endif()
+  endif()
+
+  # Only one of
+  #  - APPEND
+  #  - NEW
+  #  - POP
+  #  - PREPEND
+  # may be supplied
+  set(defined FALSE)
+  foreach(opt1 IN LISTS options)
+    foreach(opt2 IN LISTS options)
+      if("${opt1}" STREQUAL "${opt2}")
+        if(_esop_${opt1})
+          set(defined TRUE)
+        endif()
+      elseif(_esop_${opt1} AND _esop_${opt2})
+        message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION}: both ${opt1} and ${opt2} argument found, only 1 of them allowed.")
+      endif()
+    endforeach()
+  endforeach()
+  if(NOT ${defined})
+    message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION}: none of ${options} are defined, please at least supply one.")
+  endif()
+  message(DEBUG "Current SIESTA_EXECUTABLE_SUFFIX=${SIESTA_EXECUTABLE_SUFFIX}")
+  message(DEBUG "Current CMAKE_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}")
+
+  set(old "${CMAKE_EXECUTABLE_SUFFIX}")
+  if(_esop_POP)
+    list(POP_BACK SIESTA_EXECUTABLE_SUFFIX new)
+  else()
+    # one of the changing of the variable
+    if(_esop_APPEND)
+      set(new "${old}${_esop_SUFFIX}")
+    elseif(_esop_NEW)
+      set(new "${_esop_SUFFIX}")
+    elseif(_esop_PREPEND)
+      set(new "${_esop_SUFFIX}${old}")
+    endif()
+    set(SIESTA_EXECUTABLE_SUFFIX "${SIESTA_EXECUTABLE_SUFFIX};${new}")
+  endif()
+  set(SIESTA_EXECUTABLE_SUFFIX "${SIESTA_EXECUTABLE_SUFFIX}" PARENT_SCOPE)
+  set(CMAKE_EXECUTABLE_SUFFIX "${new}" PARENT_SCOPE)
+
+endfunction()
 
 
 #[==========================[

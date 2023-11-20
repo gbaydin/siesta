@@ -109,6 +109,9 @@ include(SiestaCheckLinalgFeatures)
 option(WITH_OPENMP "Build with OpenMP support (very few utilities will benefit)" FALSE)
 if( WITH_OPENMP )
 
+  message(STATUS "Adding suffix '_omp' to executables")
+  siesta_exe_suffix(PREPEND "_omp")
+
   if(NOT TARGET OpenMP::OpenMP_Fortran)
     find_package(OpenMP COMPONENTS Fortran C)
 
