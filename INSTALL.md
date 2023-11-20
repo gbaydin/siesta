@@ -168,6 +168,25 @@ The currently supported build-types in the shipped toolchain files are:
 - `Fortran_FLAGS_MINSIZEREL`
 
 
+## Executable suffixes
+
+By default, Siesta uses no executable suffixes. However, CMake has a built-in
+option to specify extensions of the built executables:
+```shell
+cmake ... -DCMAKE_EXECUTABLE_SUFFIX=.x
+```
+will create `siesta.x`, and similarly for all other executables.
+
+By default, when compiling with OpenMP, the suffix will be `_omp`, hence:
+```shell
+cmake ... -DCMAKE_EXECUTABLE_SUFFIX=.x -DWITH_OMP=true
+```
+will produce `siesta_omp.x` executables.
+
+This can be used to have multiple executables in the same `PATH` using different
+backends, such as a GPU enabled executable `-DCMAKE_EXECUTABLE_SUFFIX=_gpu` etc.
+
+
 ### Developers
 
 Developers are suggested to create custom toolchain files with the appropriate
