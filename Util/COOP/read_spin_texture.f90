@@ -34,49 +34,98 @@
 
       integer, allocatable :: bands(:)
 
-      integer :: nkp, nen, nb, band, ext_ind
+      integer :: nkp, nen, nb, band, ext_ind, iarg, narg
       double precision:: ef
 
       logical :: xyz
 
       character(len=100) :: ofile, ab, exe_name
-      character(len=3)   :: exe_extension
+      character(len=10)  :: cmd_option
 
-      open(unit=9,file='spin_texture.dat',status='old')
+      xyz  = .false.
+      narg = command_argument_count()
 
-      !     Skip two lines
-      read(9,'(a)')
+      if ( narg < 6 ) then
+        write(*,*) "Wrong number of arguments."
+        call print_help( )
+        return
+      endif
 
+      iarg = 0
+      do while ( iarg < narg )
 
-      ! Read from standard input
-      write(*,*) "Enter number of k-points, bands per k-point, and Efermi"
-      read(*,*) nkp, nen, ef
+        iarg = iarg + 1
+        call get_command_argument( iarg, cmd_option )
+        if ( cmd_option(1:1) /= '-' ) cycle
 
-      write(*,"(a,2i6,f10.4)") " --> k-points, bands per k-point, Efermi:", nkp, nen, ef
+        select case ( trim(cmd_option) )
+        case ( "-h" )
+          call print_help( )
+          return
+
+        case ( "-nk" )
+          if ( iarg >= narg ) then
+            write(*,*) "Missing value for option: ", trim(cmd_option)
+            return
+          endif
+
+          iarg = iarg + 1
+          call get_command_argument( iarg, cmd_option )
+          read(cmd_option,*) nkp
+
+        case ( "-nbands" )
+          if ( iarg >= narg ) then
+            write(*,*) "Missing value for option: ", trim(cmd_option)
+            return
+          endif
+
+          iarg = iarg + 1
+          call get_command_argument( iarg, cmd_option )
+          read(cmd_option,*) nen
+
+        case ( "-efermi" )
+          if ( iarg >= narg ) then
+            write(*,*) "Missing value for option: ", trim(cmd_option)
+            return
+          endif
+
+          iarg = iarg + 1
+          call get_command_argument( iarg, cmd_option )
+          read(cmd_option,*) ef
+
+        case ( "-xsf" )
+          xyz = .false.
+
+        case ( "-xyz" )
+          xyz = .true.
+
+        end select
+
+      enddo
+
+      if ( xyz ) then
+        write(*,"(A)") "Output will be written in XYZ format."
+      else
+        write(*,"(A)") "Output will be written in XSF format."
+      endif
+      write(*,"(A36,I6,I6,f10.4)") &
+        "k-points, bands per k-point, Efermi:", nkp, nen, ef
 
       allocate( kpoints(3,nkp) )
       allocate( st(3,nkp,nen) )
       allocate( en(nkp,nen) )
       allocate( bands(nen) )
 
-      call get_command_argument(0,exe_name)
-      ext_ind = index(exe_name, "_x")
-      exe_extension = exe_name(ext_ind+1:ext_ind+4)
+      open(unit=9,file='spin_texture.dat',status='old')
 
-      xyz = .false.
-      if ( exe_extension == "xyz" ) xyz = .true.
-
-      if (xyz) then
-        write(*,*) "Output in .xyz format"
-      else
-        write(*,*) "Output in .xsf format"
-      endif
+      !     Skip two lines
+      read(9,*)
 
       do ik = 1, nkp
         read(9,*) ! Skip empty line.
         read(9,'(14x,3f12.6)') (kpoints(j,ik),j=1,3)
         !write(*,'(i4,3f12.6)') ik,(kpoints(j,ik),j=1,3)
-        read(9,'(A)') ! Skip "ie     e(eV)      Sx      Sy      Sz" line.
+        read(9,*) ! Skip "ie     e(eV)      Sx      Sy      Sz" line.
         do ie = 1, nen
           read(9,'(7x,f12.5,3f8.4)') en(ik,ie),(st(j,ik,ie),j=1,3)
           !write(*,'(i4,f12.5,3f8.4)') ie,en(ik,ie),(st(j,ik,ie),j=1,3)
@@ -117,4 +166,23 @@
      enddo
 
 
-      end program read_spin_texture
+     contains
+
+    subroutine print_help()
+      implicit none
+
+      write(*,*)
+      write(*,*) " read_spin_texture usage: "
+      write(*,*) " "
+      write(*,*) " read_spin_texture -nk [] -bands [] -efermi [] (-xyz/-xsf)"
+      write(*,*) " Mandatory inputs: "
+      write(*,*) "    -nk     : Number of k-points."
+      write(*,*) "    -nbands : Bands per k-point."
+      write(*,*) "    -efermi : Energy of the fermi level."
+      write(*,*) " "
+      write(*,*) " Optional inputs: "
+      write(*,*) "    -xsf     : Write output in xsf format (default)."
+      write(*,*) "    -xyz     : Write output in xyz format."
+    end subroutine print_help
+
+end program read_spin_texture

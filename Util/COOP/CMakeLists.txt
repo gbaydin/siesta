@@ -86,12 +86,7 @@ add_executable(
 )
 
 add_executable(
-   read_spin_texture_xsf
-   ${sources_read_spin_texture}
-)
-
-add_executable(
-   read_spin_texture_xyz
+   read_spin_texture
    ${sources_read_spin_texture}
 )
 
@@ -115,6 +110,6 @@ endif()
 
 install(
   TARGETS fat mprop spin_texture dm_creator
-  read_spin_texture_xsf read_spin_texture_xyz
+  read_spin_texture
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
   )
