@@ -66,6 +66,7 @@ fi
 _single_dir=1
 _make_j=4
 _test=1
+_down_only=0
 _down_backend=wget
 declare -a _order_packages
 declare -a _packages
@@ -165,6 +166,9 @@ while [ $# -gt 0 ]; do
     --prefix|-p)
       ID=$1 ; shift
       ;;
+    --download-only|-do)
+      _down_only=1
+      ;;
     --packages|-P)
       # space separated 
       _packages=($1)
@@ -189,6 +193,7 @@ while [ $# -gt 0 ]; do
       echo ""
       echo "  --prefix|-p <>: specify the installation directory of the library"
       echo "  --packages|-P: specify which packages that should be installed, defaults to $_packages"
+      echo "  --download-only|-do: only download packages, do not install anything"
       echo "  --single-directory : all libraries are installed in --prefix/{bin,lib,include} (default: YES)"
       echo "  --separate-directory : all libraries are installed in --prefix/<package>/<version>/{bin,lib,include} (default: NO)"
       echo "  --make-j <>: run make in parallel using <> number of cores (default: $_make_j)"
@@ -776,6 +781,11 @@ do
     esac
   fi
 done
+
+if [ $_down_only -eq 1 ]; then
+  echo "Asked to only download, quitting..."
+  exit 0
+fi
 
 for pack in "${_order_packages[@]}"
 do
