@@ -25,9 +25,13 @@ The * should be one(or multiple) of:
 - SHARED_LIBRARY
 - STATIC_LIBRARY
 #]==========================]
-set(SIESTA_EXECUTABLE_SUFFIX "${CMAKE_EXECUTABLE_SUFFIX}" CACHE INTERNAL "List of executable suffixes")
-set(SIESTA_SHARED_LIBRARY_SUFFIX "${CMAKE_SHARED_LIBRARY_SUFFIX}" CACHE INTERNAL "List of shared library suffixes")
-set(SIESTA_STATIC_LIBRARY_SUFFIX "${CMAKE_STATIC_LIBRARY_SUFFIX}" CACHE INTERNAL "List of static library suffixes")
+message(VERBOSE "Using SIESTA_SUFFIX=${SIESTA_SUFFIX}")
+message(VERBOSE "Using SIESTA_EXECUTABLE_SUFFIX=${SIESTA_EXECUTABLE_SUFFIX}")
+message(VERBOSE "Using SIESTA_SHARED_LIBRARY_SUFFIX=${SIESTA_SHARED_LIBRARY_SUFFIX}")
+message(VERBOSE "Using SIESTA_STATIC_LIBRARY_SUFFIX=${SIESTA_STATIC_LIBRARY_SUFFIX}")
+set(SIESTA_EXECUTABLE_SUFFIXES "" CACHE INTERNAL "List of executable suffixes")
+set(SIESTA_SHARED_LIBRARY_SUFFIXES "" CACHE INTERNAL "List of shared library suffixes")
+set(SIESTA_STATIC_LIBRARY_SUFFIXES "" CACHE INTERNAL "List of static library suffixes")
 function(siesta_suffix)
   set(options APPEND NEW POP PREPEND)
   set(oneValueArgs SUFFIX)
@@ -76,7 +80,7 @@ function(siesta_suffix)
   foreach(var IN LISTS _esop_VARIABLES)
 
     set(cmake_var "CMAKE_${var}_SUFFIX")
-    set(siesta_var "SIESTA_${var}_SUFFIX")
+    set(siesta_var "SIESTA_${var}_SUFFIXES")
     message(DEBUG "Current ${siesta_var}=${${siesta_var}}")
     message(DEBUG "Current ${cmake_var}=${${cmake_var}}")
 
@@ -102,6 +106,27 @@ function(siesta_suffix)
   endforeach()
 
 endfunction()
+
+# Push data
+siesta_suffix(
+  ${SIESTA_SUFFIX}
+  PREPEND
+  )
+siesta_suffix(
+  ${SIESTA_EXECUTABLE_SUFFIX}
+  PREPEND
+  VARIABLES EXECUTABLE
+  )
+siesta_suffix(
+  ${SIESTA_SHARED_LIBRARY_SUFFIX}
+  PREPEND
+  VARIABLES SHARED_LIBRARY
+  )
+siesta_suffix(
+  ${SIESTA_STATIC_LIBRARY_SUFFIX}
+  PREPEND
+  VARIABLES STATIC_LIBRARY
+  )
 
 
 #[==========================[

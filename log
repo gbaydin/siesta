@@ -1,0 +1,12 @@
+The suffixes could not be handled from outside
+
+So they have to be supplied from the command-line.
+
+- SIESTA_SUFFIX
+- SIESTA_EXECUTABLE_SUFFIX
+- SIESTA_SHARED_LIBRARY_SUFFIX
+- SIESTA_STATIC_LIBRARY_SUFFIX
+
+If the first and some others are supplied it will do:
+
+{SIESTA_EXECUTABLE_SUFFIX}{SIESTA_SUFFIX}

@@ -42,7 +42,6 @@ set(WITH_UNIT_CONVENTION
   "Decide which units ${PROJECT_NAME} should be compiled with [original,legacy,codata2018]"
   )
 
-
 # Follow GNU conventions for installing directories
 # This will use the bin/ include/ etc. folder structure
 include(GNUInstallDirs)

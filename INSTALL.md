@@ -172,18 +172,19 @@ The currently supported build-types in the shipped toolchain files are:
 
 By default, Siesta uses the default CMake suffixes (if defined):
 
-- CMAKE_EXECUTABLE_SUFFIX
-- CMAKE_SHARED_LIBRARY_SUFFIX
-- CMAKE_STATIC_LIBRARY_SUFFIX
+- SIESTA_SUFFIX (for executables and libraries)
+- SIESTA_EXECUTABLE_SUFFIX
+- SIESTA_SHARED_LIBRARY_SUFFIX
+- SIESTA_STATIC_LIBRARY_SUFFIX
 
 For instance, to change the suffixes for the executables:
 ```shell
-cmake ... -DCMAKE_EXECUTABLE_SUFFIX=.x
+cmake ... -DSIESTA_EXECUTABLE_SUFFIX=.x
 ```
 will create `siesta.x`, and similarly for all other executables.
 
 This can be used to have multiple executables in the same `PATH` using different
-backends, such as a GPU enabled executable `-DCMAKE_EXECUTABLE_SUFFIX=_gpu` etc.
+backends, such as a GPU enabled executable `-DSIESTA_EXECUTABLE_SUFFIX=_gpu` etc.
 
 
 ### Developers
