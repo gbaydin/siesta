@@ -23,8 +23,8 @@ set -e
 
 
 # If you have downloaded other versions edit these version strings
-flook_v=0.8.4
-flook_url=https://github.com/ElectronicStructureLibrary/flook/archive/v$flook_v.tar.gz
+fdf_v=0.5.1
+fdf_url=https://gitlab.com/siesta-project/libraries/libfdf/uploads/e1774d1bd63db5edfdcadbe3972bbfcc/libfdf-$fdf_v.tar.gz
 xc_v=6.2.2
 xc_url=https://www.tddft.org/programs/libxc/down.php?file=$xc_v/libxc-$xc_v.tar.gz
 gridxc_v=2.0.0
@@ -33,6 +33,9 @@ xml_v=1.6.3
 xml_url=https://gitlab.com/siesta-project/libraries/xmlf90/uploads/8153db06dece1c0b9c38dcda31918fbf/xmlf90-${xml_v}.tar.gz
 psml_v=2.0.1
 psml_url=https://gitlab.com/siesta-project/libraries/libpsml/uploads/90654f5445a8d073e3c003e1735e3b5d/libpsml-$psml_v.tar.gz
+
+flook_v=0.8.4
+flook_url=https://github.com/ElectronicStructureLibrary/flook/archive/v$flook_v.tar.gz
 
 zlib_v=1.3
 zlib_url=https://zlib.net/fossils/zlib-${zlib_v}.tar.gz
@@ -67,6 +70,8 @@ _down_backend=wget
 declare -a _order_packages
 declare -a _packages
 _order_packages=(
+  libfdf
+  fdf
   flook
   xmlf90
   xml
@@ -89,6 +94,7 @@ _order_packages=(
   d3
 )
 _packages=(
+  libfdf
   flook
   xmlf90
   zlib
@@ -107,6 +113,8 @@ _cmake_prefix=()
 function get_name {
   local in=$1
   case $1 in
+    libfdf|fdf)
+      echo "libfdf" ;;
     flook)
       echo "flook" ;;
     xmlf90|xml)
@@ -123,6 +131,8 @@ function get_name {
       echo "libgridxc" ;;
     libpsml|psml)
       echo "libpsml" ;;
+    simple-dftd3|dftd3)
+      echo "simple-dftd3" ;;
     *)
       echo "Unknown"
       exit 2
@@ -163,40 +173,10 @@ while [ $# -gt 0 ]; do
     --skip-tests|--no-tests|--skip-test|--no-test)
       _test=0
       ;;
-    --flook-version|-flook-v)
-      flook_v=$1 ; shift
-      ;;
-    --libxc-version|-xc-v)
-      xc_v=$1 ; shift
-      ;;
-    --libgridxc-version|-gridxc-v)
-      gridxc_v=$1 ; shift
-      ;;
-    --xmlf90-version|-xml-v)
-      xml_v=$1 ; shift
-      ;;
-    --psml-version|-psml-v)
-      psml_v=$1 ; shift
-      ;;
-    --zlib-version|-zlib-v)
-      zlib_v=$1 ; shift
-      ;;
-    --hdf5-version|-hdf5-v)
-      hdf_v=$1 ; shift
-      ;;
-    --netcdf-version|--netcdf-c-version|-cdf-v|-nc-v)
-      cdfc_v=$1 ; shift
-      ;;
-    --netcdf-fortran-version|--netcdf-f-version|-cdff-v|-nf-v)
-      cdff_v=$1 ; shift
-      ;;
-	  --dftd3-version|-dftd3-v|--d3-version|-d3-v)
-	    simpled3_v=$1 ; shift
-	    ;;
     --single-directory)
       _single_dir=1
       ;;
-    --separate-directory)
+    --separate-directory|--separate-dir|-sd)
       _single_dir=0
       ;;
     --make-j)
@@ -213,18 +193,9 @@ while [ $# -gt 0 ]; do
       echo "  --separate-directory : all libraries are installed in --prefix/<package>/<version>/{bin,lib,include} (default: NO)"
       echo "  --make-j <>: run make in parallel using <> number of cores (default: $_make_j)"
       echo ""
-      echo "Version specification (may require changing the URL's of this file [$0])"
-      echo "  --libxc-version|-xc-v <>: specify the libxc version (default: $xc_v)"
-      echo "  --libgridxc-version|-gridxc-v <>: specify the libGridXC version (default: $gridxc_v)"
-      echo "  --xmlf90-version|-xml-v <>: specify the xmlf90 version (default: $xml_v)"
-      echo "  --psml-version|-psml-v <>: specify the PSML version (default: $psml_v)"
-      echo "[recommended optional dependencies]:"
-      echo "  --flook-version|-flook-v <>: specify the flook version (default: $flook_v)"
-      echo "  --dftd3-version|-dftd3-v <>: specify the simple-dftd3 version (default: $sdftd3_v)"
-      echo "  --zlib-version|-zlib-v <>: specify the libz version (default: $zlib_v)"
-      echo "  --hdf5-version|-hdf5-v <>: specify the HDF5 version (default: $hdf_v)"
-      echo "  --netcdf-c-version|-nc-v <>: specify the NetCDF-C version (default: $cdfc_v)"
-      echo "  --netcdf-f-version|-nf-v <>: specify the NetCDF-fortran version (default: $cdff_v)"
+      echo "NOTE:"
+      echo " Packages may adapt URLs, if needed please just download the files required and place them in this folder:"
+      echo "  $(dirname $(realpath $0))"
       echo ""
       echo "To customize compilers and flags please export these environment variables:"
       echo "  CC"
@@ -236,6 +207,20 @@ while [ $# -gt 0 ]; do
       echo ""
       echo "For instance, to install libgridxc with libxc support (and no other packages), do:"
       echo "  $0 --packages 'libgridxc libxc'"
+      echo ""
+      echo "This script allows installing these packages [version]:"
+      echo ""
+      echo " - libfdf [$fdf_v]"
+      echo " - libxc [$xc_v]"
+      echo " - libgridxc [$gridxc_v]"
+      echo " - xmlf90 [$xml_v]"
+      echo " - libpsml [$psml_v]"
+      echo " - flook [$flook_v]"
+      echo " - zlib [$zlib_v]"
+      echo " - hdf5 [$hdf_v]"
+      echo " - netcdf-c [$cdfc_v]"
+      echo " - netcdf-fortran [$cdff_v]"
+      echo " - simple-dftd3 [$sdftd3_v]"
       echo ""
       exit 0
       ;;
@@ -389,6 +374,39 @@ function install_xmlf90 {
   )
 }
 
+function install_fdf {
+  install_libfdf $@
+}
+function install_libfdf {
+  fdf_dir=$(get_directory $1 libfdf $fdf_v)
+  shift
+  [ -d $fdf_dir/lib64 ] && fdf_lib=lib64 || fdf_lib=lib
+  if [ ! -e $fdf_dir/$fdf_lib/libfdf.a ]; then
+    rm -rf libfdf-${fdf_v}
+    tar xfz libfdf-${fdf_v}.tar.gz
+    cd libfdf-${fdf_v}
+    cmake -B _build -G Ninja -DCMAKE_INSTALL_PREFIX=${fdf_dir}
+    retval $? "libfdf cmake setup"
+    cmake --build _build/
+    retval $? "libfdf cmake build"
+    if [ $_test -eq 1 ]; then
+      pushd _build && ctest && popd
+      retval $? "libfdf tests"
+    fi
+    cmake --install _build/
+    retval $? "libfdf make install"
+    cd ../
+    rm -rf libfdf-$fdf_v
+    echo "Completed installing limfdf"
+    [ -d $fdf_dir/lib64 ] && fdf_lib=lib64 || fdf_lib=lib
+  else
+    echo "libfdf directory already found."
+  fi
+  _cmake_args+=(
+    -Dlibfdf_ROOT=$fdf_dir
+  )
+  _cmake_prefix+=($fdf_dir)
+}
 
 function install_dftd3 {
   install_simple_dftd3 $@
@@ -414,21 +432,21 @@ function install_simple_dftd3 {
     tar xfJ s-dftd3-${sdftd3_v}.tar.xz
     cd s-dftd3-${sdftd3_v}
     cmake -B _build -G Ninja -DWITH_OpenMP=0 -DCMAKE_INSTALL_PREFIX=${sdftd3_dir}
-    retval $? "simple-d3 cmake setup"
+    retval $? "simple-dftd3 cmake setup"
     cmake --build _build/
-    retval $? "simple-d3 cmake build"
+    retval $? "simple-dftd3 cmake build"
     if [ $_test -eq 1 ]; then
       pushd _build && ctest && popd
-      retval $? "simple-d3 tests"
+      retval $? "simple-dftd3 tests"
     fi
     cmake --install _build/
-    retval $? "simple-d3 make install"
+    retval $? "simple-dftd3 make install"
     cd ../
     rm -rf s-dftd3-$sdftd3_v
     echo "Completed installing simple-dftd3"
     [ -d $sdftd3_dir/lib64 ] && sdftd3_lib=lib64 || sdftd3_lib=lib
   else
-    echo "simple-d3 directory already found."
+    echo "simple-dftd3 directory already found."
   fi
   _cmake_args+=(
     -DWITH_DFTD3=ON
@@ -525,9 +543,9 @@ function install_libgridxc {
       mkdir build
       cd build
       if [ -d $xc_dir ]; then
-        ../configure --enable-shared --enable-multiconfig --with-libxc=$xc_dir --prefix=$gridxc_dir 
+        ../configure --enable-shared --enable-multiconfig --with-libxc=$xc_dir --prefix=$gridxc_dir $@
       else
-        ../configure --enable-shared --enable-multiconfig --prefix=$gridxc_dir
+        ../configure --enable-shared --enable-multiconfig --prefix=$gridxc_dir $@
       fi
       retval $? "gridxc configure"
       make -j $_make_j
@@ -731,6 +749,8 @@ do
   # Check if it is in the packages
   if $(has_pack $pack) ; then
     case $pack in
+      libfdf|fdf)
+        download_file libfdf-$fdf_v.tar.gz $fdf_url ;;
       flook)
         download_file flook-$flook_v.tar.gz $flook_url ;;
       libxc|xc)
