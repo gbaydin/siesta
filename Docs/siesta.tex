@@ -917,20 +917,23 @@ the workings of the program is implemented in directory
 \shell{Tests}\index{Tests}.
 Assuming that you have built \siesta\ in \program{\_build}, you can
 do
+
 \begin{shellexample}
   cd _build
-  ctest -E verify
+  ctest -L simple
 \end{shellexample}
 %
-to test the execution of an assortment of tests. If you leave out the
-\program{-E verify} option, CTest will run a ``verification`` step
-after each test to check for numerical differences with respect to
-reference outputs.  Please note that small numerical and formatting
-differences are to be expected, depending on the compiler.
 
-Other examples are provided in the \shell{Examples} directory. This
-directory contains basically \shell{.fdf} files and pseudopotential
-files when appropriate.
+to test the execution of an assortment of tests. Executing
+\program{ctest} with no other options will run all possible tests.
+Output verification is also available via the
+\program{VERIFY\_TESTS} environment variable:
+
+\begin{shellexample}
+  VERIFY_TESTS=1 ctest -L simple
+\end{shellexample}
+
+Other examples are provided in the \shell{Examples} directory.
 
 Further information about the running of \siesta\, with tutorials and
 how-to's on various topics, including the generation of
@@ -1552,7 +1555,7 @@ Please take into account the following when using PSML files:
   are set to \fdffalse. These options are \fdftrue\ by default.
   Several combinations are  possible with these options:
   \begin{itemize}
-  
+
     \item The recommended (and default) is to use the local potential and projectors
     from the PSML file.
 
@@ -2163,21 +2166,21 @@ set to their problem under consideration.
 
   \note For a given value of \fdf{PAO!SplitNorm} one can find these
   two cases, depending on the setting of this option:
-  
+
   \begin{description}
     \item[\fdftrue] the cutoff lengths of the higher $\zeta$ orbitals will be shorter
 
       The split-norm curve (square root of the tail norm) approaches $0$
       faster in this case, hence the matching radius is found at a
       shorter distance.
-      
+
     \item[\fdffalse] the cutoff lengths of the higher $\zeta$ orbitals will be longer
-      
+
       The (tail+parabola) norm is used as the split-norm
       reference. This curve \emph{likely} approaches $0$ more slowly
       (or not at all), hence the matching radius is found at a longer
       distance.
-      
+
   \end{description}
 
 \end{fdflogicalT}
@@ -2185,7 +2188,7 @@ set to their problem under consideration.
 \begin{fdflogicalF}{PAO!SplitValence!Legacy}
   Recovers the behavior and default settings of the legacy split-valence options.
   In addition to {PAO!SplitTailNorm}, which would be \fdffalse\ by default, users can
-  set the option {PAO!FixSplitTable} (see below). 
+  set the option {PAO!FixSplitTable} (see below).
 \end{fdflogicalF}
 
 
@@ -2199,7 +2202,7 @@ set to their problem under consideration.
   tail+parabola split-norm heuristic. The result might not be optimal (in the
   sense of producing a second-$\zeta$ $r_c$ very close to the
   first-$\zeta$ one).
-  
+
   This option is not accessible with {PAO!SplitValence!Legacy:false}.
 
 \end{fdflogicalF}
@@ -2718,7 +2721,7 @@ as the orbitals from which they are constructed.
 
 Note: The perturbative method has traditionally used the 'l' component
 of the pseudopotential, but it can be argued that it should use the 'l+1'
-component. The variable \fdf{PAO!OldStylePolOrbs} can be set to \fdftrue\ 
+component. The variable \fdf{PAO!OldStylePolOrbs} can be set to \fdftrue\
 in order to enable the former method, but this is discouraged unless
 testing for backwards compatibility.
 
@@ -2977,7 +2980,7 @@ goes against the \siesta\ mindset of careful basis-set optimization,
 but we must acknowledge the need for fully automatic, unattended,
 operation for high-throughput computing.
 
-Partly in response to this, some program defaults have changed in version 5 of \siesta. 
+Partly in response to this, some program defaults have changed in version 5 of \siesta.
 
 \begin{itemize}
 
@@ -3005,7 +3008,7 @@ Partly in response to this, some program defaults have changed in version 5 of \
 In addition, some defaults have been changed to provide a better
 overall quality for the automatic basis sets. Note that full
 optimization is still preferred for most work:
-  
+
 \begin{itemize}
  \item The default energy-shift has been lowered to 0.01 Ry.
  \item The soft-confinement potential is enabled by default.
@@ -3037,7 +3040,7 @@ only if they are explicitly given.
 If users keep the \shell{.ion} or \shell{.ion.nc} files from a previous run of \siesta, they can be
 reused with the \fdf{User.Basis} or \fdf{User.Basis.Netcdf} options. In this case there is no
 need to change any flags.
-  
+
 
 \subsection{Structural information}
 

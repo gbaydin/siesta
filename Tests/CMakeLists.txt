@@ -46,7 +46,7 @@ function(siesta_parseout)
   else()
     add_test(
       NAME "verify-${_spout_NAME}"
-      COMMAND sh -c "if [ \"\${VERIFY_TESTS:-}\" ] && [ \"\${RUN_ALL_TESTS:-}\" ]; \
+      COMMAND sh -c "if [ \"\${VERIFY_TESTS:-}\" ]; \
             then python3 ${_TEST_GLOB_DIR}/yaml_compare.py \
             -c ${_TEST_GLOB_DIR}/test-cfg.yml \
             -p ${_TEST_GLOB_DIR}/out_digest_yaml.awk \
@@ -223,11 +223,9 @@ function(siesta_subtest)
     else()
       add_test(
         NAME "${_stest_FULL_NAME}"
-        COMMAND sh -c "if [ \"\${RUN_ALL_TESTS:-}\" ]; \
-             then ${MPIEXEC_EXECUTABLE} ${_stest_pre} \
+        COMMAND sh -c "${MPIEXEC_EXECUTABLE} ${_stest_pre} \
              $<TARGET_FILE:${_stest_EXE}> -out ${_stest_test}.out \
-             ../../${_stest_NAME}.fdf ${_stest_post} \
-             ; else exit 127; fi"
+             ../../${_stest_NAME}.fdf ${_stest_post}"
         WORKING_DIRECTORY "${_stest_wdir}"  )
     endif()
   else()
@@ -241,10 +239,8 @@ function(siesta_subtest)
     else()
       add_test(
         NAME "${_stest_FULL_NAME}"
-        COMMAND sh -c "if [ \"\${RUN_ALL_TESTS:-}\" ]; then \
-              $<TARGET_FILE:${_stest_EXE}> -out ${_stest_test}.out \
-              ../../${_stest_NAME}.fdf ${_stest_post} \
-              ; else exit 127; fi"
+        COMMAND sh -c "$<TARGET_FILE:${_stest_EXE}> -out ${_stest_test}.out \
+              ../../${_stest_NAME}.fdf ${_stest_post}"
         WORKING_DIRECTORY "${_stest_wdir}"  )
     endif()
   endif()
