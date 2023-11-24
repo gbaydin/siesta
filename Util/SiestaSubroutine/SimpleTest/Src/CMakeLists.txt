@@ -38,9 +38,9 @@ target_include_directories(pipes-siesta-dispatch
 
 if (WITH_MPI)
 
-# -- MPI dispatch -- uses 'libSiestaForces'
+# -- MPI dispatch -- uses 'libsiesta'
 add_library(mpi-siesta-dispatch  ${top_srcdir}/fsiesta_mpi.F90)
-target_link_libraries(mpi-siesta-dispatch PUBLIC ${PROJECT_NAME}-libsiesta)
+target_link_libraries(mpi-siesta-dispatch PUBLIC libsiesta)
 
 set_target_properties(mpi-siesta-dispatch
   PROPERTIES
