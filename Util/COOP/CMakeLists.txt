@@ -40,6 +40,11 @@ set(sources_mprop
 set(sources_spin_texture
         spin_texture.f90
 )
+
+set(sources_read_spin_texture
+        read_spin_texture.f90
+)
+
 set(sources_dm_creator
         iodm_netcdf.F90
         write_dm.f
@@ -54,7 +59,7 @@ target_link_libraries(fat
    coop_common_objs
    ${PROJECT_NAME}-libsys
    )
-   
+
 add_executable(
    mprop
    ${sources_mprop}
@@ -79,6 +84,12 @@ add_executable(
    dm_creator
    ${sources_dm_creator}
 )
+
+add_executable(
+   read_spin_texture
+   ${sources_read_spin_texture}
+)
+
 target_link_libraries(dm_creator
    PRIVATE
    ${PROJECT_NAME}-libsys
@@ -99,5 +110,6 @@ endif()
 
 install(
   TARGETS fat mprop spin_texture dm_creator
+  read_spin_texture
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
   )
