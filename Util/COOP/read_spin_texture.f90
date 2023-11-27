@@ -48,7 +48,7 @@
       if ( narg < 6 ) then
         write(*,*) "Wrong number of arguments."
         call print_help( )
-        return
+        stop
       endif
 
       iarg = 0
@@ -61,12 +61,12 @@
         select case ( trim(cmd_option) )
         case ( "-h" )
           call print_help( )
-          return
+          stop
 
         case ( "-nk" )
           if ( iarg >= narg ) then
             write(*,*) "Missing value for option: ", trim(cmd_option)
-            return
+            stop
           endif
 
           iarg = iarg + 1
@@ -76,7 +76,7 @@
         case ( "-nbands" )
           if ( iarg >= narg ) then
             write(*,*) "Missing value for option: ", trim(cmd_option)
-            return
+            stop
           endif
 
           iarg = iarg + 1
@@ -86,7 +86,7 @@
         case ( "-efermi" )
           if ( iarg >= narg ) then
             write(*,*) "Missing value for option: ", trim(cmd_option)
-            return
+            stop
           endif
 
           iarg = iarg + 1
