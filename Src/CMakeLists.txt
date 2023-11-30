@@ -135,7 +135,6 @@ set(libsiesta_sources
   extrae_module.f90
   extrapolateSpData2D.F90
   extrapolon.f
-  f_ppexsi_interface.F90
   fdf_extra.F90
   fermid.F
   fft.F
@@ -282,17 +281,12 @@ set(libsiesta_sources
   m_os.F90
   m_overkkneig.F90
   m_partial_charges.F90
-  m_pexsi.F90
-  m_pexsi_dos.F90
-  m_pexsi_driver.F90
-  m_pexsi_local_dos.F90
   m_pivot.F90
   m_pivot_array.f90
   m_pivot_methods.F90
   m_planewavematrix.F90
   m_planewavematrixvar.F90
   m_pot_dftu.F90
-  m_redist_spmatrix.F90
   m_region.F90
   m_rhog.F90
   m_rmaxh.F90
@@ -516,8 +510,20 @@ set(libsiesta_sources
   zm_broyden_optim.F
   zm_fire_optim.F
   zmatrix.F
-
 )
+
+if(WITH_PEXSI)
+
+  list(APPEND  libsiesta_sources
+
+    pexsi-solver/m_pexsi.F90
+    pexsi-solver/m_pexsi_dos.F90
+    pexsi-solver/m_pexsi_driver.F90
+    pexsi-solver/m_pexsi_local_dos.F90
+    pexsi-solver/m_redist_spmatrix.F90
+    pexsi-solver/siesta_pexsi_interface.F90
+ )
+endif()
 
 add_library(${PROJECT_NAME}-libsiesta "${libsiesta_sources}")
 # this makes it easier to build using cmake --target libsiesta
@@ -535,6 +541,7 @@ target_compile_definitions(${PROJECT_NAME}-libsiesta
   $<$<BOOL:${WITH_MPI}>:MPI>
   $<$<BOOL:${WITH_GRID_SP}>:GRID_SP>
   $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${WITH_PEXSI}>:SIESTA__PEXSI>
   $<$<BOOL:${WITH_NETCDF}>:CDF>
   $<$<BOOL:${WITH_NCDF}>:NCDF>
   $<$<BOOL:${WITH_NCDF}>:NCDF_4>
@@ -574,6 +581,7 @@ target_link_libraries(${PROJECT_NAME}-libsiesta
   $<$<OR:$<BOOL:${WITH_NCDF}>,$<BOOL:${WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
   $<$<BOOL:${WITH_DFTD3}>:s-dftd3::s-dftd3>
   $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${WITH_PEXSI}>:MPI::MPI_CXX>
   $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
   # Forced external dependencies
   LAPACK::LAPACK
