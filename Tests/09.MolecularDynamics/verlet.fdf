@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../base_wat2.fdf
 SystemLabel           verlet
 
 MD.TypeOfRun          verlet

@@ -1,6 +1,6 @@
 #
 
-siesta_subtest(cg LABELS simple)
+siesta_subtest(cg IS_SIMPLE LABELS simple)
 siesta_subtest(cg_vc)
 siesta_subtest(cg_vc_constantvol)
 siesta_subtest(broyden)

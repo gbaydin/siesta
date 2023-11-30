@@ -1,6 +1,6 @@
 #
 siesta_subtest(w90-on-the-fly LABELS long)
-siesta_subtest(graphene_w90 LABELS simple)
+siesta_subtest(graphene_w90 IS_SIMPLE LABELS simple)
 
 if (num_ranks GREATER 2)
    set(small_test_nprocs 2)

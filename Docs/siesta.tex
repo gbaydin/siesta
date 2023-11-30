@@ -919,20 +919,23 @@ the workings of the program is implemented in directory
 \shell{Tests}\index{Tests}.
 Assuming that you have built \siesta\ in \program{\_build}, you can
 do
+
 \begin{shellexample}
   cd _build
-  ctest -E verify
+  ctest -L simple
 \end{shellexample}
 %
-to test the execution of an assortment of tests. If you leave out the
-\program{-E verify} option, CTest will run a ``verification`` step
-after each test to check for numerical differences with respect to
-reference outputs.  Please note that small numerical and formatting
-differences are to be expected, depending on the compiler.
 
-Other examples are provided in the \shell{Examples} directory. This
-directory contains basically \shell{.fdf} files and pseudopotential
-files when appropriate.
+to test the execution of an assortment of tests. Executing
+\program{ctest} with no other options will run all possible tests.
+Output verification is also available via the
+\program{VERIFY\_TESTS} environment variable:
+
+\begin{shellexample}
+  VERIFY_TESTS=1 ctest -L simple
+\end{shellexample}
+
+Other examples are provided in the \shell{Examples} directory.
 
 Further information about the running of \siesta\, with tutorials and
 how-to's on various topics, including the generation of

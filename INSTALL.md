@@ -30,7 +30,29 @@ If you want to run a few quick tests to check your SIESTA installation:
 
 ```shell
 cd _build
-ctest -L simple -E verify
+ctest -L simple
+```
+
+By choosing "-L simple", only a few key tests will be run.
+If you want to run all possible tests, run with:
+
+```shell
+ctest
+```
+
+Output verification is also available. You will need a local Python
+installation with the ruamel.yaml package installed. To enable test
+verification, use the VERIFY_TESTS environment variable. For example:
+
+```shell
+VERIFY_TESTS=1 ctest # Runs and verifies all tests.
+```
+
+You can also run a single test using the -R option with the name
+of the test itself; for example:
+
+```shell
+ctest -R default_basis
 ```
 
 ## Compilation flags
@@ -198,7 +220,7 @@ git submodule update --init --recursive
 
 This option requires versions of git 2.13 and above, and is only available
 for versions of Siesta that have been accessed via `git clone`. Release and
-source code direct downloads do not feature this capability. 
+source code direct downloads do not feature this capability.
 
 If users do not have internet access on the compiling machine one must
 send the sources by other means. To aid this procedure one may use
