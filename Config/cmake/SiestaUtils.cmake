@@ -107,27 +107,48 @@ function(siesta_suffix)
 
 endfunction()
 
-# Push data
-siesta_suffix(
-  ${SIESTA_SUFFIX}
-  PREPEND
-  )
-siesta_suffix(
-  ${SIESTA_EXECUTABLE_SUFFIX}
-  PREPEND
-  VARIABLES EXECUTABLE
-  )
-siesta_suffix(
-  ${SIESTA_SHARED_LIBRARY_SUFFIX}
-  PREPEND
-  VARIABLES SHARED_LIBRARY
-  )
-siesta_suffix(
-  ${SIESTA_STATIC_LIBRARY_SUFFIX}
-  PREPEND
-  VARIABLES STATIC_LIBRARY
-  )
-
+macro(siesta_suffix_install)
+  siesta_suffix(
+    ${SIESTA_SUFFIX}
+    PREPEND
+    )
+  siesta_suffix(
+    ${SIESTA_EXECUTABLE_SUFFIX}
+    PREPEND
+    VARIABLES EXECUTABLE
+    )
+  siesta_suffix(
+    ${SIESTA_SHARED_LIBRARY_SUFFIX}
+    PREPEND
+    VARIABLES SHARED_LIBRARY
+    )
+  siesta_suffix(
+    ${SIESTA_STATIC_LIBRARY_SUFFIX}
+    PREPEND
+    VARIABLES STATIC_LIBRARY
+    )
+endmacro()
+macro(siesta_suffix_uninstall)
+  siesta_suffix(
+    ${SIESTA_SUFFIX}
+    POP
+    )
+  siesta_suffix(
+    ${SIESTA_EXECUTABLE_SUFFIX}
+    POP
+    VARIABLES EXECUTABLE
+    )
+  siesta_suffix(
+    ${SIESTA_SHARED_LIBRARY_SUFFIX}
+    POP
+    VARIABLES SHARED_LIBRARY
+    )
+  siesta_suffix(
+    ${SIESTA_STATIC_LIBRARY_SUFFIX}
+    POP
+    VARIABLES STATIC_LIBRARY
+    )
+endmacro()
 
 #[==========================[
 Function to dynamically add a directory as a build-dependency
