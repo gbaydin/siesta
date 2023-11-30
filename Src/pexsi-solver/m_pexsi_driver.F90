@@ -6,10 +6,9 @@ module m_pexsi_solver
 
  implicit none
 
- real(dp), save :: prevDmax  ! For communication of max diff in DM in scf loop
+ real(dp), save :: pexsi_prevDmax  ! For communication of max diff in DM in scf loop
                              ! used in the heuristics for N_el tolerance
- public :: prevDmax
-#ifdef SIESTA__PEXSI
+ public :: pexsi_prevDmax
  public :: pexsi_solver
 
 CONTAINS
@@ -34,7 +33,7 @@ subroutine pexsi_solver(iscf, no_u, no_l, nspin_in,  &
 #ifdef MPI
     use mpi_siesta
 #endif
-use f_ppexsi_interface
+use siesta_pexsi_interface
 use iso_c_binding
 use m_pexsi, only: plan, pexsi_initialize_scfloop
 
@@ -116,10 +115,7 @@ real(dp) :: deltaMu
 real(dp)       :: bs_energy, eBandH, free_bs_energy
 real(dp)       :: buffer1
 real(dp), save :: previous_pexsi_temperature
-!  --------  for serial compilation
-#ifndef MPI
-    call die("PEXSI needs MPI")
-#else
+
 !
 ! Our global communicator is a duplicate of the passed communicator
 !
@@ -160,7 +156,7 @@ call broadcast(numElectronExact,World_Comm)
 call broadcast(temperature,World_Comm)
 call broadcast(nspin,World_Comm)
 ! Imported from modules, but set only in Siesta side
-call broadcast(prevDmax,comm=World_Comm)
+call broadcast(pexsi_prevDmax,comm=World_Comm)
 call broadcast(dDtol,comm=World_Comm)
 call MPI_Comm_Group(World_Comm,World_Group, ierr)
 call MPI_Group_Size(SIESTA_Group, nworkers_SIESTA, ierr)
@@ -325,7 +321,7 @@ else
    ! Use a moving tolerance, based on how far DM_out was to DM_in
    ! in the previous iteration (except if overriden by user)
 
-   call get_on_the_fly_tolerance(prevDmax,on_the_fly_tolerance)
+   call get_on_the_fly_tolerance(pexsi_prevDmax,on_the_fly_tolerance)
 
    ! Override if tolerance is explicitly specified in the fdf file
    PEXSINumElectronTolerance =  fdf_get("PEXSI.num-electron-tolerance",&
@@ -334,13 +330,20 @@ endif
 !
 call f_ppexsi_set_default_options( options )
 
+! Note that in this legacy native interface we implicitly use method "1" of pole generation
+! (contour method).
+!
 options%muPEXSISafeGuard = fdf_get("PEXSI.mu-pexsi-safeguard",0.05_dp,"Ry")
 options%maxPEXSIIter = fdf_get("PEXSI.mu-max-iter",10)
 
 isSIdentity = 0
 
-options%numPole  = fdf_get("PEXSI.num-poles",40)
+options%numPole  = fdf_get("PEXSI.num-poles",30)
 options%gap      = fdf_get("PEXSI.gap",0.0_dp,"Ry")
+
+if (mpirank == 0) then
+   write(6,"(a,i3)") " PEXSI: Number of Poles: ", options%numPole
+endif
 
 ! deltaE is in theory the spectrum width, but in practice can be much smaller
 ! than | E_max - mu |.  It is found that deltaE that is slightly bigger
@@ -395,7 +398,7 @@ if (scf_step == 1) then
    call pexsi_initialize_scfloop(PEXSI_Spatial_Comm,npPerPole,spatial_rank,info)
    call check_info(info,"initialize_plan")
 endif
-call f_ppexsi_load_real_symmetric_hs_matrix(&
+call f_ppexsi_load_real_hs_matrix(&
       plan,&
       options,&
       nrows,&
@@ -535,7 +538,7 @@ call timer("pexsi-solver", 2)
 
 
 if( PEXSI_worker ) then
-   call f_ppexsi_retrieve_real_symmetric_dft_matrix(&
+   call f_ppexsi_retrieve_real_dft_matrix(&
         plan,&
         DMnzvalLocal,&
         EDMnzvalLocal,&
@@ -720,7 +723,6 @@ endif
 call MPI_Group_Free(PEXSI_Spatial_Group, ierr)
 call MPI_Group_Free(PEXSI_Pole_Group, ierr)
 call MPI_Group_Free(World_Group, ierr)
-#endif
 
 CONTAINS
     
@@ -788,7 +790,7 @@ subroutine do_inertia_count(plan,muMin0,muMax0,muInertia)
          shiftList(i) = muMin0 + (i-1) * (muMax0-muMin0)/(numShift-1)
       enddo
       
-      call f_ppexsi_inertia_count_real_symmetric_matrix(&
+      call f_ppexsi_inertia_count_real_matrix(&
            plan,&
            options,&
            numShift,&
@@ -1015,7 +1017,7 @@ end subroutine get_on_the_fly_tolerance
 ! Variables used through host association for now:
 !
 !      scf_step
-!      prevDmax, safe_dDmax_NoInertia
+!      pexsi_prevDmax, safe_dDmax_NoInertia
 !
 ! Some logging output is done, so this function is not pure.
 
@@ -1057,9 +1059,9 @@ else  if (numInertiaCounts < 0) then
       if (write_ok) write(6,"(a,i4)") &
            "&o Inertia-count step scf_step<-numIC ", scf_step
       do_inertia_count = .true.
-   else if (prevDmax > safe_dDmax_NoInertia) then
+   else if (pexsi_prevDmax > safe_dDmax_NoInertia) then
       if (write_ok) write(6,"(a,i4)") &
-           "&o Inertia-count step as prevDmax > safe_Dmax ", scf_step
+           "&o Inertia-count step as pexsi_prevDmax > safe_Dmax ", scf_step
       do_inertia_count = .true.
    endif
 endif
@@ -1082,7 +1084,7 @@ write_ok = ((mpirank == 0) .and. (verbosity >= 1))
 
  ! Proper bracketing                                                           
  if (scf_step > 1) then
-   if (prevDmax < safe_dDmax_Ef_inertia) then
+   if (pexsi_prevDmax < safe_dDmax_Ef_inertia) then
       ! Shift brackets using estimate of Ef change from previous iteration 
       !                                                                    
       if (write_ok) write(6,"(a)") &
@@ -1122,7 +1124,7 @@ write_ok = ((mpirank == 0) .and. (verbosity >= 1))
 ! No setting of  muMin0 and muMax0 yet, pending clarification of flow
 
   if (scf_step > 1) then
-     if (prevDmax < safe_dDmax_Ef_solver) then
+     if (pexsi_prevDmax < safe_dDmax_Ef_solver) then
         if (write_ok) write(6,"(a)") "&o Solver mu shifted by delta_Ef"
         mu = mu + delta_Ef
      endif
@@ -1157,13 +1159,13 @@ subroutine get_current_temperature(pexsi_temperature)
    if (scf_step > 1 ) then
 
       ! Examples for target_factor = 10, dDtol=0.0001:
-      ! prevDmax=0.1, preconditioner=1, factor=3
-      ! prevDmax=0.1, preconditioner=2, factor=5
-      ! prevDmax=0.1, preconditioner=3, factor=7
-      ! prevDmax<=0.001, factor = 1
-      ! prevDmax<0.001, factor = 1
+      ! pexsi_prevDmax=0.1, preconditioner=1, factor=3
+      ! pexsi_prevDmax=0.1, preconditioner=2, factor=5
+      ! pexsi_prevDmax=0.1, preconditioner=3, factor=7
+      ! pexsi_prevDmax<=0.001, factor = 1
+      ! pexsi_prevDmax<0.001, factor = 1
 
-      temp_factor = (log10(prevDmax/(annealing_target_factor*dDtol)))
+      temp_factor = (log10(pexsi_prevDmax/(annealing_target_factor*dDtol)))
       temp_factor = 1 + annealing_preconditioner * max(0.0_dp, temp_factor)
 
       pexsi_temperature = temp_factor * temperature
@@ -1230,6 +1232,5 @@ character(len=*), intent(in) :: str
 end subroutine check_info 
 
 end subroutine pexsi_solver
-#endif
 end module m_pexsi_solver
 ! End of tangled code

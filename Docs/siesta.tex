@@ -799,19 +799,37 @@ Fortran.
   \index{PEXSI}%
   \index{External library!PEXSI}%
   The PEXSI library may be used with this version of \siesta\ for massively-parallel
-  calculations, see Sec.~\ref{SolverPEXSI}. Note however that the
-  PEXSI interface in this version is the original one, corresponding
-  to PEXSI versions 0.8.X and 0.9.X. In particular, it has been tested
-  for 0.8.0, 0.9.0 and 0.9.2. It is possible that it might work for
-  newer versions of the form 0.9.X, but, beginning with version 1.0,
-  the PEXSI library is no longer compatible with this interface.
+  calculations, see Sec.~\ref{SolverPEXSI}.
 
+  The PEXSI interface in this version is the original native one, using the heuristics
+  developed for \siesta\ in collaboration with the PEXSI developers, with the following
+  features and limitations:
+  %
+  \begin{itemize}
+    \item It works only for the Gamma point (i.e. real matrices H and S). This is not
+      really a major limitation, since the PEXSI method is typically used for large systems.
+    \item It works for (collinear) spin-polarized systems.
+    \item It can compute the DOS through inertia counting, and the local DOS using selected inversion.
+    \item It determines the Fermi level using a Newton algorithm.
+    \item It offers two levels of parallelization: over poles, and over orbitals.
+  \end{itemize}
+  
   Newer  versions of \siesta\ (in the Gitlab development site) can use
-  the current PEXSI library through the ELSI library interface.
+  the PEXSI library through the ELSI library interface, which offers 
+  %
+  \begin{itemize}
+    \item Arbitrary sampling of the Brillouin Zone (both real and
+      complex H,S)
+    \item It works for (collinear) spin-polarized systems.
+    \item It determines the Fermi level using a parallel interpolation procedure.
+    \item It offers three levels of parallelization: over poles, over orbitals,
+          and over interpolation points.
+  \end{itemize}
 
-  Also, an update of the native PEXSI interface to versions of the form 2.X is
-  very close to being merged into the main development version. No more details
-  will be given here regarding compilation. Contact the developers for details.
+  It turns out that the PEXSI library routines used by the native interface in \siesta\ are
+  offered both by the PEXSI library itself (versions 2.0 and higher), and by the ELSI library
+  (if compiled with PEXSI support). A special fortran interface file has been used to allow
+  the compilation of \siesta\ with any one of these libraries. 
 
 
   \item[CheSS]%
@@ -7548,14 +7566,13 @@ highly scalable.
 The PEXSI technique can be used in this version of \siesta\ to evaluate the electron density, free
 energy, atomic forces, density of states and local density of states
 without computing any eigenvalue or eigenvector of the Kohn-Sham
-Hamiltonian. It can achieve accuracy fully comparable to that obtained
+Hamiltonian. It can achieve an accuracy fully comparable to that obtained
 from a matrix diagonalization procedure for general systems, including
 metallic systems at low temperature.
 
 The current implementation of the PEXSI solver in \siesta\ makes use
-of a full fine-grained-level interface to earlier versions (0.8.X and
-0.9.X) of the PEXSI library (\url{http://pexsi.org}), and can deal
-with spin-polarization, but it is still restricted to $\Gamma$-point
+of a full fine-grained-level interface to the PEXSI library (\url{http://pexsi.org}), and can deal
+with (collinear) spin-polarization, but it is still restricted to $\Gamma$-point
 calculations.  Newer versions of \siesta\ (in the Gitlab development
 site) can use the current PEXSI library through the ELSI library
 interface, which offers some more options, although not currently the
@@ -7579,10 +7596,16 @@ Note that the temperature for the Fermi-Dirac distribution which is
 pole-expanded is taken directly from the \fdf{ElectronicTemperature}
 parameter (see Sec.~\ref{electronic-occupation}).
 
+
 \begin{fdfentry}{PEXSI!NumPoles}[integer]<40>
 
   Effective number of poles used to expand the Fermi-Dirac function.
 
+  When using the pole-generation method used in this legacy interface
+  (contour integral), the allowed values for NumPoles are: 10, 20, 30,
+  ..., 110, and 120.  Typically 60 to 100 poles are needed to get an
+  accuracy comparable to diagonalization.
+  
 \end{fdfentry}
 
 \begin{fdfentry}{PEXSI!deltaE}[energy]<$3\,\mathrm{Ry}$>
@@ -7852,7 +7875,7 @@ parameter (see Sec.~\ref{electronic-occupation}).
 
   If the correct $\mu$ is outside the bracket provided to the
   inertia-counting phase, the bracket is expanded in the appropriate
-  direction(s) by this amoount.
+  direction(s) by this amount.
 
 \end{fdfentry}
 

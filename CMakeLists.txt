@@ -33,6 +33,7 @@ include(SiestaFlags)
 option(WITH_GRID_SP "Use single-precision for grid magnitudes" FALSE)
 
 option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
+option(WITH_PEXSI "Use the PEXSI library (direct interface)" FALSE)
 option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
 
 set(WITH_UNIT_CONVENTION
@@ -284,6 +285,24 @@ if( WITH_MPI )
   find_package(CustomElpa)
   option(WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
 endif()
+
+if (WITH_PEXSI)
+
+   if (NOT WITH_MPI)
+      message(FATAL_ERROR "PEXSI support is only available with MPI")
+   endif()
+
+   enable_language(CXX)
+   #
+   # Avoid to link everything associated with PEXSI with C++
+   # (i.e., the linker will be the Fortran compiler, and
+   # the runtime C++ library will be added to the link statement)
+   #
+   set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
+
+   include(search_for_native_PEXSI_provider)
+
+endif(WITH_PEXSI)
 
 # For STM/ol-stm only for now
 find_package(FFTW QUIET COMPONENTS DOUBLE_LIB)

@@ -610,6 +610,29 @@ with Siesta which are required for TBtrans.
 See `Config/cmake/Modules/FindCustomElpa.cmake` for details on
 how to link against ELPA.
 
+#### PEXSI (optional, native interface)
+
+Enabled by `-DWITH_PEXSI=ON`. MPI support is required.
+
+See the top-level `CMakeLists.txt`, `Config/cmake/search_for_native_PEXSI_provider.cmake`,
+and `Config/cmake/Modules/FindCustomPEXSI.cmake` for details on how the
+PEXSI discovery is carried out:
+
+- If an ELSI library (with PEXSI) is available, it will be used if
+CMAKE_PREFIX_PATH includes the path to the ELSI installation.
+
+- For (pre-release) PEXSI 2.1 (which uses a new scheme with subordinate
+libraries), the environment variable PEXSI_ROOT must point to the
+PEXSI installation directory.
+
+- For PEXSI v2.0, CMAKE_PREFIX_PATH must include the path to the
+PEXSI CMake config package.
+
+The PEXSI libraries can be obtained from (Bitbucket registration needed)
+
+- V2.1 (pre-release): https://bitbucket.org/berkeleylab/pexsi/src/for2.1/
+- V2.0: https://bitbucket.org/berkeleylab/pexsi/src/master/
+
 #### FFTW
 
 The FFTW library is currently only used in the Util/STM/ol-stm utility.

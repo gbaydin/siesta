@@ -9,6 +9,10 @@ grouped under headings representing past (and upcoming) releases.
 
 ### Changes
 
+* Updated the native PEXSI interface to use new (post 1.2.0) routine names.
+  A custom interface file allows using both standalone PEXSI (>= 2.0) and ELSI
+  libraries.
+
 * fixed serial writing/reading of NetCDF files, basically all .grid.nc files
   in spin calculations was stored wrong, only affecting serial compilations.
   Fixes #310
@@ -43,6 +47,8 @@ grouped under headings representing past (and upcoming) releases.
    ReparametrizePseudos is now true (changed from false)
 
 ### Changes
+
+* Bring the stand-alone PEXSI interface up to date with versions 2.X of the PEXSI library.
 
 * Removed legacy makefile-based building system. CMake can be used for configuration and building.
 

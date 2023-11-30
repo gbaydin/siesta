@@ -41,3 +41,7 @@ if(FFTW_DOUBLE_LIB_FOUND)
 else()
   message(WARNING "Util/STM/ol-stm will not be built for lack of FFTW support")
 endif()
+
+if(WITH_PEXSI)
+  add_subdirectory("PEXSI")
+endif()
