@@ -168,6 +168,25 @@ The currently supported build-types in the shipped toolchain files are:
 - `Fortran_FLAGS_MINSIZEREL`
 
 
+## Suffixes on executables and/or libraries
+
+By default, Siesta uses the default CMake suffixes (if defined):
+
+- SIESTA_SUFFIX (for executables and libraries)
+- SIESTA_EXECUTABLE_SUFFIX
+- SIESTA_SHARED_LIBRARY_SUFFIX
+- SIESTA_STATIC_LIBRARY_SUFFIX
+
+For instance, to change the suffixes for the executables:
+```shell
+cmake ... -DSIESTA_EXECUTABLE_SUFFIX=.x
+```
+will create `siesta.x`, and similarly for all other executables.
+
+This can be used to have multiple executables in the same `PATH` using different
+backends, such as a GPU enabled executable `-DSIESTA_EXECUTABLE_SUFFIX=_gpu` etc.
+
+
 ### Developers
 
 Developers are suggested to create custom toolchain files with the appropriate

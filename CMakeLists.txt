@@ -42,7 +42,6 @@ set(WITH_UNIT_CONVENTION
   "Decide which units ${PROJECT_NAME} should be compiled with [original,legacy,codata2018]"
   )
 
-
 # Follow GNU conventions for installing directories
 # This will use the bin/ include/ etc. folder structure
 include(GNUInstallDirs)
@@ -197,6 +196,8 @@ target_link_libraries(libpsml::libpsml INTERFACE xmlf90::xmlf90)
 
 if(NOT LIBPSML_USES_PROCEDURE_POINTER )
 
+  siesta_suffix_install()
+
   # Work around bug in shared library linking
   # This should only temporarily be a hack since future
   # psml versions will always rely on procedure pointers
@@ -204,6 +205,8 @@ if(NOT LIBPSML_USES_PROCEDURE_POINTER )
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/psml_wrappers.F90"
   )
+
+  siesta_suffix_uninstall()
 
   # One cannot use OBJECT libraries as their objects are not
   # passed down to subsequent dependent usages. I.e. that would cause
@@ -235,10 +238,14 @@ if (NOT TARGET libgridxc::libgridxc)
 endif()
 if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
 
+  siesta_suffix_install()
+
   add_library(${PROJECT_NAME}-gridxc_wrappers
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/gridxc_wrappers.F90"
   )
+
+  siesta_suffix_uninstall()
 
   target_link_libraries(libgridxc::libgridxc
     INTERFACE
@@ -247,7 +254,7 @@ if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
 
 endif()
 
-option(WITH_DFTD3  "Support for DFT-D3 corrections" TRUE)
+option(WITH_DFTD3 "Support for DFT-D3 corrections" TRUE)
 if(WITH_DFTD3)
   add_subdirectory("External/DFTD3")
   if(NOT TARGET s-dftd3::s-dftd3)
@@ -309,6 +316,9 @@ find_package(FFTW QUIET COMPONENTS DOUBLE_LIB)
 option(WITH_FFTW "FFTW support (currently only STM/ol-stm utility)" ${FFTW_DOUBLE_LIB_FOUND})
 
 
+# install the suffix mechanism
+siesta_suffix_install()
+
 if( WITH_MPI )
   # optional mpi-siesta library
   add_subdirectory("Src/MPI")
@@ -362,3 +372,5 @@ add_subdirectory(Tests)
 include(SiestaPrintBuildInfo)
 
 #add_subdirectory("Src/ncps/examples")
+
+siesta_suffix_uninstall()
