@@ -27,7 +27,7 @@ message(STATUS "Searching for flook library")
 list(APPEND CMAKE_MESSAGE_INDENT "  ")
 
 message(CHECK_START "trying pkg-config")
-pkg_check_modules(FLOOK flook>=0.8.1)
+pkg_check_modules(FLOOK flook>=0.8.4)
 
 
 macro(flook_add_dependencies)
@@ -141,7 +141,7 @@ find_program(MAKE_EXECUTABLE NAMES gmake make mingw32-make REQUIRED)
 
 
 # Possible sources
-set(url_default "https://github.com/ElectronicStructureLibrary/flook/archive/refs/tags/v0.8.1.tar.gz")
+set(url_default "https://github.com/ElectronicStructureLibrary/flook/archive/refs/tags/v0.8.4.tar.gz")
 #
 if(NOT "$ENV{FLOOK_PACKAGE}" STREQUAL "")
 
