@@ -105,7 +105,7 @@ c Reading input for the pseudopotentials and atomic orbitals
         spp => species(is)
         call atom_main( iz(is), lmxkb(is),
      $      nkbl(0:,is), erefkb(1:,0:,is),lmxo(is),
-     $      nzeta(0:,1:,is), nprin(0:,1,is), rco(1:,0:,1:,is), 
+     $      nprin(0:,1,is), nzeta(0:,1:,is), rco(1:,0:,1:,is), 
      $      lambda(1:,0:,1:,is), atm_label(is),
      $      polorb(0:,1:,is), semic(is), nsemic(0:,is),
      $      cnfigmx(0:,is),charge(is),
