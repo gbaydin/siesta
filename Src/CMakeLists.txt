@@ -514,7 +514,7 @@ set(libsiesta_sources
 
 if(WITH_PEXSI)
 
-  list(APPEND  libsiesta_sources
+  list(APPEND libsiesta_sources
 
     pexsi-solver/m_pexsi.F90
     pexsi-solver/m_pexsi_dos.F90
@@ -525,18 +525,16 @@ if(WITH_PEXSI)
  )
 endif()
 
-add_library(${PROJECT_NAME}-libsiesta "${libsiesta_sources}")
-# this makes it easier to build using cmake --target libsiesta
-add_library(libsiesta ALIAS ${PROJECT_NAME}-libsiesta)
-# Add to namespace
-add_library(${PROJECT_NAME}::libsiesta ALIAS ${PROJECT_NAME}-libsiesta)
+add_library(libsiesta "${libsiesta_sources}")
+set_property(TARGET libsiesta
+  PROPERTY
+  OUTPUT_NAME "siesta"
+  )
+# Note that the exposed siesta target is the library, and the executable is suffixed with _exe
+# This is likely the most useful case for external projects where they want to link against siesta
+add_library(${PROJECT_NAME}::siesta ALIAS libsiesta)
 
-set_target_properties(${PROJECT_NAME}-libsiesta
-  PROPERTIES
-  OUTPUT_NAME "SiestaForces"
-)
-
-target_compile_definitions(${PROJECT_NAME}-libsiesta
+target_compile_definitions(libsiesta
   PUBLIC
   $<$<BOOL:${WITH_MPI}>:MPI>
   $<$<BOOL:${WITH_GRID_SP}>:GRID_SP>
@@ -561,7 +559,7 @@ target_compile_definitions(${PROJECT_NAME}-libsiesta
 # 2. xmlf90 after libpsml works
 # 3. removing xmlf90 works, since libpsml depends on xmlf90 (see top-level CMakeLists.txt)
 # Huh..?
-target_link_libraries(${PROJECT_NAME}-libsiesta
+target_link_libraries(libsiesta
   PUBLIC
   $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
   $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
@@ -588,22 +586,21 @@ target_link_libraries(${PROJECT_NAME}-libsiesta
   $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
 )
 
-#get_target_property(out ${PROJECT_NAME}-libsiesta INTERFACE_LINK_LIBRARIES)
+#get_target_property(out libsiesta INTERFACE_LINK_LIBRARIES)
 #message(FATAL_ERROR "siesta ${WITH_MPI} ${WITH_ELPA} ${out}")
 
 ## For stuff that depends on libsiesta, add its include directory
-target_include_directories(${PROJECT_NAME}-libsiesta
+target_include_directories(libsiesta
   PUBLIC
 	"${CMAKE_CURRENT_BINARY_DIR}"
   )
 
-
 add_executable(siesta siesta.F)
-add_executable(${PROJECT_NAME}::siesta ALIAS siesta)
+add_executable(${PROJECT_NAME}::siesta_exe ALIAS siesta)
 
 target_link_libraries(siesta
   PRIVATE
-    ${PROJECT_NAME}-libsiesta
+  libsiesta
   )
 
 # Add diagonalization options
@@ -704,7 +701,7 @@ configure_file(
 
 
 install(
-  TARGETS ${PROJECT_NAME}-libsiesta
+  TARGETS libsiesta
   RUNTIME DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   )
 install(

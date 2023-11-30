@@ -13,7 +13,7 @@ list(APPEND
 
 # Define project details
 project(
-  siesta
+  SIESTA
   LANGUAGES Fortran C
   HOMEPAGE_URL "https://siesta-project.org/siesta"
   DESCRIPTION "A first-principles materials simulation code using DFT."
