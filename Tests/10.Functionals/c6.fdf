@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../base_graph.fdf
 SystemLabel     c6
 
 xc.functional   GGA

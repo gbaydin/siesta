@@ -135,7 +135,6 @@ set(libsiesta_sources
   extrae_module.f90
   extrapolateSpData2D.F90
   extrapolon.f
-  f_ppexsi_interface.F90
   fdf_extra.F90
   fermid.F
   fft.F
@@ -282,17 +281,12 @@ set(libsiesta_sources
   m_os.F90
   m_overkkneig.F90
   m_partial_charges.F90
-  m_pexsi.F90
-  m_pexsi_dos.F90
-  m_pexsi_driver.F90
-  m_pexsi_local_dos.F90
   m_pivot.F90
   m_pivot_array.f90
   m_pivot_methods.F90
   m_planewavematrix.F90
   m_planewavematrixvar.F90
   m_pot_dftu.F90
-  m_redist_spmatrix.F90
   m_region.F90
   m_rhog.F90
   m_rmaxh.F90
@@ -516,25 +510,36 @@ set(libsiesta_sources
   zm_broyden_optim.F
   zm_fire_optim.F
   zmatrix.F
-
 )
 
-add_library(${PROJECT_NAME}-libsiesta "${libsiesta_sources}")
-# this makes it easier to build using cmake --target libsiesta
-add_library(libsiesta ALIAS ${PROJECT_NAME}-libsiesta)
-# Add to namespace
-add_library(${PROJECT_NAME}::libsiesta ALIAS ${PROJECT_NAME}-libsiesta)
+if(WITH_PEXSI)
 
-set_target_properties(${PROJECT_NAME}-libsiesta
-  PROPERTIES
-  OUTPUT_NAME "SiestaForces"
-)
+  list(APPEND libsiesta_sources
 
-target_compile_definitions(${PROJECT_NAME}-libsiesta
+    pexsi-solver/m_pexsi.F90
+    pexsi-solver/m_pexsi_dos.F90
+    pexsi-solver/m_pexsi_driver.F90
+    pexsi-solver/m_pexsi_local_dos.F90
+    pexsi-solver/m_redist_spmatrix.F90
+    pexsi-solver/siesta_pexsi_interface.F90
+ )
+endif()
+
+add_library(libsiesta "${libsiesta_sources}")
+set_property(TARGET libsiesta
+  PROPERTY
+  OUTPUT_NAME "siesta"
+  )
+# Note that the exposed siesta target is the library, and the executable is suffixed with _exe
+# This is likely the most useful case for external projects where they want to link against siesta
+add_library(${PROJECT_NAME}::siesta ALIAS libsiesta)
+
+target_compile_definitions(libsiesta
   PUBLIC
   $<$<BOOL:${WITH_MPI}>:MPI>
   $<$<BOOL:${WITH_GRID_SP}>:GRID_SP>
   $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${WITH_PEXSI}>:SIESTA__PEXSI>
   $<$<BOOL:${WITH_NETCDF}>:CDF>
   $<$<BOOL:${WITH_NCDF}>:NCDF>
   $<$<BOOL:${WITH_NCDF}>:NCDF_4>
@@ -554,7 +559,7 @@ target_compile_definitions(${PROJECT_NAME}-libsiesta
 # 2. xmlf90 after libpsml works
 # 3. removing xmlf90 works, since libpsml depends on xmlf90 (see top-level CMakeLists.txt)
 # Huh..?
-target_link_libraries(${PROJECT_NAME}-libsiesta
+target_link_libraries(libsiesta
   PUBLIC
   $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
   $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
@@ -574,35 +579,28 @@ target_link_libraries(${PROJECT_NAME}-libsiesta
   $<$<OR:$<BOOL:${WITH_NCDF}>,$<BOOL:${WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
   $<$<BOOL:${WITH_DFTD3}>:s-dftd3::s-dftd3>
   $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${WITH_PEXSI}>:MPI::MPI_CXX>
   $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
   # Forced external dependencies
   LAPACK::LAPACK
   $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
 )
 
-#get_target_property(out ${PROJECT_NAME}-libsiesta INTERFACE_LINK_LIBRARIES)
+#get_target_property(out libsiesta INTERFACE_LINK_LIBRARIES)
 #message(FATAL_ERROR "siesta ${WITH_MPI} ${WITH_ELPA} ${out}")
 
 ## For stuff that depends on libsiesta, add its include directory
-target_include_directories(${PROJECT_NAME}-libsiesta
+target_include_directories(libsiesta
   PUBLIC
 	"${CMAKE_CURRENT_BINARY_DIR}"
   )
 
+add_executable(siesta siesta.F)
+add_executable(${PROJECT_NAME}::siesta_exe ALIAS siesta)
 
-add_executable(${PROJECT_NAME}-siesta siesta.F)
-# for target
-add_executable(siesta ALIAS ${PROJECT_NAME}-siesta)
-add_executable(${PROJECT_NAME}::siesta ALIAS ${PROJECT_NAME}-siesta)
-
-target_link_libraries(${PROJECT_NAME}-siesta
+target_link_libraries(siesta
   PRIVATE
-    ${PROJECT_NAME}-libsiesta
-  )
-
-set_target_properties(${PROJECT_NAME}-siesta
-  PROPERTIES
-  OUTPUT_NAME "siesta"
+  libsiesta
   )
 
 # Add diagonalization options
@@ -703,11 +701,11 @@ configure_file(
 
 
 install(
-  TARGETS ${PROJECT_NAME}-libsiesta
+  TARGETS libsiesta
   RUNTIME DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   )
 install(
-  TARGETS ${PROJECT_NAME}-siesta
+  TARGETS siesta
   RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
   )
 

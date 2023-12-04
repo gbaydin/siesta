@@ -1,25 +1,25 @@
 C
-C    xf2xsf,  a quick script to reformat the XV file 
+C    xf2xsf,  a quick script to reformat the XV file
 C             with lattice/coordinates into a XCrysden xsf file.
 C
 C             Written by Andrei Postnikov, Mar 2006   Vers_0.3
 C             apostnik@uos.de
 C
       program xv2xsf
+      use units, only : Ang
       implicit none
       integer ii1,io1
       parameter (ii1=11,io1=14)
       integer ii,jj,iat,nat,ityp,nz
       character inpfil*60,outfil*60,syslab*30,suffix*6
-      double precision b2ang,cc_bohr(3,3),cc_ang(3,3),coord(3)
-      parameter (b2ang=0.529177)   !  Bohr to Angstroem
+      double precision cc_bohr(3,3),cc_ang(3,3),coord(3)
       external opnout
 C
 C     string manipulation functions in Fortran used below:
-C     len_trim(string): returns the length of string 
+C     len_trim(string): returns the length of string
 C                       without trailing blank characters,
 C     trim(string)    : returns the string with railing blanks removed
-      
+
       write (6,701,advance="no")
   701 format(" Specify  SystemLabel (or 'siesta' if none): ")
       read (5,*) syslab
@@ -35,7 +35,7 @@ C --  read in translation vectors, convert into Ang:
       do ii=1,3
         read  (ii1,*,end=803,err=803)  (cc_bohr(jj,ii),jj=1,3)
       enddo
-      cc_ang = cc_bohr*b2ang
+      cc_ang = cc_bohr/Ang
 
 C     write (io1,*) '# crystal structure from ',
 C    .              syslab(1:len_trim(syslab)),'.XV'
@@ -52,7 +52,7 @@ C    .              syslab(1:len_trim(syslab)),'.XV'
       write (io1,'(2i5)') nat,1
       do iat=1,nat
         read  (ii1,*,end=805,err=805) ityp, nz, (coord(ii),ii=1,3)
-        write (io1,'(i4,3f20.8)') nz, (coord(ii)*b2ang,ii=1,3)
+        write (io1,'(i4,3f20.8)') nz, (coord(ii)/Ang,ii=1,3)
       enddo
 
       close (ii1)

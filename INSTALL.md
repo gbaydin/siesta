@@ -30,7 +30,29 @@ If you want to run a few quick tests to check your SIESTA installation:
 
 ```shell
 cd _build
-ctest -L simple -E verify
+ctest -L simple
+```
+
+By choosing "-L simple", only a few key tests will be run.
+If you want to run all possible tests, run with:
+
+```shell
+ctest
+```
+
+Output verification is also available. You will need a local Python
+installation with the ruamel.yaml package installed. To enable test
+verification, use the VERIFY_TESTS environment variable. For example:
+
+```shell
+VERIFY_TESTS=1 ctest # Runs and verifies all tests.
+```
+
+You can also run a single test using the -R option with the name
+of the test itself; for example:
+
+```shell
+ctest -R default_basis
 ```
 
 ## Compilation flags
@@ -146,6 +168,25 @@ The currently supported build-types in the shipped toolchain files are:
 - `Fortran_FLAGS_MINSIZEREL`
 
 
+## Suffixes on executables and/or libraries
+
+By default, Siesta uses the default CMake suffixes (if defined):
+
+- SIESTA_SUFFIX (for executables and libraries)
+- SIESTA_EXECUTABLE_SUFFIX
+- SIESTA_SHARED_LIBRARY_SUFFIX
+- SIESTA_STATIC_LIBRARY_SUFFIX
+
+For instance, to change the suffixes for the executables:
+```shell
+cmake ... -DSIESTA_EXECUTABLE_SUFFIX=.x
+```
+will create `siesta.x`, and similarly for all other executables.
+
+This can be used to have multiple executables in the same `PATH` using different
+backends, such as a GPU enabled executable `-DSIESTA_EXECUTABLE_SUFFIX=_gpu` etc.
+
+
 ### Developers
 
 Developers are suggested to create custom toolchain files with the appropriate
@@ -198,7 +239,7 @@ git submodule update --init --recursive
 
 This option requires versions of git 2.13 and above, and is only available
 for versions of Siesta that have been accessed via `git clone`. Release and
-source code direct downloads do not feature this capability. 
+source code direct downloads do not feature this capability.
 
 If users do not have internet access on the compiling machine one must
 send the sources by other means. To aid this procedure one may use
@@ -609,6 +650,29 @@ with Siesta which are required for TBtrans.
 
 See `Config/cmake/Modules/FindCustomElpa.cmake` for details on
 how to link against ELPA.
+
+#### PEXSI (optional, native interface)
+
+Enabled by `-DWITH_PEXSI=ON`. MPI support is required.
+
+See the top-level `CMakeLists.txt`, `Config/cmake/search_for_native_PEXSI_provider.cmake`,
+and `Config/cmake/Modules/FindCustomPEXSI.cmake` for details on how the
+PEXSI discovery is carried out:
+
+- If an ELSI library (with PEXSI) is available, it will be used if
+CMAKE_PREFIX_PATH includes the path to the ELSI installation.
+
+- For (pre-release) PEXSI 2.1 (which uses a new scheme with subordinate
+libraries), the environment variable PEXSI_ROOT must point to the
+PEXSI installation directory.
+
+- For PEXSI v2.0, CMAKE_PREFIX_PATH must include the path to the
+PEXSI CMake config package.
+
+The PEXSI libraries can be obtained from (Bitbucket registration needed)
+
+- V2.1 (pre-release): https://bitbucket.org/berkeleylab/pexsi/src/for2.1/
+- V2.0: https://bitbucket.org/berkeleylab/pexsi/src/master/
 
 #### FFTW
 

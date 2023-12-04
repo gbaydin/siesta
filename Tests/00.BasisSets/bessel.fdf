@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../water_box.fdf
 SystemLabel         bessel
 NumberOfAtoms       5
 NumberOfSpecies     3

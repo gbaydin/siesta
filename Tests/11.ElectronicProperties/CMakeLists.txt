@@ -1,6 +1,6 @@
 #
 
-siesta_subtest(charge LABELS simple)
+siesta_subtest(charge IS_SIMPLE LABELS simple)
 siesta_subtest(coop)
 siesta_subtest(optical)
 siesta_subtest(charge_sp)
