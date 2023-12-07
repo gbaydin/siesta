@@ -5,27 +5,31 @@
 #
 # This is a major annoyance.
 #
-set(top_srcdir "${CMAKE_SOURCE_DIR}/Src")
+set(top_srcdir "${PROJECT_SOURCE_DIR}/Src")
 
 add_library(coop_common_objs OBJECT
-
         ${top_srcdir}/alloc.F90
         ${top_srcdir}/parallel.F
-        ${top_srcdir}/sys.F
         ${top_srcdir}/m_io.f
-        ${top_srcdir}/pxf.F90
         ${top_srcdir}/moreParallelSubs.F90
         ${top_srcdir}/m_getopts.f90
         ${top_srcdir}/precision.F
         io.f
         subs.f90
-        units.f90
         main_vars.f90
         io_hs.f90
         orbital_set.f90
         read_curves.f90
-        handlers.f
+	local_timer.f90
 )
+target_link_libraries(coop_common_objs
+  PUBLIC ${PROJECT_NAME}-libunits)
+
+target_link_libraries(
+   coop_common_objs
+   PRIVATE
+   ${PROJECT_NAME}-libsys
+   )
 
 set(sources_fat
         fat.f90
@@ -36,6 +40,11 @@ set(sources_mprop
 set(sources_spin_texture
         spin_texture.f90
 )
+
+set(sources_read_spin_texture
+        read_spin_texture.f90
+)
+
 set(sources_dm_creator
         iodm_netcdf.F90
         write_dm.f
@@ -48,14 +57,17 @@ add_executable(
 )
 target_link_libraries(fat
    coop_common_objs
+   ${PROJECT_NAME}-libsys
    )
-   
+
 add_executable(
    mprop
    ${sources_mprop}
 )
 target_link_libraries(mprop
+   PRIVATE
    coop_common_objs
+   ${PROJECT_NAME}-libsys
    )
 
 add_executable(
@@ -63,15 +75,24 @@ add_executable(
    ${sources_spin_texture}
 )
 target_link_libraries(spin_texture
+   PRIVATE
    coop_common_objs
+   ${PROJECT_NAME}-libsys
    )
 
 add_executable(
    dm_creator
    ${sources_dm_creator}
 )
+
+add_executable(
+   read_spin_texture
+   ${sources_read_spin_texture}
+)
+
 target_link_libraries(dm_creator
    PRIVATE
+   ${PROJECT_NAME}-libsys
    coop_common_objs
    )
 
@@ -89,5 +110,6 @@ endif()
 
 install(
   TARGETS fat mprop spin_texture dm_creator
+  read_spin_texture
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
   )

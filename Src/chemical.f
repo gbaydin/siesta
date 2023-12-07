@@ -111,7 +111,8 @@
       type(block_fdf)            :: bfdf
       type(parsed_line), pointer :: pline
 
-      character(len=20) :: label, ps_label
+      character(len=20)  :: label
+      character(len=256) :: ps_label
       character(len=256) :: msg
 
       integer :: z, is

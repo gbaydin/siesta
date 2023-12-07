@@ -77,7 +77,6 @@
       character(len=128) :: filename
       character(len=128) :: dummy
 
-      call read_chemical_types()
       nspecies = number_of_species()
       ns = nspecies
 
@@ -342,7 +341,7 @@
       integer, intent(in):: status
       if (status .ne. nf90_noerr) then
          print  *, trim(nf90_strerror(status))
-         call die()
+         call die("stopping program")
       endif
       end subroutine check
 
@@ -356,7 +355,6 @@
 
       integer is
 
-      call read_chemical_types()
       nspecies = number_of_species()
       ns = nspecies
 
@@ -659,7 +657,7 @@
       integer, intent(in):: status
       if (status .ne. nf90_noerr) then
          print  *, trim(nf90_strerror(status))
-         call die()
+         call die("stopping program")
       endif
       end subroutine check
 

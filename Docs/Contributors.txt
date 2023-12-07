@@ -1,6 +1,6 @@
 List of contributors to the development of SIESTA
 
-Copyright (C) 1996-2018 The SIESTA group
+Copyright (C) 1996-2023 The SIESTA group
 
 This file is distributed under the terms of the GNU General Public
 License, see COPYING in the top directory, or
@@ -31,8 +31,8 @@ Eduardo Anglada
 Thomas Archer
 Luis C. Balbas
 Xavier Blase
-Jorge I. Cerda,
-Ramon Cuadrado,
+Jorge I. Cerda
+Ramon Cuadrado
 Michele Ceriotti
 Fabiano Corsetti
 Raul de la Cruz
@@ -60,7 +60,6 @@ Frederico Dutilh Novaes
 Micael Oliveira
 Magnus Paulsson
 Oscar Paz
-Federico Pedron
 Andrei Postnikov
 Yann Pouillon
 Roberto Robles
@@ -71,6 +70,10 @@ Andrew Walkingshaw
 Toby White
 Francois Willaime
 Chao Yang
+Jose Maria Escartin
+Federico Pedron
+Pol Febrer
+Nils Wittemeier
 
 O.F. Sankey, D.J. Niklewski and D.A. Drabold made the FIREBALL code
 available to P. Ordejon.  Although we no longer use the routines in
