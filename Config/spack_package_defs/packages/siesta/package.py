@@ -12,6 +12,8 @@ class Siesta(CMakePackage):
     # with different versions
     version('master', branch='master')
     version('5.0.0-beta1', commit='baa3f85607a12cf')
+    version('5.0.0-beta2', tag='5.0.0-beta2')
+    version('5.0.0', tag='v5.0.0')
     
     # Only a limited selection of variants for now,
     # pending spack recipes for other dependencies
