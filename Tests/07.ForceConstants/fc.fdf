@@ -1,2 +1,2 @@
-%include ../../basejob.fdf
+%include ../../base_si2.fdf
 SystemLabel       fc

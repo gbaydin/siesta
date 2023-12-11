@@ -4,4 +4,4 @@ SystemLabel         psf
  1  14  Si
 %endblock ChemicalSpeciesLabel
 
-%include ../../basejob.fdf
+%include ../../base_si2.fdf

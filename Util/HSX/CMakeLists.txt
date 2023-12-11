@@ -3,9 +3,10 @@
 # that users can link to in their own programs.
 #
 add_library(hsx hsx_m.f90)
+# Expose hsx library for external projects
+add_library(${PROJECT_NAME}::hsx ALIAS hsx)
 set_target_properties(hsx
   PROPERTIES
-  OUTPUT_NAME "hsx"
   VERSION "${PROJECT_VERSION}"
   Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/include"
 )

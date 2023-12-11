@@ -7,7 +7,7 @@ cd work
 
 echo "Running script with SIESTA=$SIESTA"
 
-for basis in 'default_basis' 'fireballs' 'nodes' 'bessel' 'bessel_rich' 'filteret' 'custom_softbasis' 'charge_confinement' 'ghost_atom'
+for basis in 'default_basis' 'fireballs' 'nodes' 'bessel' 'bessel_rich' 'custom_softbasis' 'charge_confinement' 'ghost_atom'
 do
   mkdir $basis
   cd $basis

@@ -5,4 +5,4 @@ Vlocal.Fit.3derivs T
  1  14  Si.soft
 %endblock ChemicalSpeciesLabel
 
-%include ../../basejob.fdf
+%include ../../base_si2.fdf

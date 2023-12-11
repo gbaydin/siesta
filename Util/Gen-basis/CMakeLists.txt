@@ -1,10 +1,7 @@
 set(top_srcdir "${PROJECT_SOURCE_DIR}/Src")
 
-set(sources
+set(sources)
 
-  gen-basis.F
-  
-)
 list(
     APPEND
     sources
@@ -62,22 +59,66 @@ if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
   list(APPEND sources  local_timer.f90)
 endif()
 
-add_executable(
-   gen-basis
-   ${sources}
+add_library(aux-lib-basis OBJECT  ${sources})
+
+add_executable(gen-basis gen-basis.F)
+add_executable(ioncat ioncat.f
+
+     ${top_srcdir}/atmfuncs.f
+     ${top_srcdir}/spher_harm.f
+     ${top_srcdir}/m_getopts.f90
+     ${top_srcdir}/chkdim.f
 )
 
 install(
-  TARGETS gen-basis
+  TARGETS gen-basis ioncat
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
   )
-
+#
+# Copy also ionplot.sh (with executable bits?)
+#
+install(
+  FILES
+  "ionplot.sh"
+  PERMISSIONS OWNER_EXECUTE OWNER_READ OWNER_WRITE
+              GROUP_EXECUTE GROUP_READ
+              WORLD_EXECUTE WORLD_READ
+  DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
 #
 # lapack is needed for m_filter...
 #
  target_link_libraries(
+  aux-lib-basis
+  PRIVATE
+  libfdf::libfdf
+  libgridxc::libgridxc
+  libpsml::libpsml
+  ${PROJECT_NAME}-libncps
+  ${PROJECT_NAME}-libpsop
+  ${PROJECT_NAME}-libsys
+  ${PROJECT_NAME}-libunits
+  LAPACK::LAPACK
+ )
+
+ target_link_libraries(
   gen-basis
   PRIVATE
+  aux-lib-basis
+  libfdf::libfdf
+  libgridxc::libgridxc
+  libpsml::libpsml
+  ${PROJECT_NAME}-libncps
+  ${PROJECT_NAME}-libpsop
+  ${PROJECT_NAME}-libsys
+  ${PROJECT_NAME}-libunits
+  LAPACK::LAPACK
+ )
+
+ target_link_libraries(
+  ioncat
+  PRIVATE
+  aux-lib-basis
   libfdf::libfdf
   libgridxc::libgridxc
   libpsml::libpsml

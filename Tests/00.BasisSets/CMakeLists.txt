@@ -1,6 +1,6 @@
 #
 
-siesta_subtest(default_basis LABELS simple)
+siesta_subtest(default_basis IS_SIMPLE LABELS simple)
 siesta_subtest(fireballs)
 siesta_subtest(nodes)
 siesta_subtest(bessel)

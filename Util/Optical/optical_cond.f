@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016       The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -14,11 +14,11 @@ C   Modified by DSP, January  2006
 
       program optical
 
-      use units, only: eV, Pi
+      use units, only: eV, Pi, hbar, unit_convfac
       implicit none
-      
+
       integer, parameter :: dp = selected_real_kind(10,100)
-      
+
        integer, PARAMETER :: NEMX = 10000
        REAL(DP) E1(NEMX),E2(NEMX)
        REAL(DP) OMEGA(NEMX)
@@ -30,11 +30,36 @@ C   Modified by DSP, January  2006
        LOGICAL DRUD
 
        integer :: i
-C    TODO UNITS       
-C   FROM eV to cm**-1
-       real(dp), PARAMETER :: LAMBDA = 8067.422_dp
-C   from eV to (meter*ohm)**-1 (conductivity)
-       real(dp), PARAMETER :: COND = 13445.4_dp
+
+       ! Unit conversion factors for absorption coefficient and
+       ! conductivity tensor.
+       real(dp) :: LAMBDA
+         !! Converts the frequency from eV to cm**-1. This value is
+         !! around 8065.5, and is used for the absorption coefficient.
+
+       !C   from eV to (meter*ohm)**-1 (conductivity)
+       real(dp) :: COND
+         !! This one is used to convert the conductivity tensor to the
+         !! proper units of 1/(Ohm*m). This constant includes the change
+         !! of units for Omega (from eV to J) and the conversion of
+         !! the involved constants from atomic to SI units. These can be
+         !! summarized as:
+         !!
+         !! [COND] = [eV->J] * [permitivity] / (4 * PI * [hbar])
+         !!
+         !! Where [permitivity] = e^2 / bohr * Eh
+         !!
+         !! This value is around 13451.9
+
+       COND = unit_convfac('charge:e', 'c')
+       COND = COND * COND * unit_convfac('length:m', 'Bohr') *
+     &        unit_convfac('energy:J', 'Ha') ! Here we have [permitivity]
+       COND = COND / (4.0_dp * Pi *  hbar
+     &                * unit_convfac('energy:Ry', 'J')
+     &                * unit_convfac('time:fs', 's') ) ! and 1/[hbar]
+       COND = COND * unit_convfac('energy:eV', 'J') ! Final conversion
+
+       LAMBDA = unit_convfac('energy:eV', 'cm**-1')
 
        DRUD=.false.
        GAMM=0.0d0
@@ -99,7 +124,7 @@ C      Drude term?
           stop "not a valid answer"
        ENDIF
 
-       if(DRUD) then 
+       if(DRUD) then
          WRITE(6,*) "We need an empirical relaxation time"
          WRITE(6,*) "Enter the invers in Ha units"
          READ(5,*) gamm
@@ -111,12 +136,12 @@ C*****************from eV to Ha****************
              e=omega(i)*eV/2.0d0
 C**********************************************
              e1(i)=e1(i) - drude/(e**2+gamm**2)
-             e2(i)=e2(i) + gamm*drude/(e+1.0d-20)/(e**2+gamm**2)    
+             e2(i)=e2(i) + gamm*drude/(e+1.0d-20)/(e**2+gamm**2)
              write(7,*) omega(i), -drude/(e**2+gamm**2)
              write(8,*) omega(i), gamm*drude/(e+1.0d-20)/(e**2+gamm**2)
          enddo
          CLOSE(7)
-         CLOSE(8) 
+         CLOSE(8)
        endif
        ENDIF
 
@@ -140,7 +165,7 @@ C  OPTICAL  CONDUCTIVITY IN (ohm*m)**-1
           WRITE(9,*)  OMEGA(I),N
           WRITE(10,*) OMEGA(I),K
           WRITE(11,*) OMEGA(I),REFL
-          WRITE(12,*) 
+          WRITE(12,*)
      .     OMEGA(I), OMEGA(I)*LAMBDA*K*4*Pi
           WRITE(13,*) OMEGA(I),COND*OMEGA(I)*E2(I)
 120    CONTINUE
@@ -153,7 +178,7 @@ C  OPTICAL  CONDUCTIVITY IN (ohm*m)**-1
        CLOSE(15)
 
        CONTAINS
-       
+
        SUBROUTINE INTEG1(E,K)
 C
        REAL(DP) E,EP,F,K,FAC
@@ -262,5 +287,5 @@ C
 1000   CONTINUE
 C
        END subroutine func2
-      
+
       END PROGRAM OPTICAL

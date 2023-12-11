@@ -1,6 +1,5 @@
 
 module m_pexsi
-#ifdef SIESTA__PEXSI
   use precision, only: dp
   use iso_c_binding
 
@@ -14,7 +13,7 @@ module m_pexsi
   CONTAINS
 
     subroutine pexsi_initialize_scfloop(World_Comm,npPerPole,mpirank,info)
-      use f_ppexsi_interface
+      use siesta_pexsi_interface
       integer, intent(in) :: npPerPole, mpirank
       integer, intent(in) :: World_Comm
       integer, intent(out):: info
@@ -45,7 +44,7 @@ module m_pexsi
     
     
     subroutine pexsi_finalize_scfloop()
-      use f_ppexsi_interface
+      use siesta_pexsi_interface
     
       integer :: info
     
@@ -68,5 +67,4 @@ module m_pexsi
         ncol = ncol - 1
       enddo
     end subroutine get_row_col
-#endif
 end module m_pexsi

@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../base_fen.fdf
 SystemLabel     coop_sp
 
 Spin non-collinear
