@@ -1233,15 +1233,15 @@ C Define constants and conversion factors .....................................
       if (iunit .eq. 1) then
 C  convert target ionic temperature into target kinetic energy
 C  Ekin=1/2*(3N-3)*kB*Temp  (yields Ekin in eV if Temp is in Kelvin)
-         tekin = 0.5d0 * (3.d0 * natoms - ct) * 8.617d-5 * tt
+         tekin = 0.5d0 * (3.d0 * natoms - ct) * kelvin_over_eV * tt
 C  convert F/m in (eV/Angstrom)/amu  to  Angstrom/fs**2
-        fovermp = 0.009579038
+        fovermp = fovermp_1
       else
 C  convert target temperature into target kinetic energy
 C  Ekin=1/2*(3N-3)*kB*Temp  (yields Ekin in Ry if Temp is in Kelvin)
-        tekin = eV * 0.5d0 * (3.d0 * natoms - ct) * 8.617d-5 * tt
+        tekin = eV * 0.5d0 * (3.d0 * natoms - ct) * kelvin_over_eV * tt
 C  convert F/m in (Ry/Bohr)/amu  to  Bohr/fs**2
-        fovermp = 0.009579038 * Ang**2 / eV
+        fovermp = fovermp_2
       endif
 C Initialize variables if current time step is the first of the simulation
       if (istep .eq. 1) then
