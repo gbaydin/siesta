@@ -9,7 +9,7 @@ class Libgridxc(CMakePackage):
 
     git = 'https://gitlab.com/siesta-project/libraries/libgridxc.git'
 
-    version('master', branch='master')
+    version("2.0.0", commit="77058d35f5f4")   # using commit is 'trusted'
 
     variant('mpi', default=False, description='Use MPI.')
     variant('libxc', default=False, description='Use libxc')
@@ -19,7 +19,7 @@ class Libgridxc(CMakePackage):
     depends_on('cmake@3.14.0:', type='build')
 
     depends_on('mpi', when='+mpi')
-    depends_on('libxc@4:', when='+libxc')
+    depends_on('libxc@4:5', when='+libxc')
     
 
     def cmake_args(self):

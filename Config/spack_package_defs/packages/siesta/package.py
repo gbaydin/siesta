@@ -11,7 +11,8 @@ class Siesta(CMakePackage):
     # You can edit this and the above repo to experiment
     # with different versions
     version('master', branch='master')
-
+    version('5.0.0-beta1', commit='baa3f85607a12cf')
+    
     # Only a limited selection of variants for now,
     # pending spack recipes for other dependencies
     
@@ -33,14 +34,14 @@ class Siesta(CMakePackage):
     # depends_on('ninja', type='build')
     
     depends_on('lapack')
-    depends_on('xmlf90')
-    depends_on('libpsml')
-    depends_on('libfdf@0.5.0:')
+    depends_on('xmlf90@1.6.3:')
+    depends_on('libpsml@2.0.1:')
+    depends_on('libfdf@0.5.1:')
     depends_on('mpi', when='+mpi')
     depends_on('scalapack', when='+mpi')
     depends_on('netcdf-fortran', when='+netcdf')
-    depends_on('libxc@4:', when='+libxc')
-    depends_on('libgridxc')
+    depends_on('libxc@4:5', when='+libxc')
+    depends_on('libgridxc@2.0:')
     depends_on('elpa', when='+elpa')
     depends_on('fftw@3.3.0:', when='+fftw')
 
