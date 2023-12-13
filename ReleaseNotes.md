@@ -9,6 +9,9 @@ grouped under headings representing past (and upcoming) releases.
 
 ### Changes
 
+* Add support for profiling with the NVTX tools by nVidia. The calls
+  are overloaded on the timing interface.
+
 * Updated the native PEXSI interface to use new (post 1.2.0) routine names.
   A custom interface file allows using both standalone PEXSI (>= 2.0) and ELSI
   libraries.

@@ -696,6 +696,18 @@ Turn on the `WITH_WANNIER90` option and use an *environment* variable `WANNIER90
 that points to a pristine wannier90-3.1.0.tar.gz file.  This file will be unpacked,
 patched, and compiled into a wrapper library that Siesta can use directly.
 
+### Profiling
+
+Support for profiling is overloaded in the "timer" interface. The currently enabled
+profiling options are:
+
+- `WITH_PROFILE_NVTX=ON|OFF`  (Defaults to `OFF`)
+  If enabled, the cache variable PROFILE_NVTX_LIBRARY must
+  contain the path to the libnvToolsExt library by nVidia.
+
+The EXTRAE library by BSC can be used to generate MPI traces, but its configuration is not
+yet supported by the CMake build system. See the next section.
+
 ### Use of options not supported directly by CMake
 
 Some options are not yet supported directly by the CMake framework, but
@@ -712,6 +724,7 @@ of the MUMPS installation.
 
 This mechanism is general, even if a bit coarse. It is expected that native CMake support
 for all options will be offered soon.
+
 
 
 ## Tests
