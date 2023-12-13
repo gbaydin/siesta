@@ -76,6 +76,7 @@
 
     ! Vna
     do is = 1, nspecies
+       if (species(is)%z <= 0) CYCLE  ! floating species
        spp => species(is)
        func => spp%vna
        l = 0

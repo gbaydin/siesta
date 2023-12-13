@@ -542,7 +542,6 @@ C
         do index_manifold = 1, n_wannier_manifolds
 !         Transfer all the parameters to the variables
 !         that will be used in the wannierization routines.
-!         Those routines comes from the WANNIER90 code.
           call switch_local_projection( index_manifold )
           do ispin = 1, spin%H
             call diagonalizeHk( ispin )
@@ -559,7 +558,7 @@ C
 #endif
 
 C    
-C     Call the wannier90 interface here, as local_DOS destroys the DM...
+C     Call the legacy wannier90 interface here, as local_DOS destroys the DM...
 C
       if( w90_processing ) call siesta2wannier90()
 
