@@ -10,8 +10,9 @@ class Libgridxc(CMakePackage):
     git = 'https://gitlab.com/siesta-project/libraries/libgridxc.git'
 
     version("2.0.0", commit="77058d35f5f4")   # using commit is 'trusted'
+    version("2.0.1", commit="8311c3ec1648")   
 
-    variant('mpi', default=False, description='Use MPI.')
+    variant('mpi', default=False, description='Use MPI')
     variant('libxc', default=False, description='Use libxc')
     variant('gridsp', default=False, description='Use single-precision grid operations')
     
