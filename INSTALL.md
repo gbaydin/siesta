@@ -434,7 +434,7 @@ amongst others.
 #### libgridxc (required)
 
 libgridxc enables the calculation of the XC functionals on the grid
-where density is calculated. It can leverage the libxc library, which
+where the density is calculated. It can leverage the libxc library, which
 is also highly recommended.
 
 libgridxc depends on the `WITH_GRID_SP` flag which controls the
@@ -464,6 +464,13 @@ It has optional support for libxc which is highly recommended.
   when cloning the sources.
   Is defaulted to the original development site, may be
   useful for testing clones with fixes/changes or.
+- `LIBGRIDXC_MIN_VERSION` can be used to allow the use
+  of a (pre-compiled)  lower minimum version (the default is "2.0.1").
+  Note that the use of older versions of libgridxc might
+  cause some malfunctions. For example, the new default of
+  reparametrizing the pseudopotential grids might not
+  work well with vdw functionals. The absolute minimum
+  version is 0.10.0.
 
 
 #### libxc (highly recommended)
