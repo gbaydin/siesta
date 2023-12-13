@@ -8,8 +8,7 @@ class Libfdf(CMakePackage):
 
     git = 'https://gitlab.com/siesta-project/libraries/libfdf.git'
 
-    #version("0.5.0", tag="0.5.0")
-    version("0.5.0", commit="d7e7178eadf5")   # same as above, but trusted
+    version("0.5.1", commit="206a3d6c4628")   # same as above, but trusted
     
     depends_on('cmake@3.17.0:', type='build')
 

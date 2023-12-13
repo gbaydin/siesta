@@ -25,6 +25,9 @@
 # (Note: CMAKE_PREFIX_PATH can also be used, but without the
 #  '/lib/pkgconfig' part.
 #
+#  Another solution is to use pkg_search_module, as below, but
+#  one has to enumerate all possibilities.
+#
 # A solution for (2) is encoded below.
 # 
 find_package(PkgConfig REQUIRED QUIET)
@@ -37,7 +40,7 @@ if( WITH_OPENMP )
     pkg_check_modules(ELPA elpa)
   endif()
 else()
-  pkg_check_modules(ELPA elpa)
+  pkg_search_module(ELPA elpa elpa-2020.05.001 elpa-2021.05.001 elpa-2021.11.001)
 endif()
 
 if(NOT ELPA_FOUND)
@@ -52,7 +55,8 @@ message(DEBUG "ELPA_INCLUDEDIR: ${ELPA_INCLUDEDIR}")
 message(DEBUG "ELPA_INCLUDE_DIRS: ${ELPA_INCLUDE_DIRS}")
 
 # Retrieve compilation flags
-pkg_get_variable(ELPA_FCFLAGS elpa fcflags)
+# Note the use of the retrieved module name from the call to pkg_search_module
+pkg_get_variable(ELPA_FCFLAGS ${ELPA_MODULE_NAME} fcflags)
 message(DEBUG "ELPA_FCFLAGS: ${ELPA_FCFLAGS}")
 
 #
