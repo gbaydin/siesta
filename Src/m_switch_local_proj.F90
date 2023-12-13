@@ -10,15 +10,16 @@
 !! The subroutines that compute the overlap of the periodic part of the 
 !! wave functions at neighbour k-points, and the overlap between the wave 
 !! functions and the initial guess functions might be called coming from
-!! different inputs.
-!! For instance, using WANNIER90 as a postprocessing tool,
-!! or calling WANNIER90 directly from SIESTA.
-!! Depending of the procedence, the input information is read in a 
-!! different way.
-!! Here, depending on the kind of projection to localized orbitals 
-!! that will be carried out,
-!! the relevant matrices and arrays that will be used in the subroutines
-!! mmn and amn are populated.
+!! different inputs:
+!!
+!! 1) using WANNIER90 as a postprocessing tool (the "legacy" interface)
+!! 2) calling WANNIER90 directly from SIESTA ("w90 wrapper" interface).
+!!
+!! Depending of the procedence, the input information is read in a
+!! different way.  Here, depending on the kind of projection to
+!! localized orbitals that will be carried out, the relevant matrices
+!! and arrays that will be used in the subroutines mmn and amn are
+!! populated.
 
 module m_switch_local_projection
 
@@ -355,11 +356,25 @@ module m_switch_local_projection
     endif
 
     if( w90_processing ) then
+      ! We need this to reuse the registry index mechanism
+      ! introduced in the new interface.
+      ! If using the legacy interface, the manifold_bands structure
+      ! will not be allocated. We need just a couple of fields
+      ! in the "manifold 1" element of the structure       
+      if (.not. allocated(manifold_bands)) then
+         allocate(manifold_bands(1))
+      else
+         ! The user is trying to use *both* interfaces. While it might
+         ! be possible, since the legacy interface is called at the
+         ! end of 'siesta_analysis', it would be confusing.
+         call message("WARNING","Manifold_bands array found allocated by legacy w90 interface")
+         call die("Trying to use both w90 interfaces at the same time")
+      endif
       if(IONode) then
         write(6,'(/a)')                                                     & 
  &        'switch_local_projection: Populating the relevant matrices for '
         write(6,'(a)')                                                      & 
- &        'switch_local_projection: the interface with Wannier 90'
+ &        'switch_local_projection: the post-processing interface with Wannier 90'
         numkpoints = numkpoints_wannier
 
 !       Initialize the list of k-points
