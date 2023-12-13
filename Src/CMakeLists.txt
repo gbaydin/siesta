@@ -512,8 +512,20 @@ set(libsiesta_sources
   zmatrix.F
 )
 
-if(WITH_PEXSI)
+if (WITH_PROFILE_NVTX)
+  list(APPEND libsiesta_sources nvtx-profiling/nvtx_wrapper.F90)
+  set_source_files_properties(
+             timer.F90
+	     nvtx-profiling/nvtx_wrapper.F90
+             PROPERTIES  COMPILE_DEFINITIONS "__PROFILE_NVTX")
+  if ("${PROFILE_NVTX_LIBRARY}" STREQUAL "")
+     message(WARNING "PROFILE_NVTX_LIBRARY is not defined. Will not profile")
+     list(APPEND libsiesta_sources nvtx-profiling/dummy_nvtx.c)
+  endif()
+  
+endif()	 
 
+if(WITH_PEXSI)
   list(APPEND libsiesta_sources
 
     pexsi-solver/m_pexsi.F90
@@ -584,6 +596,8 @@ target_link_libraries(libsiesta
   # Forced external dependencies
   LAPACK::LAPACK
   $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  # Profiling
+  $<$<BOOL:${WITH_PROFILE_NVTX}>:nvtx-c>
 )
 
 #get_target_property(out libsiesta INTERFACE_LINK_LIBRARIES)
