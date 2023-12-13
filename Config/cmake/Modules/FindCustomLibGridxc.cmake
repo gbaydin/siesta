@@ -31,6 +31,13 @@ will be usable upon return.
 
 #]=======================================================================]
 set(_name libgridxc)
+set(_min_version "2.0.1")
+if (NOT "${LIBGRIDXC_MIN_VERSION}" STREQUAL  "")
+   set(_min_version "${LIBGRIDXC_MIN_VERSION}")
+   message(WARNING
+      " Allowing libgridxc minimum version: ${LIBGRIDXC_MIN_VERSION}\n"
+      " Some features might not work correctly (e.g. vdw with reparametrized grids)")
+endif()
 
 # try and find it using the Siesta_find_package repository
 include(SiestaFindPackage)
@@ -58,30 +65,31 @@ set(_libgridxc_stub [=[
 # First parse some options as passed to the Siesta compilation
 if (WITH_MPI)
   if (WITH_GRID_SP)
-    set(pkg_configs "gridxc_multi libgridxc_sp_mpi>=0.10.0")
-    #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_sp_mpi>=0.10.0)
+    set(pkg_configs "gridxc_multi libgridxc_sp_mpi>=${min_version}")
+    #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_sp_mpi>=${min_version})
   else()
-    set(pkg_configs "gridxc_multi libgridxc_dp_mpi>=0.10.0")
-    #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_dp_mpi>=0.10.0)
+    set(pkg_configs "gridxc_multi libgridxc_dp_mpi>=${min_version}")
+    #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_dp_mpi>=${min_version})
   endif()
 else()
   if (WITH_GRID_SP)
-    set(pkg_configs "gridxc_multi libgridxc_sp>=0.10.0")
-    #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_sp>=0.10.0)
+    set(pkg_configs "gridxc_multi libgridxc_sp>=${min_version}")
+    #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_sp>=${min_version})
   else()
-    set(pkg_configs "gridxc_multi libgridxc_dp>=0.10.0")
-    #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_dp>=0.10.0)
+    set(pkg_configs "gridxc_multi libgridxc_dp>=${min_version}")
+    #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_dp>=${min_version})
   endif()
 endif()
 
 # When dealing with single-installs the name is the same, always.
 # Then later down we will check the compatibility.
-list(APPEND "gridxc libgridxc>=0.10.0")
+list(APPEND "gridxc libgridxc>=${min_version}")
 
 # Required flag is from outside
 # This should locate some libgridxc and provide the proper target libgridxc::libgridxc
 Siesta_find_package(${_name}
   REQUIRED
+  MIN_VERSION ${_min_version}
   PKG_CONFIG ${pkg_configs}
   GIT_REPOSITORY "https://gitlab.com/siesta-project/libraries/libgridxc"
   GIT_TAG "master"

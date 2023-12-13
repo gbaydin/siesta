@@ -4,4 +4,4 @@ SystemLabel     vdw_vv
 xc.functional   VDW
 xc.authors      VV
 
-ReparametrizePseudos F
+ReparametrizePseudos T
