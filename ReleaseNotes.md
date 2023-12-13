@@ -4,6 +4,11 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+* Improve the performance of grid-related communications by using
+  asynchronous techniques (by Rogeli Grima, BSC). The BSC modifications
+  have been made compatible with the variable-nsm redistribution scheme
+  by Federico Pedron.
+
 # 5.0.X versions
 
 
