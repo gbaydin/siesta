@@ -10,18 +10,18 @@ module version_info
 implicit none
 
 character(len=*), parameter :: version_str = &
-   "@SIESTA_VERSION@"
+"@SIESTA_VERSION@"
 character(len=*), parameter :: compiler_version = &
-   "@CMAKE_Fortran_COMPILER_ID@-@CMAKE_Fortran_COMPILER_VERSION@"
+"@CMAKE_Fortran_COMPILER_ID@-@CMAKE_Fortran_COMPILER_VERSION@"
 
 character(len=*), parameter :: siesta_arch= &
-   " ---- "
+" ---- "
 character(len=*), parameter :: fflags= &
-   "@Fortran_FLAGS_CURRENT@"
+"@Fortran_FLAGS_CURRENT_multiline@"
 character(len=*), parameter :: fppflags= &
-   " ---- "
+" ---- "
 character(len=*), parameter :: libs= &
-   " ---- "
+" ---- "
 
 private
 public :: version_str
@@ -95,6 +95,18 @@ write(6,'(a)') 'METIS ordering support'
 #endif
 #ifdef SIESTA__FLOOK
 write(6,'(a)') 'Lua support'
+#endif
+#ifdef SIESTA__PEXSI
+write(6,'(a)') 'Native PEXSI support'
+#endif
+#ifdef SIESTA__ELPA
+write(6,'(a)') 'Native ELPA support'
+#endif
+#ifdef SIESTA__DFTD3
+write(6,'(a)') 'DFT-D3 support'
+#endif
+#ifdef SIESTA__WANNIER90
+write(6,'(a)') 'Wannier90 wrapper support'
 #endif
 #ifdef TRANSIESTA
 write(6,'(a)') '******************************************************'

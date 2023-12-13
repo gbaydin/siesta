@@ -13,7 +13,7 @@ list(APPEND
 
 # Define project details
 project(
-  siesta
+  SIESTA
   LANGUAGES Fortran C
   HOMEPAGE_URL "https://siesta-project.org/siesta"
   DESCRIPTION "A first-principles materials simulation code using DFT."
@@ -33,8 +33,14 @@ include(SiestaFlags)
 option(WITH_GRID_SP "Use single-precision for grid magnitudes" FALSE)
 
 option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
-#--------------------------------------
+option(WITH_PEXSI "Use the PEXSI library (direct interface)" FALSE)
+option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
 
+set(WITH_UNIT_CONVENTION
+  "CODATA2018"
+  CACHE STRING
+  "Decide which units ${PROJECT_NAME} should be compiled with [original,legacy,codata2018]"
+  )
 
 # Follow GNU conventions for installing directories
 # This will use the bin/ include/ etc. folder structure
@@ -190,6 +196,8 @@ target_link_libraries(libpsml::libpsml INTERFACE xmlf90::xmlf90)
 
 if(NOT LIBPSML_USES_PROCEDURE_POINTER )
 
+  siesta_suffix_install()
+
   # Work around bug in shared library linking
   # This should only temporarily be a hack since future
   # psml versions will always rely on procedure pointers
@@ -197,6 +205,8 @@ if(NOT LIBPSML_USES_PROCEDURE_POINTER )
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/psml_wrappers.F90"
   )
+
+  siesta_suffix_uninstall()
 
   # One cannot use OBJECT libraries as their objects are not
   # passed down to subsequent dependent usages. I.e. that would cause
@@ -228,10 +238,14 @@ if (NOT TARGET libgridxc::libgridxc)
 endif()
 if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
 
+  siesta_suffix_install()
+
   add_library(${PROJECT_NAME}-gridxc_wrappers
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/gridxc_wrappers.F90"
   )
+
+  siesta_suffix_uninstall()
 
   target_link_libraries(libgridxc::libgridxc
     INTERFACE
@@ -240,7 +254,7 @@ if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
 
 endif()
 
-option(WITH_DFTD3  "Support for DFT-D3 corrections" TRUE)
+option(WITH_DFTD3 "Support for DFT-D3 corrections" TRUE)
 if(WITH_DFTD3)
   add_subdirectory("External/DFTD3")
   if(NOT TARGET s-dftd3::s-dftd3)
@@ -267,6 +281,11 @@ siesta_add_subdirectory_option(
   OPTION WITH_FLOOK
   )
 
+# Search for wannier90 code
+if (WITH_WANNIER90)
+  add_subdirectory("External/Wannier")
+endif()
+
 
 if( WITH_MPI )
   # no need to search for ELPA in non-mpi environments
@@ -274,10 +293,31 @@ if( WITH_MPI )
   option(WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
 endif()
 
+if (WITH_PEXSI)
+
+   if (NOT WITH_MPI)
+      message(FATAL_ERROR "PEXSI support is only available with MPI")
+   endif()
+
+   enable_language(CXX)
+   #
+   # Avoid to link everything associated with PEXSI with C++
+   # (i.e., the linker will be the Fortran compiler, and
+   # the runtime C++ library will be added to the link statement)
+   #
+   set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
+
+   include(search_for_native_PEXSI_provider)
+
+endif(WITH_PEXSI)
+
 # For STM/ol-stm only for now
 find_package(FFTW QUIET COMPONENTS DOUBLE_LIB)
 option(WITH_FFTW "FFTW support (currently only STM/ol-stm utility)" ${FFTW_DOUBLE_LIB_FOUND})
 
+
+# install the suffix mechanism
+siesta_suffix_install()
 
 if( WITH_MPI )
   # optional mpi-siesta library
@@ -289,13 +329,23 @@ if( WITH_MPI )
 endif()
 
 add_subdirectory("Src/libsys")
+add_subdirectory("Src/libunits")
 add_subdirectory("Src/easy-fdict")
-add_subdirectory("Src/ncps/src/libxc-compat")
+add_subdirectory("Src/libxc-compat")
 add_subdirectory("Src/ncps/src")
 add_subdirectory("Src/psoplib/src")
 add_subdirectory("Src/MatrixSwitch/src")
 if (WITH_NCDF)
   add_subdirectory("Src/easy-ncdf")
+endif()
+
+if (WITH_PROFILE_NVTX)
+  add_library(nvtx-c INTERFACE IMPORTED)
+  target_link_libraries(nvtx-c INTERFACE ${CMAKE_DL_LIBS})
+  set_target_properties(nvtx-c
+       PROPERTIES
+       INTERFACE_LINK_LIBRARIES
+       "${PROFILE_NVTX_LIBRARY}")
 endif()
 
 # Siesta sources
@@ -331,3 +381,5 @@ add_subdirectory(Tests)
 include(SiestaPrintBuildInfo)
 
 #add_subdirectory("Src/ncps/examples")
+
+siesta_suffix_uninstall()

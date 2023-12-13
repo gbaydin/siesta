@@ -17,7 +17,7 @@ add_executable(protoNEB
    ${top_srcdir}/init_output.f90
 )
 
-target_link_libraries(protoNEB ${PROJECT_NAME}-libsiesta)
+target_link_libraries(protoNEB libsiesta)
 
 install(
   TARGETS protoNEB

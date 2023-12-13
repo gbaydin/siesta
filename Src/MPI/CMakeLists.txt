@@ -26,6 +26,10 @@ target_compile_definitions(
 
 
 # Handling of interface-generation script
+# These generation scripts do not work with the suffix for the executables
+siesta_suffix(
+  NEW ""
+  VARIABLES EXECUTABLE)
 
 # Create the int and kind explorer targets
 add_executable(mpi_int_explorer
@@ -42,6 +46,11 @@ add_executable(mpi_kind_explorer
   kind_explorer.f90
   )
 
+# Restore the old suffix before using this one.
+siesta_suffix(
+  POP
+  VARIABLES EXECUTABLE)
+
 # By setting the OUTPUT line, we ensure that this generation command
 # is run before attempting to compile mpi_siesta
   
@@ -54,4 +63,5 @@ add_custom_command(
   VERBATIM
   COMMENT "Creating MPI interfaces and modules"
   )
+
 
