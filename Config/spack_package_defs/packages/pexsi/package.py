@@ -19,7 +19,7 @@ class Pexsi(CMakePackage):
     homepage = "https://math.berkeley.edu/~linlin/pexsi/index.html"
 
     url = "https://bitbucket.org/berkeleylab/pexsi/downloads/pexsi_v2.0.0.tar.gz"
-    version("2.0.0")
+    version("2.0.0",sha256="c5c83c2931b2bd0c68a462a49eeec983e78b5aaa1f17dd0454de4e27b91ca11f")
 
     depends_on("parmetis")
     depends_on("superlu-dist")
