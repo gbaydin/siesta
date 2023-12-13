@@ -813,9 +813,9 @@ Fortran.
     \item It determines the Fermi level using a Newton algorithm.
     \item It offers two levels of parallelization: over poles, and over orbitals.
   \end{itemize}
-  
+
   Newer  versions of \siesta\ (in the Gitlab development site) can use
-  the PEXSI library through the ELSI library interface, which offers 
+  the PEXSI library through the ELSI library interface, which offers
   %
   \begin{itemize}
     \item Arbitrary sampling of the Brillouin Zone (both real and
@@ -829,7 +829,7 @@ Fortran.
   It turns out that the PEXSI library routines used by the native interface in \siesta\ are
   offered both by the PEXSI library itself (versions 2.0 and higher), and by the ELSI library
   (if compiled with PEXSI support). A special fortran interface file has been used to allow
-  the compilation of \siesta\ with any one of these libraries. 
+  the compilation of \siesta\ with any one of these libraries.
 
 
   \item[CheSS]%
@@ -2955,11 +2955,6 @@ orbitals and projectors).
   is still needed to avoid instabilities for s channels that occurred
   with the previous -reparametrized- default spacing of 0.005 bohr. This
   effect is not yet completely understood.)
-
-
-  \note This option is not yet available in conjunction with Van der
-  Waals functionals, and \siesta\ will automatically disable it in
-  those cases.
 
 \end{fdflogicalT}
 
@@ -7608,7 +7603,7 @@ parameter (see Sec.~\ref{electronic-occupation}).
   (contour integral), the allowed values for NumPoles are: 10, 20, 30,
   ..., 110, and 120.  Typically 60 to 100 poles are needed to get an
   accuracy comparable to diagonalization.
-  
+
 \end{fdfentry}
 
 \begin{fdfentry}{PEXSI!deltaE}[energy]<$3\,\mathrm{Ry}$>
