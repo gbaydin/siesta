@@ -96,6 +96,18 @@ write(6,'(a)') 'METIS ordering support'
 #ifdef SIESTA__FLOOK
 write(6,'(a)') 'Lua support'
 #endif
+#ifdef SIESTA__PEXSI
+write(6,'(a)') 'Native PEXSI support'
+#endif
+#ifdef SIESTA__ELPA
+write(6,'(a)') 'Native ELPA support'
+#endif
+#ifdef SIESTA__DFTD3
+write(6,'(a)') 'DFT-D3 support'
+#endif
+#ifdef SIESTA__WANNIER90
+write(6,'(a)') 'Wannier90 wrapper support'
+#endif
 #ifdef TRANSIESTA
 write(6,'(a)') '******************************************************'
 write(6,'(a)') 'transiesta executable is deprecated, please use siesta'

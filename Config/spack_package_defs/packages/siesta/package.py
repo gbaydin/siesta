@@ -29,6 +29,7 @@ class Siesta(CMakePackage):
     variant('flook', default=True,  description='Use flook')
     variant('gridsp', default=False,  description='Use single-precision grid operations')
     variant('pexsi', default=False,  description='Use (native) PEXSI interface')
+    variant('wannier90', default=False,  description='Use Wannier90 on-the-fly wrapper')
 
     depends_on('cmake@3.17.0:', type='build')
 
@@ -60,8 +61,6 @@ class Siesta(CMakePackage):
     # If SIESTA uses MPI, then libgridxc has to be compiled with MPI
     conflicts('libgridxc~mpi', when='+mpi')
 
-    # Note: (native) PEXSI support is experimental
-
     def cmake_args(self):
        args = [
             self.define_from_variant('WITH_MPI', 'mpi'),
@@ -74,6 +73,7 @@ class Siesta(CMakePackage):
             self.define_from_variant('WITH_DFTD3', 'dftd3'),
             self.define_from_variant('WITH_FLOOK', 'flook'),
             self.define_from_variant('WITH_GRID_SP', 'gridsp'),
+            self.define_from_variant('WITH_WANNIER90', 'wannier90'),
        ]
 
        return args

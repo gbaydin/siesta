@@ -22,7 +22,7 @@ class Pexsi(CMakePackage):
     version("2.0.0",sha256="c5c83c2931b2bd0c68a462a49eeec983e78b5aaa1f17dd0454de4e27b91ca11f")
 
     depends_on("parmetis")
-    depends_on("superlu-dist")
+    depends_on("superlu-dist@7.2.0")   # Version 8 not working
 
     variant("fortran", default=True, description="Builds the Fortran interface")
     variant('openmp', default=False, description='Build with OpenMP support')
