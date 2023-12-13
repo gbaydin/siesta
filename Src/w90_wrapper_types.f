@@ -65,6 +65,9 @@
                                        !     used as localized functions in the
                                        !     initial guess of the minimization
                                        !     of the spreading
+          integer, allocatable   :: projector_gindex(:)   
+          logical                :: projectors_are_registered = .false.
+                                       ! Registry indexes for localized functions
           logical, pointer       :: isexcluded(:) => null()
                                        ! List of bands excluded for
                                        !     Wannier transformation

@@ -48,6 +48,7 @@ if (NOT TARGET wrapper-wannier90::wrapper-wannier90)
   FetchContent_Declare(wrapper-wannier90
     URL "${url}"
     URL_HASH SHA256=40651a9832eb93dec20a8360dd535262c261c34e13c41b6755fa6915c936b254
+    DOWNLOAD_EXTRACT_TIMESTAMP true
     PATCH_COMMAND patch -p1 -i ${PROJECT_SOURCE_DIR}/External/Wannier/Patches/3.1.0.patch
     UPDATE_DISCONNECTED true
     UPDATE_COMMAND ""
