@@ -1,6 +1,6 @@
 SystemLabel         soft.psml
 
-Vlocal.Fit.3derivs T
+#Vlocal.Fit.3derivs T
 %block ChemicalSpeciesLabel
  1  14  Si.soft
 %endblock ChemicalSpeciesLabel
