@@ -273,13 +273,25 @@ endif()
 ####   )
 # TODO add a fallback for failure in DFTD3
 
-# Search for flook
+# Search for flook ------
+# We make it ON by default, except if using the NVHPC compiler
+# ... this is a bit convoluted
+#
+if("${CMAKE_Fortran_COMPILER_ID}" STREQUAL "NVHPC")
+  set(_enable_flook_default False)
+  message(STATUS "WITH_FLOOK will be set to OFF since we are using the NVHPC compiler")
+else()
+  set(_enable_flook_default True)
+endif()
+
 siesta_add_subdirectory_option(
   DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/External/Lua-Engine/"
   HELP "Include support for Lua engine through flook (custom MD + SCF interaction)"
   NITEMS 2
+  DEFAULT ${_enable_flook_default}
   OPTION WITH_FLOOK
   )
+#------
 
 # Search for wannier90 code
 if (WITH_WANNIER90)

@@ -61,6 +61,9 @@ class Siesta(CMakePackage):
     # If SIESTA uses MPI, then libgridxc has to be compiled with MPI
     conflicts('libgridxc~mpi', when='+mpi')
 
+    # Toolchain conflicts
+    conflicts("%nvhpc", when="+flook", msg="Flook cannot be compiled (yet) with nvhpc")
+
     def cmake_args(self):
        args = [
             self.define_from_variant('WITH_MPI', 'mpi'),

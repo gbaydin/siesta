@@ -56,6 +56,8 @@ contains
     character(len=8) :: mydate
     character(len=10) :: mytime
 
+    external :: die
+    
     ! Default input-file
     stdin_file = "fdf_input"
 

@@ -102,7 +102,7 @@ subroutine pdos( NO, nspin, NO_L, MAXNH, &
 
   real(dp) :: delta, ener
 
-  external :: io_assign, io_close, timer
+  external :: io_assign, io_close, timer, die
 
   type(xmlf_t) :: xf            ! For new XML output
 

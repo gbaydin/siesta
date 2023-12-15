@@ -32,7 +32,8 @@ MODULE MPI_SIESTA
 
 #else /* NO_MPI_INTERFACES */
 ! Removed interfaces and timing versions of the MPI routines.
-  USE MPI__INCLUDE, true_MPI_Comm_World => MPI_Comm_World
+  !  USE MPI__INCLUDE, true_MPI_Comm_World => MPI_Comm_World
+  use mpi, true_MPI_Comm_World => MPI_Comm_World
 #endif /* NO_MPI_INTERFACES */
 
 ! The following construction allows to supplant MPI_Comm_World within SIESTA,
@@ -72,6 +73,15 @@ MODULE MPI_SIESTA
 !        public :: mpi_thread_single
         public :: mpi_thread_funneled
 
+  interface
+     subroutine timer_mpi_interf( prog, iOpt )
+       character(len=*),intent(in):: prog   ! Name of program to time
+       integer,         intent(in):: iOpt   ! Action option
+     end subroutine timer_mpi_interf
+  end interface
+
+  procedure(timer_mpi_interf), pointer :: timer_mpi => dummy_timer_mpi
+  public :: set_mpi_timer_handler
 
 #ifndef NO_MPI_INTERFACES
   PUBLIC :: MPI_BARRIER
@@ -114,15 +124,7 @@ MODULE MPI_SIESTA
     MODULE PROCEDURE myMPI_WAITALL
   END INTERFACE
 
-  interface
-     subroutine timer_mpi_interf( prog, iOpt )
-       character(len=*),intent(in):: prog   ! Name of program to time
-       integer,         intent(in):: iOpt   ! Action option
-     end subroutine timer_mpi_interf
-  end interface
-
-  procedure(timer_mpi_interf), pointer :: timer_mpi => dummy_timer_mpi
-  public :: set_mpi_timer_handler
+#endif
   
 CONTAINS
 
@@ -137,6 +139,7 @@ CONTAINS
     ! do nothing
   end subroutine dummy_timer_mpi
 
+#ifndef NO_MPI_INTERFACES
   SUBROUTINE myMPI_BARRIER(COMM, IERROR) 
     INTEGER, INTENT(IN)  :: COMM
     INTEGER, INTENT(OUT) :: IERROR 

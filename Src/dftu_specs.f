@@ -650,8 +650,8 @@
       use basis_specs, only : restricted_grid
       use basis_specs, only : rmax_radial_grid
 
-      use gridXC,  only : setXC=>gridxc_setXC
-      use gridXC,  only : atomXC=>gridxc_atomXC
+      use gridXC, only: gridxc_atomXC  ! XC for a spherical charge
+      use gridXC, only: setXC=>gridxc_setXC
 
       integer, intent(in)   :: isp   ! Species index
 
@@ -1061,7 +1061,7 @@
       if (irel.ne.'rel') irelt=0
 
 !     Compute the exchange and correlation potential
-      call atomxc( irelt, nrval, nrmax, rofi,
+      call gridxc_atomxc( irelt, nrval, nrmax, rofi,
      &             1, auxrho, ex, ec, dx, dc, vxc )
 
 !!     For debugging
@@ -1101,7 +1101,7 @@
       r2 = rofi(2)/(rofi(3)-rofi(2))
       auxrho(1) = auxrho(2) -(auxrho(3)-auxrho(2))*r2
 
-      call atomxc( irelt, nrval, nrmax, rofi,
+      call gridxc_atomxc( irelt, nrval, nrmax, rofi,
      &             1, auxrho, ex, ec, dx, dc, vxc )
 
       vePAO(1:nrval) = vePAO(1:nrval) + vxc(1:nrval)
