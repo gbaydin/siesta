@@ -347,7 +347,7 @@ contains
     use m_timestamp, only : datestring
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Integer, MPI_Logical
-    use mpi_siesta, only : MPI_Comm_Self, MPI_Barrier
+    use mpi_siesta, only : MPI_Comm_Self, MPI_Barrier, MPI_Bcast
 #endif
     use m_tbt_hs, only : tTSHS
     use ts_electrode_m

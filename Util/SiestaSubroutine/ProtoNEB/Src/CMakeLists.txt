@@ -1,7 +1,7 @@
 #
 set(top_srcdir "${PROJECT_SOURCE_DIR}/Src")
 
-if (WITH_MPI)
+if (WITH_MPI AND NOT WITH_NO_MPI_INTERFACES)
 #
 # ProtoNEB: Uses the MPI dispatch
 #
@@ -24,7 +24,7 @@ install(
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
   )
 
-endif(WITH_MPI)
+endif()
 
 
 

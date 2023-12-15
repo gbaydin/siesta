@@ -120,8 +120,6 @@
       integer :: nstates_spin(2)  ! dummy intermediate variable
       integer :: World_Group
       integer :: npSIESTA
-      external :: read_options
-      external :: reset_messages_file
 
       integer :: nf, nXCfunc
       integer, parameter :: MaxFunc = 10
@@ -131,7 +129,9 @@
       real(dp) :: XCweightC(MaxFunc)
       character(len=2) :: idx_string
 
-!---------------------------------------------------------------------- BEGIN
+      external :: read_options
+
+!----------------------------------------------------------------------BEGIN
 ! Initialise MPI unless siesta is running as a subroutine
 ! of a driver program that may have initialized MPI already
 
@@ -169,12 +169,16 @@ C     Initialise MPI and set processor number
       PEXSINodes = Nodes
 #endif
 
-      call reset_messages_file()
+      !!! now done in next block...  call reset_messages_file()
 
       if (Node==0) then
          ! Make sure we delete this sentinel file
          open(unit=1,file="0_NORMAL_EXIT",status="unknown")
          close(unit=1,status="delete")
+         ! reset_messages_file
+         open(unit=1,file="MESSAGES",status="replace",
+     $        position="rewind",action="write")
+         close(unit=1)
       endif
 
       ! Initialize the output file

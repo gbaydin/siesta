@@ -87,7 +87,8 @@
       integer           :: ix, ik, io, ispin, index_manifold
       integer           :: wfs_band_min, wfs_band_max, max_n_states
       real(dp)          :: g2max, current_ef
-      type(filesOut_t)  :: filesOut  ! blank output file names
+      type(filesOut_t)  :: filesOut ! blank output file names
+      external :: die
 
 !-----------------------------------------------------------------------BEGIN
 

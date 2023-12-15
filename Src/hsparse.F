@@ -88,6 +88,7 @@ C
       real(dp),intent(in),optional  :: buffer
 
       external               timer
+      external ::            die
 
 
       real(dp), parameter  :: tol = 1.0d-8   ! tolerance
