@@ -20,6 +20,8 @@ grouped under headings representing past (and upcoming) releases.
   in spin calculations was stored wrong, only affecting serial compilations.
   Fixes #310
 
+* fixed denchar bug for non-allocated arrays, #321
+
 ## 5.0.0-beta1 (2023-09-29) Beta Feature Release
 
 ### Backward compatibility issues
