@@ -30,6 +30,7 @@ C
       USE FDF
       use units, only: inquire_unit
       use parallel, only: nodes, node
+      use chemical, only: read_chemical_types
       use m_getopts
 
       IMPLICIT NONE
@@ -218,6 +219,7 @@ C Read some variables from SIESTA --------------------------------------
      .             CELL, NSC, XA, RMAXO, DATM )
 
 C Read the information about the basis set -----------------------------
+      call read_chemical_types()
       CALL READ_BASIS_ASCII(ns_dummy)
 
 C Initialize listsc ----------------------------------------------------
