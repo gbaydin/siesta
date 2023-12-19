@@ -347,7 +347,7 @@ contains
     use m_timestamp, only : datestring
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Integer, MPI_Logical
-    use mpi_siesta, only : MPI_Comm_Self, MPI_Barrier
+    use mpi_siesta, only : MPI_Comm_Self, MPI_Barrier, MPI_Bcast
 #endif
     use m_tbt_hs, only : tTSHS
     use ts_electrode_m
@@ -1352,32 +1352,9 @@ contains
     NT = ( N_Elec + 1 ) * N_Elec
 #endif
 
-    ikpt_if: if ( ikpt == 1 ) then
-    if ( save_parallel ) then
-
-      idx(1) = nE%iE(Node)
-      cnt(1) = 1
-      if ( idx(1) <= 0 ) then
-        idx(1) = 1
-        cnt(1) = 0
-      end if
-      call ncdf_put_var(ncdf,'E',nE%E(Node),start=idx(1:1), count=cnt(1:1))
-
-    else
-
-      ! Save the different options given to this routine
-      ! We need to save the energy
-#ifdef MPI
-      do iN = 0 , Nodes - 1
-        if ( nE%iE(iN) <= 0 ) cycle
-        call ncdf_put_var(ncdf,'E',nE%E(iN),start=nE%iE(iN:iN) )
-      end do
-#else
-      call ncdf_put_var(ncdf,'E',nE%E(Node),start=nE%iE(Node:Node) )
-#endif
-
+    if ( ikpt == 1 ) then
+      call cdf_save_E(ncdf, nE)
     end if
-    end if ikpt_if
 
     if ( 'DOS-Gf' .in. save_DATA ) then
 

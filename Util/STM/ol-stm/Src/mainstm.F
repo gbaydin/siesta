@@ -71,6 +71,8 @@
       logical :: want_sts
       EXTERNAL :: REDATA, REINITSTM, VOLCEL
 
+      external :: die
+
 C ****** READ FROM SIESTA **********************************************
 ! integer ns                  : Total number of species
 C INTEGER NO_U                : Total number of orbitals in the unit cell

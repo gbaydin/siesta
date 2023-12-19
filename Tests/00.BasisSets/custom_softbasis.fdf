@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../water_box.fdf
 SystemLabel         custom_softbasis
 NumberOfAtoms       3
 NumberOfSpecies     2
@@ -12,6 +12,7 @@ NumberOfSpecies     2
 PAO.BasisSize TZTP
 PAO.SoftDefault T
 PAO.SoftInnerRadius 0.75
+PAO.SplitValence.Legacy T
 
 %block PAO.Basis
 H    1  0.00

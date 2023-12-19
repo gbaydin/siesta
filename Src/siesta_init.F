@@ -112,7 +112,7 @@
 #ifdef MPI
       logical :: initialized
       integer :: MPIerror  ! Return error code in MPI routines
-      integer :: MPI_compare_result 
+      integer :: MPI_compare_result
 #endif
       real(dp):: veclen       ! Length of a unit-cell vector
       integer :: i, is, ispin, n_dm_items
@@ -136,7 +136,7 @@
       real(dp) :: XCweightC(MaxFunc)
       character(len=2) :: idx_string
 
-!---------------------------------------------------------------------- BEGIN
+!----------------------------------------------------------------------BEGIN
 ! Initialise MPI unless siesta is running as a subroutine
 ! of a driver program that may have initialized MPI already
 
@@ -174,12 +174,16 @@ C     Initialise MPI and set processor number
       PEXSINodes = Nodes
 #endif
 
-      call reset_messages_file()
+      !!! now done in next block...  call reset_messages_file()
 
       if (Node==0) then
          ! Make sure we delete this sentinel file
          open(unit=1,file="0_NORMAL_EXIT",status="unknown")
          close(unit=1,status="delete")
+         ! reset_messages_file
+         open(unit=1,file="MESSAGES",status="replace",
+     $        position="rewind",action="write")
+         close(unit=1)
       endif
 
       ! Initialize the output file

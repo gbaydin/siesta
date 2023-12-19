@@ -137,6 +137,7 @@ C **********************************************************************
      .  CHAR1*10, CHAR2*10, EXT*20, EXT2*25
 
       EXTERNAL IO_ASSIGN, IO_CLOSE, NEIGHB, WROUT
+      external :: die
 
 C **********************************************************************
 C INTEGER NPLAMAX          : Maximum number of points in the plane

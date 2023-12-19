@@ -57,6 +57,8 @@
       character(len=60) :: restart_file
       logical :: found_restart, step_back
 
+      external :: die
+
 !------------------------------------------------------------------------- BEGIN
 #ifdef DEBUG
       call write_debug( '  PRE struct_init' )

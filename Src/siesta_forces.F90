@@ -69,7 +69,9 @@ contains
     use atomlist,      only: no_u, lasto, Qtot
     use m_dm_charge, only: dm_charge
 
-    use m_pexsi_solver,        only: prevDmax
+#ifdef SIESTA__PEXSI
+    use m_pexsi_solver,        only: pexsi_prevDmax
+#endif
     use write_subs,            only: siesta_write_forces
     use write_subs,            only: siesta_write_stress_pressure
 
@@ -325,8 +327,8 @@ contains
               call message('WARNING', &
                   'SCF_NOT_CONV: SCF did not converge'//&
                   ' before wall time exhaustion')
-              write(tmp_str,"(i5,1x,i5,f12.6)") istep, iscf, prevDmax
-              call message(' (info)',"Geom step, scf iteration, dmax:" &
+              write(tmp_str,"(i5,1x,i5,2(1x,f12.6))") istep, iscf, dDmax, dHmax
+              call message(' (info)',"Geom step, scf iteration, dDmax, dHmax:" &
                   //trim(tmp_str))
             endif
             call barrier() ! A non-root node might get first to the 'die' call
@@ -390,14 +392,14 @@ contains
                conv_harris, conv_freeE, &
                SCFconverged )
 
-          
+#ifdef SIESTA__PEXSI
           ! ** Check this heuristic
           if ( mixH ) then
-             prevDmax = dHmax
+             pexsi_prevDmax = dHmax
           else
-             prevDmax = dDmax
+             pexsi_prevDmax = dDmax
           end if
-          
+#endif
           ! In case the user has requested a Fermi-level correction
           ! Then we start by correcting the fermi-level
           if ( TSrun .and. TS_DQ_METHOD == TS_DQ_METHOD_FERMI ) then
@@ -576,8 +578,8 @@ contains
        if ( SCFMustConverge ) then
           call message('FATAL','SCF_NOT_CONV: SCF did not converge' // &
                ' in maximum number of steps (required).')
-          write(tmp_str,"(2(i5,tr1),f12.6)") istep, iscf, prevDmax
-          call message(' (info)',"Geom step, scf iteration, dmax:"//trim(tmp_str))
+          write(tmp_str,"(2(i5,tr1),2(1x,f12.6))") istep, iscf, dDmax, dHmax
+          call message(' (info)',"Geom step, scf iteration, dDmax, dHmax:"//trim(tmp_str))
           if ( TSrun ) then
             write(tmp_str,"(i5,1x,i5,f12.6)") istep, iscf, dQ
             call message(' (info)',"Geom step, scf iteration, dq:"// &
@@ -590,8 +592,8 @@ contains
        else if ( .not. harrisfun ) then
           call message('WARNING', &
                'SCF_NOT_CONV: SCF did not converge  in maximum number of steps.')
-          write(tmp_str,"(2(i5,tr1),f12.6)") istep, iscf, prevDmax
-          call message(' (info)',"Geom step, scf iteration, dmax:"//trim(tmp_str))
+          write(tmp_str,"(2(i5,tr1),2(1x,f12.6))") istep, iscf, dDmax, dHmax
+          call message(' (info)',"Geom step, scf iteration, dDmax, dHmax:"//trim(tmp_str))
           if ( TSrun ) then
             write(tmp_str,"(i5,1x,i5,f12.6)") istep, iscf, dQ
             call message(' (info)',"Geom step, scf iteration, dq:"//trim(tmp_str))

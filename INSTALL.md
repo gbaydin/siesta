@@ -30,7 +30,29 @@ If you want to run a few quick tests to check your SIESTA installation:
 
 ```shell
 cd _build
-ctest -L simple -E verify
+ctest -L simple
+```
+
+By choosing "-L simple", only a few key tests will be run.
+If you want to run all possible tests, run with:
+
+```shell
+ctest
+```
+
+Output verification is also available. You will need a local Python
+installation with the ruamel.yaml package installed. To enable test
+verification, use the VERIFY_TESTS environment variable. For example:
+
+```shell
+VERIFY_TESTS=1 ctest # Runs and verifies all tests.
+```
+
+You can also run a single test using the -R option with the name
+of the test itself; for example:
+
+```shell
+ctest -R default_basis
 ```
 
 ## Compilation flags
@@ -146,6 +168,25 @@ The currently supported build-types in the shipped toolchain files are:
 - `Fortran_FLAGS_MINSIZEREL`
 
 
+## Suffixes on executables and/or libraries
+
+By default, Siesta uses the default CMake suffixes (if defined):
+
+- SIESTA_SUFFIX (for executables and libraries)
+- SIESTA_EXECUTABLE_SUFFIX
+- SIESTA_SHARED_LIBRARY_SUFFIX
+- SIESTA_STATIC_LIBRARY_SUFFIX
+
+For instance, to change the suffixes for the executables:
+```shell
+cmake ... -DSIESTA_EXECUTABLE_SUFFIX=.x
+```
+will create `siesta.x`, and similarly for all other executables.
+
+This can be used to have multiple executables in the same `PATH` using different
+backends, such as a GPU enabled executable `-DSIESTA_EXECUTABLE_SUFFIX=_gpu` etc.
+
+
 ### Developers
 
 Developers are suggested to create custom toolchain files with the appropriate
@@ -179,7 +220,7 @@ or some intricate feature of Siesta. The generic Siesta executable
 should be sufficient for most, but some may need different details.
 
 - `WITH_GRID_SP=OFF|ON` use single-precision grid operations (`ON`).
-  It an reduce the memory requirements for large mesh-cutoffs
+  It can reduce the memory requirements for large mesh-cutoffs
   and/or large unit-cells, at the expense of some precision.
   The default is to use double precision `-DWITH_GRID_SP=OFF`
 
@@ -195,6 +236,10 @@ Siesta source tree. The appropriate sources can be checked out by doing:
 ```shell
 git submodule update --init --recursive
 ```
+
+This option requires versions of git 2.13 and above, and is only available
+for versions of Siesta that have been accessed via `git clone`. Release and
+source code direct downloads do not feature this capability.
 
 If users do not have internet access on the compiling machine one must
 send the sources by other means. To aid this procedure one may use
@@ -268,6 +313,9 @@ Example:
 cmake ... -DSCALAPACK_LIBRARY="-lmkl=cluster" \
 	  -DBLAS_LIBRARY=NONE -DLAPACK_LIBRARY=NONE
 ```
+For certain versions of unix-based Scalapack installations, this flag needs to
+be set explicitely to `-DSCALAPACK_LIBRARY="-lscalapack-openmpi"` (or the variant
+you want to use). If not, CMake will fail to find it.
 
 
 #### MPI (highly recommended)
@@ -386,7 +434,7 @@ amongst others.
 #### libgridxc (required)
 
 libgridxc enables the calculation of the XC functionals on the grid
-where density is calculated. It can leverage the libxc library, which
+where the density is calculated. It can leverage the libxc library, which
 is also highly recommended.
 
 libgridxc depends on the `WITH_GRID_SP` flag which controls the
@@ -416,6 +464,13 @@ It has optional support for libxc which is highly recommended.
   when cloning the sources.
   Is defaulted to the original development site, may be
   useful for testing clones with fixes/changes or.
+- `LIBGRIDXC_MIN_VERSION` can be used to allow the use
+  of a (pre-compiled)  lower minimum version (the default is "2.0.1").
+  Note that the use of older versions of libgridxc might
+  cause some malfunctions. For example, the new default of
+  reparametrizing the pseudopotential grids might not
+  work well with vdw functionals. The absolute minimum
+  version is 0.10.0.
 
 
 #### libxc (highly recommended)
@@ -603,6 +658,29 @@ with Siesta which are required for TBtrans.
 See `Config/cmake/Modules/FindCustomElpa.cmake` for details on
 how to link against ELPA.
 
+#### PEXSI (optional, native interface)
+
+Enabled by `-DWITH_PEXSI=ON`. MPI support is required.
+
+See the top-level `CMakeLists.txt`, `Config/cmake/search_for_native_PEXSI_provider.cmake`,
+and `Config/cmake/Modules/FindCustomPEXSI.cmake` for details on how the
+PEXSI discovery is carried out:
+
+- If an ELSI library (with PEXSI) is available, it will be used if
+CMAKE_PREFIX_PATH includes the path to the ELSI installation.
+
+- For (pre-release) PEXSI 2.1 (which uses a new scheme with subordinate
+libraries), the environment variable PEXSI_ROOT must point to the
+PEXSI installation directory.
+
+- For PEXSI v2.0, CMAKE_PREFIX_PATH must include the path to the
+PEXSI CMake config package.
+
+The PEXSI libraries can be obtained from (Bitbucket registration needed)
+
+- V2.1 (pre-release): https://bitbucket.org/berkeleylab/pexsi/src/for2.1/
+- V2.0: https://bitbucket.org/berkeleylab/pexsi/src/master/
+
 #### FFTW
 
 The FFTW library is currently only used in the Util/STM/ol-stm utility.
@@ -625,6 +703,18 @@ Turn on the `WITH_WANNIER90` option and use an *environment* variable `WANNIER90
 that points to a pristine wannier90-3.1.0.tar.gz file.  This file will be unpacked,
 patched, and compiled into a wrapper library that Siesta can use directly.
 
+### Profiling
+
+Support for profiling is overloaded in the "timer" interface. The currently enabled
+profiling options are:
+
+- `WITH_PROFILE_NVTX=ON|OFF`  (Defaults to `OFF`)
+  If enabled, the cache variable PROFILE_NVTX_LIBRARY must
+  contain the path to the libnvToolsExt library by nVidia.
+
+The EXTRAE library by BSC can be used to generate MPI traces, but its configuration is not
+yet supported by the CMake build system. See the next section.
+
 ### Use of options not supported directly by CMake
 
 Some options are not yet supported directly by the CMake framework, but
@@ -641,6 +731,7 @@ of the MUMPS installation.
 
 This mechanism is general, even if a bit coarse. It is expected that native CMake support
 for all options will be offered soon.
+
 
 
 ## Tests
@@ -695,7 +786,7 @@ ctest -E verify
    spack repository chain, those can be avoided. Check:
 
      spack repo list
-     
+
    At this point, the spack recipes might pull sources from development
    branches of Siesta, without a well-defined source id. This is
    a temporary situation during the final stages of development of
@@ -714,9 +805,9 @@ older calculations.
 One can select the units conversion by using this cmake invocation:
 ```shell
 # this will use the same units as in the 4 series and older
-cmake ... -DWITH_UNITS_CONVENTION=legacy
+cmake ... -DWITH_UNIT_CONVENTION=legacy
 # this will use the new units (the default)
-cmake ... -DWITH_UNITS_CONVENTION=codata2018
+cmake ... -DWITH_UNIT_CONVENTION=codata2018
 ```
 It is **NOT** recommended to use the `legacy` scheme for anything but
 tests. The new units should *always* be preferred.

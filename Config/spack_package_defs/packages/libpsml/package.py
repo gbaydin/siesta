@@ -8,7 +8,7 @@ class Libpsml(CMakePackage):
 
     git = 'https://gitlab.com/siesta-project/libraries/libpsml.git'
 
-    version('master', branch='master')
+    version("2.0.1", commit="b7049e4de25")   # using commit is 'trusted'
     
     depends_on('cmake@3.14.0:', type='build')
 

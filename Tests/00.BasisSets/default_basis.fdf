@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../water_box.fdf
 SystemLabel         default_basis
 NumberOfAtoms       3
 NumberOfSpecies     2

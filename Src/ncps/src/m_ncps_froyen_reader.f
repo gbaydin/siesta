@@ -273,7 +273,7 @@
          else
             rmax = p%r(p%nrval)
          endif
-         print *, "Reparametrization. rmax: ", rmax
+         ! print *, "Reparametrization. rmax: ", rmax
          rpb=b
          ea=exp(a)
          ea2=1.0d0
@@ -287,7 +287,7 @@
          enddo
          new_nrval = ir
          allocate(new_r(new_nrval))   ! Will go in derived type
-         print *, "Reparametrization. New nrval: ", new_nrval
+         ! print *, "Reparametrization. New nrval: ", new_nrval
 
          rpb=b
          ea=exp(a)
