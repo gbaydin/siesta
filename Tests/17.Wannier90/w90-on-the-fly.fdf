@@ -174,6 +174,7 @@ Wannier.Manifolds.Unk  .false.
 
 Wannier.k [2 2 2]
 
+Wannier.Compute.Coeffs .true.
 
 #  *************************************************************************
 #                     Input variables for Denchar
