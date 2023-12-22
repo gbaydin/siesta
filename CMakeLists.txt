@@ -35,6 +35,7 @@ option(WITH_GRID_SP "Use single-precision for grid magnitudes" FALSE)
 option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
 option(WITH_PEXSI "Use the PEXSI library (direct interface)" FALSE)
 option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
+option(WITH_CHESS "Use the CheSS linear-scaling library from BigDFT" FALSE)
 
 set(WITH_UNIT_CONVENTION
   "CODATA2018"
@@ -303,6 +304,11 @@ if( WITH_MPI )
   # no need to search for ELPA in non-mpi environments
   find_package(CustomElpa)
   option(WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
+endif()
+
+# Improve messages here
+if (WITH_CHESS)
+  find_package(CustomCHESS)
 endif()
 
 if (WITH_PEXSI)

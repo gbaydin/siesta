@@ -840,15 +840,11 @@ Fortran.
   use of the Order-N method \program{CheSS}\footnote{See
       \url{https://launchpad.net/chess}.}. To enable this solver (see
   \fdf{SolutionMethod}) one needs to first compile the
-  \program{CheSS}-suite and subsequently use the following info in the build.
-  Here \program{<dir>} is the build-directory
-  of the \program{CheSS} suite:
+  \program{CheSS}-suite and subsequently use:
 
 \begin{shellexample}
-  cmake [.....] -DFortran_FLAGS="-DSIESTA__CHESS -L<dir>"\
-  " -lCheSS-1 -lfutile-1 -lyaml -I<dir>/install/include"
+  cmake [.....] -DWITH_CHESS=ON
 \end{shellexample}
-  \index{compile!pre-processor!-DSIESTA\_\_CHESS}
 
   \note The developers are working on streamlining the integration
   of this library into the CMake build system.
@@ -7502,7 +7498,8 @@ to many thousand cores.
 It can be downloaded and installed freely from
 \url{https://launchpad.net/chess}.
 
-See Sec.~\ref{sec:libs} for details on installing \siesta\ with CheSS.
+See Sec.~\ref{sec:libs} for details on installing \siesta\ with CheSS. Note that
+this is still an experimental feature. Feedback is welcome.
 
 \subsubsection{Input parameters}
 Usually CheSS only requires little user input, as the default values for the input parameters

@@ -681,6 +681,14 @@ The PEXSI libraries can be obtained from (Bitbucket registration needed)
 - V2.1 (pre-release): https://bitbucket.org/berkeleylab/pexsi/src/for2.1/
 - V2.0: https://bitbucket.org/berkeleylab/pexsi/src/master/
 
+#### CheSS (experimental)
+
+See `Config/cmake/Modules/FindCustomCHESS.cmake` for details on
+how to link against CheSS. You might have to do some work to compile
+the needed dependencies from the BigDFT project, and tweak the finder module.
+
+Enabled by `-DWITH_CHESS=ON`. 
+
 #### FFTW
 
 The FFTW library is currently only used in the Util/STM/ol-stm utility.

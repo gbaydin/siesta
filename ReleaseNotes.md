@@ -9,6 +9,8 @@ grouped under headings representing past (and upcoming) releases.
 
 ### Changes
 
+* Bring more up-to-date the interface to the CheSS library (experimental).
+
 * Add support for profiling with the NVTX tools by nVidia. The calls
   are overloaded on the timing interface.
 

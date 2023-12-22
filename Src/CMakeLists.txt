@@ -552,6 +552,7 @@ target_compile_definitions(libsiesta
   $<$<BOOL:${WITH_GRID_SP}>:GRID_SP>
   $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
   $<$<BOOL:${WITH_PEXSI}>:SIESTA__PEXSI>
+  $<$<BOOL:${WITH_CHESS}>:SIESTA__CHESS>
   $<$<BOOL:${WITH_NETCDF}>:CDF>
   $<$<BOOL:${WITH_NCDF}>:NCDF>
   $<$<BOOL:${WITH_NCDF}>:NCDF_4>
@@ -592,6 +593,7 @@ target_link_libraries(libsiesta
   $<$<BOOL:${WITH_DFTD3}>:s-dftd3::s-dftd3>
   $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
   $<$<BOOL:${WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${WITH_PEXSI}>:MPI::MPI_CXX>
+  $<$<BOOL:${WITH_CHESS}>:CheSS::CheSS>
   $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
   # Forced external dependencies
   LAPACK::LAPACK
