@@ -677,6 +677,10 @@ C     Modules
       use m_ts_voltage, only: ts_voltage
       use m_ts_hartree, only: ts_hartree_fix
 
+#ifdef SIESTA__ELSI
+      use m_elsi_interface, only: elsi_save_potential
+#endif
+
       implicit none
 
       integer
@@ -1634,6 +1638,12 @@ C ----------------------------------------------------------------------
      &       Vscf, "TotalPotential", unit='Ry')
 #endif
       endif
+
+#ifdef SIESTA__ELSI
+      ! This routine, and the associated data, live
+      ! in the ELSI interface module
+      call elsi_save_potential(ntpl,nspin,Vscf,comm=MPI_Comm_World)
+#endif
 
 C ----------------------------------------------------------------------
 C Print vacuum level
