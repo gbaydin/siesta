@@ -69,7 +69,7 @@ subroutine pdos( NO, nspin, NO_L, MAXNH, &
 #ifdef MPI
   use parallelsubs, only : GetNodeOrbs
 #endif
-  use m_diag_option, only: ParallelOverK, Serial
+  use m_diag_option, only: ParallelOverK, Serial, print_diag
 
   implicit none
 
@@ -186,6 +186,7 @@ subroutine pdos( NO, nspin, NO_L, MAXNH, &
   dpr(:,:,:) = 0._dp
   ! On return they will only be meaning full on Node == 0
 
+  call print_diag()
   !  Call appropiate routine ----------------------------------------------
   if (nspin <= 2 .and. gamma) then
     call pdosg( nspin, NUO, NO, MAXNH, &

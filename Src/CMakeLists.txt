@@ -144,6 +144,7 @@ set(libsiesta_sources
   find_kgrid.F
   fire_optim.F
   flook_siesta.F90
+  fold_auxcell.f90 
   forhar.F
   fsiesta_mpi.F90
   fsockets.f90
@@ -215,6 +216,7 @@ set(libsiesta_sources
   m_dminim.F90
   m_dscfcomm.F
   m_efield.F90
+  m_elsi_interface.F90
   m_energies.F90
   m_eo.F90
   m_evolve.F90
@@ -287,6 +289,7 @@ set(libsiesta_sources
   m_planewavematrix.F90
   m_planewavematrixvar.F90
   m_pot_dftu.F90
+  m_redist_spmatrix.F90
   m_region.F90
   m_rhog.F90
   m_rmaxh.F90
@@ -532,7 +535,6 @@ if(WITH_PEXSI)
     pexsi-solver/m_pexsi_dos.F90
     pexsi-solver/m_pexsi_driver.F90
     pexsi-solver/m_pexsi_local_dos.F90
-    pexsi-solver/m_redist_spmatrix.F90
     pexsi-solver/siesta_pexsi_interface.F90
  )
 endif()
@@ -553,6 +555,11 @@ target_compile_definitions(libsiesta
   $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
   $<$<BOOL:${WITH_PEXSI}>:SIESTA__PEXSI>
   $<$<BOOL:${WITH_CHESS}>:SIESTA__CHESS>
+  $<$<BOOL:${WITH_ELSI}>:SIESTA__ELSI>
+  $<$<BOOL:${ELSI_WITH_PEXSI}>:ELSI_WITH_PEXSI>
+  $<$<BOOL:${ELSI_WITH_MAGMA}>:ELSI_WITH_MAGMA>
+  $<$<BOOL:${ELSI_WITH_EIGENEXA}>:ELSI_WITH_EIGENEXA>
+  $<$<BOOL:${ELSI_WITH_SIPS}>:ELSI_WITH_SIPS>
   $<$<BOOL:${WITH_NETCDF}>:CDF>
   $<$<BOOL:${WITH_NCDF}>:NCDF>
   $<$<BOOL:${WITH_NCDF}>:NCDF_4>
@@ -561,9 +568,6 @@ target_compile_definitions(libsiesta
   $<$<BOOL:${WITH_DFTD3}>:SIESTA__DFTD3>
   $<$<BOOL:${WITH_WANNIER90}>:SIESTA__WANNIER90>
 )
-
-#get_target_property(out SCALAPACK::SCALAPACK INTERFACE_LINK_LIBRARIES)
-#message(FATAL_ERROR "scalapc ${WITH_MPI} ${WITH_ELPA} ${out}")
 
 # CMake linking order I do not understand
 # The xmlf90 order seems important, but it shouldn't be since
@@ -594,10 +598,13 @@ target_link_libraries(libsiesta
   $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
   $<$<BOOL:${WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${WITH_PEXSI}>:MPI::MPI_CXX>
   $<$<BOOL:${WITH_CHESS}>:CheSS::CheSS>
+  $<$<BOOL:${WITH_ELSI}>:elsi::elsi>
   $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
   # Forced external dependencies
   LAPACK::LAPACK
   $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  # To link properly the C++ runtime
+  $<$<BOOL:${ELSI_WITH_PEXSI}>:cxx_dummy_lib>
   # Profiling
   $<$<BOOL:${WITH_PROFILE_NVTX}>:nvtx-c>
 )

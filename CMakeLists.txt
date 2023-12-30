@@ -36,6 +36,7 @@ option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
 option(WITH_PEXSI "Use the PEXSI library (direct interface)" FALSE)
 option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
 option(WITH_CHESS "Use the CheSS linear-scaling library from BigDFT" FALSE)
+option(WITH_ELSI "Use the ELSI library interface" FALSE)
 
 set(WITH_UNIT_CONVENTION
   "CODATA2018"
@@ -304,6 +305,19 @@ if( WITH_MPI )
   # no need to search for ELPA in non-mpi environments
   find_package(CustomElpa)
   option(WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
+  if (ELPA_FOUND)
+    message(DEBUG "Need to pick up ELPA_LIBDIR from the ELPA search!")
+    message(MESSAGE "ELPA lib directory (maybe for ELSI linking): ${ELPA_LIBDIR}")
+  endif()
+endif()
+
+if (WITH_ELSI)
+ include(search_for_elsi)
+ if (ELSI_WITH_PEXSI)
+   # To link properly the C++ runtime, create a small dummy C++ library
+   message(STATUS "Compiling dummy C++ library")
+   add_subdirectory(Src/stubs)
+ endif()
 endif()
 
 # Improve messages here

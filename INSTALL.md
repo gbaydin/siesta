@@ -656,7 +656,19 @@ with Siesta which are required for TBtrans.
 #### ELPA (recommended)
 
 See `Config/cmake/Modules/FindCustomElpa.cmake` for details on
-how to link against ELPA.
+how to link against ELPA. (This refers to the native interface to
+ELPA in Siesta. ELPA is also offered by ELSI, both as built-in and
+as 'external'.)
+
+#### ELSI (recommended)
+
+The ELSI library interface must be pre-compiled, and
+it will be found if `ELSI_ROOT` is in `CMAKE_PREFIX_PATH`.
+
+The default route is actually to use pkg-config to search for
+the appropriate libraries, as the .pc file can be more complete than
+the cmake package file. If this is not desired, set
+`-DSEARCH_ELSI_PKGCONF=OFF`
 
 #### PEXSI (optional, native interface)
 
@@ -676,7 +688,7 @@ PEXSI installation directory.
 - For PEXSI v2.0, CMAKE_PREFIX_PATH must include the path to the
 PEXSI CMake config package.
 
-The PEXSI libraries can be obtained from (Bitbucket registration needed)
+The PEXSI libraries can be obtained from
 
 - V2.1 (pre-release): https://bitbucket.org/berkeleylab/pexsi/src/for2.1/
 - V2.0: https://bitbucket.org/berkeleylab/pexsi/src/master/
@@ -739,7 +751,6 @@ of the MUMPS installation.
 
 This mechanism is general, even if a bit coarse. It is expected that native CMake support
 for all options will be offered soon.
-
 
 
 ## Tests
