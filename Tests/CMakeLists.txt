@@ -11,6 +11,7 @@ file(COPY test-cfg.yml DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
 file(COPY out_digest_yaml.awk DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
 file(COPY yaml_compare.py DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
 
+#------------------------
 function(siesta_parseout)
   # Parse output files.
   set(oneValueArgs NAME OUTDIR OUTFILE PARENT ISSERIAL ISSIMPLE)
@@ -268,6 +269,7 @@ function(siesta_subtest)
   endif()
 
 endfunction()
+#------------------------
 
 add_subdirectory(00.BasisSets)
 add_subdirectory(01.PseudoPotentials)
@@ -286,8 +288,7 @@ add_subdirectory(13.MiscOptions)
 add_subdirectory(14.FileIO)
 add_subdirectory(15.TDDFT)
 add_subdirectory(16.TranSiesta)
-if(WITH_WANNIER90)
-  add_subdirectory(17.Wannier90)
-endif()
 
+add_subdirectory(17.Wannier90)
 add_subdirectory(Dependency_Tests)
+

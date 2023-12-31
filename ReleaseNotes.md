@@ -9,10 +9,22 @@ grouped under headings representing past (and upcoming) releases.
   have been made compatible with the variable-nsm redistribution scheme
   by Federico Pedron.
 
+* Interface to the ELSI library of solvers, in "DM mode" (i.e.,
+  calling directly the integrated solvers that take H and S and return
+  DM and the EDM). Support for collinear spin and k-point sampling is
+  available (in fully parallel mode). The non-collinear spin case is
+  not yet supported.
+
 # 5.0.X versions
 
 
 ### Changes
+
+
+* Bring more up-to-date the interface to the CheSS library (experimental).
+
+* Add support for profiling with the NVTX tools by nVidia. The calls
+  are overloaded on the timing interface.
 
 * Updated the native PEXSI interface to use new (post 1.2.0) routine names.
   A custom interface file allows using both standalone PEXSI (>= 2.0) and ELSI
@@ -21,6 +33,8 @@ grouped under headings representing past (and upcoming) releases.
 * fixed serial writing/reading of NetCDF files, basically all .grid.nc files
   in spin calculations was stored wrong, only affecting serial compilations.
   Fixes #310
+
+* fixed denchar bug for non-allocated arrays, #321
 
 ## 5.0.0-beta1 (2023-09-29) Beta Feature Release
 

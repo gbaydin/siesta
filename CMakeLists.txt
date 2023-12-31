@@ -35,6 +35,8 @@ option(WITH_GRID_SP "Use single-precision for grid magnitudes" FALSE)
 option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
 option(WITH_PEXSI "Use the PEXSI library (direct interface)" FALSE)
 option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
+option(WITH_CHESS "Use the CheSS linear-scaling library from BigDFT" FALSE)
+option(WITH_ELSI "Use the ELSI library interface" FALSE)
 
 set(WITH_UNIT_CONVENTION
   "CODATA2018"
@@ -273,13 +275,25 @@ endif()
 ####   )
 # TODO add a fallback for failure in DFTD3
 
-# Search for flook
+# Search for flook ------
+# We make it ON by default, except if using the NVHPC compiler
+# ... this is a bit convoluted
+#
+if("${CMAKE_Fortran_COMPILER_ID}" STREQUAL "NVHPC")
+  set(_enable_flook_default False)
+  message(STATUS "WITH_FLOOK will be set to OFF since we are using the NVHPC compiler")
+else()
+  set(_enable_flook_default True)
+endif()
+
 siesta_add_subdirectory_option(
   DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/External/Lua-Engine/"
   HELP "Include support for Lua engine through flook (custom MD + SCF interaction)"
   NITEMS 2
+  DEFAULT ${_enable_flook_default}
   OPTION WITH_FLOOK
   )
+#------
 
 # Search for wannier90 code
 if (WITH_WANNIER90)
@@ -291,6 +305,24 @@ if( WITH_MPI )
   # no need to search for ELPA in non-mpi environments
   find_package(CustomElpa)
   option(WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
+  if (ELPA_FOUND)
+    message(DEBUG "Need to pick up ELPA_LIBDIR from the ELPA search!")
+    message(MESSAGE "ELPA lib directory (maybe for ELSI linking): ${ELPA_LIBDIR}")
+  endif()
+endif()
+
+if (WITH_ELSI)
+ include(search_for_elsi)
+ if (ELSI_WITH_PEXSI)
+   # To link properly the C++ runtime, create a small dummy C++ library
+   message(STATUS "Compiling dummy C++ library")
+   add_subdirectory(Src/stubs)
+ endif()
+endif()
+
+# Improve messages here
+if (WITH_CHESS)
+  find_package(CustomCHESS)
 endif()
 
 if (WITH_PEXSI)
@@ -337,6 +369,15 @@ add_subdirectory("Src/psoplib/src")
 add_subdirectory("Src/MatrixSwitch/src")
 if (WITH_NCDF)
   add_subdirectory("Src/easy-ncdf")
+endif()
+
+if (WITH_PROFILE_NVTX)
+  add_library(nvtx-c INTERFACE IMPORTED)
+  target_link_libraries(nvtx-c INTERFACE ${CMAKE_DL_LIBS})
+  set_target_properties(nvtx-c
+       PROPERTIES
+       INTERFACE_LINK_LIBRARIES
+       "${PROFILE_NVTX_LIBRARY}")
 endif()
 
 # Siesta sources

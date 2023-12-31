@@ -30,6 +30,7 @@ C
       USE FDF
       use units, only: inquire_unit
       use parallel, only: nodes, node
+      use chemical, only: read_chemical_types
       use m_getopts
 
       IMPLICIT NONE
@@ -74,6 +75,8 @@ C
       EXTERNAL
      .  IODM, READPLA, REDATA_DENCHAR, REINIT, RHOOFR, VOLCEL
 
+      external :: die
+      
       DATA NORMAL /0.D0,0.D0,1.D0/
       DATA COORPO /1.D0,0.D0,0.D0,0.D0,1.D0,0.D0,0.D0,0.D0,1.D0/
       DATA DIRVER1 /1.D0,0.D0,0.D0/
@@ -216,6 +219,7 @@ C Read some variables from SIESTA --------------------------------------
      .             CELL, NSC, XA, RMAXO, DATM )
 
 C Read the information about the basis set -----------------------------
+      call read_chemical_types()
       CALL READ_BASIS_ASCII(ns_dummy)
 
 C Initialize listsc ----------------------------------------------------

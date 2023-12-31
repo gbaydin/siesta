@@ -20,23 +20,19 @@
 
    set(_found False)
 
-   if (TARGET elsi::elsi)
-     if (TARGET elsi::pexsi)
-       add_library(${PROJECT_NAME}::pexsi ALIAS elsi::pexsi)
-       message(STATUS "PEXSI library taken from existing elsi::pexsi target")
+   if (TARGET elsi::elsi)    # We have requested ELSI support
+     if (ELSI_WITH_PEXSI)
+       add_library(pexsi-stub INTERFACE)
+       target_link_libraries(pexsi-stub INTERFACE elsi::elsi)
+       message(STATUS "PEXSI library code for native interface taken from ELSI library")
+       add_library(${PROJECT_NAME}::pexsi ALIAS pexsi-stub)
        set(_found True)
+     else()
+       message(STATUS "ELSI library is available, but it does not offer PEXSI")
      endif()
-   endif()
-
-   if (NOT _found)
-    find_package(elsi CONFIG)
-    if (elsi_FOUND)
-      if (TARGET elsi::pexsi)
-        add_library(${PROJECT_NAME}::pexsi ALIAS elsi::pexsi)
-        message(STATUS "PEXSI library taken from pre-compiled elsi::pexsi")
-        set(_found True)
-      endif()
-    endif()
+   else()
+      # Maybe search for ELSI,
+      # in case it is available and we do not have a stand-alone PEXSI library
    endif()
 
    # We want to support pre-release PEXSI-2.1, which has some issues

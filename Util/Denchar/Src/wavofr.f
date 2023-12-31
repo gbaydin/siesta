@@ -137,6 +137,7 @@ C **********************************************************************
      .  CHAR1*10, CHAR2*10, EXT*20, EXT2*25
 
       EXTERNAL IO_ASSIGN, IO_CLOSE, NEIGHB, WROUT
+      external :: die
 
 C **********************************************************************
 C INTEGER NPLAMAX          : Maximum number of points in the plane
@@ -774,13 +775,12 @@ C End y and z loops
       END
 
       subroutine mod_and_phase(rw,iw,mw,pw)
+      use units, only: pi
       integer, parameter :: dp = selected_real_kind(10,100)
       real(dp), intent(in) :: rw
       real(dp), intent(inout) :: iw
       real(dp), intent(out) :: mw, pw
 
-      real(dp), parameter :: pi = 3.1141592653589_dp
-      
       MW = SQRT(RW**2 + IW**2)
       IF (ABS(IW) .LT. 1.D-6) IW = ABS(IW)
       IF (ABS(RW) .LT. 1.D-12) THEN

@@ -466,7 +466,7 @@ CONTAINS
 #ifdef SIESTA__UNITS_ORIGINAL
           kpoint(:) = kpoint(:) * bohr_angstrom_internal
 #else
-          kpoint(:) = kpoint(:) * Ang
+          kpoint(:) = kpoint(:) / Ang
 #endif
 
 !         Compute the dot product between the k-point and the
