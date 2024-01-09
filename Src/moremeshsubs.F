@@ -25,8 +25,9 @@ C
       use parallel,  only : node, Nodes, ProcessorY
       use sys,       only : die
       use alloc,     only : re_alloc, de_alloc
+#ifdef MPI
       use mpi_siesta
-
+#endif
       implicit none
 
       PUBLIC :: initMeshDistr, setMeshDistr, allocExtMeshDistr
@@ -134,6 +135,7 @@ C ----------------------------------------------------------------------
       integer,                 pointer :: send_rq(:)
       integer,                 pointer :: recv_rq(:)
 
+#ifdef MPI
       type wloadBOX
         integer                 :: box(2,3), rbox(2,3)
         integer(i8b)            :: total
@@ -161,6 +163,7 @@ C ----------------------------------------------------------------------
         procedure :: ExtractBoxes
         procedure :: PrintBoxes
       end type recBox
+#endif
 
       CONTAINS
 
@@ -961,7 +964,9 @@ C     Local variables
      &                               nsp, me, nsrc(3), ndst(3), icom,
      &                               sb_index, csize, ierr,
      &                               nr, ns, index, insm, onsm
+#ifdef MPI
       integer                     :: status(MPI_Status_Size)
+#endif
       integer,            pointer :: src(:), dst(:), sbox(:,:), js(:),
      &                               dbox(:,:), addr(:)
       type(meshDisType),  pointer :: idis, odis
@@ -1049,11 +1054,13 @@ C       The communications are stored in a triangular structure.
             else
               ns = ns + 1
               ! Copy data to local buffer before non blocking send
+#ifdef MPI
               csize = packBuffer( itr, insm, onsm, nsp, sbox, nsrc,
      &                            dbox, js, fsrc, tSBuff(sb_index:) )
               call mpi_isend( tSBuff(sb_index), csize, MPI_grid_real,
      &                        dst(icom)-1, 0, MPI_COMM_WORLD,
      &                        send_rq(ns), ierr )
+#endif
               sb_index = sb_index + csize
             endif
           else
@@ -1063,13 +1070,16 @@ C       The communications are stored in a triangular structure.
      &        ( min(sbox(2,2),dbox(2,2))- max(sbox(1,2),dbox(1,2)) + 1)*
      &        ( min(sbox(2,3),dbox(2,3))- max(sbox(1,3),dbox(1,3)) + 1)
             ! Receive data into temporal buffer. We will process data later
+#ifdef MPI
             call mpi_irecv( tRBuff(addr(nr)), csize, MPI_grid_real,
      &                        src(icom)-1, 0, MPI_COMM_WORLD,
      &                        recv_rq(nr), ierr )
+#endif
             if (nr < ncom) addr(nr+1) = addr(nr) + csize
           endif
         enddo
 
+#ifdef MPI
         dbox => odis%box(:,:,ME)
         do icom= 1, nr
           ! Check for any finished RECV
@@ -1081,6 +1091,7 @@ C       The communications are stored in a triangular structure.
         enddo
         ! Check that all non blocking send have finished
         call MPI_Waitall( ns, send_rq, MPI_STATUSES_IGNORE, ierr )
+#endif
 
         call de_alloc( addr, 'addr', moduName )
         call de_alloc( js, 'js', moduName )
