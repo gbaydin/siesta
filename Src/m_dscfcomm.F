@@ -1,4 +1,4 @@
- 
+
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -31,7 +31,7 @@ C
 C     Modules
       use precision
       implicit none
-      
+
       integer, public,  save :: DCsize, DCmax, DCmaxnd
       integer, public, pointer, save :: DCsrc(:), DCdst(:),
      $                                  DCsic(:)
@@ -111,14 +111,14 @@ C     Local variables
           tsrc(ii) = oNode
         endif
       enddo
-      ! 
+      !
       nullify(xnei)
       call re_alloc( xnei, 0, NODES, 'xnei', 'dscfComm' )
       xnei(0) = 0
       do ii= 1, NODES
         xnei(ii) = xnei(ii-1) + recv(ii-1)
       enddo
-      ! 
+      !
       nullify(invp)
       call re_alloc( invp, 1, nrowsDscfL, 'invp', 'dscfComm' )
       do io= 1, nrowsDscfL
@@ -205,11 +205,11 @@ C     Local variables
       subroutine CommWaitAll( )
 #ifdef MPI
       use mpi_siesta, only: MPI_Wait, MPI_Status_Size
-#endif
+
       implicit none
       integer :: ii, MPIerr, Status(MPI_Status_Size)
       ! Wait until all communications are done
-#ifdef MPI
+
       do ii= 1, DCncom
         if (DCrcv(ii)/=0) call MPI_Wait( DCreq(1,ii), status, MPIerr )
         if (DCsnd(ii)/=0) call MPI_Wait( DCreq(2,ii), status, MPIerr )
@@ -220,11 +220,11 @@ C     Local variables
       subroutine CommWaitSnd( )
 #ifdef MPI
       use mpi_siesta, only: MPI_Wait, MPI_Status_Size
-#endif
+
       implicit none
       integer :: ii, MPIerr, Status(MPI_Status_Size)
       ! Wait until all send communications are done
-#ifdef MPI
+
       do ii= 1, DCncom
         if (DCsnd(ii)/=0) call MPI_Wait( DCreq(2,ii), status, MPIerr )
       enddo
@@ -234,11 +234,11 @@ C     Local variables
       subroutine CommWaitRcv( )
 #ifdef MPI
       use mpi_siesta, only: MPI_Wait, MPI_Status_Size
-#endif
+
       implicit none
       integer :: ii, MPIerr, Status(MPI_Status_Size)
       ! Wait until all send communications are done
-#ifdef MPI
+
       do ii= 1, DCncom
         if (DCrcv(ii)/=0) call MPI_Wait( DCreq(1,ii), status, MPIerr )
       enddo
