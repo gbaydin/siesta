@@ -24,13 +24,35 @@ cmake --build _build -j 4
 cmake --install _build
 ```
 If all required dependencies are found this will succeed, otherwise
-follow below instructions.
+follow the instructions below, and note the section on toolchains.
 
 If you want to run a few quick tests to check your SIESTA installation:
 
 ```shell
 cd _build
-ctest -L simple -E verify
+ctest -L simple
+```
+
+By choosing "-L simple", only a few key tests will be run.
+If you want to run all possible tests, run with:
+
+```shell
+ctest
+```
+
+Output verification is also available. You will need a local Python
+installation with the ruamel.yaml package installed. To enable test
+verification, use the VERIFY_TESTS environment variable. For example:
+
+```shell
+VERIFY_TESTS=1 ctest # Runs and verifies all tests.
+```
+
+You can also run a single test using the -R option with the name
+of the test itself; for example:
+
+```shell
+ctest -R default_basis
 ```
 
 ## Compilation flags
@@ -54,7 +76,9 @@ This enables fine tuning of the compiler flags.
 
 > Customarily, CMake uses the `CMAKE_<LANG>_FLAGS`.
 > These may still be used, but the shorter, simpler flags
-> allows less typing and faster proto-typing.
+> allow less typing and faster proto-typing.
+
+### Toolchains
 
 Siesta's infrastructure also allows the usage of toolchain files.
 This can either be set in 2 different ways:
@@ -97,9 +121,13 @@ cmake -DSIESTA_TOOLCHAIN=none -DFortran_FLAGS="-Os -DSOME__VAR"
 
 A custom toolchain may contain any setting of variables. They can
 be thought of as an `arch.make` file with default parameters.
-Parameters that exists in a toolchain file can be overwriting on
-the command-line with `cmake -D<VAR>=<VALUE>` for temporary
-changing its value.
+Parameters that exists in a toolchain file can be overridden on
+the command-line with `cmake -D<VAR>=<VALUE>`.
+
+Toolchains for a few sample systems can be found in
+`Config/cmake/toolchains`, but note that it is impractical to cover
+all possibilities. Further examples and documentation for building can
+be found in [this repository](https://gitlab.com/siesta-project/ecosystem/build-tools).
 
 
 ### Build type
@@ -144,6 +172,25 @@ The currently supported build-types in the shipped toolchain files are:
 - `Fortran_FLAGS_CHECK`
 - `Fortran_FLAGS_RELWITHDEBINFO`
 - `Fortran_FLAGS_MINSIZEREL`
+
+
+## Suffixes on executables and/or libraries
+
+By default, Siesta uses the default CMake suffixes (if defined):
+
+- SIESTA_SUFFIX (for executables and libraries)
+- SIESTA_EXECUTABLE_SUFFIX
+- SIESTA_SHARED_LIBRARY_SUFFIX
+- SIESTA_STATIC_LIBRARY_SUFFIX
+
+For instance, to change the suffixes for the executables:
+```shell
+cmake ... -DSIESTA_EXECUTABLE_SUFFIX=.x
+```
+will create `siesta.x`, and similarly for all other executables.
+
+This can be used to have multiple executables in the same `PATH` using different
+backends, such as a GPU enabled executable `-DSIESTA_EXECUTABLE_SUFFIX=_gpu` etc.
 
 
 ### Developers
@@ -198,7 +245,7 @@ git submodule update --init --recursive
 
 This option requires versions of git 2.13 and above, and is only available
 for versions of Siesta that have been accessed via `git clone`. Release and
-source code direct downloads do not feature this capability. 
+source code direct downloads do not feature this capability.
 
 If users do not have internet access on the compiling machine one must
 send the sources by other means. To aid this procedure one may use
@@ -393,7 +440,7 @@ amongst others.
 #### libgridxc (required)
 
 libgridxc enables the calculation of the XC functionals on the grid
-where density is calculated. It can leverage the libxc library, which
+where the density is calculated. It can leverage the libxc library, which
 is also highly recommended.
 
 libgridxc depends on the `WITH_GRID_SP` flag which controls the
@@ -423,6 +470,13 @@ It has optional support for libxc which is highly recommended.
   when cloning the sources.
   Is defaulted to the original development site, may be
   useful for testing clones with fixes/changes or.
+- `LIBGRIDXC_MIN_VERSION` can be used to allow the use
+  of a (pre-compiled)  lower minimum version (the default is "2.0.1").
+  Note that the use of older versions of libgridxc might
+  cause some malfunctions. For example, the new default of
+  reparametrizing the pseudopotential grids might not
+  work well with vdw functionals. The absolute minimum
+  version is 0.10.0.
 
 
 #### libxc (highly recommended)
@@ -608,7 +662,50 @@ with Siesta which are required for TBtrans.
 #### ELPA (recommended)
 
 See `Config/cmake/Modules/FindCustomElpa.cmake` for details on
-how to link against ELPA.
+how to link against ELPA. (This refers to the native interface to
+ELPA in Siesta. ELPA is also offered by ELSI, both as built-in and
+as 'external'.)
+
+#### ELSI (recommended)
+
+The ELSI library interface must be pre-compiled, and
+it will be found if `ELSI_ROOT` is in `CMAKE_PREFIX_PATH`.
+
+The default route is actually to use pkg-config to search for
+the appropriate libraries, as the .pc file can be more complete than
+the cmake package file. If this is not desired, set
+`-DSEARCH_ELSI_PKGCONF=OFF`
+
+#### PEXSI (optional, native interface)
+
+Enabled by `-DWITH_PEXSI=ON`. MPI support is required.
+
+See the top-level `CMakeLists.txt`, `Config/cmake/search_for_native_PEXSI_provider.cmake`,
+and `Config/cmake/Modules/FindCustomPEXSI.cmake` for details on how the
+PEXSI discovery is carried out:
+
+- If an ELSI library (with PEXSI) is available, it will be used if
+CMAKE_PREFIX_PATH includes the path to the ELSI installation.
+
+- For (pre-release) PEXSI 2.1 (which uses a new scheme with subordinate
+libraries), the environment variable PEXSI_ROOT must point to the
+PEXSI installation directory.
+
+- For PEXSI v2.0, CMAKE_PREFIX_PATH must include the path to the
+PEXSI CMake config package.
+
+The PEXSI libraries can be obtained from
+
+- V2.1 (pre-release): https://bitbucket.org/berkeleylab/pexsi/src/for2.1/
+- V2.0: https://bitbucket.org/berkeleylab/pexsi/src/master/
+
+#### CheSS (experimental)
+
+See `Config/cmake/Modules/FindCustomCHESS.cmake` for details on
+how to link against CheSS. You might have to do some work to compile
+the needed dependencies from the BigDFT project, and tweak the finder module.
+
+Enabled by `-DWITH_CHESS=ON`. 
 
 #### FFTW
 
@@ -631,6 +728,18 @@ It exposes the Lua language for scripting capabilities.
 Turn on the `WITH_WANNIER90` option and use an *environment* variable `WANNIER90_PACKAGE`
 that points to a pristine wannier90-3.1.0.tar.gz file.  This file will be unpacked,
 patched, and compiled into a wrapper library that Siesta can use directly.
+
+### Profiling
+
+Support for profiling is overloaded in the "timer" interface. The currently enabled
+profiling options are:
+
+- `WITH_PROFILE_NVTX=ON|OFF`  (Defaults to `OFF`)
+  If enabled, the cache variable PROFILE_NVTX_LIBRARY must
+  contain the path to the libnvToolsExt library by nVidia.
+
+The EXTRAE library by BSC can be used to generate MPI traces, but its configuration is not
+yet supported by the CMake build system. See the next section.
 
 ### Use of options not supported directly by CMake
 

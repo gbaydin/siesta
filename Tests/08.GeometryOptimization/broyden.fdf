@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../base_mgco3.fdf
 SystemLabel      broyden
 
 MD.TypeOfRun 			    Broyden

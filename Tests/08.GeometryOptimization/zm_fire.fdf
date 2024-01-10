@@ -1,4 +1,4 @@
-%include ../../basejob_zm.fdf
+%include ../../base_benzene_zm.fdf
 SystemLabel      zm_fire
 
 MD.TypeOfRun     fire

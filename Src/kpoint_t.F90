@@ -138,7 +138,7 @@ contains
     character(len=*), intent(in) :: prefix
     real(dp), intent(in) :: cell(3,3)
     logical, intent(in) :: trs
-    abstract interface
+    interface
       subroutine my_sub(k_cell, k_displ)
         use precision, only: dp
         integer, intent(inout) :: k_cell(3,3)

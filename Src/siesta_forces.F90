@@ -69,7 +69,9 @@ contains
     use atomlist,      only: no_u, lasto, Qtot
     use m_dm_charge, only: dm_charge
 
-    use m_pexsi_solver,        only: prevDmax
+#ifdef SIESTA__PEXSI
+    use m_pexsi_solver,        only: pexsi_prevDmax
+#endif
     use write_subs,            only: siesta_write_forces
     use write_subs,            only: siesta_write_stress_pressure
 
@@ -83,6 +85,9 @@ contains
     use fdf
 #ifdef SIESTA__PEXSI
     use m_pexsi, only: pexsi_finalize_scfloop
+#endif
+#ifdef SIESTA__ELSI
+    use m_elsi_interface, only: elsi_finalize_scfloop
 #endif
     use m_check_walltime
 
@@ -148,11 +153,11 @@ contains
 #endif
 
     call timer('geom_init', 1)
-
-#ifdef SIESTA__PEXSI
+    
+#if defined (SIESTA__PEXSI) || defined (SIESTA__ELSI)
     ! Broadcast relevant things for program logic
     ! These were set in read_options, called only by "SIESTA_workers".
-    call broadcast(nscf, comm=true_MPI_Comm_World)
+    call broadcast(nscf, comm=mpi_comm_dft)
 #endif
 
     if ( SIESTA_worker )  then
@@ -325,8 +330,8 @@ contains
               call message('WARNING', &
                   'SCF_NOT_CONV: SCF did not converge'//&
                   ' before wall time exhaustion')
-              write(tmp_str,"(i5,1x,i5,f12.6)") istep, iscf, prevDmax
-              call message(' (info)',"Geom step, scf iteration, dmax:" &
+              write(tmp_str,"(i5,1x,i5,2(1x,f12.6))") istep, iscf, dDmax, dHmax
+              call message(' (info)',"Geom step, scf iteration, dDmax, dHmax:" &
                   //trim(tmp_str))
             endif
             call barrier() ! A non-root node might get first to the 'die' call
@@ -391,14 +396,14 @@ contains
                conv_harris, conv_freeE, &
                SCFconverged )
 
-          
+#ifdef SIESTA__PEXSI
           ! ** Check this heuristic
           if ( mixH ) then
-             prevDmax = dHmax
+             pexsi_prevDmax = dHmax
           else
-             prevDmax = dDmax
+             pexsi_prevDmax = dDmax
           end if
-          
+#endif
           ! In case the user has requested a Fermi-level correction
           ! Then we start by correcting the fermi-level
           if ( TSrun .and. TS_DQ_METHOD == TS_DQ_METHOD_FERMI ) then
@@ -550,9 +555,9 @@ contains
           
        end if
 
-#ifdef SIESTA__PEXSI
-       call broadcast(iscf, comm=true_MPI_Comm_World)
-       call broadcast(SCFconverged, comm=true_MPI_Comm_World)
+#if defined (SIESTA__PEXSI) || defined (SIESTA__ELSI)
+       call broadcast(iscf, comm=mpi_comm_dft)
+       call broadcast(SCFconverged, comm=mpi_comm_dft)
 #endif
 
        ! Exit if converged
@@ -569,16 +574,16 @@ contains
     ! Clean up the charge correction object
     call ts_dq%delete()
 
-    if ( .not. SIESTA_worker ) return
-
+    if ( SIESTA_worker ) then
+!===
     call end_of_cycle_save_operations(SCFconverged)
 
     if ( .not. SCFconverged ) then
        if ( SCFMustConverge ) then
           call message('FATAL','SCF_NOT_CONV: SCF did not converge' // &
                ' in maximum number of steps (required).')
-          write(tmp_str,"(2(i5,tr1),f12.6)") istep, iscf, prevDmax
-          call message(' (info)',"Geom step, scf iteration, dmax:"//trim(tmp_str))
+          write(tmp_str,"(2(i5,tr1),2(1x,f12.6))") istep, iscf, dDmax, dHmax
+          call message(' (info)',"Geom step, scf iteration, dDmax, dHmax:"//trim(tmp_str))
           if ( TSrun ) then
             write(tmp_str,"(i5,1x,i5,f12.6)") istep, iscf, dQ
             call message(' (info)',"Geom step, scf iteration, dq:"// &
@@ -591,8 +596,8 @@ contains
        else if ( .not. harrisfun ) then
           call message('WARNING', &
                'SCF_NOT_CONV: SCF did not converge  in maximum number of steps.')
-          write(tmp_str,"(2(i5,tr1),f12.6)") istep, iscf, prevDmax
-          call message(' (info)',"Geom step, scf iteration, dmax:"//trim(tmp_str))
+          write(tmp_str,"(2(i5,tr1),2(1x,f12.6))") istep, iscf, dDmax, dHmax
+          call message(' (info)',"Geom step, scf iteration, dDmax, dHmax:"//trim(tmp_str))
           if ( TSrun ) then
             write(tmp_str,"(i5,1x,i5,f12.6)") istep, iscf, dQ
             call message(' (info)',"Geom step, scf iteration, dq:"//trim(tmp_str))
@@ -616,11 +621,18 @@ contains
     ! Clean-up here to limit memory usage
     call mixers_scf_history_init( )
     
+!===
+    endif  ! Siesta_Worker
+
     ! End of standard SCF loop.
     ! Do one more pass to compute forces and stresses
     
     ! Note that this call will no longer overwrite H while computing the
     ! final energies, forces and stresses...
+
+    ! If we want to preserve the "Siesta_Worker" subset implementation for ELSI,
+    ! this block needs to be executed by everybody
+    ! as it contains a call to the ELSI interface to get the EDM
     
     if ( fdf_get("compute-forces",.true.) ) then
        call post_scf_work( istep, iscf , SCFconverged )
@@ -628,6 +640,15 @@ contains
        if (ionode) call memory_snapshot("after post_scf_work")
 #endif
     end if
+
+#ifdef SIESTA__ELSI
+    ! Recall that there could be an extra call after the scf loop to get the EDM
+    if ( isolve == SOLVE_ELSI ) then
+       call elsi_finalize_scfloop()
+    end if
+#endif
+
+    if (.not. Siesta_Worker) RETURN
     
     ! ... so H at this point is the latest generator of the DM, except
     ! if mixing H beyond self-consistency or terminating the scf loop

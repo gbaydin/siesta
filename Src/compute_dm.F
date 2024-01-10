@@ -37,6 +37,9 @@
       use m_pexsi_solver,  only: pexsi_solver
 #endif
       use io_hsx_m, only      : write_hs_formatted
+#ifdef SIESTA__ELSI
+      use m_elsi_interface,  only: elsi_getdm
+#endif
 #ifdef MPI
       use mpi_siesta
 #endif
@@ -78,14 +81,17 @@
 #endif
 
 #ifdef MPI
-      call MPI_Bcast(isolve,1,MPI_integer,0,true_MPI_Comm_World,mpierr)
+      call MPI_Bcast(isolve,1,MPI_integer,0,MPI_Comm_DFT,mpierr)
 #endif
 
+      scf_eigenvalues_available = .false.
       if (SIESTA_worker) then
         ! Save present density matrix
         call dcopy(size(Dscf), Dscf(1,1), 1, Dold(1,1), 1)
         if ( converge_EDM ) then
           call dcopy(size(Escf), Escf(1,1), 1, Eold(1,1), 1)
+            ! Not all solvers handle Escf during the SCF cycle
+            ! For those, converge_EDM should be disabled
         end if
       end if
 
@@ -124,6 +130,27 @@
      $              maxnh, numh, listhptr, listh,
      $              H, S, qtot, Dscf, Escf,
      $              ef, Entropy, temp, delta_Ef)
+      endif
+      if (.not. SIESTA_worker) RETURN
+#endif
+#ifdef SIESTA__ELSI
+      if (isolve .eq. SOLVE_ELSI) then
+        ! This test done in node 0 since NonCol and SpOrb
+        ! are not set for ELSI-solver-only processes
+         if (ionode) then
+            if (spin%NCol .or. spin%SO) call die(
+     $               "The ELSI solver does not implement "//
+     $               "non-coll spins or Spin-orbit yet")
+         endif
+         call elsi_getdm(iscf, no_s, spin%spinor, 
+     &              no_l, no_u, maxnh, nnz_g,
+     &              numh, listhptr, listh,
+     &              H, S, qtot, temp, 
+     &              xijo,
+     &              kpoint_scf%N, kpoint_scf%k, kpoint_scf%w,
+     &              Dscf, ef, Entropy,
+     &              occtol, neigwanted, Get_EDM_Only=.false.)
+         Ecorrec = 0.0_dp
       endif
       if (.not. SIESTA_worker) RETURN
 #endif
@@ -185,6 +212,7 @@ c$$$     &           S, 'S.matrix')
      &              eo, qo, Dscf, Escf, ef, efs, Entropy, no_u,
      &              occtol, iscf, neigwanted,
      &              dealloc_psi=.not. CallDiagon)
+        scf_eigenvalues_available = .true.
         Ecorrec = 0.0_dp
         PreviousCallDiagon=.true.
       elseif (isolve .eq. SOLVE_ORDERN) then
@@ -226,12 +254,14 @@ c$$$     &           S, 'S.matrix')
 #ifdef SIESTA__CHESS
       elseif (isolve .eq. SOLVE_CHESS) then
         ! FOE solver from the CheSS library
-        if (gamma) then
-          call CheSS_wrapper(.false., PreviousCallDiagon,
+        if (gamma_SCF) then
+           call CheSS_wrapper(.false., PreviousCallDiagon,
      &         iscf, istp, no_l,
      &         spin%spinor, no_u, maxnh, numh, listhptr, listh,
-     &         qs, h, s,
+     &         qtots, h, s,
      &         Dscf, Escf, Ef)
+        else
+           call die("Cannot use CheSS with k-points.")
         end if
         Ecorrec = 0.0_dp
         Entropy = 0.0_dp

@@ -87,7 +87,8 @@
       integer           :: ix, ik, io, ispin, index_manifold
       integer           :: wfs_band_min, wfs_band_max, max_n_states
       real(dp)          :: g2max, current_ef
-      type(filesOut_t)  :: filesOut  ! blank output file names
+      type(filesOut_t)  :: filesOut ! blank output file names
+      external :: die
 
 !-----------------------------------------------------------------------BEGIN
 
@@ -384,8 +385,7 @@
 
 !     Print eigenvalues
       if ( IOnode .and. writeig .and. no_l < 1000 .and. 
-     &    (isolve.eq.SOLVE_DIAGON .or.
-     &    (isolve.eq.SOLVE_MINIM .and. minim_calc_eigenvalues)) ) then
+     &     scf_eigenvalues_available ) then
 
         if ( spin%Grid == 4 ) then
           write(6,'(/,a)') 'siesta: Eigenvalues (eV):'
@@ -409,12 +409,14 @@
         write(6,'(a,f15.6,a)') 'siesta: Fermi energy =', ef/eV, ' eV'
       endif
 
-      if (((isolve.eq.SOLVE_DIAGON).or.
-     &     ((isolve.eq.SOLVE_MINIM).and.minim_calc_eigenvalues))
-     &     .and.IOnode)
-     &    call ioeig(eo,ef,neigwanted,spin%H,kpoint_scf%N,
-     &     no_u,spin%spinor,
-     &     kpoint_scf%N, kpoint_scf%k, kpoint_scf%w)
+      if (scf_eigenvalues_available) then
+         
+         call ioeig(eo,ef,neigwanted,spin%H,kpoint_scf%N,
+     &        no_u,spin%spinor,
+     &        kpoint_scf%N, kpoint_scf%k, kpoint_scf%w)
+         
+      endif
+
 
 
 !**   This uses H,S, and xa, as it diagonalizes them again
@@ -542,7 +544,6 @@ C
         do index_manifold = 1, n_wannier_manifolds
 !         Transfer all the parameters to the variables
 !         that will be used in the wannierization routines.
-!         Those routines comes from the WANNIER90 code.
           call switch_local_projection( index_manifold )
           do ispin = 1, spin%H
             call diagonalizeHk( ispin )
@@ -559,7 +560,7 @@ C
 #endif
 
 C    
-C     Call the wannier90 interface here, as local_DOS destroys the DM...
+C     Call the legacy wannier90 interface here, as local_DOS destroys the DM...
 C
       if( w90_processing ) call siesta2wannier90()
 

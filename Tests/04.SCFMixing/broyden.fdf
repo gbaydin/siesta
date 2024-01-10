@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../base_fe3.fdf
 SystemLabel       broyden
 
 Mixer.Debug.MPI

@@ -138,6 +138,7 @@ subroutine amn( ispin, index_manifold )
                                                     !   element column indices 
                                                     !   for each matrix row
 
+  use w90_wrapper_types, only: w90_manifold_t
   use w90_wrapper_types, only: manifold_bands
   use w90_wrapper_types,   only: numh_man_proj
                                                ! Number of projections that will
@@ -220,6 +221,9 @@ subroutine amn( ispin, index_manifold )
 
 
 ! Local variables
+
+  type(w90_manifold_t), pointer :: w90man    ! For ease of reference
+
   integer  :: ik              ! Counter for loop on k-points
   integer  :: iproj           ! Counter for loop on projections
   integer  :: io              ! Counter for loop on orbital 
@@ -236,7 +240,6 @@ subroutine amn( ispin, index_manifold )
   integer  :: ix              ! Counter for cartesian directions
   integer  :: icell           ! Counter for unit cell lattice
                               !    vectors
-  logical, save :: firsttime = .true. ! First time this subroutine is called?
   integer  :: gindex          ! Global index of the trial projector function
                               !   in the list of functions that will be
                               !   evaluated in Matel
@@ -289,11 +292,6 @@ subroutine amn( ispin, index_manifold )
                                              !   information of the atomic
                                              !   orbitals neighbours of a given
                                              !   trial projection function
-  integer, dimension(:), save, allocatable :: projector_gindex 
-                                             ! Array that gives the global index
-                                             !   of a projector in the list of
-                                             !   functions that will be
-                                             !   evaluated by MATEL
 !
 ! Variable required to globalize the neighbour list
 !
@@ -338,6 +336,8 @@ subroutine amn( ispin, index_manifold )
 ! Start time counter
   call timer( 'Amn', 1 )
 
+  w90man => manifold_bands(index_manifold)  !------------ Shortcut
+  
 !! For debugging
 !  write(6,'(a,l5,2i5)') 'amn: compute_chempotwann = ', compute_chempotwann_after_scf, Node, Nodes
 !  write(6,'(a,l5,2i5)') 'amn: first_chempotwann = ',   first_chempotwann, Node, Nodes
@@ -379,10 +379,10 @@ subroutine amn( ispin, index_manifold )
 
 ! Assign a global index to the trial functions
 ! The same global index is assigned to a given trial function in all the nodes
-  firsttime = .true. 
-  if( firsttime ) then
-    if (allocated(projector_gindex)) deallocate(projector_gindex)
-    allocate ( projector_gindex(numproj) )
+
+  if (.not. w90man%projectors_are_registered ) then 
+    if (allocated(w90man%projector_gindex)) deallocate(w90man%projector_gindex)
+    allocate ( w90man%projector_gindex(numproj) )
     do iproj = 1, numproj
        tf = projections( iproj )
        ! Check whether it is a "Siesta orbital", In that case, generate a
@@ -409,16 +409,17 @@ subroutine amn( ispin, index_manifold )
       else
          call register_in_tf_pool( tf, gindex )
       endif
-      projector_gindex( iproj ) = gindex
+      w90man%projector_gindex( iproj ) = gindex
     enddo
-    ! if (ionode) then
-    !   write(*, "(a)") "Registered Wannier projectors:"
-    !   call show_pool(first = projector_gindex(1), &
-    !        last = projector_gindex(numproj))
-    ! endif
-    
+    if (ionode) then
+       write(*, "(a,i0,a)") "Registered Wannier projectors for manifold ", &
+                        index_manifold,":"
+       call show_pool(first = w90man%projector_gindex(1), &
+            last = w90man%projector_gindex(numproj))
+    endif
+
+    w90man%projectors_are_registered = .true.
     !!!! (For modern branches: remember to initialize the matel tables)
-    firsttime = .false.
   endif
   
 ! Find reciprocal unit cell vectors (without 2*pi factor)
@@ -560,7 +561,7 @@ kpoints:                 &
         iproj_global = listh_man_proj(ind_proj)
         do iorb = 1, no_s
           if( abs(real(coeffs_wan_nao(ind_proj,iorb,ispin))) .gt. &
- &            manifold_bands(index_manifold)%threshold ) then 
+ &            w90man%threshold ) then 
             iuo = indxuo (iorb)                ! Equivalent orbital in 
                                                !   first unit cell
             iua = iaorb(iuo)                   ! Equivalent atom in 
@@ -622,7 +623,7 @@ Band_loop2:                                                             &
 
 !     Find the global index of the projector in the list of radial functions
 !     that will be evaluated by MATEL
-      globalindexproj = projector_gindex(indexproj) 
+      globalindexproj = w90man%projector_gindex(indexproj) 
 
 !     Find where the trial function is centered
       trialcenter = projections(indexproj)%center

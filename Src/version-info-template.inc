@@ -96,6 +96,36 @@ write(6,'(a)') 'METIS ordering support'
 #ifdef SIESTA__FLOOK
 write(6,'(a)') 'Lua support'
 #endif
+#ifdef SIESTA__PEXSI
+write(6,'(a)') 'Native PEXSI support'
+#endif
+#ifdef SIESTA__ELPA
+write(6,'(a)') 'Native ELPA support'
+#endif
+#ifdef SIESTA__ELSI
+write(6,'(a)') 'ELSI support. Solvers:'
+write(6,'(a)') '   ELPA'
+write(6,'(a)') '   NTPoly'
+write(6,'(a)') '   OMM'
+#ifdef ELSI_WITH_PEXSI
+write(6,'(a)') '   PEXSI'
+#endif
+#ifdef ELSI_WITH_MAGMA
+write(6,'(a)') '   MAGMA'
+#endif
+#ifdef ELSI_WITH_EIGENEXA
+write(6,'(a)') '   EIGENEXA'
+#endif
+#ifdef ELSI_WITH_SIPS
+write(6,'(a)') '   SIPS'
+#endif
+#endif
+#ifdef SIESTA__DFTD3
+write(6,'(a)') 'DFT-D3 support'
+#endif
+#ifdef SIESTA__WANNIER90
+write(6,'(a)') 'Wannier90 wrapper support'
+#endif
 #ifdef TRANSIESTA
 write(6,'(a)') '******************************************************'
 write(6,'(a)') 'transiesta executable is deprecated, please use siesta'

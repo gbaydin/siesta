@@ -219,7 +219,7 @@
 
 !------------------------------------------------------------------------
       reparametrize_pseudos =
-     $   fdf_boolean('ReparametrizePseudos',.true.)
+     $   fdf_boolean( 'ReparametrizePseudos', .true. )
 !
 !        r(i) = b * ( exp(a*(i-1)) - 1 )
 !        spacing near zero: delta = a*b

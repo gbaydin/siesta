@@ -8,7 +8,7 @@ class Xmlf90(CMakePackage):
 
     git = 'https://gitlab.com/siesta-project/libraries/xmlf90.git'
 
-    version('master', branch='master')
+    version("1.6.3", commit="963fe5d1148723")   # using commit is 'trusted'
     
     depends_on('cmake@3.14.0:', type='build')
 

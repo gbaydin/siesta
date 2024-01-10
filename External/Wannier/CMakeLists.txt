@@ -27,14 +27,18 @@ if (NOT TARGET wrapper-wannier90::wrapper-wannier90)
     RETURN()
     
   else()
-    message(STATUS "Please set environment variable WANNIER90_PACKAGE")
-    message(STATUS "to point to a pristine (possibly remote) wannier90-3.1.0.tar.gz package,")
-    message(STATUS "or populate ${PROJECT_SOURCE_DIR}/External/Wannier/wrapper-wannier90/")
-    message(STATUS "with a pristine wannier90 v3.1.0 src/ directory plus the LICENSE file,")
-    message(STATUS "or populate ${PROJECT_SOURCE_DIR}/External/Wannier/patched_wrapper-wannier90/")
-    message(STATUS "with the already patched w90 wrapper sources")
 
-    message(FATAL_ERROR "Cannot find wannier90 sources")
+    set(url "https://github.com/wannier-developers/wannier90/archive/v3.1.0.tar.gz")
+    
+    message(STATUS "About to download the Wannier90 source package")
+    message(STATUS "If download is not possible, or too heavy:")
+    message(STATUS " Please set environment variable WANNIER90_PACKAGE")
+    message(STATUS " to point to a pristine (possibly remote) wannier90-3.1.0.tar.gz package,")
+    message(STATUS " or populate ${PROJECT_SOURCE_DIR}/External/Wannier/wrapper-wannier90/")
+    message(STATUS " with a pristine wannier90 v3.1.0 src/ directory plus the LICENSE file,")
+    message(STATUS " or populate ${PROJECT_SOURCE_DIR}/External/Wannier/patched_wrapper-wannier90/")
+    message(STATUS " with the already patched w90 wrapper sources")
+
   endif()
   
   set(package "wrapper-wannier90")
@@ -46,11 +50,12 @@ if (NOT TARGET wrapper-wannier90::wrapper-wannier90)
   # string to lighten the unpacked wannier90 distribution, but better not.
   
   FetchContent_Declare(wrapper-wannier90
-    URL "${url}"
-    URL_HASH SHA256=40651a9832eb93dec20a8360dd535262c261c34e13c41b6755fa6915c936b254
+    DOWNLOAD_EXTRACT_TIMESTAMP true
     PATCH_COMMAND patch -p1 -i ${PROJECT_SOURCE_DIR}/External/Wannier/Patches/3.1.0.patch
     UPDATE_DISCONNECTED true
     UPDATE_COMMAND ""
+    URL "${url}"
+    URL_HASH SHA256=40651a9832eb93dec20a8360dd535262c261c34e13c41b6755fa6915c936b254
   )
 
   # Slightly indirect way to avoid re-patching if CMake is invoked again.

@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../base_ge.fdf
 SystemLabel       ge_bands_so_fatbands
 
 Spin spin-orbit

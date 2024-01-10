@@ -1,7 +1,7 @@
 
 ! Tangled code
   MODULE m_pexsi_local_dos
-#ifdef SIESTA__PEXSI
+
   private
   public :: pexsi_local_dos
 
@@ -22,8 +22,6 @@
     use m_forces,       only: fa
     use m_spin,         only: nspin
     use atomlist,       only: qs => qtots
-    use m_energies,     only: efs, Enaatm, Enascf, Uatm, Uscf, Duscf, &
-                              Duext, Exc, Dxc
     use m_dhscf,        only: dhscf
   
     implicit none
@@ -52,16 +50,21 @@
   
        ! There is too much clutter here, because dhscf is
        ! a "kitchen-sink" routine that does too many things
-  
+
+       aux: block
+         real(dp) :: Enaatm, Enascf, Uatm, Uscf, DUscf  ! local dummies
+         real(dp) :: DUext, Exc, Dxc                    ! local dummies
        call dhscf( nspin, no_s, iaorb, iphorb, no_l, &
             no_u, na_u, na_s, isa, xa_last, indxua,  &
             ntm, 0, 0, 0, filesOut,                  &
             maxnh, numh, listhptr, listh, Dscf, Datm, maxnh, H, &
             Enaatm, Enascf, Uatm, Uscf, DUscf, DUext, Exc, Dxc, &
             dummy_dipol, dummy_str, fa, dummy_strl )
+       endblock aux
     endif
   
   END subroutine pexsi_local_dos
+
   subroutine get_LDOS_SI( no_u, no_l, nspin_in,  &
        maxnh, numh, listh, H, S,  &
        LDOS_DM, energy, broadening)
@@ -78,13 +81,13 @@
   use alloc,             only: re_alloc, de_alloc
   use mpi_siesta
   use iso_c_binding
-  use f_ppexsi_interface, only: f_ppexsi_options
-  use f_ppexsi_interface, only: f_ppexsi_plan_finalize
-  use f_ppexsi_interface, only: f_ppexsi_plan_initialize
-  use f_ppexsi_interface, only: f_ppexsi_selinv_complex_symmetric_matrix
-  use f_ppexsi_interface, only: f_ppexsi_load_real_symmetric_hs_matrix
-  use f_ppexsi_interface, only: f_ppexsi_set_default_options
-  use f_ppexsi_interface, &
+  use siesta_pexsi_interface, only: f_ppexsi_options
+  use siesta_pexsi_interface, only: f_ppexsi_plan_finalize
+  use siesta_pexsi_interface, only: f_ppexsi_plan_initialize
+  use siesta_pexsi_interface, only: f_ppexsi_selinv_complex_symmetric_matrix
+  use siesta_pexsi_interface, only: f_ppexsi_load_real_hs_matrix
+  use siesta_pexsi_interface, only: f_ppexsi_set_default_options
+  use siesta_pexsi_interface, &
         only: f_ppexsi_symbolic_factorize_complex_symmetric_matrix
   
   implicit          none
@@ -143,7 +146,7 @@
   !
   ! Our global communicator is a duplicate of the passed communicator
   !
-  call MPI_Comm_Dup(true_MPI_Comm_World, World_Comm, ierr)
+  call MPI_Comm_Dup(MPI_Comm_DFT, World_Comm, ierr)
   call mpi_comm_rank( World_Comm, mpirank, ierr )
   
   call timer("pexsi-ldos", 1)  
@@ -331,7 +334,7 @@
         info) 
   
   call check_info(info,"plan_initialize in LDOS")
-  call f_ppexsi_load_real_symmetric_hs_matrix(&
+  call f_ppexsi_load_real_hs_matrix(&
         plan,&
         options,&
         nrows,&
@@ -345,7 +348,7 @@
         SnzvalLocal,&
         info) 
   
-  call check_info(info,"load_real_sym_hs_matrix in LDOS")
+  call check_info(info,"load_real_hs_matrix in LDOS")
   
     call f_ppexsi_symbolic_factorize_complex_symmetric_matrix(&
          plan, &
@@ -378,14 +381,24 @@
         AnzvalLocal(loc+1) =  - broadening*Snzvallocal(i)
         loc = loc + 2
      enddo
-  
-     call f_ppexsi_selinv_complex_symmetric_matrix(&
+
+     block
+       ! Avoid complaints from compilers
+       use iso_c_binding, only: c_loc, c_f_pointer
+       complex(dp), pointer :: zval(:)
+       complex(dp), pointer :: invzval(:)
+
+       call c_f_pointer(c_loc(AnzvalLocal), zval, [nnzLocal])
+       call c_f_pointer(c_loc(AinvnzvalLocal), invzval, [nnzLocal])
+       
+       call f_ppexsi_selinv_complex_symmetric_matrix(&
           plan,&
           options,&
-          AnzvalLocal,&
-          AinvnzvalLocal,&
+          zval,   &           ! was: AnzvalLocal,&
+          invzval, &          ! was: AinvnzvalLocal,&
           info) 
-  
+     end block
+     
      call check_info(info,"selinv complex matrix in LDOS")
   
      ! Get DMnzvalLocal as 1/pi * Imag(Ainv...)
@@ -525,6 +538,6 @@
   end subroutine check_info 
   
   end subroutine get_LDOS_SI
-#endif
+
   end module m_pexsi_local_dos
 ! End of tangled code

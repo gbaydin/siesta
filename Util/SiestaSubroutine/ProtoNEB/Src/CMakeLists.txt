@@ -1,7 +1,7 @@
 #
 set(top_srcdir "${PROJECT_SOURCE_DIR}/Src")
 
-if (WITH_MPI)
+if (WITH_MPI AND NOT WITH_NO_MPI_INTERFACES)
 #
 # ProtoNEB: Uses the MPI dispatch
 #
@@ -17,14 +17,14 @@ add_executable(protoNEB
    ${top_srcdir}/init_output.f90
 )
 
-target_link_libraries(protoNEB ${PROJECT_NAME}-libsiesta)
+target_link_libraries(protoNEB libsiesta)
 
 install(
   TARGETS protoNEB
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
   )
 
-endif(WITH_MPI)
+endif()
 
 
 
