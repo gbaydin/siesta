@@ -129,7 +129,7 @@ CONTAINS
     implicit none
     character(len=*),  intent(in) :: label
 
-    character(len=120) :: task
+    character(len=120) :: task, override_command
     character(len=512) :: siesta_bin, siesta_bin_rel
     integer            :: resonance_id, siesta_nodes, envstat
     logical            :: lex
@@ -171,8 +171,19 @@ CONTAINS
 
         ! Start siesta process
         if ( siesta_nodes > 1 ) then
+          call get_environment_variable( "SIESTA_PARALLEL_COMMAND", &
+                                         value  = override_command, &
+                                         status = envstat )
+
+          if ( (envstat > 0) .or. (envstat < -1) ) then
+             write( override_command, * ) &
+               trim(parallel_command)//' -n ', siesta_nodes
+          endif
+          write(*,*) "Using '"//trim(override_command)//&
+                     "' for parallel excecution."
+
           write( task, * ) 'cd '//trim(resonance(resonance_id)%path)//' ; '//&
-                           trim(parallel_command)//' -n ', siesta_nodes, ' '//&
+                           trim(override_command)//&
                            trim(siesta_bin)//' < '//trim(label)//'.fdf > '//&
                            trim(label)//'.out &'
         else
