@@ -595,6 +595,26 @@ siesta_print_feature_info(
   )
 
 siesta_print_feature_info(
+  NAME pexsi
+  MSGON "The native PEXSI interface can be requested by"
+  "  Solution.Method PEXSI"
+  VARIABLES
+    PEXSI_ROOT
+    PEXSI_LINK_LIBRARIES
+    PEXSI_INCLUDE_DIRS
+  OPTION WITH_PEXSI
+  FOUND PEXSI_FOUND
+  TARGETS ${PROJECT_NAME}::pexsi
+  )
+
+siesta_print_feature_info(
+  NAME wannier90
+  MSGON "The on-the-fly wrapper interface to wannier90"
+  OPTION WITH_WANNIER90
+  TARGETS wrapper-wannier90::wrapper-wannier90
+  )
+
+siesta_print_feature_info(
   NAME DFTD3
   OPTION WITH_DFTD3
   MSGOFF

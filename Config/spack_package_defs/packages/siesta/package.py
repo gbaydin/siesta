@@ -28,6 +28,7 @@ class Siesta(CMakePackage):
     variant('dftd3', default=True,  description='Support for DFT-D3 corrections')
     variant('flook', default=True,  description='Use flook')
     variant('gridsp', default=False,  description='Use single-precision grid operations')
+    variant('elsi', default=False,  description='Use ELSI interface')
     variant('pexsi', default=False,  description='Use (native) PEXSI interface')
     variant('wannier90', default=False,  description='Use Wannier90 on-the-fly wrapper')
 
@@ -48,6 +49,7 @@ class Siesta(CMakePackage):
     depends_on('elpa@2020.05.001~openmp', when='+elpa')
     depends_on('fftw@3.3.0:', when='+fftw')
     depends_on('pexsi@2.0.0:', when='+pexsi')
+    depends_on('elsi@2.10.1:', when='+elsi')
 
     # Conflicts between dependency variants and SIESTA variants
 
@@ -58,8 +60,12 @@ class Siesta(CMakePackage):
     # If SIESTA uses libxc, then libgridxc has to have libxc support (not vice versa)
     conflicts('libgridxc~libxc', when='+libxc')
 
+    # If SIESTA does not use MPI, then libgridxc has to be compiled without MPI
+    conflicts('libgridxc+mpi', when='~mpi')
+
     # If SIESTA uses MPI, then libgridxc has to be compiled with MPI
     conflicts('libgridxc~mpi', when='+mpi')
+
 
     # Toolchain conflicts
     conflicts("%nvhpc", when="+flook", msg="Flook cannot be compiled (yet) with nvhpc")

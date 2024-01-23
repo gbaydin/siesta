@@ -4,10 +4,19 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+* Interface to the ELSI library of solvers, in "DM mode" (i.e.,
+  calling directly the integrated solvers that take H and S and return
+  DM and the EDM). Support for collinear spin and k-point sampling is
+  available (in fully parallel mode). The non-collinear spin case is
+  not yet supported.
+
 # 5.0.X versions
 
 
 ### Changes
+
+
+* Bring more up-to-date the interface to the CheSS library (experimental).
 
 * Add support for profiling with the NVTX tools by nVidia. The calls
   are overloaded on the timing interface.
