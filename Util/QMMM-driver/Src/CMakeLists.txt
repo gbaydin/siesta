@@ -62,7 +62,7 @@ list(
   ${top_srcdir}/coor.F
   ${top_srcdir}/densematrix.f90
   ${top_srcdir}/digcel.f
-  ${top_srcdir}/dynamics.f
+  ${top_srcdir}/dynamics.F
   ${top_srcdir}/fdf_extra.F90
   ${top_srcdir}/files.f
   ${top_srcdir}/fire_optim.F
@@ -147,7 +147,6 @@ list(
   ${top_srcdir}/timestamp.f90
   ${top_srcdir}/typecell.f
   ${top_srcdir}/uncell.f
-  ${top_srcdir}/units.f90
   ${top_srcdir}/vmb.F
   ${top_srcdir}/volcel.f
   ${top_srcdir}/write_md_record.F
@@ -205,6 +204,7 @@ target_link_libraries(
   ${PROJECT_NAME}-libncps
   ${PROJECT_NAME}-libpsop
   ${PROJECT_NAME}-libms
+  ${PROJECT_NAME}-libunits
   $<$<BOOL:${WITH_FLOOK}>:flook::flook>
   $<$<OR:$<BOOL:${WITH_NCDF}>,$<BOOL:${WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
   $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
