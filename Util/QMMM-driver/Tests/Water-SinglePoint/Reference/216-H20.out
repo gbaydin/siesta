@@ -6,7 +6,7 @@ PARALLEL version
 NetCDF support
 
 siesta-qmmm: Running in serial mode
->> Start of run:  16-JUN-2023  15:51:46
+>> Start of run:  23-JAN-2024  11:39:39
 
                            ****************************  
                            *  WELCOME TO SIESTA-QMMM  *  
@@ -104,15 +104,13 @@ Species number:   3 Atomic number:   -1 Label: MM (floating PAOs)
 coor:   Atomic-coordinates input format  =     Cartesian coordinates
 coor:                                          (in Angstroms)
 
-siesta: Atomic coordinates (Bohr) and species
-siesta:      0.00000   0.00000   0.00000  2        1
-siesta:      1.43052   1.10738   0.00000  1        2
-siesta:     36.36401   1.10738   0.00000  1        3
-siesta:      0.00000   4.72432   0.00000  3        4
-siesta:      1.43052   5.83170   0.00000  3        5
-siesta:     -1.43052   5.83170   0.00000  3        6
-
-siesta: System type = chain     
+siestaqmmm: Atomic coordinates (Bohr) and species
+siestaqmmm:      0.00000   0.00000   0.00000  2        1
+siestaqmmm:      1.43052   1.10738   0.00000  1        2
+siestaqmmm:     36.36401   1.10738   0.00000  1        3
+siestaqmmm:      0.00000   4.72432   0.00000  3        4
+siestaqmmm:      1.43052   5.83169   0.00000  3        5
+siestaqmmm:     -1.43052   5.83169   0.00000  3        6
 
 siesta: ******************** Simulation parameters ****************************
 siesta:
@@ -148,11 +146,12 @@ redata: Require H convergence for SCF               =   T
 redata: Hamiltonian tolerance for SCF               =     0.001000 eV
 redata: Require (free) Energy convergence for SCF   =   F
 redata: (free) Energy tolerance for SCF             =     0.000100 eV
+redata: Using DFT-D3 dispersion                     =   F
 redata: Using Saved Data (generic)                  =   F
 redata: Use continuation files for DM               =   F
 redata: Neglect nonoverlap interactions             =   F
 redata: Method of Calculation                       = Diagonalization
-redata: Electronic Temperature                      =   299.9869 K
+redata: Electronic Temperature                      =   299.9863 K
 redata: Fix the spin of the system                  =   F
 redata: Max. number of TDED Iter                    =        1
 redata: Number of TDED substeps                     =        3
@@ -162,30 +161,8 @@ redata:   Final MD time step                        =        1
 redata: Length of MD time step                      =     1.0000 fs
 redata: Initial Temperature of MD run               =   300.0000 K
 redata: Perform a MD quench                         =   F
-mix.SCF: Pulay mixing                            = Pulay
-mix.SCF:    Variant                              = stable
-mix.SCF:    History steps                        = 2
-mix.SCF:    Linear mixing weight                 =     0.250000
-mix.SCF:    Mixing weight                        =     0.250000
-mix.SCF:    SVD condition                        = 0.1000E-07
 redata: Save all siesta data in one NC              =   F
 redata: ***********************************************************************
-
-%block SCF.Mixers
-  Pulay
-%endblock SCF.Mixers
-
-%block SCF.Mixer.Pulay
-  # Mixing method
-  method pulay
-  variant stable
-
-  # Mixing options
-  weight 0.2500
-  weight.linear 0.2500
-  history 2
-%endblock SCF.Mixer.Pulay
-
 Total number of electrons:     0.000000
 Total ionic charge:     0.000000
 
@@ -198,9 +175,9 @@ qm-mm: Warning Block cutoff too large.
 siesta-qmmm: Total Free (Unconstrained) Atoms:      6
 write_lab: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
 siesta-qmmm: unit cell vectors (Ang) from siesta run:    
-   20.000000    0.000000    0.000000
-    0.000000   20.000000    0.000000
-    0.000000    0.000000   20.000000
+   20.000008    0.000000    0.000000
+    0.000000   20.000008    0.000000
+    0.000000    0.000000   20.000008
 
 
        ********************************
@@ -217,25 +194,25 @@ siesta_send_coordinates: cell (Bohr) =
 siesta_send_coordinates: rqm (Bohr) =
     0.000000    0.000000    0.000000
     1.430523    1.107380    0.000000
-   36.364014    1.107380    0.000000
+   36.364015    1.107380    0.000000
 siesta_send_coordinates: rlink (Bohr) =
 
  ##################################################
 
 siesta_receive_forces: label = ./216-H20.siesta
  ##################################################
-siesta_receive_forces: energy (Ry) =  -34.247144
+siesta_receive_forces: energy (Ry) =  -34.270539
 siesta_receive_forces: stress (Ry/Bohr**3) =
-   -0.000012   -0.000000    0.000000
-   -0.000000   -0.000015   -0.000000
+   -0.000013    0.000000    0.000000
+    0.000000   -0.000015   -0.000000
    -0.000000    0.000000   -0.000011
 siesta_receive_forces: forces (Ry/Bohr) =
-   -0.000000   -0.043712    0.000000
-    0.012701    0.024206   -0.000000
-   -0.012701    0.024206   -0.000000
-   -0.000000   -0.015385   -0.000000
-    0.000512    0.004918    0.000000
-   -0.000512    0.004918    0.000000
+    0.000000   -0.061204    0.000000
+    0.020772    0.033422   -0.000000
+   -0.020772    0.033422   -0.000000
+    0.000000   -0.016795   -0.000000
+    0.000587    0.005207    0.000000
+   -0.000587    0.005207    0.000000
 siesta-qmmm: AMBER MM Region Energy Components: /eV
 Bonds             =      0.0000006
 Angles            =      0.0000001
@@ -248,59 +225,59 @@ Non-bonded e. 1-4 =      0.0000000
 
 
 siesta-qmmm: Energy Decomposition (eV):
-Esiesta:       -465.959788
+Esiesta:       -466.274432
 Elj:              0.317723
 Esolv:           -0.001116
-Etot:         -465.643181
+Etot:         -465.957825
 
 qmmm: Atomic forces (eV/Ang):
-     1   -0.000000   -2.902522    0.000000
-     2    0.326562    0.622364   -0.000000
-     3   -0.326562    0.622364   -0.000000
-     4   -0.000000    1.387924   -0.000000
-     5    0.009767    0.124026    0.000000
-     6   -0.009767    0.124026    0.000000
+     1    0.000000   -3.352248    0.000000
+     2    0.534061    0.859319   -0.000000
+     3   -0.534061    0.859319   -0.000000
+     4    0.000000    1.351668   -0.000000
+     5    0.011700    0.131444    0.000000
+     6   -0.011700    0.131444    0.000000
 ----------------------------------------
-   Tot   -0.000000   -0.021819    0.000000
+   Tot    0.000000   -0.019054    0.000000
 ----------------------------------------
-   Max    2.902522
-   Res    0.794770    sqrt( Sum f_i^2 / 3N )
+   Max    3.352248
+   Res    0.917324    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    2.902522    constrained
+   Max    3.352248    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -1.81       -1.31       -1.64       -0.01        0.01        0.02
-(Free)E + p*V (eV/cell)        7.9125
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -1.87       -1.36       -1.64       -0.01        0.01        0.02
+(Free)E + p*V (eV/cell)        8.1006
 Target enthalpy (eV/cell)        0.0000
 
 siesta: Stress tensor (static) (eV/Ang**3):
-        -0.001121   -0.000000    0.000000
-        -0.000000   -0.000799   -0.000000
-        -0.000000    0.000000   -0.001000
+        -0.001158    0.000000    0.000000
+         0.000000   -0.000835   -0.000000
+        -0.000000    0.000000   -0.000997
 
-siesta: Pressure (static):          1.55896224  kBar
+siesta: Pressure (static):          1.59662184  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
-        -0.001128    0.000011    0.000006
-         0.000011   -0.000815   -0.000006
-         0.000006   -0.000006   -0.001024
+        -0.001165    0.000011    0.000006
+         0.000011   -0.000851   -0.000006
+         0.000006   -0.000006   -0.001021
 
-siesta: Pressure (total):          1.58466201  kBar
+siesta: Pressure (total):          1.62232152  kBar
 
-siesta: Temp_ion =     300.000 K
+siestaqmmm: Temp_ion =     297.828 K
 
-siesta-qmmm: Kinetic Energy (eV):    0.193882
+siesta-qmmm: Kinetic Energy (eV):    0.192486
 
-siesta-qmmm: Total Energy + Kinetic (eV): -465.449298
+siesta-qmmm: Total Energy + Kinetic (eV): -465.765339
 
-siesta-qmmm: System Temperature:     300.000 K
+siesta-qmmm: System Temperature:     297.828 K
 
 timer: CPU execution times (min):
 timer:  Routine       Calls   Time/call    Tot.time        %
-timer:  Siesta-qmm        1       0.261       0.261   100.00
+timer:  Siesta-qmm        1       0.163       0.163   100.00
 timer:  Setup             1       0.000       0.000     0.17
-timer:  IterMD            1       0.261       0.261    99.83
-timer:  Siesta            1       0.261       0.261    99.82
+timer:  IterMD            1       0.163       0.163    99.83
+timer:  Siesta            1       0.163       0.163    99.81
 timer:  QM-MMcoupl        1       0.000       0.000     0.00
 timer:  MMenergy          1       0.000       0.000     0.00
   
->> End of run:  16-JUN-2023  15:52:02
+>> End of run:  23-JAN-2024  11:39:49
