@@ -118,13 +118,6 @@ CONTAINS
 
       ! Open this side of pipes
       call open_pipes( trim(resonance(resonance_id)%path)//label )
-
-      if ( resonance_id > 1 ) then
-        inquire( file  = trim(resonance(resonance_id)%path)//'siesta', &
-                 exist = lex )
-        call system( 'rm -f '//trim(resonance(resonance_id)%path)//'siesta' )
-        call system( 'ln -s ../siesta '//trim(resonance(resonance_id)%path) )
-      endif
     enddo
   end subroutine create_fifos
 
@@ -137,42 +130,69 @@ CONTAINS
     character(len=*),  intent(in) :: label
 
     character(len=120) :: task
-    integer            :: resonance_id, siesta_nodes
+    character(len=512) :: siesta_bin, siesta_bin_rel
+    integer            :: resonance_id, siesta_nodes, envstat
     logical            :: lex
 
     ! set processor number for the QM siesta calculation
     siesta_nodes = fdf_integer( 'NumberMPInodes', 1 )
 
-    do resonance_id = 1, num_resonances
-      if ( launch_siesta_flag ) then
+    if ( launch_siesta_flag ) then
+
+      call get_environment_variable( "SIESTA", value = siesta_bin, &
+                                     status = envstat )
+
+      if ( envstat > 0 ) then
+        write(*,*) "SIESTA environment variable not found when attempting "//&
+                   "to launch siesta."
+        write(*,*) "Defaulting to ./siesta in the working directory."
+        siesta_bin     = "./siesta"
+        siesta_bin_rel = "../siesta"
+      elseif ( envstat < -1 ) then
+        write(*,*) "Error while reading SIESTA environment variable."
+        write(*,*) "Defaulting to ./siesta in the working directory."
+        siesta_bin     = "./siesta"
+        siesta_bin_rel = "../siesta"
+      else
+        write(*,*) "SIESTA environment variable set to "//trim(siesta_bin)
+        siesta_bin_rel = siesta_bin
+      endif
+
+      do resonance_id = 1, num_resonances
         if ( resonance_id > 1 ) then
           inquire( file = trim(resonance(resonance_id)%path)//'siesta', &
                    exist = lex )
-          call system( 'rm -f '//trim(resonance(resonance_id)%path)//'siesta' )
-          call system( 'ln -s ../siesta '//trim(resonance(resonance_id)%path) )
+          if (lex) &
+            call system( 'rm -f '//trim(resonance(resonance_id)%path)//'siesta')
+
+          call system( 'ln -s '//trim(siesta_bin_rel)//' '//&
+                       trim(resonance(resonance_id)%path) )
         endif
 
         ! Start siesta process
         if ( siesta_nodes > 1 ) then
-          write( task, * ) 'cd '//trim(resonance(resonance_id)%path)//&
-                           ' ; '//trim(parallel_command)//' -n ', &
-                           siesta_nodes, ' ./siesta < ', trim(label)//&
-                           '.fdf > ', trim(label)//'.out &'
+          write( task, * ) 'cd '//trim(resonance(resonance_id)%path)//' ; '//&
+                           trim(parallel_command)//' -n ', siesta_nodes, ' '//&
+                           trim(siesta_bin)//' < '//trim(label)//'.fdf > '//&
+                           trim(label)//'.out &'
         else
-          write( task, * ) 'cd '//trim(resonance(resonance_id)%path)//&
-                           ' ; ./siesta < ', &
-                           trim(label)//'.fdf > ', trim(label)//'.out &'
+          write( task, * ) 'cd '//trim(resonance(resonance_id)%path)//' ; '//&
+                           trim(siesta_bin)//' < '//trim(label)//'.fdf > '//&
+                           trim(label)//'.out &'
         endif
 
         call system( task )
         write( * , fmt = '(A,I4,A)' ) &
           'SIESTA has been launched on ', siesta_nodes, ' procs'
         call pxfflush( 6 )
-      else
+      enddo
+
+    else
+      do resonance_id = 1, num_resonances
         call system( 'echo 0 > '//trim(resonance(resonance_id)%path)//&
                      'start_siesta' )
-      endif
-    enddo
+      enddo
+    endif
 
   end subroutine siesta_launch
 
