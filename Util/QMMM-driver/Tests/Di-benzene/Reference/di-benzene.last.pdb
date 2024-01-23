@@ -1,0 +1,25 @@
+CRYST1   14.877   15.565   10.584  90.00  90.00  90.00 P 1           1
+ATOM      1  C   STO A   1      13.674   0.201   4.416
+ATOM      2  C   STO A   2       0.027   0.886   4.416
+ATOM      3  C   STO A   3       1.250   0.178   4.416
+ATOM      4  C   STO A   4      13.687  14.357   4.416
+ATOM      5  C   STO A   5       0.032  13.646   4.416
+ATOM      6  C   STO A   6       1.282  14.321   4.416
+ATOM      7  H   STO A   7      12.715   0.757   4.416
+ATOM      8  H   STO A   8      12.737  13.793   4.416
+ATOM      9  H   STO A   9      14.817  12.546   4.416
+ATOM     10  H   STO A  10       0.045   1.991   4.416
+ATOM     11  H   STO A  11       2.159   0.803   4.416
+ATOM     12  C#  GRAPC   1       5.032  13.557   4.416
+ATOM     13  C#  GRAPC   2       5.036  12.139   4.416
+ATOM     14  C#  GRAPC   3       3.802  11.441   4.416
+ATOM     15  C#  GRAPC   4       2.572  12.155   4.416
+ATOM     16  C#  GRAPC   5       2.554  13.582   4.416
+ATOM     17  C#  GRAPC   6       3.803  14.273   4.416
+ATOM     18  H#  GRAHC   7       5.971  14.095   4.416
+ATOM     19  H#  GRAHC   8       5.970  11.597   4.416
+ATOM     20  H#  GRAHC   9       3.799  10.359   4.416
+ATOM     21  H#  GRAHC  10       1.667  11.573   4.416
+ATOM     22  H#  GRAHC  11       3.861  15.347   4.416
+ATOM     23  H   LA  A   1       2.272  13.746   4.416
+END
