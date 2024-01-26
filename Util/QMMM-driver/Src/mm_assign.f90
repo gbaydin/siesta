@@ -25,6 +25,7 @@ contains
     use fdf       , only : fdf_boolean
     use graphite_m, only : find_graphite_layers
     use m_qmmm_fdf, only : fdf_block_qmmm
+    use fdf       , only : fdf_get, fdf_deprecated
     use qmmm_pbc  , only : get_lattice_type
     use sys       , only : die
     use units     , only : Ang
@@ -130,6 +131,8 @@ contains
     rmm(1:3,1:na_mm) = rmm(1:3,1:na_mm) * Ang
 
     ! Read cutoff radii for different sections of the code.
+
+    call fdf_deprecated('CutoffRadius', 'X.Cutoff')
     if ( fdf_block_qmmm( 'CutOffRadius', iunit ) ) then
       read( iunit, *, iostat = ios ) ch1, rcut_qm
       read( iunit, *, iostat = ios ) ch1, rcut_qmmm
@@ -137,10 +140,11 @@ contains
       read( iunit, *, iostat = ios ) ch1, radbloqmmm
 
       if ( ios /= 0 ) call die( "mm_assign: Problems reading cut-off radii." )
-    else
-      write( 6, '(a)' ) "mm_assign: WARNING: CutOffRadius block not found."
-      write( 6, '(a)' ) "mm_assign: WARNING: using defaults for cut-off radii."
     endif
+    rcut_qm    = fdf_get( 'QMMM.DensityCut', rcut_qm   , 'Bohr' )
+    rcut_mm    = fdf_get( 'MM.Cutoff'   , rcut_mm   , 'Ang' )
+    rcut_qmmm  = fdf_get( 'QMMM.Cutoff' , rcut_qmmm , 'Ang' )
+    radbloqmmm = fdf_get( 'Block.Cutoff', radbloqmmm, 'Ang' )
 
     rcut = max( rcut_mm, rcut_qmmm )
 

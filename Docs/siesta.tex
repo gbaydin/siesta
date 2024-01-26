@@ -15388,20 +15388,31 @@ Please see the separate \tbtrans\ manual
 
   \end{fdfentry}
 
-  \begin{fdflogicalF}{QMMM.IncludeQmQmVDW}
-    Add the classical Lennard-Jones interaction for atoms within the QM region,
-    i.e. between QM atoms. This is not compatible with Grimme's dispersion
-    corrections such as DFT-D2 or DFT-D3.
-  \end{fdflogicalF}
-
   \begin{fdfentry}{CoulombType}[string]<$'ewald'$>
     Sets the type of description for coulomb interactions in MM-MM and QM-MM
     interactions. Can be either "ewald" or "cut-off".
   \end{fdfentry}
 
+  \begin{fdfentry}{MM.Cutoff}[length]<$0.8,\mathrm{Ang}$>
+    For MM-MM interactions. When Ewald summations are used, this will also be
+    the value for \fdf{QMMM.Ewald.Rcut}.
+  \end{fdfentry}
+
+  \begin{fdfentry}{Block.Cutoff}[length]<$100.0,\mathrm{Ang}$>
+    If given a value of 99.0 Ang or below, MM atoms that are further than a
+    \fdf{Block.Cutoff} distance from the QM region will be frozen and prevented from
+    moving during the molecular dynamics.
+  \end{fdfentry}
+
   \begin{fdflogicalF}{CenterQMSystem}
     At every MD step, re-center the entire system on the geometrical center for
     the QM region.
+  \end{fdflogicalF}
+
+  \begin{fdflogicalF}{QMMM.IncludeQmQmVDW}
+    Add the classical Lennard-Jones interaction for atoms within the QM region,
+    i.e. between QM atoms. This is not compatible with Grimme's dispersion
+    corrections such as DFT-D2 or DFT-D3.
   \end{fdflogicalF}
 
   \begin{fdflogicalF}{LaunchSiesta}
