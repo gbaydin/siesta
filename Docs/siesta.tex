@@ -7550,7 +7550,7 @@ Note that the native interface in \siesta\ for an older version of the
 PEXSI solver is still available (\texttt{-DWITH\_PEXSI=ON}).
 
 There is also native support for the ELPA library (\texttt{-DWITH\_ELPA=ON}), which
-can coexist with the ELSI interface if ELSI has been compiled with (the same) 
+can coexist with the ELSI interface if ELSI has been compiled with (the same)
 external ELPA library.  The native OMM interface in
 \siesta\ (enabled by default) has no coexistence problems with ELSI.
 
@@ -7596,7 +7596,7 @@ ELSI manual:
   precision, with only a final one or two in double precision, to
   achieve the standard results. The use of this option increases
   performance significantly.
-  
+
 \end{fdfentry}
 
 \begin{fdfentry}{ELSI!ELPA!Autotune}[integer]<0>
@@ -7695,7 +7695,7 @@ to many thousands of cores.
 It can be downloaded and installed freely from
 \url{https://launchpad.net/chess} (but note that this version might
 not be compatible with the latest versions of the BigDFT lower-level libraries
-on which it depends. 
+on which it depends.
 
 Note that this is still an experimental feature. Feedback is welcome.
 
@@ -15294,6 +15294,158 @@ Please see the separate \tbtrans\ manual
   Can be either "inet" (for TCP/IP sockets) or "unix" for local sockets.
 
  \end{fdfentry}
+
+
+ \subsection{The in-house QM/MM driver}
+ \subsubsection{Running the driver}
+ \siesta\ comes with a simple Molecular Mechanics program to use as the
+ main driver for QM/MM simulations. As an additional input for this program,
+ one needs to provide an extra "amber.parm" parameter file which contains
+ all of the AMBER forcefield parameters needed for the classical part. There
+ are a few examples provided in /Util/QMMM-driver/Tests.
+
+ This driver can be used in two ways to communicate with siesta:
+\begin{itemize}
+  \item Launching both the driver and \siesta\ as different processes:
+
+  \begin{shellexample}
+    siesta_qmmm < driver_input.fdf > driver_out.out &
+    siesta_qmmm < siesta_input.fdf > siesta_out.out
+  \end{shellexample}
+
+  Note that two separate input files are needed, one for the driver and
+  one for \siesta\ .
+
+  \item Launching \siesta\ as a subprocess from the driver, using
+  the \fdf{LaunchSiesta} option. In this case, a separate \siesta\ input
+  file is not needed, and the driver will pass along the options present
+  in its own fdf file.
+\end{itemize}
+
+  Communications are done via pipes (see previous section), and if \siesta\
+  is launched independently (first option above), the following block is
+  necessary on the \siesta\ input file:
+
+  \begin{shellexample}
+    QMMM.Driver.QMRegionFile {label}.siesta.coords
+    QMMM.Driver.MMChargeFile {label}.siesta.pc
+    QMMM.Driver.ForceOutFile {label}.siesta.forces
+  \end{shellexample}
+
+  Replace \{label\} for the system label you are using in the QMMM driver.
+
+  \subsubsection{QM/MM driver-specific options}
+  The driver inherits from \siesta\ most of the options related to system
+  description and molecular dynamics, thus variables such as \fdf{NumberOfAtoms}
+  will remain the same.
+
+  However, there are a few driver-specific options.
+
+  \begin{fdfentry}{SoluteAtomTypes}[block]
+    This block contains the MM identities for atoms in the QM region. This
+    is only relevant for Lennard-Jones interactions. Atoms must be in the
+    same order as in the \fdf{AtomicCoordinatesAndAtomicSpecies} block. For
+    example, for a single water molecule in the QM region:
+
+    \begin{shellexample}
+      %block SoluteAtomTypes
+        OW
+        HW
+        HW
+      %endblock SoluteAtomTypes
+    \end{shellexample}
+
+    The atom types (OW, HW) must coincide with the information available in the
+    amber.parm file.
+
+  \end{fdfentry}
+
+
+  \begin{fdfentry}{NumberOfSolventAtoms}[integer]<$0$>
+    The number of classical MM atoms in the system (not counting link atoms).
+  \end{fdfentry}
+
+  \begin{fdfentry}{SolventInput}[block]
+    This block contains names and coordinates for MM atoms. It follows a
+    structure similar to that of a PDB file, thus making it easier to copy
+    from an available PDB:
+
+    \begin{shellexample}
+      %block SolventInput
+        ATOM      1  O   HOH     1     11.610  15.591  10.441
+        ATOM      2  H1  HOH     1     10.681  15.570  10.811
+        ATOM      3  H2  HOH     1     11.621  15.201   9.521
+        ATOM      4  O   HOH     2     11.560  12.061   0.651
+        ATOM      5  H1  HOH     2     11.911  11.890   1.571
+        ATOM      6  H2  HOH     2     10.681  11.610   0.530
+      %endblock SolventInput
+    \end{shellexample}
+
+    It begins with a single word, followed by the atom index, then the
+    atom name, then the residue name and the residue index, and finally the X,
+    Y, and Z coordinates. Both indices start from 1. \textbf{Residue and atom
+    names must coincide with the information present in the amber.parm file}.
+
+  \end{fdfentry}
+
+  \begin{fdflogicalF}{QMMM.IncludeQmQmVDW}
+    Add the classical Lennard-Jones interaction for atoms within the QM region,
+    i.e. between QM atoms. This is not compatible with Grimme's dispersion
+    corrections such as DFT-D2 or DFT-D3.
+  \end{fdflogicalF}
+
+  \begin{fdfentry}{CoulombType}[string]<$'ewald'$>
+    Sets the type of description for coulomb interactions in MM-MM and QM-MM
+    interactions. Can be either "ewald" or "cut-off".
+  \end{fdfentry}
+
+  \begin{fdflogicalF}{CenterQMSystem}
+    At every MD step, re-center the entire system on the geometrical center for
+    the QM region.
+  \end{fdflogicalF}
+
+  \begin{fdflogicalF}{LaunchSiesta}
+    Launch \siesta\ as a subprocess for the QMMM driver. This avoids the need
+    to run separate processes. By default, the driver will look for a \siesta\
+    excecutable in the working directory, but a different location can be
+    provided using the SIESTA environment variable. For example:
+
+    \begin{shellexample}
+      SIESTA=path/to/siesta/bin  \
+        siesta_qmmm < driver_input.fdf > driver_out.out
+    \end{shellexample}
+
+    SIESTA\_PARALLEL\_COMMAND can be combined with the SIESTA environment variable,
+    see \fdf{MPICommand}.
+  \end{fdflogicalF}
+
+  \begin{fdfentry}{NumberMPInodes}[integer]<$1$>
+    When using \fdf{LaunchSiesta}, this option can be used to choose the amount
+    of CPUs used for \siesta\ itself (the driver always runs in serial). When
+    set to 1, \fdf{MPICommand} will be ignored.
+
+    This option can be overridden with the SIESTA\_PARALLEL\_COMMAND environment
+    variable (see \fdf{MPICommand}).
+  \end{fdfentry}
+
+  \begin{fdfentry}{MPICommand}[string]<$'mpirun'$>
+    When using \fdf{LaunchSiesta}, this option can be used to choose a different
+    program for parallelization, for example 'srun'.
+
+    This can be overridden with the SIESTA\_PARALLEL\_COMMAND environment
+    variable. In that case, SIESTA\_PARALLEL\_COMMAND must contain all of the
+    information needed for the MPI launcher (e.g., the number of CPUs). This
+    can be used as follows:
+
+    \begin{shellexample}
+      SIESTA_PARALLEL_COMMAND="srun -n 8" \
+        siesta_qmmm < driver_input.fdf > driver_out.out
+    \end{shellexample}
+
+    SIESTA\_PARALLEL\_COMMAND can be combined with the SIESTA environment variable,
+    see \fdf{LaunchSiesta}.
+  \end{fdfentry}
+
 
 \section{ANALYSIS TOOLS}
 
