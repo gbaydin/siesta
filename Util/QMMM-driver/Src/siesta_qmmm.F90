@@ -23,7 +23,7 @@ program SIESTA_QMMM
   !! Modules that come from SIESTA.
   use alloc               , only : re_alloc, de_alloc
   use atomlist            , only : amass
-  use fdf                 , only : fdf_shutdown, fdf_get
+  use fdf                 , only : fdf_shutdown, fdf_get, fdf_deprecated
   use files               , only : slabel
   use qmmm_fsiesta        , only : siesta_units, siesta_quit, create_fifos, &
                                    siesta_send_coordinates, &
@@ -366,9 +366,18 @@ program SIESTA_QMMM
   writeipl  = fdf_get( 'WriteIniParLas', .false. )
 
   ! Variables related to the smooth of the MM potential
+  call fdf_deprecated('SmoothPotential','QMMM.SmoothElectrode')
+  call fdf_deprecated('ElectrodeLength','QMMM.SmoothElectrode.Electrode')
+  call fdf_deprecated('SmoothLength'   ,'QMMM.SmoothElectrode.Smooth')
+
   smoothpotential  = fdf_get( 'SmoothPotential', .false. )
+  smoothpotential  = fdf_get( 'QMMM.SmoothElectrode', smoothpotential )
   electrode_length = fdf_get( 'ElectrodeLength', 5.0_dp, 'Bohr' )
+  electrode_length = fdf_get( 'QMMM.SmoothElectrode.Electrode', &
+                              electrode_length, 'Bohr' )
   smooth_length    = fdf_get( 'SmoothLength'   , 5.0_dp, 'Bohr' )
+  smooth_length    = fdf_get( 'QMMM.SmoothElectrode.Smooth', &
+                              smooth_length, 'Bohr' )
 
   ! Read simulation data
   call read_siesta_qmmm_options( )
