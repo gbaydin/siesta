@@ -408,7 +408,7 @@ program SIESTA_QMMM
 
   ! Read the Coulomb type cut-off (non-periodic) or ewald (periodic) for the MM
   ! potential and QM/MM interaction calculation.
-  coulombtype = fdf_get( 'Coulombtype', 'cut-off' )
+  coulombtype = fdf_get( 'Coulombtype', 'ewald' )
   call ewald_coeff( rcortemm, ewald_alpha, kewald_cutoff )
   if ( (.not. qm) .and. mm ) then
     call write_input_debug( na_mm, na_qm, nspec, isa_qm, rclas, ucell, .true. )
