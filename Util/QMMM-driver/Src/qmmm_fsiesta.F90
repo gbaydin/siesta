@@ -183,7 +183,7 @@ CONTAINS
                      "' for parallel excecution."
 
           write( task, * ) 'cd '//trim(resonance(resonance_id)%path)//' ; '//&
-                           trim(override_command)//&
+                           trim(override_command)//' '//&
                            trim(siesta_bin)//' < '//trim(label)//'.fdf > '//&
                            trim(label)//'.out &'
         else
