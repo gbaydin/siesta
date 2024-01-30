@@ -282,6 +282,7 @@ program SIESTA_QMMM
   debug = fdf_get( 'SolventDebug', .false. )
   linkatom = .false.
 
+  call allocate_link_arrays() ! Allocates arrays as size-0.
   if ( qm .and. (.not. mm) ) then
     allocate( resonance(num_resonances) )
     resonance(1)%path   = './'
@@ -320,6 +321,7 @@ program SIESTA_QMMM
       enddo
 
       ! Allocate LinkAtom variables
+      call deallocate_link_arrays()
       call allocate_link_arrays()
 
       ! Sets parameters for all LinkAtoms
@@ -419,7 +421,8 @@ program SIESTA_QMMM
   ! potential and QM/MM interaction calculation.
   coulombtype = fdf_get( 'Coulombtype', 'ewald' )
   call ewald_coeff( rcortemm, ewald_alpha, kewald_cutoff )
-  call libsiesta_init( na_qm, na_mm, numlink, num_resonances, isa_qm, rclas, rlink )
+  call libsiesta_init( na_qm, na_mm, numlink, num_resonances, isa_qm, &
+                       rclas, rlink )
 
   if ( natot /= na_u-numlink ) then
     write(*,*)'natot= '  , natot

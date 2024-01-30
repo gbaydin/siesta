@@ -10,7 +10,8 @@ module qmmm_struct_init_m
   public :: qmmm_struct_init
 
 contains
-  subroutine qmmm_struct_init( na_qm, na_mm, numlink, nreso, isa_qm, rclas, rlink )
+  subroutine qmmm_struct_init( na_qm, na_mm, numlink, nreso, isa_qm, rclas, &
+                               rlink )
     use alloc         , only : re_alloc, de_alloc
     use atomlist      , only : elem, iza
     use atm_types     , only : nspecies
@@ -47,7 +48,7 @@ contains
       !! Positions for linkatoms.
 
     real(dp), external :: volcel
-    external           :: iozm, coor
+    external           :: iozm
 
     character(len=22) :: dyntyp
     character(len=60) :: restart_file

@@ -59,7 +59,7 @@ list(
   ${top_srcdir}/conjgr.f
   ${top_srcdir}/conjgr_old.f
   ${top_srcdir}/constr.f
-  ${top_srcdir}/coor.F
+  #${top_srcdir}/coor.F
   ${top_srcdir}/densematrix.f90
   ${top_srcdir}/digcel.f
   ${top_srcdir}/dynamics.F

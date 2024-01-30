@@ -31,8 +31,8 @@ contains
     use qmmm_struct_init_m, only : qmmm_struct_init
     use siesta_cmlsubs    , only : siesta_cml_init
     use siesta_geom       , only : na_u, ucell, shape, xa, va, isa
-    use siesta_options    , only : idyn, tempinit, sname, nmove, &
-                                   charnet, ia1, ia2, ifinal, istart
+    use siesta_options    , only : idyn, tempinit, nmove, charnet, ia1, ia2, &
+                                   ifinal, istart
     use sys               , only : die, bye
     use zmatrix           , only : lUseZmatrix, &
                                    write_canonical_ucell_and_Zmatrix
@@ -53,7 +53,6 @@ contains
     real(dp), intent(in) :: rlink(nreso,3,numlink)
       !! Positions for linkatoms.
 
-    integer :: ispec
     logical :: atmonly, struct_only
 
     IOnode = ( Node == 0 )
@@ -92,8 +91,11 @@ contains
     call inittwobody( )
 
     ! Initialize pseudopotentials and atomic orbitals
-    call read_chemical_types( )
-    nspecies = number_of_species() +1
+    nspecies = 1
+    if ( na_qm > 0 ) then
+      call read_chemical_types( )
+      nspecies = number_of_species() +1
+    endif
     allocate( species(nspecies) )
 
     call update_chemical_types( )
@@ -215,6 +217,8 @@ contains
         chemical_list(ispec)%z            = backup_list(ispec)%z
       enddo
       deallocate(backup_list)
+    else
+      allocate( chemical_list(1) )
     endif
 
     ispec = nspec_old +1
