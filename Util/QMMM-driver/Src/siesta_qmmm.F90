@@ -259,11 +259,11 @@ program SIESTA_QMMM
   call re_alloc( Em, 1, na_qm+na_mm, 'Em', 'siesta_qmmm' )
   call re_alloc( Rm, 1, na_qm+na_mm, 'Rm', 'siesta_qmmm' )
 
+  nullify( atxres )
   if ( mm ) then
     blockqmmm = 0
     listqmmm  = 0
 
-    nullify( atxres )
     call re_alloc( atxres, 1, 200000, 'atxres', 'siesta_qmmm')
     call mm_assign( na_qm, na_mm, nroaa, Em, Rm, attype, pc, mm_connectivity, &
                     aaname, atname, aanum, qmattype, rmm, graph_layer,        &
@@ -421,6 +421,8 @@ program SIESTA_QMMM
   ! potential and QM/MM interaction calculation.
   coulombtype = fdf_get( 'Coulombtype', 'ewald' )
   call ewald_coeff( rcortemm, ewald_alpha, kewald_cutoff )
+
+  ! Initialize missing stuff needed for Siesta-embedded routines.
   call libsiesta_init( na_qm, na_mm, numlink, num_resonances, isa_qm, &
                        rclas, rlink )
 

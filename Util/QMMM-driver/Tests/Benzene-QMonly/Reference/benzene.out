@@ -1,0 +1,433 @@
+QMMM-driver Version: QMMM_DRIVER_VERSION
+Siesta Library Version: SIESTA_VERSION
+Architecture  : SIESTA_ARCH
+Compiler flags: FFLAGS
+PARALLEL version
+NetCDF support
+
+siesta-qmmm: Running in serial mode
+>> Start of run:  30-JAN-2024  15:48:51
+
+                           ****************************  
+                           *  WELCOME TO SIESTA-QMMM  *  
+                           ****************************  
+
+qmmm_reinit: Reading from standard input
+************************** Dump of input data file.****************************
+SystemName       benzene
+SystemLabel      benzene
+# Global system
+NetCharge 0.0
+# MD Options
+MD.TypeOfRun         cg
+MD.NumCGsteps         2
+MD.VariableCell       F
+MD.MaxForceTol        0.01 eV/Ang
+# Output Options
+WriteCoordinates   10
+WriteForces        T
+WriteCoorStep      T
+WriteMDHistory     T
+WriteCoorXmol      T
+WriteDenchar       T
+# QMMM Interaction
+%block CutOffRadius
+   QM        1.D-6
+   QMMM      10.0D0
+   MM        10.0D0
+   BLO     1000.0D0
+%endblock CutOffRadius
+# QM Region
+NumberOfAtoms    12
+NumberOfSpecies  2
+%block ChemicalSpeciesLabel
+ 1   1  H
+ 2   6  C
+%endblock ChemicalSpeciesLabel
+LatticeConstant   1.0 Ang
+%block LatticeVectors
+15.0     0.0     0.0
+ 0.0    15.0     0.0
+ 0.0     0.0    10.0
+%endblock LatticeVectors
+AtomicCoordinatesFormat  Ang
+%block AtomicCoordinatesAndAtomicSpecies
+   3.668  5.768  0.000   2
+   4.899  6.450  0.000   2
+   6.118  5.739  0.000   2
+   3.686  4.361  0.000   2
+   4.908  3.655  0.000   2
+   6.174  4.313  0.000   2
+   2.711  6.324  0.000   1
+   2.736  3.792  0.000   1
+   4.805  2.555  0.000   1
+   4.922  7.557  0.000   1
+   7.023  6.374  0.000   1
+   7.425  3.585  0.000   1
+%endblock AtomicCoordinatesAndAtomicSpecies
+%block SoluteAtomTypes
+C#
+C#
+C#
+C#
+C#
+C#
+H#
+H#
+H#
+H#
+H#
+H#
+%endblock SoluteAtomTypes
+## MM Region
+NumberOfSolventAtoms 0
+************************** End of input data file.*****************************
+
+qmmm_reinit: -----------------------------------------------------------------------
+qmmm_reinit: System Name: benzene
+qmmm_reinit: -----------------------------------------------------------------------
+qmmm_reinit: System Label: benzene                                                                                                                                                                                                                         
+qmmm_reinit: -----------------------------------------------------------------------
+
+read: *************************************************************************
+
+read: *************************************************************************
+qmmm_read: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
+qmmm_read: Total number of electrons        =    30
+
+siesta-qmmm: Running with no MM atoms
+read: Write coordinates each           =    10  steps
+read: MM x QM steps                    =     1
+read: *************************************************************************
+
+ --- Initializing libsiesta data structures --- 
+
+
+* Running in serial mode with MPI.
+Species number:   1 Atomic number:    1 Label: H
+Species number:   2 Atomic number:    6 Label: C
+
+
+siestaqmmm: Atomic coordinates (Bohr) and species
+siestaqmmm:      6.93152  10.89994   0.00000  2        1
+siestaqmmm:      9.25777  12.18873   0.00000  2        2
+siestaqmmm:     11.56134  10.84514   0.00000  2        3
+siestaqmmm:      6.96553   8.24110   0.00000  2        4
+siestaqmmm:      9.27478   6.90695   0.00000  2        5
+siestaqmmm:     11.66717   8.15039   0.00000  2        6
+siestaqmmm:      5.12305  11.95063   0.00000  1        7
+siestaqmmm:      5.17029   7.16584   0.00000  1        8
+siestaqmmm:      9.08013   4.82825   0.00000  1        9
+siestaqmmm:      9.30123  14.28066   0.00000  1       10
+siestaqmmm:     13.27155  12.04511   0.00000  1       11
+siestaqmmm:     14.03122   6.77467   0.00000  1       12
+
+siesta: ******************** Simulation parameters ****************************
+siesta:
+siesta: The following are some of the parameters of the simulation.
+siesta: A complete list of the parameters used, including default values,
+siesta: can be found in file out.fdf
+siesta:
+redata: Long output                                 =   F
+redata: Number of Atomic Species                    =        3
+redata: Charge density info will appear in .RHO file
+redata: Write Mulliken Pop.                         = NO
+redata: Matel table size (NRTAB)                    =     1024
+redata: Mesh Cutoff                                 =   300.0000 Ry
+redata: Net charge of the system                    =     0.0000 |e|
+redata: Min. number of SCF Iter                     =        0
+redata: Max. number of SCF Iter                     =     1000
+redata: SCF convergence failure will abort job
+redata: SCF mix quantity                            = Hamiltonian
+redata: Mix DM or H after convergence               =   F
+redata: Recompute H after scf cycle                 =   F
+redata: Mix DM in first SCF step                    =   T
+redata: Write Pulay info on disk                    =   F
+redata: New DM Occupancy tolerance                  = 0.000000000001
+redata: No kicks to SCF
+redata: DM Mixing Weight for Kicks                  =     0.5000
+redata: Require Harris convergence for SCF          =   F
+redata: Harris energy tolerance for SCF             =     0.000100 eV
+redata: Require DM convergence for SCF              =   T
+redata: DM tolerance for SCF                        =     0.000100
+redata: Require EDM convergence for SCF             =   F
+redata: EDM tolerance for SCF                       =     0.001000 eV
+redata: Require H convergence for SCF               =   T
+redata: Hamiltonian tolerance for SCF               =     0.001000 eV
+redata: Require (free) Energy convergence for SCF   =   F
+redata: (free) Energy tolerance for SCF             =     0.000100 eV
+redata: Using DFT-D3 dispersion                     =   F
+redata: Using Saved Data (generic)                  =   F
+redata: Use continuation files for DM               =   T
+redata: Neglect nonoverlap interactions             =   F
+redata: Method of Calculation                       = Diagonalization
+redata: Electronic Temperature                      =   299.9863 K
+redata: Fix the spin of the system                  =   F
+redata: Max. number of TDED Iter                    =        1
+redata: Number of TDED substeps                     =        3
+redata: Dynamics option                             = CG coord. optimization
+redata: Variable cell                               =   F
+redata: Use continuation files for CG               =   F
+redata: Max atomic displ per move                   =     0.1058 Ang
+redata: Maximum number of optimization moves        =        2
+redata: Force tolerance                             =     0.0100 eV/Ang
+redata: Save all siesta data in one NC              =   F
+redata: ***********************************************************************
+Total number of electrons:     0.000000
+Total ionic charge:     0.000000
+write_lab: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
+siesta-qmmm: unit cell vectors (Ang) from siesta run:    
+   15.000000    0.000000    0.000000
+    0.000000   15.000000    0.000000
+    0.000000    0.000000   10.000000
+
+
+       ********************************
+         siesta-qmmm:  Begin Step=        0
+       ********************************
+
+
+
+siesta_send_coordinates: label = ./benzene.siesta
+siesta_send_coordinates: cell (Bohr) =
+   28.345892    0.000000    0.000000
+    0.000000   28.345892    0.000000
+    0.000000    0.000000   18.897261
+siesta_send_coordinates: rqm (Bohr) =
+    6.931515   10.899940    0.000000
+    9.257768   12.188734    0.000000
+   11.561344   10.845138    0.000000
+    6.965530    8.241096    0.000000
+    9.274776    6.906949    0.000000
+   11.667169    8.150389    0.000000
+    5.123048   11.950628    0.000000
+    5.170291    7.165841    0.000000
+    9.080134    4.828250    0.000000
+    9.301232   14.280660    0.000000
+   13.271547   12.045114    0.000000
+   14.031216    6.774668    0.000000
+siesta_send_coordinates: rlink (Bohr) =
+
+ ##################################################
+
+siesta_receive_forces: label = ./benzene.siesta
+ ##################################################
+siesta_receive_forces: energy (Ry) =  -75.745872
+siesta_receive_forces: stress (Ry/Bohr**3) =
+    0.000030   -0.000017   -0.000000
+   -0.000017    0.000011   -0.000000
+    0.000000   -0.000000   -0.000000
+siesta_receive_forces: forces (Ry/Bohr) =
+    0.000086    0.000250    0.000000
+   -0.004748   -0.002376    0.000000
+    0.027386   -0.008237    0.000000
+   -0.000366    0.005009    0.000000
+    0.020173   -0.018920    0.000000
+    0.090161   -0.052410    0.000000
+    0.001161   -0.000755   -0.000000
+    0.002047    0.000030   -0.000000
+    0.013975   -0.004404   -0.000000
+    0.001058   -0.001777   -0.000000
+    0.010012   -0.010348   -0.000000
+   -0.161048    0.093859   -0.000000
+
+
+siesta-qmmm: Energy Decomposition (eV):
+Esiesta:      -1030.575092
+Etot:        -1030.575092
+
+siesta-qmmm: Total Free (Unconstrained) Atoms:     12
+
+qmmm: Atomic forces (eV/Ang):
+     1    0.002209    0.006420    0.000000
+     2   -0.122089   -0.061086    0.000000
+     3    0.704111   -0.211791    0.000000
+     4   -0.009400    0.128786    0.000000
+     5    0.518673   -0.486450    0.000000
+     6    2.318134   -1.347528    0.000000
+     7    0.029858   -0.019417   -0.000000
+     8    0.052639    0.000778   -0.000000
+     9    0.359316   -0.113231   -0.000000
+    10    0.027196   -0.045686   -0.000000
+    11    0.257430   -0.266056   -0.000000
+    12   -4.140721    2.413210   -0.000000
+----------------------------------------
+   Tot   -0.002642   -0.002050   -0.000000
+----------------------------------------
+   Max    4.140721
+   Res    0.935804    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    4.140721    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        4.48        1.69       -0.00       -0.00        0.00       -2.45
+(Free)E + p*V (eV/cell)       -2.8852
+Target enthalpy (eV/cell)        0.0000
+
+
+       ********************************
+         siesta-qmmm:  Begin Step=        1
+       ********************************
+
+
+
+siesta_send_coordinates: label = ./benzene.siesta
+siesta_send_coordinates: cell (Bohr) =
+   28.345892    0.000000    0.000000
+    0.000000   28.345892    0.000000
+    0.000000    0.000000   18.897261
+siesta_send_coordinates: rqm (Bohr) =
+    6.931594   10.900169    0.000000
+    9.253419   12.186558    0.000000
+   11.586425   10.837594    0.000000
+    6.965196    8.245683    0.000000
+    9.293251    6.889622    0.000000
+   11.749741    8.102390    0.000000
+    5.124111   11.949936   -0.000000
+    5.172166    7.165869   -0.000000
+    9.092933    4.824217   -0.000000
+    9.302201   14.279033   -0.000000
+   13.280716   12.035637   -0.000000
+   13.883724    6.860627   -0.000000
+siesta_send_coordinates: rlink (Bohr) =
+
+ ##################################################
+
+siesta_receive_forces: label = ./benzene.siesta
+ ##################################################
+siesta_receive_forces: energy (Ry) =  -75.783997
+siesta_receive_forces: stress (Ry/Bohr**3) =
+    0.000036   -0.000018   -0.000000
+   -0.000018    0.000015   -0.000000
+    0.000000   -0.000000   -0.000000
+siesta_receive_forces: forces (Ry/Bohr) =
+   -0.000367    0.000051    0.000000
+    0.021985   -0.013201   -0.000000
+    0.005219   -0.030747   -0.000000
+    0.022030   -0.011979   -0.000000
+    0.029150    0.009918    0.000000
+    0.026199   -0.015026   -0.000000
+    0.000216   -0.000165   -0.000000
+    0.002616    0.000114   -0.000000
+    0.010946   -0.013709    0.000000
+    0.001250   -0.002438    0.000000
+    0.017387   -0.002589   -0.000000
+   -0.136802    0.079672   -0.000000
+
+
+siesta-qmmm: Energy Decomposition (eV):
+Esiesta:      -1031.093809
+Etot:        -1031.093809
+
+qmmm: Atomic forces (eV/Ang):
+     1   -0.009441    0.001321    0.000000
+     2    0.565250   -0.339422   -0.000000
+     3    0.134188   -0.790541   -0.000000
+     4    0.566403   -0.307989   -0.000000
+     5    0.749469    0.254997    0.000000
+     6    0.673608   -0.386339   -0.000000
+     7    0.005549   -0.004253   -0.000000
+     8    0.067257    0.002939   -0.000000
+     9    0.281441   -0.352467    0.000000
+    10    0.032130   -0.062688    0.000000
+    11    0.447033   -0.066559   -0.000000
+    12   -3.517309    2.048438   -0.000000
+----------------------------------------
+   Tot   -0.004423   -0.002561   -0.000000
+----------------------------------------
+   Max    3.517309
+   Res    0.739895    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    3.517309    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        5.30        2.23       -0.00       -0.00        0.00       -2.70
+(Free)E + p*V (eV/cell)       -3.5236
+Target enthalpy (eV/cell)        0.0000
+
+
+       ********************************
+         siesta-qmmm:  Begin Step=        2
+       ********************************
+
+
+
+siesta_send_coordinates: label = ./benzene.siesta
+siesta_send_coordinates: cell (Bohr) =
+   28.345892    0.000000    0.000000
+    0.000000   28.345892    0.000000
+    0.000000    0.000000   18.897261
+siesta_send_coordinates: rqm (Bohr) =
+    6.931701   10.900479    0.000000
+    9.247523   12.183607    0.000000
+   11.620434   10.827365    0.000000
+    6.964742    8.251903    0.000000
+    9.318303    6.866126    0.000000
+   11.861709    8.037303    0.000000
+    5.125553   11.948998   -0.000000
+    5.174708    7.165907   -0.000000
+    9.110288    4.818748   -0.000000
+    9.303514   14.276826   -0.000000
+   13.293150   12.022787   -0.000000
+   13.683724    6.977187   -0.000000
+siesta_send_coordinates: rlink (Bohr) =
+
+ ##################################################
+
+siesta_receive_forces: label = ./benzene.siesta
+ ##################################################
+siesta_receive_forces: energy (Ry) =  -75.801101
+siesta_receive_forces: stress (Ry/Bohr**3) =
+    0.000034   -0.000016   -0.000000
+   -0.000016    0.000016    0.000000
+   -0.000000   -0.000000   -0.000000
+siesta_receive_forces: forces (Ry/Bohr) =
+   -0.001253   -0.000083    0.000000
+    0.055188   -0.025774    0.000000
+   -0.020651   -0.059606    0.000000
+    0.049252   -0.033471   -0.000000
+    0.041843    0.044557   -0.000000
+   -0.146582    0.085654   -0.000000
+   -0.001037    0.000616   -0.000000
+    0.003443    0.000135   -0.000000
+    0.006642   -0.026861    0.000000
+    0.001624   -0.003342   -0.000000
+    0.027857    0.008435   -0.000000
+   -0.016418    0.009708    0.000000
+
+
+siesta-qmmm: Energy Decomposition (eV):
+Esiesta:      -1031.326517
+Etot:        -1031.326517
+
+qmmm: Atomic forces (eV/Ang):
+     1   -0.032216   -0.002130    0.000000
+     2    1.418928   -0.662664    0.000000
+     3   -0.530952   -1.532522    0.000000
+     4    1.266315   -0.860581   -0.000000
+     5    1.075831    1.145604   -0.000000
+     6   -3.768787    2.202247   -0.000000
+     7   -0.026672    0.015833   -0.000000
+     8    0.088517    0.003472   -0.000000
+     9    0.170776   -0.690612    0.000000
+    10    0.041757   -0.085926   -0.000000
+    11    0.716235    0.216870   -0.000000
+    12   -0.422119    0.249598    0.000000
+----------------------------------------
+   Tot   -0.002387   -0.000810   -0.000000
+----------------------------------------
+   Max    3.768787
+   Res    0.917064    sqrt( Sum f_i^2 / 3N )
+----------------------------------------
+   Max    3.768787    constrained
+
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):        4.94        2.32       -0.00       -0.00       -0.00       -2.32
+(Free)E + p*V (eV/cell)       -3.3962
+Target enthalpy (eV/cell)        0.0000
+
+timer: CPU execution times (min):
+timer:  Routine       Calls   Time/call    Tot.time        %
+timer:  Siesta-qmm        1       0.192       0.192   100.00
+timer:  Setup             1       0.000       0.000     0.07
+timer:  IterMD            3       0.064       0.192    99.93
+timer:  Siesta            3       0.064       0.192    99.91
+  
+>> End of run:  30-JAN-2024  15:49:02
