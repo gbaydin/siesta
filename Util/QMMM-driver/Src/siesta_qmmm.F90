@@ -83,8 +83,7 @@ program SIESTA_QMMM
   use qmmm_move_m         , only : qmmm_move
   use qmmm_timers         , only : qmmm_timer
   use qmmm_write          , only : wri_set_filenames, write_energy, write_lab, &
-                                   write_input_debug, write_react_crd,         &
-                                   write_pdbcrd, write_restr,                  &
+                                   write_react_crd, write_pdbcrd, write_restr, &
                                    qmmm_write_forces, qmmm_write_stress_pressure
   use restr_subs          , only : restr_read, restr_calc, restr_update
   use siesta_qmmm_options , only : mneigh_freq, center_qm_system, opt_idyn,    &
