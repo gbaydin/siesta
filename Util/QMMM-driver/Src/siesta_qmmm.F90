@@ -62,7 +62,7 @@ program SIESTA_QMMM
   use linkatoms           , only : linkatom, numlink, linkmm, linkqm, &
                                    fa_link, elink, pclinkmm, Emlink,  &
                                    num_linkqm, num_linkmm,            &
-                                   num_resonances, resonance
+                                   num_resonances, resonance, rlink
   use linkatoms           , only : link1, link2, link3, get_link_ff_parameters,&
                                    get_numlink, allocate_link_arrays, &
                                    deallocate_link_arrays
@@ -419,21 +419,7 @@ program SIESTA_QMMM
   ! potential and QM/MM interaction calculation.
   coulombtype = fdf_get( 'Coulombtype', 'ewald' )
   call ewald_coeff( rcortemm, ewald_alpha, kewald_cutoff )
-  if ( (.not. qm) .and. mm ) then
-    call write_input_debug( na_mm, na_qm, nspec, isa_qm, rclas, ucell, .true. )
-    call fdf_shutdown( )
-  else
-    call write_input_debug( na_mm, na_qm, nspec, isa_qm, rclas, ucell, .false. )
-    call fdf_shutdown( )
-  endif
-
-  ! The following call assumes that the subroutine reinit is going to read data
-  ! from INPUT_DEBUG rather than from STANDARD INPUT.
-  call libsiesta_init()
-
-  ! Now the file 'INPUT_DEBUG' must be removed to preVent the SIESTA program
-  ! to read from this file.
-  call rename( "INPUT_DEBUG", "FORMER_INPUT_DEBUG" )
+  call libsiesta_init( na_qm, na_mm, numlink, num_resonances, isa_qm, rclas, rlink )
 
   if ( natot /= na_u-numlink ) then
     write(*,*)'natot= '  , natot

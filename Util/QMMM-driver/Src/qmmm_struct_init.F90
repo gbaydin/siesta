@@ -10,9 +10,10 @@ module qmmm_struct_init_m
   public :: qmmm_struct_init
 
 contains
-  subroutine qmmm_struct_init( )
+  subroutine qmmm_struct_init( na_qm, na_mm, numlink, nreso, isa_qm, rclas, rlink )
     use alloc         , only : re_alloc, de_alloc
     use atomlist      , only : elem, iza
+    use atm_types     , only : nspecies
     use fdf           , only : fdf_get, leqi
     use files         , only : slabel
     use m_iostruct    , only : read_struct
@@ -30,6 +31,21 @@ contains
     use zmatrix       , only : luseZmatrix
 
     implicit none
+    integer, intent(in) :: na_qm
+      !! Number of classical (MM) atoms.
+    integer, intent(in) :: na_mm
+      !! Number of classical (MM) atoms.
+    integer, intent(in) :: numlink
+      !! Number of link atoms.
+    integer, intent(in) :: nreso
+      !! Number of resonances.
+    integer, intent(in) :: isa_qm(na_qm)
+      !! Species index for QM atoms.
+    real(dp), intent(in) :: rclas(3,na_mm+na_qm)
+      !! Positions for QM and MM atoms.
+    real(dp), intent(in) :: rlink(nreso,3,numlink)
+      !! Positions for linkatoms.
+
     real(dp), external :: volcel
     external           :: iozm, coor
 
@@ -51,7 +67,16 @@ contains
       write( 6, '(/,a)' ) 'siestaqmmm: WARNING: If present, an XV file '//&
                           'prevails over previous structure input.'
     else
-      call coor( na_u, ucell )
+      na_u = na_mm + na_qm + numlink
+      nullify(xa)
+      call re_alloc( xa, 1, 3, 1, na_u, 'xa', 'struct_init' )
+      call re_alloc( isa, 1, na_u, 'isa', 'struct_init' )
+
+      xa(1:3,1:na_u-numlink) = rclas(1:3,1:na_u-numlink)
+      if ( numlink > 0 ) xa(1:3,na_u-numlink+1:na_u) = rlink(1,1:3,1:numlink)
+
+      isa(1:na_qm) = isa_qm(:)
+      if ( (na_mm > 0) .or. (numlink > 0) ) isa(na_qm+1:na_u) = nspecies
     endif
 
     ! Prepare iza here: it might be needed by ioxv

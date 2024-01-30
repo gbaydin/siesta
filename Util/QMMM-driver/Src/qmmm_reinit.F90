@@ -7,11 +7,12 @@ contains
   subroutine qmmm_reinit( sname )
     !! Initializes the data reading for SIESTA, setting the system label for
     !! the QMMM driver.
-    use fdf       , only : fdf_init, fdf_string
+    use fdf       , only : fdf_init, fdf_string, fdf_set_unit_handler
     use files     , only : slabel, label_length
     use m_qmmm_fdf, only : chrlen_qmmm
     use precision , only : dp
     use parallel  , only : Node
+    use units     , only : inquire_unit
 
     implicit none
     character(len=*), intent(out) :: sname
@@ -90,6 +91,7 @@ contains
 
       fileout = 'fdf.log'
       call fdf_init( trim(filein), fileout )
+      call fdf_set_unit_handler( inquire_unit )
 
       ! Defile Name of the system ...
       sname_default = 'SiestaSystem'

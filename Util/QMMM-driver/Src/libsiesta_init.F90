@@ -9,7 +9,7 @@ module m_libsiesta_init
   ! between sections. The work can be re-used for general refactoring.
 contains
 
-  subroutine libsiesta_init()
+  subroutine libsiesta_init( na_qm, na_mm, numlink, nreso, isa_qm, rclas, rlink )
     !! Calls SIESTA data structure initializations.
     use alloc             , only : re_alloc
     use atomlist          , only : initatomlists, amass, qtot, iza, zvaltot
@@ -29,7 +29,6 @@ contains
     use parallel          , only : Node, Nodes, IOnode
     use precision         , only : dp
     use qmmm_struct_init_m, only : qmmm_struct_init
-    use reinit_m          , only : reinit
     use siesta_cmlsubs    , only : siesta_cml_init
     use siesta_geom       , only : na_u, ucell, shape, xa, va, isa
     use siesta_options    , only : idyn, tempinit, sname, nmove, &
@@ -39,6 +38,21 @@ contains
                                    write_canonical_ucell_and_Zmatrix
 
     implicit none
+    integer, intent(in) :: na_qm
+      !! Number of classical (MM) atoms.
+    integer, intent(in) :: na_mm
+      !! Number of classical (MM) atoms.
+    integer, intent(in) :: numlink
+      !! Number of link atoms.
+    integer, intent(in) :: nreso
+      !! Number of resonances.
+    integer, intent(in) :: isa_qm(na_qm)
+      !! Species index for QM atoms.
+    real(dp), intent(in) :: rclas(3,na_mm+na_qm)
+      !! Positions for QM and MM atoms.
+    real(dp), intent(in) :: rlink(nreso,3,numlink)
+      !! Positions for linkatoms.
+
     integer :: ispec
     logical :: atmonly, struct_only
 
@@ -68,8 +82,7 @@ contains
     Eions = 0.0_dp ; Ekinion = 0.0_dp ; FreeE   = 0.0_dp
     Emad  = 0.0_dp ; Emeta   = 0.0_dp ; Emm     = 0.0_dp
 
-    call reinit( sname )
-    call siesta_cml_init( ) ! Initialize CML (relies on reinit)
+    call siesta_cml_init( )
     call memory_report( level     = fdf_get('alloc_report_level',0), &
                         file      = trim(slabel)//'.alloc', &
                         threshold = fdf_get('alloc_report_threshold', 0._dp), &
@@ -80,17 +93,15 @@ contains
 
     ! Initialize pseudopotentials and atomic orbitals
     call read_chemical_types( )
-    nspecies = number_of_species()
+    nspecies = number_of_species() +1
     allocate( species(nspecies) )
-    do ispec = 1, nspecies
-      !species(ispec)%vna%cutoff = 10.0_dp
-    enddo
 
     atmonly = fdf_get( 'Atom-Setup-Only', .false. )
     if ( atmonly ) call bye("End of atom setup")
 
     ! Read geometry and initialize atom lists.
-    call qmmm_struct_init() ! Sets na_u, isa, ucell
+    ! Sets na_u, isa, ucell
+    call qmmm_struct_init( na_qm, na_mm, numlink, nreso, isa_qm, rclas, rlink )
     call initatomlists()    ! Sets iza
 
     ! Early exit if only checking the structure.
