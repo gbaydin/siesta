@@ -96,6 +96,8 @@ contains
     nspecies = number_of_species() +1
     allocate( species(nspecies) )
 
+    call update_chemical_types( )
+
     atmonly = fdf_get( 'Atom-Setup-Only', .false. )
     if ( atmonly ) call bye("End of atom setup")
 
@@ -184,4 +186,40 @@ contains
     if ( IOnode ) call pxfflush( 6 )
 
   end subroutine libsiesta_init
+
+  subroutine update_chemical_types( )
+    !! Adds the "MM" type to atomic species information.
+    use chemical, only : chemical_type, chemical_list
+
+    implicit none
+    integer :: ispec, nspec_old
+    type(chemical_type), allocatable :: backup_list(:)
+
+    nspec_old = 0
+    if ( allocated(chemical_list) ) then
+      nspec_old = size(chemical_list,1)
+      allocate( backup_list(nspec_old) )
+
+      do ispec = 1, nspec_old
+        backup_list(ispec)%ps_file_spec = chemical_list(ispec)%ps_file_spec
+        backup_list(ispec)%spec_label   = chemical_list(ispec)%spec_label
+        backup_list(ispec)%z            = chemical_list(ispec)%z
+      enddo
+
+      deallocate( chemical_list )
+      allocate( chemical_list(nspec_old+1) )
+
+      do ispec = 1, nspec_old
+        chemical_list(ispec)%ps_file_spec = backup_list(ispec)%ps_file_spec
+        chemical_list(ispec)%spec_label   = backup_list(ispec)%spec_label
+        chemical_list(ispec)%z            = backup_list(ispec)%z
+      enddo
+      deallocate(backup_list)
+    endif
+
+    ispec = nspec_old +1
+    chemical_list(ispec)%ps_file_spec = "MM.psf"
+    chemical_list(ispec)%spec_label   = "MM"
+    chemical_list(ispec)%z            = -1
+  end subroutine update_chemical_types
 end module m_libsiesta_init
