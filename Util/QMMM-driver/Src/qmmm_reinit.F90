@@ -12,6 +12,7 @@ contains
     use m_qmmm_fdf, only : chrlen_qmmm
     use precision , only : dp
     use parallel  , only : Node
+    use qmmm_write, only : filein
     use units     , only : inquire_unit
 
     implicit none
@@ -19,7 +20,6 @@ contains
       !! System name.
 
     character(len=20)  :: tstring, fileout, sname_default, slabel_default
-    character(len=255) :: filein
     character(len=150) :: line
     integer            :: count, length, lun, lun_tmp, lun_block_tmp, ios
     logical            :: debug_input, file_exists

@@ -31,8 +31,9 @@ module qmmm_write
   character(len=255) :: fname_mcrd
     !! MDCRD file with the trajectory.
   character(len=255) :: fname_wrt
-  character(len=255) :: fname_fdf
-    !! Input fdf file.
+    !! File to write constraints.
+  character(len=255), public :: filein
+    !! Input file (debug or standard input)
 contains
 
   subroutine wri_set_filenames( slabel )
@@ -50,7 +51,6 @@ contains
     fname_mcrd   = trim(slabel) // '.mdcrd'
     fname_pdbl   = trim(slabel) // '.last.pdb'
     fname_wrt    = trim(slabel) // '.wrt'
-    fname_fdf    = trim(slabel) // '.fdf'
   end subroutine wri_set_filenames
 
   subroutine write_energy( istp, dt, Epot, Ekin, temper, natoms, cfa )
@@ -391,7 +391,7 @@ contains
     integer           , allocatable :: length(:)
 
     call io_assign( iunit )
-    open( iunit, file = fname_fdf )
+    open( iunit, file = filein )
     allocate( line(100000), length(100000) )
 
     iline = 1
