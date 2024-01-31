@@ -9,7 +9,7 @@ MPI=mpirun -np 2
 SIESTAQMMM=$(SIESTABINDIR)/siesta_qmmm
 SIESTA=$(SIESTABINDIR)/siesta
 
-EXTRAFILES= amber.parm H.psf MM.psf O.psf $(name).fdf $(name).siestain.fdf
+EXTRAFILES= amber.parm H.psf O.psf $(name).fdf $(name).siestain.fdf
 .PHONY: completed
 
 variant=work
