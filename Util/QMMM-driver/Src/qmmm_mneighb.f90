@@ -63,7 +63,7 @@ module qmmm_mm_neighbour
 contains
 
   subroutine update_qmmm_mneighb( na_qm, na_mm, natot, mm_atoms, r, &
-                                  qmcell, pc, rcut_qmmm, do_update,   &
+                                  qmcell, rcut_qmmm, do_update,   &
                                   lattice_type, include_qmqm_vdw )
     use alloc    , only : re_alloc, de_alloc
     use functions, only : vec_norm
@@ -87,8 +87,6 @@ contains
       !! Cut-off radius for QM-MM interactions.
     real(dp)        , intent(in)    :: r(3,natot)
       !! Atomic coordinates.
-    real(dp)        , intent(in)    :: pc(na_mm)
-      !! Partial charges of MM atoms.
     character(len=1), intent(in)    :: lattice_type
       !! Lattice type for the simulation cell.
     logical         , intent(in)    :: include_qmqm_vdw
@@ -225,7 +223,7 @@ contains
               qmmm_nrtemp(2,n)   = grid_nr_indx(2)
               qmmm_nrtemp(3,n)   = grid_nr_indx(3)
               n = n +1
-              if ( abs(pc(j-na_qm)) > 0.0_dp ) &
+              if ( abs(mm_atoms(j-na_qm)%pc) > 0.0_dp ) &
                 pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                         grid_nr_indx(3) ) = 1
 
@@ -234,7 +232,7 @@ contains
               qmmm_nrtemp(2,n)   = grid_nr_indx(2)
               qmmm_nrtemp(3,n)   = grid_nr_indx(3)
               n = n +1
-              if ( abs(pc(j+1-na_qm)) > 0.0_dp ) &
+              if ( abs(mm_atoms(j+1-na_qm)%pc) > 0.0_dp ) &
                 pbc_condition( j+1-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                           grid_nr_indx(3) ) = 1
 
@@ -243,7 +241,7 @@ contains
               qmmm_nrtemp(2,n)   = grid_nr_indx(2)
               qmmm_nrtemp(3,n)   = grid_nr_indx(3)
               n = n +1
-              if ( abs(pc(j+2-na_qm)) > 0.0_dp ) &
+              if ( abs(mm_atoms(j+2-na_qm)%pc) > 0.0_dp ) &
                  pbc_condition( j+2-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                            grid_nr_indx(3) ) = 1
 
@@ -253,7 +251,7 @@ contains
               qmmm_nrtemp(2,n)   = grid_nr_indx(2)
               qmmm_nrtemp(3,n)   = grid_nr_indx(3)
               n = n +1
-              if ( abs(pc(j-na_qm)) > 0.0_dp ) &
+              if ( abs(mm_atoms(j-na_qm)%pc) > 0.0_dp ) &
                 pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                         grid_nr_indx(3) ) = 1
             endif
@@ -294,7 +292,7 @@ contains
             qmmm_nrtemp(2,n)   = grid_nr_indx(2)
             qmmm_nrtemp(3,n)   = grid_nr_indx(3)
             n = n +1
-            if ( abs(pc(j-na_qm)) > 0.0_dp ) &
+            if ( abs(mm_atoms(j-na_qm)%pc) > 0.0_dp ) &
               pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                       grid_nr_indx(3) ) = 1
 
@@ -303,7 +301,7 @@ contains
             qmmm_nrtemp(2,n)   = grid_nr_indx(2)
             qmmm_nrtemp(3,n)   = grid_nr_indx(3)
             n = n +1
-            if ( abs(pc(j+1-na_qm)) > 0.0_dp ) &
+            if ( abs(mm_atoms(j+1-na_qm)%pc) > 0.0_dp ) &
               pbc_condition( j+1-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                         grid_nr_indx(3) ) = 1
 
@@ -312,7 +310,7 @@ contains
             qmmm_nrtemp(2,n)   = grid_nr_indx(2)
             qmmm_nrtemp(3,n)   = grid_nr_indx(3)
             n = n +1
-            if ( abs(pc(j+2-na_qm)) > 0.0_dp ) &
+            if ( abs(mm_atoms(j+2-na_qm)%pc) > 0.0_dp ) &
                 pbc_condition( j+2-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                           grid_nr_indx(3) ) = 1
 
@@ -322,7 +320,7 @@ contains
             qmmm_nrtemp(2,n)   = grid_nr_indx(2)
             qmmm_nrtemp(3,n)   = grid_nr_indx(3)
             n = n +1
-            if ( abs(pc(j-na_qm)) > 0.0_dp ) &
+            if ( abs(mm_atoms(j-na_qm)%pc) > 0.0_dp ) &
               pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                       grid_nr_indx(3) ) = 1
           endif

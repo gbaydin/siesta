@@ -1,7 +1,8 @@
 module electric_field
   !! This module deals with the interaction between classical atomic
   !! partial charges and an external constant electric field.
-  use precision, only : dp
+  use mm_topology, only : mm_atom_t
+  use precision  , only : dp
 
   implicit none
 
@@ -18,7 +19,7 @@ module electric_field
     !! The magnitude of the electric field, if present.
 
 contains
-  subroutine elecfield( nac, rclas, ucell, pc, fdummy, Eelec )
+  subroutine elecfield( nac, rclas, ucell, mm_atoms, fdummy, Eelec )
     !! This subroutine sets up the external electric field and
     !! then calculates the interaction between the clasiscal
     !! atoms and said electric field, if required.
@@ -31,7 +32,7 @@ contains
       !! Atomic positions.
     real(dp), intent(in)    :: ucell(3,3)
       !! Size of the simulation box.
-    real(dp), intent(in)    :: pc(nac)
+    type(mm_atom_t), intent(in) :: mm_atoms(nac)
       !! Atomic partial (classical) charges.
     real(dp), intent(inout) :: fdummy(3,nac)
       !! Atomic forces.
@@ -52,7 +53,7 @@ contains
     if ( .not. (field_found .or. TS_pot_found) ) return
 
     ! Calculation of the force on the MM atoms due to the field
-    call electricfield( nac, rclas, pc, efield, fdummy, Eelec )
+    call electricfield( nac, rclas, mm_atoms, efield, fdummy, Eelec )
 
   end subroutine elecfield
 
@@ -140,7 +141,7 @@ contains
     elefield(:) = elefield(:) * kcal_mol_eV
   end subroutine read_transiesta_field
 
-  subroutine electricfield( nac, r, pc, efield, force, Eelec )
+  subroutine electricfield( nac, r, mm_atoms, elefield, force, Eelec )
     !! Calculates electric field contributions to energies and
     !! forces.
     use precision, only: dp
@@ -151,9 +152,9 @@ contains
       !! Total number of atoms.
     real(dp), intent(in)    :: r(3,nac)
       !! Atomic positions.
-    real(dp), intent(in)    :: pc(nac)
+    type(mm_atom_t), intent(in) :: mm_atoms(nac)
       !! Atomic partial (classical) charges.
-    real(dp), intent(in)    :: efield(3)
+    real(dp), intent(in)    :: elefield(3)
       !! Electric field magnitude.
     real(dp), intent(inout) :: force(3,nac)
       !! Atomic forces.
@@ -165,11 +166,12 @@ contains
     ! Calculation of the energies and forces due to the field to be
     ! added on fdummy.
     do iatom = 1, nac
-      Eelec = Eelec - pc(iatom) * &
-              ( r(1,iatom) * efield(1) + r(2,iatom) * efield(2) &
-              + r(3,iatom) * efield(3) ) / Ang
+      Eelec = Eelec - mm_atoms(iatom)%pc * &
+              ( r(1,iatom) * elefield(1) + r(2,iatom) * elefield(2) &
+              + r(3,iatom) * elefield(3) ) / Ang
 
-      force(1:3,iatom) = force(1:3,iatom) + pc(iatom) * efield(1:3)
+      force(1:3,iatom) = force(1:3,iatom) + &
+                         mm_atoms(iatom)%pc * elefield(1:3)
     enddo
   end subroutine electricfield
 

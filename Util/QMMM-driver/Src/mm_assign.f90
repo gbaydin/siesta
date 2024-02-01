@@ -17,10 +17,9 @@ module mm_assign_m
     !! Maximum number of connectivities between MM atoms.
 
 contains
-  subroutine mm_assign( na_qm, na_mm, nroaa, Em, Rm, mm_atoms, pc, &
-                        mm_connectivity, qmattype, rmm, rcut_qmmm, &
-                        rcut_qm, rcut_mm, sfc, radbloqmmm, atsinres,&
-                        mmcell, lattice_type, mm_top )
+  subroutine mm_assign( na_qm, na_mm, nroaa, Em, Rm, mm_atoms, mm_connectivity,&
+                        qmattype, rmm, rcut_qmmm, rcut_qm, rcut_mm, sfc,       &
+                        radbloqmmm, atsinres, mmcell, lattice_type, mm_top )
     !! Assigns MM parameters.
     use fdf       , only : fdf_boolean
     use graphite_m, only : find_graphite_layers
@@ -42,8 +41,6 @@ contains
       !! Lennard-Jones epsilon.
     real(dp)         , intent(out)   :: Rm(na_qm+na_mm)
       !! Lennard-Jones Rmin.
-    real(dp)         , intent(out)   :: pc(na_mm)
-      !! Partial classical charges for MM atoms.
 
     character(len=4) , intent(out)   :: qmattype(na_qm)
       !! Classical atom types for the QM regions. Used for LJ.
@@ -294,8 +291,8 @@ contains
 
     ! The following call extracts AMBER classical monoatomic parameters.
     allocate( attypea(nroaa,100), nataa(nroaa,100) )
-    call paramats( nroaa, resname, atnamea, attypea, nataa, &
-                   na_mm, atxres, pc, mm_atoms )
+    call paramats( nroaa, resname, atnamea, attypea, &
+                   nataa, na_mm, atxres, mm_atoms )
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Called paramats.'
 
     ! And here we obtain Lennard-Jones parameters.
@@ -498,8 +495,8 @@ contains
     call die( msg )
   end subroutine check_ios_mm
 
-  subroutine paramats( nroaa, resname, atnamea, attypea, nataa, &
-                       na_mm, atxres, pc, mm_atoms )
+  subroutine paramats( nroaa, resname, atnamea, attypea, &
+                       nataa, na_mm, atxres, mm_atoms )
     !! Returns the atomic types and charges.
     use alloc    , only : re_alloc, de_alloc
     use sys      , only : die
@@ -519,8 +516,6 @@ contains
       !! Atoms index in each residue.
     integer         , intent(out) :: atxres(nroaa)
       !! Number of atoms in each residue.
-    real(dp)        , intent(out) :: pc(na_mm)
-      !! Atomic partial charges (classical).
     type(mm_atom_t) , intent(inout) :: mm_atoms(na_mm)
       !! MM atom types.
 
@@ -623,9 +618,9 @@ contains
     jat = 1
     do ires = 1, nroaa
     do iat  = 1, atxres(ires)
-      pc(jat) = qaa(ires,iat)
+      mm_atoms(jat)%pc = qaa(ires,iat)
 
-      if ( abs( pc(jat) - 100.0_dp ) < 1e-14_dp ) then
+      if ( abs( mm_atoms(jat)%pc - 100.0_dp ) < 1e-14_dp ) then
         write( 6, '(a,i5)' ) 'paramats: Wrong atom name:  ', jat
         call die( 'Paramats: Error while assigning charges.' )
       endif

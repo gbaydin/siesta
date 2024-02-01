@@ -121,7 +121,7 @@ program SIESTA_QMMM
   integer, pointer :: isa_qm(:), iza_qm(:), blocklist(:), qmstep(:), &
                       izs(:), atxres(:)
 
-  real(dp), pointer :: rmm(:,:), masst(:), Em(:), Rm(:), pc(:), rqm(:,:), &
+  real(dp), pointer :: rmm(:,:), masst(:), Em(:), Rm(:), rqm(:,:), &
                        rclas(:,:), fce_amber(:,:)
 
   integer  :: na_qm, na_mm, natot, nfree, imm, nroaa, &
@@ -241,9 +241,8 @@ program SIESTA_QMMM
   lattice_type = get_lattice_type( ucell )
 
   ! Read and assign Solvent variables
-  nullify( rmm, pc )
+  nullify( rmm )
   call re_alloc( rmm, 1, 3, 1, na_mm, 'rmm', 'siesta_qmmm' )
-  call re_alloc( pc ,       1, na_mm, 'pc' , 'siesta_qmmm' )
 
   allocate( mm_connectivity(na_mm) )
   allocate( mm_atoms(na_mm) )
@@ -258,14 +257,14 @@ program SIESTA_QMMM
   nullify( atxres )
   if ( has_mm ) then
     call re_alloc( atxres, 1, 200000, 'atxres', 'siesta_qmmm')
-    call mm_assign( na_qm, na_mm, nroaa, Em, Rm, mm_atoms, pc, mm_connectivity,&
-                    qmattype, rmm, rcorteqmmm, rcorteqm, rcortemm, sfc,        &
+    call mm_assign( na_qm, na_mm, nroaa, Em, Rm, mm_atoms, mm_connectivity,&
+                    qmattype, rmm, rcorteqmmm, rcorteqm, rcortemm, sfc,    &
                     radbloqmmm, atxres, ucell, lattice_type, mm_top )
 
     ! Substract the MM charge from the total charge in order to calculate the
     ! charge on the QM region.
     do i=1,na_mm
-      charnet = charnet - pc(i)
+      charnet = charnet - mm_atoms(i)%pc
     enddo
 
     if ( abs(charnet) < 0.001 ) charnet = 0.0_dp
@@ -398,9 +397,10 @@ program SIESTA_QMMM
     call link3( rclas, na_qm, natot, mm_top, ucell, lattice_type )
     ! Sets to zero pc and Em for MMLink
     do i = 1, numlink
-      pclinkmm(i,1:num_linkmm(i))   = pc(linkmm(i,1:num_linkmm(i)))
-      pc(linkmm(i,1:1))             = 0.0_dp
-      pc(linkmm(i,2:num_linkmm(i))) = pc(linkmm(i,2:num_linkmm(i))) &
+      pclinkmm(i,1:num_linkmm(i))   = mm_atoms(linkmm(i,1:num_linkmm(i)))%pc
+      mm_atoms(linkmm(i,1:1))%pc    = 0.0_dp
+      mm_atoms(linkmm(i,2:num_linkmm(i)))%pc = &
+                           mm_atoms(linkmm(i,2:num_linkmm(i)))%pc &
                            + pclinkmm(i,1) / real(num_linkmm(i)-1,kind=dp)
 
       ! There are two options: Em(linkmm(i,1:1))=0.0 or Em(linkmm(i,1:4))=0.0
@@ -532,7 +532,8 @@ program SIESTA_QMMM
         ( i, qmattype(i), Em(i), Rm(i), i = 1, na_qm )
     if ( has_mm ) &
       write(6,"(i6,2x,A4,2x,f9.6,2x,f9.6,2x,f9.6)") &
-        ( i, mm_atoms(i)%attype, Em(i+na_qm), Rm(i+na_qm), pc(i), i = 1, na_mm )
+        ( i, mm_atoms(i)%attype, Em(i+na_qm), Rm(i+na_qm), mm_atoms(i)%pc,&
+          i = 1, na_mm )
       write(6,"('siesta-qmmm: ',71(1h=))")
   endif
   call pxfflush(6)
@@ -623,14 +624,14 @@ program SIESTA_QMMM
 
       if ( has_qm .and. has_mm .and. actualiz ) &
         call update_qmmm_mneighb( na_qm, na_mm, na_u, mm_atoms, xa, &
-                                  ucell, pc, rcorteqmmm, actualiz,  &
+                                  ucell, rcorteqmmm, actualiz,      &
                                   lattice_type, include_qmqm_vdw )
 
       ! Calculate Energy and Forces using Siesta as Subroutine
       if ( has_qm ) then
         call qmmm_timer( 'Siesta', 1 )
         call siesta_send_coordinates( siestaslabel, na_qm, xa, ucell, &
-                                      na_mm, pc, istep == fincoor )
+                                      na_mm, mm_atoms, istep == fincoor )
         call siesta_receive_forces( siestaslabel, na_qm, na_mm, Etots, &
                                     fa, stress )
         call qmmm_timer( 'Siesta', 2 )
@@ -660,7 +661,8 @@ program SIESTA_QMMM
         ! LinkAtom: set again linkmm atoms parameters
         if ( has_qm .and. has_mm .and. linkatom )  then
           do i = 1, numlink
-            pc( linkmm(i,1:num_linkmm(i)) )= pclinkmm(i,1:num_linkmm(i))
+            mm_atoms( linkmm(i,1:num_linkmm(i)) )%pc =&
+              pclinkmm(i,1:num_linkmm(i))
             Em(na_qm+linkmm(i,1:num_linkmm(i)))= Emlink(i,1:num_linkmm(i))
           enddo
         endif
@@ -668,11 +670,11 @@ program SIESTA_QMMM
         ! Calculate pure Solvent energy and forces
         if ( has_mm ) then
           call qmmm_timer( 'MMenergy', 1 )
-          call mm_ene_fce( na_u, na_qm, na_mm, xa, Em, Rm, pc,            &
-                           Etot_amber, fce_amber, stress_amber, mm_atoms, &
-                           mm_connectivity, mm_top, actualiz, rcortemm,   &
-                           sfc, water, amass, ucell, lattice_type,        &
-                           coulombtype, ewald_alpha, kewald_cutoff )
+          call mm_ene_fce( na_u, na_qm, na_mm, xa, Em, Rm, Etot_amber, &
+                           fce_amber, stress_amber, mm_atoms, mm_connectivity,&
+                           mm_top, actualiz, rcortemm, sfc, water, amass, &
+                           ucell, lattice_type, coulombtype, ewald_alpha, &
+                           kewald_cutoff )
           call qmmm_timer( 'MMenergy', 2 )
         endif
 
@@ -696,11 +698,11 @@ program SIESTA_QMMM
                       Elink, lattice_type, ucell )
           ! Set again link atmos parameters to zero for next step
           do i = 1, numlink
-            pclinkmm(i,1:num_linkmm(i))   = pc(linkmm(i,1:num_linkmm(i)))
-            pc(linkmm(i,1:num_linkmm(i))) = 0.0_dp
-            pc(linkmm(i,2:num_linkmm(i))) = pc(linkmm(i,2:num_linkmm(i))) &
-                                          + pclinkmm(i,1) / &
-                                            real( num_linkmm(i)-1, kind=dp )
+            pclinkmm(i,1:num_linkmm(i))   = mm_atoms(linkmm(i,1:num_linkmm(i)))%pc
+            mm_atoms(linkmm(i,1:num_linkmm(i)))%pc = 0.0_dp
+            mm_atoms(linkmm(i,2:num_linkmm(i)))%pc = &
+               mm_atoms(linkmm(i,2:num_linkmm(i)))%pc &
+               + pclinkmm(i,1) / real( num_linkmm(i)-1, kind=dp )
             Em(na_qm+linkmm(i,1:num_linkmm(i))) = 0.0_dp
           enddo
         endif
@@ -714,8 +716,8 @@ program SIESTA_QMMM
         if ( (imm == 1) .and. free ) call die('Free-energy option deactivated')
 
         ! Calculate electric field.
-        if ( has_mm ) call elecfield( na_mm, xa(1:3,na_qm+1:na_u), ucell, pc, &
-                                  fa(1:3,na_qm+1:na_u), Eelec )
+        if ( has_mm ) call elecfield( na_mm, xa(1:3,na_qm+1:na_u), ucell, &
+                                      mm_atoms, fa(1:3,na_qm+1:na_u), Eelec )
 
         ! Converts fa to Ry/Bohr since the SIESTA subroutines for
         ! qmmm_move has got targeted parameters in SIESTA internal
@@ -884,7 +886,6 @@ program SIESTA_QMMM
   call de_alloc( izs        , 'izs'        , 'siesta_qmmm' )
   call de_alloc( Em         , 'Em'         , 'siesta_qmmm' )
   call de_alloc( Rm         , 'Rm'         , 'siesta_qmmm' )
-  call de_alloc( pc         , 'pc'         , 'siesta_qmmm' )
 
   do ia = 1, na_mm
     call de_alloc( mm_connectivity(ia)%imp_at , 'imp_at' , 'siesta_qmmm' )

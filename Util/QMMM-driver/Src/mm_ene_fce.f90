@@ -70,7 +70,7 @@ contains
     if ( allocated(scalexat    ) ) deallocate( scalexat     )
   end subroutine mm_dealloc
 
-  subroutine mm_ene_fce( natot, na_qm, na_mm, rclas, Em, Rm, pc, Etot_amber,   &
+  subroutine mm_ene_fce( natot, na_qm, na_mm, rclas, Em, Rm, Etot_amber,       &
                          fcetot_amber, stress_amber, mm_atoms, mm_connectivity,&
                          mm_top, upd_ngb, rcut_mm, sfc, water, masst, cell,    &
                          latt_typ, coulombtype, ewald_alpha, kewald_cutoff )
@@ -93,8 +93,6 @@ contains
       !! Lennard-Jones epsilon.
     real(dp)         , intent(in)    :: Rm(natot)
       !! Lennard-Jones Rmin.
-    real(dp)         , intent(in)    :: pc(na_mm)
-      !! Partial classical charges for MM atoms.
 
     type(mm_atom_t) , intent(in)     :: mm_atoms(na_mm)
       !! MM atom information.
@@ -190,7 +188,7 @@ contains
     ! Energies and forces from nonbonded terms (i.e. LJ and coulomb)
     call amber_nonbonded( na_mm, mm_connectivity, ramber, Elj_amber,    &
                           Eelec_amber, Elj_amber14, Eelec_amber14, EmA, &
-                          RmA, pc, fceelec_amber, fcelj_amber, stress_amber,&
+                          RmA, fceelec_amber, fcelj_amber, stress_amber,&
                           coulombtype, upd_ngb, rcut_mm, mm_atoms, sfc, &
                           amber_cell, ewald_alpha, kewald_cutoff, amber_kcell,&
                           cell_v, latt_typ )
@@ -908,10 +906,10 @@ contains
 
   subroutine amber_nonbonded( na_mm, mm_connectivity, ramber, Elj_amber, &
                               Eelec_amber, Elj_amber14, Eelec_amber14,   &
-                              Em, Rm, pc, felec, flj, stress_amber,      &
-                              coulombtype, upd_ngb, rcut_mm, mm_atoms,   &
-                              sfc, cell, ewald_alpha, kewald_cutoff, kcell,&
-                              cell_v, latt_typ )
+                              Em, Rm, felec, flj, stress_amber, coulombtype,&
+                              upd_ngb, rcut_mm, mm_atoms, sfc, cell,     &
+                              ewald_alpha, kewald_cutoff, kcell, cell_v, &
+                              latt_typ )
     !! Calculates non-bonded contributions to energies and forces, i.e.
     !! coulomb and Lennard-Jones terms.
     use functions     , only : scalar_v2
@@ -932,8 +930,6 @@ contains
       !! Lennard-Jones epsilon.
     real(dp)         , intent(in)    :: Rm(na_mm)
       !! Lennard-Jones Rmin.
-    real(dp)         , intent(in)    :: pc(na_mm)
-      !! Partial classical charges for MM atoms.
 
     type(mm_atom_t)  , intent(in)    :: mm_atoms(na_mm)
       !! MM atoms info.
@@ -1268,10 +1264,11 @@ contains
       enddo
 
       if ( coulombtype == 'ewald' ) then
-        call coulomb_ewald_real( pc(iat), pc(jat), drdist, E2, fel, &
-                                  ewald_alpha, sq_ew_alpha, const1 )
+        call coulomb_ewald_real( mm_atoms(iat)%pc, mm_atoms(jat)%pc, drdist,&
+                                 E2, fel, ewald_alpha, sq_ew_alpha, const1 )
       else
-        call coulomb_cutoff( pc(iat), pc(jat), drdist, dr2, E2, fel )
+        call coulomb_cutoff( mm_atoms(iat)%pc, mm_atoms(jat)%pc, drdist, &
+                             dr2, E2, fel )
       endif
 
       Eelec_amber14 = Eelec_amber14 + unit_f * E2 / 1.2_dp
@@ -1349,17 +1346,20 @@ contains
             enddo
 
             if ( coulombtype == 'ewald' ) then
-              call coulomb_ewald_real( pc(iat), pc(jat), drdist, E2, fel, &
-                                       ewald_alpha, sq_ew_alpha, const1 )
+              call coulomb_ewald_real( mm_atoms(iat)%pc, mm_atoms(jat)%pc, &
+                                       drdist, E2, fel, ewald_alpha, &
+                                       sq_ew_alpha, const1 )
             else
-              call coulomb_cutoff( pc(iat), pc(jat), drdist, dr2, E2, fel )
+              call coulomb_cutoff( mm_atoms(iat)%pc, mm_atoms(jat)%pc, drdist,&
+                                   dr2, E2, fel )
             endif
             E2 = E2 * unit_f
 
             ! Add a constant to E2 to make the energy go to
             ! E = q_i*q_j/rcut*ca = q_i*q_j/rcut*(sfc/(2*rcut^2)) when
             ! drdist = rcut and where sfc: smooth-function cut-off.
-            Eelec_amber = Eelec_amber + E2 + ( pc(iat) * pc(jat) * unit_f * cd )
+            Eelec_amber = Eelec_amber + E2 + ( mm_atoms(iat)%pc * &
+                          mm_atoms(jat)%pc * unit_f * cd )
             fel = fel * unit_f
 
             do icrd = 1, 3
@@ -1391,7 +1391,7 @@ contains
             enddo
 
             ! Add coulomb and cut-off switching.
-            E2  = pc(iat) * pc(jat) * unit_f
+            E2  = mm_atoms(iat)%pc * mm_atoms(jat)%pc * unit_f
             fac = ( drdist - rcut_mm ) / sfc
 
             Eelec_amber = Eelec_amber + E2 * ( ca * fac * fac + cb * fac + ca )
@@ -1441,8 +1441,8 @@ contains
           do iat = 1, na_mm
             kr = krecip(1) * ramber(1,iat) + krecip(2) * ramber(2,iat) + &
                  krecip(3) * ramber(3,iat)
-            pc_cos_kr(iat) = pc(iat) * cos(kr)
-            pc_sin_kr(iat) = pc(iat) * sin(kr)
+            pc_cos_kr(iat) = mm_atoms(iat)%pc * cos(kr)
+            pc_sin_kr(iat) = mm_atoms(iat)%pc * sin(kr)
             S_real = S_real + pc_cos_kr(iat)
             S_imag = S_imag + pc_sin_kr(iat)
           enddo
@@ -1497,8 +1497,8 @@ contains
           do iat = 1, na_mm
             kr = krecip(1) * ramber(1,iat) + krecip(2) * ramber(2,iat) + &
                  krecip(3) * ramber(3,iat)
-            pc_cos_kr(iat) = pc(iat) * cos(kr)
-            pc_sin_kr(iat) = pc(iat) * sin(kr)
+            pc_cos_kr(iat) = mm_atoms(iat)%pc * cos(kr)
+            pc_sin_kr(iat) = mm_atoms(iat)%pc * sin(kr)
             S_real = S_real + pc_cos_kr(iat)
             S_imag = S_imag + pc_sin_kr(iat)
           enddo
@@ -1558,12 +1558,12 @@ contains
           ! Substract the real part of the energy added in the reciprocal-space
           ! sum. The bond and angle terms already have the contribution from
           ! electrostatics.
-          Eelec_amber  = Eelec_amber - ( pc(iat) * pc(jat) / drdist ) * &
+          Eelec_amber  = Eelec_amber - ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / drdist ) * &
                          erf( sq_ew_alpha * drdist ) * unit_f
-          !Erecip_amber = Erecip_amber - ( pc(iat) * pc(jat) / drdist )* &
+          !Erecip_amber = Erecip_amber - ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / drdist )* &
           !               erf( sq_ew_alpha * drdist ) * unit_f
 
-          De = ( pc(iat) * pc(jat) / dr2 ) * unit_f * &
+          De = ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / dr2 ) * unit_f * &
                ( erf( sq_ew_alpha * drdist ) / drdist - 2.0_dp * const1 * &
                  exp( -ewald_alpha * dr2 ) )
 
@@ -1588,9 +1588,9 @@ contains
           ! Substract the real part of the energy added in the reciprocal-space
           ! sum. The bond and angle terms have already the contribution from
           ! electrostatics.
-          Eelec_amber14 = Eelec_amber14 - ( pc(iat) * pc(jat) / drdist ) * &
+          Eelec_amber14 = Eelec_amber14 - ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / drdist ) * &
                           erf( sq_ew_alpha * drdist ) * 0.2_dp / 1.2_dp * unit_f
-          fel = ( pc(iat) * pc(jat) / dr2 ) * ( erf( sq_ew_alpha * drdist) / &
+          fel = ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / dr2 ) * ( erf( sq_ew_alpha * drdist) / &
                 drdist - 2.0_dp * const1 * exp( -ewald_alpha * dr2 ) ) *     &
                 0.2_dp / 1.2_dp * unit_f
 
@@ -1606,7 +1606,7 @@ contains
 
       ! Subtract the self-energy.
       do iat = 1, na_mm
-        Eelec_amber  = Eelec_amber  - const1 * pc(iat) * pc(iat) * unit_f
+        Eelec_amber  = Eelec_amber  - const1 * mm_atoms(iat)%pc * mm_atoms(iat)%pc * unit_f
       enddo
     endif ! Ewald
 

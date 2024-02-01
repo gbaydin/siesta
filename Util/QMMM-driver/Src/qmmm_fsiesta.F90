@@ -217,15 +217,16 @@ CONTAINS
   end subroutine siesta_units
 
   subroutine siesta_send_coordinates( label, na_qm, r_all, cell, &
-                                      na_mm, pc, is_last )
-    use linkatoms, only : num_resonances, resonance, numlink, rlink
+                                      na_mm, mm_atoms, is_last )
+    use linkatoms  , only : num_resonances, resonance, numlink, rlink
+    use mm_topology, only : mm_atom_t
 
     implicit none
     character(len=*), intent(in) :: label
     integer         , intent(in) :: na_qm
     integer         , intent(in) :: na_mm
     real(dp)        , intent(in) :: r_all(3,na_qm+na_mm)
-    real(dp)        , intent(in) :: pc(na_mm)
+    type(mm_atom_t) , intent(in) :: mm_atoms(na_mm)
     real(dp)        , intent(in) :: cell(3,3)
     logical         , intent(in) :: is_last
 
@@ -287,7 +288,7 @@ CONTAINS
       iu = p(ip)%iuq
       write(iu,*) na_mm
       do ia = 1, na_mm
-        write(iu,*) r_all(:,ia+na_qm), pc(ia)
+        write(iu,*) r_all(:,ia+na_qm), mm_atoms(ia)%pc
       enddo
       call pxfflush( iu )
     enddo
