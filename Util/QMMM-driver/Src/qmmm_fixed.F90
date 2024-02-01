@@ -64,11 +64,12 @@ module qmmm_constraints
 contains
 
   subroutine qmmm_fixed1( na_qm, na_mm, natot, nroaa, rclas, blocklist, &
-                          atname, aaname, aanum, wat )
+                          mm_atoms, wat )
     !! Reads the constrained atom block.
     use alloc     , only : re_alloc, de_alloc
     use functions , only : dist2_v2
     use m_qmmm_fdf, only : fdf_block_qmmm
+    use mm_topology,only : mm_atom_t
     use precision , only : dp
     use sys       , only : die
     use units     , only : Ang
@@ -84,11 +85,7 @@ contains
       !! Total number of MM residues.
     real(dp)        , intent(in)  :: rclas(3,natot)
       !! Atomic positions.
-    character(len=4), intent(in)  :: atname(na_mm)
-      !! Atom identities.
-    character(len=4), intent(in)  :: aaname(na_mm)
-      !! Name of the residue containing a given atom.
-    integer         , intent(in)  :: aanum(na_mm)
+    type(mm_atom_t) , intent(in)  :: mm_atoms(na_mm)
       !! Index of the residue containing a given atom.
     logical         , intent(out) :: wat
       !! Constrain water cap.
@@ -202,7 +199,7 @@ contains
 
           do ires = con1(itype,icont), con2(itype,icont)
           do iat  = 1, na_mm
-            if ( ires == aanum(iat) ) blocklist(na_qm+iat) = 1
+            if ( ires == mm_atoms(iat)%aanum ) blocklist(na_qm+iat) = 1
           enddo
           enddo
         enddo
@@ -215,27 +212,28 @@ contains
 
           do ires = con1(itype,icont), con2(itype,icont)
           do iat  = 1, na_mm
-            if ( ires == aanum(iat) ) blocklist(na_qm+iat) = 0
+            if ( ires == mm_atoms(iat)%aanum ) blocklist(na_qm+iat) = 0
           enddo
           enddo
         enddo
 
       case (3)
         do iat = 1, na_mm
-          ch4 = atname(iat)
+          ch4 = mm_atoms(iat)%atname
           ch1 = ch4(1:1)
           if ( ch1 /= 'H') blocklist(na_qm+iat) = 1
         enddo
 
       case (4)
         do iat = 1, na_mm
-          if ( (atname(iat) == 'CA') .or. (atname(iat) == 'C') .or. &
-               (atname(iat) == 'N') ) blocklist(na_qm+iat) = 1
+          if ( (mm_atoms(iat)%atname == 'CA') .or. &
+               (mm_atoms(iat)%atname == 'C') .or. &
+               (mm_atoms(iat)%atname == 'N') ) blocklist(na_qm+iat) = 1
         enddo
 
       case (5)
         do iat = 1, na_mm
-          if ( aaname(iat) /= 'HOH' ) blocklist(na_qm+iat) = 1
+          if ( mm_atoms(iat)%aaname /= 'HOH' ) blocklist(na_qm+iat) = 1
         enddo
 
       case (6)
@@ -247,7 +245,7 @@ contains
         icont = 0
 
         do iat = 1, na_mm
-          if ( aanum(iat) /= aa ) cycle
+          if ( mm_atoms(iat)%aanum /= aa ) cycle
           icont  = icont  +1
           cqm(1:3) = cqm(1:3) + r_bak(1:3,iat)
         enddo
@@ -256,7 +254,7 @@ contains
         mdist = 0.0_dp
         dist  = 0.0_dp
         do iat = 1, na_mm
-          if ( aanum(iat) /= aa ) cycle
+          if ( mm_atoms(iat)%aanum /= aa ) cycle
 
           dist = dist2_v2( r_bak(:,iat), cqm(:) )
           if ( dist > mdist ) mdist = dist
@@ -267,7 +265,8 @@ contains
         dist  = 0.0_dp
         dist2 = cut * cut
         do iat = 1, na_mm
-          if ( (aaname(iat) == 'HOH') .and. (atname(iat) == 'O') ) then
+          if ( (mm_atoms(iat)%aaname == 'HOH') .and. &
+               (mm_atoms(iat)%atname == 'O') ) then
             dist = dist2_v2( r_bak(:,iat), cqm(:) )
 
             if ( dist > dist2 ) then
@@ -275,7 +274,7 @@ contains
               blocklist(iat+na_qm+1) = 1
               blocklist(iat+na_qm+2) = 1
             endif
-          elseif ( aaname(iat) /= 'HOH' ) then
+          elseif ( mm_atoms(iat)%aaname /= 'HOH' ) then
             dist = dist2_v2( r_bak(:,iat), cqm(:) )
 
             if ( dist > dist2 ) blocklist(iat+na_qm) = 1
@@ -295,9 +294,10 @@ contains
   end subroutine qmmm_fixed1
 
   subroutine  qmmm_fixed2( na_qm, na_mm, natot, nfree, blocklist, &
-                           blockqmmm, forces, cforces, vat )
+                           mm_atoms, forces, cforces, vat )
     !! Imposes force and velocity constraints.
-    use precision, only: dp
+    use mm_topology, only : mm_atom_t
+    use precision  , only : dp
 
     implicit none
     integer , intent(in)    :: na_qm
@@ -308,7 +308,7 @@ contains
       !! Total (QM+MM) mumber of atoms.
     integer , intent(in)    :: blocklist(natot)
       !! The list of "blocked" (i.e. constrained) atoms.
-    integer , intent(in)    :: blockqmmm(na_mm)
+    type(mm_atom_t), intent(in) :: mm_atoms(na_mm)
       !! The list of "blocked" (i.e. constrained) MM atoms.
     real(dp), intent(in)    :: forces(3,natot)
       !! Unconstrained atomic forces.
@@ -330,7 +330,7 @@ contains
       endif
     enddo
     do iat = 1, na_mm
-      if ( (blockqmmm(iat) == 1) .or. (blocklist(iat+na_qm) == 1) ) then
+      if ( (mm_atoms(iat)%is_blocked) .or. (blocklist(iat+na_qm) == 1) ) then
         cforces(1:3,iat+na_qm) = 0.0_dp
         vat(1:3,iat+na_qm)     = 0.0_dp
       endif
@@ -343,7 +343,8 @@ contains
         if ( blocklist(iat) == 0 ) nfree = nfree +1
       enddo
       do iat = 1, na_mm
-        if ( (blocklist(iat+na_qm) == 0) .and. (blockqmmm(iat) == 0) ) &
+        if ( (blocklist(iat+na_qm) == 0) .and. &
+             (.not. mm_atoms(iat)%is_blocked) ) &
           nfree = nfree +1
       enddo
 
@@ -354,11 +355,12 @@ contains
   end subroutine qmmm_fixed2
 
   subroutine add_siesta_qmmm_ntcon( cell, na_qm, na_mm, isa, amass, xa, &
-                                    blocklist, blockqmmm, ntcon )
+                                    blocklist, mm_atoms, ntcon )
     ! Returns the total amount of atoms constrained.
-    use alloc    , only : de_alloc, re_alloc
-    use m_fixed  , only : fixed
-    use precision, only : dp
+    use alloc      , only : de_alloc, re_alloc
+    use m_fixed    , only : fixed
+    use mm_topology, only : mm_atom_t
+    use precision  , only : dp
 
     implicit none
     real(dp), intent(in)  :: cell(3,3)
@@ -375,7 +377,7 @@ contains
       !! Atomic coordinates.
     integer , intent(in)  :: blocklist(na_qm+na_mm)
       !! The list of "blocked" (i.e. constrained) atoms.
-    integer , intent(in)  :: blockqmmm(na_mm)
+    type(mm_atom_t), intent(in) :: mm_atoms(na_mm)
       !! The list of "blocked" (i.e. constrained) MM atoms.
     integer , intent(out) :: ntcon
       !! Total number of atoms constrained.
@@ -405,7 +407,7 @@ contains
       endif
     enddo
     do iat = 1, na_mm
-      if ( (blocklist(iat+na_qm) == 1 ) .or. (blockqmmm(iat) == 1) ) then
+      if ( (blocklist(iat+na_qm) == 1 ) .or. (mm_atoms(iat)%is_blocked) ) then
         if ( cfa(1,iat) > 0.0_dp ) ntcon = ntcon +1
         if ( cfa(2,iat) > 0.0_dp ) ntcon = ntcon +1
         if ( cfa(3,iat) > 0.0_dp ) ntcon = ntcon +1

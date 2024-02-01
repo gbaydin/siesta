@@ -3,7 +3,7 @@ module mm_ene_frc
   !! interactions: bonds, angles, dihedrals, improper torsions, and Lennard-Jones.
   !
   ! To-do: Properly allocate all temporary arrays to avoid stack overflow issues.
-  use mm_topology, only : fftopology, atom_connect_t
+  use mm_topology, only : fftopology, atom_connect_t, mm_atom_t
   use precision  , only : dp
 
   implicit none
@@ -70,10 +70,9 @@ contains
     if ( allocated(scalexat    ) ) deallocate( scalexat     )
   end subroutine mm_dealloc
 
-  subroutine mm_ene_fce( natot, na_qm, na_mm, rclas, Em, Rm, pc,      &
-                         Etot_amber, fcetot_amber, stress_amber, attype,   &
-                         mm_connectivity, mm_top, graphite_layer_no, upd_ngb, &
-                         rcut_mm, noat, noaa, sfc, water, masst, cell,     &
+  subroutine mm_ene_fce( natot, na_qm, na_mm, rclas, Em, Rm, pc, Etot_amber,   &
+                         fcetot_amber, stress_amber, mm_atoms, mm_connectivity,&
+                         mm_top, upd_ngb, rcut_mm, sfc, water, masst, cell,    &
                          latt_typ, coulombtype, ewald_alpha, kewald_cutoff )
     !! This subroutine acts as a hub, joining all MM forces and energy
     !! contributions for output with the main driver.
@@ -96,22 +95,16 @@ contains
       !! Lennard-Jones Rmin.
     real(dp)         , intent(in)    :: pc(na_mm)
       !! Partial classical charges for MM atoms.
-    character(len=4) , intent(in)    :: attype(na_mm)
-      !! MM atom types.
 
-    type(fftopology), intent(in)    :: mm_top
+    type(mm_atom_t) , intent(in)     :: mm_atoms(na_mm)
+      !! MM atom information.
+    type(fftopology), intent(in)     :: mm_top
       !! Forcefield topology containing all classical bonded parameters.
     type(atom_connect_t), intent(in) :: mm_connectivity(na_mm)
     !! Data structure containing the connectivity data for each MM atom.
 
-    integer          , intent(in)    :: graphite_layer_no(na_mm)
-      !! For graphite layering, the layer corresponding to each MM atom.
     real(dp)         , intent(in)    :: rcut_mm
       !! Distance cut-off for MM-MM interactions.
-    character(len=4) , intent(in)    :: noaa(na_mm)
-      !! Residue names.
-    character(len=4) , intent(in)    :: noat(na_mm)
-      !! Atom names.
     real(dp)         , intent(in)    :: masst(natot)
       !! Atomic masses.
     real(dp)         , intent(in)    :: sfc
@@ -175,36 +168,36 @@ contains
     cell_v = volcel( amber_cell )
 
     ! Calculates bond energies and forces.
-    call amber_bonds( na_mm, mm_connectivity, ramber, Ebond_amber, attype, mm_top, &
-                      fcebond_amber, stress_amber, amber_cell, amber_kcell,    &
-                      cell_v, latt_typ )
+    call amber_bonds( na_mm, mm_connectivity, ramber, Ebond_amber, mm_atoms, &
+                      mm_top, fcebond_amber, stress_amber, amber_cell,       &
+                      amber_kcell, cell_v, latt_typ )
 
     ! Angle energies and forces.
-    call amber_angles( na_mm, ramber, Eangle_amber, attype, mm_top, mm_connectivity, &
-                       fceangle_amber, stress_amber,&
+    call amber_angles( na_mm, ramber, Eangle_amber, mm_atoms, mm_top, &
+                       mm_connectivity, fceangle_amber, stress_amber, &
                        amber_cell, amber_kcell, cell_v, latt_typ )
 
     ! Dihedral energies and forces.
-    call amber_dihes( na_mm, ramber, Edihe_amber, attype, mm_top, mm_connectivity, &
-                      fcedihe_amber, stress_amber,  &
+    call amber_dihes( na_mm, ramber, Edihe_amber, mm_atoms, mm_top,  &
+                      mm_connectivity, fcedihe_amber, stress_amber,  &
                       amber_cell, amber_kcell, cell_v, latt_typ )
 
     ! Energies and forces from improper torsions.
-    call amber_improper( na_mm, ramber, Eimp_amber, attype, mm_top,  &
-                         mm_connectivity, fceimp_amber, stress_amber,&
+    call amber_improper( na_mm, ramber, Eimp_amber, mm_atoms, mm_top, &
+                         mm_connectivity, fceimp_amber, stress_amber, &
                          amber_cell, amber_kcell, cell_v, latt_typ )
 
     ! Energies and forces from nonbonded terms (i.e. LJ and coulomb)
-    call amber_nonbonded( na_mm, mm_connectivity, ramber, Elj_amber, Eelec_amber, &
-                          Elj_amber14, Eelec_amber14, EmA, RmA, pc,   &
-                          fceelec_amber, fcelj_amber, stress_amber,   &
-                          coulombtype, upd_ngb, rcut_mm, noat, noaa,  &
-                          sfc, graphite_layer_no, amber_cell, ewald_alpha, &
-                          kewald_cutoff, amber_kcell, cell_v, latt_typ )
+    call amber_nonbonded( na_mm, mm_connectivity, ramber, Elj_amber,    &
+                          Eelec_amber, Elj_amber14, Eelec_amber14, EmA, &
+                          RmA, pc, fceelec_amber, fcelj_amber, stress_amber,&
+                          coulombtype, upd_ngb, rcut_mm, mm_atoms, sfc, &
+                          amber_cell, ewald_alpha, kewald_cutoff, amber_kcell,&
+                          cell_v, latt_typ )
 
     ! Calculates the water restraint potential if needed.
     if ( water .and. upd_ngb ) &
-      call waters( na_qm, na_mm, natot, rclas, masst, noaa, noat, &
+      call waters( na_qm, na_mm, natot, rclas, masst, mm_atoms, &
                    ewat, fwat, amber_cell, amber_kcell, latt_typ )
 
     ! Total energy and forces.
@@ -234,8 +227,9 @@ contains
                 fcelj_amber, fceelec_amber, fwat, ramber, EmA, RmA )
   end subroutine mm_ene_fce
 
-  subroutine amber_bonds( na_mm, mm_connectivity, ramber, Ebond_amber, attype, mm_top, &
-                          fcebond_amber, stress_amber, cell, kcell, cell_v, latt_typ )
+  subroutine amber_bonds( na_mm, mm_connectivity, ramber, Ebond_amber,  &
+                          mm_atoms, mm_top, fcebond_amber, stress_amber,&
+                          cell, kcell, cell_v, latt_typ )
     !! Calculates energies and forces resulting from harmonic bonds.
     use qmmm_pbc , only : pbc_displ_vector
 
@@ -247,7 +241,7 @@ contains
 
     real(dp)        , intent(in)    :: ramber(3,na_mm)
       !! Positions of the MM atoms.
-    character(len=4), intent(in)    :: attype(na_mm)
+    type(mm_atom_t), intent(in)     :: mm_atoms(na_mm)
       !! MM atom types.
     type(fftopology), intent(in)    :: mm_top
       !! Forcefield topology containing all classical bonded parameters.
@@ -283,11 +277,11 @@ contains
           tybond = mm_top%bonds(ibnd)%type
           ty1    = tybond(1:2)
           ty2    = tybond(4:5)
-          ty3    = attype( mm_connectivity(iat)%bond_at(jat) )
+          ty3    = mm_atoms( mm_connectivity(iat)%bond_at(jat) )%attype
 
-          if ( (attype(iat) == ty1) .and. (ty3 == ty2) ) then
+          if ( (mm_atoms(iat)%attype == ty1) .and. (ty3 == ty2) ) then
             ng1type(iat,jat) = ibnd
-          elseif ( (attype(iat) == ty2) .and. (ty3 == ty1) ) then
+          elseif ( (mm_atoms(iat)%attype == ty2) .and. (ty3 == ty1) ) then
             ng1type(iat,jat) = ibnd
           endif
         enddo
@@ -319,8 +313,8 @@ contains
     Ebond_amber = 0.5_dp * Ebond_amber
   end subroutine amber_bonds
 
-  subroutine amber_angles( na_mm, ramber, Eangle_amber, attype, mm_top, mm_connectivity, &
-                           fceangle_amber, stress_amber,&
+  subroutine amber_angles( na_mm, ramber, Eangle_amber, mm_atoms, mm_top, &
+                           mm_connectivity, fceangle_amber, stress_amber, &
                            cell, kcell, cell_v, latt_typ )
     !! Calculates energies and forces resulting from harmonic angles.
     use qmmm_pbc , only : pbc_displ_vector
@@ -330,7 +324,7 @@ contains
       !! Number of MM atoms.
     real(dp)        , intent(in)    :: ramber(3,na_mm)
       !! Positions of the MM atoms.
-    character(len=4), intent(in)    :: attype(na_mm)
+    type(mm_atom_t) , intent(in)    :: mm_atoms(na_mm)
       !! MM atom types.
     type(fftopology), intent(in)    :: mm_top
       !! Forcefield topology containing all classical bonded parameters.
@@ -375,14 +369,15 @@ contains
         ty2 = tyangle(4:5)
         ty3 = tyangle(7:8)
 
-        if ( (attype(iat) == ty1) .and. &
-             (attype(mm_connectivity(iat)%ange_at(jang,1)) == ty2) &
-             .and. (attype(mm_connectivity(iat)%ange_at(jang,2)) == ty3) ) then
+        if ( (mm_atoms(iat)%attype == ty1) .and. &
+             (mm_atoms(mm_connectivity(iat)%ange_at(jang,1))%attype == ty2) &
+             .and. &
+             (mm_atoms(mm_connectivity(iat)%ange_at(jang,2))%attype == ty3) ) then
           angetype(iat,jang) = iang
 
-        elseif ( (attype(iat) == ty3) .and. &
-                   (attype(mm_connectivity(iat)%ange_at(jang,1)) == ty2)&
-             .and. (attype(mm_connectivity(iat)%ange_at(jang,2)) == ty1) ) then
+        elseif ( (mm_atoms(iat)%attype == ty3) .and. &
+                   (mm_atoms(mm_connectivity(iat)%ange_at(jang,1))%attype == ty2)&
+             .and. (mm_atoms(mm_connectivity(iat)%ange_at(jang,2))%attype == ty1) ) then
           angetype(iat,jang) = iang
         endif
       enddo
@@ -397,14 +392,14 @@ contains
         ty2     = tyangle(4:5)
         ty3     = tyangle(7:8)
 
-        if ( (attype(iat) == ty2) .and. &
-             (attype(mm_connectivity(iat)%angm_at(jang,1)) == ty1) &
-             .and. (attype(mm_connectivity(iat)%angm_at(jang,2)) == ty3) ) then
+        if ( (mm_atoms(iat)%attype == ty2) .and. &
+             (mm_atoms(mm_connectivity(iat)%angm_at(jang,1))%attype == ty1) &
+             .and. (mm_atoms(mm_connectivity(iat)%angm_at(jang,2))%attype == ty3) ) then
           angmtype(iat,jang) = iang
 
-        elseif ( (attype(iat) == ty2) .and. &
-                 (attype(mm_connectivity(iat)%angm_at(jang,1)) == ty3) &
-              .and. (attype(mm_connectivity(iat)%angm_at(jang,2)) == ty1) ) then
+        elseif ( (mm_atoms(iat)%attype == ty2) .and. &
+                 (mm_atoms(mm_connectivity(iat)%angm_at(jang,1))%attype == ty3) &
+              .and. (mm_atoms(mm_connectivity(iat)%angm_at(jang,2))%attype == ty1) ) then
           angmtype(iat,jang) = iang
         endif
       enddo
@@ -473,7 +468,7 @@ contains
     deallocate( fext, fmid )
   end subroutine amber_angles
 
-  subroutine amber_dihes( na_mm, ramber, Edihe_amber, attype, mm_top,     &
+  subroutine amber_dihes( na_mm, ramber, Edihe_amber, mm_atoms, mm_top,     &
                           mm_connectivity, fcedihe_amber,&
                           stress_amber, cell, kcell, cell_v, latt_typ )
     !! Calculates energy and forces contributions from dihedral angles.
@@ -485,7 +480,7 @@ contains
       !! Number of MM atoms.
     real(dp)         , intent(in)    :: ramber(3,na_mm)
       !! Positions of the MM atoms.
-    character(len=4) , intent(in)    :: attype(na_mm)
+    type(mm_atom_t) , intent(in)     :: mm_atoms(na_mm)
       !! MM atom types.
     type(fftopology), intent(in)     :: mm_top
       !! Forcefield topology containing all classical bonded parameters.
@@ -553,20 +548,20 @@ contains
           if ( any(at_dih(1:3) == 0) ) cycle
 
           if ( ty1 == 'X ' ) then
-            if ( (attype(at_dih(1)) == ty2) .and. &
-                 (attype(at_dih(2)) == ty3) ) then
+            if ( (mm_atoms(at_dih(1))%attype == ty2) .and. &
+                 (mm_atoms(at_dih(2))%attype == ty3) ) then
               dihety(iat,ldihe) = idihe
 
-            elseif ( (attype(at_dih(1)) == ty3) .and. &
-                     (attype(at_dih(2)) == ty2) ) then
+            elseif ( (mm_atoms(at_dih(1))%attype == ty3) .and. &
+                     (mm_atoms(at_dih(2))%attype == ty2) ) then
               dihety(iat,ldihe) = idihe
             endif
 
           else
-            if ( (attype(iat)       == ty1) .and. &
-                 (attype(at_dih(1)) == ty2) .and. &
-                 (attype(at_dih(2)) == ty3) .and. &
-                 (attype(at_dih(3)) == ty4) ) then
+            if ( (mm_atoms(iat)%attype       == ty1) .and. &
+                 (mm_atoms(at_dih(1))%attype == ty2) .and. &
+                 (mm_atoms(at_dih(2))%attype == ty3) .and. &
+                 (mm_atoms(at_dih(3))%attype == ty4) ) then
 
               dihety(iat,ldihe) = idihe
               if ( perdihe(idihe) < 0.0_dp ) then
@@ -576,10 +571,10 @@ contains
                 evaldihe(iat,ldihe,jdihe+1) = idihe +1
               endif
 
-            elseif ( (attype(iat)       == ty4) .and. &
-                     (attype(at_dih(1)) == ty3) .and. &
-                     (attype(at_dih(2)) == ty2) .and. &
-                     (attype(at_dih(3)) == ty1) ) then
+            elseif ( (mm_atoms(iat)%attype       == ty4) .and. &
+                     (mm_atoms(at_dih(1))%attype == ty3) .and. &
+                     (mm_atoms(at_dih(2))%attype == ty2) .and. &
+                     (mm_atoms(at_dih(3))%attype == ty1) ) then
 
               dihety(iat,ldihe) = idihe
               if ( perdihe(idihe) < 0.0_dp ) then
@@ -611,20 +606,20 @@ contains
           if ( any(at_dih(1:3) == 0) ) cycle
 
           if ( ty1 == 'X ' ) then
-            if ( (attype(iat)       == ty2) .and. &
-                 (attype(at_dih(2)) == ty3) ) then
+            if ( (mm_atoms(iat)%attype       == ty2) .and. &
+                 (mm_atoms(at_dih(2))%attype == ty3) ) then
               dihmty(iat,ldihe) = idihe
 
-            elseif ( (attype(iat)       == ty3) .and. &
-                     (attype(at_dih(2)) == ty2) ) then
+            elseif ( (mm_atoms(iat)%attype       == ty3) .and. &
+                     (mm_atoms(at_dih(2))%attype == ty2) ) then
               dihmty(iat,ldihe) = idihe
             endif
 
           else
-            if ( (attype(at_dih(1)) == ty1) .and. &
-                 (attype(iat)       == ty2) .and. &
-                 (attype(at_dih(2)) == ty3) .and. &
-                 (attype(at_dih(3)) == ty4) ) then
+            if ( (mm_atoms(at_dih(1))%attype == ty1) .and. &
+                 (mm_atoms(iat)%attype       == ty2) .and. &
+                 (mm_atoms(at_dih(2))%attype == ty3) .and. &
+                 (mm_atoms(at_dih(3))%attype == ty4) ) then
 
               dihmty(iat,ldihe) = idihe
               if ( perdihe(idihe) < 0.0_dp ) then
@@ -634,10 +629,10 @@ contains
                 evaldihm(iat,ldihe,jdihe+1) = idihe +1
               endif
 
-            elseif ( (attype(at_dih(1)) == ty4) .and. &
-                     (attype(iat)       == ty3) .and. &
-                     (attype(at_dih(2)) == ty2) .and. &
-                     (attype(at_dih(3)) == ty1) ) then
+            elseif ( (mm_atoms(at_dih(1))%attype == ty4) .and. &
+                     (mm_atoms(iat)%attype       == ty3) .and. &
+                     (mm_atoms(at_dih(2))%attype == ty2) .and. &
+                     (mm_atoms(at_dih(3))%attype == ty1) ) then
 
               dihmty(iat,ldihe) = idihe
               if ( perdihe(idihe) < 0.0_dp ) then
@@ -769,7 +764,7 @@ contains
     deallocate( fext, fmid, perdihe )
   end subroutine amber_dihes
 
-  subroutine amber_improper( na_mm, ramber, Eimp_amber, attype, mm_top, &
+  subroutine amber_improper( na_mm, ramber, Eimp_amber, mm_atoms, mm_top, &
                              mm_connectivity, fimp, stress_amber, cell, &
                              kcell, cell_v, latt_typ )
     use qmmm_pbc , only : pbc_displ_vector
@@ -780,7 +775,7 @@ contains
       !! Number of MM atoms.
     real(dp)         , intent(in)    :: ramber(3,na_mm)
       !! Positions of the MM atoms.
-    character(len=4) , intent(in)    :: attype(na_mm)
+    type(mm_atom_t) , intent(in)     :: mm_atoms(na_mm)
       !! MM atom types.
     type(fftopology), intent(in)     :: mm_top
       !! Forcefield topology containing all classical bonded parameters.
@@ -826,37 +821,37 @@ contains
           at_i(1:4) = mm_connectivity(iat)%imp_at(jimp,1:4)
 
           if ( (ty1 == 'X ') .and. (ty2 == 'X ') .and. (ty4 == 'X ') ) then
-            if ( attype(at_i(3)) == ty3 ) then
+            if ( mm_atoms(at_i(3))%attype == ty3 ) then
               impty(iat,jimp) = iimp
-            elseif ( attype(at_i(2)) == ty3 ) then
+            elseif ( mm_atoms(at_i(2))%attype == ty3 ) then
               impty(iat,jimp) = iimp
             endif
 
           elseif ( (ty1 == 'X ') .and. (ty2 == 'X ') ) then
-            if ( (attype(at_i(3)) == ty3) .and. (attype(at_i(4)) == ty4) ) then
+            if ( (mm_atoms(at_i(3))%attype == ty3) .and. (mm_atoms(at_i(4))%attype == ty4) ) then
               impty(iat,jimp) = iimp
-            elseif ( (attype(at_i(1)) == ty4) .and. &
-                     (attype(at_i(2)) == ty3) ) then
+            elseif ( (mm_atoms(at_i(1))%attype == ty4) .and. &
+                     (mm_atoms(at_i(2))%attype == ty3) ) then
               impty(iat,jimp) = iimp
             endif
 
           elseif ( ty1 == 'X ' ) then
-            if ( (attype(at_i(2)) == ty2) .and. (attype(at_i(3)) == ty3) .and.&
-                 (attype(at_i(4)) == ty4) ) then
+            if ( (mm_atoms(at_i(2))%attype == ty2) .and. (mm_atoms(at_i(3))%attype == ty3) .and.&
+                 (mm_atoms(at_i(4))%attype == ty4) ) then
 
               impty(iat,jimp) = iimp
-            elseif ( (attype(at_i(3)) == ty2) .and. (attype(at_i(2)) == ty3) &
-                     .and. (attype(at_i(1)) == ty4) ) then
+            elseif ( (mm_atoms(at_i(3))%attype == ty2) .and. (mm_atoms(at_i(2))%attype == ty3) &
+                     .and. (mm_atoms(at_i(1))%attype == ty4) ) then
 
               impty(iat,jimp) = iimp
             endif
           else
-            if ( (attype(at_i(1)) == ty1) .and. (attype(at_i(2)) == ty2) .and.&
-                 (attype(at_i(3)) == ty3) .and. (attype(at_i(4)) == ty4) ) then
+            if ( (mm_atoms(at_i(1))%attype == ty1) .and. (mm_atoms(at_i(2))%attype == ty2) .and.&
+                 (mm_atoms(at_i(3))%attype == ty3) .and. (mm_atoms(at_i(4))%attype == ty4) ) then
 
               impty(iat,jimp) = iimp
-            elseif ( (attype(at_i(4)) == ty1) .and. (attype(at_i(3)) == ty2) &
-               .and. (attype(at_i(2)) == ty3) .and. (attype(at_i(1)) == ty4) &
+            elseif ( (mm_atoms(at_i(4))%attype == ty1) .and. (mm_atoms(at_i(3))%attype == ty2) &
+               .and. (mm_atoms(at_i(2))%attype == ty3) .and. (mm_atoms(at_i(1))%attype == ty4) &
                ) then
 
               impty(iat,jimp) = iimp
@@ -911,12 +906,12 @@ contains
 
   end subroutine amber_improper
 
-  subroutine amber_nonbonded( na_mm, mm_connectivity, ramber, Elj_amber, Eelec_amber,      &
-                              Elj_amber14, Eelec_amber14, Em, Rm, pc, felec,&
-                              flj,  stress_amber, coulombtype, upd_ngb,        &
-                              rcut_mm, noat, noaa, sfc, graphite_layer_no,     &
-                              cell, ewald_alpha, kewald_cutoff, kcell, cell_v, &
-                              latt_typ )
+  subroutine amber_nonbonded( na_mm, mm_connectivity, ramber, Elj_amber, &
+                              Eelec_amber, Elj_amber14, Eelec_amber14,   &
+                              Em, Rm, pc, felec, flj, stress_amber,      &
+                              coulombtype, upd_ngb, rcut_mm, mm_atoms,   &
+                              sfc, cell, ewald_alpha, kewald_cutoff, kcell,&
+                              cell_v, latt_typ )
     !! Calculates non-bonded contributions to energies and forces, i.e.
     !! coulomb and Lennard-Jones terms.
     use functions     , only : scalar_v2
@@ -940,14 +935,11 @@ contains
     real(dp)         , intent(in)    :: pc(na_mm)
       !! Partial classical charges for MM atoms.
 
-    character(len=4) , intent(in)    :: noaa(na_mm)
-      !! Residue names.
-    character(len=4) , intent(in)    :: noat(na_mm)
-      !! Atom names.
+    type(mm_atom_t)  , intent(in)    :: mm_atoms(na_mm)
+      !! MM atoms info.
     real(dp)         , intent(in)    :: sfc
       !! Smoothing function cut-off. It is technically constant...
-    integer          , intent(in)    :: graphite_layer_no(na_mm)
-      !! For graphite layering, the layer corresponding to each MM atom.
+
     real(dp)         , intent(in)    :: rcut_mm
       !! Distance cut-off for MM-MM interactions.
 
@@ -1129,7 +1121,7 @@ contains
 
             jat = mm_jan(inei)
             if ( iat > jat ) cycle
-            if ( (noaa(jat) == 'HOH') .and. (noat(jat) /= 'O') ) cycle
+            if ( (mm_atoms(jat)%aaname == 'HOH') .and. (mm_atoms(jat)%atname /= 'O') ) cycle
 
             skip_at = .false.
             ! Exclude atoms connected by 1 or 2 covalent bonds
@@ -1147,7 +1139,7 @@ contains
             drij(1:3) = mm_xij(1:3,inei) - ramber(1:3,jat) + ramber(1:3,iat)
             call get_pbc_vectors( latt_typ, cell, kcell, drij, nr_indx )
 
-            if ( noaa(jat) == 'HOH' ) then
+            if ( mm_atoms(jat)%aaname == 'HOH' ) then
               nglistemp(nnei)    = jat
               nglistemp(nnei+1)  = jat +1
               nglistemp(nnei+2)  = jat +2
@@ -1156,7 +1148,7 @@ contains
               nrtemp(1:3,nnei+2) = nr_indx(1:3)
 
               nnei = nnei +3
-            else if ( noaa(jat) /= 'HOH' ) then
+            else if ( mm_atoms(jat)%aaname /= 'HOH' ) then
               nglistemp(nnei)  = jat
               nrtemp(1:3,nnei) = nr_indx(1:3)
               nnei = nnei +1
@@ -1181,7 +1173,7 @@ contains
 
             jat = mm_jan(inei)
             if ( iat > jat ) cycle
-            if ( (noaa(jat) == 'HOH') .and. (noat(jat) /= 'O') ) cycle
+            if ( (mm_atoms(jat)%aaname == 'HOH') .and. (mm_atoms(jat)%atname /= 'O') ) cycle
 
 
             drij(1:3) = ramber(1:3,iat) - ramber(1:3,jat)
@@ -1207,7 +1199,7 @@ contains
             drij(1:3) = mm_xij(1:3,inei) - ramber(1:3,jat) + ramber(1:3,iat)
             call get_pbc_vectors( latt_typ, cell, kcell, drij, nr_indx )
 
-            if ( noaa(jat) == 'HOH' ) then
+            if ( mm_atoms(jat)%aaname == 'HOH' ) then
               nglistemp(nnei)    = jat
               nglistemp(nnei+1)  = jat +1
               nglistemp(nnei+2)  = jat +2
@@ -1216,7 +1208,7 @@ contains
               nrtemp(1:3,nnei+2) = nr_indx(1:3)
 
               nnei = nnei +3
-            else if ( noaa(jat) /= 'HOH' ) then
+            else if ( mm_atoms(jat)%aaname /= 'HOH' ) then
               nglistemp(nnei)  = jat
               nrtemp(1:3,nnei) = nr_indx(1:3)
               nnei = nnei +1
@@ -1249,7 +1241,8 @@ contains
     do iat = 1, na_mm
     do kat = 1, scalexat(iat)
       jat = scaled(iat,kat)
-      if ( ((noaa(iat) == 'GRAP') .and. (noaa(jat) == 'GRAP')) ) cycle
+      if ( ((mm_atoms(iat)%aaname == 'GRAP') .and. &
+            (mm_atoms(jat)%aaname == 'GRAP')) ) cycle
 
       drij(1:3) = ramber(1:3,iat) - ramber(1:3,jat)
 
@@ -1316,8 +1309,9 @@ contains
       do kat = n_pointer, nglistxat(iat)
         jat = nglist(kat)
 
-        if ( (graphite_layer_no(iat) /= graphite_layer_no(jat)) .or. &
-             ((graphite_layer_no(iat) * graphite_layer_no(jat)) == 0) ) then
+        if ( (mm_atoms(iat)%graph_layer /= mm_atoms(jat)%graph_layer) .or. &
+             ((mm_atoms(iat)%graph_layer * mm_atoms(jat)%graph_layer) == 0) )&
+           then
 
           drij(1:3) = ramber(1:3,iat) - ramber(1:3,jat)
           if ( latt_typ == 'D' ) then
@@ -1671,7 +1665,7 @@ contains
     fel = - E2 / r_ij2
   end subroutine coulomb_cutoff
 
-  subroutine waters( na_qm, na_mm, natot, rclas, masst, noaa, noat, &
+  subroutine waters( na_qm, na_mm, natot, rclas, masst, mm_atoms, &
                      ewat, fwat, cell, kcell, latt_typ )
     !! Calculates the restraint potential for water molecules. There are
     !! no stress contributions here.
@@ -1688,10 +1682,8 @@ contains
       !! Total number of atoms (QM+MM).
     real(dp)        , intent(in)  :: rclas(3,natot)
       !! Positions of the MM atoms.
-    character(len=4), intent(in)  :: noaa(na_mm)
-      !! Residue names.
-    character(len=4), intent(in)  :: noat(na_mm)
-      !! Atom names.
+    type(mm_atom_t) , intent(in)  :: mm_atoms(na_mm)
+      !! Information for MM atoms.
     real(dp)        , intent(in)  :: masst(natot)
       !! Atomic masses.
     real(dp)        , intent(in)  :: cell(3,3)
@@ -1743,7 +1735,7 @@ contains
 
     iwat = 1
     do iat=1, na_mm
-      if ( .not. ((noaa(iat) == 'HOH') .and. (noat(iat) == 'O')) ) cycle
+      if ( .not. ((mm_atoms(iat)%aaname == 'HOH') .and. (mm_atoms(iat)%atname == 'O')) ) cycle
 
       drw(1:3) = ramber(1:3,iat) - m_center(1:3)
       call pbc_displ_vector( latt_typ, cell, kcell, drw )

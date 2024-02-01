@@ -62,11 +62,12 @@ module qmmm_mm_neighbour
     !! Maximum distance for neighbours.
 contains
 
-  subroutine update_qmmm_mneighb( na_qm, na_mm, natot, noat, noaa, r, &
+  subroutine update_qmmm_mneighb( na_qm, na_mm, natot, mm_atoms, r, &
                                   qmcell, pc, rcut_qmmm, do_update,   &
                                   lattice_type, include_qmqm_vdw )
     use alloc    , only : re_alloc, de_alloc
     use functions, only : vec_norm
+    use mm_topology, only : mm_atom_t
     use precision, only : dp
     use qmmm_pbc , only : get_pbc_vectors, reccel
     use sys      , only : die
@@ -80,10 +81,8 @@ contains
       !! Total number of MM atoms.
     integer         , intent(in)    :: natot
       !! Total number of atoms (QM+MM).
-    character(len=4), intent(in)    :: noat(na_mm)
+    type(mm_atom_t) , intent(in)    :: mm_atoms(na_mm)
       !! MM atom names.
-    character(len=4), intent(in)    :: noaa(na_mm)
-      !! MM residue names.
     real(dp)        , intent(in)    :: rcut_qmmm
       !! Cut-off radius for QM-MM interactions.
     real(dp)        , intent(in)    :: r(3,natot)
@@ -209,8 +208,8 @@ contains
             n = n +1
 
           else
-            if ( noaa(j-na_qm) == 'HOH' ) then
-              if ( noat(j-na_qm) /= 'O' ) cycle
+            if ( mm_atoms(j-na_qm)%aaname == 'HOH' ) then
+              if ( mm_atoms(j-na_qm)%atname /= 'O' ) cycle
             endif
 
             ! This could be outside the "if j < na_qm structure, but
@@ -220,7 +219,7 @@ contains
             call get_pbc_vectors( lattice_type, qmcell, kcell, drij, &
                                   grid_nr_indx )
 
-            if ( noaa(j-na_qm) == 'HOH' ) then
+            if ( mm_atoms(j-na_qm)%aaname == 'HOH' ) then
               qmmm_veclistemp(n) = j
               qmmm_nrtemp(1,n)   = grid_nr_indx(1)
               qmmm_nrtemp(2,n)   = grid_nr_indx(2)
@@ -280,8 +279,8 @@ contains
           j = qmmm_jan(in)
           if ( j <= na_qm ) cycle
 
-          if ( noaa(j-na_qm) == 'HOH' ) then
-            if ( noat(j-na_qm) /= 'O' ) cycle
+          if ( mm_atoms(j-na_qm)%aaname == 'HOH' ) then
+            if ( mm_atoms(j-na_qm)%atname /= 'O' ) cycle
           endif
 
           drij(1:3) = qmmm_xij(1:3,in) - r(1:3,j) + r(1:3,i)
@@ -289,7 +288,7 @@ contains
           call get_pbc_vectors( lattice_type, qmcell, kcell, drij, &
                                 grid_nr_indx )
 
-          if ( noaa(j-na_qm) == 'HOH' ) then
+          if ( mm_atoms(j-na_qm)%aaname == 'HOH' ) then
             qmmm_veclistemp(n) = j
             qmmm_nrtemp(1,n)   = grid_nr_indx(1)
             qmmm_nrtemp(2,n)   = grid_nr_indx(2)

@@ -19,14 +19,15 @@ module qmmm_list_block
 
 contains
   subroutine qmmm_lst_blk( na_qm, na_mm, nroaa, atxres, rclas, rcut_qmmm, &
-                           blockmm_radius, blockqmmm, listqmmm, slabel )
+                           blockmm_radius, mm_atoms, slabel )
 
     !! Calculates the rcut and block QM-MM only in the first step. Attempts
     !! to first read an .lst or .blk file in order to avoid calculations.
-    use alloc    , only : re_alloc, de_alloc
-    use functions, only : dist2_v2
-    use precision, only : dp
-    use units    , only : Ang
+    use alloc      , only : re_alloc, de_alloc
+    use functions  , only : dist2_v2
+    use mm_topology, only : mm_atom_t
+    use precision  , only : dp
+    use units      , only : Ang
 
     implicit none
     integer         , intent(in)    :: na_qm
@@ -45,14 +46,13 @@ contains
       !! Cut-off radius for blocking (constraining) MM atoms.
     character(len=*), intent(in)    :: slabel
       !! System label (name).
-    integer         , intent(inout) :: blockqmmm(na_mm)
-      !! List of blocked (constrained) MM atoms.
-    integer         , intent(inout) :: listqmmm(na_mm)
-      !! QM-MM neighbour list (i.e. included in QM-MM interactions).
+    type(mm_atom_t) , intent(inout) :: mm_atoms(na_mm)
+      !! Information for MM atoms. Will set up "is_blocked" and
+      !! "is_qm_neighbour".
 
     ! Internal variables.
     character(len=255) :: fname
-    integer            :: ios, iat, jat, qat, ires, iu, count
+    integer            :: ios, iat, jat, qat, ires, iu, count, tmp_blk
     logical            :: bloqmmm, liqmmm, found
     real(dp)           :: dist, dist2
     real(dp), pointer  :: cm(:,:)
@@ -90,7 +90,8 @@ contains
 
       ! Read QMMM list.
       do iat = 1, na_mm
-        read( iu, *, iostat = ios) listqmmm(iat)
+        read( iu, *, iostat = ios) tmp_blk
+        if (tmp_blk > 0) mm_atoms(iat)%is_qm_neighbour = .true.
         call check_ios( ios, '.lst' )
       enddo
 
@@ -104,7 +105,9 @@ contains
 
         dist     = 0.0_dp
         dist2    = rcut_qmmm * rcut_qmmm * Ang * Ang
-        listqmmm = 1
+        do iat = 1, na_mm
+          mm_atoms(iat)%is_qm_neighbour = .true.
+        enddo
 
         do qat = 1, na_qm
           iat = 1
@@ -112,7 +115,7 @@ contains
           do ires = 1, nroaa
             dist = dist2_v2( rclas(:,qat), cm(:,ires) )
             do jat = 1, atxres(ires)
-              if ( dist2 > dist ) listqmmm(iat) = 0
+              if ( dist2 > dist ) mm_atoms(iat)%is_qm_neighbour = .false.
               iat = iat +1
             enddo
           enddo
@@ -120,7 +123,7 @@ contains
 
         count = 0
         do iat = 1, na_mm
-          if ( listqmmm(iat) == 0) count = count +1
+          if ( .not. (mm_atoms(iat)%is_qm_neighbour)) count = count +1
         enddo
 
         write( 6, '(/a,2x,i5)' ) 'qm-mm: Number of QM-MM interacting atoms:', &
@@ -131,7 +134,7 @@ contains
         open( iu, file = fname, form = 'formatted', status = 'unknown' )
 
         do iat = 1, na_mm
-          write(iu,*) listqmmm(iat)
+          write(iu,*) mm_atoms(iat)%is_qm_neighbour
         enddo
 
         call io_close( iu )
@@ -154,7 +157,8 @@ contains
 
       ! read blockqmmm
       do iat = 1, na_mm
-        read( iu, *, iostat = ios ) blockqmmm(iat)
+        read( iu, *, iostat = ios ) tmp_blk
+        if ( tmp_blk > 0 ) mm_atoms(iat)%is_blocked = .true.
         call check_ios( ios, '.blk' )
       enddo
 
@@ -168,7 +172,10 @@ contains
                                  blockmm_radius
         dist         = 0.0_dp
         dist2        = blockmm_radius * blockmm_radius * Ang * Ang
-        blockqmmm(:) = 1
+
+        do iat = 1, na_mm
+          mm_atoms(iat)%is_blocked = .true.
+        enddo
 
         do qat = 1, na_qm
           iat = 1
@@ -177,7 +184,7 @@ contains
             dist = dist2_v2( rclas(:,qat), cm(:,ires) )
 
             do jat = 1, atxres(ires)
-              if ( dist2 > dist ) blockqmmm(iat) = 0
+              if ( dist2 > dist ) mm_atoms(iat)%is_blocked = .false.
               iat = iat +1
             enddo
           enddo
@@ -185,8 +192,9 @@ contains
 
         count = 0
         do iat = 1, na_mm
-          if ( .not. (abs(blockmm_radius) > 0.0_dp) ) blockqmmm(iat) = 1
-          if ( blockqmmm(iat) == 0 ) count = count +1
+          if ( .not. (abs(blockmm_radius) > 0.0_dp) ) &
+            mm_atoms(iat)%is_blocked = .true.
+          if ( .not. mm_atoms(iat)%is_blocked ) count = count +1
         enddo
 
         write( 6, '(/a,2x,i5)' ) 'qm-mm: Number of QM-MM free atoms:', count
@@ -196,7 +204,7 @@ contains
         open( iu, file = fname, form = 'formatted', status = 'unknown' )
 
         do iat = 1, na_mm
-          write( iu, * ) blockqmmm(iat)
+          write( iu, * ) mm_atoms(iat)%is_blocked
         enddo
 
         call io_close( iu )

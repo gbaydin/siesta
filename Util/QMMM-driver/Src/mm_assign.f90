@@ -2,7 +2,7 @@ module mm_assign_m
   !! This module handles the assignation of classical parameters
   !! for the MM regions.
   ! This is basically a reformat of the old "solv_assign" subroutine.
-  use mm_topology, only : fftopology, atom_connect_t
+  use mm_topology, only : fftopology, atom_connect_t, mm_atom_t
   use precision  , only : dp
 
   implicit none
@@ -17,10 +17,10 @@ module mm_assign_m
     !! Maximum number of connectivities between MM atoms.
 
 contains
-  subroutine mm_assign( na_qm, na_mm, nroaa, Em, Rm, attype, pc, mm_connectivity, &
-                        aaname, atname, aanum, qmattype, rmm,                &
-                        graphite_layer_no, rcut_qmmm, rcut_qm, rcut_mm, sfc, &
-                        radbloqmmm, atsinres, mmcell, lattice_type, mm_top )
+  subroutine mm_assign( na_qm, na_mm, nroaa, Em, Rm, mm_atoms, pc, &
+                        mm_connectivity, qmattype, rmm, rcut_qmmm, &
+                        rcut_qm, rcut_mm, sfc, radbloqmmm, atsinres,&
+                        mmcell, lattice_type, mm_top )
     !! Assigns MM parameters.
     use fdf       , only : fdf_boolean
     use graphite_m, only : find_graphite_layers
@@ -42,23 +42,13 @@ contains
       !! Lennard-Jones epsilon.
     real(dp)         , intent(out)   :: Rm(na_qm+na_mm)
       !! Lennard-Jones Rmin.
-    character(len=4) , intent(out)   :: attype(na_mm)
-      !! MM atom types.
     real(dp)         , intent(out)   :: pc(na_mm)
       !! Partial classical charges for MM atoms.
 
-    character(len=4) , intent(out)   :: aaname(na_mm)
-      !! Residue names.
-    character(len=4) , intent(out)   :: atname(na_mm)
-      !! Atom names.
-    integer          , intent(out)   :: aanum(na_mm)
-      !! Index of the residue to whom an atom belongs.
     character(len=4) , intent(out)   :: qmattype(na_qm)
       !! Classical atom types for the QM regions. Used for LJ.
     real(dp)         , intent(out)   :: rmm(3,na_mm)
       !! Positions of the MM atoms.
-    integer          , intent(out)   :: graphite_layer_no(na_mm)
-      !! For graphite layering, the layer corresponding to each MM atom.
 
     real(dp)         , intent(out)   :: rcut_qmmm
       !! Distance cut-off for QM-MM interactions.
@@ -78,6 +68,7 @@ contains
     character(len=1) , intent(out)   :: lattice_type
       !! Type of PBC lattice.
 
+    type(mm_atom_t)     , intent(inout) :: mm_atoms(na_mm)
     type(fftopology)    , intent(inout) :: mm_top
     type(atom_connect_t), intent(inout) :: mm_connectivity(na_mm)
       !! Data structure containing the connectivity data for each MM atom.
@@ -98,7 +89,7 @@ contains
     real(dp) , external :: volcel
 
     ! Initialize variables.
-    rmm   = 0.0_dp ; aanum  = 0 ; nroaa = 0
+    rmm   = 0.0_dp ; nroaa = 0
     sfc   = 2.0_dp ; ncon   = 0 ; ios   = 0
 
     rcut_mm = 100.0_dp  ; rcut_qmmm  = 100.0_dp
@@ -118,7 +109,8 @@ contains
     if ( fdf_block_qmmm('SolventInput',iunit) ) then
       do iat = 1, na_mm
         read( iunit, iostat = ios, fmt = '(A4,I7,2x,A4,A4,A,I4,4x,3f8.3)' ) &
-          ch4, idumm, atname(iat), aaname(iat), ch1, resnum(iat), rmm(1:3,iat)
+          ch4, idumm, mm_atoms(iat)%atname, mm_atoms(iat)%aaname, ch1, &
+          resnum(iat), rmm(1:3,iat)
         if ( ios /= 0 ) &
           call die( 'mm_assign: Problem while reading MM coordinates.')
       enddo
@@ -168,17 +160,17 @@ contains
 
     ! Assigns the number and indices of residues.
     ires = 1
-    aanum(1) = ires
+    mm_atoms(1)%aanum = ires
     do iat = 2, na_mm
       if ( resnum(iat) == resnum(iat-1) ) then
-        aanum(iat) = aanum(iat-1)
+        mm_atoms(iat)%aanum = mm_atoms(iat-1)%aanum
       else
         ires = ires +1
-        aanum(iat)= ires
+        mm_atoms(iat)%aanum = ires
       endif
     enddo
     deallocate( resnum )
-    nroaa = aanum(na_mm)
+    nroaa = mm_atoms(na_mm)%aanum
 
     if ( nroaa == 0 ) &
       call die( "mm_assign: Number of residues cannot be zero." )
@@ -273,16 +265,17 @@ contains
 
     jat = 1 ; atxres = 0
     do ires = 1, nroaa
-      resname(ires) = aaname(jat)
+      resname(ires) = mm_atoms(jat)%aaname
 
       do jres = 1, nres
         if ( resname(ires) == aanamea(jres) ) atxres(ires) = atomsxaa(jres)
       enddo
       do iat = 1, atxres(ires)
         atnu(ires,iat)    = jat
-        atnamea(ires,iat) = atname(jat)
+        atnamea(ires,iat) = mm_atoms(jat)%atname
 
-        if ( aanum(atnu(ires,iat)) /= aanum(atnu(ires,1)) ) then
+        if ( mm_atoms(atnu(ires,iat))%aanum /= &
+             mm_atoms(atnu(ires,1))%aanum ) then
           write( 6, * ) 'mm_assign: Atom missing in residue: ', &
                         resname(ires), ires
           call die( 'mm_assign: MM atoms missing.' )
@@ -302,7 +295,7 @@ contains
     ! The following call extracts AMBER classical monoatomic parameters.
     allocate( attypea(nroaa,100), nataa(nroaa,100) )
     call paramats( nroaa, resname, atnamea, attypea, nataa, &
-                   na_mm, atxres, pc, attype )
+                   na_mm, atxres, pc, mm_atoms )
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Called paramats.'
 
     ! And here we obtain Lennard-Jones parameters.
@@ -329,10 +322,9 @@ contains
     if ( debug ) &
       write( 6, '(a)' ) 'mm_assign: Calculated bonds, angles, dihedrals.'
 
-    graphite_layer_no(1:na_mm)=0
     do ires = 1, nroaa
       if ( resname(ires) == 'GRAP' ) then
-        call find_graphite_layers( na_mm, attype, mm_connectivity, graphite_layer_no )
+        call find_graphite_layers( na_mm, mm_atoms, mm_connectivity )
         exit
       endif
     enddo
@@ -340,7 +332,7 @@ contains
     ! We convert the name WAT to HOH, for internal conventions.
     ! Then, we verify that water atoms are in the correct order (oxygen first).
     do iat = 1, na_mm
-      if ( aaname(iat) == 'WAT' ) aaname(iat) = 'HOH'
+      if ( mm_atoms(iat)%aaname == 'WAT' ) mm_atoms(iat)%aaname = 'HOH'
     enddo
     do ires = 1, nroaa
       if ( resname(ires) == 'WAT' ) resname(ires) = 'HOH'
@@ -376,7 +368,8 @@ contains
     enddo
 
     do iat = 1, na_mm
-      if ( (attype(iat) == 'HO') .or. (attype(iat) == 'HW') ) cycle
+      if ( (mm_atoms(iat)%attype == 'HO') .or. &
+           (mm_atoms(iat)%attype == 'HW') ) cycle
       if ( (abs(Rm(iat+na_qm)) > 0.0_dp)  .and. &
            (abs(Em(iat+na_qm)) > 0.0_dp) ) cycle
 
@@ -506,7 +499,7 @@ contains
   end subroutine check_ios_mm
 
   subroutine paramats( nroaa, resname, atnamea, attypea, nataa, &
-                       na_mm, atxres, pc, attype )
+                       na_mm, atxres, pc, mm_atoms )
     !! Returns the atomic types and charges.
     use alloc    , only : re_alloc, de_alloc
     use sys      , only : die
@@ -528,7 +521,7 @@ contains
       !! Number of atoms in each residue.
     real(dp)        , intent(out) :: pc(na_mm)
       !! Atomic partial charges (classical).
-    character(len=4), intent(out) :: attype(na_mm)
+    type(mm_atom_t) , intent(inout) :: mm_atoms(na_mm)
       !! MM atom types.
 
     character(len=12) :: option
@@ -622,8 +615,8 @@ contains
     jat = 1
     do ires = 1, nroaa
     do iat  = 1, atxres(ires)
-      attype(jat) = attypea(ires,iat)
-      jat         = jat +1
+      mm_atoms(jat)%attype = attypea(ires,iat)
+      jat = jat +1
     enddo
     enddo
 

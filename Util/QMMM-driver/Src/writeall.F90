@@ -100,13 +100,14 @@ contains
     call io_close( funit )
   end subroutine write_energy
 
-  subroutine write_pdbcrd( naqm, rclas, natot, istp, wricoord, namm, atname, &
-                        aaname, aanum, nesp, atsym, isa, list, block, mmcell )
+  subroutine write_pdbcrd( naqm, rclas, natot, istp, wricoord, namm, &
+                           nesp, atsym, isa, mm_atoms, mmcell )
 
     !! Writes atomic coordinates to an output *.pdb file.
-    use linkatoms, only : numlink, rlink, resonance
-    use precision, only : dp
-    use sys      , only : die
+    use linkatoms  , only : numlink, rlink, resonance
+    use mm_topology, only : mm_atom_t
+    use precision  , only : dp
+    use sys        , only : die
 
     implicit none
     integer         , intent(in) :: naqm
@@ -121,22 +122,14 @@ contains
       !! Every wricoord steps we write the MDCRD file too.
     real(dp)        , intent(in) :: rclas(3,natot)
       !! Atomic coordinates.
-    character(len=4), intent(in) :: atname(namm)
-      !! Atom names for the MM region.
-    character(len=4), intent(in) :: aaname(namm)
-      !! Residue names for each atom in the MM region.
-    integer         , intent(in) :: aanum(namm)
-      !! Residue indices for each atom in the MM region.
     integer         , intent(in) :: nesp
       !! Total number of different atomic species.
     character(len=2), intent(in) :: atsym(nesp)
       !! Atom symbols for each species.
     integer         , intent(in) :: isa(naqm)
       !! Species index for QM atoms.
-    integer         , intent(in) :: list(namm)
-      !! List of "active" QM-MM atoms.
-    integer         , intent(in) :: block(namm)
-      !! Whether the atom is constrained.
+    type(mm_atom_t) , intent(in) :: mm_atoms(namm)
+      !! Structure containing information for MM atoms.
     real(dp)        , intent(in) :: mmcell(3,3)
       !! Simulation cell.
 
@@ -153,9 +146,10 @@ contains
 
     chain(1:natot) = 'A'
     do iat = 1, namm
-      if( list(iat)  == 0 ) chain(iat+naqm) = 'L'
-      if( block(iat) == 0 ) chain(iat+naqm) = 'B'
-      if( (list(iat) == 0) .and. (block(iat) == 0) ) chain(iat+naqm) = 'C'
+      if ( .not. mm_atoms(iat)%is_qm_neighbour ) chain(iat+naqm) = 'L'
+      if ( .not. mm_atoms(iat)%is_blocked ) chain(iat+naqm) = 'B'
+      if ( (.not. mm_atoms(iat)%is_qm_neighbour) .and. &
+           (.not. mm_atoms(iat)%is_blocked) ) chain(iat+naqm) = 'C'
     enddo
 
     if ( frstme ) then
@@ -179,16 +173,16 @@ contains
       if ( namm > 9999 ) then
         do iat = 1, namm
           write( unitp, '(A4,I7,2x,A4,A4,I5,4x,3f8.3)' ) &
-            'ATOM', naqm+iat, atname(iat), aaname(iat), aanum(iat), &
-            rclas(1,iat+naqm) / Ang, rclas(2,iat+naqm) / Ang,       &
-            rclas(3,iat+naqm) / Ang
+            'ATOM', naqm+iat, mm_atoms(iat)%atname, mm_atoms(iat)%aaname, &
+            mm_atoms(iat)%aanum, rclas(1,iat+naqm) / Ang, &
+            rclas(2,iat+naqm) / Ang, rclas(3,iat+naqm) / Ang
         enddo
       else
         do iat = 1, namm
           write( unitp, '(A4,I7,2x,A4,A4,A,I4,4x,3f8.3)' ) &
-            'ATOM', naqm+iat, atname(iat), aaname(iat), chain(naqm+iat),  &
-            aanum(iat), rclas(1,iat+naqm) / Ang, rclas(2,iat+naqm) / Ang, &
-            rclas(3,iat+naqm) / Ang
+            'ATOM', naqm+iat, mm_atoms(iat)%atname, mm_atoms(iat)%aaname, &
+            chain(naqm+iat), mm_atoms(iat)%aanum, rclas(1,iat+naqm) / Ang,&
+            rclas(2,iat+naqm) / Ang, rclas(3,iat+naqm) / Ang
         enddo
       endif
 
@@ -257,16 +251,16 @@ contains
     if ( namm > 9999 ) then
       do iat = 1, namm
         write( unitl, '(A4,I7,2x,A4,A4,I5,4x,3f8.3)' ) &
-          'ATOM', naqm+iat, atname(iat), aaname(iat), aanum(iat), &
-          rclas(1,naqm+iat) / Ang, rclas(2,naqm+iat) / Ang,       &
-          rclas(3,naqm+iat) / Ang
+          'ATOM', naqm+iat, mm_atoms(iat)%atname, mm_atoms(iat)%aaname, &
+          mm_atoms(iat)%aanum, rclas(1,naqm+iat) / Ang, &
+          rclas(2,naqm+iat) / Ang, rclas(3,naqm+iat) / Ang
       enddo
     else
       do iat = 1, namm
         write( unitl, '(A4,I7,2x,A4,A4,A,I4,4x,3f8.3)' ) &
-          'ATOM', naqm+iat, atname(iat), aaname(iat), chain(naqm+iat), &
-          aanum(iat), rclas(1,naqm+iat) / Ang, rclas(2,naqm+iat) / Ang, &
-          rclas(3,naqm+iat) / Ang
+          'ATOM', naqm+iat, mm_atoms(iat)%atname, mm_atoms(iat)%aaname, &
+          chain(naqm+iat), mm_atoms(iat)%aanum, rclas(1,naqm+iat) / Ang,&
+          rclas(2,naqm+iat) / Ang, rclas(3,naqm+iat) / Ang
       enddo
     endif
 
@@ -279,10 +273,11 @@ contains
     call io_close( unitl )
   end subroutine write_pdbcrd
 
-  subroutine write_react_crd( Etots, rtot, irestrstep, naqm, namm, natot, rclas, &
-                              atname, aaname, aanum, nesp, atsym, isa )
+  subroutine write_react_crd( Etots, rtot, irestrstep, naqm, namm, natot, &
+                              rclas, mm_atoms, nesp, atsym, isa )
     !! Writes the reaction coordinate and its associated PDB file.
-    use precision, only : dp
+    use mm_topology, only : mm_atom_t
+    use precision  , only : dp
 
     implicit none
     real(dp)        , intent(in) :: Etots
@@ -299,11 +294,7 @@ contains
       !! Current restrained optimization step.
     real(dp)        , intent(in) :: rclas(3,natot)
       !! Atomic coordinates.
-    character(len=4), intent(in) :: atname(namm)
-      !! Atom names for the MM region.
-    character(len=4), intent(in) :: aaname(namm)
-      !! Residue names for each atom in the MM region.
-    integer         , intent(in) :: aanum(namm)
+    type(mm_atom_t) , intent(in) :: mm_atoms(namm)
       !! Residue indices for each atom in the MM region.
     integer         , intent(in) :: nesp
       !! Total number of different atomic species.
@@ -334,9 +325,9 @@ contains
     enddo
     do iat = 1, namm
       write( funit, '(A4,I7,2x,A4,A4,A,I4,4x,3f8.3)' ) &
-             'ATOM', naqm+iat, atname(iat), aaname(iat), 'A', &
-             aanum(iat), rclas(1,naqm+iat) / Ang, rclas(2,naqm+iat) / Ang, &
-             rclas(3,naqm+iat) / Ang
+             'ATOM', naqm+iat, mm_atoms(iat)%atname, mm_atoms(iat)%aaname, &
+             'A', mm_atoms(iat)%aanum, rclas(1,naqm+iat) / Ang, &
+             rclas(2,naqm+iat) / Ang, rclas(3,naqm+iat) / Ang
     enddo
     write( funit, '(A3,i3)' ) 'END', irestrstep
     call io_close( funit )

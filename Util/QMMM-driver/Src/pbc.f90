@@ -1,98 +1,12 @@
 module qmmm_pbc
   !! Subroutines used to deal with the PBC
   implicit none
-  public :: reinserting_atoms_in_box
   public :: pbc_displ_vector
   public :: get_pbc_vectors
   public :: get_lattice_type
   public :: reccel
 
 contains
-
-  subroutine reinserting_atoms_in_box( lattice_type, natot, na_qm, nac, &
-                                       noaa, rclas, is_atom_blocked, cell )
-    use precision, only: dp
-
-    implicit none
-    character, intent(in)    :: lattice_type
-    integer  , intent(in)    :: natot
-    integer  , intent(in)    :: na_qm
-    integer  , intent(in)    :: nac
-    integer  , intent(in)    :: is_atom_blocked(natot)
-    real(dp) , intent(inout) :: rclas(3,natot)
-    real(dp) , intent(in)    :: cell(3,3)
-
-    character(len=4) :: noaa(nac)
-    integer  :: iCrd, iat, jWat, kCrd, nk, shift
-    real(dp) :: rnk, kcell(3,3)
-
-
-    iat = 0
-    shift = 0
-
-    if ( lattice_type == 'D' ) then
-      do
-        iat = iat + shift +1
-        shift = 0
-
-        if ( iat > natot ) exit
-        if ( is_atom_blocked(iat) == 1) cycle
-
-        if ( iat > na_qm ) then
-          if ( noaa(iat-na_qm) == 'HOH' ) shift = 2
-        endif
-
-         do iCrd = 1, 3
-           if ( rclas(iCrd,iat) < 0.0_dp ) then
-             do jWat = 0, shift
-               rclas(iCrd,iat+jWat) = rclas(iCrd,iat+jWat) + cell(iCrd,iCrd)
-             enddo
-           elseif ( rclas(iCrd,iat) > cell(iCrd,iCrd) ) then
-             do jWat = 0, shift
-               rclas(iCrd,iat+jWat) = rclas(iCrd,iat+jWat) - cell(iCrd,iCrd)
-             enddo
-           endif
-         enddo
-      enddo
-
-    else
-      call reccel( 3, cell, kcell, 0 )
-
-      do
-        iat = iat + shift +1
-        if ( iat > natot ) exit
-        shift = 0
-
-        if ( iat > na_qm ) then
-          if ( noaa(iat-na_qm) == 'HOH' ) shift = 2
-        endif
-
-        do kCrd = 1, 3
-          rnk = 0.0_dp
-
-          ! Here it is assumed that kcell is the matrix, whose rows are
-          ! the reciprocal vectors without 2*pi factor.
-          do iCrd = 1, 3
-            rnk = rnk + rclas(kCrd,iat) * kcell(iCrd,kCrd)
-          enddo
-
-          if ( rnk >= 0.0_dp ) then
-            nk = INT(rnk)
-          else
-            nk = NINT(rnk-0.5_dp)
-          endif
-
-          if ( nk /= 0 ) then
-            do jWat = 0, shift
-            do iCrd = 1, 3
-              rclas(kCrd,iat+jWat) = rclas(kCrd,iat+jWat) - cell(iCrd,kCrd) * nk
-            enddo
-            enddo
-          endif
-        enddo
-      enddo
-    endif
-  end subroutine reinserting_atoms_in_box
 
   subroutine pbc_displ_vector( lattice_type, cell, kcell, dr )
     use precision, only: dp

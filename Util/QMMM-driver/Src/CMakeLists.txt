@@ -27,6 +27,7 @@ set(sources
   qmmm_struct_init.F90
   qmmm_timer.f90
   readall.F90
+  reinsert_atoms.f90
   siesta_qmmm.F90
   siesta_qmmm_options.F90
   subconstr.f90

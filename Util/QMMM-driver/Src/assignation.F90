@@ -6,9 +6,10 @@ module assign_qmmm
   public :: assign_atoms
 contains
 
-  subroutine assign_atoms( na_qm, na_mm, atname, iza, izs, masst )
+  subroutine assign_atoms( na_qm, na_mm, mm_atoms, iza, izs, masst )
     !! Subroutine that assigns masses (masst) and atomic symbols (sym).
     use m_qmmm_fdf    , only : fdf_block_qmmm
+    use mm_topology   , only : mm_atom_t
     use periodic_table, only : ATMASS, SYMBOL
     use precision     , only : dp
     use sys           , only : die
@@ -18,7 +19,7 @@ contains
       !! Number of QM atoms.
     integer         , intent(in)  :: na_mm
       !! Number of MM atoms.
-    character(len=4), intent(in)  :: atname(na_mm)
+    type(mm_atom_t) , intent(in)  :: mm_atoms(na_mm)
       !! MM atom names.
     integer         , intent(in)  :: iza(na_qm)
       !! QM atomic numbers.
@@ -50,7 +51,7 @@ contains
     ! Atoms in the MM region.
     katom        = na_qm +1
     do iatom = 1, na_mm
-      atn4 = atname(iatom)
+      atn4 = mm_atoms(iatom)%atname
       atn1 = atn4(1:1)
       atn2 = atn4(1:2)
 

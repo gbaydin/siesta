@@ -3,7 +3,6 @@ module mm_topology
   !! classical MM parameters in general.
   use precision, only: dp
 
-  !! TO-DO all types should end with _t
   implicit none
   private
 
@@ -67,6 +66,17 @@ module mm_topology
     integer, pointer :: dihe_at(:,:)
     integer, pointer :: imp_at(:,:)
   end type atom_connect_t
+
+  type, public :: mm_atom_t
+    character(len=4) :: attype          = ""
+    character(len=4) :: atname          = ""
+    character(len=4) :: aaname          = ""
+    real(dp)         :: pc              = 0.0_dp
+    integer          :: aanum           = 0
+    integer          :: graph_layer     = 0
+    logical          :: is_blocked      = .false.
+    logical          :: is_qm_neighbour = .false.
+  end type mm_atom_t
 
 contains
 
