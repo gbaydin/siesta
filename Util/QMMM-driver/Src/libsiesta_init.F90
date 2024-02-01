@@ -12,7 +12,7 @@ contains
   subroutine libsiesta_init( na_qm, na_mm, numlink, nreso, isa_qm, rclas, rlink )
     !! Calls SIESTA data structure initializations.
     use alloc             , only : re_alloc
-    use atomlist          , only : initatomlists, amass, qtot, iza, zvaltot
+    use atomlist          , only : initatomlists, amass, qtot, iza
     use atm_types         , only : species, nspecies
     use chemical          , only : read_chemical_types, number_of_species
     use files             , only : slabel
@@ -141,7 +141,6 @@ contains
 
     if ( IOnode ) then
       write(6,fmt="(a,f12.6)") "Total number of electrons: ", qtot
-      write(6,fmt="(a,f12.6)") "Total ionic charge: "       , zvaltot
     endif
 
     ! Warn the user: if not doing a direct optimization, the Zmatrix
@@ -224,6 +223,6 @@ contains
     ispec = nspec_old +1
     chemical_list(ispec)%ps_file_spec = "MM.psf"
     chemical_list(ispec)%spec_label   = "MM"
-    chemical_list(ispec)%z            = -1
+    chemical_list(ispec)%z            = 0
   end subroutine update_chemical_types
 end module m_libsiesta_init

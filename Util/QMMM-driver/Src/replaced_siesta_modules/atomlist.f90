@@ -5,8 +5,6 @@ module atomlist
   use precision, only : dp
 
   implicit none
-  real(dp), public :: zvaltot = 0.0_dp
-    !! Total number of pseudoprotons (excluding those of ghost atoms).
   real(dp), public :: qtot    = 0.0_dp
     !! Total number of electrons.
   integer         , pointer, public :: iza(:)   => null()
@@ -32,7 +30,6 @@ contains
     call re_alloc( elem   , 1, na_u, 'elem' , 'atomlist' )
     call re_alloc( xa_last, 1, 3, 1, na_u, 'xa_last' , 'atomlist' )
 
-    zvaltot = 0.0_dp
     qtot    = 0.0_dp
     do ia = 1, na_u
       is = isa(ia)
@@ -41,7 +38,6 @@ contains
       iza(ia)   = species(is)%z
       elem(ia)  = species(is)%symbol
 
-      zvaltot = zvaltot + species(is)%zval
       do io = 1, species(is)%norbs
         qtot = qtot + species(is)%orb_pop(io)
       enddo
