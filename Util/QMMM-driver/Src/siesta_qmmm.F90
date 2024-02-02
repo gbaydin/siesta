@@ -116,8 +116,8 @@ program SIESTA_QMMM
 
   character(len=2) , allocatable :: atsym(:)
 
-  integer , pointer :: blocklist(:), qmstep(:), izs(:), atxres(:)
-  real(dp), pointer :: rmm(:,:), masst(:), rqm(:,:), rclas(:,:), fce_amber(:,:)
+  integer , pointer :: blocklist(:), qmstep(:), atxres(:)
+  real(dp), pointer :: rmm(:,:), rqm(:,:), rclas(:,:), fce_amber(:,:)
 
   integer  :: na_qm, na_mm, natot, nfree, imm, nroaa, &
               totcoor, ncount, int_dummy, nrestr
@@ -316,8 +316,7 @@ program SIESTA_QMMM
 
   ! Allocation of solvent+solute variables
   natot = na_mm + na_qm
-  nullify( izs, rclas )
-  call re_alloc( izs, 1, natot, 'izs', 'siesta_qmmm' )
+  nullify( rclas )
   call re_alloc( rclas, 1, 3, 1, natot, 'rclas', 'siesta_qmmm' )
 
   if ( has_qm ) then
@@ -332,9 +331,6 @@ program SIESTA_QMMM
     enddo
     call de_alloc( rmm, 'rmm', 'siesta_qmmm' )
   endif
-
-  nullify( masst )
-  call re_alloc( masst, 1, natot, 'masst', 'siesta_qmmm' )
 
   ! More initializations.
   Elj   = 0.0_dp; Elink = 0.0_dp; Etots = 0.0_dp;
@@ -364,7 +360,7 @@ program SIESTA_QMMM
   call read_siesta_qmmm_options( )
 
   ! Assignation of masses and species
-  call assign_atoms( na_qm, na_mm, mm_atoms, qm_atoms, izs, masst )
+  call assign_atoms( na_qm, na_mm, mm_atoms, qm_atoms )
 
   ! Center system  to make the QM system to coincide with SIESTA QM grid.
   if ( has_qm .and. center_qm_system ) &
@@ -419,8 +415,17 @@ program SIESTA_QMMM
   na_u  = na_qm + na_mm
   usesavexv = siesta_qmmm_usesavexv
   va = 0.0_dp
-  amass(1:na_u) = masst(1:na_u)
-  call de_alloc( masst, 'masst', 'siesta_qmmm' )
+
+  if (has_qm) then
+    do i = 1, na_qm
+      amass(i) = qm_atoms(i)%mass
+    enddo
+  endif
+  if (has_mm) then
+    do i = 1, na_mm
+      amass(i+na_qm) = mm_atoms(i)%mass
+    enddo
+  endif
 
   foundxv  = .false.
   foundvat = .false.
@@ -874,7 +879,6 @@ program SIESTA_QMMM
   call de_alloc( atxres     , 'atxres'     , 'siesta_qmmm' )
   call de_alloc( blocklist  , 'blocklist'  , 'siesta_qmmm' )
   call de_alloc( qmstep     , 'qmstep'     , 'siesta_qmmm' )
-  call de_alloc( izs        , 'izs'        , 'siesta_qmmm' )
 
   do ia = 1, na_mm
     call de_alloc( mm_connectivity(ia)%imp_at , 'imp_at' , 'siesta_qmmm' )
