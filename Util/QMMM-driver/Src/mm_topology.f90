@@ -67,12 +67,24 @@ module mm_topology
     integer, pointer :: imp_at(:,:)
   end type atom_connect_t
 
-  type, public :: mm_atom_t
-    character(len=4) :: attype          = ""
-    character(len=4) :: atname          = ""
+  type, public :: atom_t
+    character(len=4) :: attype = ""
+    character(len=4) :: atname = ""
+    integer          :: z      = 0
+    real(dp)         :: mass   = 0.0_dp
+    real(dp)         :: lj_Em  = 0.0_dp
+    real(dp)         :: lj_Rm  = 0.0_dp
+  end type atom_t
+
+  type, public, extends(atom_t) :: qm_atom_t
+    integer          :: spec = 0
+      !! QM atomic species in siesta.
+  end type qm_atom_t
+
+  type, public, extends(atom_t) :: mm_atom_t
     character(len=4) :: aaname          = ""
-    real(dp)         :: pc              = 0.0_dp
     integer          :: aanum           = 0
+    real(dp)         :: pc              = 0.0_dp
     integer          :: graph_layer     = 0
     logical          :: is_blocked      = .false.
     logical          :: is_qm_neighbour = .false.

@@ -9,7 +9,8 @@ module m_libsiesta_init
   ! between sections. The work can be re-used for general refactoring.
 contains
 
-  subroutine libsiesta_init( na_qm, na_mm, numlink, nreso, isa_qm, rclas, rlink )
+  subroutine libsiesta_init( na_qm, na_mm, numlink, nreso, qm_atoms, rclas, &
+                             rlink )
     !! Calls SIESTA data structure initializations.
     use alloc             , only : re_alloc
     use atomlist          , only : initatomlists, amass, qtot, iza
@@ -25,6 +26,7 @@ contains
     use m_steps           , only : inicoor, fincoor, istp
     use memory_log        , only : memory_report
     use metaforce         , only : initmeta
+    use mm_topology       , only : qm_atom_t
     use molecularmechanics, only : inittwobody
     use parallel          , only : Node, Nodes, IOnode
     use precision         , only : dp
@@ -46,8 +48,8 @@ contains
       !! Number of link atoms.
     integer, intent(in) :: nreso
       !! Number of resonances.
-    integer, intent(in) :: isa_qm(na_qm)
-      !! Species index for QM atoms.
+    type(qm_atom_t), intent(in) :: qm_atoms(na_qm)
+      !! QM atoms.
     real(dp), intent(in) :: rclas(3,na_mm+na_qm)
       !! Positions for QM and MM atoms.
     real(dp), intent(in) :: rlink(nreso,3,numlink)
@@ -105,7 +107,7 @@ contains
 
     ! Read geometry and initialize atom lists.
     ! Sets na_u, isa, ucell
-    call qmmm_struct_init( na_qm, na_mm, numlink, nreso, isa_qm, rclas, rlink )
+    call qmmm_struct_init(na_qm, na_mm, numlink, nreso, qm_atoms, rclas, rlink)
     call initatomlists()    ! Sets iza
 
     ! Early exit if only checking the structure.

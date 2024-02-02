@@ -10,7 +10,7 @@ module qmmm_struct_init_m
   public :: qmmm_struct_init
 
 contains
-  subroutine qmmm_struct_init( na_qm, na_mm, numlink, nreso, isa_qm, rclas, &
+  subroutine qmmm_struct_init( na_qm, na_mm, numlink, nreso, qm_atoms, rclas, &
                                rlink )
     use alloc         , only : re_alloc, de_alloc
     use atomlist      , only : elem, iza
@@ -22,6 +22,7 @@ contains
     use m_ioxv        , only : ioxv, xv_file_read
     use m_mpi_utils   , only : broadcast
     use m_steps       , only : inicoor, fincoor
+    use mm_topology   , only : qm_atom_t
     use parallel      , only : IOnode
     use precision     , only : dp
     use siesta_cml    , only : cml_p, cmlStartModule, cmlAddMolecule, mainXML,&
@@ -40,8 +41,8 @@ contains
       !! Number of link atoms.
     integer, intent(in) :: nreso
       !! Number of resonances.
-    integer, intent(in) :: isa_qm(na_qm)
-      !! Species index for QM atoms.
+    type(qm_atom_t), intent(in) :: qm_atoms(na_qm)
+      !! QM atoms.
     real(dp), intent(in) :: rclas(3,na_mm+na_qm)
       !! Positions for QM and MM atoms.
     real(dp), intent(in) :: rlink(nreso,3,numlink)
@@ -76,7 +77,9 @@ contains
       xa(1:3,1:na_u-numlink) = rclas(1:3,1:na_u-numlink)
       if ( numlink > 0 ) xa(1:3,na_u-numlink+1:na_u) = rlink(1,1:3,1:numlink)
 
-      isa(1:na_qm) = isa_qm(:)
+      do ia = 1, na_qm
+        isa(ia) = qm_atoms(ia)%spec
+      enddo
       if ( (na_mm > 0) .or. (numlink > 0) ) isa(na_qm+1:na_u) = nspecies
     endif
 

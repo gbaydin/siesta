@@ -101,11 +101,11 @@ contains
   end subroutine write_energy
 
   subroutine write_pdbcrd( naqm, rclas, natot, istp, wricoord, namm, &
-                           nesp, atsym, isa, mm_atoms, mmcell )
+                           nesp, atsym, qm_atoms, mm_atoms, mmcell )
 
     !! Writes atomic coordinates to an output *.pdb file.
     use linkatoms  , only : numlink, rlink, resonance
-    use mm_topology, only : mm_atom_t
+    use mm_topology, only : mm_atom_t, qm_atom_t
     use precision  , only : dp
     use sys        , only : die
 
@@ -126,8 +126,8 @@ contains
       !! Total number of different atomic species.
     character(len=2), intent(in) :: atsym(nesp)
       !! Atom symbols for each species.
-    integer         , intent(in) :: isa(naqm)
-      !! Species index for QM atoms.
+    type(qm_atom_t) , intent(in) :: qm_atoms(naqm)
+      !! Structure containing information for QM atoms.
     type(mm_atom_t) , intent(in) :: mm_atoms(namm)
       !! Structure containing information for MM atoms.
     real(dp)        , intent(in) :: mmcell(3,3)
@@ -166,7 +166,7 @@ contains
 
       do iat = 1, naqm
         write( unitp, '(A4,I7,2x,A2,2x,A4,A,I4,4x,3f8.3)' ) &
-          'ATOM', iat, atsym(isa(iat)), 'STO ', chain(iat), iat, &
+          'ATOM', iat, atsym(qm_atoms(iat)%spec), 'STO ', chain(iat), iat, &
           rclas(1,iat) / Ang, rclas(2,iat) / Ang, rclas(3,iat) / Ang
       enddo
 
@@ -244,7 +244,7 @@ contains
 
     do iat = 1, naqm
       write( unitl, '(A4,I7,2x,A2,2x,A4,A,I4,4x,3f8.3)' ) &
-        'ATOM', iat, atsym(isa(iat)), 'STO ', chain(iat), iat, &
+        'ATOM', iat, atsym(qm_atoms(iat)%spec), 'STO ', chain(iat), iat, &
         rclas(1,iat) / Ang, rclas(2,iat) / Ang, rclas(3,iat) / Ang
     enddo
 
@@ -274,9 +274,9 @@ contains
   end subroutine write_pdbcrd
 
   subroutine write_react_crd( Etots, rtot, irestrstep, naqm, namm, natot, &
-                              rclas, mm_atoms, nesp, atsym, isa )
+                              rclas, qm_atoms, mm_atoms, nesp, atsym )
     !! Writes the reaction coordinate and its associated PDB file.
-    use mm_topology, only : mm_atom_t
+    use mm_topology, only : mm_atom_t, qm_atom_t
     use precision  , only : dp
 
     implicit none
@@ -294,14 +294,14 @@ contains
       !! Current restrained optimization step.
     real(dp)        , intent(in) :: rclas(3,natot)
       !! Atomic coordinates.
+    type(qm_atom_t) , intent(in) :: qm_atoms(naqm)
+      !! Residue indices for each atom in the QM region.
     type(mm_atom_t) , intent(in) :: mm_atoms(namm)
       !! Residue indices for each atom in the MM region.
     integer         , intent(in) :: nesp
       !! Total number of different atomic species.
     character(len=2), intent(in) :: atsym(nesp)
       !! Atom symbols for each species.
-    integer         , intent(in) :: isa(naqm)
-      !! Species index for QM atoms.
 
     integer           iat, funit
 
@@ -320,7 +320,7 @@ contains
 
     do iat = 1, naqm
       write( funit, '(A4,I7,2x,A2,2x,A4,A,I4,4x,3f8.3)' ) &
-            'ATOM', iat, atsym(isa(iat)), 'STO ', 'A', iat, &
+            'ATOM', iat, atsym(qm_atoms(iat)%spec), 'STO ', 'A', iat, &
             rclas(1,iat) / Ang, rclas(2,iat) / Ang, rclas(3,iat) / Ang
     enddo
     do iat = 1, namm

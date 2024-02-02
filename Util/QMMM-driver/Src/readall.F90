@@ -7,11 +7,12 @@ module qm_read
   private
 contains
 
-  subroutine read_qm( na_qm, nesp, isa_qm, iza_qm, rqm, atsym )
+  subroutine read_qm( na_qm, nesp, qm_atoms, rqm, atsym )
     !! Reads the information for the QM subsystem.
     use alloc     , only : re_alloc, de_alloc
     use fdf       , only : fdf_string, fdf_double
     use m_qmmm_fdf, only : fdf_block_qmmm, leqi
+    use mm_topology,only : qm_atom_t
     use precision , only : dp
     use sys       , only : die
     use units     , only : Ang
@@ -21,10 +22,8 @@ contains
       !! Number of QM atoms.
     integer         , intent(in)  :: nesp
       !! Total number of species.
-    integer         , intent(out) :: isa_qm(na_qm)
+    type(qm_atom_t) , intent(out) :: qm_atoms(na_qm)
       !! Species index for each QM atom.
-    integer         , intent(out) :: iza_qm(na_qm)
-      !! Atomic number for each QM atom.
     real(dp)        , intent(out) :: rqm(3,na_qm)
       !! Cartesian positions for QM atoms.
     character(len=2), intent(out) :: atsym(nesp)
@@ -66,7 +65,7 @@ contains
     if ( fdf_block_qmmm( 'AtomicCoordinatesAndAtomicSpecies', iunit ) ) then
       do iat = 1, na_qm
         read( iunit, *, iostat = ios ) rqm(1,iat), rqm(2,iat), rqm(3,iat), &
-                                       isa_qm(iat)
+                                       qm_atoms(iat)%spec
         if ( ios /= 0 ) &
           call die('qmmm_read: problem reading QM region coordinates.')
       enddo
@@ -101,14 +100,14 @@ contains
       call die("qmmm_read: You must specify the atomic labels.")
     endif
 
-    ! Assigns atomic number (iza_qm)
-    iza_qm(:) = 0
+    ! Assigns atomic number (qm_atoms()%z)
     do iat = 1, na_qm
+      qm_atoms(iat)%z = 0
       do isp = 1, nesp
-        if ( isa_qm(iat) == isp ) iza_qm(iat) = atnum(isp)
+        if ( qm_atoms(iat)%spec == isp ) qm_atoms(iat)%z = atnum(isp)
       enddo
 
-      if ( iza_qm(iat) == 0 ) then
+      if ( qm_atoms(iat)%z == 0 ) then
         call de_alloc( atnum, 'atnum', 'read_qm')
         call die( "qmmm_read: There are atomos without atomic number.")
       endif
@@ -122,18 +121,18 @@ contains
 
     nelec = 0
     do iat = 1, na_qm
-      select case( iza_qm(iat) )
+      select case( qm_atoms(iat)%z  )
       case (1)
-        nelec = nelec + iza_qm(iat)
+        nelec = nelec + qm_atoms(iat)%z
       case (3:9)
-        nelec = nelec + iza_qm(iat) - 2
+        nelec = nelec + qm_atoms(iat)%z - 2
       case (11:17)
-        nelec = nelec + iza_qm(iat) - 10
+        nelec = nelec + qm_atoms(iat)%z - 10
       case (19:35)
-        nelec = nelec + iza_qm(iat) - 18
+        nelec = nelec + qm_atoms(iat)%z - 18
       case default
         write( 6, * ) "Warning: atomic number considered as 0 ", &
-                      iza_qm(iat)
+                      qm_atoms(iat)%z
       end select
     enddo
     nelec = nelec - charge

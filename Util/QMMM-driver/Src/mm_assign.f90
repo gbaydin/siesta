@@ -2,7 +2,7 @@ module mm_assign_m
   !! This module handles the assignation of classical parameters
   !! for the MM regions.
   ! This is basically a reformat of the old "solv_assign" subroutine.
-  use mm_topology, only : fftopology, atom_connect_t, mm_atom_t
+  use mm_topology, only : fftopology, atom_connect_t, mm_atom_t, qm_atom_t
   use precision  , only : dp
 
   implicit none
@@ -17,8 +17,8 @@ module mm_assign_m
     !! Maximum number of connectivities between MM atoms.
 
 contains
-  subroutine mm_assign( na_qm, na_mm, nroaa, Em, Rm, mm_atoms, mm_connectivity,&
-                        qmattype, rmm, rcut_qmmm, rcut_qm, rcut_mm, sfc,       &
+  subroutine mm_assign( na_qm, na_mm, nroaa, mm_atoms, mm_connectivity,&
+                        qm_atoms, rmm, rcut_qmmm, rcut_qm, rcut_mm, sfc,       &
                         radbloqmmm, atsinres, mmcell, lattice_type, mm_top )
     !! Assigns MM parameters.
     use fdf       , only : fdf_boolean
@@ -36,14 +36,6 @@ contains
       !! Number of MM atoms.
     integer          , intent(out)   :: nroaa
       !! Number of classical residues.
-
-    real(dp)         , intent(out)   :: Em(na_qm+na_mm)
-      !! Lennard-Jones epsilon.
-    real(dp)         , intent(out)   :: Rm(na_qm+na_mm)
-      !! Lennard-Jones Rmin.
-
-    character(len=4) , intent(out)   :: qmattype(na_qm)
-      !! Classical atom types for the QM regions. Used for LJ.
     real(dp)         , intent(out)   :: rmm(3,na_mm)
       !! Positions of the MM atoms.
 
@@ -65,6 +57,7 @@ contains
     character(len=1) , intent(out)   :: lattice_type
       !! Type of PBC lattice.
 
+    type(qm_atom_t)     , intent(inout) :: qm_atoms(na_qm)
     type(mm_atom_t)     , intent(inout) :: mm_atoms(na_mm)
     type(fftopology)    , intent(inout) :: mm_top
     type(atom_connect_t), intent(inout) :: mm_connectivity(na_mm)
@@ -191,7 +184,7 @@ contains
           if ( ch1 == '%' ) &
             call die( 'mm_assign: Less QM atom types than na_qm.' )
 
-          qmattype(iat) = ch4
+          qm_atoms(iat)%attype = ch4
         enddo
       else
         write( 6, "(a)" ) 'mm_assign: SoluteAtomTypes block not found.'
@@ -296,7 +289,7 @@ contains
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Called paramats.'
 
     ! And here we obtain Lennard-Jones parameters.
-    call read_lj( nroaa, attypea, na_qm, na_mm, Em, Rm, qmattype, atxres )
+    call read_lj( nroaa, attypea, na_qm, na_mm, qm_atoms, mm_atoms, atxres )
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Called lj().'
 
     ! We then assign first neighbours according to connectivity.
@@ -357,22 +350,25 @@ contains
 
     ! Small verification of parameters.
     do iat = 1, na_qm
-      if ( (qmattype(iat) == 'HO') .or. (qmattype(iat) == 'HW') ) cycle
-      if ( (abs(Rm(iat)) > 0.0_dp)  .and. (abs(Em(iat)) > 0.0_dp) ) cycle
+      if ( (qm_atoms(iat)%attype == 'HO') .or. &
+           (qm_atoms(iat)%attype == 'HW') ) cycle
+      if ( (abs(qm_atoms(iat)%lj_Rm) > 0.0_dp)  .and. &
+           (abs(qm_atoms(iat)%lj_Em) > 0.0_dp) ) cycle
 
       write( 6, '(a,i6)' ) 'mm_assign: Null LJ parameter for QM atom ', iat
-      write( 6, '(a,f14.7,a,f14.7)' ) 'mm_assign: Rm = ', Rm(iat), ', Em = ', Em(iat)
+      write( 6, '(a,f14.7,a,f14.7)' ) 'mm_assign: Rm = ', qm_atoms(iat)%lj_Rm, &
+                                      ', Em = ', qm_atoms(iat)%lj_Em
     enddo
 
     do iat = 1, na_mm
       if ( (mm_atoms(iat)%attype == 'HO') .or. &
            (mm_atoms(iat)%attype == 'HW') ) cycle
-      if ( (abs(Rm(iat+na_qm)) > 0.0_dp)  .and. &
-           (abs(Em(iat+na_qm)) > 0.0_dp) ) cycle
+      if ( (abs(mm_atoms(iat)%lj_Rm) > 0.0_dp)  .and. &
+           (abs(mm_atoms(iat)%lj_Em) > 0.0_dp) ) cycle
 
       write( 6, '(a,i6)' ) 'mm_assign: Null LJ parameter for MM atom ', iat
-      write( 6, '(a,f14.7,a,f14.7)' ) 'mm_assign: Rm = ', Rm(iat+na_qm), &
-                                       ', Em = ', Em(iat+na_qm)
+      write( 6, '(a,f14.7,a,f14.7)' ) 'mm_assign: Rm = ', mm_atoms(iat)%lj_Rm, &
+                                      ', Em = ', mm_atoms(iat)%lj_Em
     enddo
 
     if( debug ) then
@@ -632,7 +628,7 @@ contains
     call de_alloc( qaa, 'qaa', 'paramats' )
   end subroutine paramats
 
-  subroutine read_lj( nroaa, attypea, na_qm, na_mm, Em, Rm, qmattype, atxres )
+  subroutine read_lj( nroaa, attypea, na_qm, na_mm, qm_atoms, mm_atoms, atxres )
     !! Assigns Lennard-Jones parameters according to the atom types in attypea.
     use alloc    , only : re_alloc, de_alloc
     use mm_units , only : kcal_mol
@@ -646,17 +642,14 @@ contains
       !! Number of QM atoms.
     integer         , intent(in)  :: nroaa
       !! Number of classical residues.
-    character(len=4), intent(in)  :: qmattype(na_qm)
-      !! QM atom types.
     character(len=4), intent(in)  :: attypea(nroaa,100)
       !! Atom types within each residue.
     integer         , intent(in)  :: atxres(nroaa)
       !! Number of atoms in each residue.
-    real(dp)        , intent(out) :: Em(na_mm+na_qm)
-      !! Lennard-Jones epsilon.
-    real(dp)        , intent(out) :: Rm(na_mm+na_qm)
-      !! Lennard-Jones Rmin.
-
+    type(qm_atom_t) , intent(inout)  :: qm_atoms(na_qm)
+      !! QM atoms.
+    type(mm_atom_t) , intent(inout)  :: mm_atoms(na_mm)
+      !! MM atoms.
     integer           :: ilj, nlj, ui, ios, ires, iat
     logical           :: search
     character(len=12) :: option
@@ -670,9 +663,6 @@ contains
     type(temp_lj), allocatable :: ff_ljparm(:)
 
     external :: io_assign, io_close
-
-    Rm(:) = 0.0_dp
-    Em(:) = 0.0_dp
 
     allocate( ff_ljparm(MAX_TYPE_RES) )
 
@@ -756,11 +746,11 @@ contains
     enddo
 
     ! Collapses MM parameters to each MM atom.
-    ilj = na_qm +1
+    ilj = 1
     do ires = 1, nroaa
     do iat  = 1, atxres(ires)
-      Em(ilj) = Ema(ires,iat)
-      Rm(ilj) = Rma(ires,iat)
+      mm_atoms(ilj)%lj_Em = Ema(ires,iat)
+      mm_atoms(ilj)%lj_Rm = Rma(ires,iat)
       ilj = ilj +1
     enddo
     enddo
@@ -769,38 +759,38 @@ contains
 
     ! Assigns the LJ parameters corresponding to QM atom types.
     do iat  = 1, na_qm
-      if ( (qmattype(iat) == 'C' ) .or.  &
-           (qmattype(iat) == 'CA') .or. (qmattype(iat) == 'CM') .or. &
-           (qmattype(iat) == 'CC') .or. (qmattype(iat) == 'CV') .or. &
-           (qmattype(iat) == 'CW') .or. (qmattype(iat) == 'CR') .or. &
-           (qmattype(iat) == 'CB') .or. (qmattype(iat) == 'C*') .or. &
-           (qmattype(iat) == 'CN') .or. (qmattype(iat) == 'CK') .or. &
-           (qmattype(iat) == 'CQ') .or. (qmattype(iat) == 'CX') .or. &
-           (qmattype(iat) == 'CY') .or. (qmattype(iat) == 'CD') ) then
+      if ( (qm_atoms(iat)%attype == 'C' ) .or.  &
+           (qm_atoms(iat)%attype == 'CA') .or. (qm_atoms(iat)%attype == 'CM') .or. &
+           (qm_atoms(iat)%attype == 'CC') .or. (qm_atoms(iat)%attype == 'CV') .or. &
+           (qm_atoms(iat)%attype == 'CW') .or. (qm_atoms(iat)%attype == 'CR') .or. &
+           (qm_atoms(iat)%attype == 'CB') .or. (qm_atoms(iat)%attype == 'C*') .or. &
+           (qm_atoms(iat)%attype == 'CN') .or. (qm_atoms(iat)%attype == 'CK') .or. &
+           (qm_atoms(iat)%attype == 'CQ') .or. (qm_atoms(iat)%attype == 'CX') .or. &
+           (qm_atoms(iat)%attype == 'CY') .or. (qm_atoms(iat)%attype == 'CD') ) then
 
         do ilj = 1, nlj
           if ( .not. (ff_ljparm(ilj)%type == 'C') ) cycle
-          Rm(iat) = ff_ljparm(ilj)%Rm
-          Em(iat) = ff_ljparm(ilj)%Em
+          qm_atoms(iat)%lj_Rm = ff_ljparm(ilj)%Rm
+          qm_atoms(iat)%lj_Em = ff_ljparm(ilj)%Em
         enddo
 
-      elseif ( (qmattype(iat) == 'N' ) .or. (qmattype(iat) == 'NA') &
-          .or. (qmattype(iat) == 'NB') .or. (qmattype(iat) == 'NC') &
-          .or. (qmattype(iat) == 'N*') .or. (qmattype(iat) == 'N2') &
-          .or. (qmattype(iat) == 'NO') .or. (qmattype(iat) == 'NP') &
+      elseif ( (qm_atoms(iat)%attype == 'N' ) .or. (qm_atoms(iat)%attype == 'NA') &
+          .or. (qm_atoms(iat)%attype == 'NB') .or. (qm_atoms(iat)%attype == 'NC') &
+          .or. (qm_atoms(iat)%attype == 'N*') .or. (qm_atoms(iat)%attype == 'N2') &
+          .or. (qm_atoms(iat)%attype == 'NO') .or. (qm_atoms(iat)%attype == 'NP') &
           ) then
 
         do ilj = 1, nlj
           if ( .not. (ff_ljparm(ilj)%type == 'N') ) cycle
-          Rm(iat) = ff_ljparm(ilj)%Rm
-          Em(iat) = ff_ljparm(ilj)%Em
+          qm_atoms(iat)%lj_Rm = ff_ljparm(ilj)%Rm
+          qm_atoms(iat)%lj_Em = ff_ljparm(ilj)%Em
         enddo
 
       else
         do ilj = 1, nlj
-        if ( qmattype(iat) == ff_ljparm(ilj)%type ) then
-          Rm(iat) = ff_ljparm(ilj)%Rm
-          Em(iat) = ff_ljparm(ilj)%Em
+        if ( qm_atoms(iat)%attype == ff_ljparm(ilj)%type ) then
+          qm_atoms(iat)%lj_Rm = ff_ljparm(ilj)%Rm
+          qm_atoms(iat)%lj_Em = ff_ljparm(ilj)%Em
         endif
         enddo
       endif

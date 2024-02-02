@@ -70,10 +70,10 @@ contains
     if ( allocated(scalexat    ) ) deallocate( scalexat     )
   end subroutine mm_dealloc
 
-  subroutine mm_ene_fce( natot, na_qm, na_mm, rclas, Em, Rm, Etot_amber,       &
-                         fcetot_amber, stress_amber, mm_atoms, mm_connectivity,&
-                         mm_top, upd_ngb, rcut_mm, sfc, water, masst, cell,    &
-                         latt_typ, coulombtype, ewald )
+  subroutine mm_ene_fce( natot, na_qm, na_mm, rclas, Etot_amber, fcetot_amber, &
+                         stress_amber, mm_atoms, mm_connectivity, mm_top,      &
+                         upd_ngb, rcut_mm, sfc, water, masst, cell, latt_typ,  &
+                         coulombtype, ewald )
     !! This subroutine acts as a hub, joining all MM forces and energy
     !! contributions for output with the main driver.
     use coulomb_m, only : ewald_data_t
@@ -90,11 +90,6 @@ contains
       !! Total number of atoms (QM+MM).
     real(dp)         , intent(in)    :: rclas(3,natot)
       !! Positions of the MM atoms.
-    real(dp)         , intent(in)    :: Em(natot)
-      !! Lennard-Jones epsilon.
-    real(dp)         , intent(in)    :: Rm(natot)
-      !! Lennard-Jones Rmin.
-
     type(mm_atom_t) , intent(in)     :: mm_atoms(na_mm)
       !! MM atom information.
     type(fftopology), intent(in)     :: mm_top
@@ -157,8 +152,8 @@ contains
     ! Readapts arrays and converts to the necessary units.
     do iat = 1, na_mm
       ramber(1:3,iat) = rclas(1:3,na_qm+iat) / Ang
-      EmA(iat) = Em(na_qm+iat) * 2.0_dp * kcal_mol
-      RmA(iat) = Rm(na_qm+iat) / Ang * (2.0_dp ** (-5.0_dp / 6.0_dp))
+      EmA(iat) = mm_atoms(iat)%lj_Em * 2.0_dp * kcal_mol
+      RmA(iat) = mm_atoms(iat)%lj_Rm / Ang * (2.0_dp ** (-5.0_dp / 6.0_dp))
     enddo
     amber_cell(1:3,1:3) = cell(1:3,1:3) / Ang
     call reccel( 3, amber_cell, amber_kcell, 0 )

@@ -174,12 +174,12 @@ contains
     endif
   end subroutine read_special_link_atoms
 
-  subroutine get_numlink( na_qm, na_mm, rqm, rmm, mm_atoms, qmtype, &
+  subroutine get_numlink( na_qm, na_mm, rqm, rmm, mm_atoms, qm_atoms, &
                           mm_top, deb, cell, lattice_type )
     use alloc      , only : de_alloc, re_alloc
     use functions  , only : norm_v2
     use m_qmmm_fdf , only : fdf_block_qmmm
-    use mm_topology, only : fftopology, mm_atom_t
+    use mm_topology, only : fftopology, mm_atom_t, qm_atom_t
     use qmmm_pbc   , only : pbc_displ_vector, reccel
     use sys        , only : die
     use units      , only : Ang
@@ -190,7 +190,7 @@ contains
     real(dp)        , intent(in) :: rqm(3,na_qm)
     real(dp)        , intent(in) :: rmm(3,na_mm)
     type(mm_atom_t) , intent(in) :: mm_atoms(na_mm)
-    character(len=4), intent(in) :: qmtype(na_qm)
+    type(qm_atom_t) , intent(in) :: qm_atoms(na_qm)
     type(fftopology), intent(in) :: mm_top
     logical         , intent(in) :: deb
     real(dp)        , intent(in) :: cell(3,3)
@@ -276,7 +276,7 @@ contains
       ! Only consider pairs of atoms close enough
       if ( rmin(i) > (2.8_dp * Ang) ) cycle
 
-      chi = qmtype(i)
+      chi = qm_atoms(i)%attype
       if ( chi(1:1) == 'H' ) cycle
 
       j   = min_at(i)
@@ -301,11 +301,11 @@ contains
 
       if ( .not. parameter_set ) then
         outofrange = &
-          check_out_of_range( i, j, qmtype(i), mm_atoms(j)%attype, rmin(i)/Ang)
+          check_out_of_range( i, j, qm_atoms(i)%attype, mm_atoms(j)%attype, rmin(i)/Ang)
         if ( outofrange ) cycle
       endif
 
-      ch4 = qmtype(i)
+      ch4 = qm_atoms(i)%attype
       ch1 = ch4(1:1)
 
       if ( rmin(i) < qmmm_range ) then
@@ -330,13 +330,13 @@ contains
   end subroutine get_numlink
 
   ! Reads Link Atoms parameters
-  subroutine link1( mm_connectivity, na_qm, na_mm, mm_atoms, qmtype, mm_top, &
+  subroutine link1( mm_connectivity, na_qm, na_mm, mm_atoms, qm_atoms, mm_top, &
                     rqm, rmm, nspec, deb, cell, lattice_type )
     use alloc       , only : de_alloc, re_alloc
     use fdf         , only : fdf_string
     use functions   , only : norm_v2
     use m_qmmm_fdf  , only : fdf_block_qmmm
-    use mm_topology , only : fftopology, atom_connect_t, mm_atom_t
+    use mm_topology , only : fftopology, atom_connect_t, mm_atom_t, qm_atom_t
     use qmmm_pbc    , only : pbc_displ_vector, reccel
     use sys         , only : die
     use units       , only : Ang
@@ -350,7 +350,7 @@ contains
     real(dp)        , intent(in) :: rqm(3,na_qm)
     real(dp)        , intent(in) :: rmm(3,na_mm)
     type(mm_atom_t) , intent(in) :: mm_atoms(na_mm)
-    character(len=4), intent(in) :: qmtype(na_qm)
+    type(qm_atom_t) , intent(in) :: qm_atoms(na_qm)
     logical         , intent(in) :: deb
     real(dp)        , intent(in) :: cell(3,3)
     character       , intent(in) :: lattice_type
@@ -486,7 +486,7 @@ contains
 
       ! Only consider pairs of atoms close enough
       if ( rmin(i) > 2.8_dp * Ang ) cycle
-      chi = qmtype(i)
+      chi = qm_atoms(i)%attype
       if ( chi(1:1) == 'H' ) cycle
 
       j   = min_at(i)
@@ -511,7 +511,7 @@ contains
         if ( check_out_of_range( i, j, chi, chj, rmin(i) / Ang ) ) cycle
       endif
 
-      ch4 = qmtype(i)
+      ch4 = qm_atoms(i)%attype
       ch1 = ch4(1:1)
       if ( rmin(i) < qmmm_range ) then
         if ( deb ) write(6,*) "link1: Checking link atoms for QM atom no. ", i
@@ -549,7 +549,7 @@ contains
     min_at = 0
     do i = 1, numlink
       m   = 0
-      ch4 = qmtype( linkqm(i,1) )
+      ch4 = qm_atoms(linkqm(i,1))%attype
       ch1 = ch4(1:1)
 
       ! sp oxygen or sp2 carbon/nitrogen
@@ -560,7 +560,7 @@ contains
       endif
 
       ! sp3 carbon
-      ch4 = qmtype( linkqm(i,1) )
+      ch4 = qm_atoms(linkqm(i,1))%attype
       ch2 = ch4(1:2)
       if ( ch2 == 'CT' ) m = 4
       if ( m == 0 ) then
@@ -600,7 +600,7 @@ contains
 
     do i = 1, numlink ! checking CQM neighbors
       ! sp2 carbon
-      ch4 = qmtype(linkqm(i,1))
+      ch4 = qm_atoms(linkqm(i,1))%attype
       ch2 = ch4(1:2)
       ch1 = ch4(1:1)
       if ( ch1 == 'O' ) then
@@ -631,7 +631,7 @@ contains
         if ( linkqm(i,j) == 0 ) then
           linkqmtype(i,j) = 'XX'
         else
-          linkqmtype(i,j) = qmtype( linkqm(i,j) )
+          linkqmtype(i,j) = qm_atoms( linkqm(i,j) )%attype
         endif
       enddo
 
@@ -1526,9 +1526,10 @@ contains
     call die( 'No suitable parameters found for Cqm-LA bond in amber.parm.' )
   end function check_out_of_range
 
-  subroutine set_default_H_link_bond_parameters(qmtype,H_bond_length,MM_kbond,H_kbond)
+  subroutine set_default_H_link_bond_parameters( qmtype, H_bond_length, &
+                                                 MM_kbond, H_kbond )
     use sys, only: die
-
+    implicit none
     character(len=4), intent(in)  :: qmtype
     real(dp)        , intent(in)  :: MM_kbond
     real(dp)        , intent(out) :: H_bond_length

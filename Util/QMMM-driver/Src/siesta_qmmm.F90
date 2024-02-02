@@ -70,7 +70,8 @@ program SIESTA_QMMM
   use m_qmmm_fdf          , only : fdf_block_qmmm
   use mm_assign_m         , only : mm_assign
   use mm_ene_frc          , only : mm_ene_fce, mm_dealloc
-  use mm_topology         , only : fftopology, atom_connect_t, mm_atom_t
+  use mm_topology         , only : fftopology, atom_connect_t, mm_atom_t, &
+                                   qm_atom_t
   use qm_read             , only : read_qm, readcrd
   use qmmm_constraints    , only : qmmm_fixed1, qmmm_fixed2, &
                                    add_siesta_qmmm_ntcon
@@ -112,15 +113,12 @@ program SIESTA_QMMM
   type(fftopology) :: mm_top
   type(atom_connect_t), allocatable :: mm_connectivity(:)
   type(mm_atom_t)     , allocatable :: mm_atoms(:)
+  type(qm_atom_t)     , allocatable :: qm_atoms(:)
 
   character(len=2) , allocatable :: atsym(:)
-  character(len=4) , allocatable :: qmattype(:)
 
-  integer, pointer :: isa_qm(:), iza_qm(:), blocklist(:), qmstep(:), &
-                      izs(:), atxres(:)
-
-  real(dp), pointer :: rmm(:,:), masst(:), Em(:), Rm(:), rqm(:,:), &
-                       rclas(:,:), fce_amber(:,:)
+  integer , pointer :: blocklist(:), qmstep(:), izs(:), atxres(:)
+  real(dp), pointer :: rmm(:,:), masst(:), rqm(:,:), rclas(:,:), fce_amber(:,:)
 
   integer  :: na_qm, na_mm, natot, nfree, imm, nroaa, &
               totcoor, ncount, int_dummy, nrestr
@@ -199,9 +197,7 @@ program SIESTA_QMMM
   ! Read the number of species
   nspec = fdf_get( 'NumberOfSpecies', 0 )
   allocate( atsym(1) )
-  nullify( isa_qm, iza_qm, rqm )
-  call re_alloc( isa_qm, 1, 1, 'isa_qm', 'siesta_qmmm' )
-  call re_alloc( iza_qm, 1, 1, 'iza_qm', 'siesta_qmmm' )
+  nullify( rqm )
 
   if ( has_qm ) then
     if ( nspec == 0) &
@@ -212,19 +208,16 @@ program SIESTA_QMMM
     write(6,"('read: ',73(1h*))")
     deallocate( atsym )
     allocate( atsym(nspec) )
-
-    call re_alloc( isa_qm, 1, na_qm, 'isa_qm', 'siesta_qmmm' )
-    call re_alloc( iza_qm, 1, na_qm, 'iza_qm', 'siesta_qmmm' )
+    allocate( qm_atoms(na_qm) )
     call re_alloc( rqm   , 1, 3, 1, na_qm, 'rqm', 'siesta_qmmm' )
 
     write(6,*)
     write(6,"('read: ',73(1h*))")
 
-    call read_qm( na_qm, nspec, isa_qm, iza_qm, rqm, atsym )
-    allocate( qmattype(na_qm) )
+    call read_qm( na_qm, nspec, qm_atoms, rqm, atsym )
     call memory( 'A', 'D', na_qm, 'siesta-qmmm' )
   else
-    allocate( qmattype(1) )
+    allocate( qm_atoms(1) )
   endif
 
 
@@ -248,15 +241,11 @@ program SIESTA_QMMM
   nullify( fce_amber )
   call re_alloc( fce_amber  , 1, 3, 1, na_mm , 'fce_amber'  , 'siesta_qmmm' )
 
-  nullify( Em, Rm )
-  call re_alloc( Em, 1, na_qm+na_mm, 'Em', 'siesta_qmmm' )
-  call re_alloc( Rm, 1, na_qm+na_mm, 'Rm', 'siesta_qmmm' )
-
   nullify( atxres )
   if ( has_mm ) then
     call re_alloc( atxres, 1, 200000, 'atxres', 'siesta_qmmm')
-    call mm_assign( na_qm, na_mm, nroaa, Em, Rm, mm_atoms, mm_connectivity,&
-                    qmattype, rmm, rcorteqmmm, rcorteqm, rcortemm, sfc,    &
+    call mm_assign( na_qm, na_mm, nroaa, mm_atoms, mm_connectivity, &
+                    qm_atoms, rmm, rcorteqmmm, rcorteqm, rcortemm, sfc,    &
                     radbloqmmm, atxres, ucell, lattice_type, mm_top )
 
     ! Substract the MM charge from the total charge in order to calculate the
@@ -278,7 +267,7 @@ program SIESTA_QMMM
     resonance(1)%weight = 1.0_dp
 
   else if ( has_qm .and. has_mm ) then
-    call get_numlink( na_qm, na_mm, rqm, rmm, mm_atoms, qmattype, &
+    call get_numlink( na_qm, na_mm, rqm, rmm, mm_atoms, qm_atoms, &
                       mm_top, debug, ucell, lattice_type )
     allocate( resonance(num_resonances) )
     resonance(1)%path   = './'
@@ -314,12 +303,14 @@ program SIESTA_QMMM
       call allocate_link_arrays()
 
       ! Sets parameters for all LinkAtoms
-      call link1( mm_connectivity, na_qm, na_mm, mm_atoms, qmattype, mm_top, &
+      call link1( mm_connectivity, na_qm, na_mm, mm_atoms, qm_atoms, mm_top, &
                   rqm, rmm, nspec, debug, ucell, lattice_type )
       call get_link_ff_parameters( na_mm, mm_atoms, mm_top )
       ! Sets to zero Em for HL and CQM
       do i = 1, numlink
-        Em(linkqm(i,1:num_linkqm(i))) = 0.0_dp
+      do j = 1, num_linkqm(i)
+        qm_atoms(linkqm(i,j))%lj_Em = 0.0_dp
+      enddo
       enddo
     endif ! numlink > 0
   endif   ! has_qm .and. has_mm
@@ -374,7 +365,7 @@ program SIESTA_QMMM
   call read_siesta_qmmm_options( )
 
   ! Assignation of masses and species
-  call assign_atoms( na_qm, na_mm, mm_atoms, iza_qm, izs, masst )
+  call assign_atoms( na_qm, na_mm, mm_atoms, qm_atoms, izs, masst )
 
   ! Center system  to make the QM system to coincide with SIESTA QM grid.
   if ( has_qm .and. center_qm_system ) &
@@ -402,8 +393,10 @@ program SIESTA_QMMM
                            + pclinkmm(i,1) / real(num_linkmm(i)-1,kind=dp)
 
       ! There are two options: Em(linkmm(i,1:1))=0.0 or Em(linkmm(i,1:4))=0.0
-      Emlink(i,1:num_linkmm(i))           = Em(na_qm+linkmm(i,1:num_linkmm(i)))
-      Em(na_qm+linkmm(i,1:num_linkmm(i))) = 0.0_dp
+      do j = 1, num_linkmm(i)
+        Emlink(i,j) = mm_atoms(linkmm(i,j))%lj_Em
+        mm_atoms(linkmm(i,j))%lj_Em = 0.0_dp
+      enddo
     enddo
   endif
 
@@ -413,7 +406,7 @@ program SIESTA_QMMM
   call ewald%set_coef( rcortemm )
 
   ! Initialize missing stuff needed for Siesta-embedded routines.
-  call libsiesta_init( na_qm, na_mm, numlink, num_resonances, isa_qm, &
+  call libsiesta_init( na_qm, na_mm, numlink, num_resonances, qm_atoms, &
                        rclas, rlink )
 
   if ( natot /= na_u-numlink ) then
@@ -488,7 +481,7 @@ program SIESTA_QMMM
   if ( debug ) then
     write(6,'(/a)') 'Dump of initial coordinates for debuging: '
     if ( has_qm ) write(6,'(A4,I7,2x,A2,2x,A4,A,I4,4x,3f8.3)') &
-         ( 'ATOM', i, atsym(isa_qm(i)), 'STO ', 'A', i, xa(1,i) / Ang, &
+         ( 'ATOM', i, atsym(qm_atoms(i)%spec), 'STO ', 'A', i, xa(1,i) / Ang, &
            xa(2,i) / Ang, xa(3,i) / Ang, i = 1, na_qm )
     if ( has_mm ) write(6,'(A4,I7,2x,A4,A4,A,I4,4x,3f8.3)') &
          ( 'ATOM', na_qm+i, mm_atoms(i)%atname, mm_atoms(i)%aaname, 'A', &
@@ -508,8 +501,8 @@ program SIESTA_QMMM
     if ( has_qm ) then
       write(6,'(a)') 'siesta-qmmm: Atomic coordinates (Ang) and species.'
       write(6,"(i6,2x,3f10.5,2x,i3)") &
-         ( ia, xa(1,ia) / Ang, xa(2,ia) / Ang, xa(3,ia) / Ang, isa_qm(ia), &
-           ia = 1, na_qm )
+         ( ia, xa(1,ia) / Ang, xa(2,ia) / Ang, xa(3,ia) / Ang, &
+           qm_atoms(ia)%spec, ia = 1, na_qm )
     endif
 
     ! Dump initial MM coordinates to output
@@ -526,12 +519,11 @@ program SIESTA_QMMM
     endif
 
     if ( has_qm .and. has_mm ) &
-      write(6,"(i6,2x,A4,2x,f12.7,2x,f12.7)") &
-        ( i, qmattype(i), Em(i), Rm(i), i = 1, na_qm )
+      write(6,"(i6,2x,A4,2x,f12.7,2x,f12.7)") ( i, qm_atoms(i)%attype, &
+           qm_atoms(i)%lj_Em, qm_atoms(i)%lj_Rm, i = 1, na_qm )
     if ( has_mm ) &
-      write(6,"(i6,2x,A4,2x,f9.6,2x,f9.6,2x,f9.6)") &
-        ( i, mm_atoms(i)%attype, Em(i+na_qm), Rm(i+na_qm), mm_atoms(i)%pc,&
-          i = 1, na_mm )
+      write(6,"(i6,2x,A4,2x,f9.6,2x,f9.6,2x,f9.6)") ( i, mm_atoms(i)%attype, &
+          mm_atoms(i)%lj_Em, mm_atoms(i)%lj_Rm, mm_atoms(i)%pc, i = 1, na_mm )
       write(6,"('siesta-qmmm: ',71(1h=))")
   endif
   call pxfflush(6)
@@ -651,7 +643,7 @@ program SIESTA_QMMM
 
         ! Calculation of last QM-MM interaction: LJ Energy and Forces only
         if ( has_qm .and. has_mm ) then
-          call ljef( na_qm, na_u, xa, Em, Rm, fa, stress, Elj, &
+          call ljef( na_qm, na_u, xa, qm_atoms, mm_atoms, fa, stress, Elj, &
                      rcorteqmmm, ucell, lattice_type )
           call qmmm_timer( 'QM-MMcoupl', 2 )
         endif !qm & mm
@@ -659,19 +651,20 @@ program SIESTA_QMMM
         ! LinkAtom: set again linkmm atoms parameters
         if ( has_qm .and. has_mm .and. linkatom )  then
           do i = 1, numlink
-            mm_atoms( linkmm(i,1:num_linkmm(i)) )%pc =&
-              pclinkmm(i,1:num_linkmm(i))
-            Em(na_qm+linkmm(i,1:num_linkmm(i)))= Emlink(i,1:num_linkmm(i))
+          do j = 1, num_linkmm(i)
+            mm_atoms( linkmm(i,j) )%pc = pclinkmm(i,j)
+            mm_atoms( linkmm(i,j) )%lj_Em = Emlink(i,j)
+          enddo
           enddo
         endif
 
         ! Calculate pure Solvent energy and forces
         if ( has_mm ) then
           call qmmm_timer( 'MMenergy', 1 )
-          call mm_ene_fce( na_u, na_qm, na_mm, xa, Em, Rm, Etot_amber, &
-                           fce_amber, stress_amber, mm_atoms, mm_connectivity,&
-                           mm_top, actualiz, rcortemm, sfc, water, amass, &
-                           ucell, lattice_type, coulombtype, ewald )
+          call mm_ene_fce( na_u, na_qm, na_mm, xa, Etot_amber, fce_amber,  &
+                           stress_amber, mm_atoms, mm_connectivity, mm_top,&
+                           actualiz, rcortemm, sfc, water, amass, ucell,   &
+                           lattice_type, coulombtype, ewald )
           call qmmm_timer( 'MMenergy', 2 )
         endif
 
@@ -695,12 +688,16 @@ program SIESTA_QMMM
                       Elink, lattice_type, ucell )
           ! Set again link atmos parameters to zero for next step
           do i = 1, numlink
-            pclinkmm(i,1:num_linkmm(i))   = mm_atoms(linkmm(i,1:num_linkmm(i)))%pc
-            mm_atoms(linkmm(i,1:num_linkmm(i)))%pc = 0.0_dp
-            mm_atoms(linkmm(i,2:num_linkmm(i)))%pc = &
-               mm_atoms(linkmm(i,2:num_linkmm(i)))%pc &
-               + pclinkmm(i,1) / real( num_linkmm(i)-1, kind=dp )
-            Em(na_qm+linkmm(i,1:num_linkmm(i))) = 0.0_dp
+          do j = 1, num_linkmm(i)
+            pclinkmm(i,j)                 = mm_atoms(linkmm(i,j))%pc
+            mm_atoms( linkmm(i,j) )%pc    = 0.0_dp
+
+            if ( j > 1 ) &
+              mm_atoms( linkmm(i,j) )%pc = mm_atoms( linkmm(i,j) )%pc &
+                    + pclinkmm(i,1) / real( num_linkmm(i)-1, kind=dp )
+
+            mm_atoms( linkmm(i,j) )%lj_Em = 0.0_dp
+          enddo
           enddo
         endif
 
@@ -803,7 +800,7 @@ program SIESTA_QMMM
 
         ! Accumulate coordinates in PDB/CRD file for animation
         call write_pdbcrd( na_qm, xa, na_u, step, wricoord, na_mm, &
-                           nspec, atsym, isa_qm, mm_atoms, ucell )
+                           nspec, atsym, qm_atoms, mm_atoms, ucell )
 
         istep_mv = istep ! Used only since qmmm_move uses istep as "inout".
         call qmmm_move( istep_mv, relaxd ) ! Move atoms
@@ -845,7 +842,7 @@ program SIESTA_QMMM
     if ( constropt ) then
       call restr_update( rt(1), Etot )
       call write_react_crd( Etot, rt(1), istepconstr, na_qm, na_mm, na_u, &
-                            xa, mm_atoms, nspec, atsym, isa_qm )
+                            xa, qm_atoms, mm_atoms, nspec, atsym )
       call ioxvconstr( na_u, ucell, xa, va, istepconstr )
     endif
   enddo ! istepconstr, end of constrain optimization loop
@@ -859,8 +856,8 @@ program SIESTA_QMMM
       write(6,'(/a)')'siesta-qmmm: Last atomic coordinates (Ang) and'//&
                       ' species'
       write(6,"(i6,2x,3f10.5,2x,i3)") ( ia, xa(1,ia) / Ang, xa(2,ia) / Ang, &
-                                        xa(3,ia) / Ang, isa_qm(ia), ia = 1, &
-                                        na_qm )
+                                        xa(3,ia) / Ang, qm_atoms(ia)%spec,  &
+                                        ia = 1, na_qm )
     endif
     if ( has_mm ) then
       write(6,'(/a)') 'siesta-qmmm: Last solvent coordinates (Ang)'
@@ -875,14 +872,10 @@ program SIESTA_QMMM
   call mm_dealloc( )
   call deallocate_link_arrays()
 
-  call de_alloc( isa_qm     , 'isa_qm'     , 'siesta_qmmm' )
-  call de_alloc( iza_qm     , 'iza_qm'     , 'siesta_qmmm' )
   call de_alloc( atxres     , 'atxres'     , 'siesta_qmmm' )
   call de_alloc( blocklist  , 'blocklist'  , 'siesta_qmmm' )
   call de_alloc( qmstep     , 'qmstep'     , 'siesta_qmmm' )
   call de_alloc( izs        , 'izs'        , 'siesta_qmmm' )
-  call de_alloc( Em         , 'Em'         , 'siesta_qmmm' )
-  call de_alloc( Rm         , 'Rm'         , 'siesta_qmmm' )
 
   do ia = 1, na_mm
     call de_alloc( mm_connectivity(ia)%imp_at , 'imp_at' , 'siesta_qmmm' )
@@ -891,7 +884,7 @@ program SIESTA_QMMM
     call de_alloc( mm_connectivity(ia)%dihe_at, 'dihe_at', 'siesta_qmmm' )
     call de_alloc( mm_connectivity(ia)%dihm_at, 'dihm_at', 'siesta_qmmm' )
   enddo
-  deallocate( qmattype, atsym, mm_atoms, mm_connectivity )
+  deallocate( atsym, mm_atoms, qm_atoms, mm_connectivity )
 
   ! Stop time counter and print final date/time
   call qmmm_timer( 'Siesta-qmmm', 2 )

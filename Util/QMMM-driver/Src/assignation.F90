@@ -6,10 +6,10 @@ module assign_qmmm
   public :: assign_atoms
 contains
 
-  subroutine assign_atoms( na_qm, na_mm, mm_atoms, iza, izs, masst )
+  subroutine assign_atoms( na_qm, na_mm, mm_atoms, qm_atoms, izs, masst )
     !! Subroutine that assigns masses (masst) and atomic symbols (sym).
     use m_qmmm_fdf    , only : fdf_block_qmmm
-    use mm_topology   , only : mm_atom_t
+    use mm_topology   , only : mm_atom_t, qm_atom_t
     use periodic_table, only : ATMASS, SYMBOL
     use precision     , only : dp
     use sys           , only : die
@@ -21,7 +21,7 @@ contains
       !! Number of MM atoms.
     type(mm_atom_t) , intent(in)  :: mm_atoms(na_mm)
       !! MM atom names.
-    integer         , intent(in)  :: iza(na_qm)
+    type(qm_atom_t) , intent(in)  :: qm_atoms(na_qm)
       !! QM atomic numbers.
     integer         , intent(out) :: izs(na_qm+na_mm)
       !! Atomic numbers of all QM+MM atoms.
@@ -41,12 +41,12 @@ contains
     izs   = 0
     ! Atoms in the QM region.
     do iatom = 1, na_qm
-      masst(iatom) = ATMASS( iza(iatom) )
-      sym(iatom)   = SYMBOL( iza(iatom) )
+      masst(iatom) = ATMASS( qm_atoms(iatom)%z )
+      sym(iatom)   = SYMBOL( qm_atoms(iatom)%z )
       if ( abs(masst(iatom)) < 1.0d-10 ) &
         call die( "qmmm assign: There are QM atoms without mass." )
     enddo
-    izs(1:na_qm) = iza(1:na_qm)
+    izs(1:na_qm) = qm_atoms(1:na_qm)%z
 
     ! Atoms in the MM region.
     katom        = na_qm +1

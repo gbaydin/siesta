@@ -8,11 +8,12 @@ module qmmm_lj
   ! GRIMME SHOULD NOT BE HERE AT ALL.
 
 contains
-  subroutine ljef( na_qm, natot, r, Em, Rm, f, stress, Es, rcut_qmmm, &
-                   cell, lattice_type )
+  subroutine ljef( na_qm, natot, r, qm_atoms, mm_atoms, f, stress, Es, &
+                   rcut_qmmm, cell, lattice_type )
     !! Calculates the LJ interaction energy and forces between the QM and
     !! the MM regions, and QM-QM via a simple Grimme's model.
     use precision        , only : dp
+    use mm_topology      , only : qm_atom_t, mm_atom_t
     use qmmm_mm_neighbour, only : qmmm_veclist, qmmm_veclistxat, qmmm_nr
     use units            , only : Ang
 
@@ -23,10 +24,10 @@ contains
       !! Total number of atoms, QM+MM.
     real(dp)        , intent(in)    :: r(3,natot)
       !! Atomic positions.
-    real(dp)        , intent(in)    :: Em(natot)
-      !! Lennard-Jones epsilon (Emin).
-    real(dp)        , intent(in)    :: Rm(natot)
-      !! Lennard-Jones Rmin.
+    type(qm_atom_t) , intent(in)    :: qm_atoms(na_qm)
+      !! Data for QM atoms.
+    type(mm_atom_t) , intent(in)    :: mm_atoms(natot-na_qm)
+      !! Data for MM atoms.
     real(dp)        , intent(in)    :: cell(3,3)
       !! Cell vectors.
     real(dp)        , intent(in)    :: rcut_qmmm
@@ -44,12 +45,25 @@ contains
     real(dp) :: factor, dfactor, arg, lj_a, lj_b, lj_e, lj_s, Elj, &
                 flj(3), drij(3), dd, fej, rcut_qmmm2, stress_fact
 
+    real, allocatable :: Em(:), Rm(:)
+
     real(dp), parameter :: d_grimme = 20.0_dp
     ! External from siesta.
     real(dp), external  :: volcel
 
     Elj = 0.0_dp
     flj = 0.0_dp
+
+    allocate( Em(natot), Rm(natot) )
+    do iat = 1, na_qm
+      Em(iat) = qm_atoms(iat)%lj_Em
+      Rm(iat) = qm_atoms(iat)%lj_Rm
+    enddo
+    do iat = na_qm+1, natot
+      Em(iat) = mm_atoms(iat-na_qm)%lj_Em
+      Rm(iat) = mm_atoms(iat-na_qm)%lj_Rm
+    enddo
+
 
     ! Here some work can be done to decouple the rcut_qmmm below from the
     ! cutoff used to define the real and reciprocal ewald sums in pcpot
@@ -127,6 +141,8 @@ contains
       n_pointer = qmmm_veclistxat(iat) + 1
     enddo !! QM atoms
     Es = 2.0_dp * Elj
+
+    deallocate( Em, Rm )
 
   end subroutine ljef
 end module qmmm_lj
