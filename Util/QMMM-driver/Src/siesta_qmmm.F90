@@ -57,7 +57,7 @@ program SIESTA_QMMM
   use assign_qmmm         , only : assign_atoms
   use center_all          , only : centermol
   use electric_field      , only : elecfield
-  use ewald               , only : ewald_coeff
+  use coulomb_m           , only : coulombtype, ewald
   use ioxvconstr_m        , only : ioxvconstr
   use linkatoms           , only : linkatom, numlink, linkmm, linkqm, &
                                    fa_link, elink, pclinkmm, Emlink,  &
@@ -96,10 +96,8 @@ program SIESTA_QMMM
   ! General variables.
   integer  :: i, ia, istep, ix, j, jx, nspec, step, iunit
   logical  :: foundxv, relaxd, has_qm, has_mm
-  real(dp) :: alat, ewald_alpha, kewald_cutoff, volume, &
-              electrode_length, smooth_length
+  real(dp) :: alat, volume, electrode_length, smooth_length
 
-  character(len=80) :: coulombtype
   character(len=224):: siesta_qmmmslabel
   character(len=40) :: siestaslabel
 
@@ -412,7 +410,7 @@ program SIESTA_QMMM
   ! Read the Coulomb type cut-off (non-periodic) or ewald (periodic) for the MM
   ! potential and QM/MM interaction calculation.
   coulombtype = fdf_get( 'Coulombtype', 'ewald' )
-  call ewald_coeff( rcortemm, ewald_alpha, kewald_cutoff )
+  call ewald%set_coef( rcortemm )
 
   ! Initialize missing stuff needed for Siesta-embedded routines.
   call libsiesta_init( na_qm, na_mm, numlink, num_resonances, isa_qm, &
@@ -673,8 +671,7 @@ program SIESTA_QMMM
           call mm_ene_fce( na_u, na_qm, na_mm, xa, Em, Rm, Etot_amber, &
                            fce_amber, stress_amber, mm_atoms, mm_connectivity,&
                            mm_top, actualiz, rcortemm, sfc, water, amass, &
-                           ucell, lattice_type, coulombtype, ewald_alpha, &
-                           kewald_cutoff )
+                           ucell, lattice_type, coulombtype, ewald )
           call qmmm_timer( 'MMenergy', 2 )
         endif
 

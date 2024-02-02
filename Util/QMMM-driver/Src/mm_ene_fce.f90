@@ -73,12 +73,13 @@ contains
   subroutine mm_ene_fce( natot, na_qm, na_mm, rclas, Em, Rm, Etot_amber,       &
                          fcetot_amber, stress_amber, mm_atoms, mm_connectivity,&
                          mm_top, upd_ngb, rcut_mm, sfc, water, masst, cell,    &
-                         latt_typ, coulombtype, ewald_alpha, kewald_cutoff )
+                         latt_typ, coulombtype, ewald )
     !! This subroutine acts as a hub, joining all MM forces and energy
     !! contributions for output with the main driver.
-    use mm_units, only : kcal_mol, kcal_mol_eV
-    use qmmm_pbc, only : reccel
-    use units   , only : Ang
+    use coulomb_m, only : ewald_data_t
+    use mm_units , only : kcal_mol, kcal_mol_eV
+    use qmmm_pbc , only : reccel
+    use units    , only : Ang
 
     implicit none
     integer          , intent(in)    :: na_qm
@@ -115,10 +116,8 @@ contains
       !! Type of PBC lattice.
     character(len=10), intent(in)    :: coulombtype
       !! When we are using Ewald or cut-off schemes.
-    real(dp)         , intent(in)    :: ewald_alpha
-      !! Ewald alpha factor.
-    real(dp)         , intent(in)    :: kewald_cutoff
-      !! Ewald coefficient in the reciprocal space.
+    type(ewald_data_t), intent(in)   :: ewald
+      !! Ewald summation parameters.
 
     real(dp)         , intent(out)   :: Etot_amber
       !! MM contributions to energy.
@@ -190,8 +189,7 @@ contains
                           Eelec_amber, Elj_amber14, Eelec_amber14, EmA, &
                           RmA, fceelec_amber, fcelj_amber, stress_amber,&
                           coulombtype, upd_ngb, rcut_mm, mm_atoms, sfc, &
-                          amber_cell, ewald_alpha, kewald_cutoff, amber_kcell,&
-                          cell_v, latt_typ )
+                          amber_cell, ewald, amber_kcell, cell_v, latt_typ )
 
     ! Calculates the water restraint potential if needed.
     if ( water .and. upd_ngb ) &
@@ -908,16 +906,16 @@ contains
                               Eelec_amber, Elj_amber14, Eelec_amber14,   &
                               Em, Rm, felec, flj, stress_amber, coulombtype,&
                               upd_ngb, rcut_mm, mm_atoms, sfc, cell,     &
-                              ewald_alpha, kewald_cutoff, kcell, cell_v, &
-                              latt_typ )
+                              ewald, kcell, cell_v, latt_typ )
     !! Calculates non-bonded contributions to energies and forces, i.e.
     !! coulomb and Lennard-Jones terms.
+    use coulomb_m     , only : ewald_data_t
     use functions     , only : scalar_v2
     use mm_units      , only : kcal_mol_eV, eps0
     use qmmm_mm_neighbour, only : mm_mneighb, mm_jan, mm_r2ij, mm_xij, maxnna
     use qmmm_pbc      , only : get_pbc_vectors, pbc_displ_vector
     use sys           , only : die
-    use units         , only : pi, Ang, eV
+    use units         , only : pi, pi2, Ang, eV
 
     implicit none
     integer          , intent(in)    :: na_mm
@@ -949,10 +947,8 @@ contains
       !! Type of PBC lattice.
     character(len=10), intent(in)    :: coulombtype
       !! When we are using Ewald or cut-off schemes.
-    real(dp)         , intent(in)    :: ewald_alpha
-      !! Ewald alpha factor.
-    real(dp)         , intent(in)    :: kewald_cutoff
-      !! Ewald coefficient in the reciprocal space.
+    type(ewald_data_t), intent(in)   :: ewald
+      !! Ewald summation parameters.
 
     logical          , intent(inout) :: upd_ngb
       !! Whether we update neighbour lists.
@@ -974,48 +970,40 @@ contains
     integer  :: dimvec, n_pointer, nr_indx(3), n1, n2, n3, n1max, n2max, n3max,&
                 iat, jat, kat, lat, mat, icrd, ivec, inei, nnei
     logical  :: skip_at
-    real(dp) :: Rij, Eij, drdist, unit_f, E2, dr2, Rij6, dr2_3, fac, ca, cb,   &
-                cd, rinn, rout, drij(3), fel, const1, const2, const3, const4,  &
-                const5, const6, const7, kmod2, kronij, kcut2, De, De2,         &
-                sq_ew_alpha, S_real, S_imag, twopi, kr, SS, krecip(3),         &
-                stress_fact, lattice_vector_len, vector_len_max
+    real(dp) :: Rij, Eij, drdist, unit_f, E2, dr2, Rij6, dr2_3, fac, ca, cb, &
+                cd, rinn, rout, drij(3), fel, const2, const3, const4, const5,&
+                const6, const7, kmod2, kronij, De, De2, S_real, S_imag, kr,  &
+                SS, krecip(3), stress_fact, lattice_vector_len, vector_len_max
 
     integer , allocatable      :: nglistemp(:), nrtemp(:,:)
     real(dp), allocatable      :: pc_cos_kr(:), pc_sin_kr(:)
 
-    integer , parameter :: ewald_nmax = 50
     integer , save :: nna     = 200
     logical , save :: first   = .true.
     logical , save :: bigcell = .true.
     real(dp), save :: rcoor   = 0.0_dp
 
-    twopi  = 2.0_dp * pi
     allocate( pc_cos_kr(na_mm), pc_sin_kr(na_mm) )
 
     ! These units include a permitivity (epsilon) of 1.0.
-    unit_f = kcal_mol_eV * Ang * eV / ( 2.0_dp * twopi * eps0 )
+    unit_f = kcal_mol_eV * Ang * eV / ( 2.0_dp * pi2 * eps0 )
 
     fel    = 0.0_dp
     flj    = 0.0_dp
     felec  = 0.0_dp
 
     dimvec = na_mm * 3000
-
-    sq_ew_alpha = sqrt(ewald_alpha)
-    const1      = sq_ew_alpha / sqrt( pi )
-    const2      = 2.0_dp * twopi / cell_v
+    const2      = 2.0_dp * pi2 / cell_v
     stress_fact = 1.0_dp / cell_v
 
     drij(:) = kcell(1,:)
-    n1max = int( kewald_cutoff / ( twopi* sqrt( scalar_v2( drij, drij ) ) ) )
+    n1max = int( ewald%kcut / ( pi2 * sqrt( scalar_v2( drij, drij ) ) ) )
 
     drij(:) = kcell(2,:)
-    n2max = int( kewald_cutoff / ( twopi* sqrt( scalar_v2( drij, drij ) ) ) )
+    n2max = int( ewald%kcut / ( pi2 * sqrt( scalar_v2( drij, drij ) ) ) )
 
     drij(:) = kcell(3,:)
-    n3max = int( kewald_cutoff / ( twopi* sqrt( scalar_v2( drij, drij ) ) ) )
-
-    kcut2 = kewald_cutoff * kewald_cutoff
+    n3max = int( ewald%kcut / ( pi2 * sqrt( scalar_v2( drij, drij ) ) ) )
 
     ! Assigns atoms to the nonbonded interactions list.
     if ( first ) then
@@ -1265,7 +1253,7 @@ contains
 
       if ( coulombtype == 'ewald' ) then
         call coulomb_ewald_real( mm_atoms(iat)%pc, mm_atoms(jat)%pc, drdist,&
-                                 E2, fel, ewald_alpha, sq_ew_alpha, const1 )
+                                 E2, fel, ewald )
       else
         call coulomb_cutoff( mm_atoms(iat)%pc, mm_atoms(jat)%pc, drdist, &
                              dr2, E2, fel )
@@ -1288,10 +1276,11 @@ contains
 
     ! rcut_mm is x0, and +sfc is x1.
     if ( coulombtype == 'ewald' ) then
-      cb = - ( sfc / rcut_mm ) * ( erfc(sq_ew_alpha * rcut_mm) / rcut_mm &
-                + 2.0_dp * const1 * exp(- ewald_alpha * rcut_mm *rcut_mm) )
+      cb = - ( sfc / rcut_mm ) * ( erfc(ewald%sqr_alpha * rcut_mm) / rcut_mm &
+                + 2.0_dp * ewald%sqr_alpha_pi * &
+                exp(- ewald%alpha * rcut_mm *rcut_mm) )
       ca = - 0.5_dp * cb
-      cd = ca - erfc(sq_ew_alpha * rcut_mm) / rcut_mm
+      cd = ca - erfc(ewald%sqr_alpha * rcut_mm) / rcut_mm
     else
       cb = - sfc / ( rcut_mm * rcut_mm )
       ca = - 0.5_dp * cb
@@ -1347,8 +1336,7 @@ contains
 
             if ( coulombtype == 'ewald' ) then
               call coulomb_ewald_real( mm_atoms(iat)%pc, mm_atoms(jat)%pc, &
-                                       drdist, E2, fel, ewald_alpha, &
-                                       sq_ew_alpha, const1 )
+                                       drdist, E2, fel, ewald )
             else
               call coulomb_cutoff( mm_atoms(iat)%pc, mm_atoms(jat)%pc, drdist,&
                                    dr2, E2, fel )
@@ -1418,7 +1406,7 @@ contains
 
       ! Calculate structure factors for all MM atoms.
       const4 = 0.5_dp / cell_v
-      const6 = 1.0_dp / ( 4.0_dp * ewald_alpha )
+      const6 = 1.0_dp / ( 4.0_dp * ewald%alpha )
 
       if (latt_typ == 'D') then
         ! Reciprocal-space sum
@@ -1427,13 +1415,13 @@ contains
         do n3 = -n3max, n3max
           if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
 
-          krecip(1) = n1 * twopi * kcell(1,1)
-          krecip(2) = n2 * twopi * kcell(2,2)
-          krecip(3) = n3 * twopi * kcell(3,3)
+          krecip(1) = n1 * pi2 * kcell(1,1)
+          krecip(2) = n2 * pi2 * kcell(2,2)
+          krecip(3) = n3 * pi2 * kcell(3,3)
           kmod2     = krecip(1) * krecip(1) + krecip(2) * krecip(2) + &
                       krecip(3) * krecip(3)
 
-          if ( kmod2 > kcut2 ) cycle
+          if ( kmod2 > ewald%kcut_sq ) cycle
 
           S_real = 0.0_dp
           S_imag = 0.0_dp
@@ -1448,7 +1436,7 @@ contains
           enddo
 
           const3 = ( const2 / kmod2 ) * unit_f * &
-                    exp( - kmod2 / (4.0_dp * ewald_alpha) )
+                    exp( - kmod2 / (4.0_dp * ewald%alpha) )
           SS = 0.5_dp * const3 * ( S_real * S_real + S_imag * S_imag )
 
           Eelec_amber  = Eelec_amber  + SS
@@ -1480,16 +1468,16 @@ contains
         do n3 = -n3max, n3max
           if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
 
-          krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
+          krecip(1) = pi2 * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
                               + n3 * kcell(3,1) )
-          krecip(2) = twopi * ( n1 * kcell(1,2) + n2 * kcell(2,2) &
+          krecip(2) = pi2 * ( n1 * kcell(1,2) + n2 * kcell(2,2) &
                               + n3 * kcell(3,2) )
-          krecip(3) = twopi * ( n1 * kcell(1,3) + n2 * kcell(2,3) &
+          krecip(3) = pi2 * ( n1 * kcell(1,3) + n2 * kcell(2,3) &
                               + n3 * kcell(3,3) )
           kmod2     = krecip(1) * krecip(1) + krecip(2) * krecip(2) + &
                       krecip(3) * krecip(3)
 
-          if ( kmod2 > kcut2 ) cycle
+          if ( kmod2 > ewald%kcut_sq ) cycle
 
           S_real = 0.0_dp
           S_imag = 0.0_dp
@@ -1504,7 +1492,7 @@ contains
           enddo
 
           const3 = ( const2 / kmod2 ) * unit_f * &
-                    exp( - kmod2 / (4.0_dp * ewald_alpha) )
+                    exp( - kmod2 / (4.0_dp * ewald%alpha) )
           SS = 0.5_dp * const3 * ( S_real * S_real + S_imag * S_imag )
 
           Eelec_amber  = Eelec_amber  + SS
@@ -1559,13 +1547,13 @@ contains
           ! sum. The bond and angle terms already have the contribution from
           ! electrostatics.
           Eelec_amber  = Eelec_amber - ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / drdist ) * &
-                         erf( sq_ew_alpha * drdist ) * unit_f
+                         erf( ewald%sqr_alpha * drdist ) * unit_f
           !Erecip_amber = Erecip_amber - ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / drdist )* &
-          !               erf( sq_ew_alpha * drdist ) * unit_f
+          !               erf( ewald%sqr_alpha * drdist ) * unit_f
 
           De = ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / dr2 ) * unit_f * &
-               ( erf( sq_ew_alpha * drdist ) / drdist - 2.0_dp * const1 * &
-                 exp( -ewald_alpha * dr2 ) )
+               ( erf( ewald%sqr_alpha * drdist ) / drdist - 2.0_dp * &
+               ewald%sqr_alpha_pi * exp( -ewald%alpha * dr2 ) )
 
           do icrd = 1, 3
             felec(icrd,iat) = felec(icrd,iat) + drij(icrd) * De
@@ -1588,11 +1576,13 @@ contains
           ! Substract the real part of the energy added in the reciprocal-space
           ! sum. The bond and angle terms have already the contribution from
           ! electrostatics.
-          Eelec_amber14 = Eelec_amber14 - ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / drdist ) * &
-                          erf( sq_ew_alpha * drdist ) * 0.2_dp / 1.2_dp * unit_f
-          fel = ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / dr2 ) * ( erf( sq_ew_alpha * drdist) / &
-                drdist - 2.0_dp * const1 * exp( -ewald_alpha * dr2 ) ) *     &
-                0.2_dp / 1.2_dp * unit_f
+          Eelec_amber14 = Eelec_amber14 - &
+                      ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / drdist ) * &
+                      erf( ewald%sqr_alpha * drdist ) * 0.2_dp / 1.2_dp * unit_f
+          fel = ( mm_atoms(iat)%pc * mm_atoms(jat)%pc / dr2 ) * &
+                ( erf( ewald%sqr_alpha * drdist) / drdist - &
+                2.0_dp * ewald%sqr_alpha_pi * exp( -ewald%alpha * dr2 ) ) &
+                * 0.2_dp / 1.2_dp * unit_f
 
           do icrd = 1, 3
             felec(icrd,iat) = felec(icrd,iat) + drij(icrd) * fel
@@ -1606,17 +1596,18 @@ contains
 
       ! Subtract the self-energy.
       do iat = 1, na_mm
-        Eelec_amber  = Eelec_amber  - const1 * mm_atoms(iat)%pc * mm_atoms(iat)%pc * unit_f
+        Eelec_amber  = Eelec_amber  - &
+               ewald%sqr_alpha_pi * mm_atoms(iat)%pc * mm_atoms(iat)%pc * unit_f
       enddo
     endif ! Ewald
 
     deallocate( pc_cos_kr, pc_sin_kr )
   end subroutine amber_nonbonded
 
-  subroutine coulomb_ewald_real( pc_i, pc_j, r_ij, E2, fel, ewald_alpha, &
-                                 sq_ew_alpha, const1 )
+  subroutine coulomb_ewald_real( pc_i, pc_j, r_ij, E2, fel, ewald )
     !! Calculates point charge interactions using the Ewald method; this is
     !! only the real part.
+    use coulomb_m, only : ewald_data_t
 
     implicit none
     real(dp), intent(in)  :: pc_i
@@ -1625,12 +1616,8 @@ contains
       !! Partial charge of atom 2.
     real(dp), intent(in)  :: r_ij
       !! Distance between atoms 1 and 2.
-    real(dp), intent(in)  :: ewald_alpha
-      !! Alpha coefficient in Ewald summation.
-    real(dp), intent(in)  :: sq_ew_alpha
-      !! Square root of the alpha coefficient.
-    real(dp), intent(in)  :: const1
-      !! Pre-multiplicative factor.
+    type(ewald_data_t), intent(in) :: ewald
+      !! Ewald summation parameters.
     real(dp), intent(out) :: fel
       !! Electrostatic force component.
     real(dp), intent(out) :: E2
@@ -1639,9 +1626,9 @@ contains
     real(dp) :: r_ij2
 
     r_ij2 = r_ij * r_ij
-    E2    =  ( pc_i * pc_j ) / r_ij  *   erfc( sq_ew_alpha * r_ij )
-    fel   = -( pc_i * pc_j ) / r_ij2 * ( erfc( sq_ew_alpha * r_ij ) / r_ij &
-            + 2.0_dp * const1 * exp( - ewald_alpha * r_ij2 ) )
+    E2    =  ( pc_i * pc_j ) / r_ij  *   erfc( ewald%sqr_alpha * r_ij )
+    fel   = -( pc_i * pc_j ) / r_ij2 * ( erfc( ewald%sqr_alpha * r_ij ) / r_ij &
+            + 2.0_dp * ewald%sqr_alpha_pi * exp( - ewald%alpha * r_ij2 ) )
   end subroutine coulomb_ewald_real
 
   subroutine coulomb_cutoff( pc_i, pc_j, r_ij, r_ij2, E2, fel )

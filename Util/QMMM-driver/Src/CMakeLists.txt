@@ -4,7 +4,7 @@ set(sources
   assignation.F90
   centerall.F90
   elecfield.F90
-  ewald_coeff.F90
+  coulomb.F90
   functions.F90
   graphite.f90
   ioxvconstr.F90
@@ -60,7 +60,6 @@ list(
   ${top_srcdir}/conjgr.f
   ${top_srcdir}/conjgr_old.f
   ${top_srcdir}/constr.f
-  #${top_srcdir}/coor.F
   ${top_srcdir}/densematrix.f90
   ${top_srcdir}/digcel.f
   ${top_srcdir}/dynamics.F
