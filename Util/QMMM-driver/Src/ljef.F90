@@ -42,8 +42,8 @@ contains
       !! Cell stress.
 
     integer  :: n_pointer, iat, jat, kat, iCrd, iVec
-    real(dp) :: factor, dfactor, arg, lj_a, lj_b, lj_e, lj_s, Elj, &
-                flj(3), drij(3), dd, fej, rcut_qmmm2, stress_fact
+    real(dp) :: lj_a, lj_b, lj_e, lj_s, Elj, flj(3), drij(3), dd, fej, &
+                rcut_qmmm2, stress_fact
 
     ! External from siesta.
     real(dp), external  :: volcel

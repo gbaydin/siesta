@@ -116,7 +116,7 @@ contains
 
     real(dp)          :: potential
     integer           :: divide_vector, icrd
-    character(len=20) :: solv_method
+    character(len=80) :: solv_method
 
     potential = 0.0_dp
     found_ts  = .false.

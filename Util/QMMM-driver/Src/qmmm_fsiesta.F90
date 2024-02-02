@@ -96,7 +96,6 @@ CONTAINS
     character(len=45)  :: cpipe, fpipe, qpipe
     character(len=120) :: task
     integer            :: resonance_id
-    logical            :: lex
 
     do resonance_id = 1, num_resonances
       ! Check that pipe does not exist already

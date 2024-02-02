@@ -860,7 +860,7 @@ contains
     ! Calculates forces and energy contributions from improper torsions.
     do iat  = 1, na_mm
     do jimp = 1, mm_connectivity(iat)%nimp
-      at_i(1:3) = mm_connectivity(iat)%imp_at(jimp,1:3)
+      at_i(1:4) = mm_connectivity(iat)%imp_at(jimp,1:4)
       iimp      = impty(iat,jimp)
 
       dr12 = ramber(:,at_i(1)) - ramber(:,at_i(2))

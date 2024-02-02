@@ -39,7 +39,6 @@ contains
 
     implicit none
     character(len=80) :: dyntype
-    integer           :: iunit
     logical           :: default
 
     ! Write coordinate variable
