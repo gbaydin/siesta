@@ -90,8 +90,7 @@ program SIESTA_QMMM
   use restr_subs          , only : restr_read, restr_calc, restr_update
   use siesta_qmmm_options , only : mneigh_freq, center_qm_system, opt_idyn,    &
                                    siesta_qmmm_usesavexv, fc_idyn, therm_idyn, &
-                                   include_qmqm_vdw, read_siesta_qmmm_options, &
-                                   mmsteps, wricoord
+                                   read_siesta_qmmm_options, mmsteps, wricoord
   implicit none
 
   ! General variables.
@@ -615,7 +614,7 @@ program SIESTA_QMMM
       if ( has_qm .and. has_mm .and. actualiz ) &
         call update_qmmm_mneighb( na_qm, na_mm, na_u, mm_atoms, xa, &
                                   ucell, rcorteqmmm, actualiz,      &
-                                  lattice_type, include_qmqm_vdw )
+                                  lattice_type )
 
       ! Calculate Energy and Forces using Siesta as Subroutine
       if ( has_qm ) then

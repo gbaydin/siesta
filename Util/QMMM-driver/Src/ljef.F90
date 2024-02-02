@@ -45,25 +45,11 @@ contains
     real(dp) :: factor, dfactor, arg, lj_a, lj_b, lj_e, lj_s, Elj, &
                 flj(3), drij(3), dd, fej, rcut_qmmm2, stress_fact
 
-    real, allocatable :: Em(:), Rm(:)
-
-    real(dp), parameter :: d_grimme = 20.0_dp
     ! External from siesta.
     real(dp), external  :: volcel
 
     Elj = 0.0_dp
     flj = 0.0_dp
-
-    allocate( Em(natot), Rm(natot) )
-    do iat = 1, na_qm
-      Em(iat) = qm_atoms(iat)%lj_Em
-      Rm(iat) = qm_atoms(iat)%lj_Rm
-    enddo
-    do iat = na_qm+1, natot
-      Em(iat) = mm_atoms(iat-na_qm)%lj_Em
-      Rm(iat) = mm_atoms(iat-na_qm)%lj_Rm
-    enddo
-
 
     ! Here some work can be done to decouple the rcut_qmmm below from the
     ! cutoff used to define the real and reciprocal ewald sums in pcpot
@@ -77,6 +63,7 @@ contains
     do iat = 1, na_qm
       do kat = n_pointer, qmmm_veclistxat(iat)
         jat = qmmm_veclist(kat)
+        if ( jat <= na_qm ) cycle
 
         if ( lattice_type == 'D' ) then
           drij(1) = r(1,iat) - r(1,jat) + qmmm_nr(1,kat) * cell(1,1)
@@ -99,28 +86,16 @@ contains
           ! Energy and forces from LJ term
           ! Definition of the mixing rule for QM and MM epsilon and sigma.
 
-          lj_e = sqrt( Em(jat) * Em(iat) )
+          lj_e = sqrt( mm_atoms(jat-na_qm)%lj_Em * qm_atoms(iat)%lj_Em )
           if ( lj_e < 1.0e-14_dp ) cycle
 
-          lj_s = 0.5_dp * ( Rm(jat) + Rm(iat) )
+          lj_s = 0.5_dp * ( mm_atoms(jat-na_qm)%lj_Rm + qm_atoms(iat)%lj_Rm )
           lj_b = 4.0_dp * lj_e * lj_s ** 6
           lj_a = 4.0_dp * lj_e * lj_s ** 12
 
-          !! QM atoms are treated via a simple Grimme dispersion model.
-          if ( jat <= na_qm ) then
-            arg     = exp( - d_grimme * ( 0.5_dp * dd / lj_s -1.0_dp) )
-            factor  = 1.0_dp / ( 1.0_dp + arg )
-            dfactor = 0.5_dp * d_grimme / lj_s * arg / ( factor * factor )
-            arg     = lj_a / dd**12 - lj_b / dd**6
-
-            Elj = Elj + factor * arg
-            fej = (-12.0_dp * lj_a / dd**14 + 6.0_dp * lj_b / dd**8 ) * factor &
-                + arg * dfactor
-          else
-            !! For QM-MM we use regular LJ.
-            Elj = Elj + lj_a / dd**12 - lj_b / dd**6
-            fej = -12.0_dp * lj_a / dd**14 + 6.0_dp * lj_b / dd**8
-          endif
+          !! For QM-MM we use regular LJ.
+          Elj = Elj + lj_a / dd**12 - lj_b / dd**6
+          fej = -12.0_dp * lj_a / dd**14 + 6.0_dp * lj_b / dd**8
 
           flj(1) = -2.0_dp * fej * drij(1)
           flj(2) = -2.0_dp * fej * drij(2)
@@ -141,8 +116,5 @@ contains
       n_pointer = qmmm_veclistxat(iat) + 1
     enddo !! QM atoms
     Es = 2.0_dp * Elj
-
-    deallocate( Em, Rm )
-
   end subroutine ljef
 end module qmmm_lj

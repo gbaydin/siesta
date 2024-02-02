@@ -64,7 +64,7 @@ contains
 
   subroutine update_qmmm_mneighb( na_qm, na_mm, natot, mm_atoms, r, &
                                   qmcell, rcut_qmmm, do_update,   &
-                                  lattice_type, include_qmqm_vdw )
+                                  lattice_type )
     use alloc    , only : re_alloc, de_alloc
     use functions, only : vec_norm
     use mm_topology, only : mm_atom_t
@@ -89,8 +89,6 @@ contains
       !! Atomic coordinates.
     character(len=1), intent(in)    :: lattice_type
       !! Lattice type for the simulation cell.
-    logical         , intent(in)    :: include_qmqm_vdw
-      !! Whether we are using Grimme for QM-QM dispersion interactions.
     logical         , intent(inout) :: do_update
       !! Whether we perform the update on neighbour lists.
     real(dp)        , intent(inout) :: qmcell(3,3)
@@ -176,165 +174,72 @@ contains
     pbc_condition(:,:,:,:) = 0
 
     n = 1
-    if ( include_qmqm_vdw ) then
-      do i = 1, na_qm
-        ! Look for neighbours of atom ia
-        call qmmm_mneighb( qmcell, rcoor, natot, r, i, 0, nna )
-        if ( nna > MAXNNA ) call die( 'qmmm_mneighb: MAXNNA too small.' )
+    do i = 1, na_qm
+      ! Look for neighbours of atom ia
+      call qmmm_mneighb( qmcell, rcoor, natot, r, i, 0, nna )
+      if ( nna > MAXNNA ) call die( 'qmmm_mneighb: MAXNNA too small.' )
 
-        do in = 1, nna
-          j = qmmm_jan(in)
+      do in = 1, nna
+        j = qmmm_jan(in)
+        if ( j <= na_qm ) cycle
 
-          if ( j <= na_qm ) then
-            drij(1:3) = qmmm_xij(1:3,in) - r(1:3,j) + r(1:3,i)
-
-            call get_pbc_vectors( lattice_type, qmcell, kcell, drij, &
-                                  grid_nr_indx )
-
-            if ( i == j ) then
-              if ( grid_nr_indx(1) == 0 ) then
-                if ( grid_nr_indx(2) == 0 ) then
-                  if ( grid_nr_indx(3) == 0 ) cycle
-                endif
-              endif
-            endif
-
-            qmmm_veclistemp(n) = j
-            qmmm_nrtemp(1,n)   = grid_nr_indx(1)
-            qmmm_nrtemp(2,n)   = grid_nr_indx(2)
-            qmmm_nrtemp(3,n)   = grid_nr_indx(3)
-            n = n +1
-
-          else
-            if ( mm_atoms(j-na_qm)%aaname == 'HOH' ) then
-              if ( mm_atoms(j-na_qm)%atname /= 'O' ) cycle
-            endif
-
-            ! This could be outside the "if j < na_qm structure, but
-            ! might have performance impacts.
-            drij(1:3) = qmmm_xij(1:3,in) - r(1:3,j) + r(1:3,i)
-
-            call get_pbc_vectors( lattice_type, qmcell, kcell, drij, &
-                                  grid_nr_indx )
-
-            if ( mm_atoms(j-na_qm)%aaname == 'HOH' ) then
-              qmmm_veclistemp(n) = j
-              qmmm_nrtemp(1,n)   = grid_nr_indx(1)
-              qmmm_nrtemp(2,n)   = grid_nr_indx(2)
-              qmmm_nrtemp(3,n)   = grid_nr_indx(3)
-              n = n +1
-              if ( abs(mm_atoms(j-na_qm)%pc) > 0.0_dp ) &
-                pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
-                                        grid_nr_indx(3) ) = 1
-
-              qmmm_veclistemp(n) = j +1
-              qmmm_nrtemp(1,n)   = grid_nr_indx(1)
-              qmmm_nrtemp(2,n)   = grid_nr_indx(2)
-              qmmm_nrtemp(3,n)   = grid_nr_indx(3)
-              n = n +1
-              if ( abs(mm_atoms(j+1-na_qm)%pc) > 0.0_dp ) &
-                pbc_condition( j+1-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
-                                          grid_nr_indx(3) ) = 1
-
-              qmmm_veclistemp(n) = j +2
-              qmmm_nrtemp(1,n)   = grid_nr_indx(1)
-              qmmm_nrtemp(2,n)   = grid_nr_indx(2)
-              qmmm_nrtemp(3,n)   = grid_nr_indx(3)
-              n = n +1
-              if ( abs(mm_atoms(j+2-na_qm)%pc) > 0.0_dp ) &
-                 pbc_condition( j+2-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
-                                           grid_nr_indx(3) ) = 1
-
-            else
-              qmmm_veclistemp(n) = j
-              qmmm_nrtemp(1,n)   = grid_nr_indx(1)
-              qmmm_nrtemp(2,n)   = grid_nr_indx(2)
-              qmmm_nrtemp(3,n)   = grid_nr_indx(3)
-              n = n +1
-              if ( abs(mm_atoms(j-na_qm)%pc) > 0.0_dp ) &
-                pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
-                                        grid_nr_indx(3) ) = 1
-            endif
-          endif ! j <= na_qm
-        enddo   ! End of loop over neighbour list for each atom.
-
-        qmmm_veclistxat(i) = n -1
-
-        ! Verifies whether veclist dimension is sufficient.
-        if ( (n-1) > dimvec ) then
-          write(6,*)'Dimension Neighbour list (required, used)=', n-1, dimvec
-          call die( 'update_qmmm_mneighb: Stopping Program' )
+        if ( mm_atoms(j-na_qm)%aaname == 'HOH' ) then
+          if ( mm_atoms(j-na_qm)%atname /= 'O' ) cycle
         endif
-      enddo ! Loop over QM atoms.
-    else    ! include_qmqm_vdw
 
-      do i = 1, na_qm
-        ! Look for neighbours of atom ia
-        call qmmm_mneighb( qmcell, rcoor, natot, r, i, 0, nna )
-        if ( nna > MAXNNA ) call die( 'qmmm_mneighb: MAXNNA too small.' )
+        drij(1:3) = qmmm_xij(1:3,in) - r(1:3,j) + r(1:3,i)
 
-        do in = 1, nna
-          j = qmmm_jan(in)
-          if ( j <= na_qm ) cycle
+        call get_pbc_vectors( lattice_type, qmcell, kcell, drij, &
+                              grid_nr_indx )
 
-          if ( mm_atoms(j-na_qm)%aaname == 'HOH' ) then
-            if ( mm_atoms(j-na_qm)%atname /= 'O' ) cycle
-          endif
+        if ( mm_atoms(j-na_qm)%aaname == 'HOH' ) then
+          qmmm_veclistemp(n) = j
+          qmmm_nrtemp(1,n)   = grid_nr_indx(1)
+          qmmm_nrtemp(2,n)   = grid_nr_indx(2)
+          qmmm_nrtemp(3,n)   = grid_nr_indx(3)
+          n = n +1
+          if ( abs(mm_atoms(j-na_qm)%pc) > 0.0_dp ) &
+            pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
+                                    grid_nr_indx(3) ) = 1
 
-          drij(1:3) = qmmm_xij(1:3,in) - r(1:3,j) + r(1:3,i)
-
-          call get_pbc_vectors( lattice_type, qmcell, kcell, drij, &
-                                grid_nr_indx )
-
-          if ( mm_atoms(j-na_qm)%aaname == 'HOH' ) then
-            qmmm_veclistemp(n) = j
-            qmmm_nrtemp(1,n)   = grid_nr_indx(1)
-            qmmm_nrtemp(2,n)   = grid_nr_indx(2)
-            qmmm_nrtemp(3,n)   = grid_nr_indx(3)
-            n = n +1
-            if ( abs(mm_atoms(j-na_qm)%pc) > 0.0_dp ) &
-              pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
+          qmmm_veclistemp(n) = j +1
+          qmmm_nrtemp(1,n)   = grid_nr_indx(1)
+          qmmm_nrtemp(2,n)   = grid_nr_indx(2)
+          qmmm_nrtemp(3,n)   = grid_nr_indx(3)
+          n = n +1
+          if ( abs(mm_atoms(j+1-na_qm)%pc) > 0.0_dp ) &
+            pbc_condition( j+1-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                       grid_nr_indx(3) ) = 1
 
-            qmmm_veclistemp(n) = j +1
-            qmmm_nrtemp(1,n)   = grid_nr_indx(1)
-            qmmm_nrtemp(2,n)   = grid_nr_indx(2)
-            qmmm_nrtemp(3,n)   = grid_nr_indx(3)
-            n = n +1
-            if ( abs(mm_atoms(j+1-na_qm)%pc) > 0.0_dp ) &
-              pbc_condition( j+1-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
+          qmmm_veclistemp(n) = j +2
+          qmmm_nrtemp(1,n)   = grid_nr_indx(1)
+          qmmm_nrtemp(2,n)   = grid_nr_indx(2)
+          qmmm_nrtemp(3,n)   = grid_nr_indx(3)
+          n = n +1
+          if ( abs(mm_atoms(j+2-na_qm)%pc) > 0.0_dp ) &
+              pbc_condition( j+2-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
                                         grid_nr_indx(3) ) = 1
 
-            qmmm_veclistemp(n) = j +2
-            qmmm_nrtemp(1,n)   = grid_nr_indx(1)
-            qmmm_nrtemp(2,n)   = grid_nr_indx(2)
-            qmmm_nrtemp(3,n)   = grid_nr_indx(3)
-            n = n +1
-            if ( abs(mm_atoms(j+2-na_qm)%pc) > 0.0_dp ) &
-                pbc_condition( j+2-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
-                                          grid_nr_indx(3) ) = 1
-
-          else
-            qmmm_veclistemp(n) = j
-            qmmm_nrtemp(1,n)   = grid_nr_indx(1)
-            qmmm_nrtemp(2,n)   = grid_nr_indx(2)
-            qmmm_nrtemp(3,n)   = grid_nr_indx(3)
-            n = n +1
-            if ( abs(mm_atoms(j-na_qm)%pc) > 0.0_dp ) &
-              pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
-                                      grid_nr_indx(3) ) = 1
-          endif
-        enddo ! End of loop over neighbour list for each atom.
-
-        qmmm_veclistxat(i) = n -1
-        ! Verifies whether veclist dimension is sufficient.
-
-        if ( (n-1) > dimvec ) then
-          write(6,*)'Dimension Neighbour list (required, used)=', n-1, dimvec
-          call die( 'update_qmmm_mneighb: Stopping Program' )
+        else
+          qmmm_veclistemp(n) = j
+          qmmm_nrtemp(1,n)   = grid_nr_indx(1)
+          qmmm_nrtemp(2,n)   = grid_nr_indx(2)
+          qmmm_nrtemp(3,n)   = grid_nr_indx(3)
+          n = n +1
+          if ( abs(mm_atoms(j-na_qm)%pc) > 0.0_dp ) &
+            pbc_condition( j-na_qm, grid_nr_indx(1), grid_nr_indx(2), &
+                                    grid_nr_indx(3) ) = 1
         endif
-      enddo ! Loop over QM atoms.
-    endif
+      enddo ! End of loop over neighbour list for each atom.
+
+      qmmm_veclistxat(i) = n -1
+      ! Verifies whether veclist dimension is sufficient.
+
+      if ( (n-1) > dimvec ) then
+        write(6,*)'Dimension Neighbour list (required, used)=', n-1, dimvec
+        call die( 'update_qmmm_mneighb: Stopping Program' )
+      endif
+    enddo ! Loop over QM atoms.
 
     ! Allocates the true veclist.
     call re_alloc( qmmm_veclist , 1, n-1, 'qmmm_veclist', &

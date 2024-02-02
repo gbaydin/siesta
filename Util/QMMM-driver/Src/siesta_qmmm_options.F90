@@ -18,8 +18,6 @@ module siesta_qmmm_options
     !! Whether we recenter the center of mass of the QM system as 0.
   logical, public :: siesta_qmmm_usesavexv = .false.
     !! Whether we are restarting from a previous XV file.
-  logical, public :: include_qmqm_vdw      = .false.
-    !! Whether we add Grimme's dispersion model (D2) for QM-QM interactions.
   character(len=100), public :: parallel_command = 'mpirun'
     !! Choose the command to run SIESTA in parallel, for cases
     !! when one would like to use mpi_exec or srun.
@@ -71,14 +69,6 @@ contains
       fc_idyn = .true.
     else
       therm_idyn = .true.
-    endif
-
-    include_qmqm_vdw = fdf_get( 'QMMM.IncludeQmQmVDW', .false. )
-
-    if ( include_qmqm_vdw ) then
-      if ( fdf_block_qmmm( 'MM.Potentials', iunit ) ) &
-        call die( 'QMMM.IncludeQmQmVDW and block MM.Potentials'//&
-                  'cannot appear in the fdf input file at the same time.' )
     endif
 
     write(6,'("read: ",73(1h*))')
