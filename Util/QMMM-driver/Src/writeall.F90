@@ -104,7 +104,7 @@ contains
                            nesp, atsym, qm_atoms, mm_atoms, mmcell )
 
     !! Writes atomic coordinates to an output *.pdb file.
-    use linkatoms  , only : numlink, rlink, resonance
+    use linkatoms  , only : numlink, link_atoms, resonance
     use mm_topology, only : mm_atom_t, qm_atom_t
     use precision  , only : dp
     use sys        , only : die
@@ -188,8 +188,10 @@ contains
 
       do iat = 1, numlink
       write( unitp, '(A4,I7,2x,A2,2X,A4,A,I4,4x,3f8.3)' ) &
-        'ATOM', naqm+namm+iat, atsym(resonance(1)%isa(iat)), 'LA  ', 'A', &
-        iat, rlink(1,1,iat) / Ang, rlink(1,2,iat) / Ang,  rlink(1,3,iat) / Ang
+        'ATOM', naqm+namm+iat, atsym(resonance(1)%isa(iat)), 'LA  ', 'A', iat,&
+        link_atoms(iat)%reson(1)%r(1) / Ang, &
+        link_atoms(iat)%reson(1)%r(2) / Ang, &
+        link_atoms(iat)%reson(1)%r(3) / Ang
       enddo
       write( unitp, '(A3)' ) 'END'
       call io_close( unitp )
@@ -231,7 +233,8 @@ contains
       open( unitc, file = fname_mcrd, form = 'formatted', position = 'append',&
             status = 'unknown' )
       write( unitc, '(10F8.3)' ) ( rclas(1:3,iat)   / Ang, iat = 1, natot ), &
-                                 ( rlink(1,1:3,iat) / Ang, iat = 1, numlink )
+                                 ( link_atoms(iat)%reson(1)%r(1:3), &
+                                   iat = 1, numlink )
       call io_close( unitc )
     endif
 
@@ -267,7 +270,9 @@ contains
     do iat = 1, numlink
       write( unitl, '(A4,I7,2x,A2,2X,A4,A,I4,4x,3f8.3)' ) &
         'ATOM', naqm+namm+iat, atsym(resonance(1)%isa(iat)), 'LA  ', 'A', &
-        iat, rlink(1,1,iat) / Ang, rlink(1,2,iat) / Ang,  rlink(1,3,iat) / Ang
+        iat, link_atoms(iat)%reson(1)%r(1) / Ang, &
+        link_atoms(iat)%reson(1)%r(2) / Ang, &
+        link_atoms(iat)%reson(1)%r(3) / Ang
     enddo
     write( unitl, '(A3)' ) 'END'
     call io_close( unitl )
@@ -337,7 +342,8 @@ contains
                         rcut_density, rcut_ew, do_smooth, smooth_l, electr_l )
     !! Writes an additional fdf for SIESTA to read as an interface.
     use fdf                , only : fdf_string
-    use linkatoms          , only : numlink, rlink, num_resonances, resonance
+    use linkatoms          , only : numlink, link_atoms, &
+                                    num_resonances, resonance
     use m_qmmm_fdf         , only : chrlen_qmmm, leqi
     use precision          , only : dp
     use sys                , only : die
@@ -466,8 +472,9 @@ contains
 
           if ( numlink > 0 ) then
             do iat = 1, numlink
-              write( iunit, '(1X,3F8.3,I4)' ) fscale * rlink(ireson,1:3,iat), &
-                                              resonance(ireson)%isa(iat)
+              write( iunit, '(1X,3F8.3,I4)' ) fscale * &
+                  link_atoms(iat)%reson(ireson)%r(1:3), &
+                  resonance(ireson)%isa(iat)
             enddo
           endif
 

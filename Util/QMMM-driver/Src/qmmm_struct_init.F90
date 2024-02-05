@@ -11,12 +11,13 @@ module qmmm_struct_init_m
 
 contains
   subroutine qmmm_struct_init( na_qm, na_mm, numlink, nreso, qm_atoms, rclas, &
-                               rlink )
+                               link_atoms )
     use alloc         , only : re_alloc, de_alloc
     use atomlist      , only : elem, iza
     use atm_types     , only : nspecies
     use fdf           , only : fdf_get, leqi
     use files         , only : slabel
+    use linkatoms     , only : link_atom_t
     use m_iostruct    , only : read_struct
     use m_iotdxv      , only : iotdxv, tdxv_file_read
     use m_ioxv        , only : ioxv, xv_file_read
@@ -45,7 +46,7 @@ contains
       !! QM atoms.
     real(dp), intent(in) :: rclas(3,na_mm+na_qm)
       !! Positions for QM and MM atoms.
-    real(dp), intent(in) :: rlink(nreso,3,numlink)
+    type(link_atom_t), intent(in) :: link_atoms(numlink)
       !! Positions for linkatoms.
 
     real(dp), external :: volcel
@@ -75,7 +76,12 @@ contains
       call re_alloc( isa, 1, na_u, 'isa', 'struct_init' )
 
       xa(1:3,1:na_u-numlink) = rclas(1:3,1:na_u-numlink)
-      if ( numlink > 0 ) xa(1:3,na_u-numlink+1:na_u) = rlink(1,1:3,1:numlink)
+      if ( numlink > 0 ) then
+        do ia = 1, numlink
+          xa(1:3,na_u-numlink+ia) = &
+            link_atoms(ia)%reson(1)%r(1:3)
+        enddo
+      endif
 
       do ia = 1, na_qm
         isa(ia) = qm_atoms(ia)%spec

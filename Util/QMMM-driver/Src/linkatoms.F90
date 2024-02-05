@@ -9,23 +9,32 @@ module linkatoms
   integer :: default_link_type = 0
   integer :: numlink = 0
   integer :: NSpecialLinkAtoms = 0
-  integer, pointer :: num_linkqm(:)
-  integer, pointer :: num_linkmm(:)
-  integer, pointer :: linkqm(:,:)
-  integer, pointer :: linkmm(:,:)
-  integer, pointer :: linkmm2(:,:,:)
-  integer, allocatable :: parametro(:,:,:,:)
 
   real(dp) :: Elink
-  real(dp), pointer :: link_bondeq(:,:)
-  real(dp), pointer :: link_kbond(:,:)
-  real(dp), pointer :: pclinkmm(:,:)
-  real(dp), pointer :: Emlink(:,:)
-  real(dp), pointer :: fa_link(:,:,:)
-  real(dp), pointer :: rlink(:,:,:)
-  real(dp), pointer :: link_kangle(:,:,:)
+  type, public :: resonace_link_t
+    real(dp) :: r(3)    = 0.0_dp
+    real(dp) :: fa(3)   = 0.0_dp
+    real(dp) :: bond_r  = 0.0_dp
+    real(dp) :: bond_k  = 0.0_dp
+    real(dp) :: angle_k(3)   = 0.0_dp
+    integer  :: params(25,4) = 0
+  end type resonace_link_t
 
-  character(len=4), allocatable :: linkqmtype(:,:)
+  type, public :: link_atom_t
+    integer          :: num_qm   = 0
+    integer          :: num_mm   = 0
+    integer          :: qm(4)    = 0
+    integer          :: mm(4)    = 0
+    integer          :: mm2(4,3) = 0
+    real(dp)         :: pc(4)    = 0.0_dp
+    real(dp)         :: Em(4)    = 0.0_dp
+    character(len=4) :: qm_type(4) = ''
+
+    type(resonace_link_t), allocatable :: reson(:)
+  end type link_atom_t
+
+  type(link_atom_t), allocatable :: link_atoms(:)
+
   character(len=5) :: h_link_scaling_type = 'splam'
   logical :: got_numlink = .false.
 
@@ -55,59 +64,20 @@ contains
   subroutine allocate_link_arrays()
     use alloc, only: re_alloc
     implicit none
+    integer :: ia
 
-    nullify( num_linkmm, num_linkqm, linkmm, linkqm, linkmm2 )
-    call re_alloc( num_linkqm , 1, numlink, 'num_linkqm', 'linkatoms' )
-    call re_alloc( num_linkmm , 1, numlink, 'num_linkmm', 'linkatoms' )
-    call re_alloc( linkmm , 1, numlink, 1, 4, 'linkmm', 'linkatoms' )
-    call re_alloc( linkqm , 1, numlink, 1, 4, 'linkqm', 'linkatoms' )
-    call re_alloc( linkmm2, 1, numlink, 1, 4, 1, 3, 'linkmm2', 'linkatoms' )
-
-    nullify( rlink, fa_link, link_bondeq, link_kbond, link_kangle )
-    call re_alloc( rlink  , 1, num_resonances, 1, 3, 1, numlink, &
-                   'rlink', 'linkatoms' )
-    call re_alloc( fa_link, 1, num_resonances, 1, 3, 1, numlink, &
-                   'fa_link', 'linkatoms' )
-    call re_alloc( link_bondeq, 1, num_resonances, 1, numlink, &
-                   'link_bondeq', 'linkatoms' )
-    call re_alloc( link_kbond , 1, num_resonances, 1, numlink, &
-                   'link_kbond', 'linkatoms' )
-    call re_alloc( link_kAngle, 1, num_resonances, 1, numlink, &
-                   1, 3, 'link_kAngle', 'linkatoms' )
-    allocate( parametro(num_resonances,numlink,25,4) )
-
-    nullify( pclinkmm, Emlink )
-    call re_alloc( pclinkmm, 1, numlink, 1, 4, 'pclinkmm', 'linkatoms' )
-    call re_alloc( Emlink  , 1, numlink, 1, 4, 'Emlink'  , 'linkatoms' )
-    allocate( linkqmtype(numlink,4) )
-
-    rlink      = 0.0_dp ; fa_link    = 0.0_dp
-    num_linkqm = 0      ; num_linkmm = 0
-    linkqm     = 0      ; linkmm     = 0     ; linkmm2 = 0
+    allocate( link_atoms(numlink) )
+    if ( numlink > 0 ) then
+      do ia = 1, numlink
+        allocate( link_atoms(ia)%reson(num_resonances) )
+      enddo
+    endif
   end subroutine allocate_link_arrays
 
   subroutine deallocate_link_arrays()
     use alloc, only: de_alloc
     implicit none
-
-    call de_alloc( num_linkqm, 'num_linkqm', 'linkatoms' )
-    call de_alloc( num_linkmm, 'num_linkmm', 'linkatoms' )
-    call de_alloc( linkmm    , 'linkmm'    , 'linkatoms' )
-    call de_alloc( linkqm    , 'linkqm'    , 'linkatoms' )
-    call de_alloc( linkmm2   , 'linkmm2'   , 'linkatoms' )
-    nullify( num_linkmm, num_linkqm, linkmm, linkqm, linkmm2 )
-
-    call de_alloc( rlink      , 'rlink'      , 'linkatoms' )
-    call de_alloc( fa_link    , 'fa_link'    , 'linkatoms' )
-    call de_alloc( link_bondeq, 'link_bondeq', 'linkatoms' )
-    call de_alloc( link_kbond , 'link_kbond' , 'linkatoms' )
-    call de_alloc( link_kAngle, 'link_kAngle', 'linkatoms' )
-    nullify( rlink, fa_link, link_bondeq, link_kbond, link_kangle )
-
-    call de_alloc( pclinkmm, 'pclinkmm', 'linkatoms' )
-    call de_alloc( Emlink  , 'Emlink'  , 'linkatoms' )
-    nullify( pclinkmm, Emlink )
-    deallocate( parametro, linkqmtype )
+    deallocate( link_atoms )
 
     if ( NSpecialLinkAtoms > 0 ) then
       call de_alloc( special_linkqm, 'special_linkqm', 'linkatoms' )
@@ -434,9 +404,9 @@ contains
 
         ! Assignation of CQM and CMM for special link atoms
         do i = 1, NSpecialLinkAtoms
-          linkqm(i,1)                = special_linkqm(i)
+          link_atoms(i)%qm(1)        = special_linkqm(i)
           qm2link(special_linkqm(i)) = 1
-          linkmm(i,1)                = special_linkmm(i)!-na_qm
+          link_atoms(i)%mm(1)        = special_linkmm(i)!-na_qm
         enddo
 
         do i = 1, num_resonances
@@ -522,8 +492,8 @@ contains
           k = k+1
           if ( k > numlink ) call die( 'link1: ERROR - k > numlink' )
 
-          linkqm(k,1) = i
-          linkmm(k,1) = min_at(i)
+          link_atoms(k)%qm(1) = i
+          link_atoms(k)%mm(1) = min_at(i)
 
         elseif ( (ch1 == 'C') .or. (ch1 == 'N') ) then
           if ( deb ) write(6,*) i, min_at(i), rmin(i)
@@ -532,8 +502,8 @@ contains
           k = k +1
           if ( k > numlink ) call die( 'link1: ERROR - k > numlink' )
 
-          linkqm(k,1) = i
-          linkmm(k,1) = min_at(i)
+          link_atoms(k)%qm(1) = i
+          link_atoms(k)%mm(1) = min_at(i)
         endif
       endif
     enddo ! QM atoms
@@ -549,7 +519,7 @@ contains
     min_at = 0
     do i = 1, numlink
       m   = 0
-      ch4 = qm_atoms(linkqm(i,1))%attype
+      ch4 = qm_atoms(link_atoms(i)%qm(1))%attype
       ch1 = ch4(1:1)
 
       ! sp oxygen or sp2 carbon/nitrogen
@@ -560,12 +530,12 @@ contains
       endif
 
       ! sp3 carbon
-      ch4 = qm_atoms(linkqm(i,1))%attype
+      ch4 = qm_atoms(link_atoms(i)%qm(1))%attype
       ch2 = ch4(1:2)
       if ( ch2 == 'CT' ) m = 4
       if ( m == 0 ) then
         write(6,*) 'link1: Wrong link atom QM atom type.... Check parameters.'
-        write(6,*) 'link1: QM atom no. ', linkqm(i,1)
+        write(6,*) 'link1: QM atom no. ', link_atoms(i)%qm(1)
         call die( 'link1: ERROR - Wrong link atom QM atom type.' )
       endif
 
@@ -575,10 +545,10 @@ contains
         min_at(i) = 0
 
         do j = 1, na_qm
-          if ( (j == linkqm(i,1)) .or. (j == linkqm(i,2)) .or. &
-               (j == linkqm(i,3)) ) cycle
+          if ( (j == link_atoms(i)%qm(1)) .or. (j == link_atoms(i)%qm(2)) .or. &
+               (j == link_atoms(i)%qm(3)) ) cycle
 
-          dr = rqm(:,linkqm(i,1)) - rqm(:,j)
+          dr = rqm(:,link_atoms(i)%qm(1)) - rqm(:,j)
           call pbc_displ_vector( lattice_type, cell, kcell, dr )
           r1 = norm_v2( dr )
 
@@ -594,30 +564,30 @@ contains
           call die( 'link1: ERROR - Wrong link atom QM neighbour.' )
         endif
 
-        linkqm(i,k) = min_at(i)
+        link_atoms(i)%qm(k) = min_at(i)
       enddo ! k neighbours
     enddo ! link atoms
 
     do i = 1, numlink ! checking CQM neighbors
       ! sp2 carbon
-      ch4 = qm_atoms(linkqm(i,1))%attype
+      ch4 = qm_atoms(link_atoms(i)%qm(1))%attype
       ch2 = ch4(1:2)
       ch1 = ch4(1:1)
       if ( ch1 == 'O' ) then
-        if ( (linkqm(i,2) == 0) .and. (linkqm(i,3) == 0) .and. &
-             (linkqm(i,4) == 0) ) &
+        if ( (link_atoms(i)%qm(2) == 0) .and. (link_atoms(i)%qm(3) == 0) .and. &
+             (link_atoms(i)%qm(4) == 0) ) &
           call die( 'link1: Wrong QM neighbor number for a sp oxygen.' )
       elseif ( (ch1 == 'C')) then
-        if ( ((linkqm(i,2) == 0) .and. (linkqm(i,3) == 0)) .or. &
-             ((linkqm(i,2) == 0) .and. (linkqm(i,4) == 0)) .or. &
-             ((linkqm(i,3) == 0) .and. (linkqm(i,4) == 0)) ) &
+        if ( ((link_atoms(i)%qm(2) == 0) .and. (link_atoms(i)%qm(3) == 0)) .or. &
+             ((link_atoms(i)%qm(2) == 0) .and. (link_atoms(i)%qm(4) == 0)) .or. &
+             ((link_atoms(i)%qm(3) == 0) .and. (link_atoms(i)%qm(4) == 0)) ) &
           call die( 'link1: Wrong QM neighbor number for a sp2 carbon.' )
       endif
 
       ! sp3 carbon
       if ( ch2 == 'CT' ) then
-        if ( (linkqm(i,2) == 0) .or. (linkqm(i,3) == 0) .or. &
-             (linkqm(i,4) == 0) ) &
+        if ( (link_atoms(i)%qm(2) == 0) .or. (link_atoms(i)%qm(3) == 0) .or. &
+             (link_atoms(i)%qm(4) == 0) ) &
           call die( 'link1: Wrong QM neighbor number for a sp3 carbon.' )
       endif
     enddo
@@ -628,37 +598,37 @@ contains
       ! asignation of QM link atoms types
       do j = 1, 4
 
-        if ( linkqm(i,j) == 0 ) then
-          linkqmtype(i,j) = 'XX'
+        if ( link_atoms(i)%qm(j) == 0 ) then
+          link_atoms(i)%qm_type(j) = 'XX'
         else
-          linkqmtype(i,j) = qm_atoms( linkqm(i,j) )%attype
+          link_atoms(i)%qm_type(j) = qm_atoms( link_atoms(i)%qm(j) )%attype
         endif
       enddo
 
       ! assignation of MM 1st neighbors
       do k = 2, 4
-        linkmm(i,k) = mm_connectivity(linkmm(i,1))%bond_at(k-1)
+        link_atoms(i)%mm(k) = mm_connectivity(link_atoms(i)%mm(1))%bond_at(k-1)
       enddo
 
       ! assignation of MM 2nd neighbors
       do j = 2, 4
-        if ( linkmm(i,j) == 0 ) cycle
+        if ( link_atoms(i)%mm(j) == 0 ) cycle
         m = 1
         do k = 1, 4
-          if ( mm_connectivity(linkmm(i,j))%bond_at(k) /= linkmm(i,1) ) then
-            linkmm2(i,j,m) = mm_connectivity(linkmm(i,j))%bond_at(k)
+          if ( mm_connectivity(link_atoms(i)%mm(j))%bond_at(k) /= link_atoms(i)%mm(1) ) then
+            link_atoms(i)%mm2(j,m) = mm_connectivity(link_atoms(i)%mm(j))%bond_at(k)
             m = m +1
           endif
         enddo
       enddo
     enddo
 
-    num_linkqm = 0
-    num_linkmm = 0
+    link_atoms(:)%num_mm = 0
+    link_atoms(:)%num_qm = 0
     do i = 1, numlink
     do j = 1, 4
-      if ( linkqm(i,j) /= 0 ) num_linkqm(i) = num_linkqm(i) +1
-      if ( linkmm(i,j) /= 0 ) num_linkmm(i) = num_linkmm(i) +1
+      if ( link_atoms(i)%qm(j) /= 0 ) link_atoms(i)%num_qm = link_atoms(i)%num_qm +1
+      if ( link_atoms(i)%mm(j) /= 0 ) link_atoms(i)%num_mm = link_atoms(i)%num_mm +1
     enddo
     enddo
 
@@ -675,10 +645,14 @@ contains
     write(6,*)
     do i = 1, numlink
        write(6,'(a,2x,1I6)') 'linkatom:', na_qm+na_mm+i
-       write(6,'(a,2x,4I6)') 'qmatoms: ', ( linkqm(i,j)        , j=1, num_linkqm(i) )
-       write(6,'(a,2x,4A4)') 'qmtypes: ', ( linkqmtype(i,j)    , j=1, 4 )
-       write(6,'(a,2x,4I6)') 'mmatoms: ', ( linkmm(i,j)        , j=1, num_linkmm(i) )
-       write(6,'(a,2x,4A4)') 'mmtypes: ', ( mm_atoms(linkmm(i,j))%attype, j=1, num_linkmm(i) )
+       write(6,'(a,2x,4I6)') &
+         'qmatoms: ', ( link_atoms(i)%qm(j)        , j=1, link_atoms(i)%num_qm )
+       write(6,'(a,2x,4A4)') &
+         'qmtypes: ', ( link_atoms(i)%qm_type(j)    , j=1, 4 )
+       write(6,'(a,2x,4I6)') &
+         'mmatoms: ', ( link_atoms(i)%mm(j)        , j=1, link_atoms(i)%num_mm )
+       write(6,'(a,2x,4A4)') &
+         'mmtypes: ', ( mm_atoms(link_atoms(i)%mm(j))%attype, j=1, link_atoms(i)%num_mm )
     enddo
     write(6,*)
 
@@ -707,11 +681,6 @@ contains
 
     real(dp), pointer :: perdihe2(:)
 
-    parametro   = 0
-    link_bondeq = 0.0_dp
-    link_kbond  = 0.0_dp
-    link_kangle = 0.0_dp
-
     nullify( perdihe2 )
     call re_alloc( perdihe2, 1, mm_top%ndihe, 'perdihe2', 'get_link_ff' )
     do i = 1, mm_top%ndihe
@@ -726,26 +695,26 @@ contains
           ty1    = tybond(1:2)
           ty2    = tybond(4:5)
 
-          if ((linkqmtype(i,1) == ty1) .and. &
-              (mm_atoms(linkmm(i,1))%attype == ty2)) then
-            parametro(resonance_id,i,1,1) = k
+          if ((link_atoms(i)%qm_type(1) == ty1) .and. &
+              (mm_atoms(link_atoms(i)%mm(1))%attype == ty2)) then
+            link_atoms(i)%reson(resonance_id)%params(1,1) = k
             parameter_set = .true.
-          elseif ( (linkqmtype(i,1)     == ty2) .and. &
-                   (mm_atoms(linkmm(i,1))%attype == ty1) ) then
-            parametro(resonance_id,i,1,1) = k
+          elseif ( (link_atoms(i)%qm_type(1)     == ty2) .and. &
+                   (mm_atoms(link_atoms(i)%mm(1))%attype == ty1) ) then
+            link_atoms(i)%reson(resonance_id)%params(1,1) = k
             parameter_set = .true.
           endif
         enddo
 
         if ( .not. parameter_set ) then
           write(6,*) 'get_link_ff_parameters: Missing parameters for bond: ', &
-                      linkqmtype(i,1), '-',mm_atoms(linkmm(i,1))%attype
+                      link_atoms(i)%qm_type(1), '-',mm_atoms(link_atoms(i)%mm(1))%attype
           call die( 'No suitable parameter for Cqm-Cmm bond' )
         endif
 
         parameter_set = .false.  ! 	angles Cqm -- Cqm -- Cmm parameters 2 to 4
         do j = 2, 4
-          if ( linkqm(i,j) == 0 ) cycle
+          if ( link_atoms(i)%qm(j) == 0 ) cycle
 
           do k = 1, mm_top%nangles
             tyangle = mm_top%angles(k)%type
@@ -753,14 +722,14 @@ contains
             ty2     = tyangle(4:5)
             ty3     = tyangle(7:8)
 
-            if ( (linkqmtype(i,j) == ty1) .and. (linkqmtype(i,1) == ty2) .and. &
-                 (mm_atoms(linkmm(i,1))%attype == ty3) ) then
-              parametro(resonance_id,i,j,1) = k
+            if ( (link_atoms(i)%qm_type(j) == ty1) .and. (link_atoms(i)%qm_type(1) == ty2) .and. &
+                 (mm_atoms(link_atoms(i)%mm(1))%attype == ty3) ) then
+              link_atoms(i)%reson(resonance_id)%params(j,1) = k
               parameter_set = .true.
-            elseif ( (linkqmtype(i,j) == ty3) .and. &
-                     (linkqmtype(i,1) == ty2) .and. &
-                     (mm_atoms(linkmm(i,1))%attype == ty1) ) then
-              parametro(resonance_id,i,j,1) = k
+            elseif ( (link_atoms(i)%qm_type(j) == ty3) .and. &
+                     (link_atoms(i)%qm_type(1) == ty2) .and. &
+                     (mm_atoms(link_atoms(i)%mm(1))%attype == ty1) ) then
+              link_atoms(i)%reson(resonance_id)%params(j,1) = k
               parameter_set = .true.
             endif
           enddo
@@ -768,8 +737,8 @@ contains
 
         if ( .not. parameter_set ) then
           write(6,*) 'get_link_ff_parameters: Missing parameters for angle: ',&
-               linkqmtype(i,j), '-', linkqmtype(i,1), '-', &
-               mm_atoms(linkmm(i,1))%attype
+               link_atoms(i)%qm_type(j), '-', link_atoms(i)%qm_type(1), '-', &
+               mm_atoms(link_atoms(i)%mm(1))%attype
           call die('No suitable parameter for Cqm-Cqm-Cm angle' )
         endif
       enddo ! numlink
@@ -785,19 +754,19 @@ contains
             ty1_h         = tybond_h(1:2)
             ty2_h         = tybond_h(4:5)
 
-            if ( (linkqmtype(i,1) == ty1_h) .and. &
+            if ( (link_atoms(i)%qm_type(1) == ty1_h) .and. &
                  (tyl_h(1:1) == ty2_h(1:1)) ) then
-              link_bondeq(resonance_id,i) = mm_top%bonds(k)%r_eq
-              link_kbond(resonance_id,i)  = &
-                 sqrt( mm_top%bonds( parametro(resonance_id,i,1,1) )%k &
+              link_atoms(i)%reson(resonance_id)%bond_r = mm_top%bonds(k)%r_eq
+              link_atoms(i)%reson(resonance_id)%bond_k  = &
+                 sqrt( mm_top%bonds( link_atoms(i)%reson(resonance_id)%params(1,1) )%k &
                                                    / mm_top%bonds(k)%k )
               parameter_set = .true.
               parameter_bond_set = k
-            elseif ( (linkqmtype(i,1) == ty2_h) .and. &
+            elseif ( (link_atoms(i)%qm_type(1) == ty2_h) .and. &
                      (tyl_h(1:1) == ty1_h(1:1)) ) then
-              link_bondeq(resonance_id,i) = mm_top%bonds(k)%r_eq
-              link_kbond(resonance_id,i)  = &
-                 sqrt( mm_top%bonds( parametro(resonance_id,i,1,1) )%k &
+              link_atoms(i)%reson(resonance_id)%bond_r = mm_top%bonds(k)%r_eq
+              link_atoms(i)%reson(resonance_id)%bond_k  = &
+                 sqrt( mm_top%bonds( link_atoms(i)%reson(resonance_id)%params(1,1) )%k &
                                                    / mm_top%bonds(k)%k )
               parameter_set = .true.
               parameter_bond_set = k
@@ -805,7 +774,7 @@ contains
             if ( .not. parameter_set ) cycle
 
             do j = 2, 4
-              if ( linkqm(i,j) == 0 ) cycle
+              if ( link_atoms(i)%qm(j) == 0 ) cycle
               parameter_set = .false.
 
               do l = 1, mm_top%nangles
@@ -815,16 +784,18 @@ contains
                 ty3_h = tyangle_h(7:8)
                 tyl_h = resonance(resonance_id)%atype(i)
 
-                if ( (linkqmtype(i,j) == ty1_h) .and. &
-                     (linkqmtype(i,1) == ty2_h) .and. &
+                if ( (link_atoms(i)%qm_type(j) == ty1_h) .and. &
+                     (link_atoms(i)%qm_type(1) == ty2_h) .and. &
                      (tyl_h(1:1) == ty3_h(1:1)) ) then
-                  link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
+                  link_atoms(i)%reson(resonance_id)%angle_k(j-1) =&
+                    mm_top%angles(l)%k
                   parameter_set = .true.
                   exit
-                elseif ( (linkqmtype(i,j) == ty3_h) .and. &
-                         (linkqmtype(i,1) == ty2_h) .and. &
+                elseif ( (link_atoms(i)%qm_type(j) == ty3_h) .and. &
+                         (link_atoms(i)%qm_type(1) == ty2_h) .and. &
                          (tyl_h(1:1) == ty1_h(1:1)) ) then
-                  link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
+                  link_atoms(i)%reson(resonance_id)%angle_k(j-1) =&
+                    mm_top%angles(l)%k
                   parameter_set = .true.
                   exit
                 endif
@@ -837,27 +808,27 @@ contains
           if ( .not. parameter_set ) then
             write(6,*)
             write(6,*) 'WARNING - get_link_ff_parameters'
-            write(6,*) 'In Cqm-Cmm bond: ', linkqmtype(i,1), &
-                       '-', mm_atoms(linkmm(i,1))%attype
+            write(6,*) 'In Cqm-Cmm bond: ', link_atoms(i)%qm_type(1), &
+                       '-', mm_atoms(link_atoms(i)%mm(1))%attype
 
             if ( parameter_bond_set == 0 ) then
               write(6,*) 'get_link_ff_parameters:'//&
                  'Default parameters set for Cqm-LA bond: ', &
-                 linkqmtype(i,1), '-', resonance(resonance_id)%atype(i)
+                 link_atoms(i)%qm_type(1), '-', resonance(resonance_id)%atype(i)
               call set_default_H_link_bond_parameters( &
-                 linkqmtype(i,1), link_bondeq(resonance_id,i),  &
-                 mm_top%bonds(parametro(resonance_id,i,1,1))%k, &
-                 link_kbond(resonance_id,i) )
+                 link_atoms(i)%qm_type(1), link_atoms(i)%reson(resonance_id)%bond_r,  &
+                 mm_top%bonds(link_atoms(i)%reson(resonance_id)%params(1,1))%k, &
+                 link_atoms(i)%reson(resonance_id)%bond_k )
             endif
 
             write(6,*) 'get_link_ff_parameters: '//&
                        'Default parameters are set for angles:'
             do j = 2, 4
-              if ( linkqm(i,j) == 0 ) cycle
-              link_kangle(resonance_id,i,j-1) = &
-                 mm_top%angles(parametro(resonance_id,i,j,1))%k
+              if ( link_atoms(i)%qm(j) == 0 ) cycle
+              link_atoms(i)%reson(resonance_id)%angle_k(j-1) = &
+                 mm_top%angles(link_atoms(i)%reson(resonance_id)%params(j,1))%k
               write(6,*) 'get_link_ff_parameters: Angle: ',  &
-                 linkqmtype(i,j), '-', linkqmtype(i,1), '-', &
+                 link_atoms(i)%qm_type(j), '-', link_atoms(i)%qm_type(1), '-', &
                  resonance(resonance_id)%atype(i)
             enddo
           endif
@@ -870,17 +841,17 @@ contains
             ty2_h    = tybond_h(4:5)
             tyl_h    = resonance(resonance_id)%atype(i)
 
-            if ( (linkqmtype(i,1) == ty1_h) .and. &
+            if ( (link_atoms(i)%qm_type(1) == ty1_h) .and. &
                  (tyl_h(1:2) == ty2_h(1:2)) ) then
-              link_bondeq(resonance_id,i) = mm_top%bonds(l)%r_eq
-              link_kbond(resonance_id,i)  = &
+              link_atoms(i)%reson(resonance_id)%bond_r = mm_top%bonds(l)%r_eq
+              link_atoms(i)%reson(resonance_id)%bond_k  = &
                   sqrt( mm_top%bonds(k)%k / mm_top%bonds(l)%k)
               parameter_set = .true.
               exit
-            elseif ( (linkqmtype(i,1) == ty2_h) .and. &
+            elseif ( (link_atoms(i)%qm_type(1) == ty2_h) .and. &
                      (tyl_h(1:2) == ty1_h(1:2)) ) then
-              link_bondeq(resonance_id,i) = mm_top%bonds(l)%r_eq
-              link_kbond(resonance_id,i)  = &
+              link_atoms(i)%reson(resonance_id)%bond_r = mm_top%bonds(l)%r_eq
+              link_atoms(i)%reson(resonance_id)%bond_k  = &
                   sqrt(mm_top%bonds(k)%k/mm_top%bonds(l)%k)
               parameter_set = .true.
               exit
@@ -889,12 +860,12 @@ contains
 
           if ( .not. parameter_set ) then
             write(6,*) 'get_link_ff_parameters: Missing parameters for bond: ',&
-                       linkqmtype(i,1), '-', resonance(resonance_id)%atype(i)
+                       link_atoms(i)%qm_type(1), '-', resonance(resonance_id)%atype(i)
             call die( 'ERROR: No suitable parameter for Cqm-LA bond.' )
           endif
 
           do j = 2, 4
-            if ( linkqm(i,j) == 0 ) cycle
+            if ( link_atoms(i)%qm(j) == 0 ) cycle
 
             parameter_set = .false.
             do l = 1, mm_top%nangles  !angles Cqm -- Cqm -- LA parameters 2 to 4
@@ -904,16 +875,16 @@ contains
               ty3_h = tyangle_h(7:8)
               tyl_h = resonance(resonance_id)%atype(i)
 
-              if ( (linkqmtype(i,j) == ty1_h) .and. &
-                   (linkqmtype(i,1) == ty2_h) .and. &
+              if ( (link_atoms(i)%qm_type(j) == ty1_h) .and. &
+                   (link_atoms(i)%qm_type(1) == ty2_h) .and. &
                    (tyl_h(1:2) == ty3_h(1:2)) ) then
-                link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
+                link_atoms(i)%reson(resonance_id)%angle_k(j-1) = mm_top%angles(l)%k
                 parameter_set = .true.
                 exit
-              elseif ( (linkqmtype(i,j) == ty3_h) .and. &
-                       (linkqmtype(i,1) == ty2_h) .and. &
+              elseif ( (link_atoms(i)%qm_type(j) == ty3_h) .and. &
+                       (link_atoms(i)%qm_type(1) == ty2_h) .and. &
                        (tyl_h(1:2) == ty1_h(1:2)) ) then
-                link_kangle(resonance_id,i,j-1) = mm_top%angles(l)%k
+                link_atoms(i)%reson(resonance_id)%angle_k(j-1) = mm_top%angles(l)%k
                 parameter_set = .true.
                 exit
               endif
@@ -921,7 +892,7 @@ contains
 
             if ( .not. parameter_set ) then
               write(6,*) 'get_link_ff_parameters: Missing parameters'//&
-                ' for angle: ', linkqmtype(i,j), '-', linkqmtype(i,1), &
+                ' for angle: ', link_atoms(i)%qm_type(j), '-', link_atoms(i)%qm_type(1), &
                 '-', resonance(resonance_id)%atype(i)
               call die( 'No suitable parameter for Cqm-Cqm-LA angle.' )
             endif
@@ -931,21 +902,21 @@ contains
 
       do i = 1, numlink ! 	angles Cqm -- Cmm -- X parameters 5 to 7
       do j = 2, 4
-        if ( linkmm(i,j) == 0 ) cycle
+        if ( link_atoms(i)%mm(j) == 0 ) cycle
         do k = 1, mm_top%nangles
           tyangle = mm_top%angles(k)%type
           ty1 = tyangle(1:2)
           ty2 = tyangle(4:5)
           ty3 = tyangle(7:8)
 
-          if ( (linkqmtype(i,1) == ty1)     .and. &
-               (mm_atoms(linkmm(i,1))%attype == ty2) .and. &
-               (mm_atoms(linkmm(i,j))%attype == ty3) ) then
-            parametro(resonance_id,i,3+j,1) = k
-          elseif ( (linkqmtype(i,1) == ty3)     .and. &
-                   (mm_atoms(linkmm(i,1))%attype == ty2) .and. &
-                   (mm_atoms(linkmm(i,j))%attype == ty1) ) then
-            parametro(resonance_id,i,3+j,1) = k
+          if ( (link_atoms(i)%qm_type(1) == ty1)     .and. &
+               (mm_atoms(link_atoms(i)%mm(1))%attype == ty2) .and. &
+               (mm_atoms(link_atoms(i)%mm(j))%attype == ty3) ) then
+            link_atoms(i)%reson(resonance_id)%params(3+j,1) = k
+          elseif ( (link_atoms(i)%qm_type(1) == ty3)     .and. &
+                   (mm_atoms(link_atoms(i)%mm(1))%attype == ty2) .and. &
+                   (mm_atoms(link_atoms(i)%mm(j))%attype == ty1) ) then
+            link_atoms(i)%reson(resonance_id)%params(3+j,1) = k
           endif
         enddo
       enddo
@@ -954,10 +925,10 @@ contains
       !	dihedral X--Cq -- Cmm--Y parameters 5 to 13
       do i = 1, numlink
       do jq = 2, 4
-        if ( linkqm(i,jq) == 0 ) cycle ! no more neighbours
+        if ( link_atoms(i)%qm(jq) == 0 ) cycle ! no more neighbours
 
         do jm = 2, 4
-          if ( linkmm(i,jm) == 0 ) cycle ! only two MM neighbours
+          if ( link_atoms(i)%qm(jm) == 0 ) cycle ! only two MM neighbours
 
           m = 0
           do k = 1, mm_top%ndihe
@@ -968,36 +939,36 @@ contains
             ty4 = tydihe(10:11)
 
             if ( ty1 == 'X ' ) then ! if X the same constant
-              if ( (linkqmtype(i,1) == ty2) .and. &
-                   (mm_atoms(linkmm(i,1))%attype == ty3) ) then
-                parametro(resonance_id,i,7+3*(jq-2)+jm-1,1) = k
-              elseif ( (linkqmtype(i,1) == ty3) .and. &
-                       (mm_atoms(linkmm(i,1))%attype == ty2) )  then
-                parametro(resonance_id,i,7+3*(jq-2)+jm-1,1) = k
+              if ( (link_atoms(i)%qm_type(1) == ty2) .and. &
+                   (mm_atoms(link_atoms(i)%mm(1))%attype == ty3) ) then
+                link_atoms(i)%reson(resonance_id)%params(7+3*(jq-2)+jm-1,1) = k
+              elseif ( (link_atoms(i)%qm_type(1) == ty3) .and. &
+                       (mm_atoms(link_atoms(i)%mm(1))%attype == ty2) )  then
+                link_atoms(i)%reson(resonance_id)%params(7+3*(jq-2)+jm-1,1) = k
               endif
 
             else ! if not X different constants
-              if ( (linkqmtype(i,jq)     == ty1) .and. &
-                   (linkqmtype(i,1)      == ty2) .and. &
-                   (mm_atoms(linkmm(i,1))%attype  == ty3) .and. &
-                   (mm_atoms(linkmm(i,jm))%attype == ty4) ) then
-                parametro(resonance_id,i,7+3*(jq-2)+jm-1,1) = k
+              if ( (link_atoms(i)%qm_type(jq)     == ty1) .and. &
+                   (link_atoms(i)%qm_type(1)      == ty2) .and. &
+                   (mm_atoms(link_atoms(i)%mm(1))%attype  == ty3) .and. &
+                   (mm_atoms(link_atoms(i)%mm(jm))%attype == ty4) ) then
+                link_atoms(i)%reson(resonance_id)%params(7+3*(jq-2)+jm-1,1) = k
 
                 if ( perdihe2(k) < 0 ) then
                   m = m +1
-                  parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)   = k
-                  parametro(resonance_id,i,7+3*(jq-2)+jm-1,m+1) = k+1
+                  link_atoms(i)%reson(resonance_id)%params(7+3*(jq-2)+jm-1,m)   = k
+                  link_atoms(i)%reson(resonance_id)%params(7+3*(jq-2)+jm-1,m+1) = k+1
                 endif
-              elseif ( (linkqmtype(i,jq) == ty4) .and. &
-                       (linkqmtype(i,1)  == ty3) .and. &
-                       (mm_atoms(linkmm(i,1))%attype  == ty2).and.&
-                       (mm_atoms(linkmm(i,jm))%attype == ty1) ) then
-                parametro(resonance_id,i,7+3*(jq-2)+jm-1,1) = k
+              elseif ( (link_atoms(i)%qm_type(jq) == ty4) .and. &
+                       (link_atoms(i)%qm_type(1)  == ty3) .and. &
+                       (mm_atoms(link_atoms(i)%mm(1))%attype  == ty2).and.&
+                       (mm_atoms(link_atoms(i)%mm(jm))%attype == ty1) ) then
+                link_atoms(i)%reson(resonance_id)%params(7+3*(jq-2)+jm-1,1) = k
 
                 if ( perdihe2(k) < 0 ) then
                   m = m+1
-                  parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)   = k
-                  parametro(resonance_id,i,7+3*(jq-2)+jm-1,m+1) = k+1
+                  link_atoms(i)%reson(resonance_id)%params(7+3*(jq-2)+jm-1,m)   = k
+                  link_atoms(i)%reson(resonance_id)%params(7+3*(jq-2)+jm-1,m+1) = k+1
                 endif
               endif
             endif
@@ -1009,10 +980,10 @@ contains
       !	dihedral Cq--Cmm--Y--Z parameters 14 to 22
       do i  = 1, numlink
       do jm = 2, 4
-        if ( linkmm(i,jm) == 0 ) cycle
+        if ( link_atoms(i)%mm(jm) == 0 ) cycle
 
         do j = 1, 3
-          if ( linkmm2(i,jm,j) == 0 ) cycle
+          if ( link_atoms(i)%mm2(jm,j) == 0 ) cycle
 
           m = 0
           do k = 1, mm_top%ndihe
@@ -1023,66 +994,66 @@ contains
             ty4 = tydihe(10:11)
 
             if ( ty1 == 'X ' ) then ! if X the same constant
-              if ( (mm_atoms(linkmm(i,1))%attype  == ty2) .and. &
-                   (mm_atoms(linkmm(i,jm))%attype == ty3) )  then
-                parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
-              elseif ( (mm_atoms(linkmm(i,1))%attype  == ty3) .and. &
-                       (mm_atoms(linkmm(i,jm))%attype == ty2) ) then
-                parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
+              if ( (mm_atoms(link_atoms(i)%mm(1))%attype  == ty2) .and. &
+                   (mm_atoms(link_atoms(i)%mm(jm))%attype == ty3) )  then
+                link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,1) = k
+              elseif ( (mm_atoms(link_atoms(i)%mm(1))%attype  == ty3) .and. &
+                       (mm_atoms(link_atoms(i)%mm(jm))%attype == ty2) ) then
+                link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,1) = k
               endif
 
             else ! if not X different constants
-              if ( (linkqmtype(i,1)         == ty1) .and. &
-                   (mm_atoms(linkmm(i,1))%attype     == ty2) .and. &
-                   (mm_atoms(linkmm(i,jm))%attype    == ty3) .and. &
-                   (mm_atoms(linkmm2(i,jm,j))%attype == ty4) ) then
+              if ( (link_atoms(i)%qm_type(1)         == ty1) .and. &
+                   (mm_atoms(link_atoms(i)%mm(1))%attype     == ty2) .and. &
+                   (mm_atoms(link_atoms(i)%mm(jm))%attype    == ty3) .and. &
+                   (mm_atoms(link_atoms(i)%mm2(jm,j))%attype == ty4) ) then
 
                 if ( perdihe2(k) < 0 ) then
-                  parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
+                  link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,1) = k
 
                   if ( perdihe2(k+1) < 0 ) then
-                    parametro(resonance_id,i,13+3*(jm-2)+j,2) = k+1
+                    link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,2) = k+1
 
                     if ( perdihe2(k+2) < 0 ) then
-                      parametro(resonance_id,i,13+3*(jm-2)+j,3) = k+2
-                      parametro(resonance_id,i,13+3*(jm-2)+j,4) = k+3
+                      link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,3) = k+2
+                      link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,4) = k+3
                     else
-                      parametro(resonance_id,i,13+3*(jm-2)+j,3) = k+2
+                      link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,3) = k+2
                       exit
                     endif
                   else
-                    parametro(resonance_id,i,13+3*(jm-2)+j,2) = k+1
+                    link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,2) = k+1
                     exit
                   endif
 
                 else
-                  parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
+                  link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,1) = k
                   exit
                 endif
 
-              elseif ( (linkqmtype(i,1)         == ty4) .and. &
-                       (mm_atoms(linkmm(i,1))%attype     == ty3) .and. &
-                       (mm_atoms(linkmm(i,jm))%attype    == ty2) .and. &
-                       (mm_atoms(linkmm2(i,jm,j))%attype == ty1) ) then
+              elseif ( (link_atoms(i)%qm_type(1)         == ty4) .and. &
+                       (mm_atoms(link_atoms(i)%mm(1))%attype     == ty3) .and. &
+                       (mm_atoms(link_atoms(i)%mm(jm))%attype    == ty2) .and. &
+                       (mm_atoms(link_atoms(i)%mm2(jm,j))%attype == ty1) ) then
                 if ( perdihe2(k) < 0 ) then
-                  parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
+                  link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,1) = k
 
                   if ( perdihe2(k+1) < 0 ) then
-                    parametro(resonance_id,i,13+3*(jm-2)+j,2) = k+1
+                    link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,2) = k+1
 
                     if ( perdihe2(k+2) < 0 ) then
-                      parametro(resonance_id,i,13+3*(jm-2)+j,3) = k+2
-                      parametro(resonance_id,i,13+3*(jm-2)+j,4) = k+3
+                      link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,3) = k+2
+                      link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,4) = k+3
                     else
-                      parametro(resonance_id,i,13+3*(jm-2)+j,3) = k+2
+                      link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,3) = k+2
                       exit
                     endif
                   else
-                    parametro(resonance_id,i,13+3*(jm-2)+j,2) = k+1
+                    link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,2) = k+1
                     exit
                   endif
                 else
-                  parametro(resonance_id,i,13+3*(jm-2)+j,1) = k
+                  link_atoms(i)%reson(resonance_id)%params(13+3*(jm-2)+j,1) = k
                   exit
                 endif
               endif ! one side or other
@@ -1134,10 +1105,8 @@ contains
       perdihe2(i) = mm_top%dihedrals(i)%per
     enddo
 
-    ! linkmm2 asigantion: linkmm atoms neighbours
+    ! link mm2 asignment: linkmm atoms neighbours
     ! change units
-    rlink(1:num_resonances,1:3,1:numlink) = rlink(1:num_resonances,1:3,1:numlink)
-
     amber_cell(:,:) = cell(:,:) / Ang
     call reccel( 3, amber_cell, amber_kcell, 0 )
 
@@ -1158,9 +1127,9 @@ contains
 
         if ( h_link_scaling_type /= 'splam' ) then
           ! correction to bond Cqm -- X parameter 1
-          at_id(1) = linkqm(i,1)
-          at_id(2) = natot - n_mm + linkmm(i,1)
-          k   = parametro(resonance_id,i,1,1)
+          at_id(1) = link_atoms(i)%qm(1)
+          at_id(2) = natot - n_mm + link_atoms(i)%mm(1)
+          k   = link_atoms(i)%reson(resonance_id)%params(1,1)
 
           dr = (r_mm(:,at_id(1)) - r_mm(:,at_id(2))) / Ang
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr )
@@ -1179,12 +1148,12 @@ contains
         ! angle  X -- Cqm -- Cmm parameters 2 to 4
         !	3 angles ( one for each x) j, x index
         do j = 2, 4
-          if ( linkqm(i,j) == 0 ) cycle
+          if ( link_atoms(i)%qm(j) == 0 ) cycle
 
-          at_id(1) = natot - n_mm + linkmm(i,1)
-          at_id(2) = linkqm(i,1)
-          at_id(3) = linkqm(i,j)
-          k = parametro(resonance_id,i,j,1)
+          at_id(1) = natot - n_mm + link_atoms(i)%mm(1)
+          at_id(2) = link_atoms(i)%qm(1)
+          at_id(3) = link_atoms(i)%qm(j)
+          k = link_atoms(i)%reson(resonance_id)%params(j,1)
 
           dr12(:) = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
           dr32(:) = ( r_mm(:,at_id(3)) - r_mm(:,at_id(2)) ) / Ang
@@ -1192,7 +1161,7 @@ contains
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dr32 )
           angulo = angle_v2( dr12, dr32 )
 
-          h_kangle = mm_top%angles(k)%k - link_kangle(resonance_id,i,j-1)
+          h_kangle = mm_top%angles(k)%k - link_atoms(i)%reson(resonance_id)%angle_k(j-1)
 
           Elink_for_h_atom = Elink_for_h_atom + h_kangle * &
                              ( (angulo - mm_top%angles(k)%r_eq) * ang_fac ) **2
@@ -1234,12 +1203,12 @@ contains
         ! angle  Cqm -- Cmm -- X parameters 5 to 7
         !	3 angles ( one for each x) j, x index
         do j = 2, 4
-          if ( linkmm(i,j) == 0 ) cycle
+          if ( link_atoms(i)%mm(j) == 0 ) cycle
 
-          at_id(1) = linkqm(i,1)
-          at_id(2) = natot - n_mm + linkmm(i,1)
-          at_id(3) = natot - n_mm + linkmm(i,j)
-          k = parametro(resonance_id,i,3+j,1)
+          at_id(1) = link_atoms(i)%qm(1)
+          at_id(2) = natot - n_mm + link_atoms(i)%mm(1)
+          at_id(3) = natot - n_mm + link_atoms(i)%mm(j)
+          k = link_atoms(i)%reson(resonance_id)%params(3+j,1)
 
           dr12(:) = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
           dr32(:) = ( r_mm(:,at_id(3)) - r_mm(:,at_id(2)) ) / Ang
@@ -1291,11 +1260,11 @@ contains
         !	for each 3 X, for each 3 Y
         do jq = 2, 4
         do jm = 2, 4
-          if ( linkmm(i,jm) == 0 ) cycle
-          at_id(1) = linkqm(i,jq)
-          at_id(2) = linkqm(i,1)
-          at_id(3) = natot - n_mm + linkmm(i,1)
-          at_id(4) = natot - n_mm + linkmm(i,jm)
+          if ( link_atoms(i)%mm(jm) == 0 ) cycle
+          at_id(1) = link_atoms(i)%qm(jq)
+          at_id(2) = link_atoms(i)%qm(1)
+          at_id(3) = natot - n_mm + link_atoms(i)%mm(1)
+          at_id(4) = natot - n_mm + link_atoms(i)%mm(jm)
 
           if ( any(at_id(:) == 0 ) ) cycle
           dr12 = (r_mm(:,at_id(1)) - r_mm(:,at_id(2))) / Ang
@@ -1311,7 +1280,7 @@ contains
 
           ! who many parameters for dihedrals 7 to 16
           do m = 1, 4
-            k = parametro(resonance_id,i,7+3*(jq-2)+jm-1,m)
+            k = link_atoms(i)%reson(resonance_id)%params(7+3*(jq-2)+jm-1,m)
 
             if ( k == 0 ) cycle
             Elink_for_h_atom = Elink_for_h_atom + &
@@ -1332,15 +1301,15 @@ contains
         ! dihedrals Cq -- Cmm--Y--Z  parameters 17 to 25
         ! for each 3 X, for each 3 Y
         do jm = 2, 4
-          if ( linkmm(i,jm) == 0 ) cycle
+          if ( link_atoms(i)%mm(jm) == 0 ) cycle
 
           do jq = 1, 3
-            if ( linkmm2(i,jm,jq) == 0) cycle ! is other Z atom?
+            if ( link_atoms(i)%mm2(jm,jq) == 0) cycle ! is other Z atom?
 
-            at_id(1) = linkqm(i,1)
-            at_id(2) = natot - n_mm + linkmm(i,1)
-            at_id(3) = natot - n_mm + linkmm(i,jm)
-            at_id(4) = natot - n_mm + linkmm2(i,jm,jq)
+            at_id(1) = link_atoms(i)%qm(1)
+            at_id(2) = natot - n_mm + link_atoms(i)%mm(1)
+            at_id(3) = natot - n_mm + link_atoms(i)%mm(jm)
+            at_id(4) = natot - n_mm + link_atoms(i)%mm2(jm,jq)
 
             if ( any(at_id(:) == 0 ) ) cycle
             dr12 = (r_mm(:,at_id(1)) - r_mm(:,at_id(2))) / Ang
@@ -1357,7 +1326,7 @@ contains
             l = 16 + 3 *( jm - 2 ) + jq
             ! how many parameters for dihedrals 17 to 25
             do m = 1, 4 ! more than 1 paramter
-              k = parametro(resonance_id,i,l,m)
+              k = link_atoms(i)%reson(resonance_id)%params(l,m)
               if ( k == 0 ) cycle
 
               Elink_for_h_atom = Elink_for_h_atom + &
@@ -1378,28 +1347,29 @@ contains
         ! HL force division in parallel fpar and perpendicular fpp
         ! unitary versor dversor(3) at_id(3)=LA
 
-        at_id(1) = linkqm(i,1)
-        at_id(2) = natot - n_mm + linkmm(i,1)
-        dversor(:) = (r_mm(:,at_id(1)) - rlink(resonance_id,:,i)) / Ang
+        at_id(1) = link_atoms(i)%qm(1)
+        at_id(2) = natot - n_mm + link_atoms(i)%mm(1)
+        dversor(:) = (r_mm(:,at_id(1)) - &
+                   link_atoms(i)%reson(resonance_id)%r(:)) / Ang
 
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dversor )
 
         rhq = norm_v2( dversor )
         dversor(1:3) = dversor(1:3) / rhq
 
-        ip = dversor(1) * fa_link(resonance_id,1,i) + &
-             dversor(2) * fa_link(resonance_id,2,i) + &
-             dversor(3) * fa_link(resonance_id,3,i)
+        ip = dversor(1) * link_atoms(i)%reson(resonance_id)%fa(1) + &
+             dversor(2) * link_atoms(i)%reson(resonance_id)%fa(2) + &
+             dversor(3) * link_atoms(i)%reson(resonance_id)%fa(3)
 
         if ( h_link_scaling_type == 'splam' ) then
           flink(1:3,at_id(2)) = flink(1:3,at_id(2)) + &
-                                link_kbond(resonance_id,i) * ip * dversor(1:3)
+                                link_atoms(i)%reson(resonance_id)%bond_k * ip * dversor(1:3)
           flink(1:3,at_id(1)) = flink(1:3,at_id(1)) + ip * dversor(1:3) - &
-                                link_kbond(resonance_id,i) * ip * dversor(1:3)
+                                link_atoms(i)%reson(resonance_id)%bond_k * ip * dversor(1:3)
         else
           flink(1:3,at_id(1)) = flink(1:3,at_id(1)) + ip * dversor(1:3)
         endif
-        fpp(1:3) = fa_link(resonance_id,1:3,i) - ip * dversor(1:3)
+        fpp(1:3) = link_atoms(i)%reson(resonance_id)%fa(1:3) - ip * dversor(1:3)
         dang(:)  = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
 
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dang )
@@ -1441,24 +1411,24 @@ contains
     ! dist HL-CQM
     do resonance_id = 1, num_resonances
     do i = 1, numlink
-      at_id(1) = linkqm(i,1)
-      at_id(2) = na_qm + linkmm(i,1)
+      at_id(1) = link_atoms(i)%qm(1)
+      at_id(2) = na_qm + link_atoms(i)%mm(1)
 
       dr(:) = rclas(:,at_id(2)) - rclas(:,at_id(1))
       call pbc_displ_vector( lattice_type, cell, kcell, dr )
       dist = norm_v2( dr )
       dr(:) = dr(:) / dist
 
-      k = parametro(resonance_id,i,1,1)
+      k = link_atoms(i)%reson(resonance_id)%params(1,1)
       if ( h_link_scaling_type == 'splam' ) then
-        rlink2qm = link_bondeq(resonance_id,i) * Ang + &
-                   link_kbond(resonance_id,i) * &
+        rlink2qm = link_atoms(i)%reson(resonance_id)%bond_r * Ang + &
+                   link_atoms(i)%reson(resonance_id)%bond_k * &
                    ( dist - mm_top%bonds(k)%r_eq * Ang )
       else
-        rlink2qm = link_bondeq(resonance_id,i) * Ang
+        rlink2qm = link_atoms(i)%reson(resonance_id)%bond_r * Ang
       endif
 
-      rlink(resonance_id,:,i) = rclas(:,at_id(1)) + rlink2qm * dr(:)
+      link_atoms(i)%reson(resonance_id)%r(:) = rclas(:,at_id(1)) + rlink2qm * dr(:)
     enddo
     enddo
   end subroutine link3

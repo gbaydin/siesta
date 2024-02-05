@@ -59,10 +59,8 @@ program SIESTA_QMMM
   use electric_field      , only : elecfield
   use coulomb_m           , only : coulombtype, ewald
   use ioxvconstr_m        , only : ioxvconstr
-  use linkatoms           , only : linkatom, numlink, linkmm, linkqm, &
-                                   fa_link, elink, pclinkmm, Emlink,  &
-                                   num_linkqm, num_linkmm,            &
-                                   num_resonances, resonance, rlink
+  use linkatoms           , only : linkatom, link_atoms, numlink, elink, &
+                                   num_resonances, resonance
   use linkatoms           , only : link1, link2, link3, get_link_ff_parameters,&
                                    get_numlink, allocate_link_arrays, &
                                    deallocate_link_arrays
@@ -307,8 +305,8 @@ program SIESTA_QMMM
       call get_link_ff_parameters( na_mm, mm_atoms, mm_top )
       ! Sets to zero Em for HL and CQM
       do i = 1, numlink
-      do j = 1, num_linkqm(i)
-        qm_atoms(linkqm(i,j))%lj_Em = 0.0_dp
+      do j = 1, link_atoms(i)%num_qm
+        qm_atoms(link_atoms(i)%qm(j))%lj_Em = 0.0_dp
       enddo
       enddo
     endif ! numlink > 0
@@ -381,16 +379,17 @@ program SIESTA_QMMM
     call link3( rclas, na_qm, natot, mm_top, ucell, lattice_type )
     ! Sets to zero pc and Em for MMLink
     do i = 1, numlink
-      pclinkmm(i,1:num_linkmm(i))   = mm_atoms(linkmm(i,1:num_linkmm(i)))%pc
-      mm_atoms(linkmm(i,1:1))%pc    = 0.0_dp
-      mm_atoms(linkmm(i,2:num_linkmm(i)))%pc = &
-                           mm_atoms(linkmm(i,2:num_linkmm(i)))%pc &
-                           + pclinkmm(i,1) / real(num_linkmm(i)-1,kind=dp)
+      do j = 1, link_atoms(i)%num_mm
+        link_atoms(i)%pc(j) = mm_atoms(link_atoms(i)%mm(j))%pc
+        link_atoms(i)%Em(j) = mm_atoms(link_atoms(i)%mm(j))%lj_Em
+        mm_atoms(link_atoms(i)%mm(j))%lj_Em = 0.0_dp
+      enddo
 
-      ! There are two options: Em(linkmm(i,1:1))=0.0 or Em(linkmm(i,1:4))=0.0
-      do j = 1, num_linkmm(i)
-        Emlink(i,j) = mm_atoms(linkmm(i,j))%lj_Em
-        mm_atoms(linkmm(i,j))%lj_Em = 0.0_dp
+      mm_atoms(link_atoms(i)%mm(1))%pc = 0.0_dp
+      do j = 2, link_atoms(i)%num_mm
+        mm_atoms(link_atoms(i)%mm(j))%pc = mm_atoms(link_atoms(i)%mm(j))%pc &
+                                 + link_atoms(i)%pc(1) &
+                                 / real(link_atoms(i)%num_mm-1,kind=dp)
       enddo
     enddo
   endif
@@ -402,7 +401,7 @@ program SIESTA_QMMM
 
   ! Initialize missing stuff needed for Siesta-embedded routines.
   call libsiesta_init( na_qm, na_mm, numlink, num_resonances, qm_atoms, &
-                       rclas, rlink )
+                       rclas, link_atoms )
 
   if ( natot /= na_u-numlink ) then
     write(*,*)'natot= '  , natot
@@ -652,12 +651,12 @@ program SIESTA_QMMM
           call qmmm_timer( 'QM-MMcoupl', 2 )
         endif !qm & mm
 
-        ! LinkAtom: set again linkmm atoms parameters
+        ! LinkAtom: set again link mm atoms parameters
         if ( has_qm .and. has_mm .and. linkatom )  then
           do i = 1, numlink
-          do j = 1, num_linkmm(i)
-            mm_atoms( linkmm(i,j) )%pc = pclinkmm(i,j)
-            mm_atoms( linkmm(i,j) )%lj_Em = Emlink(i,j)
+          do j = 1, link_atoms(i)%num_mm
+            mm_atoms( link_atoms(i)%mm(j) )%pc    = link_atoms(i)%pc(j)
+            mm_atoms( link_atoms(i)%mm(j) )%lj_Em = link_atoms(i)%Em(j)
           enddo
           enddo
         endif
@@ -674,9 +673,14 @@ program SIESTA_QMMM
 
         ! converts fa to Kcal/mol/Ang
         fa(1:3,1:na_u) = fa(1:3,1:na_u) * Ang / eV * kcal
-        if ( numlink > 0 ) &
-          fa_link(1:num_resonances,1:3,1:numlink) = &
-            fa_link(1:num_resonances,1:3,1:numlink) * Ang / eV * kcal
+        if ( numlink > 0 ) then
+          do ia = 1, numlink
+          do j  = 1, num_resonances
+            link_atoms(ia)%reson(j)%fa(1:3) = &
+            link_atoms(ia)%reson(j)%fa(1:3) * Ang/eV * kcal
+          enddo
+          enddo
+        endif
         stress(1:3,1:3) = stress(1:3,1:3) * Ang * Ang * Ang / eV * kcal
 
         ! add famber to fa
@@ -692,15 +696,17 @@ program SIESTA_QMMM
                       Elink, lattice_type, ucell )
           ! Set again link atmos parameters to zero for next step
           do i = 1, numlink
-          do j = 1, num_linkmm(i)
-            pclinkmm(i,j)                 = mm_atoms(linkmm(i,j))%pc
-            mm_atoms( linkmm(i,j) )%pc    = 0.0_dp
+          do j = 1, link_atoms(i)%num_mm
+            link_atoms(i)%pc(j)           = mm_atoms(link_atoms(i)%mm(j))%pc
+            mm_atoms( link_atoms(i)%mm(j) )%pc    = 0.0_dp
 
             if ( j > 1 ) &
-              mm_atoms( linkmm(i,j) )%pc = mm_atoms( linkmm(i,j) )%pc &
-                    + pclinkmm(i,1) / real( num_linkmm(i)-1, kind=dp )
+              mm_atoms( link_atoms(i)%mm(j) )%pc = &
+                                         mm_atoms( link_atoms(i)%mm(j) )%pc &
+                                         + link_atoms(i)%pc(1) &
+                                         / real( link_atoms(i)%num_mm-1, kind=dp )
 
-            mm_atoms( linkmm(i,j) )%lj_Em = 0.0_dp
+            mm_atoms( link_atoms(i)%mm(j) )%lj_Em = 0.0_dp
           enddo
           enddo
         endif
@@ -745,8 +751,8 @@ program SIESTA_QMMM
           va(1:3,1:na_qm) = 0.0_dp
           if ( linkatom ) then
             do i = 1, numlink
-              fa(1:3,linkmm(i,1)+na_qm) = 0.0_dp
-              va(1:3,linkmm(i,1)+na_qm) = 0.0_dp
+              fa(1:3,link_atoms(i)%mm(1)+na_qm) = 0.0_dp
+              va(1:3,link_atoms(i)%mm(1)+na_qm) = 0.0_dp
             enddo
           endif
         endif
@@ -866,9 +872,9 @@ program SIESTA_QMMM
     if ( has_mm ) then
       write(6,'(/a)') 'siesta-qmmm: Last solvent coordinates (Ang)'
       write(6,'(A4,I7,2x,A4,A4,A,I4,4x,3f8.3)') &
-        ( 'ATOM', i, mm_atoms(i)%atname, mm_atoms(i)%aaname, 'A', mm_atoms(i)%aanum, &
-          xa(1,na_qm+i) / Ang, xa(2,na_qm+i) / Ang, xa(3,na_qm+i) / Ang, &
-          i = 1, na_mm )
+        ( 'ATOM', i, mm_atoms(i)%atname, mm_atoms(i)%aaname, 'A', &
+          mm_atoms(i)%aanum, xa(1,na_qm+i) / Ang, xa(2,na_qm+i) / Ang, &
+          xa(3,na_qm+i) / Ang, i = 1, na_mm )
     endif
   endif
   call pxfflush(6)

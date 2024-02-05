@@ -10,7 +10,7 @@ module m_libsiesta_init
 contains
 
   subroutine libsiesta_init( na_qm, na_mm, numlink, nreso, qm_atoms, rclas, &
-                             rlink )
+                             link_atoms )
     !! Calls SIESTA data structure initializations.
     use alloc             , only : re_alloc
     use atomlist          , only : initatomlists, amass, qtot, iza
@@ -18,6 +18,7 @@ contains
     use chemical          , only : read_chemical_types, number_of_species
     use files             , only : slabel
     use fdf               , only : fdf_get
+    use linkatoms         , only : link_atom_t
     use m_energies        , only : DUext, Eharrs, Eions, Ekinion,   &
                                    Emad, Emeta, Emm, Entropy, FreeE
     use m_forces          , only : fa, cfa
@@ -52,7 +53,7 @@ contains
       !! QM atoms.
     real(dp), intent(in) :: rclas(3,na_mm+na_qm)
       !! Positions for QM and MM atoms.
-    real(dp), intent(in) :: rlink(nreso,3,numlink)
+    type(link_atom_t), intent(in) :: link_atoms(numlink)
       !! Positions for linkatoms.
 
     logical :: atmonly, struct_only
@@ -107,7 +108,8 @@ contains
 
     ! Read geometry and initialize atom lists.
     ! Sets na_u, isa, ucell
-    call qmmm_struct_init(na_qm, na_mm, numlink, nreso, qm_atoms, rclas, rlink)
+    call qmmm_struct_init( na_qm, na_mm, numlink, nreso, qm_atoms, rclas, &
+                           link_atoms )
     call initatomlists()    ! Sets iza
 
     ! Early exit if only checking the structure.

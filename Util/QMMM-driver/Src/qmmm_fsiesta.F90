@@ -217,7 +217,7 @@ CONTAINS
 
   subroutine siesta_send_coordinates( label, na_qm, r_all, cell, &
                                       na_mm, mm_atoms, is_last )
-    use linkatoms  , only : num_resonances, resonance, numlink, rlink
+    use linkatoms  , only : num_resonances, resonance, numlink, link_atoms
     use mm_topology, only : mm_atom_t
 
     implicit none
@@ -255,7 +255,7 @@ CONTAINS
           trim(xunit), ') =', r_all(:,1:na_qm)
       print'(3a,/,(3f12.6))', 'siesta_send_coordinates: rlink (',&
           trim(xunit), ') =', &
-            ( rlink(resonance_id, 1:3, i), i = 1, numlink )
+            ( link_atoms(i)%reson(resonance_id)%r(1:3), i = 1, numlink )
       print*,'##################################################'
 
       if ( firstTime ) then
@@ -274,7 +274,7 @@ CONTAINS
         write(iu,*) r_all(:,ia)
       enddo
       do ia = 1, numlink
-        write(iu,*) rlink(resonance_id,:,ia)
+        write(iu,*) link_atoms(ia)%reson(resonance_id)%r(:)
       enddo
 
       if ( is_last ) then
@@ -297,7 +297,7 @@ CONTAINS
   subroutine siesta_receive_forces( label, na_qm, na_mm, energy, fa, stress )
 
     use alloc    , only : re_alloc, de_alloc
-    use linkatoms, only : num_resonances, resonance, numlink, fa_link
+    use linkatoms, only : num_resonances, resonance, numlink, link_atoms
 
     implicit none
     character(len=*),   intent(in) :: label
@@ -348,7 +348,7 @@ CONTAINS
         read(iu,*) f(:,ia)
       enddo
       do ia = 1, numlink
-        read(iu,*) fa_link(resonance_id,:,ia)
+        read(iu,*) link_atoms(ia)%reson(resonance_id)%fa(1:3)
       enddo
 
       if ( na_mm > 0 ) then
