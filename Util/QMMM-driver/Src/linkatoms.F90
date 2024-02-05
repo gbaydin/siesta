@@ -3,14 +3,17 @@ module linkatoms
   use precision, only: dp
 
   implicit none
+
+  character(len=5) :: h_link_scaling_type = 'splam'
+  logical :: got_numlink = .false.
   character(len=2) :: default_link_symbol = 'H?'
   logical :: linkatom = .false.
 
   integer :: default_link_type = 0
   integer :: numlink = 0
   integer :: NSpecialLinkAtoms = 0
-
   real(dp) :: Elink
+
   type, public :: resonace_link_t
     real(dp) :: r(3)    = 0.0_dp
     real(dp) :: fa(3)   = 0.0_dp
@@ -35,9 +38,6 @@ module linkatoms
 
   type(link_atom_t), allocatable :: link_atoms(:)
 
-  character(len=5) :: h_link_scaling_type = 'splam'
-  logical :: got_numlink = .false.
-
   ! C. F. Sanz-Navarro (Nov. 2009)
   ! this module deals with the case of having resonance structures in the QM
   ! part, which cannot be accurately described by 1 type of link atoms and
@@ -47,6 +47,8 @@ module linkatoms
   integer :: num_resonances = 1
   type resonance_type
      real(dp) :: weight
+     real(dp) :: sp_weight
+       !! Weight for "special" link atoms.
      character(len=4), pointer :: atype(:)
      integer, pointer :: isa(:)
      integer, pointer :: iza(:)
@@ -54,11 +56,17 @@ module linkatoms
   end type resonance_type
   type(resonance_type), allocatable :: resonance(:)
 
-  integer , pointer :: special_linkqm(:)
-  integer , pointer :: special_linkmm(:)
-  integer , pointer :: special_isa(:,:)
-  real(dp), pointer :: special_weight(:)
-  character(len=4), allocatable :: special_linkatype(:,:)
+  type, public :: sp_resonace_link_t
+    real(dp)         :: isa
+    character(len=4) :: attype
+  end type sp_resonace_link_t
+
+  type, public :: sp_link_atom_t
+    integer :: qm
+    integer :: mm
+    type(sp_resonace_link_t), allocatable :: reson(:)
+  end type sp_link_atom_t
+  type(sp_link_atom_t), allocatable :: sp_link_atoms(:)
 
 contains
   subroutine allocate_link_arrays()
@@ -77,15 +85,21 @@ contains
   subroutine deallocate_link_arrays()
     use alloc, only: de_alloc
     implicit none
-    deallocate( link_atoms )
+    integer :: ia
 
     if ( NSpecialLinkAtoms > 0 ) then
-      call de_alloc( special_linkqm, 'special_linkqm', 'linkatoms' )
-      call de_alloc( special_linkmm, 'special_linkmm', 'linkatoms' )
-      call de_alloc( special_weight, 'special_weight', 'linkatoms' )
-      call de_alloc( special_isa   , 'special_isa'   , 'linkatoms' )
-      deallocate( special_linkatype )
+      do ia = 1, numlink
+        deallocate( link_atoms(ia)%reson )
+      enddo
     endif
+    if ( allocated(link_atoms) ) deallocate( link_atoms )
+
+    if ( NSpecialLinkAtoms > 0 ) then
+      do ia = 1, numlink
+        deallocate( sp_link_atoms(ia)%reson )
+      enddo
+    endif
+    if ( allocated(sp_link_atoms) ) deallocate( sp_link_atoms )
   end subroutine deallocate_link_arrays
 
   subroutine read_special_link_atoms()
@@ -128,9 +142,9 @@ contains
       read(iunit,*) NSpecialLinkAtoms, num_resonances
 
       total_weight = 0.0_dp
-      read(iunit,*) ( special_weight(i), i=1, num_resonances )
+      read(iunit,*) ( resonance(i)%sp_weight, i=1, num_resonances )
       do i = 1, num_resonances
-        total_weight = total_weight + special_weight(i)
+        total_weight = total_weight + resonance(i)%sp_weight
       enddo
 
       if ( abs(1.0_dp-total_weight) > 0.0001_dp ) &
@@ -138,8 +152,9 @@ contains
                    'Total sum = ', total_weight
 
       do j = 1, NSpecialLinkAtoms
-        read(iunit,*) ( special_isa(i,j), special_linkatype(i,j), i=1, &
-                       num_resonances ), special_linkqm(j), special_linkmm(j)
+        read(iunit,*) ( sp_link_atoms(j)%reson(i)%isa, &
+                        sp_link_atoms(j)%reson(i)%attype, i=1, num_resonances ),&
+                        sp_link_atoms(j)%qm, sp_link_atoms(j)%mm
       enddo
     endif
   end subroutine read_special_link_atoms
@@ -193,31 +208,22 @@ contains
       read(iunit,*) NSpecialLinkAtoms, num_resonances
 
       if ( NSpecialLinkAtoms > 0 ) then
-        if ( associated( special_linkqm ) ) &
-          call de_alloc( special_linkqm, 'special_linkqm', 'linkatoms' )
-        if ( associated( special_linkmm ) ) &
-          call de_alloc( special_linkmm, 'special_linkmm', 'linkatoms' )
-        if ( associated( special_isa ) ) &
-          call de_alloc( special_isa, 'special_isa', 'linkatoms' )
-        if ( associated( special_weight ) ) &
-          call de_alloc( special_weight, 'special_weight', 'linkatoms' )
+        if ( allocated( sp_link_atoms ) ) then
+          do i = 1, NSpecialLinkAtoms
+            if ( allocated(sp_link_atoms(i)%reson) ) &
+              deallocate( sp_link_atoms(i)%reson )
+          enddo
+          deallocate( sp_link_atoms )
+        endif
 
-        nullify( special_linkqm, special_linkmm, special_isa, special_weight )
-        call re_alloc( special_linkqm, 1, NSpecialLinkAtoms, &
-                      'special_linkqm', 'linkatoms' )
-        call re_alloc( special_linkmm, 1, NSpecialLinkAtoms, &
-                      'special_linkmm', 'linkatoms' )
-        call re_alloc( special_weight, 1, num_resonances, &
-                      'special_weight', 'linkatoms' )
-        call re_alloc( special_isa, 1, num_resonances, 1, NSpecialLinkAtoms, &
-                       'special_isa', 'linkatoms' )
-
-        if ( allocated(special_linkatype) ) deallocate( special_linkatype )
-        allocate( special_linkatype(num_resonances,NSpecialLinkAtoms) )
+        allocate( sp_link_atoms(NSpecialLinkAtoms) )
+        do i = 1, NSpecialLinkAtoms
+          allocate( sp_link_atoms(i)%reson(num_resonances) )
+        enddo
 
         call read_special_link_atoms( )
         do i = 1, NSpecialLinkAtoms
-          qm2link(special_linkqm(i)) = 1
+          qm2link(sp_link_atoms(i)%qm) = 1
         enddo
       endif
     endif
@@ -382,38 +388,37 @@ contains
       read(iunit,*) NSpecialLinkAtoms, num_resonances
 
       if ( NSpecialLinkAtoms > 0 ) then
-        if ( allocated(special_linkatype) ) deallocate( special_linkatype )
-        allocate( special_linkatype(num_resonances,NSpecialLinkAtoms) )
+        if ( allocated( sp_link_atoms ) ) then
+          do i = 1, NSpecialLinkAtoms
+            if ( allocated(sp_link_atoms(i)%reson) ) &
+              deallocate( sp_link_atoms(i)%reson )
+          enddo
+          deallocate( sp_link_atoms )
+        endif
 
-        if ( associated( special_isa ) ) &
-          call de_alloc( special_isa, 'special_isa', 'linkatoms' )
-        if ( associated( special_weight ) ) &
-          call de_alloc( special_weight, 'special_weight', 'linkatoms' )
-        nullify( special_isa, special_weight )
-
-        call re_alloc( special_weight, 1, num_resonances, 'special_weight', &
-                       'linkatoms' )
-        call re_alloc( special_isa, 1, num_resonances, 1, NSpecialLinkAtoms,&
-                       'special_isa', 'linkatoms' )
+        allocate( sp_link_atoms(NSpecialLinkAtoms) )
+        do i = 1, NSpecialLinkAtoms
+          allocate( sp_link_atoms(i)%reson(num_resonances) )
+        enddo
 
         call read_special_link_atoms()
 
         do i = 1, num_resonances
-          resonance(i)%weight = special_weight(i)
+          resonance(i)%weight = resonance(i)%sp_weight
         enddo
 
         ! Assignation of CQM and CMM for special link atoms
         do i = 1, NSpecialLinkAtoms
-          link_atoms(i)%qm(1)        = special_linkqm(i)
-          qm2link(special_linkqm(i)) = 1
-          link_atoms(i)%mm(1)        = special_linkmm(i)!-na_qm
+          link_atoms(i)%qm(1)          = sp_link_atoms(i)%qm
+          qm2link(sp_link_atoms(i)%qm) = 1
+          link_atoms(i)%mm(1)          = sp_link_atoms(i)%mm!-na_qm
         enddo
 
         do i = 1, num_resonances
           ! Assignates atomic number (iza)
           do j = 1, NSpecialLinkAtoms
-            resonance(i)%atype(j) = special_linkatype(i,j)
-            resonance(i)%isa(j)   = special_isa(i,j)
+            resonance(i)%atype(j) = sp_link_atoms(j)%reson(i)%attype
+            resonance(i)%isa(j)   = sp_link_atoms(j)%reson(i)%isa
             do k = 1, nspec
               if ( resonance(i)%isa(j) == k ) resonance(i)%iza(j) = atnum(k)
             enddo
@@ -421,7 +426,6 @@ contains
               call die( "link1: Atoms with atomic number 0 or no number." )
           enddo
         enddo
-        deallocate( special_isa, special_linkatype )
       endif
     endif
 
