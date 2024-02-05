@@ -25,6 +25,17 @@ add_executable(pi3
   )
 
 target_link_libraries(pi3 PRIVATE mpi_siesta)
+
+#
+# Check the use of the bare MPI module.
+# This is not trivial, as some installations of MPI might confuse CMake
+# (case in point: oneapi-mpi with GNU compiler)
+#
+add_executable(pi3_bare
+  pi3_bare.F
+  )
+
+target_link_libraries(pi3_bare PRIVATE MPI::MPI_Fortran)
 #
 # To check "singleton" MPI runs (i.e., that we can run
 # a parallel program without 'mpirun'). This is not
@@ -34,6 +45,7 @@ add_test(NAME pi3_Runs_Singleton COMMAND pi3)
 
 # Normal MPI run with ${num_ranks}
 setup_test(pi3)
+setup_test(pi3_bare)
 
 #
 add_executable(newcomm

@@ -149,6 +149,8 @@ foreach(name IN ITEMS "PATH" "ROOT")
 endforeach()
 find_package(NetCDF 4.0.0 COMPONENTS Fortran C)
 
+message(DEBUG "NetCDF_Fortran_INCLUDE_DIRS: ${NetCDF_Fortran_INCLUDE_DIRS}")
+message(DEBUG "NetCDF_C_INCLUDE_DIRS: ${NetCDF_C_INCLUDE_DIRS}")
 
 # TODO catch WITH_NetCDF
 option(WITH_NETCDF "Build Siesta with NetCDF support" ${NetCDF_Fortran_FOUND})
@@ -157,7 +159,12 @@ if( WITH_NETCDF )
   # either they should be fault-checked, or WITH_NETCDF enabled if WITH_NCDF is true
   option(WITH_NCDF "Use the NCDF library" ${WITH_NETCDF})
   # Only if netcdf-supports it will we add it.
-  option(WITH_NCDF_PARALLEL "Use NCDF_PARALLEL" ${NetCDF_PARALLEL})
+  # Note that MPI must be enabled for this to make sense
+  if (WITH_MPI)
+    option(WITH_NCDF_PARALLEL "Use NCDF_PARALLEL" ${NetCDF_PARALLEL})
+  else()
+    option(WITH_NCDF_PARALLEL "Use NCDF_PARALLEL" FALSE)
+  endif()
 else()
   set(WITH_NCDF FALSE CACHE BOOL "Use the NCDF library" FORCE)
   set(WITH_NCDF_PARALLEL FALSE CACHE BOOL "Use parallel NCDF library" FORCE)
