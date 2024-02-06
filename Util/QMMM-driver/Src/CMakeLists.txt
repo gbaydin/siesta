@@ -17,6 +17,7 @@ set(sources
   mm_units.f90
   m_qmmm_fdf.f90
   pbc.f90
+  qmmm_files.f90
   qmmm_fixed.F90
   qmmm_fsiesta.F90
   qmmm_ioxv.f90

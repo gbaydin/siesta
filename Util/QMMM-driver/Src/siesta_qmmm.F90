@@ -73,6 +73,8 @@ program SIESTA_QMMM
   use qm_read             , only : read_qm, readcrd
   use qmmm_constraints    , only : qmmm_fixed1, qmmm_fixed2, &
                                    add_siesta_qmmm_ntcon
+
+  use qmmm_files_m        , only : qmmm_files
   use qmmm_ioxv_m         , only : qmmm_ioxv
   use qmmm_list_block     , only : qmmm_lst_blk
   use qmmm_lj             , only : ljef
@@ -81,7 +83,7 @@ program SIESTA_QMMM
   use qmmm_reinit_m       , only : qmmm_reinit
   use qmmm_move_m         , only : qmmm_move
   use qmmm_timers         , only : qmmm_timer
-  use qmmm_write          , only : qmmm_files, write_energy, write_lab, &
+  use qmmm_write          , only : write_energy, write_siesta_input, &
                                    write_react_crd, write_pdbcrd, write_restr, &
                                    qmmm_write_forces, qmmm_write_stress_pressure
   use reinsert_atoms_m    , only : reinserting_atoms_in_box
@@ -525,8 +527,8 @@ program SIESTA_QMMM
     ! Write the 'siesta_qmmmslabel.siesta.fdf' file to be read by siesta
     ! as subroutine
     if ( launch_siesta_flag ) &
-      call write_lab( qmmm_files%qmlabel, na_qm, isa, rclas, coulombtype,   &
-                      rcorteqmmm, rcorteqm, rcortemm )
+      call write_siesta_input( qmmm_files%qmlabel, na_qm, isa, rclas, &
+                               coulombtype, rcorteqmmm, rcorteqm, rcortemm )
 
     ! Set physical units for communication with siesta
     call siesta_units( 'Bohr', 'Ry' )

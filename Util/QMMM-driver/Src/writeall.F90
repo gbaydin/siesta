@@ -1,13 +1,14 @@
 module qmmm_write
   !! This module contains subroutines that handle the output for the
   !! QMMM driver.
-  use precision, only : dp
-  use units    , only : Ang, eV
+  use precision   , only : dp
+  use qmmm_files_m, only : qmmm_files
+  use units       , only : Ang, eV
 
   implicit none
   public :: write_energy
   public :: write_react_crd
-  public :: write_lab
+  public :: write_siesta_input
   public :: write_restr
   public :: write_pdbcrd
   public :: qmmm_write_forces
@@ -15,56 +16,7 @@ module qmmm_write
   public :: qmmm_write_stress_pressure
 
   private
-  type, public :: file_names_t
-    !! Data structure to store filenames.
-    character(len=224) :: slabel
-      !! Backup of the system label to avoid multiple passes.
-    character(len=224) :: qmlabel
-      !! System label for the QM siesta program.
-    character(len=255) :: ene
-      !! Energy and temperature output file.
-    character(len=255) :: cpdb
-      !! PDB file when running restrained optimizations.
-    character(len=255) :: cene
-      !! Energy output file when running restrained optimizations.
-    character(len=255) :: pdbi
-      !! Initial structure PDB file.
-    character(len=255) :: pdbl
-      !! Last structure PDB file.
-    character(len=255) :: mcrd
-      !! MDCRD file with the trajectory.
-    character(len=255) :: wrt
-      !! File to write constraints.
-    character(len=255) :: input
-      !! Input file (debug or standard input)
-  contains
-    procedure :: set_filenames
-  end type file_names_t
-
-  type(file_names_t), public :: qmmm_files
-    !! Contains all filenames.
 contains
-
-  subroutine set_filenames( self, slabel )
-    !! Sets filenames for all outputs in order to avoid re-setting
-    !! them every time.
-    implicit none
-    character(len=*)   , intent(in) :: slabel
-      !! System label (root name).
-    class(file_names_t), intent(inout) :: self
-      !! Data structure for filenames.
-
-    self%slabel  = trim(slabel)
-    self%qmlabel = trim(slabel) // '.siesta'
-    self%ene     = trim(slabel) // '.ene'
-    self%cpdb    = trim(slabel) // '.ctr.pdb'
-    self%cene    = trim(slabel) // '.ctr.ene'
-    self%pdbi    = trim(slabel) // '.init.pdb'
-    self%mcrd    = trim(slabel) // '.mdcrd'
-    self%pdbl    = trim(slabel) // '.last.pdb'
-    self%wrt     = trim(slabel) // '.wrt'
-  end subroutine set_filenames
-
   subroutine write_energy( istp, dt, Epot, Ekin, temper, natoms, cfa )
     !! Writes energy contributions and temperature to a *.ene file.
 
@@ -350,8 +302,8 @@ contains
     call io_close( funit )
   end subroutine write_react_crd
 
-  subroutine write_lab( siestaslabel, na_qm, isa, rqm, coulombtype, rcut_qmmm, &
-                        rcut_density, rcut_ew )
+  subroutine write_siesta_input( siestaslabel, na_qm, isa, rqm, coulombtype, &
+                                 rcut_qmmm, rcut_density, rcut_ew )
     !! Writes an additional fdf for SIESTA to read as an interface.
     use fdf                , only : fdf_deprecated, fdf_get
     use linkatoms          , only : numlink, link_atoms, &
@@ -382,6 +334,7 @@ contains
     character(len=11)  :: chsl, chmdx
     character(len=12)  :: chtr
     character(len=13)  :: chna
+    character(len=18)  :: selfname
     character(len=80)  :: acf
     character(len=23)  :: chlv
     character(len=40)  :: chcas
@@ -415,22 +368,21 @@ contains
     acf = fdf_get( 'AtomicCoordinatesFormat', 'Ang' )
 
     fscale = 1.0_dp
+    selfname = "write_siesta_input"
     if ( leqi(acf, 'NotScaledCartesianBohr') .or. leqi(acf, 'Bohr') ) then
-      write( 6, '(a,a)' ) 'write_lab: Atomic-coordinates input format  = ',&
-                          '    Cartesian coordinates (in Bohr)'
+      write( 6, '(A)' ) selfname//&
+        ': Atomic-coordinates input format  =  Cartesian coordinates (in Bohr)'
     else if (leqi(acf, 'NotScaledCartesianAng') .or. leqi(acf, 'Ang' ) ) then
       fscale = 1.0_dp / Ang
-      write( 6, '(a,a)' ) 'write_lab: Atomic-coordinates input format  = ',&
-                          '    Cartesian coordinates (in Ang)'
+      write( 6, '(a)' ) selfname//&
+        ': Atomic-coordinates input format  =  Cartesian coordinates (in Ang)'
     else
-      write( 6, "(/, 'write_lab: ',73(1h*))")
-      write( 6, "('write_lab:                  INPUT ERROR' )")
-      write( 6, '(2a)' ) 'write_lab: You must use one of the following', &
-                         'coordinate options:'
-      write( 6, '(a)' ) 'write_lab:     - NotScaledCartesianBohr (or '//&
-                        'Bohr)'
-      write( 6, '(a)' ) 'write_lab:     - NotScaledCartesianAng (or '//&
-                        'Ang) '
+      write( 6, "(/, 'write_siesta_input: ',73(1h*))" )
+      write( 6, '(a)' ) selfname//':    INPUT ERROR'
+      write( 6, '(a)' ) selfname//&
+        ': You must use one of the following coordinate options:'
+      write( 6, '(a)' ) selfname//':     - NotScaledCartesianBohr (or Bohr)'
+      write( 6, '(a)' ) selfname//':     - NotScaledCartesianAng (or Ang) '
       write( 6, "('read: ',73(1h*))")
       call die( 'Wrong coordinates unit.' )
     endif
@@ -565,7 +517,7 @@ contains
     enddo
 
     deallocate( line, length )
-  end subroutine write_lab
+  end subroutine write_siesta_input
 
   subroutine write_restr( rtot, nrestr )
     !! Writes the restrained reaction coordinate. See subconstr for more
