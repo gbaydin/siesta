@@ -57,7 +57,7 @@ module linkatoms
   type(resonance_type), allocatable :: resonance(:)
 
   type, public :: sp_resonace_link_t
-    real(dp)         :: isa
+    integer          :: isa
     character(len=4) :: attype
   end type sp_resonace_link_t
 

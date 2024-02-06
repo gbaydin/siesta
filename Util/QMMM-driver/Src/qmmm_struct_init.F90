@@ -10,7 +10,7 @@ module qmmm_struct_init_m
   public :: qmmm_struct_init
 
 contains
-  subroutine qmmm_struct_init( na_qm, na_mm, numlink, nreso, qm_atoms, &
+  subroutine qmmm_struct_init( na_qm, na_mm, numlink, qm_atoms, &
                                mm_atoms, link_atoms )
     use alloc         , only : re_alloc, de_alloc
     use atomlist      , only : elem, iza
@@ -40,8 +40,6 @@ contains
       !! Number of classical (MM) atoms.
     integer, intent(in) :: numlink
       !! Number of link atoms.
-    integer, intent(in) :: nreso
-      !! Number of resonances.
     type(qm_atom_t), intent(in) :: qm_atoms(na_qm)
       !! QM atoms.
     type(mm_atom_t), intent(in) :: mm_atoms(na_mm)

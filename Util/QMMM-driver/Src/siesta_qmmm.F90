@@ -360,8 +360,7 @@ program SIESTA_QMMM
   call ewald%set_coef( rcortemm )
 
   ! Initialize missing stuff needed for Siesta-embedded routines.
-  call libsiesta_init( na_qm, na_mm, numlink, num_resonances, qm_atoms, &
-                       mm_atoms, link_atoms )
+  call libsiesta_init( na_qm, na_mm, numlink, qm_atoms, mm_atoms, link_atoms )
 
   if ( natot /= na_u-numlink ) then
     write(*,*)'natot= '  , natot

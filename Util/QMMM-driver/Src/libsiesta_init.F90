@@ -9,7 +9,7 @@ module m_libsiesta_init
   ! between sections. The work can be re-used for general refactoring.
 contains
 
-  subroutine libsiesta_init( na_qm, na_mm, numlink, nreso, qm_atoms, mm_atoms, &
+  subroutine libsiesta_init( na_qm, na_mm, numlink, qm_atoms, mm_atoms, &
                              link_atoms )
     !! Calls SIESTA data structure initializations.
     use alloc             , only : re_alloc
@@ -47,8 +47,6 @@ contains
       !! Number of classical (MM) atoms.
     integer, intent(in) :: numlink
       !! Number of link atoms.
-    integer, intent(in) :: nreso
-      !! Number of resonances.
     type(qm_atom_t), intent(in) :: qm_atoms(na_qm)
       !! QM atoms.
     type(mm_atom_t), intent(in) :: mm_atoms(na_mm)
@@ -108,7 +106,7 @@ contains
 
     ! Read geometry and initialize atom lists.
     ! Sets na_u, isa, ucell
-    call qmmm_struct_init( na_qm, na_mm, numlink, nreso, qm_atoms, mm_atoms, &
+    call qmmm_struct_init( na_qm, na_mm, numlink, qm_atoms, mm_atoms, &
                            link_atoms )
     call initatomlists()    ! Sets iza
 
