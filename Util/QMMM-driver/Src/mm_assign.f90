@@ -18,7 +18,7 @@ module mm_assign_m
 
 contains
   subroutine mm_assign( na_qm, na_mm, nroaa, mm_atoms, mm_connectivity,&
-                        qm_atoms, rmm, rcut_qmmm, rcut_qm, rcut_mm, sfc,       &
+                        qm_atoms, rcut_qmmm, rcut_qm, rcut_mm, sfc,    &
                         radbloqmmm, atsinres, mmcell, lattice_type, mm_top )
     !! Assigns MM parameters.
     use fdf       , only : fdf_boolean
@@ -36,8 +36,6 @@ contains
       !! Number of MM atoms.
     integer          , intent(out)   :: nroaa
       !! Number of classical residues.
-    real(dp)         , intent(out)   :: rmm(3,na_mm)
-      !! Positions of the MM atoms.
 
     real(dp)         , intent(out)   :: rcut_qmmm
       !! Distance cut-off for QM-MM interactions.
@@ -79,7 +77,7 @@ contains
     real(dp) , external :: volcel
 
     ! Initialize variables.
-    rmm   = 0.0_dp ; nroaa = 0
+    nroaa = 0
     sfc   = 2.0_dp ; ncon   = 0 ; ios   = 0
 
     rcut_mm = 100.0_dp  ; rcut_qmmm  = 100.0_dp
@@ -100,7 +98,7 @@ contains
       do iat = 1, na_mm
         read( iunit, iostat = ios, fmt = '(A4,I7,2x,A4,A4,A,I4,4x,3f8.3)' ) &
           ch4, idumm, mm_atoms(iat)%atname, mm_atoms(iat)%aaname, ch1, &
-          resnum(iat), rmm(1:3,iat)
+          resnum(iat), mm_atoms(iat)%r(1:3)
         if ( ios /= 0 ) &
           call die( 'mm_assign: Problem while reading MM coordinates.')
       enddo
@@ -110,7 +108,9 @@ contains
     endif
 
     ! Change coordinates to SIESTA units
-    rmm(1:3,1:na_mm) = rmm(1:3,1:na_mm) * Ang
+    do iat = 1, na_mm
+      mm_atoms(iat)%r(1:3) = mm_atoms(iat)%r(1:3) * Ang
+    enddo
 
     ! Read cutoff radii for different sections of the code.
 
@@ -138,8 +138,8 @@ contains
         xmax = -xmin
 
         do iat = 1, na_mm
-          xmin = min( xmin, rmm(ivec,iat) - rcut )
-          xmax = max( xmax, rmm(ivec,iat) + rcut )
+          xmin = min( xmin, mm_atoms(iat)%r(ivec) - rcut )
+          xmax = max( xmax, mm_atoms(iat)%r(ivec) + rcut )
         enddo
 
         mmcell(ivec,ivec) = xmax - xmin
@@ -293,8 +293,8 @@ contains
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Called lj().'
 
     ! We then assign first neighbours according to connectivity.
-    call amber_first_ngb( na_mm, nataa, nroaa, atxres, atnu, resname, &
-                          mm_connectivity, atnamea, ncon, con, rmm,   &
+    call amber_first_ngb( na_mm, nataa, nroaa, atxres, atnu, resname,    &
+                          mm_connectivity, atnamea, ncon, con, mm_atoms, &
                           mmcell, lattice_type )
     if ( debug ) then
       write( 6, '(a)' ) 'mm_assign: Done with first neighbours.'
@@ -799,7 +799,7 @@ contains
   end subroutine read_lj
 
   subroutine amber_first_ngb( na_mm, nataa, nroaa, atxres, atnu, resname, &
-                              mm_connectivity, atnamea, ncon, con, rmm,   &
+                              mm_connectivity, atnamea, ncon, con, mm_atoms,&
                               mmcell, lattice_type )
     !! Assigns first neighbours accodring to connectivity.
     use functions, only : norm_v2
@@ -825,7 +825,7 @@ contains
       !! Total number of connectivity entries.
     integer         , intent(in)  :: con(2,ncon)
       !! Indices for each pair of atoms in a given connection.
-    real(dp)        , intent(in)  :: rmm(3,na_mm)
+    type(mm_atom_t) , intent(in)  :: mm_atoms(na_mm)
       !! Cartesian atomic positions.
     real(dp)        , intent(in)  :: mmcell(3,3)
       !! Unit cell vectors.
@@ -933,7 +933,7 @@ contains
         if ( .not. ((resname(jres) == 'GRAP') .or. (resname(jres) == 'GRAH')) )&
           cycle
 
-        dr(:) = rmm(:,atnu(ires,1)) - rmm(:,atnu(jres,1))
+        dr(:) = mm_atoms(atnu(ires,1))%r(:) - mm_atoms(atnu(jres,1))%r(:)
         call pbc_displ_vector( lattice_type, mmcell, kcell, dr )
         rij = norm_v2( dr )
 

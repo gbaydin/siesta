@@ -7,7 +7,7 @@ module qm_read
   private
 contains
 
-  subroutine read_qm( na_qm, nesp, qm_atoms, rqm, atsym )
+  subroutine read_qm( na_qm, nesp, qm_atoms, atsym )
     !! Reads the information for the QM subsystem.
     use alloc     , only : re_alloc, de_alloc
     use fdf       , only : fdf_string, fdf_double
@@ -24,8 +24,6 @@ contains
       !! Total number of species.
     type(qm_atom_t) , intent(out) :: qm_atoms(na_qm)
       !! Species index for each QM atom.
-    real(dp)        , intent(out) :: rqm(3,na_qm)
-      !! Cartesian positions for QM atoms.
     character(len=2), intent(out) :: atsym(nesp)
       !! Atomic symbol for each QM atom species.
 
@@ -64,8 +62,8 @@ contains
     ios = 0
     if ( fdf_block_qmmm( 'AtomicCoordinatesAndAtomicSpecies', iunit ) ) then
       do iat = 1, na_qm
-        read( iunit, *, iostat = ios ) rqm(1,iat), rqm(2,iat), rqm(3,iat), &
-                                       qm_atoms(iat)%spec
+        read( iunit, *, iostat = ios ) qm_atoms(iat)%r(1), qm_atoms(iat)%r(2), &
+                                       qm_atoms(iat)%r(3), qm_atoms(iat)%spec
         if ( ios /= 0 ) &
           call die('qmmm_read: problem reading QM region coordinates.')
       enddo
@@ -77,7 +75,9 @@ contains
     ! iscale = 0 => Do nothing
     ! iscale = 1 => Multiply by 1./0.529177 (Ang --> Bohr)
     if ( iscale == 1 ) then
-      rqm(1:3,1:na_qm) = rqm(1:3,1:na_qm) * Ang
+      do iat = 1, na_qm
+        qm_atoms(iat)%r(:) = qm_atoms(iat)%r(:) * Ang
+      enddo
     endif
 
     ! Read the atomic labels

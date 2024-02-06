@@ -159,7 +159,7 @@ contains
     endif
   end subroutine read_special_link_atoms
 
-  subroutine get_numlink( na_qm, na_mm, rqm, rmm, mm_atoms, qm_atoms, &
+  subroutine get_numlink( na_qm, na_mm, mm_atoms, qm_atoms, &
                           mm_top, deb, cell, lattice_type )
     use alloc      , only : de_alloc, re_alloc
     use functions  , only : norm_v2
@@ -172,8 +172,6 @@ contains
     implicit none
     integer         , intent(in) :: na_mm
     integer         , intent(in) :: na_qm
-    real(dp)        , intent(in) :: rqm(3,na_qm)
-    real(dp)        , intent(in) :: rmm(3,na_mm)
     type(mm_atom_t) , intent(in) :: mm_atoms(na_mm)
     type(qm_atom_t) , intent(in) :: qm_atoms(na_qm)
     type(fftopology), intent(in) :: mm_top
@@ -233,14 +231,14 @@ contains
     ! Count total number of link atoms
     do i = 1, na_qm
       if ( qm2link(i) == 1 ) cycle
-      dr = rqm(:,i) - rmm(:,1)
+      dr = qm_atoms(i)%r(:) - mm_atoms(1)%r(:)
 
       call pbc_displ_vector( lattice_type, cell, kcell, dr )
       rmin(i)   = norm_v2( dr )
       min_at(i) = 1
 
       do j = 2, na_mm
-        dr = rqm(:,i) - rmm(:,j)
+        dr = qm_atoms(i)%r(:) - mm_atoms(j)%r(:)
         call pbc_displ_vector( lattice_type, cell, kcell, dr )
         r1 = norm_v2( dr )
         if ( r1 <= rmin(i) ) then
@@ -307,7 +305,7 @@ contains
 
   ! Reads Link Atoms parameters
   subroutine link1( mm_connectivity, na_qm, na_mm, mm_atoms, qm_atoms, mm_top, &
-                    rqm, rmm, nspec, deb, cell, lattice_type )
+                    nspec, deb, cell, lattice_type )
     use alloc       , only : de_alloc, re_alloc
     use fdf         , only : fdf_string
     use functions   , only : norm_v2
@@ -323,8 +321,6 @@ contains
     integer         , intent(in) :: na_mm
     integer         , intent(in) :: na_qm
     integer         , intent(in) :: nspec
-    real(dp)        , intent(in) :: rqm(3,na_qm)
-    real(dp)        , intent(in) :: rmm(3,na_mm)
     type(mm_atom_t) , intent(in) :: mm_atoms(na_mm)
     type(qm_atom_t) , intent(in) :: qm_atoms(na_qm)
     logical         , intent(in) :: deb
@@ -443,13 +439,13 @@ contains
     do i = 1, na_qm ! assignation of CQM and CMM
       if ( qm2link(i) == 1 ) cycle
 
-      dr = rqm(:,i) - rmm(:,1)
+      dr = qm_atoms(i)%r(:) - mm_atoms(1)%r(:)
       call pbc_displ_vector( lattice_type, cell, kcell, dr )
       rmin(i)   = norm_v2( dr )
       min_at(i) = 1
 
       do j = 2, na_mm
-        dr = rqm(:,i) - rmm(:,j)
+        dr = qm_atoms(i)%r(:) - mm_atoms(j)%r(:)
         call pbc_displ_vector( lattice_type, cell, kcell, dr )
         r1 = norm_v2( dr )
         if ( r1 <= rmin(i) ) then
@@ -552,7 +548,7 @@ contains
           if ( (j == link_atoms(i)%qm(1)) .or. (j == link_atoms(i)%qm(2)) .or. &
                (j == link_atoms(i)%qm(3)) ) cycle
 
-          dr = rqm(:,link_atoms(i)%qm(1)) - rqm(:,j)
+          dr = qm_atoms(link_atoms(i)%qm(1))%r(:) - qm_atoms(j)%r(:)
           call pbc_displ_vector( lattice_type, cell, kcell, dr )
           r1 = norm_v2( dr )
 
@@ -1094,7 +1090,7 @@ contains
     integer  :: i, j, k, l, m, jm, jq, at_id(4), resonance_id
     real(dp) :: Elink_for_h_atom, fce(3), rij, scal, r12,     &
                 r32, dr12r32, angulo, fpp(3), ip, dversor(3), &
-                rhq, rqm, dr(3), dang(3), dr12(3), dr32(3),   &
+                rhq, r_qm, dr(3), dang(3), dr12(3), dr32(3),   &
                 stress_fact, h_kangle, amber_cell(3,3),       &
                 amber_kcell(3,3), ang_fac, dr43(3), dr42(3), dr31(3)
 
@@ -1377,10 +1373,10 @@ contains
         dang(:)  = ( r_mm(:,at_id(1)) - r_mm(:,at_id(2)) ) / Ang
 
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, dang )
-        rqm = norm_v2( dang )
+        r_qm = norm_v2( dang )
 
-        flink(:,at_id(2)) = flink(:,at_id(2)) + fpp(:) * rhq / rqm
-        flink(:,at_id(1)) = flink(:,at_id(1)) + fpp(:) * (1.0_dp - rhq / rqm)
+        flink(:,at_id(2)) = flink(:,at_id(2)) + fpp(:) * rhq / r_qm
+        flink(:,at_id(1)) = flink(:,at_id(1)) + fpp(:) * (1.0_dp - rhq / r_qm)
 
         Ener = Ener + resonance(resonance_id)%weight * Elink_for_h_atom
       enddo ! numlink

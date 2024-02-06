@@ -68,26 +68,43 @@ module mm_topology
   end type atom_connect_t
 
   type, public :: atom_t
+    !! Generic atom datatype for both QM and MM atoms.
     character(len=4) :: attype = ""
+      !! Atom type.
     character(len=4) :: atname = ""
+      !! Atom name.
     integer          :: z      = 0
+      !! Atomic number.
     real(dp)         :: mass   = 0.0_dp
+      !! Atomic mass (in amu).
+    real(dp)         :: r(3)   = 0.0_dp
+      !! Atom position.
     real(dp)         :: lj_Em  = 0.0_dp
+      !! Lennard-Jones energy minimum value.
     real(dp)         :: lj_Rm  = 0.0_dp
+      !! Lennard-Jones energy minimum position.
   end type atom_t
 
   type, public, extends(atom_t) :: qm_atom_t
+    !! Datatype specific for QM atoms.
     integer          :: spec = 0
       !! QM atomic species in siesta.
   end type qm_atom_t
 
   type, public, extends(atom_t) :: mm_atom_t
+    !! Datatype specific for QM atoms.
     character(len=4) :: aaname          = ""
+      !! Name of the residue that contains this atom.
     integer          :: aanum           = 0
+      !! Index of the residue that contains this atom.
     real(dp)         :: pc              = 0.0_dp
+      !! Classical partial charge of the atom.
     integer          :: graph_layer     = 0
+      !! Graphite layer number (used only in graphite-like structures)
     logical          :: is_blocked      = .false.
+      !! Check whether the atom is blocked.
     logical          :: is_qm_neighbour = .false.
+      !! Check whether this atom is included within the QMMM cut-off.
   end type mm_atom_t
 
 contains

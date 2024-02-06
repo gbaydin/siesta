@@ -114,7 +114,7 @@ program SIESTA_QMMM
   character(len=2) , allocatable :: atsym(:)
 
   integer , pointer :: blocklist(:), qmstep(:), atxres(:)
-  real(dp), pointer :: rmm(:,:), rqm(:,:), rclas(:,:), fce_amber(:,:)
+  real(dp), pointer :: rclas(:,:), fce_amber(:,:)
 
   integer  :: na_qm, na_mm, natot, nfree, imm, nroaa, &
               totcoor, ncount, int_dummy, nrestr
@@ -190,8 +190,6 @@ program SIESTA_QMMM
   ! Read the number of species
   nspec = fdf_get( 'NumberOfSpecies', 0 )
   allocate( atsym(1) )
-  nullify( rqm )
-
   if ( has_qm ) then
     if ( nspec == 0) &
       call die("siesta-qmmm: You must specify the number of QM species.")
@@ -202,12 +200,11 @@ program SIESTA_QMMM
     deallocate( atsym )
     allocate( atsym(nspec) )
     allocate( qm_atoms(na_qm) )
-    call re_alloc( rqm   , 1, 3, 1, na_qm, 'rqm', 'siesta_qmmm' )
 
     write(6,*)
     write(6,"('read: ',73(1h*))")
 
-    call read_qm( na_qm, nspec, qm_atoms, rqm, atsym )
+    call read_qm( na_qm, nspec, qm_atoms, atsym )
     call memory( 'A', 'D', na_qm, 'siesta-qmmm' )
   else
     allocate( qm_atoms(1) )
@@ -225,9 +222,6 @@ program SIESTA_QMMM
   lattice_type = get_lattice_type( ucell )
 
   ! Read and assign Solvent variables
-  nullify( rmm )
-  call re_alloc( rmm, 1, 3, 1, na_mm, 'rmm', 'siesta_qmmm' )
-
   allocate( mm_connectivity(na_mm) )
   allocate( mm_atoms(na_mm) )
 
@@ -238,7 +232,7 @@ program SIESTA_QMMM
   if ( has_mm ) then
     call re_alloc( atxres, 1, 200000, 'atxres', 'siesta_qmmm')
     call mm_assign( na_qm, na_mm, nroaa, mm_atoms, mm_connectivity, &
-                    qm_atoms, rmm, rcorteqmmm, rcorteqm, rcortemm, sfc,    &
+                    qm_atoms, rcorteqmmm, rcorteqm, rcortemm, sfc,  &
                     radbloqmmm, atxres, ucell, lattice_type, mm_top )
 
     ! Substract the MM charge from the total charge in order to calculate the
@@ -260,7 +254,7 @@ program SIESTA_QMMM
     resonance(1)%weight = 1.0_dp
 
   else if ( has_qm .and. has_mm ) then
-    call get_numlink( na_qm, na_mm, rqm, rmm, mm_atoms, qm_atoms, &
+    call get_numlink( na_qm, na_mm, mm_atoms, qm_atoms, &
                       mm_top, debug, ucell, lattice_type )
     allocate( resonance(num_resonances) )
     resonance(1)%path   = './'
@@ -296,8 +290,8 @@ program SIESTA_QMMM
       call allocate_link_arrays()
 
       ! Sets parameters for all LinkAtoms
-      call link1( mm_connectivity, na_qm, na_mm, mm_atoms, qm_atoms, mm_top, &
-                  rqm, rmm, nspec, debug, ucell, lattice_type )
+      call link1( mm_connectivity, na_qm, na_mm, mm_atoms, qm_atoms, &
+                  mm_top, nspec, debug, ucell, lattice_type )
       call get_link_ff_parameters( na_mm, mm_atoms, mm_top )
       ! Sets to zero Em for HL and CQM
       do i = 1, numlink
@@ -315,15 +309,13 @@ program SIESTA_QMMM
 
   if ( has_qm ) then
     do i = 1, na_qm
-      rclas(1:3, i) = rqm(1:3, i)
+      rclas(1:3, i) = qm_atoms(i)%r(1:3)
     enddo
-    call de_alloc( rqm, 'rqm', 'siesta_qmmm' )
   endif
   if ( na_mm > 0 ) then
     do i = 1, na_mm
-      rclas(1:3,na_qm+i) = rmm(1:3,i)
+      rclas(1:3,na_qm+i) = mm_atoms(i)%r(1:3)
     enddo
-    call de_alloc( rmm, 'rmm', 'siesta_qmmm' )
   endif
 
   ! More initializations.
