@@ -12,14 +12,14 @@ contains
     use m_qmmm_fdf, only : chrlen_qmmm
     use precision , only : dp
     use parallel  , only : Node
-    use qmmm_write, only : filein
+    use qmmm_write, only : qmmm_files
     use units     , only : inquire_unit
 
     implicit none
     character(len=*), intent(out) :: sname
       !! System name.
 
-    character(len=20)  :: tstring, fileout, sname_default, slabel_default
+    character(len=20)  :: tstring, fdfout, sname_default, slabel_default
     character(len=150) :: line
     integer            :: count, length, lun, lun_tmp, lun_block_tmp, ios
     logical            :: debug_input, file_exists
@@ -37,7 +37,7 @@ contains
         write(6,'(a)') 'WARNING: Reading input from file QMMM_INPUT_DEBUG'
 
         call io_assign( lun )
-        filein = 'QMMM_INPUT_DEBUG'
+        qmmm_files%input = 'QMMM_INPUT_DEBUG'
         open( lun, file = 'QMMM_INPUT_DEBUG', form = 'formatted', status = 'old' )
         rewind( lun )
       else ! Read from standard input.
@@ -49,13 +49,14 @@ contains
           call system_clock( count )
           write( tstring, * ) count
 
-          filein = 'INPUT_TMP.' // adjustl( tstring )
-          inquire( file = filein, exist = file_exists )
+          qmmm_files%input = 'INPUT_TMP.' // adjustl( tstring )
+          inquire( file = qmmm_files%input, exist = file_exists )
 
           if ( .not. file_exists ) exit
         end do
 
-        open( lun_tmp, file = filein, form = 'formatted', status = 'replace' )
+        open( lun_tmp, file = qmmm_files%input, form = 'formatted', &
+              status = 'replace' )
         rewind( lun_tmp )
       endif
 
@@ -89,8 +90,8 @@ contains
         call io_close( lun_block_tmp )
       endif
 
-      fileout = 'fdf.log'
-      call fdf_init( trim(filein), fileout )
+      fdfout = 'fdf.log'
+      call fdf_init( trim(qmmm_files%input), fdfout )
       call fdf_set_unit_handler( inquire_unit )
 
       ! Defile Name of the system ...

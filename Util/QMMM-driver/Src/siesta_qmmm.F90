@@ -81,7 +81,7 @@ program SIESTA_QMMM
   use qmmm_reinit_m       , only : qmmm_reinit
   use qmmm_move_m         , only : qmmm_move
   use qmmm_timers         , only : qmmm_timer
-  use qmmm_write          , only : wri_set_filenames, write_energy, write_lab, &
+  use qmmm_write          , only : qmmm_files, write_energy, write_lab, &
                                    write_react_crd, write_pdbcrd, write_restr, &
                                    qmmm_write_forces, qmmm_write_stress_pressure
   use reinsert_atoms_m    , only : reinserting_atoms_in_box
@@ -96,9 +96,6 @@ program SIESTA_QMMM
   integer  :: i, ia, istep, ix, j, jx, nspec, step, iunit
   logical  :: foundxv, relaxd, has_qm, has_mm
   real(dp) :: alat
-
-  character(len=224):: siesta_qmmmslabel
-  character(len=40) :: siestaslabel
 
   ! These should probably have their initialisations elsewhere.
   integer :: restart_istep   = 0
@@ -179,16 +176,13 @@ program SIESTA_QMMM
   kcal = 1.602177E-19_dp * 6.02214E23_dp / 4184.0_dp
 
   call qmmm_reinit( sname )
-  siesta_qmmmslabel = slabel
-  call wri_set_filenames( siesta_qmmmslabel )
+  call qmmm_files%set_filenames( slabel )
 
   ! Read the number of QM atoms. Some of this options are re-read in SIESTA.
   na_qm = fdf_get( 'NumberOfAtoms', 0 )
   if ( na_qm == 0 ) then
     write(6,'(/a)') 'siesta-qmmm: Running with no QM atoms.'
     has_qm = .false.
-  else
-    siestaslabel = trim(siesta_qmmmslabel) // '.siesta'
   endif
 
   ! Read the number of species
@@ -416,7 +410,7 @@ program SIESTA_QMMM
   foundvat = .false.
   ! Read cell shape and atomic positions from a former run.
   if ( siesta_qmmm_usesavexv ) then
-    call qmmm_ioxv( siesta_qmmmslabel, 'r', int_dummy, restart_istep, na_u, &
+    call qmmm_ioxv( qmmm_files%slabel, 'r', int_dummy, restart_istep, na_u, &
                     ucell, vcell, xa, va, foundxv, foundvat )
     lattice_type = get_lattice_type(ucell)
   endif
@@ -426,7 +420,7 @@ program SIESTA_QMMM
 
   if ( has_qm .and. has_mm ) then ! Calculate Rcut & block list QM-MM
     call qmmm_lst_blk( na_qm, na_mm, nroaa, atxres, xa, rcorteqmmm, &
-                       radbloqmmm, mm_atoms, siesta_qmmmslabel )
+                       radbloqmmm, mm_atoms, qmmm_files%slabel )
   endif
 
   if ( (.not. opt_idyn ) .and. ( .not. fc_idyn ) .and. (.not. foundvat) ) then
@@ -531,12 +525,12 @@ program SIESTA_QMMM
     ! Write the 'siesta_qmmmslabel.siesta.fdf' file to be read by siesta
     ! as subroutine
     if ( launch_siesta_flag ) &
-      call write_lab( siestaslabel, na_qm, isa, rclas, coulombtype,   &
+      call write_lab( qmmm_files%qmlabel, na_qm, isa, rclas, coulombtype,   &
                       rcorteqmmm, rcorteqm, rcortemm )
 
     ! Set physical units for communication with siesta
     call siesta_units( 'Bohr', 'Ry' )
-    call create_fifos( siestaslabel )
+    call create_fifos( qmmm_files%qmlabel )
 
     write( 6,'(a)' ) &
       'siesta-qmmm: unit cell vectors (Ang) from siesta run:    '
@@ -609,9 +603,9 @@ program SIESTA_QMMM
       ! Calculate Energy and Forces using Siesta as Subroutine
       if ( has_qm ) then
         call qmmm_timer( 'Siesta', 1 )
-        call siesta_send_coordinates( siestaslabel, na_qm, xa, ucell, &
+        call siesta_send_coordinates( qmmm_files%qmlabel, na_qm, xa, ucell, &
                                       na_mm, mm_atoms, istep == fincoor )
-        call siesta_receive_forces( siestaslabel, na_qm, na_mm, Etots, &
+        call siesta_receive_forces( qmmm_files%qmlabel, na_qm, na_mm, Etots, &
                                     fa, stress )
         call qmmm_timer( 'Siesta', 2 )
         qmstep(istepconstr) = qmstep(istepconstr) + 1
@@ -812,7 +806,7 @@ program SIESTA_QMMM
         call write_energy( istep, dt, Etot, Ekinion, tempion, na_u, cfa )
 
         ! Save last atomic positions and velocities
-        call qmmm_ioxv( siesta_qmmmslabel, 'w', istep, int_dummy, na_u, ucell,&
+        call qmmm_ioxv( qmmm_files%slabel, 'w', istep, int_dummy, na_u, ucell,&
                         vcell, xa, va, foundxv, foundva )
 
         ! Write atomic constraints each step

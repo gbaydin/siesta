@@ -5,7 +5,6 @@ module qmmm_write
   use units    , only : Ang, eV
 
   implicit none
-  public :: wri_set_filenames
   public :: write_energy
   public :: write_react_crd
   public :: write_lab
@@ -16,42 +15,55 @@ module qmmm_write
   public :: qmmm_write_stress_pressure
 
   private
-  character(len=224) :: system_label
-    !! Backup of the system label to avoid multiple passes.
-  character(len=255) :: fname_ene
-    !! Energy and temperature output file.
-  character(len=255) :: fname_cpdb
-    !! PDB file when running restrained optimizations.
-  character(len=255) :: fname_cene
-    !! Energy output file when running restrained optimizations.
-  character(len=255) :: fname_pdbi
-    !! Initial structure PDB file.
-  character(len=255) :: fname_pdbl
-    !! Last structure PDB file.
-  character(len=255) :: fname_mcrd
-    !! MDCRD file with the trajectory.
-  character(len=255) :: fname_wrt
-    !! File to write constraints.
-  character(len=255), public :: filein
-    !! Input file (debug or standard input)
+  type, public :: file_names_t
+    !! Data structure to store filenames.
+    character(len=224) :: slabel
+      !! Backup of the system label to avoid multiple passes.
+    character(len=224) :: qmlabel
+      !! System label for the QM siesta program.
+    character(len=255) :: ene
+      !! Energy and temperature output file.
+    character(len=255) :: cpdb
+      !! PDB file when running restrained optimizations.
+    character(len=255) :: cene
+      !! Energy output file when running restrained optimizations.
+    character(len=255) :: pdbi
+      !! Initial structure PDB file.
+    character(len=255) :: pdbl
+      !! Last structure PDB file.
+    character(len=255) :: mcrd
+      !! MDCRD file with the trajectory.
+    character(len=255) :: wrt
+      !! File to write constraints.
+    character(len=255) :: input
+      !! Input file (debug or standard input)
+  contains
+    procedure :: set_filenames
+  end type file_names_t
+
+  type(file_names_t), public :: qmmm_files
+    !! Contains all filenames.
 contains
 
-  subroutine wri_set_filenames( slabel )
+  subroutine set_filenames( self, slabel )
     !! Sets filenames for all outputs in order to avoid re-setting
     !! them every time.
     implicit none
-    character(len=*)  , intent(in) :: slabel
+    character(len=*)   , intent(in) :: slabel
       !! System label (root name).
+    class(file_names_t), intent(inout) :: self
+      !! Data structure for filenames.
 
-    system_label = trim(slabel)
-    fname_ene    = trim(slabel) // '.ene'
-    fname_cpdb   = trim(slabel) // '.ctr.pdb'
-    fname_cene   = trim(slabel) // '.ctr.ene'
-    fname_pdbi   = trim(slabel) // '.init.pdb'
-    fname_mcrd   = trim(slabel) // '.mdcrd'
-    fname_pdbl   = trim(slabel) // '.last.pdb'
-    fname_wrt    = trim(slabel) // '.wrt'
-  end subroutine wri_set_filenames
+    self%slabel  = trim(slabel)
+    self%qmlabel = trim(slabel) // '.siesta'
+    self%ene     = trim(slabel) // '.ene'
+    self%cpdb    = trim(slabel) // '.ctr.pdb'
+    self%cene    = trim(slabel) // '.ctr.ene'
+    self%pdbi    = trim(slabel) // '.init.pdb'
+    self%mcrd    = trim(slabel) // '.mdcrd'
+    self%pdbl    = trim(slabel) // '.last.pdb'
+    self%wrt     = trim(slabel) // '.wrt'
+  end subroutine set_filenames
 
   subroutine write_energy( istp, dt, Epot, Ekin, temper, natoms, cfa )
     !! Writes energy contributions and temperature to a *.ene file.
@@ -82,7 +94,7 @@ contains
     cfmax = maxval( abs(cfa) )
 
     call io_assign( funit )
-    open( funit, file = fname_ene, form = 'formatted', position = 'append', &
+    open( funit, file = qmmm_files%ene, form = 'formatted', position = 'append', &
           status = 'unknown' )
 
     if ( opt_idyn .or. fc_idyn ) then
@@ -159,7 +171,7 @@ contains
 
       ! Writes initial PDB coords in .init.pdb file
       call io_assign( unitp )
-      open( unitp, file = fname_pdbi, form = 'formatted', status = 'unknown' )
+      open( unitp, file = qmmm_files%pdbi, form = 'formatted', status = 'unknown' )
       write( unitp, '(A,3(F9.3),3(F7.2),A)' ) 'CRYST1', &
         cell_a / Ang, cell_b / Ang, cell_c / Ang, &
         cell_alp, cell_bet, cell_gam, ' P 1           1'
@@ -197,10 +209,10 @@ contains
       call io_close( unitp )
 
       ! Writes in .crd file at begining
-      inquire( file = fname_mcrd, exist = foundc )
+      inquire( file = qmmm_files%mcrd, exist = foundc )
       if ( foundc ) then
         call io_assign( unitc )
-        open( unitc, file = fname_mcrd, status = 'old' )
+        open( unitc, file = qmmm_files%mcrd, status = 'old' )
         read( unitc, '(a30)', iostat = ios ) title
         if ( ios /= 0 ) &
           call die ('write_pdbcrd: Problem while reading from CRD file.' )
@@ -210,14 +222,14 @@ contains
         ch = title(1:4)
         if ( ch /= 'File' ) then
           call io_assign( unitc )
-          open( unitc, file = fname_mcrd, form = 'formatted', &
+          open( unitc, file = qmmm_files%mcrd, form = 'formatted', &
                 status = 'unknown' )
           write( unitc, '(20a)' ) 'File CRD'
           call io_close( unitc )
         endif
       else
         call io_assign( unitc )
-        open( unitc, file = fname_mcrd, form = 'formatted', &
+        open( unitc, file = qmmm_files%mcrd, form = 'formatted', &
               status = 'unknown' )
         write( unitc, '(20a)' ) 'File CRD'
         call io_close( unitc )
@@ -230,7 +242,7 @@ contains
     ! Writes in the .crd file if needed.
     if ( mod(istp, wricoord) == 0 ) then
       call io_assign( unitc )
-      open( unitc, file = fname_mcrd, form = 'formatted', position = 'append',&
+      open( unitc, file = qmmm_files%mcrd, form = 'formatted', position = 'append',&
             status = 'unknown' )
       write( unitc, '(10F8.3)' ) ( rclas(1:3,iat)   / Ang, iat = 1, natot ), &
                                  ( link_atoms(iat)%reson(1)%r(1:3), &
@@ -240,7 +252,7 @@ contains
 
     ! Writes current coordinates in PDB format on the .last.pdb file.
     call io_assign( unitl )
-    open( unitl, file = fname_pdbl, form = 'formatted', status = 'unknown' )
+    open( unitl, file = qmmm_files%pdbl, form = 'formatted', status = 'unknown' )
     write( unitl, '(A,3(F9.3),3(F7.2),A)' ) 'CRYST1', &
       cell_a / Ang, cell_b / Ang, cell_c / Ang, &
       cell_alp, cell_bet, cell_gam, ' P 1           1'
@@ -312,14 +324,14 @@ contains
 
     ! Writes .rce file
     call io_assign( funit )
-    open( funit, file = fname_cene, form = 'formatted', position = 'append', &
+    open( funit, file = qmmm_files%cene, form = 'formatted', position = 'append', &
           status = 'unknown' )
     write( funit, '(F10.4,2x,F14.7)' ) rtot, Etots / eV
     call io_close( funit )
 
     ! Writes .rcg file
     call io_assign( funit )
-    open( funit, file = fname_cpdb, form = 'formatted', position = 'append', &
+    open( funit, file = qmmm_files%cpdb, form = 'formatted', position = 'append', &
           status = 'unknown' )
     write( funit, '(A4,I7,2x,A2,2x,A4,A,I4,4x,3f8.3)' )
 
@@ -383,7 +395,7 @@ contains
     integer           , allocatable :: length(:)
 
     call io_assign( iunit )
-    open( iunit, file = filein )
+    open( iunit, file = qmmm_files%input )
     allocate( line(100000), length(100000) )
 
     iline = 1
@@ -570,7 +582,7 @@ contains
 
     if ( nrestr < 1 ) return
     call io_assign( unit )
-    open( unit, file = fname_wrt, form = 'formatted', position = 'append',&
+    open( unit, file = qmmm_files%wrt, form = 'formatted', position = 'append',&
           status = 'unknown' )
     write( unit, '(20f14.8)' ) rtot(1:nrestr)
     call io_close( unit )
