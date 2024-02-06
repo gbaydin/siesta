@@ -302,13 +302,14 @@ contains
     call io_close( funit )
   end subroutine write_react_crd
 
-  subroutine write_siesta_input( siestaslabel, na_qm, isa, rqm, coulombtype, &
+  subroutine write_siesta_input( siestaslabel, na_qm, qm_atoms, coulombtype, &
                                  rcut_qmmm, rcut_density, rcut_ew )
     !! Writes an additional fdf for SIESTA to read as an interface.
     use fdf                , only : fdf_deprecated, fdf_get
     use linkatoms          , only : numlink, link_atoms, &
                                     num_resonances, resonance
     use m_qmmm_fdf         , only : chrlen_qmmm, leqi
+    use mm_topology        , only : qm_atom_t
     use precision          , only : dp
     use sys                , only : die
 
@@ -317,9 +318,7 @@ contains
       !! Special filename for files read by siesta.
     integer          , intent(in) :: na_qm
       !! Number of QM atoms.
-    integer          , intent(in) :: isa(na_qm)
-      !! Species index for QM atoms.
-    real(dp)         , intent(in) :: rqm(3,na_qm)
+    type(qm_atom_t)  , intent(in) :: qm_atoms(na_qm)
       !! Atomic coordinates for the QM region.
     character(len=10), intent(in) :: coulombtype
       !! Either ewald or cut-off coulomb interaction types.
@@ -439,7 +438,8 @@ contains
           write( unit, '(a)' ) lineaux(1:length(iline))
           do iat = 1, na_qm
             iline = iline +1
-            write( iunit, '(1X,3F8.3,I4)' ) fscale * rqm(1:3,iat), isa(iat)
+            write( iunit, '(1X,3F8.3,I4)' ) &
+              fscale * qm_atoms(iat)%r(1:3), qm_atoms(iat)%spec
           enddo
 
           if ( numlink > 0 ) then

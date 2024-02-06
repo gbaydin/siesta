@@ -114,7 +114,7 @@ program SIESTA_QMMM
   character(len=2) , allocatable :: atsym(:)
 
   integer , pointer :: blocklist(:), qmstep(:), atxres(:)
-  real(dp), pointer :: rclas(:,:), fce_amber(:,:)
+  real(dp), pointer :: fce_amber(:,:)
 
   integer  :: na_qm, na_mm, natot, nfree, imm, nroaa, &
               totcoor, ncount, int_dummy, nrestr
@@ -304,19 +304,6 @@ program SIESTA_QMMM
 
   ! Allocation of solvent+solute variables
   natot = na_mm + na_qm
-  nullify( rclas )
-  call re_alloc( rclas, 1, 3, 1, natot, 'rclas', 'siesta_qmmm' )
-
-  if ( has_qm ) then
-    do i = 1, na_qm
-      rclas(1:3, i) = qm_atoms(i)%r(1:3)
-    enddo
-  endif
-  if ( na_mm > 0 ) then
-    do i = 1, na_mm
-      rclas(1:3,na_qm+i) = mm_atoms(i)%r(1:3)
-    enddo
-  endif
 
   ! More initializations.
   Elj   = 0.0_dp; Elink = 0.0_dp; Etots = 0.0_dp;
@@ -336,21 +323,20 @@ program SIESTA_QMMM
 
   ! Center system  to make the QM system to coincide with SIESTA QM grid.
   if ( has_qm .and. center_qm_system ) &
-    call centermol( na_qm, rclas, ucell, natot )
+    call centermol( na_qm, na_mm, qm_atoms, mm_atoms, ucell )
 
   ! Read fixed atom constraints
   nullify( blocklist )
   call re_alloc( blocklist, 1, natot, 'blocklist', 'siesta_qmmm')
   blocklist = 0
-  call qmmm_fixed1( na_qm, na_mm, natot, nroaa, rclas, &
-                    blocklist, mm_atoms, water )
+  call qmmm_fixed1( na_qm, na_mm, natot, nroaa, blocklist, mm_atoms, water )
 
   call reinserting_atoms_in_box( lattice_type, natot, na_qm, na_mm, &
-                                 mm_atoms, rclas, blocklist, ucell )
+                                 qm_atoms, mm_atoms, blocklist, ucell )
 
   ! Sets LinkAtoms positions
   if ( linkatom ) then
-    call link3( rclas, na_qm, natot, mm_top, ucell, lattice_type )
+    call link3( na_qm, na_mm, qm_atoms, mm_atoms, mm_top, ucell, lattice_type )
     ! Sets to zero pc and Em for MMLink
     do i = 1, numlink
       do j = 1, link_atoms(i)%num_mm
@@ -375,7 +361,7 @@ program SIESTA_QMMM
 
   ! Initialize missing stuff needed for Siesta-embedded routines.
   call libsiesta_init( na_qm, na_mm, numlink, num_resonances, qm_atoms, &
-                       rclas, link_atoms )
+                       mm_atoms, link_atoms )
 
   if ( natot /= na_u-numlink ) then
     write(*,*)'natot= '  , natot
@@ -469,7 +455,7 @@ program SIESTA_QMMM
 
   ! Sets LinkAtoms positions for new positions
   if ( linkatom .and. ( foundxv .or. foundcrd ) ) &
-    call link3( xa, na_qm, natot, mm_top, ucell, lattice_type )
+    call link3( na_qm, na_mm, qm_atoms, mm_atoms, mm_top, ucell, lattice_type )
 
   ! Dump initial coordinates to output
   if ( writeipl ) then
@@ -519,7 +505,7 @@ program SIESTA_QMMM
     ! Write the 'siesta_qmmmslabel.siesta.fdf' file to be read by siesta
     ! as subroutine
     if ( launch_siesta_flag ) &
-      call write_siesta_input( qmmm_files%qmlabel, na_qm, isa, rclas, &
+      call write_siesta_input( qmmm_files%qmlabel, na_qm, qm_atoms, &
                                coulombtype, rcorteqmmm, rcorteqm, rcortemm )
 
     ! Set physical units for communication with siesta
@@ -532,7 +518,6 @@ program SIESTA_QMMM
     write( 6,'(3f12.6)' ) ucell(1,2) / Ang, ucell(2,2) / Ang, ucell(3,2) / Ang
     write( 6,'(3f12.6)' ) ucell(1,3) / Ang, ucell(2,3) / Ang, ucell(3,3) / Ang
   endif
-  call de_alloc( rclas, 'rclas', 'siesta_qmmm' )
 
   call qmmm_timer( 'Setup', 2 )
 
@@ -586,7 +571,7 @@ program SIESTA_QMMM
       ! is not compatible with the reinsertion of atoms
       if ( actualiz .and. (.not. therm_idyn) ) &
         call reinserting_atoms_in_box( lattice_type, na_u, na_qm, na_mm, &
-                                       mm_atoms, xa, blocklist, ucell )
+                                       qm_atoms, mm_atoms, blocklist, ucell )
 
 
       if ( has_qm .and. has_mm .and. actualiz ) &
@@ -786,7 +771,8 @@ program SIESTA_QMMM
                            nspec, atsym, qm_atoms, mm_atoms, ucell )
 
         istep_mv = istep ! Used only since qmmm_move uses istep as "inout".
-        call qmmm_move( istep_mv, relaxd ) ! Move atoms
+         ! Move atoms, i.e. update coordinates.
+        call qmmm_move( istep_mv, relaxd, na_qm, na_mm,qm_atoms, mm_atoms )
         if ( (.not. opt_idyn) .and. (.not. fc_idyn) ) then
           write(6,'(/,a,f12.6)') 'siesta-qmmm: Kinetic Energy (eV):', &
                                   Ekinion / eV
@@ -813,7 +799,8 @@ program SIESTA_QMMM
 
         ! Calculation Hlink's New positions
         if ( has_qm .and. has_mm .and. linkatom ) &
-          call link3( xa, na_qm, na_u, mm_top, ucell, lattice_type )
+          call link3( na_qm, na_mm, qm_atoms, mm_atoms, mm_top, ucell, &
+                      lattice_type )
 
       enddo ! imm
 

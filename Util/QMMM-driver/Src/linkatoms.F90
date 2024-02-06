@@ -1390,18 +1390,19 @@ contains
   end subroutine link2
 
   ! calculates HL position
-  subroutine link3( rclas, na_qm, natot, mm_top, cell, lattice_type )
+  subroutine link3( na_qm, na_mm, qm_atoms, mm_atoms, mm_top, cell, latt_type )
     use functions  , only : norm_v2
-    use mm_topology, only : fftopology
+    use mm_topology, only : fftopology, mm_atom_t, qm_atom_t
     use qmmm_pbc   , only : pbc_displ_vector, reccel
     use units      , only : Ang
 
-    type(fftopology), intent(in) :: mm_top
     integer  , intent(in) :: na_qm
-    integer  , intent(in) :: natot
+    integer  , intent(in) :: na_mm
+    type(qm_atom_t) , intent(in) :: qm_atoms(na_qm)
+    type(mm_atom_t) , intent(in) :: mm_atoms(na_mm)
+    type(fftopology), intent(in) :: mm_top
     real(dp) , intent(in) :: cell(3,3)
-    real(dp) , intent(in) :: rclas(3,natot)
-    character, intent(in) :: lattice_type
+    character, intent(in) :: latt_type
 
     integer resonance_id, i, at_id(2), k
     real(dp) :: dist, rlink2qm, kcell(3,3), dr(3)
@@ -1412,10 +1413,10 @@ contains
     do resonance_id = 1, num_resonances
     do i = 1, numlink
       at_id(1) = link_atoms(i)%qm(1)
-      at_id(2) = na_qm + link_atoms(i)%mm(1)
+      at_id(2) = link_atoms(i)%mm(1)
 
-      dr(:) = rclas(:,at_id(2)) - rclas(:,at_id(1))
-      call pbc_displ_vector( lattice_type, cell, kcell, dr )
+      dr(:) = mm_atoms(at_id(2))%r(:) - qm_atoms(at_id(1))%r(:)
+      call pbc_displ_vector( latt_type, cell, kcell, dr )
       dist = norm_v2( dr )
       dr(:) = dr(:) / dist
 
@@ -1428,7 +1429,8 @@ contains
         rlink2qm = link_atoms(i)%reson(resonance_id)%bond_r * Ang
       endif
 
-      link_atoms(i)%reson(resonance_id)%r(:) = rclas(:,at_id(1)) + rlink2qm * dr(:)
+      link_atoms(i)%reson(resonance_id)%r(:) = &
+        qm_atoms(at_id(1))%r(:) + rlink2qm * dr(:)
     enddo
     enddo
   end subroutine link3

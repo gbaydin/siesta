@@ -10,8 +10,8 @@ module qmmm_struct_init_m
   public :: qmmm_struct_init
 
 contains
-  subroutine qmmm_struct_init( na_qm, na_mm, numlink, nreso, qm_atoms, rclas, &
-                               link_atoms )
+  subroutine qmmm_struct_init( na_qm, na_mm, numlink, nreso, qm_atoms, &
+                               mm_atoms, link_atoms )
     use alloc         , only : re_alloc, de_alloc
     use atomlist      , only : elem, iza
     use atm_types     , only : nspecies
@@ -23,7 +23,7 @@ contains
     use m_ioxv        , only : ioxv, xv_file_read
     use m_mpi_utils   , only : broadcast
     use m_steps       , only : inicoor, fincoor
-    use mm_topology   , only : qm_atom_t
+    use mm_topology   , only : qm_atom_t, mm_atom_t
     use parallel      , only : IOnode
     use precision     , only : dp
     use siesta_cml    , only : cml_p, cmlStartModule, cmlAddMolecule, mainXML,&
@@ -44,8 +44,8 @@ contains
       !! Number of resonances.
     type(qm_atom_t), intent(in) :: qm_atoms(na_qm)
       !! QM atoms.
-    real(dp), intent(in) :: rclas(3,na_mm+na_qm)
-      !! Positions for QM and MM atoms.
+    type(mm_atom_t), intent(in) :: mm_atoms(na_mm)
+      !! MM atoms.
     type(link_atom_t), intent(in) :: link_atoms(numlink)
       !! Positions for linkatoms.
 
@@ -75,7 +75,16 @@ contains
       call re_alloc( xa, 1, 3, 1, na_u, 'xa', 'struct_init' )
       call re_alloc( isa, 1, na_u, 'isa', 'struct_init' )
 
-      xa(1:3,1:na_u-numlink) = rclas(1:3,1:na_u-numlink)
+      if ( na_qm > 0 ) then
+        do ia = 1, na_qm
+          xa(1:3,ia) = qm_atoms(ia)%r(:)
+        enddo
+      endif
+      if ( na_mm > 0 ) then
+        do ia = 1, na_mm
+          xa(1:3,ia+na_qm) = mm_atoms(ia)%r(:)
+        enddo
+      endif
       if ( numlink > 0 ) then
         do ia = 1, numlink
           xa(1:3,na_u-numlink+ia) = &

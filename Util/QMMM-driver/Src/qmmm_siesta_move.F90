@@ -11,8 +11,9 @@ module qmmm_move_m
   public :: qmmm_move
 contains
 
-  subroutine qmmm_move( istep, relaxd )
+  subroutine qmmm_move( istep, relaxd, na_qm, na_mm, qm_atoms, mm_atoms )
     use atomlist            , only : iza, amass
+    use mm_topology         , only : mm_atom_t, qm_atom_t
     use m_energies          , only : Ekinion
     use m_mpi_utils         , only : barrier
     use m_check_walltime    , only : check_walltime
@@ -52,6 +53,14 @@ contains
       !! Current MD step.
     logical, intent(out)   :: relaxd
       !! Whether the current structure is relaxed or not.
+    integer, intent(in) :: na_qm
+      !! Number of QM atoms.
+    integer, intent(in) :: na_mm
+      !! Number of MM atoms.
+    type(qm_atom_t), intent(inout) :: qm_atoms(na_qm)
+      !! Information for QM atoms.
+    type(mm_atom_t), intent(inout) :: mm_atoms(na_mm)
+      !! Information for MM atoms.
 
     integer            :: ix, iadispl, ixdispl
     real(dp)           :: P_int, tp_pr, eff_stress(3,3)
@@ -267,6 +276,13 @@ contains
     case default
       call die( 'siestaqmmm: Wrong MD type of run.' )
     end select
+
+    do ix = 1, na_qm
+      qm_atoms(ix)%r(:) = xa(:,ix)
+    enddo
+    do ix = 1, na_mm
+      mm_atoms(ix)%r(:) = xa(:,ix+na_qm)
+    enddo
 
     ! Output memory use at the end of this geometry step
     if ( cml_p ) call cmlEndStep( mainXML )

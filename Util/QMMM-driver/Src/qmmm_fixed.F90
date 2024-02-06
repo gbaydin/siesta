@@ -63,8 +63,7 @@ module qmmm_constraints
   logical :: first_call = .true.
 contains
 
-  subroutine qmmm_fixed1( na_qm, na_mm, natot, nroaa, rclas, blocklist, &
-                          mm_atoms, wat )
+  subroutine qmmm_fixed1( na_qm, na_mm, natot, nroaa, blocklist, mm_atoms, wat )
     !! Reads the constrained atom block.
     use alloc     , only : re_alloc, de_alloc
     use functions , only : dist2_v2
@@ -83,8 +82,6 @@ contains
       !! Total (QM+MM) mumber of atoms.
     integer         , intent(in)  :: nroaa
       !! Total number of MM residues.
-    real(dp)        , intent(in)  :: rclas(3,natot)
-      !! Atomic positions.
     type(mm_atom_t) , intent(in)  :: mm_atoms(na_mm)
       !! Index of the residue containing a given atom.
     logical         , intent(out) :: wat
@@ -240,7 +237,9 @@ contains
         nullify( r_bak )
         call re_alloc( r_bak, 1, 3, 1, na_mm, 'r_bak', 'qmmm_fixed1' )
 
-        r_bak(1:3,1:na_mm) = rclas(1:3,na_qm+1:natot) / Ang
+        do iat = 1, na_mm
+          r_bak(1:3,iat) = mm_atoms(iat)%r(1:3) / Ang
+        enddo
         cqm   = 0.0_dp
         icont = 0
 
