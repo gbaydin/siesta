@@ -339,9 +339,9 @@ contains
   end subroutine write_react_crd
 
   subroutine write_lab( siestaslabel, na_qm, isa, rqm, coulombtype, rcut_qmmm, &
-                        rcut_density, rcut_ew, do_smooth, smooth_l, electr_l )
+                        rcut_density, rcut_ew )
     !! Writes an additional fdf for SIESTA to read as an interface.
-    use fdf                , only : fdf_string
+    use fdf                , only : fdf_deprecated, fdf_get
     use linkatoms          , only : numlink, link_atoms, &
                                     num_resonances, resonance
     use m_qmmm_fdf         , only : chrlen_qmmm, leqi
@@ -365,12 +365,6 @@ contains
       !! Cut-off radius for partial charge-density point proximity.
     real(dp)         , intent(in) :: rcut_ew
       !! Cut-off radius for Ewald direct summations.
-    logical          , intent(in) :: do_smooth
-      !! Whether we are using a smoothing potential.
-    real(dp)         , intent(in) :: smooth_l
-      !! Smoothing region length when using smoothing potentials.
-    real(dp)         , intent(in) :: electr_l
-      !! Electrode region length when using smoothing potentials.
 
     character(len=10)  :: chsn
     character(len=11)  :: chsl, chmdx
@@ -382,7 +376,8 @@ contains
     character(len=150) :: lineaux
     character(len=255) :: fileout
     integer            :: iline, ivec, iat, nlines, unit, iunit, ireson, ios
-    real(dp)           :: fscale
+    logical            :: do_smooth
+    real(dp)           :: fscale, electr_l, smooth_l
 
     character(len=150), allocatable :: line(:)
     integer           , allocatable :: length(:)
@@ -405,7 +400,7 @@ contains
     call io_close( iunit )
 
     ! Format of atomic coordinates
-    acf = fdf_string( 'AtomicCoordinatesFormat', 'Ang' )
+    acf = fdf_get( 'AtomicCoordinatesFormat', 'Ang' )
 
     fscale = 1.0_dp
     if ( leqi(acf, 'NotScaledCartesianBohr') .or. leqi(acf, 'Bohr') ) then
@@ -427,6 +422,19 @@ contains
       write( 6, "('read: ',73(1h*))")
       call die( 'Wrong coordinates unit.' )
     endif
+
+    ! Variables related to the smooth of the MM potential. This are kept here
+    ! only for backwards compatibility.
+    call fdf_deprecated('SmoothPotential','QMMM.SmoothElectrode')
+    call fdf_deprecated('ElectrodeLength','QMMM.SmoothElectrode.Electrode')
+    call fdf_deprecated('SmoothLength'   ,'QMMM.SmoothElectrode.Smooth')
+
+    do_smooth = fdf_get( 'SmoothPotential', .false. )
+    do_smooth = fdf_get( 'QMMM.SmoothElectrode', do_smooth )
+    electr_l  = fdf_get( 'ElectrodeLength', 5.0_dp, 'Bohr' )
+    electr_l  = fdf_get( 'QMMM.SmoothElectrode.Electrode', electr_l, 'Bohr' )
+    smooth_l  = fdf_get( 'SmoothLength'   , 5.0_dp, 'Bohr' )
+    smooth_l  = fdf_get( 'QMMM.SmoothElectrode.Smooth', smooth_l, 'Bohr' )
 
     do ireson = 1, num_resonances
       fileout = trim( trim(resonance(ireson)%path) // siestaslabel ) // '.fdf'

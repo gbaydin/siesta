@@ -88,23 +88,23 @@ program SIESTA_QMMM
   use restr_subs          , only : restr_read, restr_calc, restr_update
   use siesta_qmmm_options , only : mneigh_freq, center_qm_system, opt_idyn,    &
                                    siesta_qmmm_usesavexv, fc_idyn, therm_idyn, &
-                                   read_siesta_qmmm_options, mmsteps, wricoord
+                                   read_siesta_qmmm_options, mmsteps, wricoord,&
+                                   launch_siesta_flag
   implicit none
 
   ! General variables.
   integer  :: i, ia, istep, ix, j, jx, nspec, step, iunit
   logical  :: foundxv, relaxd, has_qm, has_mm
-  real(dp) :: alat, volume, electrode_length, smooth_length
+  real(dp) :: alat
 
   character(len=224):: siesta_qmmmslabel
   character(len=40) :: siestaslabel
 
   ! These should probably have their initialisations elsewhere.
   integer :: restart_istep   = 0
-  logical :: smoothpotential = .false.
 
   real(dp)  :: volcel
-  external  :: memory
+  external  :: memory, volcel
 
   ! MM-related general variables
   type(fftopology) :: mm_top
@@ -340,20 +340,6 @@ program SIESTA_QMMM
   free      = fdf_get( 'FreeEnergy'    , .false.   )
   writeipl  = fdf_get( 'WriteIniParLas', .false. )
 
-  ! Variables related to the smooth of the MM potential
-  call fdf_deprecated('SmoothPotential','QMMM.SmoothElectrode')
-  call fdf_deprecated('ElectrodeLength','QMMM.SmoothElectrode.Electrode')
-  call fdf_deprecated('SmoothLength'   ,'QMMM.SmoothElectrode.Smooth')
-
-  smoothpotential  = fdf_get( 'SmoothPotential', .false. )
-  smoothpotential  = fdf_get( 'QMMM.SmoothElectrode', smoothpotential )
-  electrode_length = fdf_get( 'ElectrodeLength', 5.0_dp, 'Bohr' )
-  electrode_length = fdf_get( 'QMMM.SmoothElectrode.Electrode', &
-                              electrode_length, 'Bohr' )
-  smooth_length    = fdf_get( 'SmoothLength'   , 5.0_dp, 'Bohr' )
-  smooth_length    = fdf_get( 'QMMM.SmoothElectrode.Smooth', &
-                              smooth_length, 'Bohr' )
-
   ! Read simulation data
   call read_siesta_qmmm_options( )
 
@@ -544,9 +530,9 @@ program SIESTA_QMMM
 
     ! Write the 'siesta_qmmmslabel.siesta.fdf' file to be read by siesta
     ! as subroutine
-    call write_lab( siestaslabel, na_qm, isa, rclas, coulombtype,   &
-                    rcorteqmmm, rcorteqm, rcortemm, smoothpotential,&
-                    smooth_length, electrode_length )
+    if ( launch_siesta_flag ) &
+      call write_lab( siestaslabel, na_qm, isa, rclas, coulombtype,   &
+                      rcorteqmmm, rcorteqm, rcortemm )
 
     ! Set physical units for communication with siesta
     call siesta_units( 'Bohr', 'Ry' )
@@ -785,13 +771,12 @@ program SIESTA_QMMM
 
         ! Compute kinetic contribution to stress
         kin_stress(1:3,1:3) = 0.0_dp
-        volume = volcel(ucell)
-        volume_of_some_cell = volume
+        volume_of_some_cell = volcel(ucell)
         do ia = 1, na_u
         do jx = 1, 3
         do ix = 1, 3
           kin_stress(ix,jx) = kin_stress(ix,jx) - &
-              amu * amass(ia) * va(ix,ia) * va(jx,ia) / volume
+              amu * amass(ia) * va(ix,ia) * va(jx,ia) / volume_of_some_cell
         enddo
         enddo
         enddo
