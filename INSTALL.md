@@ -711,6 +711,11 @@ It exposes the Lua language for scripting capabilities.
 - `WITH_FLOOK=ON|OFF` to enable, disable support respectively.
   Defaults to `ON` if found.
 
+If you already have an installation of lua that is compatible with flook,
+you can set the `LUA_DIR` environment variable to the directory containing
+`lib/liblua.*`. Then, flook will not compile its own version of lua and
+will use the provided one.
+
 #### Wannier90 "wrapper-library" interface
 
 Turn on the `WITH_WANNIER90` option and use an *environment* variable `WANNIER90_PACKAGE`
