@@ -1,4 +1,3 @@
-
 # Define the root folder of flook
 set(FLOOK_ROOT "$ENV{FLOOK_ROOT}" CACHE FILEPATH "flook installation path")
 
@@ -53,6 +52,20 @@ macro(flook_add_dependencies)
   target_link_libraries(flook::flook INTERFACE ${_flook_lib_readline})
   message(CHECK_PASS "Found library [readline]: ${_flook_lib_readline}")
 
+  # If the environment variable LUA_DIR is defined, flook will not compile
+  # lua, and will not include it in libflookall. Therefore, we need to
+  # explicitly include it.
+  if(DEFINED ENV{LUA_DIR})
+    message(CHECK_START "Searching for library [lua]")
+    find_library(_flook_lib_lua lua
+      DOC "Searching for lua library (dependency on flook)"
+      REQUIRED
+      PATHS ENV LUA_DIR
+      PATH_SUFFIXES lib lib64
+    )
+    target_link_libraries(flook::flook INTERFACE ${_flook_lib_lua})
+    message(CHECK_PASS "Found library [lua]: ${_flook_lib_lua}")
+  endif()
 endmacro()
 
 
