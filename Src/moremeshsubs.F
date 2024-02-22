@@ -5,22 +5,29 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-
-C This file contains module moreMeshSubs. It defines and handles
-C different parallel mesh distributions.
-C
-C Written by Rogeli Grima (BSC) Dec.2007
-C
-C Includes the following subroutines connected to the mesh :
-C
-C initMeshDistr     = Precompute a new data distribution for the grid mesh
-C                     to be used in Hamiltonian construction.
-C setMeshDistr      = Select a mesh distribution and set the grid sizes.
-C distMeshData      = Move data from one data distribution to another.
-C allocASynBuffer   = Allocate buffer for asynchronous
-C                     communications if necessary
-C
       MODULE moreMeshSubs
+        !! This module defines and handles different parallel mesh
+        !! distributions. It contains routines to pre-compute, select and move
+        !! data between distributions: uniform, quadratic and linear.
+        !!
+        !! Written by Rogeli Grima (BSC) Dec.2007.
+        !!
+        !! The current implementation allows different distributions to use
+        !! different mesh-sub-divisions. This may be handy for external
+        !! libraries. However, it is not fully implemented. Currently one cannot
+        !! change between a SEQUENTIAL and CLUSTER distribution if they have
+        !! different nsm values. It also won't work for KEEP with different nsm
+        !! in clustered mode since there may be overlaps where the clustering of
+        !! values is not complete.
+        !!
+        !! Nick Papior, June 2020.
+        !
+        ! initMeshDistr: Precompute a new data distribution for the grid mesh.
+        !                to be used in Hamiltonian construction.
+        ! setMeshDistr: Select a mesh distribution and set the grid sizes.
+        ! distMeshData: Move data from one data distribution to another.
+        ! allocASynBuffer: Allocate buffer for asynchronous communications if
+        !                  necessary
       use precision, only : grid_p, dp, i8b
       use parallel,  only : node, Nodes, ProcessorY
       use sys,       only : die
@@ -30,119 +37,134 @@ C
 #endif
       implicit none
 
-      PUBLIC :: initMeshDistr, setMeshDistr, allocExtMeshDistr
-      PUBLIC :: allocIpaDistr, distMeshData, resetMeshDistr
+      public :: initMeshDistr
+      public :: setMeshDistr
+      public :: allocExtMeshDistr
+      public :: allocIpaDistr
+      public :: distMeshData
+      public :: resetMeshDistr
 #ifdef MPI
-      PUBLIC :: initMeshExtencil, distExtMeshData, gathExtMeshData
+      public :: initMeshExtencil
+      public :: distExtMeshData
+      public :: gathExtMeshData
 #endif
-      PUBLIC :: allocASynBuffer
-!     Symbolic names for parallel mesh distributions
+      public :: allocASynBuffer
 
-      integer, parameter, public :: UNIFORM = 1
+      ! Symbolic names for parallel mesh distributions
+      integer, parameter, public :: UNIFORM   = 1
+        !! Identifier for uniform distribution.
       integer, parameter, public :: QUADRATIC = 2
-      integer, parameter, public :: LINEAR = 3
+        !! Identifier for quadratic distribution.
+      integer, parameter, public :: LINEAR    = 3
+        !! Identifier for linear distribution.
 
-! Nick Papior, June 2020.
-! The current implementation allows different distributions
-! to use different mesh-sub-divisions. This may be handy for
-! external libraries. However, it is not fully implemented.
-! Currently one cannot change between a SEQUENTIAL and CLUSTER
-! distribution if they have different nsm values.
-! It also won't work for KEEP with different nsm in clustered
-! mode since there may be overlaps where the clustering of values
-! is not complete.
-!
-!     Symbolic names for "reord"-type operations
-!
+
+      ! Symbolic names for "reord"-type operations.
       integer, parameter, public :: TO_SEQUENTIAL = +1
+        !! Convert current distribution to sequential.
       integer, parameter, public :: TO_CLUSTER = -1
+        !! Convert current distribution to clustered.
       integer, parameter, public :: KEEP       =  0
+        !! Keep current distribution as it is.
 
-      PRIVATE
-
+      private
       interface initMeshDistr
+        !! Interface for mesh distribution initialization, using either a
+        !! workload array or by explicitely setting the limits for the
+        !! distribution.
         module procedure initMeshDistr_wload
         module procedure initMeshDistr_explicit
       end interface initMeshDistr
 
       interface distMeshData
-        module procedure distMeshData_rea, distMeshData_int
+        !! Interface for mesh data distribution considering double precision
+        !! reals and integers.
+        module procedure distMeshData_rea
+        module procedure distMeshData_int
       end interface distMeshData
 
-!     Private type to hold mesh distribution data
-      TYPE meshDisType
-      integer           :: nMesh(3)      ! Number of mesh div. in each axis
-      integer,  pointer :: box(:,:,:)    ! Mesh box bounds of each node:
-                                         ! box(1,iAxis,iNode)=lower bounds
-                                         ! box(2,iAxis,iNode)=upper bounds
-      ! Number of mesh-subdivisions for this particular distribution
-      ! Added to be able to distribute an nsm > 1 %box, %nMesh distribution
-      ! to another  nsm == 1 %box, %nMesh distribution
-      ! Effectively this simply propagates to the boxintersection
-      ! and other related routines which uses the full grid.
-      ! There are some restrictions on the kind of redistributions
-      ! this code can handle.
-      ! Currently this should be enforced:
-      !   in_distr%nsm == out_distr%nsm:
-      !     *any* redistribution may be used
-      !   in_distr%nsm /= out_distr%nsm:
-      !     one may *only* redistribute SEQUENTIAL data
-      !     AND thus one *should* also use KEEP in such calls.
-      !     If data in clustered form needs to change nsm
-      !     it needs to do 2 redistributions:
-      !       1. TO_SEQUENTIAL
-      !       2. KEEP
-      integer :: nsm
-      integer,  pointer :: indexp(:)
-      integer,  pointer :: idop(:)
-      real(dp), pointer :: xdop(:,:)
-      integer,  pointer :: ipa(:)
-      END TYPE meshDisType
+      type meshDisType
+        !! Private type to hold mesh distribution data
+        integer :: nMesh(3)
+          !! Number of mesh divisions across each axis.
+        integer,  pointer :: box(:,:,:)
+          !! Mesh box bounds of each node: box(1,iAxis,iNode) are the lower
+          !! bounds and box(2,iAxis,iNode) are the upper bounds.
+        integer :: nsm
+          !! Number of mesh-subdivisions for this particular distribution. Added
+          !! to be able to distribute an nsm > 1 %box, %nMesh distribution to
+          !! another  nsm == 1 %box, %nMesh distribution.
+          !!
+          !! Effectively this simply propagates to the boxintersection  and
+          !! other related routines which uses the full grid. There are some
+          !! restrictions on the kind of redistributions this code can handle.
+          !!
+          !! Currently this should be enforced:
+          !!   in_distr%nsm == out_distr%nsm:
+          !!      *any* redistribution may be used
+          !!   in_distr%nsm /= out_distr%nsm:
+          !!  one may *only* redistribute SEQUENTIAL data
+          !!  AND thus one *should* also use KEEP in such calls.
+          !!    If data in clustered form needs to change nsm
+          !!     it needs to do 2 redistributions:
+          !!    1. TO_SEQUENTIAL
+          !!       2. KEEP
+        integer,  pointer :: indexp(:)
+        integer,  pointer :: idop(:)
+        real(dp), pointer :: xdop(:,:)
+        integer,  pointer :: ipa(:)
+      end type meshDisType
 
-!     Private type to hold communications to move data from one
-!     distribution to another
-      TYPE meshCommType
-      integer          :: ncom    ! Number of needed communications
-      integer, pointer :: src(:)  ! Sources of communications
-      integer, pointer :: dst(:)  ! Destination of communications
-      END TYPE meshCommType
+      type meshCommType
+        !! Private type to hold communications to move data from one
+        !! distribution to another.
+        integer          :: ncom
+          !! Number of needed communications.
+        integer, pointer :: src(:)
+          !! Sources of communications
+        integer, pointer :: dst(:)
+          !! Destination of communications
+      end type meshCommType
 
-C ----------------------------------------------------------------------
-C moreMeshSubs variables
-C ----------------------------------------------------------------------
-C character    moduName  : Name of the module
-C integer      maxDistr  : Maximum number of data distribution that
-C                          can be handled.
-C integer      gp        : Alias of the grid precision
-C meshDisType  meshDistr : Contains information of the several data
-C                          distributions
-C meshCommType meshCommu : Contains all the communications to move among
-C                          the several data distributions
-C meshCommType exteCommu : Contains all the needed communications to
-C                          compute the extencil
-C ----------------------------------------------------------------------
       character(len=*),      parameter :: moduName = 'moreMeshSubs'
+        !! Name of the module, used in message/printing routines.
       integer,               parameter :: maxDistr = 5
+        !! Maximum number of data distributions that can be handled.
       integer,               parameter :: gp = grid_p
+        !! Alias of the grid precision.
       type(meshDisType),  target, save :: meshDistr(maxDistr)
+        !! Contains information of the several data distributions.
       type(meshCommType), target, save ::
      &                   meshCommu((maxDistr*(maxDistr-1))/2)
+        !! Contains all the communications to move among  the several data
+        !! distributions.
       type(meshCommType), target, save :: exteCommu(maxDistr,3)
+        !! Contains all the needed communications to compute the extencil.
 
       real(grid_p),            pointer :: tSBuff(:)
+        !! Buffer to send information.
       real(grid_p),            pointer :: tRBuff(:)
+        !! Buffer to receive information.
       integer                          :: tBuffSize = 0
+        !! Size of the buffer used in snd/recv.
       integer,                 pointer :: send_rq(:)
+        !! Send requests, a handle generated by MPI to identify a communication.
       integer,                 pointer :: recv_rq(:)
+        !! Recv requests, a handle generated by MPI to identify a communication.
 
 #ifdef MPI
       type wloadBOX
-        integer                 :: box(2,3), rbox(2,3)
+        !! Internal type for workload boxes.
+        integer                 :: box(2,3)
+        integer                 :: rbox(2,3)
         integer(i8b)            :: total
-        integer(i8b),   pointer :: x(:), y(:), z(:)
-        type(wloadBOX), pointer :: sb1, sb2
+        integer(i8b),   pointer :: x(:)
+        integer(i8b),   pointer :: y(:)
+        integer(i8b),   pointer :: z(:)
+        type(wloadBOX), pointer :: sb1
+        type(wloadBOX), pointer :: sb2
         integer,        pointer :: wload(:)
-        CONTAINS
+      contains
         procedure :: INIT  => InitWload
         procedure :: FREE  => FreeWload
         procedure :: CUT   => CutWload
@@ -155,8 +177,9 @@ C ----------------------------------------------------------------------
         integer               :: box(2,3)
         integer               :: np
         integer(i8b)          :: gwload
-        type(recBox), pointer :: sb1, sb2
-        CONTAINS
+        type(recBox), pointer :: sb1
+        type(recBox), pointer :: sb2
+      contains
         procedure :: INIT => InitRecBox
         procedure :: FREE => FreeRecBox
         procedure :: recSplit
