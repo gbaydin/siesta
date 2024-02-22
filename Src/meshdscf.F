@@ -49,8 +49,8 @@
 
       subroutine resetDscfPointers( )
         !! Resets all of this module's pointers.
-      use alloc, only : de_alloc
-      use m_dscfComm, only: resetdscfComm
+      use alloc     , only : de_alloc
+      use m_dscfComm, only : resetdscfComm
       implicit none
       call resetdscfComm( )
       call de_alloc( listdl,    'listdl',    'meshdscf' )
@@ -74,8 +74,8 @@
       use meshphi,      only : endpht, lstpht
       use parallel,     only : Node, Nodes
       use parallelsubs, only : GlobalToLocalOrb, WhichNodeOrb
-      use precision
-      use alloc
+      use precision   , only : dp
+      use alloc       , only : re_alloc, de_alloc
       use m_dscfComm,   only : dscfcomm, CommWaitRcv, CommWaitSnd,
      &                         DCtotal, DCmaxnd, DCncom, DCpid,
      &                         DCsnd, DCrcv, DCreq,
@@ -350,13 +350,15 @@
         !! point-to-point communications. These have been precomputed in
         !! dscfComm.
         !! Written by Rogeli Grima (BSC) Dec.2007
-      use precision
-      use alloc,        only : re_alloc, de_alloc
+      use precision   , only : dp
+      use alloc       , only : re_alloc, de_alloc
 #ifdef MPI
       use mpi_siesta
-      use parallel,     only : Node, Nodes
+      use parallel    , only : Node, Nodes
       use parallelsubs, only : WhichNodeOrb, GlobalToLocalOrb
-      use m_dscfComm
+      use m_dscfComm  , only : DCself, DCPid, DCinvp, DCncom, DCmaxnd,
+     &                         DCrcv, DCsnd, DCrce, DCsne, DCreq,
+     &                         CommWaitSnd
 #endif
       implicit none
 
@@ -510,14 +512,16 @@
         !! point-to-point communications. These have been precomputed in
         !! dscfComm.
         !! Written by Rogeli Grima (BSC) Dec.2007
-      use precision
-      use alloc, only: re_alloc, de_alloc
+      use precision   , only : dp
+      use alloc       , only : re_alloc, de_alloc
 #ifdef MPI
       use mpi_siesta
-      use parallel,     only : Node, Nodes
+      use parallel    , only : Node, Nodes
       use parallelsubs, only : WhichNodeOrb, GlobalToLocalOrb,
      &                         LocalToGlobalOrb
-      use m_dscfComm
+      use m_dscfComm  , only : DCself, DCPid, DCinvp, DCncom, DCmaxnd,
+     &                         DCrcv, DCsnd, DCrce, DCsne, DCreq,
+     &                         CommWaitRcv
 #endif
 
       implicit none
@@ -680,14 +684,16 @@ C         Asynchronous receive: Process data in the next loop
         !! dscfComm.
         !! Written by Rogeli Grima (BSC) Dec.2007
 
-      use precision
-      use alloc, only: re_alloc, de_alloc
+      use precision   , only : dp
+      use alloc       , only : re_alloc, de_alloc
 #ifdef MPI
       use mpi_siesta
-      use parallel,     only : Node, Nodes
+      use parallel    , only : Node, Nodes
       use parallelsubs, only : WhichNodeOrb, GlobalToLocalOrb,
      &                         LocalToGlobalOrb
-      use m_dscfComm
+      use m_dscfComm  , only : DCself, DCPid, DCinvp, DCncom, DCmaxnd,
+     &                         DCrcv, DCsnd, DCrce, DCsne, DCreq,
+     &                         CommWaitRcv
 #endif
 
       implicit none
