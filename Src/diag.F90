@@ -126,7 +126,7 @@ contains
 #ifdef MPI
     
     ! Create a new context
-    iCTXT = MPI_Comm_World
+    iCTXT = MPI_Comm_World%mpi_val
     nr = 1
     nc = Nodes
     call blacs_gridinit( iCTXT, 'C', nr, nc )
@@ -207,7 +207,7 @@ contains
     if ( present(iC) ) then
        call descinit(desc,N,N,BlockSize,BlockSize,0,0,iC,NR,ierr)
     else
-       if ( iCTXT < 0 ) iCTXT = MPI_Comm_World
+       if ( iCTXT < 0 ) iCTXT = MPI_Comm_World%mpi_val
        call descinit(desc,N,N,BlockSize,BlockSize,0,0,iCTXT,NR,ierr)
     end if
     if ( ierr /= 0 ) &

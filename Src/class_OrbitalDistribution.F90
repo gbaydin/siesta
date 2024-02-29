@@ -29,7 +29,8 @@
 !            Node = nNode(GOrb)
 
   module class_OrbitalDistribution
-  
+    use mpi_siesta, only: MPI_comm, MPI_Comm_Null
+    
   implicit none
 
   character(len=*), parameter :: mod_name="class_OrbitalDistribution"
@@ -40,7 +41,7 @@
      !------------------------
      character(len=256)   :: name = "null OrbitalDistribution"
      !------------------------
-     integer  :: comm = -1       ! MPI communicator
+     type(MPI_comm)  :: comm = MPI_Comm_Null       ! MPI communicator
      integer  :: node = -1       ! MPI rank in comm  (my_proc)
      integer  :: nodes = 0       ! MPI size of comm  (nprocs)
      integer  :: node_io = -1    ! Node capable of IO
@@ -120,7 +121,7 @@
      !........................................
      type (OrbitalDistribution), intent(inout) :: this
      integer, intent(in)                       :: Blocksize
-     integer, intent(in)                       :: Comm
+     type(MPI_comm), intent(in)                :: Comm
      character(len=*), intent(in), optional :: name
 
      integer :: error
@@ -179,7 +180,7 @@
         endif
         nl = this%data%nroc_proc(lNode)
 #ifdef MPI
-      else if ( this%data%Comm == MPI_Comm_Self ) then ! globalized local distribution
+      else if (comms_are_identical(this%data%Comm, MPI_Comm_Self)) then ! globalized local distribution
 
          ! No matter the node, it is the same orbital
          ! The interface for creating such an orbital distribution
@@ -245,7 +246,7 @@
         endif
         ig = this%data%nl2g(il)
 #ifdef MPI
-      else if ( this%data%Comm == MPI_Comm_Self ) then ! globalized local distribution
+      else if ( comms_are_identical(this%data%Comm, MPI_Comm_Self) ) then ! globalized local distribution
 
          ! No matter the node, it is the same orbital
          ! The interface for creating such an orbital distribution
@@ -286,7 +287,7 @@
 
      integer :: lNode
      integer :: LBlock, LEle, GBlock, OrbCheck
-
+     
      lNode = this%data%node
      if ( present(Node) ) lNode = Node
 
@@ -305,7 +306,7 @@
         ! if (ng2p(ig)) < 0 then il = -that, else 0
         ! Example:  0 0 1 1 2 2 -1 -2 4 4 5 5 0 0 1 1 2 2 -3 -4 5 5 ..... (nb=2, np=6)
 #ifdef MPI
-      else if ( this%data%Comm == MPI_Comm_Self ) then ! globalized local distribution
+      else if (comms_are_identical(this%data%Comm, MPI_Comm_Self)) then ! globalized local distribution
 
          ! No matter the node, it is the same orbital
          ! The interface for creating such an orbital distribution
@@ -365,7 +366,7 @@
         ! if (ng2p(ig)) < 0 then il = -that, else 0
         ! Example:  0 0 1 1 2 2 -1 -2 4 4 5 5 0 0 1 1 2 2 -3 -4 5 5 ..... (nb=2, np=6)
 #ifdef MPI
-      else if ( this%data%Comm == MPI_Comm_Self ) then ! globalized local distribution
+      else if (comms_are_identical(this%data%Comm, MPI_Comm_Self)) then ! globalized local distribution
 
          ! No matter the node, it is the same orbital
          ! The interface for creating such an orbital distribution
@@ -396,7 +397,7 @@
    ! distribution
    function comm_(this) result(comm)
      type(OrbitalDistribution), intent(in) :: this
-     integer :: comm
+     type(MPI_comm)                        :: Comm
      comm = this%data%comm
    end function comm_
    
@@ -665,5 +666,22 @@
 !     End of INDXG2L
 ! 
       END function indxg2l
+
+      function comms_are_identical(comm1, comm2) result (identical)
+        use mpi_siesta, only: MPI_IDENT, MPI_Comm_compare, MPI_Comm
+
+        logical :: identical
+        type(MPI_Comm), intent(in) :: comm1, comm2
+
+        integer :: comparison_result, ierr
+
+        identical = .false.
+        call MPI_Comm_compare(comm1, comm2, comparison_result, ierr)
+        if (ierr /= 0 ) then
+           return
+        endif
+
+        identical = comparison_result == MPI_IDENT
+      end function comms_are_identical
 
 end module class_OrbitalDistribution

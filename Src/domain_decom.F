@@ -220,7 +220,8 @@ C     Local variables
      &                                 nnzG, nnzL
       integer,              pointer :: nuos(:)
 #ifdef MPI
-      integer                       :: MPIerror, Status(MPI_Status_Size)
+      integer                       :: MPIerror
+      type(MPI_Status)              :: Status
 #endif
 
       if (node.eq.0) then
@@ -732,7 +733,8 @@ C       reschedule the communications in order to minimize the time
       integer,     pointer :: linvp(:), lbinvp(:), lbsize(:), iia(:),
      &                        jja(:)
 #ifdef MPI
-      integer              :: MPIerror, Status(MPI_Status_Size)
+      integer              :: MPIerror
+      type(MPI_Status)     :: Status
 #endif
 
       nullify(dd_nnode)
@@ -1007,7 +1009,8 @@ C       Receive Data from process 0
       integer,     pointer :: ja(:), ia(:), jndx(:)
       real(dp),    pointer :: M(:), an(:)
 #ifdef MPI
-      integer              :: MPIerror, Status(MPI_Status_Size)
+      integer              :: MPIerror
+      type(MPI_Status)     :: Status
 #endif
       integer              :: ival(1)
       complex              :: cval(1)

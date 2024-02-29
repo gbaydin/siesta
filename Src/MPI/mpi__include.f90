@@ -19,7 +19,7 @@
 !
 
 !        INCLUDE 'mpif.h'
-        use mpi
+        use mpi_f08
         IMPLICIT NONE
         public :: mpi_real
         public :: mpi_complex

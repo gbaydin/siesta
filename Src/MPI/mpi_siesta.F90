@@ -33,7 +33,7 @@ MODULE MPI_SIESTA
 #else /* NO_MPI_INTERFACES */
 ! Removed interfaces and timing versions of the MPI routines.
   !  USE MPI__INCLUDE, true_MPI_Comm_World => MPI_Comm_World
-  use mpi, true_MPI_Comm_World => MPI_Comm_World
+  use mpi_f08, true_MPI_Comm_World => MPI_Comm_World
 #endif /* NO_MPI_INTERFACES */
 
   ! The reason to define true_MPI_Comm_World as a pointer to the
@@ -55,18 +55,18 @@ MODULE MPI_SIESTA
   ! for which only a subset of processors carry out the core Siesta operations
   ! that have hard-wired references to mpi_comm_world
   
-  integer, public :: MPI_Comm_World = true_MPI_Comm_World
-  integer, public :: MPI_Comm_DFT = true_MPI_Comm_World
+  TYPE(mpi_comm), public :: MPI_Comm_World = true_MPI_Comm_World
+  TYPE(mpi_comm), public :: MPI_Comm_DFT = true_MPI_Comm_World
 
   public    :: true_MPI_Comm_World
 
 
 #ifdef GRID_SP
-        integer, parameter :: MPI_grid_real   = MPI_real
+        TYPE(mpi_datatype) :: MPI_grid_real   = MPI_real
 #elif defined(GRID_DP)
-        integer, parameter :: MPI_grid_real   = MPI_double_precision
+        TYPE(mpi_datatype) :: MPI_grid_real   = MPI_double_precision
 #else
-        integer, parameter :: MPI_grid_real   = MPI_double_precision
+        TYPE(mpi_datatype) :: MPI_grid_real   = MPI_double_precision
 #endif
 
 !
