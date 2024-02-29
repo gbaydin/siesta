@@ -99,9 +99,13 @@ list(
 
 add_executable(unfold "${sources}")
 
+
+# Putting the MPI dependency first seems to fix some issues (see Src/CMakeLists).
+
 target_link_libraries(
   unfold
   PRIVATE
+  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
   $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   ${PROJECT_NAME}-libsys
   ${PROJECT_NAME}-libncps
@@ -110,7 +114,6 @@ target_link_libraries(
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
-  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
   $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
   $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK

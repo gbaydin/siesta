@@ -576,8 +576,17 @@ target_compile_definitions(libsiesta
 # 2. xmlf90 after libpsml works
 # 3. removing xmlf90 works, since libpsml depends on xmlf90 (see top-level CMakeLists.txt)
 # Huh..?
+#
+# A similar issue arises when the NetCDF installation is compiled with MPI capability. The
+# order of the mpi_siesta (or MPI::MPI_Fortran in general) and the NetCDF targets is significant.
+# For example, in CINECA with intel-oneapi-mpi and the GNU compiler, if NetCDF comes first the
+# intel-specific 'include' directory is put first in the '-I' list by CMake, instead of the
+# 'include/gfortran/<version-number>' directory. Putting the MPI dependency first seems to fix
+# the issue.
+#
 target_link_libraries(libsiesta
   PUBLIC
+  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
   $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
   $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   # Internal projects
@@ -589,7 +598,6 @@ target_link_libraries(libsiesta
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
-  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
   # Optional dependencies
   $<$<BOOL:${WITH_FLOOK}>:flook::flook>
   $<$<BOOL:${WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
