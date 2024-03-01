@@ -5,7 +5,7 @@ module m_os
 
 #ifdef MPI
   use mpi_siesta, only : MPI_Bcast, MPI_Comm_World, MPI_Logical
-  use mpi_siesta, only : MPI_AllReduce, MPI_LAnd
+  use mpi_siesta, only : MPI_AllReduce, MPI_LAnd, MPI_Comm
 #endif
   
   implicit none
@@ -23,13 +23,14 @@ contains
     
     character(len=*), intent(in) :: file
     logical, intent(in), optional :: Bcast ! whether it should be b-casted
-    integer, intent(in), optional :: Comm ! the communicator (default World)
+    type(MPI_Comm), intent(in), optional  :: Comm ! the communicator (default World)
     logical, intent(in), optional :: all ! whether all Nodes sees the file
     logical :: exist
     
 #ifdef MPI
     logical :: all_exist
-    integer :: MPIerror, Com
+    integer :: MPIerror
+    type(MPI_Comm) :: Com
 #endif
 
     ! Now we have all required information
@@ -68,14 +69,15 @@ contains
 
     character(len=*), intent(in) :: dir
     logical, intent(in), optional :: Bcast ! whether it should be b-casted
-    integer, intent(in), optional :: Comm ! the communicator (default World)
+    type(MPI_Comm), intent(in), optional  :: Comm ! the communicator (default World)
     logical, intent(in), optional :: all ! whether all Nodes sees the file
     logical :: exist
     
     integer :: ldir
 #ifdef MPI
     logical :: all_exist
-    integer :: MPIerror, Com
+    integer :: MPIerror
+    type(MPI_Comm) :: Com
 #endif
 
     ! A directory of length 0 is the "top" directory,
