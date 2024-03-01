@@ -19,6 +19,7 @@ module io_sparse_m
   use mpi_siesta, only : MPI_Integer, MPI_Double_Precision
   use mpi_siesta, only : MPI_Success, MPI_Status_Size
   use mpi_siesta, only : MPI_STATUSES_IGNORE
+  use mpi_siesta, only : MPI_Comm, MPI_Status
 #endif
 
   implicit none 
@@ -176,8 +177,8 @@ contains
     integer, intent(inout) :: gncol(no)
 
     integer, pointer :: ncol(:)
-    integer :: lNode, comm
-
+    integer :: lNode
+    type(MPI_Comm) :: comm
     ! grab ncol
     call attach(sp,n_col=ncol)
 
@@ -293,7 +294,8 @@ contains
   !   - comm
   !     dist_comm(dit), otherwise MPI_COMM_WORLD
   subroutine parallel_default_args(comm, lNode, dit, ldit, Bcast, lBcast)
-    integer, intent(out) :: comm, lNode
+    integer, intent(out) :: lNode
+    type(MPI_Comm) :: comm
     type(OrbitalDistribution), intent(in), optional :: dit
     logical, intent(out), optional :: ldit
     logical, intent(in), optional :: Bcast
@@ -342,6 +344,7 @@ contains
     end if
 
 #else
+    ! FIXME
     ! Not used, or needed in serial compilations
     comm = -1
     if ( present(ldit) ) ldit = .false.
@@ -382,7 +385,8 @@ contains
     integer, pointer :: l_col(:) => null()
 
     integer :: io, n_nzs, ind, nl, n, i, nb
-    integer :: lNode, comm
+    integer :: lNode
+    type(MPI_Comm) :: comm
     logical :: ldit, lBcast
     integer, pointer :: lgncol(:) => null()
 #ifdef MPI
@@ -637,12 +641,14 @@ contains
     integer, pointer :: ncol(:), l_col(:) => null()
 
     integer :: lno, no, io, max_n, ind, n, i, nb
-    integer :: comm, lNode
+    integer :: lNode
+    type(MPI_Comm) :: comm
     logical :: ldit
 #ifdef MPI
     integer, allocatable :: ibuf(:)
     integer :: gio
-    integer :: BNode, MPIerror, MPIstatus(MPI_STATUS_SIZE)
+    integer :: BNode, MPIerror
+    type(MPI_Status) :: MPIstatus
 #endif
 
     ! Get the sparsity sizes
@@ -792,7 +798,8 @@ contains
     integer, pointer :: lgncol(:) => null(), ncol(:)
 
     integer :: io, lno, no, ind, n_nzs, n, i, nb
-    integer :: comm, lNode
+    integer :: lNode
+    type(MPI_Comm) :: comm
     logical :: ldit, lBcast
 #ifdef MPI
     real(dp), allocatable :: buf(:)
@@ -951,13 +958,15 @@ contains
     integer, pointer :: lgncol(:) => null(), ncol(:)
 
     integer :: io, lno, no, ind, n, i, nb
-    integer :: comm, lNode
+    integer :: lNode
+    type(MPI_Comm) :: comm
     logical :: ldit
 #ifdef MPI
     real(dp), allocatable :: buf(:)
     integer, allocatable :: ibuf(:)
     integer :: gio, max_n
-    integer :: BNode, MPIerror, MPIstatus(MPI_STATUS_SIZE)
+    integer :: BNode, MPIerror
+    type(MPI_Status) :: MPIstatus
 #endif
 
     dit => dist(dSp1D)
@@ -1082,13 +1091,15 @@ contains
     integer, pointer :: lgncol(:) => null(), ncol(:)
 
     integer :: io, lno, no, ind, n, i, nb
-    integer :: comm, lNode
+    integer :: lNode
+    type(MPI_Comm) :: comm
     logical :: ldit
 #ifdef MPI
     real(dp), allocatable :: buf(:)
     integer, allocatable :: ibuf(:)
     integer :: gio, max_n
-    integer :: BNode, MPIerror, MPIstatus(MPI_STATUS_SIZE)
+    integer :: BNode, MPIerror
+    type(MPI_Status) :: MPIstatus
 #endif
 
     dit => dist(dSp1D)
@@ -1225,7 +1236,8 @@ contains
     integer, pointer :: lgncol(:) => null(), ncol(:)
 
     integer :: lno, no, n_nzs, sp_dim
-    integer :: lNode, comm
+    integer :: lNode
+    type(MPI_Comm) :: comm
     logical :: ldit, lBcast
 #ifdef MPI
     integer :: MPIerror
@@ -1490,7 +1502,8 @@ contains
     integer, pointer :: lgncol(:) => null(), ncol(:)
 
     integer :: lno, no, n_nzs, sp_dim, dim2
-    integer :: comm, lNode
+    integer :: lNode
+    type(MPI_Comm) :: comm
     logical :: ldit
 
     dit => dist(dSp2D)
@@ -1520,7 +1533,8 @@ contains
     subroutine write_sp_dim1()
       integer :: io, s, ind, n, i, nb
 #ifdef MPI
-      integer :: BNode, MPIerror, MPIstatus(MPI_STATUS_SIZE)
+      integer :: BNode, MPIerror
+      type(MPI_Status) :: MPIstatus
       real(dp), allocatable :: buf(:)
       integer, allocatable :: ibuf(:)
       integer :: gio, max_n
@@ -1628,7 +1642,8 @@ contains
     subroutine write_sp_dim2()
       integer :: io, ind, n, i, nb
 #ifdef MPI
-      integer :: BNode, MPIerror, MPIstatus(MPI_STATUS_SIZE)
+      integer :: BNode, MPIerror
+      type(MPI_Status) :: MPIstatus
       real(dp), allocatable :: buf(:)
       integer, allocatable :: ibuf(:)
       integer :: gio, max_n
@@ -1746,7 +1761,8 @@ contains
     integer, pointer :: lgncol(:) => null(), ncol(:)
 
     integer :: lno, no, n_nzs, sp_dim, dim2
-    integer :: comm, lNode
+    integer :: lNode
+    type(MPI_Comm) :: comm
     logical :: ldit
 
     dit => dist(dSp2D)
@@ -1776,7 +1792,7 @@ contains
     subroutine write_sp_dim1()
       integer :: io, s, ind, n, i, nb
 #ifdef MPI
-      integer :: MPIstatus(MPI_STATUS_SIZE)
+      type(MPI_Status) :: MPIstatus
       real(dp), allocatable :: buf(:)
       integer, allocatable :: ibuf(:)
       integer :: gio, max_n
@@ -1883,7 +1899,7 @@ contains
     subroutine write_sp_dim2()
       integer :: io, ind, n, i, nb
 #ifdef MPI
-      integer :: MPIstatus(MPI_STATUS_SIZE)
+      type(MPI_Status) :: MPIstatus
       real(dp), allocatable :: buf(:)
       integer, allocatable :: ibuf(:)
       integer :: gio, max_n
