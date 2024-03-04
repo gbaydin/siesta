@@ -1,4 +1,4 @@
-! Module for easy reading of sparsity patterns and 
+! Module for easy reading of sparsity patterns and
 ! data distributed in sparsity patterns.
 
 ! Ideally all IO routines should utilize these routines
@@ -22,7 +22,7 @@ module io_sparse_m
   use mpi_siesta, only : MPI_Comm, MPI_Status, MPI_Request
 #endif
 
-  implicit none 
+  implicit none
 
   private
 
@@ -204,9 +204,9 @@ contains
 
     subroutine collect()
       integer :: gio, n, io, nb
-      integer, allocatable :: ibuf(:)
+      type(MPI_Request), allocatable :: ibuf(:)
       integer :: BNode, MPIerror
-    
+
       nb = count_blocks(dit,no)
       allocate(ibuf(nb))
 
@@ -259,7 +259,7 @@ contains
 
         ! Get number of consecutive orbitals
         n = count_consecutive(dit,no,gio)
-      
+
         if ( BNode == lNode ) then
           ! copy over to global array
           io = index_global_to_local(dit,gio,lNode)
@@ -273,7 +273,7 @@ contains
         call MPI_IBcast(gncol(gio), n, MPI_Integer, &
             BNode, comm, ibuf(nb), MPIerror)
         gio = gio + n
-        
+
       end do
 
       if ( nb > 0 ) then
@@ -283,7 +283,7 @@ contains
 
     end subroutine broadcast
 #endif
-    
+
   end subroutine Node_Sp_gncol
 
 
@@ -312,7 +312,7 @@ contains
 
     ! Default to not use a distribution, nor b-casting
     ldit = present(dit)
-    
+
     if ( present(lBcast) ) then
       lBcast = .false.
       if ( present(Bcast) ) lBcast = Bcast
@@ -321,7 +321,7 @@ contains
       if ( lBcast ) then
         ldit = .false.
       end if
-      
+
     end if
 
     ! Now parse options
@@ -340,7 +340,7 @@ contains
 
       ! get node from the communicator
       call MPI_Comm_rank(comm, lNode, ierr)
-      
+
     end if
 
 #else
@@ -360,7 +360,7 @@ contains
   ! as populated.
   ! If dist is supplied it will distribute
   ! the sparsity pattern as supplied (this implies Bcast = .true.)
-  ! Else if Bcast is true it will b-cast the sparsity 
+  ! Else if Bcast is true it will b-cast the sparsity
   ! pattern fully.
   subroutine io_read_Sp(iu, no, sp, tag, dit, Bcast, gncol)
 
@@ -390,7 +390,8 @@ contains
     logical :: ldit, lBcast
     integer, pointer :: lgncol(:) => null()
 #ifdef MPI
-    integer, allocatable :: ibuf(:)
+    type(MPI_Request), allocatable :: ibuf(:)
+    integer, allocatable :: ibuf2(:) ! ibuf was reused for this in the old version
     integer :: gio, max_n
     integer :: MPIerror, BNode
 #endif
@@ -407,7 +408,7 @@ contains
         allocate(lgncol(no))
       end if
 
-      ! First read in number of non-zero 
+      ! First read in number of non-zero
       ! entries per orbital
       read(iu) lgncol
 
@@ -431,7 +432,7 @@ contains
       ! distribute ncol
       gio = 1
       nb = 0
-      do while ( gio <= no ) 
+      do while ( gio <= no )
 
         BNode = node_handling_element(dit,gio)
 
@@ -494,8 +495,8 @@ contains
     !>
     !> At this point we have distributed ncol
     !> Now distribute the index pointer
-    !> 
-    
+    !>
+
     ! Allocate (local) pointer
     allocate(l_ptr(nl))
 
@@ -517,7 +518,7 @@ contains
       ! We have a distributed read
       if ( lNode == 0 ) then
         max_n = max_consecutive_sum(dit,no,lgncol)
-        allocate(ibuf(max_n))
+        allocate(ibuf2(max_n))
       else
         allocate(ibuf(nb))
       end if
@@ -526,7 +527,7 @@ contains
       gio = 1
       ind = 0
       nb = 0
-      do while ( gio <= no ) 
+      do while ( gio <= no )
 
         BNode = node_handling_element(dit,gio)
 
@@ -560,11 +561,11 @@ contains
 
           i = 0
           do io = gio , gio + n - 1
-            read(iu) ibuf(i+1:i+lgncol(io))
+            read(iu) ibuf2(i+1:i+lgncol(io))
             i = i + lgncol(io)
           end do
 
-          call MPI_Send(ibuf(1), i, MPI_Integer, &
+          call MPI_Send(ibuf2(1), i, MPI_Integer, &
               BNode, gio, comm, MPIerror)
 
         end if
@@ -575,14 +576,13 @@ contains
 
       if ( lNode == 0 ) then
         if ( .not. present(gncol) ) deallocate(lgncol)
+        deallocate(ibuf2)
       else
         if ( nb > 0 ) then
           call MPI_WaitAll(nb,ibuf,MPI_STATUSES_IGNORE,MPIerror)
         end if
+        deallocate(ibuf)
       end if
-
-      ! Clean up memory
-      deallocate(ibuf)
 
     else if ( lBcast ) then
 
@@ -608,7 +608,7 @@ contains
         ind = ind + ncol(io)
       end do
 
-#ifdef MPI       
+#ifdef MPI
     end if
 #endif
 
@@ -861,7 +861,7 @@ contains
       end if
 
       ! Loop size
-      gio = 1 
+      gio = 1
       ind = 0
       nb = 0
       do while ( gio <= no )
@@ -972,7 +972,7 @@ contains
     dit => dist(dSp1D)
     sp => spar(dSp1D)
     call attach(sp,nrows=lno,nrows_g=no,n_col=ncol)
-    
+
     ! Get default parameters
     call parallel_default_args(comm, lNode, dit, ldit)
 
@@ -1052,7 +1052,7 @@ contains
       if ( .not. present(gncol) ) deallocate(lgncol)
       if ( lNode == 0 ) then
         deallocate(buf)
-      else 
+      else
         ! Wait for the last one to not send
         ! two messages with the same tag...
         if ( nb > 0 ) then
@@ -1143,7 +1143,7 @@ contains
       ! Write the data...
       gio = 1
       ind = 0
-      nb = 0 
+      nb = 0
       do while ( gio <= no )
 
         BNode = node_handling_element(dit,gio)
@@ -1185,7 +1185,7 @@ contains
       if ( .not. present(gncol) ) deallocate(lgncol)
       if ( lNode == 0 ) then
         deallocate(buf)
-      else 
+      else
         ! Wait for the last one to not send
         ! two messages with the same tag...
         if ( nb > 0 ) then
@@ -1382,7 +1382,7 @@ contains
 #endif
       else if ( lNode == 0 ) then
 
-        do s = 1 , dim2 
+        do s = 1 , dim2
           ind = 0
           do io = 1 , no
             read(iu) a(ind+1:ind+ncol(io),s)
@@ -1393,7 +1393,7 @@ contains
       end if
 
     end subroutine read_sp_dim1
-  
+
     subroutine read_sp_dim2()
       integer :: io, ind, n, i, nb
 #ifdef MPI
@@ -1417,7 +1417,7 @@ contains
         end if
 
         ! Read sparse blocks and distribute
-        gio = 1 
+        gio = 1
         ind = 0
         nb = 0
         do while ( gio <= no )
@@ -1481,10 +1481,10 @@ contains
       end if
 
     end subroutine read_sp_dim2
-    
+
   end subroutine io_read_d2D
 
-  
+
   subroutine io_write_d2D(iu, dSp2D, gncol)
 
     use class_dSpData2D
@@ -1742,7 +1742,7 @@ contains
 
   end subroutine io_write_d2D
 
-  
+
   subroutine io_write_r2D(iu, dSp2D, gncol)
 
     use precision, only: psp => sp
