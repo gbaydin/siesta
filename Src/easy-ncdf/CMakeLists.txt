@@ -7,6 +7,24 @@ add_library(
   netcdf_ncdf.F90
   )
 
+if(WITH_NCDF_PARALLEL)
+  target_compile_definitions(
+  "${PROJECT_NAME}-libncdf"
+  PRIVATE
+  NCDF_PARALLEL
+  )
+
+# Note that libncdf uses the MPI module directly, through 'use mpi'
+# This dependency has been put first to avoid problems with some
+# MPI installations (e.g. when using oneapi-mpi with the GNU compiler in CINECA)
+
+target_link_libraries(
+   ${PROJECT_NAME}-libncdf
+   PRIVATE
+   MPI::MPI_Fortran
+)
+endif()
+
 target_link_libraries(
    ${PROJECT_NAME}-libncdf
    # 'PUBLIC' to bring in fdict
@@ -21,12 +39,5 @@ target_include_directories(
   ${CMAKE_CURRENT_BINARY_DIR}
 )
 
-if(WITH_NCDF_PARALLEL)
-  target_compile_definitions(
-  "${PROJECT_NAME}-libncdf"
-  PRIVATE
-  NCDF_PARALLEL
-  )
-endif()
 
 
