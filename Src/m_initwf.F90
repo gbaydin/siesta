@@ -202,7 +202,7 @@ module m_initwf
           do io=1,no_u
             occup(io,ispin,ik)=.false.
             if(dabs(qo(io,ispin,ik)-2.0d0*kpoint_scf%w(ik)/nspin).le.    &
-               1.0d-2*dabs(2.0d0**kpoint_scf%w(ik)/nspin))  then
+               1.0d-2*dabs(2.0d0*kpoint_scf%w(ik)/nspin))  then
               nocc(ispin)=nocc(ispin)+1
               nocck(ik,ispin)=nocck(ik,ispin)+1
 !             Accounting the number of electrons corresponding the states being marked
