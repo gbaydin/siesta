@@ -8,7 +8,7 @@
 
 program unfold
 
-! Reads the .fdf, .ion, .HSX, .EIG and .psf files of a SIESTA calculation and 
+! Reads the .fdf, .ion, .HSX, .EIG and .psf files of a SIESTA calculation and
 ! generates unfolded and refolded bands. See Util/Unfolding/README for details.
 ! Ref: "Band unfolding made simple", S.G.Mayo and J.M.Soler, Dic.2018
 !       arXiv:1812.03925          ( https://arxiv.org/abs/1812.03925 )
@@ -23,6 +23,7 @@ program unfold
   use basis_types,  only: basis_parameters, initialize
   use basis_io,     only: read_basis_ascii
   use cellsubs,     only: reclat, volcel
+  use chemical,     only: read_chemical_types
   use fdf
   use hsx_m,        only: hsx_t, read_hsx_file
   use m_array,      only: array_copy
@@ -108,7 +109,7 @@ program unfold
 !--------------------
 
   call unfold_set_handlers()
-  
+
 ! Initialize MPI
 #ifdef MPI
   call MPI_Init( ierr )
@@ -126,7 +127,7 @@ program unfold
   if (myNode == 0) then
      call fdf_init( fileOutput='unfold.fdflog', unitInput=5 )
   endif
-#ifdef MPI      
+#ifdef MPI
   call broadcast_fdf_struct(0,mpi_comm_world)
 #endif
 
@@ -167,6 +168,7 @@ program unfold
   ! Read atomic basis
   if (myNode==0) then
     print*,'unfold: reading atomic orbitals'
+    call read_chemical_types( )
     allocate(basis_parameters(nsp))
     do isp=1,nsp
       call initialize(basis_parameters(isp))
@@ -214,7 +216,7 @@ program unfold
   if (myNode==0) then
     print*,'unfold: nr,dr,rc=',nr,dr,rc
     print*,'unfold: nq,dq,qc=',nq,dq,qc
-    if (nq .gt. maxnq) & 
+    if (nq .gt. maxnq) &
           call die('unfold ERROR: parameter maxnq is too small')
     print'(a,/,(2i4,f12.6))','unfold: isp,io,rc=', &
       ((isp,io,rcut(isp,io),io=1,nofis(isp)),isp=1,nsp)
@@ -379,7 +381,7 @@ program unfold
   nq = 0
   lastq(0) = 0
   label = ' '
-  
+
   do while( fdf_bline(bfdf,pline) ) ! bline and pline refer to text lines, not q lines
 
     nn = fdf_bnnames(pline)
@@ -409,7 +411,7 @@ program unfold
         enddo
         nq = nq+nqline
         if(nn .gt. 0) label(nq) = fdf_bnames(pline,1)
-      endif 
+      endif
 
       lastq(npaths) = nq
     else
@@ -462,7 +464,7 @@ program unfold
   notSuperCell = .not.all(abs(cellRatio-nint(cellRatio))<tolSuperCell)
   if (myNode==0) print'(a,l,a,/,(3f12.6))', &
     'unfold: notSuperCell= ',notSuperCell,'   cellRatio=',cellRatio
-  
+
   ! Set some constants
   ii = cmplx(0,1,dp)
   nlm = (lmax+1)**2
@@ -491,7 +493,7 @@ program unfold
 
   call re_alloc( h,   1,nou, 1,noul,          myName//'h'   )
   call re_alloc( s,   1,nou, 1,noul,          myName//'s'   )
-  call re_alloc( psi, 1,nou, 1,noul,          myName//'psi' ) 
+  call re_alloc( psi, 1,nou, 1,noul,          myName//'psi' )
   call re_alloc( eb,  1,nou,                  myName//'eb'  )
 
   ! Main loops on unfolded band paths and q vectors along them
@@ -523,7 +525,7 @@ program unfold
             qx = matmul(qg,ucell)/(2*pi)   ! qg in mesh coords: qg=matmul(rcell,qx)
             kq = matmul(rcell,qx-nint(qx)) ! q+g translated to FBZ of SC, i.e. kq=k+g-G
           endif
-          gq = qg-kq                       ! supercell G vector 
+          gq = qg-kq                       ! supercell G vector
           do ispin = 1,nspin
 
             if (ig==1 .or. notSuperCell) then
@@ -615,7 +617,7 @@ program unfold
     enddo ! iq
 
 if (myNode==0) print*,'unfold: end of main loop'
-    
+
 #ifdef MPI
     if (ParallelOverK) then
       ntmp = (iq2-iq1+1)*(ne+1)*nspin
@@ -671,14 +673,14 @@ if (myNode==0) print*,'unfold: writing output files'
           else
             string = ""//trim(label(iq))//""
           endif
-          write(iu,'(3(f13.8),i5,a12)') q(:,iq), iline(iq), string 
+          write(iu,'(3(f13.8),i5,a12)') q(:,iq), iline(iq), string
           do j = 0,ne
             write(iu,'(e15.6)') udos(iq,j,ispin)
           enddo
         enddo ! iq
         call io_close(iu)
 
-        if (refolding) then 
+        if (refolding) then
           fname = trim(slabel)//'.refoldedBands'
           if (nspin==2 .and. ispin==1) then
             fname = trim(fname)//'.spinUp'
