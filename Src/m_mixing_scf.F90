@@ -46,7 +46,7 @@ contains
     use fdf
     use precision, only: dp
 #ifdef MPI
-    use mpi_siesta, only: MPI_Comm_World
+    use mpi_siesta, only: MPI_Comm_World, MPI_Comm
 #endif
     use m_mixing, only: mixers_reset, mixers_init
     use m_mixing, only: mix_method, mix_method_variant
@@ -57,7 +57,7 @@ contains
     integer, intent(in) :: nspin
     
     ! The communicator used for the mixer
-    integer, intent(in), optional :: Comm
+    type(MPI_Comm), intent(in), optional :: Comm
 
     ! Block constructs
     type(block_fdf) :: bfdf

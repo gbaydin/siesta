@@ -105,7 +105,7 @@ module m_mixing
      ! can implement a reduction scheme.
      ! This can be MPI_Comm_Self to not employ any
      ! reductions
-     integer :: Comm = MPI_Comm_Self
+     type(MPI_Comm) :: Comm = MPI_Comm_Self
 #endif
 
   end type tMixer
@@ -166,7 +166,7 @@ contains
     character(len=*), intent(in) :: prefix
     ! The array of mixers (has to be nullified upon entry)
     type(tMixer), pointer :: mixers(:)
-    integer, intent(in), optional :: Comm
+    type(MPI_Comm), intent(in), optional :: Comm
 
     ! Block constructs
     type(block_fdf) :: bfdf
