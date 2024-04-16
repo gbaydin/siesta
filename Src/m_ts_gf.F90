@@ -199,7 +199,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_Bcast, MPI_Send, MPI_Recv
     use mpi_siesta, only : MPI_Sum, MPI_Integer, MPI_Double_Complex
-    use mpi_siesta, only : MPI_Status_Size, MPI_Comm_World
+    use mpi_siesta, only : MPI_Comm_World, MPI_Status
 #endif
 
 ! *********************
@@ -230,7 +230,8 @@ contains
     integer :: read_Size, read_Size_HS
 
 #ifdef MPI
-    integer :: MPIerror, Status(MPI_Status_Size)
+    integer :: MPIerror
+    type(MPI_Status) :: Status
 #endif
 
     complex(dp) :: ZE_cur

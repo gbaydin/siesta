@@ -688,8 +688,9 @@ contains
     integer :: lio, io, no_l, no_u, n_nzs, n_nzsg, Bn, ind, lind
     integer, pointer :: l_ncol(:), l_ptr(:), l_col(:)
     integer, allocatable :: ncol(:), n_ptr(:), col(:)
-    integer :: Node, comm
+    integer :: Node
 #ifdef MPI
+    type(MPI_Comm) :: comm
     integer :: MPIerror
 #endif
 

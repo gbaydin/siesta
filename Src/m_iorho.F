@@ -75,8 +75,9 @@ C Internal variables and arrays
      .           iy, iz, izm, Ind, ir
 
 #ifdef MPI
-      integer    Ind2, MPIerror, Request,
-     .           Status(MPI_Status_Size), BNode, NBlock
+      integer    Ind2, MPIerror, BNode, NBlock
+      type(MPI_Status) :: Status
+      type(MPI_Request) :: Request
       real(grid_p), pointer :: bdens(:) => null()
 #endif
       real(sp),     pointer :: temp(:) => null()
@@ -298,8 +299,9 @@ C Internal variables and arrays
      .           iy, iz, izm, Ind, ir
 
 #ifdef MPI
-      integer    Ind2, MPIerror, Request, meshl(3),
-     .           Status(MPI_Status_Size), BNode, NBlock
+      integer    Ind2, MPIerror, meshl(3), BNode, NBlock
+      type(MPI_Status) :: Status
+      type(MPI_Request) :: Request
       logical    ltmp
       real(grid_p), pointer :: bdens(:) => null()
 #endif

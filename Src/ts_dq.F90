@@ -358,7 +358,7 @@ contains
     integer :: imu, ind, N_dq
 #ifdef MPI
     real(dp), allocatable :: tmp(:)
-    integer :: comm
+    type(MPI_Comm) :: comm
     integer :: MPIerror
 #endif
 

@@ -209,7 +209,7 @@ contains
 
 #ifdef MPI
     integer :: MPIerror
-    integer :: status(MPI_STATUS_SIZE)
+    type(MPI_Status) :: Status
 #endif
 
 #ifdef TRANSIESTA_DEBUG

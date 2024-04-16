@@ -1132,6 +1132,102 @@
         sb_index = 1
         nr       = 0
         ns       = 0
+#ifdef _TRACE_
+      call MPI_Barrier( MPI_Comm_World, ierr )
+      call MPItrace_event( 1000, 0 )
+#endif
+      call timer( 'COMM_BSC', 2 )
+#ifdef DEBUG
+      call write_debug( '    POS distMeshData' )
+#endif
+      end subroutine distMeshData_rea
+#else /* SYNCHRONOUS communications */
+      subroutine distMeshData_rea( iDistr, fsrc, oDistr, fdst, itr )
+      use mesh,    only : nsm, nmeshg
+#ifdef MPI
+      use mpi_siesta
+#endif
+      implicit none
+C     Passed arguments
+      integer,       intent(in) :: iDistr, oDistr, itr
+      real(grid_p),  intent(in) :: fsrc(*)
+      real(grid_p), intent(out) :: fdst(*)
+
+C     Local variables
+      character(len=*), parameter :: myName = moduName//'distMeshData '
+      character(len=*), parameter :: errMsg = myName//'ERROR: '
+      integer                     :: I1, I2, I3, J1, J2, J3, K1, K2, K3,
+     &                               N1, N2, N3, NN, ind, ncom,
+     &                               icom, NSP, NSRC(3), NDST(3), ME,
+     &                               MaxSize, Xsize, Ysize, Zsize,
+     &                               Lbox(2,3)
+      integer :: insm, onsm
+      integer, pointer            :: src(:), dst(:), JS(:), Sbox(:,:),
+     &                               Dbox(:,:)
+      type(meshDisType),  pointer :: idis, odis
+      logical                     :: inters
+      real(grid_p),       pointer :: TBUF(:) => null()
+      integer                     :: nsize, nm(3)
+#ifdef MPI
+      integer                     :: MPIerror
+      type(MPI_Status)            :: Status
+#endif
+!----------------------------------------------------------------------- BEGIN
+#ifdef DEBUG
+      call write_debug( '    PRE distMeshData' )
+#endif
+#ifdef _TRACE_
+      call MPI_Barrier( MPI_Comm_World, MPIerror )
+      call MPItrace_event( 1000, 6 )
+#endif
+      call timer( 'COMM_BSC', 1 )
+
+      if (nodes == 1) then
+        nm(1:3) = nmeshg(1:3)/nsm
+        if (itr .eq. TO_SEQUENTIAL) then
+           ! Note that in reord the first argument is always
+           ! clustered
+           call reord( fsrc, fdst, nm, nsm, TO_SEQUENTIAL )
+        else if (itr .eq. TO_CLUSTER) then
+           call reord( fdst, fsrc, nm, nsm, TO_CLUSTER )
+        else
+           ! Copy source to destination
+           ! This will be executed only in serial mode,
+           ! so we know that the size is the total number
+           ! of (small) points, but maybe this information
+           ! should be more explicit.
+           nsize = product(nmeshg(1:3))
+           fdst(1:nsize) = fsrc(1:nsize)
+        endif
+
+      else  ! nodes > 1
+C       The communications are stored in a triangular structure.
+        if (iDistr.gt.oDistr) then
+          ind  = ((iDistr-1)*(iDistr-2))/2 + oDistr
+          ncom = meshCommu(ind)%ncom
+          src => meshCommu(ind)%dst
+          dst => meshCommu(ind)%src
+        else
+          ind = ((oDistr-1)*(oDistr-2))/2 + iDistr
+          ncom = meshCommu(ind)%ncom
+          src => meshCommu(ind)%src
+          dst => meshCommu(ind)%dst
+        endif
+
+        idis => meshDistr(iDistr)
+        insm = idis%nsm
+        odis => meshDistr(oDistr)
+        onsm = odis%nsm
+
+        NSP = max(insm, onsm) ** 3
+        ME  = Node + 1
+
+        nullify( JS )
+        call re_alloc( JS, 1, NSP, 'JS', 'moreMeshSubs' )
+
+C       Compute the maximum size of the buffer needed to transfer data
+C       among the several processes
+        maxSize = 0
         do icom= 1, ncom
           ! For all the communications
           sbox => idis%box(:,:,src(icom))
@@ -1237,7 +1333,8 @@
       logical                     :: inters
       integer          ,  pointer :: TBUF(:)
 #ifdef MPI
-      integer                     :: MPIerror, Status(MPI_Status_Size)
+      integer                     :: MPIerror
+      type(MPI_Status)            :: Status
 #endif
 !---------------------------------------------------------------------- BEGIN
       if (nodes == 1) then
@@ -1602,8 +1699,9 @@
       real(gp),           pointer :: SBUF(:), RBUF(:)
       type(meshDisType),  pointer :: idis
       type(meshCommType), pointer :: mcomm
-      integer                     :: MPIerror, Status(MPI_Status_Size)
-
+      integer                     :: MPIerror
+      type(MPI_Status)            :: Status
+!------------------------------------------------------------------------- BEGIN
       idis    => meshDistr(iDistr)
       mcomm   => exteCommu(iDistr,iaxis)
       nm      = NMeshG/NSM
@@ -2009,8 +2107,9 @@
       real(gp),           pointer :: SBUF(:), RBUF(:)
       type(meshDisType),  pointer :: idis
       type(meshCommType), pointer :: mcomm
-      integer                     :: MPIerror, Status(MPI_Status_Size)
-
+      integer                     :: MPIerror
+      type(MPI_Status)            :: Status
+!------------------------------------------------------------------------- BEGIN
       idis    => meshDistr(iDistr)
       mcomm   => exteCommu(iDistr,iaxis)
       nm      = NMeshG/NSM
