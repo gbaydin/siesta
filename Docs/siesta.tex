@@ -8744,19 +8744,24 @@ obtain simple STM images in the Tersoff-Hamann approximation (See
   \index{Mulliken population analysis}%
   \index{output!Mulliken analysis}
 
-  It determines the level of Mulliken population analysis printed:
+  It determines the level of Mulliken analysis performed. This
+  uses the density-matrix (which by definition contains information
+  integrated up to the Fermi level) and the overlap matrix. Values
+  accepted are:
   \begin{fdfoptions}
     \option[0]%
     none
 
     \option[1]%
-    atomic and orbital charges
+    Prints the atomic and orbital charges.
 
     \option[2]%
-    atomic, orbital and atomic overlap populations
+    In addition to the Mulliken charges, it prints the Mulliken overlap
+    populations, grouped by atom.
 
     \option[3]%
-    atomic, orbital, atomic overlap and orbital overlap populations
+    In addition to the Mulliken charges, and the atom-grouped overlaps,
+    it prints the overlaps orbital by orbital (this can be quite verbose).
 
   \end{fdfoptions}
   The order of the orbitals in the population lists is defined by the
@@ -8767,12 +8772,24 @@ obtain simple STM images in the Tersoff-Hamann approximation (See
   the order is not conventional, being $y$, $z$, $x$ for $p$ orbitals,
   and $xy$, $yz$, $z^2$, $xz$, and $x^2-y^2$ for $d$ orbitals.
 
+  Mulliken charges are sometimes used to estimate the ``net charge''
+  on an atom, which is an ill-defined concept to begin with. In
+  addition, this method gives results that depend on the basis set
+  used. For alternative ways to estimate the atomic charges,
+  see~\ref{sec:voronoi-hirshfeld} on Voronoi and Hirshfeld charges.
+
+  Atom-based Mulliken overlaps are useful to estimate the level of chemical
+  interaction among two atoms.
+
+  For a finer analysis of the chemical bonding, it is advised to
+  employ the COOP/COHP curves (see~\ref{sec:coop}).
+  
 \end{fdfentry}
 
 
 \begin{fdflogicalF}{MullikenInSCF}
 
-  If \fdftrue, the Mulliken populations will be written for every SCF
+  If \fdftrue, the Mulliken analysis will be carried out for every SCF
   step at the level of detail specified in
   \fdf{WriteMullikenPop}. Useful when dealing with SCF problems,
   otherwise too verbose.
@@ -8790,7 +8807,7 @@ involving spin.
 \end{fdflogicalT}
 
 \subsubsection{Voronoi and Hirshfeld atomic population analysis}
-
+\label{sec:voronoi-hirshfeld}
 
 \begin{fdflogicalF}{Write!HirshfeldPop}
   \index{Hirshfeld population analysis}%
