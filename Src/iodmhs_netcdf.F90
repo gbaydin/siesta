@@ -71,8 +71,9 @@ subroutine setup_dmhs_netcdf_file( maxnd, nbasis, nspin,    &
       integer, dimension(:), pointer  :: numd_global  => null()
       integer, dimension(:), pointer  :: global_row_pointer  => null()
 
-      integer  :: MPIerror, stat(MPI_STATUS_SIZE), count, BNode, tag
+      integer  :: MPIerror, count, BNode, tag
       integer  :: max_norbs, max_nnzs, ipt, io, iog
+      type(MPI_Status) :: stat
 
       if (Node == 0) then
          nullify ( norbs_node, nnzs_node)
@@ -322,8 +323,9 @@ integer               :: step_no, step_location
       integer, dimension(:), pointer  :: numd_global  => null()
       integer, dimension(:), pointer  :: global_row_pointer  => null()
 
-      integer  :: MPIerror, stat(MPI_STATUS_SIZE), count, BNode, tag
+      integer  :: MPIerror, count, BNode, tag
       integer  :: max_norbs, max_nnzs, ipt, io, iog, ispin
+      type(MPI_Status) :: stat
 
       if (Node == 0) then
          nullify ( norbs_node, nnzs_node)

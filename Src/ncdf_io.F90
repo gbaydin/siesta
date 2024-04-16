@@ -161,7 +161,7 @@ contains
     logical :: ldit, lBcast, lIO
     integer, pointer :: lgncol(:) => null()
 #ifdef MPI
-    integer, allocatable :: ibuf(:)
+    type(MPI_Request), allocatable :: ibuf(:)
     integer :: gio, max_n
     integer :: MPIerror, BNode
 #endif

@@ -19,7 +19,7 @@ module io_sparse_m
   use mpi_siesta, only : MPI_Integer, MPI_Double_Precision
   use mpi_siesta, only : MPI_Success, MPI_Status_Size
   use mpi_siesta, only : MPI_STATUSES_IGNORE
-  use mpi_siesta, only : MPI_Comm, MPI_Status
+  use mpi_siesta, only : MPI_Comm, MPI_Status, MPI_Request
 #endif
 
   implicit none 
@@ -245,7 +245,7 @@ contains
 
     subroutine broadcast()
       integer :: gio, n, io, nb
-      integer, allocatable :: ibuf(:)
+      type(MPI_Request), allocatable :: ibuf(:)
       integer :: BNode, MPIerror
 
       nb = count_blocks(dit,no)

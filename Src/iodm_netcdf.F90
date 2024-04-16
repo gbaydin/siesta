@@ -66,8 +66,9 @@ subroutine setup_dm_netcdf_file( maxnd, nbasis, nspin,    &
       integer, dimension(:), pointer  :: numd_global  => null()
       integer, dimension(:), pointer  :: global_row_pointer  => null()
 
-      integer  :: MPIerror, stat(MPI_STATUS_SIZE), count, BNode
+      integer  :: MPIerror, count, BNode
       integer  :: max_norbs, max_nnzs, ipt, io, iog
+      type(MPI_Status) :: stat
 
       if (Node == 0) then
          nullify ( norbs_node, nnzs_node)

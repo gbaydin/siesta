@@ -29,9 +29,11 @@ C                       must be a factor of the total number of processors.
 C                       Furthermore on many parallel machines (e.g. T3E)
 C                       this number must also be a power of 2.
 C
+      use mpi_siesta
       implicit none
 
-      integer, save :: SIESTA_group, SIESTA_comm
+      integer, save :: SIESTA_group 
+      type(MPI_comm), save ::SIESTA_comm
       logical, save :: SIESTA_worker = .false.
       integer, save :: Node = 0
       integer, save :: Nodes = 1

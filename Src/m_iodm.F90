@@ -59,6 +59,7 @@ contains
     logical :: lBcast
     integer :: iu, five(5), no_u, nspin, ierr
     integer, allocatable, target :: gncol(:)
+    type(MPI_comm) :: dit_comm
 #ifdef MPI
     integer :: MPIerror
 #endif
@@ -99,8 +100,8 @@ contains
     if ( lBcast ) then
       call MPI_Bcast(five,5,MPI_integer,0,MPI_Comm_World,MPIerror)
     else
-      ierr = dist_comm(dit)
-      call MPI_Bcast(five,5,MPI_integer,0,ierr,MPIerror)
+      dit_comm = dist_comm(dit)
+      call MPI_Bcast(five,5,MPI_integer,0,dit_comm,MPIerror)
     end if
 #endif
 

@@ -310,9 +310,11 @@ contains
       integer    ih,hl,nuo,maxnhtot,maxhg
       integer, dimension(:), allocatable :: numhg, hg_ptr
 #ifdef MPI
-      integer    MPIerror, Request, Status(MPI_Status_Size), BNode
+      integer    MPIerror, BNode
       integer,  dimension(:),   allocatable :: ibuffer
       real(dp), dimension(:),   allocatable :: buffer
+      type(MPI_Request) :: Request
+      type(MPI_Status) :: Status
 #endif
 
 
