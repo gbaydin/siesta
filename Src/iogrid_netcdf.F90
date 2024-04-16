@@ -149,7 +149,8 @@ integer  :: cell_id, n1_id, n2_id, n3_id, gridfunc_id
 #ifdef MPI
       integer, dimension(:), allocatable  :: npt_node 
       real(grid_p), dimension(:), pointer :: grid_buf  => null()
-      integer  :: MPIerror, stat(MPI_STATUS_SIZE), count, BNode
+      integer  :: MPIerror, count, BNode
+      type(MPI_Status) :: stat
       integer  :: iNode, max_npt
       integer  :: nel(3), lb(3)
 #endif
@@ -295,7 +296,8 @@ character(len=40)  :: filename
 #ifdef MPI
       integer, dimension(:), allocatable  :: npt_node 
       real(grid_p), dimension(:), pointer :: grid_buf  => null()
-      integer  :: MPIerror, stat(MPI_STATUS_SIZE), count, BNode
+      integer  :: MPIerror, count, BNode
+      type(MPI_Status) :: stat
       integer  :: iNode, max_npt
       integer  :: nel(3), lb(3)
 #endif
