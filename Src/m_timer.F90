@@ -289,8 +289,8 @@ subroutine print_report( prog )   ! Write a report of counted times
   integer :: node, nodes, nProgsWriterNode, progCalls, rootNode, writerNode
   logical :: found, opened, withinMPI
 #ifdef MPI
-  integer:: MPIerror, MPIstatus(MPI_STATUS_SIZE), MPItag
-  real(dp) :: bc_times(nNodes)
+  integer:: MPIerror, MPItag
+  type(MPI_Status) :: MPIstatus
 #endif
 
 ! If already writing a report, return to avoid an infinite recursion
@@ -556,7 +556,7 @@ subroutine print_report( prog )   ! Write a report of counted times
      if (use_inbalance) then
         ! This will print the minimum, average, and maximum
         ! time of a given program section, across MPI processes
-        
+
         iProg = prog_index( prog, found )
         if (.not.found) call die(errHead//'not found prog = '//trim(prog))
         totalTime = progData(iProg)%lastTime

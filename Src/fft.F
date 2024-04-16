@@ -327,12 +327,12 @@ C
      .  BlockSizeY, BlockSizeYMax, jmin, jmax, jloc, n1lmax, NRemY,
      .  i, j, k, jl, kl, BNode, INode, SNode, jminS, jmaxS
 
-      integer
-     .  MPIerror, RequestR, RequestS, Status(MPI_Status_Size)
-
+      integer MPIerror
+      type(MPI_Status) Status
+      type(MPI_Request) RequestR, RequestS
+      type(MPI_Comm), save :: ZCommunicator
       integer, save ::
-     .  ProcessorZ, Py, Pz, ZCommunicator, ZNode, ZNodes
-
+     .  ProcessorZ, Py, Pz, ZNode, ZNodes
       logical, save :: firsttimeZ = .true.
 
       real(grid_p), dimension(:,:,:,:), pointer  :: ftmp,ftmp2
@@ -588,10 +588,14 @@ C
      .  INode, n1lmax, SNode, iminS, imaxS, NRemZ, BlockSizeZMax
 
       integer
-     .  MPIerror, RequestR, RequestS, Status(MPI_Status_Size)
+     .  MPIerror
 
       integer, save ::
-     .  ProcessorZ, Py, Pz, YCommunicator, YNode, YNodes
+     .  ProcessorZ, Py, Pz, YNode, YNodes
+
+      type(MPI_Status) Status
+      type(MPI_Request) RequestR, RequestS
+      type(MPI_Comm), save :: YCommunicator
 
       logical, save :: firsttimeY = .true.
 

@@ -192,7 +192,8 @@ PRIVATE ! Nothing is declared public beyond this point
   end interface miscAllReduce
 
 #ifdef MPI
-  integer:: MPIerror, MPIstatus(MPI_STATUS_SIZE), MPItag
+  integer:: MPIerror, MPItag
+  type(MPI_Status) :: MPIstatus
 #endif
 
 CONTAINS
