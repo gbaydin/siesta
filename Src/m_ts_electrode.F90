@@ -718,6 +718,8 @@ contains
     use mpi_siesta, only : MPI_Wait,MPI_Status_Size
     use mpi_siesta, only : MPI_double_complex
     use mpi_siesta, only : MPI_double_precision
+    use mpi_siesta, only : MPI_Status
+    use mpi_siesta, only : MPI_Request
 #endif
     use ts_electrode_m
     use m_mat_invert
@@ -792,8 +794,9 @@ contains
 
 #ifdef MPI
     integer :: MPIerror, curNode
-    integer :: req, status(MPI_Status_Size)
-    integer, allocatable :: reqs(:)
+    type(MPI_Status) :: Status
+    type(MPI_Request) :: req
+    type(MPI_Request), allocatable :: reqs(:)
 #endif
     
 #ifdef TRANSIESTA_DEBUG
