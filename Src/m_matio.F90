@@ -51,7 +51,8 @@ CONTAINS
     integer :: base_l, nnzs_bl, nnzs_bg
     integer :: i, j, ptr, nnzsi
 #ifdef MPI
-    integer  :: MPIerror, stat(MPI_STATUS_SIZE)
+    integer  :: MPIerror
+    type(MPI_Status) :: stat 
     real(dp), dimension(:), pointer :: buffer => null()
     integer,  dimension(:), pointer :: ibuffer => null()
     integer, dimension(:), pointer  :: numdg => null()
