@@ -19,7 +19,8 @@ module io_sparse_m
   use mpi_siesta, only : MPI_Integer, MPI_Double_Precision
   use mpi_siesta, only : MPI_Success, MPI_Status_Size
   use mpi_siesta, only : MPI_STATUSES_IGNORE
-  use mpi_siesta, only : MPI_Comm, MPI_Status, MPI_Request
+  use mpi_siesta, only : MPI_Comm, MPI_Status
+  use mpi_siesta, only : MPI_Request
 #endif
 
   implicit none
