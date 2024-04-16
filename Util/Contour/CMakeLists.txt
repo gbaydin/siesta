@@ -10,8 +10,9 @@ target_link_libraries( grid2d
   ${PROJECT_NAME}-libunits
   )
 
-install(
-  TARGETS grid1d grid2d
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
-
+if( SIESTA_INSTALL )
+  install(
+    TARGETS grid1d grid2d
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

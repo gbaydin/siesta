@@ -160,35 +160,17 @@ list(
 )
 
 
-add_executable(tbtrans ${sources})
-
-configure_file(
-  version-info-template.inc
-  ${CMAKE_CURRENT_BINARY_DIR}/generated/version-info.inc
-  @ONLY
+siesta_add_executable(SIESTA_tbtrans_exe
+    ${sources}
+  NAMESPACE_TARGET tbtrans_exe
   )
-
-target_include_directories(
-  tbtrans
-  PRIVATE
-    ${CMAKE_CURRENT_BINARY_DIR}/generated
-  )
-
-target_compile_definitions(
-  tbtrans
-  PRIVATE
-  TBTRANS # Notify about TBTRANS
-  $<$<BOOL:${WITH_MPI}>:MPI>
-  $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
-  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
-  $<$<BOOL:${WITH_NETCDF}>:CDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF_4>
-  $<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
+set_target_properties(SIESTA_tbtrans_exe
+  PROPERTIES
+  EXPORT_NAME tbtrans
+  OUTPUT_NAME tbtrans
 )
-
 target_link_libraries(
-  tbtrans
+  SIESTA_tbtrans_exe
   PRIVATE
   $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   libfdf::libfdf
@@ -203,9 +185,36 @@ target_link_libraries(
   LAPACK::LAPACK
 )
 
-
-install(
-  TARGETS tbtrans 
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+configure_file(
+  version-info-template.inc
+  ${CMAKE_CURRENT_BINARY_DIR}/generated/version-info.inc
+  @ONLY
   )
+
+target_include_directories(
+  SIESTA_tbtrans_exe
+  PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}/generated
+  )
+
+target_compile_definitions(
+  SIESTA_tbtrans_exe
+  PRIVATE
+  TBTRANS # Notify about TBTRANS
+  $<$<BOOL:${WITH_MPI}>:MPI>
+  $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
+  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${WITH_NETCDF}>:CDF>
+  $<$<BOOL:${WITH_NCDF}>:NCDF>
+  $<$<BOOL:${WITH_NCDF}>:NCDF_4>
+  $<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
+)
+
+
+if( SIESTA_INSTALL )
+  install(
+    TARGETS SIESTA_tbtrans_exe
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 

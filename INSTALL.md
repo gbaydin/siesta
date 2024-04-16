@@ -1,6 +1,6 @@
 # Installation of Siesta with CMake
 
-Siesta requires CMake >= 3.17, and (if used) the ninja (>=1.10) backend.
+Siesta requires CMake >= 3.20, and (if used) the ninja (>=1.10) backend.
 Both cmake and ninja can be installed easily in most systems, in
 particular with conda or pip.
 
@@ -42,10 +42,10 @@ ctest
 
 Output verification is also available. You will need a local Python
 installation with the ruamel.yaml package installed. To enable test
-verification, use the VERIFY_TESTS environment variable. For example:
+verification, use the `SIESTA_TESTS_VERIFY` environment variable. For example:
 
 ```shell
-VERIFY_TESTS=1 ctest # Runs and verifies all tests.
+SIESTA_TESTS_VERIFY=1 ctest # Runs and verifies all tests.
 ```
 
 You can also run a single test using the -R option with the name
@@ -206,6 +206,11 @@ the compilation procedure.
 > ```shell
 > opts="-DFortran_FLAGS='-Os -g'
 > cmake $opts
+> ```
+> The solution is to explicitly have the quoted variables on the cmake invocation
+> ```shell
+> flags="-Os -g"
+>  cmake $opts -DFortran_FLAGS="$flags"
 > ```
 > Full control is easier to gain by using custom toolchain files.
 
@@ -746,6 +751,7 @@ profiling options are:
 The EXTRAE library by BSC can be used to generate MPI traces, but its configuration is not
 yet supported by the CMake build system. See the next section.
 
+
 ### Use of options not supported directly by CMake
 
 Some options are not yet supported directly by the CMake framework, but
@@ -755,7 +761,8 @@ For example, if it is desired to use the MUMPS library in TranSiesta, the librar
 needs to be pre-compiled, and the following CMake variable specified:
 
 ```
- -DFortran_FLAGS="-DSIESTA__MUMPS -L/path/to/mumps/lib -lzmumps -lmumps_common <>"
+ -DFortran_FLAGS="-DSIESTA__MUMPS <other flags>"
+ -DSIESTA_LINKER_FLAGS="-L/path/to/mumps/lib -lzmumps -lmumps_common <other libraries>"
 ```
 where '<>' are any libraries that MUMPS depends on, and '/path/to/mumps' is the root
 of the MUMPS installation.
@@ -796,7 +803,7 @@ ctest -E verify
 (this will exclude tests whose names contain the 'verify' string).
 
 
-## _Experimental_) SPACK packages are available in Config/spack_package_defs
+## _Experimental_ SPACK packages are available in Config/spack_package_defs
 
    After setting up spack and defining compilers, etc, a user can simply install
    a new repo with the 'siesta-project' namespace:

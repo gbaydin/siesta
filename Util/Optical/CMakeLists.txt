@@ -6,8 +6,10 @@ target_link_libraries(optical
 target_link_libraries(optical_input
   PRIVATE ${PROJECT_NAME}-libunits ${PROJECT_NAME}-libsys)
 
-install(
-  TARGETS optical optical_input
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS optical optical_input
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 

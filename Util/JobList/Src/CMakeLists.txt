@@ -13,5 +13,9 @@ target_link_libraries(runJobs aux_joblist)
 target_link_libraries(getResults aux_joblist)
 target_link_libraries(horizontal aux_joblist)
 		     
-install(TARGETS countJobs runJobs getResults horizontal RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
-#---------------------------------------------------------------------
+if( SIESTA_INSTALL )
+  install(TARGETS
+    countJobs runJobs getResults horizontal
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} 
+  )
+endif()

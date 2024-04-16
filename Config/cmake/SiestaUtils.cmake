@@ -1,3 +1,16 @@
+
+# This is borrowed from github.com/LecrisUT/CMake-Template
+# Back-porting to PROJECT_IS_TOP_LEVEL to older cmake
+# TODO: Remove when requiring cmake >= 3.21
+if (NOT DEFINED SIESTA_IS_TOP_LEVEL)
+	if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
+		set(PROJECT_IS_TOP_LEVEL ON)
+	else ()
+		set(PROJECT_IS_TOP_LEVEL OFF)
+	endif ()
+  set(SIESTA_IS_TOP_LEVEL ${PROJECT_IS_TOP_LEVEL})
+endif ()
+
 #
 # Inspired by the DFTB+ project
 # Stops the code if the source and the build folders are identical.
@@ -17,7 +30,8 @@ endfunction()
 
 #[==========================[
 This function will push/pop variables to a global variable
-called SIESTA_*_SUFFIX.
+called siesta_*_SUFFIX.
+Lowercase to highlight that they are internal
 This will enable one to temporarily change executable suffixes
 when subsequent usages are limited.
 The * should be one(or multiple) of:
@@ -25,13 +39,15 @@ The * should be one(or multiple) of:
 - SHARED_LIBRARY
 - STATIC_LIBRARY
 #]==========================]
-message(VERBOSE "Using SIESTA_SUFFIX=${SIESTA_SUFFIX}")
-message(VERBOSE "Using SIESTA_EXECUTABLE_SUFFIX=${SIESTA_EXECUTABLE_SUFFIX}")
-message(VERBOSE "Using SIESTA_SHARED_LIBRARY_SUFFIX=${SIESTA_SHARED_LIBRARY_SUFFIX}")
-message(VERBOSE "Using SIESTA_STATIC_LIBRARY_SUFFIX=${SIESTA_STATIC_LIBRARY_SUFFIX}")
-set(SIESTA_EXECUTABLE_SUFFIXES "" CACHE INTERNAL "List of executable suffixes")
-set(SIESTA_SHARED_LIBRARY_SUFFIXES "" CACHE INTERNAL "List of shared library suffixes")
-set(SIESTA_STATIC_LIBRARY_SUFFIXES "" CACHE INTERNAL "List of static library suffixes")
+
+set(SIESTA_EXECUTABLE_SUFFIX "" CACHE STRING "Suffixes used for executables, e.g. =_omp to siesta->siesta_omp")
+set(SIESTA_SHARED_LIBRARY_SUFFIX "" CACHE STRING "Suffixes used for shared libraries, e.g. =_omp to libsiesta.so->libsiesta_omp.so")
+set(SIESTA_STATIC_LIBRARY_SUFFIX "" CACHE STRING "Suffixes used for static libraries, e.g. =_omp to libsiesta.a->libsiesta_omp.a")
+# Internal variables (not cached)
+set(siesta_EXECUTABLE_SUFFIXES "")
+set(siesta_SHARED_LIBRARY_SUFFIXES "")
+set(siesta_STATIC_LIBRARY_SUFFIXES "")
+
 function(siesta_suffix)
   set(options APPEND NEW POP PREPEND)
   set(oneValueArgs SUFFIX)
@@ -76,13 +92,14 @@ function(siesta_suffix)
   if(NOT ${defined})
     message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION}: none of ${options} are defined, please at least supply one.")
   endif()
+    
   
   foreach(var IN LISTS _esop_VARIABLES)
 
     set(cmake_var "CMAKE_${var}_SUFFIX")
-    set(siesta_var "SIESTA_${var}_SUFFIXES")
-    message(DEBUG "Current ${siesta_var}=${${siesta_var}}")
-    message(DEBUG "Current ${cmake_var}=${${cmake_var}}")
+    set(siesta_var "siesta_${var}_SUFFIXES")
+    message(TRACE "Current ${siesta_var}=${${siesta_var}}")
+    message(TRACE "Current ${cmake_var}=${${cmake_var}}")
 
     set(old "${${cmake_var}}")
     if(_esop_POP)
@@ -108,6 +125,7 @@ function(siesta_suffix)
 endfunction()
 
 macro(siesta_suffix_install)
+  message(DEBUG "siesta_suffix_install running")
   siesta_suffix(
     ${SIESTA_SUFFIX}
     PREPEND
@@ -129,6 +147,7 @@ macro(siesta_suffix_install)
     )
 endmacro()
 macro(siesta_suffix_uninstall)
+  message(DEBUG "siesta_suffix_uninstall running")
   siesta_suffix(
     ${SIESTA_SUFFIX}
     POP
@@ -179,18 +198,18 @@ function(siesta_add_subdirectory_option)
   cmake_parse_arguments(_asop "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
   if(NOT DEFINED _asop_DIRECTORY)
-    message(FATAL_ERROR "siesta_add_subdirectory_option requires DIRECTORY argument")
+    message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION} requires DIRECTORY argument")
   endif()
   if(NOT DEFINED _asop_OPTION)
-    message(FATAL_ERROR "siesta_add_subdirectory_option requires OPTION argument")
+    message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION} requires OPTION argument")
   endif()
   if(NOT DEFINED _asop_NITEMS)
     set(_asop_NFILES 1)
-    message(VERBOSE "siesta_add_subdirectory_option set NITEMS to 1 (more than 1 file+directory in DIRECTORY)")
+    message(VERBOSE "${CMAKE_CURRENT_FUNCTION} set NITEMS to 1 (more than 1 file+directory in DIRECTORY)")
   endif()
   if(NOT DEFINED _asop_DEFAULT)
     set(_asop_DEFAULT TRUE)
-    message(VERBOSE "siesta_add_subdirectory_option set DEFAULT to TRUE if the directory exists")
+    message(VERBOSE "${CMAKE_CURRENT_FUNCTION} set DEFAULT to TRUE if the directory exists")
   endif()
   if(NOT DEFINED _asop_HELP)
     set(_asop_HELP
@@ -221,3 +240,124 @@ function(siesta_add_subdirectory_option)
     list(POP_BACK CMAKE_MESSAGE_INDENT)
   endif()
 endfunction()
+
+
+# Create a wrapper for adding libraries and executables
+# This is necessary for the Siesta build system to generalise
+# the target creation.
+#
+# This functionality basically does:
+#   add_executable|library(name ... )
+#   target_link_libraries(name
+#       ${SIESTA_LINKER_FLAGS_PRE})
+#   <return action to owner>
+#   target_link_libraries(name
+#       ${SIESTA_LINKER_FLAGS_POST}
+#       ${SIESTA_LINKER_FLAGS})
+# However, these wrappers are just to streamline
+# this process.
+# This will only work in 3.19 and later due to DEFER.
+#
+# A word of notice.
+# The implementation for
+#  - siesta_add_executable
+#  - siesta_add_library
+# are basically equivalent (except the native add_* call).
+#
+# There is an option to decide whether subsequent target_link_libraries
+# requires the PUBLIC interface.
+# The cmake error messages looks like this:
+#
+#    The keyword signature for target_link_libraries has already been used with
+#    the target "<target>".  All uses of target_link_libraries with a
+#    target must be either all-keyword or all-plain.
+#
+# This happens when one does:
+#
+#    target_link_libraries(<target> lib1)
+#    target_link_libraries(<target> PUBLIC lib2)
+#
+# In this case we need to know on beforehand how to use it.
+# By default we expect the 2nd invocation for all subsequent calls.
+# If this is not the case the siesta_add_* should have the option:
+#
+#    ALL_PLAIN
+#
+# They both accept some keyword arguments for creating additional targets:
+#   CUSTOM_TARGET <name>
+#       creates a new custom-target that depends on the initial target.
+#   NAMESPACE_TARGET <name>
+#       adds the target SIESTA::<name>
+#
+macro(siesta_add_internal)
+  # 1 option
+  # 1 argument FUNC = add_library|add_executable
+  # Only 1 argument in this macro
+  cmake_parse_arguments(_siesta_add
+    "ALL_PLAIN" # options
+    "SIESTA_ADD_FUNC;CUSTOM_TARGET;NAMESPACE_TARGET" # single arguments
+    "" # multi-key arguments
+    ${ARGN})
+
+  # Retrieve the target name
+  list(GET _siesta_add_UNPARSED_ARGUMENTS 0 _siesta_add_target)
+  message(DEBUG "${CMAKE_CURRENT_FUNCTION}: Adding pre/post linker flags: ${_siesta_add_target}")
+  
+  # Extract the unparsed arguments
+  message(TRACE "${CMAKE_CURRENT_FUNCTION}: ${_siesta_add_UNPARSED_ARGUMENTS}")
+
+  # Run the add_executable
+  cmake_language(CALL ${_siesta_add_SIESTA_ADD_FUNC} ${_siesta_add_UNPARSED_ARGUMENTS})
+
+  if( DEFINED _siesta_add_CUSTOM_TARGET )
+    add_custom_target(${_siesta_add_CUSTOM_TARGET} DEPENDS ${_siesta_add_target})
+    # This is a macro, we have to clean stuff
+    unset(_siesta_add_CUSTOM_TARGET)
+  endif()
+  if( DEFINED _siesta_add_NAMESPACE_TARGET )
+    cmake_language(CALL ${_siesta_add_SIESTA_ADD_FUNC} SIESTA::${_siesta_add_NAMESPACE_TARGET} ALIAS ${_siesta_add_target})
+    # This is a macro, we have to clean stuff
+    unset(_siesta_add_NAMESPACE_TARGET)
+  endif()
+
+  # Define the dependencies
+  if( _siesta_add_ALL_PLAIN )
+    set(_siesta_add_ADD_ARG "")
+  else()
+    set(_siesta_add_ADD_ARG "PUBLIC")
+  endif()
+
+  target_link_libraries(${_siesta_add_target}
+    ${_siesta_add_ADD_ARG}
+    ${SIESTA_LINKER_FLAGS_PRE}
+    )
+
+  # Create a deferred call when the current directory is left
+  # Deferred calls are delayed until the final parsing.
+  # This means we have to run an EVAL on the call
+  cmake_language(EVAL CODE
+    "cmake_language(DEFER CALL
+    target_link_libraries
+    ${_siesta_add_target}
+    ${_siesta_add_ADD_ARG}
+    ${SIESTA_LINKER_FLAGS_POST}
+    ${SIESTA_LINKER_FLAGS})"
+    )
+
+endmacro()
+
+# Short-hand macros
+macro(siesta_add_executable)
+  set(old_CMAKE_CURRENT_FUNCTION "${CMAKE_CURRENT_FUNCTION}")
+  set(CMAKE_CURRENT_FUNCTION "siesta_add_executable")
+  siesta_add_internal(SIESTA_ADD_FUNC add_executable ${ARGV})
+  set(CMAKE_CURRENT_FUNCTION "${old_CMAKE_CURRENT_FUNCTION}")
+endmacro()
+
+macro(siesta_add_library)
+  set(old_CMAKE_CURRENT_FUNCTION "${CMAKE_CURRENT_FUNCTION}")
+  set(CMAKE_CURRENT_FUNCTION "siesta_add_library")
+  siesta_add_internal(SIESTA_ADD_FUNC add_library ${ARGV})
+  set(CMAKE_CURRENT_FUNCTION "${old_CMAKE_CURRENT_FUNCTION}")
+endmacro()
+

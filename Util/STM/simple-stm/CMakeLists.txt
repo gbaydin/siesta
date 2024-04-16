@@ -18,8 +18,10 @@ add_executable( plsts
 target_link_libraries(plstm PRIVATE stm_gridfunc)
 target_link_libraries(plsts PRIVATE stm_gridfunc)
 
-install(
-  TARGETS plstm plsts
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS plstm plsts
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 

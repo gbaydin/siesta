@@ -27,13 +27,13 @@ add_executable(
 )
 
 # For semicore_info_froyen...
- target_link_libraries(psop_top_objs
+target_link_libraries(psop_top_objs
   PRIVATE
   ${PROJECT_NAME}-libncps
   ${PROJECT_NAME}-libsys
  )
  
- target_link_libraries(
+target_link_libraries(
   psop
   PRIVATE
   psop_top_objs
@@ -46,8 +46,9 @@ add_executable(
   ${PROJECT_NAME}-libsys
  )
 
-install(
-  TARGETS psop
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
-
+if( SIESTA_INSTALL )
+  install(
+    TARGETS psop
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

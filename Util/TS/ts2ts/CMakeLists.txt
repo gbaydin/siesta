@@ -19,5 +19,9 @@ target_link_libraries(ts2ts
 	libfdf::libfdf
 )
 
-install(TARGETS ts2ts
-        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ts2ts
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
