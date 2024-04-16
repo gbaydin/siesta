@@ -512,7 +512,7 @@ set(libsiesta_sources
   zmatrix.F
 )
 
-if (WITH_PROFILE_NVTX)
+if( WITH_PROFILE_NVTX )
   list(APPEND libsiesta_sources nvtx-profiling/nvtx_wrapper.F90)
   set_source_files_properties(
              timer.F90
@@ -525,7 +525,7 @@ if (WITH_PROFILE_NVTX)
   
 endif()	 
 
-if(WITH_PEXSI)
+if( WITH_PEXSI )
   list(APPEND libsiesta_sources
 
     pexsi-solver/m_pexsi.F90
@@ -537,16 +537,18 @@ if(WITH_PEXSI)
  )
 endif()
 
-add_library(libsiesta "${libsiesta_sources}")
-set_property(TARGET libsiesta
-  PROPERTY
-  OUTPUT_NAME "siesta"
-  )
-# Note that the exposed siesta target is the library, and the executable is suffixed with _exe
-# This is likely the most useful case for external projects where they want to link against siesta
-add_library(${PROJECT_NAME}::siesta ALIAS libsiesta)
+# Create libsiesta target.
+siesta_add_library(SIESTA_libsiesta
+    ${libsiesta_sources}
+  CUSTOM_TARGET libsiesta
+  NAMESPACE_TARGET libsiesta)
+set_target_properties(SIESTA_libsiesta
+  PROPERTIES
+  EXPORT_NAME siesta
+  OUTPUT_NAME siesta
+)
 
-target_compile_definitions(libsiesta
+target_compile_definitions(SIESTA_libsiesta
   PUBLIC
   $<$<BOOL:${WITH_MPI}>:MPI>
   $<$<BOOL:${WITH_GRID_SP}>:GRID_SP>
@@ -580,7 +582,7 @@ target_compile_definitions(libsiesta
 # 'include/gfortran/<version-number>' directory. Putting the MPI dependency first seems to fix
 # the issue.
 #
-target_link_libraries(libsiesta
+target_link_libraries(SIESTA_libsiesta
   PUBLIC
   $<$<BOOL:${WITH_MPI}>:mpi_siesta>
   $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
@@ -610,21 +612,32 @@ target_link_libraries(libsiesta
   $<$<BOOL:${WITH_PROFILE_NVTX}>:nvtx-c>
 )
 
-#get_target_property(out libsiesta INTERFACE_LINK_LIBRARIES)
+#get_target_property(out SIESTA_libsiesta INTERFACE_LINK_LIBRARIES)
 #message(FATAL_ERROR "siesta ${WITH_MPI} ${WITH_ELPA} ${out}")
 
 ## For stuff that depends on libsiesta, add its include directory
-target_include_directories(libsiesta
+target_include_directories(SIESTA_libsiesta
   PUBLIC
 	"${CMAKE_CURRENT_BINARY_DIR}"
   )
 
-add_executable(siesta siesta.F)
-add_executable(${PROJECT_NAME}::siesta_exe ALIAS siesta)
 
-target_link_libraries(siesta
+# Now create the actual siesta executable
+siesta_add_executable(SIESTA_siesta_exe
+    siesta.F
+  NAMESPACE_TARGET siesta_exe)
+set_target_properties(SIESTA_siesta_exe
+  PROPERTIES
+  EXPORT_NAME siesta
+  # Having an output-name also creates the *target* which can confuse
+  # Ninja. Hence we don't create CUSTOM_TARGET in the siesta_add_executable
+  # invocation.
+  OUTPUT_NAME siesta
+)
+
+target_link_libraries(SIESTA_siesta_exe
   PRIVATE
-  libsiesta
+    SIESTA_libsiesta
   )
 
 # Add diagonalization options
@@ -678,7 +691,7 @@ endif()
 #
 #  Compile some files with no optimization for the Intel compiler
 #
-if(CMAKE_Fortran_COMPILER_ID MATCHES Intel)
+if( CMAKE_Fortran_COMPILER_ID MATCHES Intel )
 
   set(DEBUG_OPTIONS_LIST "${Fortran_FLAGS_DEBUG}")  # Should set this
   separate_arguments(DEBUG_OPTIONS_LIST)   # Turns empty space to ';'
@@ -693,6 +706,7 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES Intel)
 endif()
 
 # -- Version information
+# TODO move this into the top level
 execute_process(COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/SIESTA_cmake_vgen.sh"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
   OUTPUT_VARIABLE SIESTA_VERSION
@@ -701,8 +715,7 @@ execute_process(COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/SIESTA_cmake_vgen.sh"
 # fix omission from vgen which sometimes has a newline
 string(REGEX REPLACE "\n" " " SIESTA_VERSION "${SIESTA_VERSION}")
 string(STRIP "${SIESTA_VERSION}" SIESTA_VERSION)
-message(STATUS "SIESTA_VERSION: ${SIESTA_VERSION}")
-message(VERBOSE " --- stderr from version script:  ${VERSION_STDERR}")
+message(STATUS "SIESTA_VERSION: ${SIESTA_VERSION} (err=${VERSION_STDERR})")
 
 # Create string with line breaks and continuations in order to not exceed
 # the maximum line length (132 characters) of Fortran 2003.
@@ -724,12 +737,14 @@ configure_file(
   )
 
 
-install(
-  TARGETS libsiesta
-  RUNTIME DESTINATION "${CMAKE_INSTALL_LIBDIR}"
-  )
-install(
-  TARGETS siesta
-  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS SIESTA_libsiesta
+    RUNTIME DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    )
+  install(
+    TARGETS SIESTA_siesta_exe
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    )
+endif()
 

@@ -10,6 +10,13 @@
 #
 #    cmake ......  -DFortran_FLAGS=" -g -O0"  -DCMAKE_BUILD_TYPE=None
 #
+# For development purposes there are these additional flags which will be added
+# to all libraries (and executables) as dependencies.
+#
+#   ... -DSIESTA_LINKER_FLAGS_PRE
+#   ... -DSIESTA_LINKER_FLAGS_POST
+#   ... -DSIESTA_LINKER_FLAGS
+#
 #  The default flags in Fortran_FLAGS are those passed to the compiler as FFLAGS from
 #  the environment.
 #
@@ -17,6 +24,13 @@
 #
 include(CheckFortranCompilerFlag)
 
+# Define linker flags used for the executables
+set(SIESTA_LINKER_FLAGS_PRE "" CACHE STRING
+  "User defined linker flags prepended to the linker line")
+set(SIESTA_LINKER_FLAGS_POST "" CACHE STRING
+  "User defined linker flags appended to the linker line")
+set(SIESTA_LINKER_FLAGS "" CACHE STRING
+  "User defined linker flags appended to the linker line (short for SIESTA_LINKER_FLAGS_POST)")
 
 message(STATUS "Using ${CMAKE_Fortran_COMPILER_ID} compiler")
 if(CMAKE_Fortran_COMPILER_ID MATCHES Intel|IntelLLVM)
@@ -28,6 +42,7 @@ elseif(CMAKE_Fortran_COMPILER_ID MATCHES GNU)
 else()
   set(_toolchain "generic")
 endif()
+
 
 set(SIESTA_TOOLCHAIN "${_toolchain}"
   CACHE STRING

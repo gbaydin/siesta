@@ -25,9 +25,10 @@ target_link_libraries(gnubands
 target_link_libraries(eigfat2plot
     bands_top_objs
     )
-    
-install(
-  TARGETS gnubands eigfat2plot
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
 
+if( SIESTA_INSTALL )
+  install(
+    TARGETS gnubands eigfat2plot
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

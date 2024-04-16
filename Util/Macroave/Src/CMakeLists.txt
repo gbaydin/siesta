@@ -33,9 +33,10 @@ target_link_libraries(macroave
 		      ${PROJECT_NAME}-libsys
 		      ${PROJECT_NAME}-libunits)
 
-install(
-  TARGETS macroave
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
-
+if( SIESTA_INSTALL )
+  install(
+    TARGETS macroave
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 
