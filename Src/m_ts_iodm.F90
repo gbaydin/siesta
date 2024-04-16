@@ -53,6 +53,7 @@ contains
     integer :: iu, five(5), no_u, nspin, ierr
     integer, allocatable, target :: gncol(:)
 #ifdef MPI
+    type(MPI_Comm) :: comm
     integer :: MPIerror
 #endif
 
@@ -92,8 +93,8 @@ contains
     if ( lBcast ) then
       call MPI_Bcast(five,5,MPI_integer,0,MPI_Comm_World,MPIerror)
     else
-      ierr = dist_comm(dit)
-      call MPI_Bcast(five,5,MPI_integer,0,ierr,MPIerror)
+      comm = dist_comm(dit)
+      call MPI_Bcast(five,5,MPI_integer,0,comm,MPIerror)
     end if
 #endif
 
@@ -135,9 +136,9 @@ contains
       call MPI_BCast(Ef,1,MPI_Double_Precision, &
           0,MPI_Comm_World, MPIerror)
     else
-      ierr = dist_comm(dit)
+      comm = dist_comm(dit)
       call MPI_Bcast(Ef,1,MPI_Double_Precision, &
-          0,ierr,MPIerror)
+          0,comm,MPIerror)
     end if
 #endif
 
