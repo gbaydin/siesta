@@ -103,7 +103,8 @@
      &                    nsize, mm, oNode
       integer, pointer :: ibuffer(:)
 #ifdef MPI
-      integer          :: MPIerror, Status(MPI_Status_Size)
+      integer          :: MPIerror
+      type(MPI_Status) :: Status
 #endif
 
 #ifdef DEBUG
@@ -383,8 +384,8 @@
       ! Internal variables and arrays
       integer           :: io, ispin
 #ifdef MPI
-      integer           :: i, j, ii, iu, nn, iio, ini, oNode,
-     &                     MPIerror, Status(MPI_Status_Size)
+      integer           :: i, j, ii, iu, nn, iio, ini, oNode, MPIerror
+      type(MPI_Status) ::  Status
       real(dp), pointer :: buffer(:)
 #else
       integer           :: il
@@ -550,7 +551,7 @@
 
 #ifdef MPI
       integer           :: j, ii, ini, MPIerror, nn, io, iio, oNode,
-     &                     Status(MPI_Status_Size)
+      type(MPI_Status)  :: Status
       real(dp), pointer :: buffer(:)
 #endif
       call timer( "MtoO", 1 )
@@ -719,7 +720,7 @@ C         Asynchronous receive: Process data in the next loop
       integer :: i, iu, irelim
 #ifdef MPI
       integer           :: jj, ii, ini, MPIerror, nn, io, iio, oNode,
-     &                     Status(MPI_Status_Size)
+      type(MPI_Status)  :: Status
       real(dp), pointer :: buffer(:)
 #endif
       external :: timer

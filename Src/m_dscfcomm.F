@@ -76,7 +76,7 @@
         !!
         !! We count the number of orbitals that we should receive from every
         !! process. Then we create a list of communications that every process
-        !! should do. 
+        !! should do.
       use parallel    , only : NODE, NODES
       use parallelsubs, only : WhichNodeOrb
       use alloc       , only : de_alloc, re_alloc
@@ -94,6 +94,7 @@
       integer            :: ii, ind, io, oNode, ncom
 #ifdef MPI
       integer            :: MPIerr
+      type(MPI_Status)   :: Status
 #endif
       integer, pointer   :: send(:), recv(:), tinv(:), tsrc(:), xnei(:),
      &                      invp(:)
