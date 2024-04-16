@@ -1,5 +1,5 @@
 #
-# This function uses 'num_ranks' as set in a previous
+# This function uses 'SIESTA_TESTS_MPI_NUMPROCS' as set in a previous
 # call to TestMPIConfig.
 #
 
@@ -10,12 +10,12 @@
 function(setup_test_mpi prog)
 
    set(mpiexec_args
-          ${MPIEXEC_NUMPROC_FLAG} ${num_ranks}
+          ${MPIEXEC_NUMPROC_FLAG} ${SIESTA_TESTS_MPI_NUMPROCS}
           ${MPIEXEC_PREFLAGS}
           $<TARGET_FILE:${prog}>
           ${MPIEXEC_POSTFLAGS})
 	  
-   add_test( NAME    ${prog}_mpi_np_${num_ranks}
+   add_test( NAME    ${prog}_mpi_np_${SIESTA_TESTS_MPI_NUMPROCS}
              COMMAND ${MPIEXEC_EXECUTABLE} ${mpiexec_args} )
 
 endfunction()
@@ -32,7 +32,7 @@ target_link_libraries(pi3 PRIVATE mpi_siesta)
 #
 add_test(NAME pi3_Runs_Singleton COMMAND pi3)
 
-# Normal MPI run with ${num_ranks}
+# Normal MPI run with ${SIESTA_TESTS_MPI_NUMPROCS}
 setup_test_mpi(pi3)
 
 #
@@ -44,7 +44,7 @@ target_link_libraries(newcomm PRIVATE mpi_siesta)
 setup_test_mpi(newcomm)
 
 #
-add_executable(blacs_prb  blacs_prb.f90 )
+add_executable(blacs_prb blacs_prb.f90 )
 target_link_libraries(blacs_prb
   PRIVATE
   SCALAPACK::SCALAPACK
@@ -67,7 +67,7 @@ setup_test_mpi(blacs_prb)
 #
 # Run the test automatically only if we have enough ranks available.
 #
-if("${num_ranks}" GREATER_EQUAL 4)
+if("${SIESTA_TESTS_MPI_NUMPROCS}" GREATER_EQUAL 4)
   setup_test_mpi(pblas_prb)
 endif()
 

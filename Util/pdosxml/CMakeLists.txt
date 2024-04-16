@@ -3,8 +3,10 @@ add_executable( pdosxml
 
 target_link_libraries(pdosxml xmlf90::xmlf90)
 
-install(
-  TARGETS pdosxml
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS pdosxml
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 

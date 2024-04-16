@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.17)
+cmake_minimum_required(VERSION 3.20)
 
 # CMAKE_MODULE_PATH is locally searched for *.cmake files
 # before CMAKE_PREFIX_PATH.
@@ -12,6 +12,8 @@ list(APPEND
   )
 
 # Define project details
+# Add [siesta] to the output
+list(APPEND CMAKE_MESSAGE_CONTEXT siesta)
 project(
   SIESTA
   LANGUAGES Fortran C
@@ -22,6 +24,11 @@ project(
 set(SIESTA_AUTHOR  "Siesta group")
 set(SIESTA_LICENSE "GPLv3")
 
+# Follow GNU conventions for installing directories
+# This will use the bin/ include/ etc. folder structure
+include(GNUInstallDirs)
+
+
 # Include Siesta specific utility functions
 include(SiestaUtils)
 siesta_util_ensure_out_of_source_build()
@@ -30,23 +37,39 @@ siesta_util_ensure_out_of_source_build()
 include(SiestaFlags)
 
 # -- Options ----------------------------------------
-option(WITH_GRID_SP "Use single-precision for grid magnitudes" FALSE)
 
-option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
-option(WITH_PEXSI "Use the PEXSI library (direct interface)" FALSE)
-option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
-option(WITH_CHESS "Use the CheSS linear-scaling library from BigDFT" FALSE)
-option(WITH_ELSI "Use the ELSI library interface" FALSE)
+# This is just to have the user choose how to do the build
+# generally they don't need to be touched, but it can be useful
+# when siesta is used as a submodule.
+option(SIESTA_TESTS "Siesta: Build test-suite" ${PROJECT_IS_TOP_LEVEL})
+option(SIESTA_SHARED_LIBS "Siesta: Build as a shared library" ${PROJECT_IS_TOP_LEVEL})
+option(SIESTA_INSTALL "Siesta: Install project" ${PROJECT_IS_TOP_LEVEL})
+# this should be advanced, as it is primarily useful for users of Siesta as a
+# sub-project.
+mark_as_advanced(SIESTA_INSTALL SIESTA_TESTS SIESTA_SHARED_LIBS)
 
-set(WITH_UNIT_CONVENTION
-  "CODATA2018"
+option(WITH_GRID_SP "Siesta: Use single-precision for grid magnitudes" FALSE)
+
+option(BUILD_DOCS "Siesta: Create Doxygen-based documentation (WIP)" FALSE)
+option(WITH_PEXSI "Siesta: Use the PEXSI library (direct interface)" FALSE)
+option(WITH_WANNIER90 "Siesta: Use the wannier90 interface" FALSE)
+option(WITH_CHESS "Siesta: Use the CheSS linear-scaling library from BigDFT" FALSE)
+option(WITH_ELSI "Siesta: Use the ELSI library interface" FALSE)
+
+set(WITH_UNIT_CONVENTION "CODATA2018"
   CACHE STRING
   "Decide which units ${PROJECT_NAME} should be compiled with [original,legacy,codata2018]"
   )
+# Define the available options for cmake-gui
+set_property(CACHE WITH_UNIT_CONVENTION
+  PROPERTY STRINGS
+  "original" "legacy" "CODATA2018"
+)
+# Do not make this public
+mark_as_advanced(WITH_UNIT_CONVENTION)
 
-# Follow GNU conventions for installing directories
-# This will use the bin/ include/ etc. folder structure
-include(GNUInstallDirs)
+# ------------------------------------------------
+
 
 # Use Pkg-Config if available
 # Many of our sub-inclusions requires this one, so we will catch errors here
@@ -201,7 +224,9 @@ if (NOT TARGET libpsml::libpsml)
   find_package(Customlibpsml REQUIRED)
 endif()
 # ensure libpsml links with xmlf90
-target_link_libraries(libpsml::libpsml INTERFACE xmlf90::xmlf90)
+target_link_libraries(libpsml::libpsml
+  INTERFACE
+  xmlf90::xmlf90)
 
 if(NOT LIBPSML_USES_PROCEDURE_POINTER )
 
@@ -232,7 +257,9 @@ if (NOT TARGET Libxc::xc_Fortran)
   if (TARGET Libxc::xc_Fortran)
     message(VERBOSE "Defining new target libxc::XC_Fortran...")
     add_library(libxc::XC_Fortran INTERFACE IMPORTED)
-    target_link_libraries(libxc::XC_Fortran INTERFACE Libxc::xc_Fortran)
+    target_link_libraries(libxc::XC_Fortran
+      INTERFACE
+      Libxc::xc_Fortran)
   endif()
 endif()
 option(WITH_LIBXC "Include libxc support" ${LIBXC_Fortran_FOUND})
@@ -303,7 +330,7 @@ siesta_add_subdirectory_option(
 #------
 
 # Search for wannier90 code
-if (WITH_WANNIER90)
+if( WITH_WANNIER90 )
   add_subdirectory("External/Wannier")
 endif()
 
@@ -318,9 +345,9 @@ if( WITH_MPI )
   endif()
 endif()
 
-if (WITH_ELSI)
+if( WITH_ELSI )
  include(search_for_elsi)
- if (ELSI_WITH_PEXSI)
+ if( ELSI_WITH_PEXSI )
    # To link properly the C++ runtime, create a small dummy C++ library
    message(STATUS "Compiling dummy C++ library")
    add_subdirectory(Src/stubs)
@@ -328,14 +355,14 @@ if (WITH_ELSI)
 endif()
 
 # Improve messages here
-if (WITH_CHESS)
+if( WITH_CHESS )
   find_package(CustomCHESS)
 endif()
 
-if (WITH_PEXSI)
+if( WITH_PEXSI )
 
-   if (NOT WITH_MPI)
-      message(FATAL_ERROR "PEXSI support is only available with MPI")
+   if( NOT WITH_MPI )
+     message(FATAL_ERROR "PEXSI support is only available with MPI")
    endif()
 
    enable_language(CXX)
@@ -374,11 +401,11 @@ add_subdirectory("Src/libxc-compat")
 add_subdirectory("Src/ncps/src")
 add_subdirectory("Src/psoplib/src")
 add_subdirectory("Src/MatrixSwitch/src")
-if (WITH_NCDF)
+if( WITH_NCDF )
   add_subdirectory("Src/easy-ncdf")
 endif()
 
-if (WITH_PROFILE_NVTX)
+if( WITH_PROFILE_NVTX )
   add_library(nvtx-c INTERFACE IMPORTED)
   target_link_libraries(nvtx-c INTERFACE ${CMAKE_DL_LIBS})
   set_target_properties(nvtx-c
@@ -395,11 +422,13 @@ add_subdirectory("Util")
 add_subdirectory("Pseudo")
 
 # Package license files
-install(
-  FILES
-  "COPYING"
-  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME}"
-)
+if( SIESTA_INSTALL )
+  install(
+    FILES
+    "COPYING"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME}"
+  )
+endif()
 
 # Docs
 # Enable BUILD_DOCS to create Doxygen-based documentation (wip)
@@ -407,18 +436,70 @@ add_subdirectory(Docs)
 
 # add a few very basic tests for now
 
-enable_testing()
 
-include(SiestaTestMPIConfig)
+if( SIESTA_TESTS )
 
-if(WITH_MPI)
-  add_subdirectory("Util/MPI_test")
+  enable_testing()
+
+  include(SiestaTestMPIConfig)
+
+  if( WITH_MPI )
+    add_subdirectory("Util/MPI_test")
+  endif()
+
+  add_subdirectory(Tests)
+
 endif()
 
-add_subdirectory(Tests)
-
+# Print out build information for end-users
 include(SiestaPrintBuildInfo)
 
-#add_subdirectory("Src/ncps/examples")
+# Print information about siesta and libsiesta
+siesta_print_start_section("Siesta build")
+
+siesta_print_feature_info(
+  NAME ${PROJECT_NAME}
+  TARGETS
+    SIESTA::siesta_exe
+    SIESTA::libsiesta
+  VARIABLES
+    WITH_UNIT_CONVENTION
+    WITH_MPI
+    WITH_OPENMP
+    WITH_NETCDF
+    WITH_NETCDF_PARALLEL
+    WITH_LIBXC
+    WITH_PEXSI
+    WITH_DFTD3
+    WITH_WANNIER90
+    WITH_CHESS
+    WITH_ELSI
+    SIESTA_INSTALL
+    SIESTA_SHARED_LIBS
+    SIESTA_LINKER_FLAGS_PRE
+    SIESTA_LINKER_FLAGS_POST
+    SIESTA_LINKER_FLAGS
+    SIESTA_TESTS
+    SIESTA_TESTS_VERIFY
+    SIESTA_TESTS_MPI_MIN_NUMPROCS
+    SIESTA_TESTS_MPI_NUMPROCS
+    SIESTA_TESTS_MPI_MAX_NUMPROCS
+    SIESTA_TOOLCHAIN
+    SIESTA_SUFFIX
+    SIESTA_EXECUTABLE_SUFFIX
+    SIESTA_SHARED_LIBRARY_SUFFIX
+    SIESTA_STATIC_LIBRARY_SUFFIX
+  MSGON
+    "The ${PROJECT_NAME} build information will be listed here."
+    "In particular how the targets and the variables affecting binaries are interpreted."
+    "It can be used to debug how the final linker lines for siesta "
+    "is handled."
+  REQUIRED
+  )
+
+siesta_print_end_section()
 
 siesta_suffix_uninstall()
+
+# Ensure we remove the Siesta context
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

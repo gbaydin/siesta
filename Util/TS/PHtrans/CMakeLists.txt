@@ -34,15 +34,12 @@ set(sources
 
 )
 
-set(phtrans_sources)
-foreach(_file IN LISTS sources)
-   list(APPEND phtrans_sources ${tbtrans_srcdir}/${_file})
-endforeach()
+list(TRANSFORM sources PREPEND ${tbtrans_srcdir}/)
 
  
 list(
   APPEND
-  phtrans_sources
+  sources
 
   ${top_srcdir}/alloc.F90
   ${top_srcdir}/basic_func.inc
@@ -167,36 +164,17 @@ list(
 )
 
 
-add_executable(phtrans ${phtrans_sources})
-
-configure_file(
-  version-info-template.inc
-  ${CMAKE_CURRENT_BINARY_DIR}/generated/version-info.inc
-  @ONLY
+siesta_add_executable(SIESTA_phtrans_exe
+    ${sources}
+  NAMESPACE_TARGET phtrans_exe
   )
-
-target_include_directories(
-  phtrans
-  PRIVATE
-    ${CMAKE_CURRENT_BINARY_DIR}/generated
-  )
-
-target_compile_definitions(
-  phtrans
-  PRIVATE
-  TBTRANS # Notify about TBTRANS
-  TBT_PHONON # Notify about phonon mode
-  $<$<BOOL:${WITH_MPI}>:MPI>
-  $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
-  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
-  $<$<BOOL:${WITH_NETCDF}>:CDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF_4>
-  $<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
+set_target_properties(SIESTA_phtrans_exe
+  PROPERTIES
+  EXPORT_NAME phtrans
+  OUTPUT_NAME phtrans
 )
-
 target_link_libraries(
-  phtrans
+  SIESTA_phtrans_exe
   PRIVATE
   $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   libfdf::libfdf
@@ -211,8 +189,35 @@ target_link_libraries(
   LAPACK::LAPACK
 )
 
-install(
-  TARGETS phtrans
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+configure_file(
+  version-info-template.inc
+  ${CMAKE_CURRENT_BINARY_DIR}/generated/version-info.inc
+  @ONLY
   )
 
+target_include_directories(
+  SIESTA_phtrans_exe
+  PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}/generated
+  )
+
+target_compile_definitions(
+  SIESTA_phtrans_exe
+  PRIVATE
+  TBTRANS # Notify about TBTRANS
+  TBT_PHONON # Notify about phonon mode
+  $<$<BOOL:${WITH_MPI}>:MPI>
+  $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
+  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${WITH_NETCDF}>:CDF>
+  $<$<BOOL:${WITH_NCDF}>:NCDF>
+  $<$<BOOL:${WITH_NCDF}>:NCDF_4>
+  $<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
+)
+
+if( SIESTA_INSTALL )
+  install(
+    TARGETS SIESTA_phtrans_exe
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

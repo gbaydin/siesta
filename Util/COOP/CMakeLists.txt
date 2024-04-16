@@ -108,8 +108,11 @@ if(WITH_NETCDF)
   )
 endif()
 
-install(
-  TARGETS fat mprop spin_texture dm_creator
-  read_spin_texture
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+
+if( SIESTA_INSTALL )
+  install(
+    TARGETS fat mprop spin_texture dm_creator
+    read_spin_texture
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

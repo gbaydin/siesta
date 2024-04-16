@@ -64,7 +64,8 @@ message(DEBUG "ELPA_FCFLAGS: ${ELPA_FCFLAGS}")
 #
 if(ELPA_FCFLAGS)
   message(STATUS "Fixing include directories from FCFLAGS")
-  string(REPLACE "-I" "" ELPA_Fortran_INCLUDE_DIRS ${ELPA_FCFLAGS}) 
+  list(FILTER ELPA_FCFLAGS INCLUDE REGEX "^-I" )
+  string(REPLACE "-I" "" ELPA_Fortran_INCLUDE_DIRS ${ELPA_FCFLAGS})
 else()
   message(STATUS "Adding include-directories manually")
   # TODO this should probably be a loop since there may be several include dir's

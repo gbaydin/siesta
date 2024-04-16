@@ -20,8 +20,10 @@ target_link_libraries(fdf2grimme
   ${PROJECT_NAME}-libunits
 )
 
-install(
-  TARGETS fdf2grimme
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
 
+if( SIESTA_INSTALL )
+  install(
+    TARGETS fdf2grimme
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

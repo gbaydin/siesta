@@ -149,19 +149,19 @@ list(
 
 )
 
-add_executable(
-   tscontour
+siesta_add_executable(SIESTA_tscontour_exe
    ${sources}
+  NAMESPACE_TARGET tscontour_exe
+)
+set_target_properties(SIESTA_tscontour_exe
+  PROPERTIES
+  EXPORT_NAME tscontour
+  OUTPUT_NAME tscontour
 )
 
-install(
-  TARGETS tscontour
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
 
-#
- target_link_libraries(
-  tscontour
+target_link_libraries(
+  SIESTA_tscontour_exe
   PRIVATE
   $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   libfdf::libfdf
@@ -174,10 +174,10 @@ install(
   "$<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>"
   "$<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libfdict>"
    LAPACK::LAPACK
- )
+)
 
 target_compile_definitions(
-  tscontour
+  SIESTA_tscontour_exe
   PRIVATE
   "$<$<BOOL:${WITH_NETCDF}>:CDF>"
   "$<$<BOOL:${WITH_NCDF}>:NCDF>"
@@ -185,3 +185,9 @@ target_compile_definitions(
   "$<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>"
 )
 
+if( SIESTA_INSTALL )
+  install(
+    TARGETS SIESTA_tscontour_exe
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

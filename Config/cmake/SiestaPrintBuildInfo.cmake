@@ -9,6 +9,8 @@ set(_pi_section_package "|")
 set(_pi_section_delims "+" "*" "O" "@")
 # create an empty list to deal with nested sections
 set(_pi_section_headers)
+  
+set(_mode "STATUS")
 
 # Global function for siesta_printing stuff
 # When using the SIESTA_FIND_PACKAGE option it tells the printer
@@ -25,8 +27,9 @@ function(siesta_print_feature_info)
     TARGETS)
   cmake_parse_arguments(_pi "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
+
   # add an empty line
-  message(NOTICE "")
+  message(${_mode} "")
 
   if( NOT DEFINED _pi_NAME )
     message(FATAL_ERROR "NAME argument to print_feature_info is required")
@@ -45,7 +48,13 @@ function(siesta_print_feature_info)
     set(_pi_used ${${_pi_OPTION}})
   endif()
   if(DEFINED _pi_FOUND)
-    set(_pi_available ${${_pi_FOUND}})
+    if( ${_pi_FOUND} )
+      # Bypass the case where the user did FOUND TRUE
+      # instead of FOUND WITH_?
+      set(_pi_available TRUE)
+    else()
+      set(_pi_available ${${_pi_FOUND}})
+    endif()
     if(NOT DEFINED _pi_OPTION)
       set(_pi_used "${_pi_available}")
     endif()
@@ -63,21 +72,21 @@ function(siesta_print_feature_info)
   # Add the header print-out
   if(DEFINED _pi_HEADER)
     foreach(line IN LISTS _pi_HEADER)
-      message(NOTICE "${line}")
+      message(${_mode} "${line}")
     endforeach()
   endif()
-  list(APPEND CMAKE_MESSAGE_INDENT "  ")
+  list(APPEND CMAKE_MESSAGE_INDENT " ")
 
   if( _pi_used )
     if( _pi_REQUIRED )
-      message(NOTICE "Required feature (cannot be disabled)")
-    else()
-      message(NOTICE "Feature is turned ON and controlled by '${_pi_OPTION}'")
+      message(${_mode} "Required feature (cannot be disabled)")
+    elseif(NOT "${_pi_OPTION}" STREQUAL "")
+      message(${_mode} "Feature is turned ON and controlled by '${_pi_OPTION}'")
     endif()
   elseif( _pi_available )
-    message(NOTICE "Feature is turned OFF but can be turned ON (controlled by '${_pi_OPTION}')")
+    message(${_mode} "Feature is turned OFF but can be turned ON (controlled by '${_pi_OPTION}')")
   else()
-    message(NOTICE "Feature is turned OFF and requires additional information to be available")
+    message(${_mode} "Feature is turned OFF and requires additional information to be available")
   endif()
 
 
@@ -101,33 +110,33 @@ function(siesta_print_feature_info)
   # Print out information if on
   if(DEFINED _pi_MSG)
     foreach(line IN LISTS _pi_MSG)
-      message(NOTICE "${line}")
+      message(${_mode} "${line}")
     endforeach()
   endif()
 
   if( ${_pi_used} )
     if(DEFINED _pi_MSGON)
       foreach(line IN LISTS _pi_MSGON)
-        message(NOTICE "${line}")
+        message(${_mode} "${line}")
       endforeach()
     endif()
   elseif(DEFINED _pi_MSGOFF)
     foreach(line IN LISTS _pi_MSGOFF)
-      message(NOTICE "${line}")
+      message(${_mode} "${line}")
     endforeach()
   endif()
 
 
   if(DEFINED _pi_DEPENDENCIES)
-    message(NOTICE "The following dependencies are required to use this feature:")
+    message(${_mode} "The following dependencies are required to use this feature:")
     foreach(dep IN LISTS _pi_DEPENDENCIES)
-      message(NOTICE " - ${dep}")
+      message(${_mode} " - ${dep}")
     endforeach()
   endif()
   if(DEFINED _pi_OPTIONAL_DEPENDENCIES)
-    message(NOTICE "The following dependencies are optional when using this feature:")
+    message(${_mode} "The following dependencies are optional when using this feature:")
     foreach(dep IN LISTS _pi_OPTIONAL_DEPENDENCIES)
-      message(NOTICE " - ${dep}")
+      message(${_mode} " - ${dep}")
     endforeach()
   endif()
 
@@ -141,25 +150,37 @@ function(siesta_print_feature_info)
       )
   endif()
 
+  macro(create_post_header header)
+    macro(post_header)
+      list(POP_BACK CMAKE_MESSAGE_INDENT _tmp_not_used)
+      message(${_mode} "${header}")
+      list(APPEND CMAKE_MESSAGE_INDENT ${_tmp_not_used})
+      macro(post_header)
+      endmacro()
+    endmacro()
+  endmacro()
+
   if(DEFINED _pi_VARIABLES)
 
     if( ${_pi_used} )
 
       # We have enabled the feature, so the user has supplied enough information
-      message(NOTICE "Variables used to enable feature:")
-      list(APPEND CMAKE_MESSAGE_INDENT "  - ")
+      create_post_header("Variables used to enable feature:")
+      list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
         if(NOT "${${var}}" STREQUAL "")
-          message(NOTICE "${var}=${${var}}")
+          post_header()
+          message(${_mode} "${var}=${${var}}")
         endif()
       endforeach()
       list(POP_BACK CMAKE_MESSAGE_INDENT)
       
-      message(NOTICE "Empty or undefined variables (only useful for developers!):")
-      list(APPEND CMAKE_MESSAGE_INDENT "  - ")
+      create_post_header("Empty or undefined variables (only useful for developers!):")
+      list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
         if("${${var}}" STREQUAL "")
-          message(NOTICE "${var}")
+          post_header()
+          message(${_mode} "${var}")
         endif()
       endforeach()
       list(POP_BACK CMAKE_MESSAGE_INDENT)
@@ -167,20 +188,22 @@ function(siesta_print_feature_info)
     else( ${_pi_used} )
       
       # We have not enabled the feature, so the user may have some missing information
-      message(NOTICE "Variables used but the feature is NOT enabled still:")
-      list(APPEND CMAKE_MESSAGE_INDENT "  - ")
+      create_post_header("Variables used but the feature is NOT enabled still:")
+      list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
         if(NOT "${${var}}" STREQUAL "")
-          message(NOTICE "${var}=${${var}}")
+          post_header()
+          message(${_mode} "${var}=${${var}}")
         endif()
       endforeach()
       list(POP_BACK CMAKE_MESSAGE_INDENT)
-      
-      message(NOTICE "Empty or undefined variables (possibly some are needed to enable the feature):")
-      list(APPEND CMAKE_MESSAGE_INDENT "  - ")
+
+      create_post_header("Empty or undefined variables (possibly some are needed to enable the feature):")
+      list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
         if("${${var}}" STREQUAL "")
-          message(NOTICE "${var}")
+          post_header()
+          message(${_mode} "${var}")
         endif()
       endforeach()
       list(POP_BACK CMAKE_MESSAGE_INDENT)
@@ -190,7 +213,7 @@ function(siesta_print_feature_info)
   endif()
 
   if(DEFINED _pi_TARGETS)
-    message(DEBUG "Defined targets")
+    message(DEBUG "Defined targets:")
 
     function(_print_target _target _printed_targets)
 
@@ -200,12 +223,13 @@ function(siesta_print_feature_info)
       if("${_target}" IN_LIST "${_printed_targets}")
         return()
       endif()
+
       list(APPEND "${_printed_targets}" "${_target}")
       # we need to propagate it up
       set(${_printed_targets} "${${_printed_targets}}" PARENT_SCOPE)
 
-      message(DEBUG "- ${_target} information:")
-      list(APPEND CMAKE_MESSAGE_INDENT " * ")
+      message(DEBUG " - [${_target}]")
+      list(APPEND CMAKE_MESSAGE_INDENT "  * ")
 
       # Get the type to check which variables are available
       get_target_property(type ${_target} TYPE)
@@ -246,6 +270,7 @@ function(siesta_print_feature_info)
           LINK_DEPENDS
           LINK_INTERFACE_LIBRARIES
           LINK_LIBRARIES
+          OUTPUT_NAME
           VERSION
           )
 
@@ -282,7 +307,7 @@ function(siesta_print_feature_info)
 
   if(DEFINED _pi_FOOTER)
     foreach(line IN LISTS _pi_FOOTER)
-      message(NOTICE "${line}")
+      message(${_mode} "${line}")
     endforeach()
   endif()
 
@@ -290,6 +315,10 @@ function(siesta_print_feature_info)
   list(POP_BACK CMAKE_MESSAGE_INDENT)
 
   siesta_print_section_line("-" 0 "" ${_pi_width})
+  
+  # add an empty line
+  message(${_mode} "")
+
 endfunction()
 
 # Section handlers
@@ -303,7 +332,7 @@ function(siesta_print_section_line delim delim_pre_count msg delim_total_count)
   # Calculate POST
   math(EXPR delim_post_count "${delim_total_count} - ${msg_length} - ${delim_pre_count}")
   string(REPEAT "${delim}" ${delim_post_count} delim_post)
-  message(NOTICE "${delim_pre}${msg}${delim_post}")
+  message(${_mode} "${delim_pre}${msg}${delim_post}")
 endfunction()
 
 
@@ -314,9 +343,11 @@ macro(siesta_print_start_section _pi_msg)
 
   # Append the section msg to the headers
   list(APPEND _pi_section_headers "${_pi_msg}")
+  
+  # add an empty line
+  message(${_mode} "")
 
   # Print new section
-  message(NOTICE "")
   siesta_print_section_line("${_pi_section_delim}" 4 " ${_pi_msg} >>> " ${_pi_width})
 
   list(APPEND CMAKE_MESSAGE_INDENT "${_pi_section_delim} ")
@@ -324,7 +355,6 @@ endmacro()
 
 macro(siesta_print_end_section)
   # new line, and then header
-  message(NOTICE "")
   list(POP_BACK CMAKE_MESSAGE_INDENT)
 
   # create the final section line
@@ -343,9 +373,11 @@ endmacro()
 
 
 
-message(NOTICE "")
-message(NOTICE
-  "Printing out information related to the build about to proceed.\n"
+message(${_mode} "")
+message(${_mode}
+  "Printing out information related to the build about to proceed. "
+)
+message(${_mode}
   "Please carefully go through the following lines to assert that the "
   "options are as expected, some default fall-backs may disable features "
   "depending on how variables are passed."
@@ -369,6 +401,7 @@ siesta_print_feature_info(
     CMAKE_Fortran_FLAGS_RELWITHDEBINFO
   REQUIRED
  )
+
 siesta_print_end_section()
 
 siesta_print_start_section("Parallel")
@@ -382,6 +415,8 @@ siesta_print_feature_info(
     "Carefully analyze your typicals runs for whether this makes sense (performance wise)"
     "It might be that the overhead of using OpenMP is very high in which case it should not be used."
     "Users are encouraged to have both a non-OpenMP AND an OpenMP executable to easily switch on a case-by-case"
+  VARIABLES
+    SIESTA_EXECUTABLE_SUFFIX
   OPTION WITH_OPENMP
   )
 
@@ -638,7 +673,6 @@ siesta_print_end_section()
 
 
 # Empty line
-message(NOTICE "")
-message(NOTICE "Done with build information")
-message(NOTICE "")
+message(${_mode} "Done with build information")
+message(${_mode} "")
 
