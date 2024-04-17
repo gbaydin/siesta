@@ -121,7 +121,8 @@ C
       integer :: no_l, io_u, io_l, li, mi, zi
 
 #ifdef MPI
-      integer MPIerror, mpistatus(MPI_STATUS_SIZE)
+      integer MPIerror
+      type(MPI_Status) :: mpistatus
       real(dp), dimension(3) :: qb, pb
       character(len=200)     :: mpibuff
 #endif

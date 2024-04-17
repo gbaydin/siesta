@@ -88,7 +88,9 @@ C     Internal variables
       integer   no_u, ml, ndmaxg
       integer, dimension(:), pointer  :: numdg
 #ifdef MPI
-      integer   MPIerror, Request, Status(MPI_Status_Size)
+      integer   MPIerror
+      type(MPI_Status) :: Status
+      type(MPI_Request) :: Request
       integer   BNode
 
       real(dp), dimension(:), pointer :: buffer
@@ -327,7 +329,9 @@ C     Internal variables
       integer   no_u, ml, ndmaxg
       integer, dimension(:), pointer  :: numdg
 #ifdef MPI
-      integer   MPIerror, Request, Status(MPI_Status_Size)
+      integer   MPIerror
+      type(MPI_Status) :: Status
+      type(MPI_Request) :: Request
       integer   BNode
 
       real(dp), dimension(:), pointer :: buffer
@@ -533,7 +537,9 @@ C     Create buffer arrays for transfering density matrix between nodes and list
 
       integer :: no_u, m, ml, im, ndmaxg, unit1, is
 #ifdef MPI
-      integer   MPIerror, Request, Status(MPI_Status_Size)
+      integer   MPIerror
+      type(MPI_Status) :: Status
+      type(MPI_Request) :: Request
       integer   BNode
       real(dp), dimension(:), pointer :: buffer
       integer,  dimension(:), pointer :: ibuffer

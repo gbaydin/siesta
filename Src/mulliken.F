@@ -75,7 +75,8 @@ C Number of columns in printout.  Must be smaller than 20
       parameter (ncol = 8)
 
 #ifdef MPI
-      integer  :: MPIerror, mpistatus(MPI_STATUS_SIZE)
+      integer  :: MPIerror
+      type(MPI_Status) :: mpistatus
       real(dp) :: pb(ncol)
       real(dp),  pointer :: qb(:)=>null()
       character(len=128) ::  mpibuff ! 128 is sufficiently long
