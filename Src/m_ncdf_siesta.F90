@@ -9,6 +9,7 @@ module m_ncdf_siesta
   use precision, only : sp, dp, grid_p
   use parallel, only : Node, Nodes
 #ifdef NCDF_4
+#error Ciaooo
   use siesta_options, only: cdf_comp_lvl, cdf_w_parallel
   use variable
   use dictionary

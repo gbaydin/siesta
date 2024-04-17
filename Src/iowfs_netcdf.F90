@@ -82,7 +82,8 @@ real(dp), intent(in)  :: eigvals(nvectors)    ! wave-functions stored in this no
 
 #ifdef MPI
       real(dp), dimension(:,:), pointer  ::  psi_buf  => null()
-      integer  :: MPIerror, stat(MPI_STATUS_SIZE), count, BNode, tag, ivec_local
+      integer  :: MPIerror, count, BNode, tag, ivec_local
+      type(MPI_Status) :: stat
 #endif
 
       integer  :: ivec

@@ -4,7 +4,7 @@ subroutine memory_all(str,comm)
   use mpi_siesta
 #endif
   character(len=*), intent(in) :: str
-  integer, intent(in)          :: comm
+  type(MPI_Comm), intent(in)   :: comm
 
   integer :: mpierror
   real    :: mem(2), tmem(2)

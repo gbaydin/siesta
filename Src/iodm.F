@@ -62,7 +62,9 @@ C Internal variables
       integer   nbasistot, ml, ndmaxg
       integer, pointer :: numdg(:) => null()
 #ifdef MPI
-      integer   MPIerror, Request, Status(MPI_Status_Size)
+      integer   MPIerror
+      type(MPI_Status) :: Status
+      type(MPI_Request) :: Request
       integer   BNode
       real(dp), pointer :: buffer(:) => null()
       integer,  pointer :: ibuffer(:) => null()
