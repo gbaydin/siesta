@@ -6,8 +6,9 @@ add_executable(
 
 )
 
-install(
-  TARGETS Eig2DOS
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
-
+if( SIESTA_INSTALL )
+  install(
+    TARGETS Eig2DOS
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

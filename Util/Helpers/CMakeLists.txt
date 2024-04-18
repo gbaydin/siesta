@@ -25,8 +25,9 @@ target_link_libraries(get_chem_labels
   )
 
 
-install(
-  TARGETS get_chem_labels
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
-
+if( SIESTA_INSTALL )
+  install(
+    TARGETS get_chem_labels
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

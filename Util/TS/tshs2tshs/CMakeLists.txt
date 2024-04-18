@@ -40,10 +40,6 @@ add_executable(
    ${sources}
 )
 
-install(
-  TARGETS tshs2tshs
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
 
 target_link_libraries(
   tshs2tshs
@@ -64,3 +60,9 @@ target_compile_definitions(
   "$<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>"
 )
 
+if( SIESTA_INSTALL )
+  install(
+    TARGETS tshs2tshs
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

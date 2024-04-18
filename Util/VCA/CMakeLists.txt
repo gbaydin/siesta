@@ -29,8 +29,9 @@ target_link_libraries(fractional PRIVATE
                       ${PROJECT_NAME}-libncps
 		      ${PROJECT_NAME}-libsys)
     
-install(
-  TARGETS mixps fractional
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
-
+if( SIESTA_INSTALL )
+  install(
+    TARGETS mixps fractional
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

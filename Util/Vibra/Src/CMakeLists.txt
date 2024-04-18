@@ -51,8 +51,9 @@ target_link_libraries(vibra
     LAPACK::LAPACK
     )
     
-install(
-  TARGETS fcbuild vibra
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
-
+if( SIESTA_INSTALL )
+  install(
+    TARGETS fcbuild vibra
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

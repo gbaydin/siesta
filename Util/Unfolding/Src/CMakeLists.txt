@@ -2,7 +2,7 @@ set(top_srcdir "${PROJECT_SOURCE_DIR}/Src" )
 
 set(sources
   array.F90
-  ${CMAKE_SOURCE_DIR}/Util/HSX/hsx_m.f90
+  ${PROJECT_SOURCE_DIR}/Util/HSX/hsx_m.f90
   unfold.F90
   unfold_handlers_m.F90
 )
@@ -97,13 +97,19 @@ list(
   ${top_srcdir}/m_vee_integrals.F90 
 )
 
-add_executable(unfold "${sources}")
-
+siesta_add_executable(SIESTA_unfold_exe
+    ${sources}
+  NAMESPACE_TARGET unfold_exe
+  )
+set_target_properties(SIESTA_unfold_exe
+  PROPERTIES
+  EXPORT_NAME unfold
+  OUTPUT_NAME unfold
+)
 
 # Putting the MPI dependency first seems to fix some issues (see Src/CMakeLists).
-
 target_link_libraries(
-  unfold
+  SIESTA_unfold_exe
   PRIVATE
   $<$<BOOL:${WITH_MPI}>:mpi_siesta>
   $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
@@ -120,9 +126,8 @@ target_link_libraries(
   $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
  )
 
-#get_target_property(out unfold LINK_LIBRARIES)
-#message(FATAL_ERROR "unfold ${WITH_MPI} ${WITH_ELPA} ${out}")
-target_compile_definitions(unfold
+target_compile_definitions(
+  SIESTA_unfold_exe
   PRIVATE
   $<$<BOOL:${WITH_MPI}>:MPI>
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
@@ -132,7 +137,9 @@ target_compile_definitions(unfold
 )
 
 
-install(
-  TARGETS unfold
-  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS SIESTA_unfold_exe
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    )
+endif()
