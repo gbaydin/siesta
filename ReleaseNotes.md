@@ -8,6 +8,8 @@ grouped under headings representing past (and upcoming) releases.
 
 
 ### Changes
+* Correct an issue that resulted in slightly inaccurate Mulliken
+  overlap populations.
 
 * Bring more up-to-date the interface to the CheSS library (experimental).
 

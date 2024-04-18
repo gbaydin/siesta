@@ -51,6 +51,7 @@ C
       use alloc,        only : re_alloc, de_alloc
       use siesta_cml
       use m_spin,       only : spin
+      use intrinsic_missing, only: MODP
 #ifdef MPI
       use mpi_siesta
 #endif
@@ -174,10 +175,13 @@ C Compute and print Overlap Populations for Orbitals ....................
               enddo
               do in = 1,numh(i)
                 ind = listhptr(i)+in
-                j = listh(ind)
+                jo = listh(ind)
+                ! Reduce jo to the unit cell (fix old bug)
+                ! This fix will remove small differences between the
+                ! diagonal overlaps and the populations
+                j = modp(jo, nbasistot)
                 ii = j - (ib - 1) * ncol
                 if (ii .ge. 1 .and. ii .le. imax) then
-                  p(ii) = 0._dp
                   do is = 1,spin%Spinor
                     p(ii) = p(ii) + dm(ind,is) * s(ind)
                   enddo
@@ -233,20 +237,17 @@ C Compute and print Overlap Populations for Atoms ....................
                 do in = 1,numh(itot)
                   ind = listhptr(itot)+in
                   jor = listh(ind)
-                  do jja = 1,natoms
-                    if (lasto(jja) .ge. jor) then
-                      ja = jja
-                      goto 100
-                    endif
-                  enddo
-                  goto 110
- 100              ii = ja - (ib - 1) * ncol
+                  ! Fix bug -- bring column to unit cell
+                  jor = modp(jor, nbasistot)
+                  ! Find atom ja on which jor resides
+                  ja = iaorb(jor)
+                  ii = ja - (ib - 1) * ncol
                   if (ii .ge. 1 .and. ii .le. imax) then
+                    ! Note that we add the spin components
                     do is = 1,spin%Spinor
                       p(ii) = p(ii) + dm(ind,is) * s(ind)
                     enddo
                   endif
- 110              continue
                 enddo
               endif
             enddo
@@ -417,7 +418,7 @@ C Global sum of total charge
              call LocalToGlobalOrb(io,Node, Nodes, itot)
              do in = 1,numh(io)
                 ind = listhptr(io)+in
-                jo = listh(ind)
+                ! superfluous:  jo = listh(ind)
                 dm_aux(1:4) = dm(ind,1:4)
                 if (spin%SO) then
                    dm_aux(3) = 0.5_dp*(dm_aux(3)+dm(ind,7))
