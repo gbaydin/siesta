@@ -202,6 +202,7 @@ MODULE fsiesta
   use mpi_siesta, only: MPI_Character         ! Character data type
   use mpi_siesta, only: MPI_Double_Precision  ! Real double precision type
   use mpi_siesta, only: MPI_Max               ! Maximum-option switch
+  use mpi_siesta, only: MPI_Comm
 #endif
 
   implicit none
@@ -239,14 +240,14 @@ CONTAINS
 
 !---------------------------------------------------
 
-subroutine siesta_launch( label, nNodes, mpi_comm, launcher, localhost )
+subroutine siesta_launch( label, nNodes, comm, launcher, localhost )
 #ifdef MPI
   use posix_calls, only: system
 #endif
   implicit none
   character(len=*),  intent(in) :: label    ! Name of the siesta process
   integer, optional, intent(in) :: nNodes   ! Number of MPI processes to be used
-  integer, optional, intent(in) :: mpi_comm ! MPI communicator to be used
+  type(MPI_COMM), optional, intent(in) :: comm ! MPI communicator to be used
   character(len=*),optional,intent(in):: launcher  ! Not used in this version
   logical,         optional,intent(in):: localhost ! Not used in this version
 
@@ -297,15 +298,15 @@ subroutine siesta_launch( label, nNodes, mpi_comm, launcher, localhost )
     call die('siesta_launch: ERROR: parameter maxLenLabel too small')
 
 ! Start parallel siesta process
-  if (present(mpi_comm)) then                   ! Use input MPI communicator
+  if (present(comm)) then                   ! Use input MPI communicator
 
-    ! Check that mpi_comm is a valid MPI communicator
-    call MPI_Comm_Size( mpi_comm, siestaNodes, error )
+    ! Check that comm is a valid MPI communicator
+    call MPI_Comm_Size( comm, siestaNodes, error )
     if (error/=0) &
-      call die('siesta_launch: ERROR: mpi_comm not a valid MPI communicator')
+      call die('siesta_launch: ERROR: comm not a valid MPI communicator')
 
     ! Assign communicator to siesta
-    MPI_Comm_Siesta = mpi_comm
+    call mpi_comm_dup( comm, MPI_Comm_Siesta, error ) !MPI_Comm_Siesta = comm
 
   elseif (present(nNodes) .and. nNodes>0) then  ! Create new MPI communicator
 
@@ -345,7 +346,7 @@ subroutine siesta_launch( label, nNodes, mpi_comm, launcher, localhost )
     call MPI_Comm_Split( MPI_Comm_World, myColor, 0, MPI_Comm_Siesta, error )
     deallocate( color, colorLabel, nodeLabel )
 
-  end if ! (present(mpi_comm))
+  end if ! (present(comm))
 
 ! Check that my siesta process has a unique label
   rootLabel = myLabel

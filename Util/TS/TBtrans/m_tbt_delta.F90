@@ -641,7 +641,7 @@ contains
 #ifdef MPI
       use mpi_siesta, only : MPI_Send, MPI_Recv
       use mpi_siesta, only : MPI_Comm_World, MPI_Comm_Self, MPI_Status_Size
-      use mpi_siesta, only : MPI_Integer
+      use mpi_siesta, only : MPI_Integer, MPI_Status
       use mpi_siesta, only : MPI_Double_Precision, MPI_Double_Complex
 #endif
 
@@ -665,7 +665,8 @@ contains
 #ifdef MPI
       ! We must figure out which level each node
       ! lives on
-      integer :: MPIerror, status(Mpi_status_size)
+      integer :: MPIerror
+      type(MPI_Status) :: status
 #endif
 
       ! At this point we know which levels we should read

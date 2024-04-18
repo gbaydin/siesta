@@ -131,7 +131,7 @@ contains
     ! Open the netcdf file
     if ( save_parallel ) then
       call ncdf_open(ncdf,fname, mode=ior(NF90_WRITE,NF90_MPIIO), &
-          comm = MPI_COMM_WORLD )
+          comm = MPI_COMM_WORLD%MPI_VAL )
 
       ! Prepare collective operations...
       ! Assign all writes to be collective
@@ -1308,7 +1308,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE, MPI_STATUS
     use mpi_siesta, only : Mpi_double_precision
 #endif
     use ts_electrode_m
@@ -1331,7 +1331,8 @@ contains
     integer :: NT
     real(dp), allocatable :: thisDOS(:)
     real(dp), allocatable :: rT(:,:,:)
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    type(MPI_Status) :: status
 #endif
 
 #ifdef TBTRANS_TIMING
@@ -1566,7 +1567,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE, MPI_STATUS
     use mpi_siesta, only : Mpi_double_precision
 #endif
 
@@ -1581,7 +1582,8 @@ contains
 
     integer :: iN, cnt(3), idx(3)
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    type(MPI_Status) :: status
 #endif
 
     idx(1) = 1
@@ -1634,7 +1636,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD
     use mpi_siesta, only : MPI_Send, MPI_Recv
-    use mpi_siesta, only : MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_STATUS_SIZE, MPI_STATUS
     use mpi_siesta, only : Mpi_double_precision
 #endif
     use ts_electrode_m
@@ -1650,7 +1652,8 @@ contains
     integer :: nnzs_dev, iN, cnt(3), idx(3)
     real(dp), pointer :: D(:)
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    type(MPI_Status) :: status
 #endif
 
 #ifdef TBTRANS_TIMING

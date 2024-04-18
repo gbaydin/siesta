@@ -9,7 +9,6 @@ module m_ncdf_siesta
   use precision, only : sp, dp, grid_p
   use parallel, only : Node, Nodes
 #ifdef NCDF_4
-#error Ciaooo
   use siesta_options, only: cdf_comp_lvl, cdf_w_parallel
   use variable
   use dictionary
@@ -607,7 +606,7 @@ contains
 #ifdef MPI
     if ( cdf_w_parallel ) then
       call ncdf_open(ncdf,fname, &
-          mode=ior(NF90_WRITE,NF90_MPIIO), comm=MPI_Comm_World)
+          mode=ior(NF90_WRITE,NF90_MPIIO), comm=MPI_Comm_World%MPI_VAL)
     else
 #endif
       call ncdf_open(ncdf,fname,mode=ior(NF90_WRITE,NF90_NETCDF4))
@@ -699,7 +698,7 @@ contains
     if ( cdf_w_parallel ) then
       call ncdf_open(ncdf,fname, group='GRID', &
           mode=ior(NF90_WRITE,NF90_MPIIO), &
-          comm=MPI_Comm_World)
+          comm=MPI_Comm_World%MPI_VAL)
     else
 #endif
       call ncdf_open(ncdf,fname, group='GRID', &

@@ -83,7 +83,7 @@ MODULE m_sankey_change_basis
     if(ParallelOverK) then
       call die ( "chgbasis: tddft-siesta not parallelized over k-points." )
     endif
-      call ms_scalapack_setup(mpi_comm_world,1,'c',BlockSize)
+      call ms_scalapack_setup(mpi_comm_world%MPI_VAL,1,'c',BlockSize)
   endif
 #else
   Node = 0

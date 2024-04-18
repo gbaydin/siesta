@@ -340,7 +340,7 @@ C     Initialise MPI and set processor number
 !     Initialise exchange-correlation functional information
       call read_xc_info()
 #ifdef MPI
-      call gridxc_init(comm=MPI_Comm_World)
+      call gridxc_init(comm=MPI_Comm_World%mpi_val)
 #else
       call gridxc_init()
 #endif

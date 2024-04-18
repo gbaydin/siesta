@@ -74,7 +74,9 @@ C Internal variables and arrays
       integer    ih,hl,nuo,maxnhtot,maxhg
       integer, dimension(:), allocatable :: numhg
 #ifdef MPI
-      integer    MPIerror, Request, Status(MPI_Status_Size), BNode
+      integer    MPIerror, BNode
+      type(MPI_Status) :: Status
+      type(MPI_Request) :: Request
       integer,  dimension(:),   allocatable :: ibuffer
       real(dp), dimension(:),   allocatable :: buffer
       complex(dp), dimension(:),   allocatable :: buffer3

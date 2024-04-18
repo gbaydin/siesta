@@ -243,7 +243,7 @@ module m_initwf
    end if
 !..............
 #ifdef MPI
-      call ms_scalapack_setup(mpi_comm_world,1,'c',BlockSize)
+      call ms_scalapack_setup(mpi_comm_world%MPI_VAL,1,'c',BlockSize)
       m_storage='pzdbc'
 #else
       m_storage='szden'
