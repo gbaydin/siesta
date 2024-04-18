@@ -139,7 +139,7 @@ contains
 #ifdef NCDF_PARALLEL
     if ( sigma_parallel ) then
       call ncdf_open(ncdf,fname, mode=ior(NF90_WRITE,NF90_MPIIO), &
-          comm = MPI_COMM_WORLD )
+          comm = MPI_COMM_WORLD%MPI_VAL )
 
       ! Assign all writes to be collective
       ! Collective is faster since we don't need syncronization
@@ -312,7 +312,7 @@ contains
 #ifdef NCDF_PARALLEL
     if ( sigma_parallel ) then
       call ncdf_create(ncdf,fname, mode=ior(NF90_NETCDF4,NF90_MPIIO), overwrite=.true., &
-          comm = MPI_COMM_WORLD, &
+          comm = MPI_COMM_WORLD%MPI_VAL, &
           parallel = .true. )
     else
       call ncdf_create(ncdf,fname, mode=NF90_NETCDF4, overwrite=.true.)
@@ -382,7 +382,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Integer, MPI_STATUS
     use mpi_siesta, only : Mpi_double_precision
 #endif
     use ts_electrode_m
@@ -401,7 +401,8 @@ contains
     type(c_ptr) :: sigma_ptr
     complex(dp), pointer :: Sigma2D(:,:)
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    type(MPI_Status) :: status
 #endif
 
     if ( .not. sigma_save ) return

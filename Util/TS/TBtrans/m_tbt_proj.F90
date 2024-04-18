@@ -415,7 +415,7 @@ contains
     ! Open the netcdf file
     if ( save_parallel ) then
       call ncdf_open(ncdf,fname, mode=ior(NF90_WRITE,NF90_MPIIO), &
-          comm = MPI_COMM_WORLD )
+          comm = MPI_COMM_WORLD%MPI_VAL )
     else
       call ncdf_open(ncdf,fname, mode=NF90_WRITE)
     end if
@@ -1287,7 +1287,7 @@ contains
     use m_timestamp, only : datestring
 #ifdef MPI
     use mpi_siesta, only: MPI_Bcast, MPI_Logical, MPI_Comm_World
-    use mpi_siesta, only: MPI_Send, MPI_Recv, MPI_Status_Size
+    use mpi_siesta, only: MPI_Send, MPI_Recv, MPI_Status
     use mpi_siesta, only: MPI_Double_Precision, MPI_Double_Complex
     use mpi_siesta, only: MPI_Comm_Self, MPI_Integer
     use mpi_siesta, only: MPI_Barrier
@@ -1335,7 +1335,8 @@ contains
     character(len=*), parameter :: COHP_unit = 'Ry/Ry'
 #endif
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    type(MPI_Status) :: status
 #endif
 
     ! There is nothing to initialize
@@ -2258,7 +2259,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Integer, MPI_STATUS
     use mpi_siesta, only : Mpi_double_precision
 #endif
     use ts_electrode_m
@@ -2285,7 +2286,8 @@ contains
 #ifdef MPI
     real(dp), allocatable, target :: thisDOS(:)
     real(dp), allocatable :: rT(:,:)
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    type(MPI_Status) :: status
 #endif
 
     ! Grab size of arrays
@@ -2436,7 +2438,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD
     use mpi_siesta, only : MPI_Send, MPI_Recv
-    use mpi_siesta, only : MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_STATUS
     use mpi_siesta, only : Mpi_double_precision
 #endif
     use ts_electrode_m
@@ -2453,7 +2455,8 @@ contains
     real(dp), pointer :: D(:)
 #ifdef MPI
     integer :: iN
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    type(MPI_Status) :: status
 #endif
     
     D => val(sp_dev)
@@ -2580,7 +2583,7 @@ contains
     use netcdf_ncdf, ncdf_parallel => parallel
 #ifdef MPI
     use mpi_siesta, only: MPI_Send, MPI_Recv, MPI_Get_Count
-    use mpi_siesta, only: MPI_STATUS_SIZE
+    use mpi_siesta, only: MPI_STATUS
     use mpi_siesta, only: MPI_Double_Complex, MPI_Comm_World
 #endif
 
@@ -2604,7 +2607,8 @@ contains
     integer :: i, io, lio, ind, j, ip
 
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    type(MPI_Status) :: status
 #endif
     
     ! Assert nwork to be of good size
@@ -2807,7 +2811,7 @@ contains
     use netcdf_ncdf, ncdf_parallel => parallel
 #ifdef MPI
     use mpi_siesta, only: MPI_Send, MPI_Recv, MPI_Get_Count
-    use mpi_siesta, only: MPI_STATUS_SIZE, MPI_STATUSES_IGNORE
+    use mpi_siesta, only: MPI_STATUS, MPI_STATUSES_IGNORE
     use mpi_siesta, only: MPI_REQUEST_NULL
     use mpi_siesta, only: MPI_Double_Complex, MPI_Comm_World
 #endif
@@ -2826,7 +2830,8 @@ contains
 #ifdef MPI
     integer :: reqs(N_proj_ME)
     complex(dp), allocatable :: tmp(:)
-    integer :: MPIerror, Status(MPI_STATUS_SIZE), iN
+    integer :: MPIerror, iN
+    type(MPI_Status) :: status
 #endif
 
     cmol  = ' '
@@ -2900,7 +2905,7 @@ contains
 
 #ifdef MPI
         if ( Node /= 0 ) then
-          reqs(iE) = MPI_REQUEST_NULL
+          reqs(iE) = MPI_REQUEST_NULL%MPI_VAL
         end if
 #endif
 
