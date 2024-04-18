@@ -131,7 +131,7 @@ target_compile_definitions(
   PRIVATE
   $<$<BOOL:${WITH_MPI}>:MPI>
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
-  $<$<BOOL:${HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
+  $<$<BOOL:${LAPACK_HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
   $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
   $<$<BOOL:${WITH_NETCDF}>:CDF>
 )
