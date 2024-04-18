@@ -3,6 +3,9 @@
 # -- Search for ELSI using pkg-config data by default
 #
 
+include(CheckFortranSourceRuns)
+include(CheckFortranSourceCompiles)
+
 option(SEARCH_ELSI_PKGCONF "Use ELSI pkg-conf file" TRUE)
 
 if(SEARCH_ELSI_PKGCONF)
@@ -16,25 +19,17 @@ if(SEARCH_ELSI_PKGCONF)
  pkg_check_modules(ELSI elsi>=2.9.1)
 
  if(ELSI_FOUND)
- message(STATUS "Found ELSI library (pkg-conf file) Version: ${ELSI_VERSION}")
+   message(STATUS "Found ELSI library (pkg-conf file) Version: ${ELSI_VERSION}")
 
- message(DEBUG "ELSI Libdir: ${ELSI_LIBDIR}")
- message(DEBUG "ELSI Libraries: ${ELSI_LIBRARIES}")
- message(STATUS "ELSI Link libraries: ${ELSI_LINK_LIBRARIES}")
- message(DEBUG "ELSI_INCLUDEDIR: ${ELSI_INCLUDEDIR}")
- message(STATUS "ELSI_INCLUDE_DIRS: ${ELSI_INCLUDE_DIRS}")
+   message(DEBUG "ELSI Libdir: ${ELSI_LIBDIR}")
+   message(DEBUG "ELSI Libraries: ${ELSI_LIBRARIES}")
+   message(STATUS "ELSI_LINK_LIBRARIES: ${ELSI_LINK_LIBRARIES}")
+   message(STATUS "ELSI_INCLUDEDIR: ${ELSI_INCLUDEDIR}")
 
- add_library(elsi::elsi INTERFACE IMPORTED)
- target_link_libraries(elsi::elsi INTERFACE  ${ELSI_LINK_LIBRARIES})
- target_include_directories(elsi::elsi INTERFACE ${ELSI_INCLUDE_DIRS})
+   add_library(elsi::elsi INTERFACE IMPORTED)
+   target_link_libraries(elsi::elsi INTERFACE  ${ELSI_LINK_LIBRARIES})
+   target_include_directories(elsi::elsi INTERFACE ${ELSI_INCLUDEDIR})
 
- # Check for PEXSI support in this ELSI library
- 
- set(ELSI_HAS_PEXSI FALSE)
- if(ELSI_LINK_LIBRARIES MATCHES "pexsi")
-  message(STATUS "The ELSI library seems to offer PEXSI (as seen in the linking string)")
-  set(ELSI_HAS_PEXSI TRUE)
- endif()
  endif()
 
 else(SEARCH_ELSI_PKGCONF)
@@ -77,12 +72,6 @@ else(SEARCH_ELSI_PKGCONF)
      endif()
   endif()
 
-  if(TARGET elsi::pexsi)
-    message(STATUS "The found ELSI library contains a built-in PEXSI component")
-    set(ELSI_HAS_PEXSI TRUE)
-  else()
-    set(ELSI_HAS_PEXSI FALSE)
-  endif()
   set(ELSI_FOUND ${elsi_FOUND})
   endif()
 
@@ -91,9 +80,6 @@ endif(SEARCH_ELSI_PKGCONF)
 if(NOT ELSI_FOUND)
   return()
 endif()
-
-include(CheckFortranSourceRuns)
-include(CheckFortranSourceCompiles)
 
   set(CMAKE_REQUIRED_LIBRARIES elsi::elsi MPI::MPI_Fortran)
 
@@ -119,7 +105,11 @@ include(CheckFortranSourceCompiles)
     message(STATUS "Compiled check for PEXSI: ${ELSI_HAS_PEXSI_ALT}")
     set(ELSI_HAS_PEXSI ${ELSI_HAS_PEXSI_ALT})
   else()
-     message(STATUS "ELSI library does not link properly for simple tests. Falling back to textual check")
+     message(WARNING "ELSI library cannot be interrogated easily about features")
+     # Must use command-line variables to set
+     if(NOT DEFINED CACHE{ELSI_WITH_PEXSI})
+       set(ELSI_HAS_PEXSI FALSE)
+     endif()
      # These to be implemented if needed (can use the calls in the client program)
      set(ELSI_HAS_MAGMA FALSE)
      set(ELSI_HAS_EIGENEXA FALSE)
@@ -135,7 +125,7 @@ if(ELSI_HAS_PEXSI)
   # Avoid to link everything associated with PEXSI with C++
   set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
   # We still need to link with the C++ runtime
-  # A portable solution involves adding a dummy C++ library to the top link step
+  # A more portable solution used now involves adding a dummy C++ library to the top link step
 
 endif()
 
