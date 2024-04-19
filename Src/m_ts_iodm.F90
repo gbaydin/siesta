@@ -8,6 +8,8 @@
 
 ! Fully created by Nick Papior Andersen to conform with the io_s
 ! library.
+#include "mpi_macros.f"
+
 module m_ts_iodm
   
   use precision, only: dp
@@ -53,7 +55,7 @@ contains
     integer :: iu, five(5), no_u, nspin, ierr
     integer, allocatable, target :: gncol(:)
 #ifdef MPI
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     integer :: MPIerror
 #endif
 

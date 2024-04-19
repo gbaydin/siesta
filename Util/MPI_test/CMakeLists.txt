@@ -39,6 +39,7 @@ setup_test_mpi(${PROJECT_NAME}.pi3)
 siesta_add_executable(${PROJECT_NAME}.newcomm
   newcomm.F
   )
+target_include_directories(newcomm PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
 
 target_link_libraries(${PROJECT_NAME}.newcomm PRIVATE ${PROJECT_NAME}.mpi)
 setup_test_mpi(${PROJECT_NAME}.newcomm)

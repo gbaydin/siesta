@@ -27,7 +27,7 @@ target_include_directories(${PROJECT_NAME}.sockets-dispatch
   "${CMAKE_CURRENT_BINARY_DIR}/sockets-include")
 
 # -- Pipes
-siesta_add_library(${PROJECT_NAME}.pipes-dispatch 
+siesta_add_library(${PROJECT_NAME}.pipes-dispatch
   NO_LINKER_FLAGS
   OBJECT
     ${top_srcdir}/fsiesta_pipes.F90

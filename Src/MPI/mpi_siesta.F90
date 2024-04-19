@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt .
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
+#include "mpi_macros.f"
+
 MODULE MPI_SIESTA
 !
 ! This module embodies three different things:
@@ -55,18 +57,18 @@ MODULE MPI_SIESTA
   ! for which only a subset of processors carry out the core Siesta operations
   ! that have hard-wired references to mpi_comm_world
   
-  TYPE(mpi_comm), public :: MPI_Comm_World = true_MPI_Comm_World
-  TYPE(mpi_comm), public :: MPI_Comm_DFT = true_MPI_Comm_World
+  MPI_COMM_TYPE, public :: MPI_Comm_World = true_MPI_Comm_World
+  MPI_COMM_TYPE, public :: MPI_Comm_DFT = true_MPI_Comm_World
 
   public    :: true_MPI_Comm_World
 
 
 #ifdef GRID_SP
-        TYPE(mpi_datatype) :: MPI_grid_real   = MPI_real
+        MPI_DATA_TYPE :: MPI_grid_real   = MPI_real
 #elif defined(GRID_DP)
-        TYPE(mpi_datatype) :: MPI_grid_real   = MPI_double_precision
+        MPI_DATA_TYPE :: MPI_grid_real   = MPI_double_precision
 #else
-        TYPE(mpi_datatype) :: MPI_grid_real   = MPI_double_precision
+        MPI_DATA_TYPE :: MPI_grid_real   = MPI_double_precision
 #endif
 
 !

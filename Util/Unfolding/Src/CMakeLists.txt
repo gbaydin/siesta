@@ -142,6 +142,7 @@ target_compile_definitions(
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
 )
 
+target_include_directories(unfold PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
 
 if( SIESTA_INSTALL )
   install(

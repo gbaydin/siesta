@@ -1,4 +1,6 @@
 !
+#include "mpi_macros.f"
+
 module class_Distribution
 #ifdef MPI
   use mpi_siesta
@@ -29,8 +31,8 @@ module class_Distribution
      !------------------------
      integer       :: dist_type
      !------------------------------------------
-     type(MPI_Comm)  :: ref_comm  = MPI_COMM_NULL
-     type(MPI_Group) :: group     = MPI_GROUP_NULL      ! MPI group
+     MPI_COMM_TYPE  :: ref_comm  = MPI_COMM_NULL
+     MPI_GROUP_TYPE :: group     = MPI_GROUP_NULL      ! MPI group
      integer  :: node      = MPI_UNDEFINED       ! MPI rank in group  (my_proc)
      integer, allocatable :: ranks_in_ref_comm(:)
      integer  :: nodes = 0       ! MPI size of group  (nprocs)
@@ -119,14 +121,14 @@ module class_Distribution
     ! Constructor
     !........................................
     type (Distribution), intent(inout) :: this
-    type(MPI_Comm), intent(in)                :: ref_comm
+    MPI_COMM_TYPE, intent(in)                :: ref_comm
     integer, intent(in)                       :: ranks_in_ref_comm(:)
     integer, intent(in)                       :: dist_type
     integer, intent(in)                       :: Blocksize
     character(len=*), intent(in), optional    :: name
 
     integer :: error, gsize
-    type(MPI_Group) :: ref_group
+    MPI_GROUP_TYPE :: ref_group
 
     call init(this)
 
@@ -182,7 +184,7 @@ module class_Distribution
   !-----------------------------------------------------------
   function ref_comm_(this) result(comm)
     type(Distribution), intent(in)  :: this
-    type(MPI_Comm)                  :: comm
+    MPI_COMM_TYPE                   :: comm
 
     obj => this%data
     comm =  obj%ref_comm

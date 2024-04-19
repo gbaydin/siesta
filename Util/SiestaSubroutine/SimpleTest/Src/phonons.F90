@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt .
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
+#include "mpi_macros.f"
+
 program phonons
 
 ! Compute the force-constant matrix in parallel
@@ -12,7 +14,13 @@ program phonons
 ! together with siesta.
 ! A. Garcia (2011)
 
+#ifdef NO_MPI_INTERFACES
+  use mpi_f08
+#warning mpi_f08
+#else
   use mpi
+#warning mpi
+#endif
   use fsiesta
   use sys, only: die
 
@@ -21,7 +29,8 @@ program phonons
 
   integer,parameter :: na = 3
   integer :: error, ia, i
-  integer :: myNode, Comm, Nodes
+  integer :: myNode, Nodes
+  MPI_COMM_TYPE :: Comm
   real(dp):: e, fa(3,na), xa(3,na), faplus(3,na), faminus(3,na)
   real(dp):: xaflat(3*na), fc(3*na,3*na), fcbuff(3*na)
   real(dp), parameter :: delta_u = 0.05
@@ -59,7 +68,7 @@ program phonons
 ! will attempt to create files with the same names!
 ! There should be a more flexible framework for this
 
-  call siesta_launch( 'h2o', mpi_comm= Comm )
+  call siesta_launch( 'h2o', comm= Comm )
   if (myNode==0) print*, 'siesta launched'
 
 !

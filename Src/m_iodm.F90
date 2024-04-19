@@ -8,6 +8,8 @@
      
 ! This module has been rewritten to conform to Nick Papior Andersens IO routines
 ! It has also been coded by Nick Papior Andersen
+#include "mpi_macros.f"
+
 module m_iodm
 
   use parallel, only : Node
@@ -59,7 +61,7 @@ contains
     logical :: lBcast
     integer :: iu, five(5), no_u, nspin, ierr
     integer, allocatable, target :: gncol(:)
-    type(MPI_comm) :: dit_comm
+    MPI_COMM_TYPE :: dit_comm
 #ifdef MPI
     integer :: MPIerror
 #endif

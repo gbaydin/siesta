@@ -6,6 +6,8 @@
 ! Fully implemented by Nick Papior Andersen
 
 ! SIESTA io-module
+#include "mpi_macros.f"
+
 module io_sparse_m
 
   use class_OrbitalDistribution
@@ -179,7 +181,7 @@ contains
 
     integer, pointer :: ncol(:)
     integer :: lNode
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     ! grab ncol
     call attach(sp,n_col=ncol)
 
@@ -205,11 +207,11 @@ contains
 
     subroutine collect()
       integer :: gio, n, io, nb
-      type(MPI_Request), allocatable :: ibuf(:)
+      MPI_REQUEST_TYPE, allocatable :: request(:)
       integer :: BNode, MPIerror
 
       nb = count_blocks(dit,no)
-      allocate(ibuf(nb))
+      allocate(request(nb))
 
       gio = 1
       nb = 0
@@ -227,20 +229,20 @@ contains
           else
             nb = nb + 1
             call MPI_ISend(ncol(io), n, MPI_Integer, &
-                toNode, gio, comm, ibuf(nb), MPIerror)
+                toNode, gio, comm, request(nb), MPIerror)
           end if
         else if ( lNode == toNode ) then
           nb = nb + 1
           call MPI_IRecv(gncol(gio), n, MPI_Integer, &
-              BNode, gio, comm, ibuf(nb), MPIerror)
+              BNode, gio, comm, request(nb), MPIerror)
         end if
         gio = gio + n
       end do
 
       if ( nb > 0 ) then
-        call MPI_WaitAll(nb,ibuf,MPI_STATUSES_IGNORE,MPIerror)
+        call MPI_WaitAll(nb,request,MPI_STATUSES_IGNORE,MPIerror)
       end if
-      deallocate(ibuf)
+      deallocate(request)
 
     end subroutine collect
 
@@ -296,7 +298,7 @@ contains
   !     dist_comm(dit), otherwise MPI_COMM_WORLD
   subroutine parallel_default_args(comm, lNode, dit, ldit, Bcast, lBcast)
     integer, intent(out) :: lNode
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     type(OrbitalDistribution), intent(in), optional :: dit
     logical, intent(out), optional :: ldit
     logical, intent(in), optional :: Bcast
@@ -387,7 +389,7 @@ contains
 
     integer :: io, n_nzs, ind, nl, n, i, nb
     integer :: lNode
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     logical :: ldit, lBcast
     integer, pointer :: lgncol(:) => null()
 #ifdef MPI
@@ -643,7 +645,7 @@ contains
 
     integer :: lno, no, io, max_n, ind, n, i, nb
     integer :: lNode
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     logical :: ldit
 #ifdef MPI
     integer, allocatable :: ibuf(:)
@@ -800,7 +802,7 @@ contains
 
     integer :: io, lno, no, ind, n_nzs, n, i, nb
     integer :: lNode
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     logical :: ldit, lBcast
 #ifdef MPI
     real(dp), allocatable :: buf(:)
@@ -960,7 +962,7 @@ contains
 
     integer :: io, lno, no, ind, n, i, nb
     integer :: lNode
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     logical :: ldit
 #ifdef MPI
     real(dp), allocatable :: buf(:)
@@ -1093,7 +1095,7 @@ contains
 
     integer :: io, lno, no, ind, n, i, nb
     integer :: lNode
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     logical :: ldit
 #ifdef MPI
     real(dp), allocatable :: buf(:)
@@ -1238,7 +1240,7 @@ contains
 
     integer :: lno, no, n_nzs, sp_dim
     integer :: lNode
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     logical :: ldit, lBcast
 #ifdef MPI
     integer :: MPIerror
@@ -1504,7 +1506,7 @@ contains
 
     integer :: lno, no, n_nzs, sp_dim, dim2
     integer :: lNode
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     logical :: ldit
 
     dit => dist(dSp2D)
@@ -1763,7 +1765,7 @@ contains
 
     integer :: lno, no, n_nzs, sp_dim, dim2
     integer :: lNode
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     logical :: ldit
 
     dit => dist(dSp2D)

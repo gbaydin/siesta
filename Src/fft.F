@@ -44,6 +44,7 @@
 ! timer   : CPU time counter
 !
 !******************************************************************************
+#include "mpi_macros.f"
 
       MODULE m_fft
 
@@ -328,9 +329,9 @@ C
      .  i, j, k, jl, kl, BNode, INode, SNode, jminS, jmaxS
 
       integer MPIerror
-      type(MPI_Status) Status
-      type(MPI_Request) RequestR, RequestS
-      type(MPI_Comm), save :: ZCommunicator
+      MPI_STATUS_TYPE Status
+      MPI_REQUEST_TYPE RequestR, RequestS
+      MPI_COMM_TYPE, save :: ZCommunicator
       integer, save ::
      .  ProcessorZ, Py, Pz, ZNode, ZNodes
       logical, save :: firsttimeZ = .true.
@@ -593,9 +594,9 @@ C
       integer, save ::
      .  ProcessorZ, Py, Pz, YNode, YNodes
 
-      type(MPI_Status) Status
-      type(MPI_Request) RequestR, RequestS
-      type(MPI_Comm), save :: YCommunicator
+      MPI_STATUS_TYPE Status
+      MPI_REQUEST_TYPE RequestR, RequestS
+      MPI_COMM_TYPE, save :: YCommunicator
 
       logical, save :: firsttimeY = .true.
 

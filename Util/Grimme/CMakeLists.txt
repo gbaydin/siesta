@@ -20,7 +20,6 @@ target_link_libraries(${PROJECT_NAME}.fdf2grimme
   ${PROJECT_NAME}.libunits
 )
 
-
 if( SIESTA_INSTALL )
   install(
     TARGETS ${PROJECT_NAME}.fdf2grimme

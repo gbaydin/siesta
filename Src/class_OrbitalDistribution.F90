@@ -27,10 +27,12 @@
 !      subroutine WhichNodeOrb( GOrb, Nodes, Node)
 !            returns the Node number that handles GOrb
 !            Node = nNode(GOrb)
+#include "mpi_macros.f"
 
   module class_OrbitalDistribution
+#ifdef MPI
     use mpi_siesta, only: MPI_comm, MPI_Comm_Null
-    
+#endif
   implicit none
 
   character(len=*), parameter :: mod_name="class_OrbitalDistribution"
@@ -41,7 +43,7 @@
      !------------------------
      character(len=256)   :: name = "null OrbitalDistribution"
      !------------------------
-     type(MPI_comm)  :: comm = MPI_Comm_Null       ! MPI communicator
+     MPI_COMM_TYPE  :: comm = MPI_COMM_RESET       ! MPI communicator
      integer  :: node = -1       ! MPI rank in comm  (my_proc)
      integer  :: nodes = 0       ! MPI size of comm  (nprocs)
      integer  :: node_io = -1    ! Node capable of IO
@@ -121,7 +123,7 @@
      !........................................
      type (OrbitalDistribution), intent(inout) :: this
      integer, intent(in)                       :: Blocksize
-     type(MPI_comm), intent(in)                :: Comm
+     MPI_COMM_TYPE, intent(in)                :: Comm
      character(len=*), intent(in), optional :: name
 
      integer :: error
@@ -397,7 +399,7 @@
    ! distribution
    function comm_(this) result(comm)
      type(OrbitalDistribution), intent(in) :: this
-     type(MPI_comm)                        :: Comm
+     MPI_COMM_TYPE                        :: comm
      comm = this%data%comm
    end function comm_
    
@@ -411,7 +413,7 @@
 
         print "(a,/,t4,5(a,i0),a)", &
              "  <orb-dist:"//trim(this%data%name), &
-             " comm=", this%data%comm, &
+             " comm=", MPI_COMM_ID(this%data%comm), &
              " node/nodes=", this%data%node,' / ',this%data%nodes, &
              " blocksize=",this%data%blocksize, &
              ", refcount: ", refcount(this), ">"
@@ -667,11 +669,12 @@
 ! 
       END function indxg2l
 
+#ifdef MPI
       function comms_are_identical(comm1, comm2) result (identical)
         use mpi_siesta, only: MPI_IDENT, MPI_Comm_compare, MPI_Comm
 
         logical :: identical
-        type(MPI_Comm), intent(in) :: comm1, comm2
+        MPI_COMM_TYPE, intent(in) :: comm1, comm2
 
         integer :: comparison_result, ierr
 
@@ -683,5 +686,6 @@
 
         identical = comparison_result == MPI_IDENT
       end function comms_are_identical
+#endif
 
 end module class_OrbitalDistribution

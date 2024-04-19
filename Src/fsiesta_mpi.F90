@@ -171,6 +171,7 @@
 !
 ! Written by J.M.Soler. Oct.2010
 !-----------------------------------------------------------------------------
+#include "mpi_macros.f"
 
 MODULE fsiesta
 
@@ -247,7 +248,7 @@ subroutine siesta_launch( label, nNodes, comm, launcher, localhost )
   implicit none
   character(len=*),  intent(in) :: label    ! Name of the siesta process
   integer, optional, intent(in) :: nNodes   ! Number of MPI processes to be used
-  type(MPI_COMM), optional, intent(in) :: comm ! MPI communicator to be used
+  MPI_COMM_TYPE, optional, intent(in) :: comm ! MPI communicator to be used
   character(len=*),optional,intent(in):: launcher  ! Not used in this version
   logical,         optional,intent(in):: localhost ! Not used in this version
 

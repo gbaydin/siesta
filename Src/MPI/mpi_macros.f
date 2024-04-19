@@ -1,0 +1,36 @@
+#if defined(NO_MPI_INTERFACES)
+#define MPI_COMM_TYPE           TYPE(MPI_Comm)
+#define MPI_REQUEST_TYPE        TYPE(MPI_Request)
+#define MPI_STATUS_TYPE         TYPE(MPI_Status)
+#define MPI_GROUP_TYPE          TYPE(MPI_Group)
+#define MPI_DATA_TYPE           TYPE(MPI_Datatype)
+#define MPI_COMM_ID(X)          X%mpi_val
+#define MPI_COMM_RESET          MPI_Comm_Null
+
+
+
+#define MPI_WIN_TYPE            TYPE(MPI_Win)
+#define MPI_FILE_TYPE           TYPE(MPI_File)
+#define MPI_INFO_TYPE           TYPE(MPI_Info)
+#define MPI_STATUS_EXTRACT(X)   %X
+#else
+#define MPI_COMM_TYPE           INTEGER
+#define MPI_REQUEST_TYPE        INTEGER
+#define MPI_STATUS_TYPE         INTEGER, DIMENSION(MPI_STATUS_SIZE)
+#define MPI_GROUP_TYPE          INTEGER
+#define MPI_DATA_TYPE           INTEGER
+#define MPI_COMM_ID(X)          X
+#define MPI_COMM_RESET          -1
+
+
+
+
+
+#define MPI_WIN_TYPE            INTEGER
+#define MPI_FILE_TYPE           INTEGER
+#define MPI_INFO_TYPE           INTEGER
+#define MPI_STATUS_EXTRACT(X)   (X)
+#endif
+
+
+

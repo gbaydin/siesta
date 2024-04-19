@@ -6,6 +6,7 @@
 ! generate limited sets of regions (or expand them).
 
 ! Fully created by Nick Papior Andersen, 2014
+#include "mpi_macros.f"
 
 module m_region
   
@@ -2171,10 +2172,10 @@ contains
     integer :: nt, ct, iN, it
     integer, allocatable :: rd(:)
     character(len=R_NAME_LEN) :: tmp
-    type(MPI_comm) :: comm
+    MPI_COMM_TYPE :: comm
 
     integer :: MPIerror
-    type(MPI_Status) :: MPIStatus
+    MPI_STATUS_TYPE :: MPIStatus
 
     ! Get the communicator assigned to this
     ! distribution
@@ -2254,10 +2255,10 @@ contains
 
     type(tRgn), intent(inout) :: r
     integer, intent(in) :: Bnode
-    type(MPI_comm), intent(in), optional :: Comm
+    MPI_COMM_TYPE, intent(in), optional :: Comm
 
     integer :: Node, n, Nodes
-    type(MPI_comm) :: lComm
+    MPI_COMM_TYPE :: lComm
     integer :: MPIerror
 
     lComm = MPI_COMM_WORLD

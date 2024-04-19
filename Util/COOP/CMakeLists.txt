@@ -23,11 +23,15 @@ add_library(${PROJECT_NAME}.coop_common_objs OBJECT
 	local_timer.f90
 )
 target_link_libraries(${PROJECT_NAME}.coop_common_objs
-  PUBLIC
-    ${PROJECT_NAME}.libunits
-  PRIVATE
-    ${PROJECT_NAME}.libsys
-  )
+  PUBLIC ${PROJECT_NAME}-libunits)
+
+target_include_directories(${PROJECT_NAME}.coop_common_objs PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
+
+target_link_libraries(
+   ${PROJECT_NAME}.coop_common_objs
+   PRIVATE
+   ${PROJECT_NAME}-libsys
+   )
 
 set(sources_fat
         fat.f90
@@ -105,7 +109,7 @@ endif()
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS 
+    TARGETS
       ${PROJECT_NAME}.fat
       ${PROJECT_NAME}.mprop
       ${PROJECT_NAME}.spin_texture

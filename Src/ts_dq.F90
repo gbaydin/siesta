@@ -11,6 +11,7 @@
 
 ! Module for correcting the density matrix for retaining a constant charge density
 ! The idea is to introduce several different schemes of charge corrections.
+#include "mpi_macros.f"
 
 module ts_dq_m
 
@@ -358,7 +359,7 @@ contains
     integer :: imu, ind, N_dq
 #ifdef MPI
     real(dp), allocatable :: tmp(:)
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     integer :: MPIerror
 #endif
 

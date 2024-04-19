@@ -48,7 +48,7 @@ list(
     "${top_srcdir}/sorting.f"
     "${top_srcdir}/xml.f"
      ${top_srcdir}/m_spin.F90
-     ${top_srcdir}/m_vee_integrals.F90 
+     ${top_srcdir}/m_vee_integrals.F90
 
 )
 

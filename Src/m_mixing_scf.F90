@@ -1,4 +1,6 @@
 ! Also the mixing container
+#include "mpi_macros.f"
+
 module m_mixing_scf
 
   use class_Fstack_dData1D
@@ -57,7 +59,7 @@ contains
     integer, intent(in) :: nspin
     
     ! The communicator used for the mixer
-    type(MPI_Comm), intent(in), optional :: Comm
+    MPI_COMM_TYPE, intent(in), optional :: Comm
 
     ! Block constructs
     type(block_fdf) :: bfdf

@@ -4,7 +4,7 @@ set(sources
 
    tscontour.F90
    local_timer.f90
-  
+
 )
 list(
     APPEND
@@ -187,3 +187,5 @@ if( SIESTA_INSTALL )
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
+
+target_include_directories(tscontour PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")

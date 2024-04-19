@@ -626,6 +626,7 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
 target_include_directories(${PROJECT_NAME}.libsiesta
   PUBLIC
 	"${CMAKE_CURRENT_BINARY_DIR}"
+        "${PROJECT_SOURCE_DIR}/Src/MPI"
   )
 
 

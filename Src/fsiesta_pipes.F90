@@ -11,11 +11,11 @@ module fsiesta
 ! The routines that handle the other side of the communication are
 ! in module iopipes of siesta program.
 ! Usage:
-!   call siesta_launch( label, nnodes, mpi_comm, launcher, localhost )
+!   call siesta_launch( label, nnodes, comm, launcher, localhost )
 !     character(len=*),intent(in) :: label  : Name of siesta process
 !                                             (prefix of its .fdf file)
 !     integer,optional,intent(in) :: nnodes : Number of MPI nodes
-!     integer,optional,intent(in) :: mpi_comm : not used in this version
+!     integer,optional,intent(in) :: comm : not used in this version
 !     character(len=*),intent(in),optional:: launcher : full launch command
 !     logical,optional,intent(in) :: localhost : will siesta run at localhost?
 !                                                (not used in this version)
@@ -100,12 +100,12 @@ CONTAINS
 
 !---------------------------------------------------
 
-subroutine siesta_launch( label, nnodes, mpi_comm, launcher, localhost )
+subroutine siesta_launch( label, nnodes, comm, launcher, localhost )
   use posix_calls, only: system
   implicit none
   character(len=*),         intent(in) :: label
   integer,         optional,intent(in) :: nnodes
-  integer,         optional,intent(in) :: mpi_comm
+  integer,         optional,intent(in) :: comm
   character(len=*),optional,intent(in) :: launcher
   logical,         optional,intent(in) :: localhost ! Not used in this version
 

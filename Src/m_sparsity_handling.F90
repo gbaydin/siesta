@@ -5,6 +5,7 @@
 ! data arrays.
 
 ! Fully created by Nick Papior Andersen, 2014
+#include "mpi_macros.f"
 
 module m_sparsity_handling
 
@@ -690,7 +691,7 @@ contains
     integer, allocatable :: ncol(:), n_ptr(:), col(:)
     integer :: Node
 #ifdef MPI
-    type(MPI_Comm) :: comm
+    MPI_COMM_TYPE :: comm
     integer :: MPIerror
 #endif
 

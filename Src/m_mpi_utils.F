@@ -5,6 +5,8 @@
 !     or http://www.gnu.org/copyleft/gpl.txt.
 !     See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
       module m_mpi_utils
 
       use precision, only: dp, sp, i8b
@@ -47,9 +49,9 @@
       CONTAINS
 
       subroutine barrier(comm)
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -60,10 +62,10 @@
 
       subroutine broadcast_dp(scalar,comm)
       real(dp), intent(inout) :: scalar
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -75,10 +77,10 @@
 
       subroutine broadcast_v_dp(a,comm)
       real(dp), dimension(:), intent(inout) :: a
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -91,10 +93,10 @@
       subroutine broadcast_vv_dp(a,comm)
       real(dp), dimension(:,:), intent(inout) :: a
 !! Only for contiguous array sections !!
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -107,10 +109,10 @@
       subroutine broadcast_vvv_dp(a,comm)
       real(dp), dimension(:,:,:), intent(inout) :: a
 !! Only for contiguous array sections !!
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -122,10 +124,10 @@
 
       subroutine broadcast_sp(scalar,comm)
       real(sp), intent(inout) :: scalar
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -137,10 +139,10 @@
 
       subroutine broadcast_int(scalar,comm)
       integer, intent(inout) :: scalar
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -152,10 +154,10 @@
 
       subroutine broadcast_v_int(a,comm)
       integer, dimension(:), intent(inout) :: a
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -167,10 +169,10 @@
 
       subroutine broadcast_vv_int(a,comm)
       integer, dimension(:,:), intent(inout) :: a
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -182,10 +184,10 @@
 
       subroutine broadcast_vvv_int(a,comm)
       integer, dimension(:,:,:), intent(inout) :: a
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -197,10 +199,10 @@
 
       subroutine broadcast_char(str,comm)
       character(len=*), intent(inout) :: str
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -212,10 +214,10 @@
 
       subroutine broadcast_logical(scalar,comm)
       logical, intent(inout) :: scalar
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -227,10 +229,10 @@
 
       subroutine broadcast_v_logical(a,comm)
       logical, dimension(:), intent(inout) :: a
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -243,10 +245,10 @@
       subroutine Globalize_or(local,global,comm)
       logical, intent(in) :: local
       logical, intent(out) :: global
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -261,10 +263,10 @@
       subroutine Globalize_sum_dp(local,global,comm)
       real(dp), intent(in) :: local
       real(dp), intent(out) :: global
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -279,10 +281,10 @@
       subroutine Globalize_sum_v_dp(local,global,comm)
       real(dp), intent(in), dimension(:)  :: local
       real(dp), intent(out), dimension(:) :: global
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
       integer :: n
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
 
       n = size(local)
       if ( n /= size(global))
@@ -303,10 +305,10 @@
       subroutine Globalize_sum_vv_dp(local,global,comm)
       real(dp), intent(in), dimension(:,:)  :: local
       real(dp), intent(out), dimension(:,:) :: global
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
       integer :: n
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
 
       n = size(local)
       if ( n /= size(global))
@@ -329,10 +331,10 @@
       subroutine Globalize_sum_vv_cmplx(local,global,comm)
       complex(dp), intent(in), dimension(:,:)  :: local
       complex(dp), intent(out), dimension(:,:) :: global
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
       integer :: n
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
 
       n = size(local)
       if ( n /= size(global))
@@ -356,9 +358,9 @@
       subroutine Globalize_sum_int(local,global,comm)
       integer, intent(in) :: local
       integer, intent(out) :: global
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
 #ifdef MPI
       mpi_comm = mpi_comm_world
       if (present(comm)) then
@@ -392,10 +394,10 @@
       subroutine Globalize_max_dp(local,global,comm)
       real(dp), intent(in) :: local
       real(dp), intent(out) :: global
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -410,10 +412,10 @@
       subroutine Globalize_max_int(local,global,comm)
       integer, intent(in) :: local
       integer, intent(out) :: global
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -428,10 +430,10 @@
       subroutine Globalize_min_dp(local,global,comm)
       real(dp), intent(in) :: local
       real(dp), intent(out) :: global
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm
@@ -446,10 +448,10 @@
       subroutine Globalize_min_int(local,global,comm)
       integer, intent(in) :: local
       integer, intent(out) :: global
-      type(MPI_Comm), intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
 #ifdef MPI
-      type(MPI_Comm) :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
       mpi_comm = mpi_comm_world
       if (present(comm)) then
          mpi_comm = comm

@@ -1,3 +1,4 @@
+#include "mpi_macros.f"
 
       program main
 
@@ -10,7 +11,9 @@
       real(dp)  mypi, pi, pisub
       integer n, myid, numprocs, i, rc, ntotal, ierr
 
-      integer :: comm_sub, group_world, group_sub, myid_sub
+      integer :: myid_sub
+      MPI_COMM_TYPE :: comm_sub
+      MPI_GROUP_TYPE :: group_world, group_sub
       logical :: worker
 
 

@@ -31,7 +31,7 @@ set(sources
  tbtrans.F90
 
 )
- 
+
 list(
   APPEND
   sources
@@ -187,6 +187,7 @@ target_include_directories(
   ${PROJECT_NAME}.tbtrans
   PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}
+    "${PROJECT_SOURCE_DIR}/Src/MPI"
   )
 
 target_compile_definitions(
