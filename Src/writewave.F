@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
       module writewave
 
       USE precision, only : dp
@@ -680,7 +682,7 @@ C This is the only exit point
 
 #ifdef MPI
       integer  MPIerror, tag
-      type(MPI_Status) :: MPIStatus
+      MPI_STATUS_TYPE :: MPIStatus
 #endif
 
       integer, intent(in)  ::  nuotot, nuo, ispin, ik

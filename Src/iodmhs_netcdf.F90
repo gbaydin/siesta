@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
 module iodmhs_netcdf
 
 #ifdef CDF
@@ -73,7 +75,7 @@ subroutine setup_dmhs_netcdf_file( maxnd, nbasis, nspin,    &
 
       integer  :: MPIerror, count, BNode, tag
       integer  :: max_norbs, max_nnzs, ipt, io, iog
-      type(MPI_Status) :: stat
+      MPI_STATUS_TYPE :: stat
 
       if (Node == 0) then
          nullify ( norbs_node, nnzs_node)
@@ -325,7 +327,7 @@ integer               :: step_no, step_location
 
       integer  :: MPIerror, count, BNode, tag
       integer  :: max_norbs, max_nnzs, ipt, io, iog, ispin
-      type(MPI_Status) :: stat
+      MPI_STATUS_TYPE :: stat
 
       if (Node == 0) then
          nullify ( norbs_node, nnzs_node)

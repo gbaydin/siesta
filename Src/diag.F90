@@ -49,7 +49,9 @@
 !       calculate neig eigenvalues and eigenvectors (jobz == 'V')
 !      neig == 0:
 !       same as calculating all eigenvalues (jobz == 'N')
-!      
+!
+#include "mpi_macros.f"
+  
 module m_diag
 
 #ifndef MPI
@@ -126,7 +128,7 @@ contains
 #ifdef MPI
     
     ! Create a new context
-    iCTXT = MPI_Comm_World%mpi_val
+    iCTXT = MPI_COMM_ID( MPI_Comm_World )
     nr = 1
     nc = Nodes
     call blacs_gridinit( iCTXT, 'C', nr, nc )
@@ -207,7 +209,7 @@ contains
     if ( present(iC) ) then
        call descinit(desc,N,N,BlockSize,BlockSize,0,0,iC,NR,ierr)
     else
-       if ( iCTXT < 0 ) iCTXT = MPI_Comm_World%mpi_val
+       if ( iCTXT < 0 ) iCTXT = MPI_COMM_ID( MPI_Comm_World )
        call descinit(desc,N,N,BlockSize,BlockSize,0,0,iCTXT,NR,ierr)
     end if
     if ( ierr /= 0 ) &

@@ -2,13 +2,17 @@
 
 ! Fully implemented by Nick Papior Andersen
 #include "mpi_macros.f"
+
 module m_os
 
 #ifdef MPI
   use mpi_siesta, only : MPI_Bcast, MPI_Comm_World, MPI_Logical
-  use mpi_siesta, only : MPI_AllReduce, MPI_LAnd, MPI_Comm
+  use mpi_siesta, only : MPI_AllReduce, MPI_LAnd
+#ifdef NO_MPI_INTERFACES
+  use mpi_siesta, only : MPI_Comm
 #endif
-  
+#endif
+
   implicit none
   
   private

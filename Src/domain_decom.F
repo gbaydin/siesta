@@ -42,6 +42,8 @@ C                          in the current process.
 C   integer dd_lnb      :: Local boundary nodes. Orbitals that belongs to
 C                          current process but needed by other processes.
 C   
+#include "mpi_macros.f"
+
       module domain_decom
       use alloc,         only : re_alloc, de_alloc
       use parallel,      only : Node, Nodes
@@ -221,7 +223,7 @@ C     Local variables
       integer,              pointer :: nuos(:)
 #ifdef MPI
       integer                       :: MPIerror
-      type(MPI_Status)              :: Status
+      MPI_STATUS_TYPE               :: Status
 #endif
 
       if (node.eq.0) then
@@ -734,7 +736,7 @@ C       reschedule the communications in order to minimize the time
      &                        jja(:)
 #ifdef MPI
       integer              :: MPIerror
-      type(MPI_Status)     :: Status
+      MPI_STATUS_TYPE      :: Status
 #endif
 
       nullify(dd_nnode)
@@ -1010,7 +1012,7 @@ C       Receive Data from process 0
       real(dp),    pointer :: M(:), an(:)
 #ifdef MPI
       integer              :: MPIerror
-      type(MPI_Status)     :: Status
+      MPI_STATUS_TYPE      :: Status
 #endif
       integer              :: ival(1)
       complex              :: cval(1)

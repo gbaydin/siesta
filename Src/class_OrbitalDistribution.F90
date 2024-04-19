@@ -30,8 +30,8 @@
 #include "mpi_macros.f"
 
   module class_OrbitalDistribution
-#ifdef MPI
-    use mpi_siesta, only: MPI_comm, MPI_Comm_Null
+#ifdef NO_MPI_INTERFACES
+  use mpi_siesta, only: MPI_comm, MPI_Comm_Null
 #endif
   implicit none
 
@@ -671,8 +671,10 @@
 
 #ifdef MPI
       function comms_are_identical(comm1, comm2) result (identical)
-        use mpi_siesta, only: MPI_IDENT, MPI_Comm_compare, MPI_Comm
-
+      use mpi_siesta, only: MPI_IDENT, MPI_Comm_compare
+#ifdef NO_MPI_INTERFACES
+      use mpi_siesta, only: MPI_Comm
+#endif
         logical :: identical
         MPI_COMM_TYPE, intent(in) :: comm1, comm2
 

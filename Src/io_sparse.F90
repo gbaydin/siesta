@@ -21,8 +21,9 @@ module io_sparse_m
   use mpi_siesta, only : MPI_Integer, MPI_Double_Precision
   use mpi_siesta, only : MPI_Success, MPI_Status_Size
   use mpi_siesta, only : MPI_STATUSES_IGNORE
-  use mpi_siesta, only : MPI_Comm, MPI_Status
-  use mpi_siesta, only : MPI_Request
+#ifdef NO_MPI_INTERFACES
+  use mpi_siesta, only : MPI_Request, MPI_Comm, MPI_Status
+#endif
 #endif
 
   implicit none
@@ -248,7 +249,7 @@ contains
 
     subroutine broadcast()
       integer :: gio, n, io, nb
-      type(MPI_Request), allocatable :: ibuf(:)
+      MPI_REQUEST_TYPE, allocatable :: ibuf(:)
       integer :: BNode, MPIerror
 
       nb = count_blocks(dit,no)
@@ -393,7 +394,7 @@ contains
     logical :: ldit, lBcast
     integer, pointer :: lgncol(:) => null()
 #ifdef MPI
-    type(MPI_Request), allocatable :: ibuf(:)
+    MPI_REQUEST_TYPE, allocatable :: ibuf(:)
     integer, allocatable :: ibuf2(:) ! ibuf was reused for this in the old version
     integer :: gio, max_n
     integer :: MPIerror, BNode
@@ -651,7 +652,7 @@ contains
     integer, allocatable :: ibuf(:)
     integer :: gio
     integer :: BNode, MPIerror
-    type(MPI_Status) :: MPIstatus
+    MPI_STATUS_TYPE :: MPIstatus
 #endif
 
     ! Get the sparsity sizes
@@ -969,7 +970,7 @@ contains
     integer, allocatable :: ibuf(:)
     integer :: gio, max_n
     integer :: BNode, MPIerror
-    type(MPI_Status) :: MPIstatus
+    MPI_STATUS_TYPE :: MPIstatus
 #endif
 
     dit => dist(dSp1D)
@@ -1102,7 +1103,7 @@ contains
     integer, allocatable :: ibuf(:)
     integer :: gio, max_n
     integer :: BNode, MPIerror
-    type(MPI_Status) :: MPIstatus
+    MPI_STATUS_TYPE :: MPIstatus
 #endif
 
     dit => dist(dSp1D)
@@ -1537,7 +1538,7 @@ contains
       integer :: io, s, ind, n, i, nb
 #ifdef MPI
       integer :: BNode, MPIerror
-      type(MPI_Status) :: MPIstatus
+      MPI_STATUS_TYPE :: MPIstatus
       real(dp), allocatable :: buf(:)
       integer, allocatable :: ibuf(:)
       integer :: gio, max_n
@@ -1646,7 +1647,7 @@ contains
       integer :: io, ind, n, i, nb
 #ifdef MPI
       integer :: BNode, MPIerror
-      type(MPI_Status) :: MPIstatus
+      MPI_STATUS_TYPE :: MPIstatus
       real(dp), allocatable :: buf(:)
       integer, allocatable :: ibuf(:)
       integer :: gio, max_n
@@ -1795,7 +1796,7 @@ contains
     subroutine write_sp_dim1()
       integer :: io, s, ind, n, i, nb
 #ifdef MPI
-      type(MPI_Status) :: MPIstatus
+      MPI_STATUS_TYPE :: MPIstatus
       real(dp), allocatable :: buf(:)
       integer, allocatable :: ibuf(:)
       integer :: gio, max_n
@@ -1902,7 +1903,7 @@ contains
     subroutine write_sp_dim2()
       integer :: io, ind, n, i, nb
 #ifdef MPI
-      type(MPI_Status) :: MPIstatus
+      MPI_STATUS_TYPE :: MPIstatus
       real(dp), allocatable :: buf(:)
       integer, allocatable :: ibuf(:)
       integer :: gio, max_n
