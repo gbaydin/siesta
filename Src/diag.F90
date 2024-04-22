@@ -534,11 +534,10 @@ contains
 # ifdef SIESTA__ELPA
        ! Initialize the elpa type
        if ( algo == ELPA_1stage .or. algo == ELPA_2stage ) then
-
           ! ELPA setup
           ELPAt => elpa_allocate(info)
           call elpa_check(info, 'allocate')
-          call ELPAt%set('mpi_comm_parent', MPI_Comm_World, info)
+          call ELPAt%set('mpi_comm_parent', MPI_COMM_ID(MPI_Comm_World), info)
           call elpa_check(info, 'mpi_comm_parent')
           
           call ELPAt%set('process_row', my2d(1), info)
@@ -1527,7 +1526,7 @@ contains
           ! ELPA setup
           ELPAt => elpa_allocate(info)
           call elpa_check(info, 'allocate')
-          call ELPAt%set('mpi_comm_parent', MPI_Comm_World, info)
+          call ELPAt%set('mpi_comm_parent', MPI_COMM_ID(MPI_Comm_World), info)
           call elpa_check(info, 'mpi_comm_parent')
           
           call ELPAt%set('process_row', my2d(1), info)
