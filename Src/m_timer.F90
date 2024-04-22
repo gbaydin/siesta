@@ -190,6 +190,7 @@
 ! - After the report is written by the busyNode, it is sent using copyFile to
 !   the root node, that writes it in its file system.
 !===============================================================================
+#include "mpi_macros.f"
 
 MODULE m_timer
 
@@ -290,7 +291,7 @@ subroutine print_report( prog )   ! Write a report of counted times
   logical :: found, opened, withinMPI
 #ifdef MPI
   integer:: MPIerror, MPItag
-  type(MPI_Status) :: MPIstatus
+  MPI_STATUS_TYPE :: MPIstatus
 #endif
 
 ! If already writing a report, return to avoid an infinite recursion

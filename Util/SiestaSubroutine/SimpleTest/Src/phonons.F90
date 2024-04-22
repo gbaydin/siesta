@@ -16,10 +16,8 @@ program phonons
 
 #ifdef NO_MPI_INTERFACES
   use mpi_f08
-#warning mpi_f08
 #else
   use mpi
-#warning mpi
 #endif
   use fsiesta
   use sys, only: die

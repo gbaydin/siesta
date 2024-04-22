@@ -5,6 +5,32 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+<<<<<<< HEAD
+=======
+
+#ifdef ASYNCHRONOUS_GRID_COMMS   /* Compile-time option */
+# ifdef MPI
+#   define ASYNCHRONOUS           /* Internal symbol */
+# endif
+#endif
+
+C This file contains module moreMeshSubs. It defines and handles
+C different parallel mesh distributions.
+C
+C Written by Rogeli Grima (BSC) Dec.2007
+C
+C Includes the following subroutines connected to the mesh :
+C
+C initMeshDistr     = Precompute a new data distribution for the grid mesh
+C                     to be used in Hamiltonian construction.
+C setMeshDistr      = Select a mesh distribution and set the grid sizes.
+C distMeshData      = Move data from one data distribution to another.
+C allocASynBuffer   = Allocate buffer for asynchronous
+C                     communications if necessary
+C
+#include "mpi_macros.f"
+
+>>>>>>> 950eb2cfa ((wip) Added MPI macros to some other files)
       MODULE moreMeshSubs
         !! This module defines and handles different parallel mesh
         !! distributions. It contains routines to pre-compute, select and move
@@ -1170,7 +1196,7 @@ C     Local variables
       integer                     :: nsize, nm(3)
 #ifdef MPI
       integer                     :: MPIerror
-      type(MPI_Status)            :: Status
+      MPI_STATUS_TYPE             :: Status
 #endif
 !----------------------------------------------------------------------- BEGIN
 #ifdef DEBUG
@@ -1334,7 +1360,7 @@ C       among the several processes
       integer          ,  pointer :: TBUF(:)
 #ifdef MPI
       integer                     :: MPIerror
-      type(MPI_Status)            :: Status
+      MPI_STATUS_TYPE             :: Status
 #endif
 !---------------------------------------------------------------------- BEGIN
       if (nodes == 1) then
@@ -1700,7 +1726,7 @@ C       among the several processes
       type(meshDisType),  pointer :: idis
       type(meshCommType), pointer :: mcomm
       integer                     :: MPIerror
-      type(MPI_Status)            :: Status
+      MPI_STATUS_TYPE             :: Status
 !------------------------------------------------------------------------- BEGIN
       idis    => meshDistr(iDistr)
       mcomm   => exteCommu(iDistr,iaxis)
@@ -2108,7 +2134,7 @@ C       among the several processes
       type(meshDisType),  pointer :: idis
       type(meshCommType), pointer :: mcomm
       integer                     :: MPIerror
-      type(MPI_Status)            :: Status
+      MPI_STATUS_TYPE             :: Status
 !------------------------------------------------------------------------- BEGIN
       idis    => meshDistr(iDistr)
       mcomm   => exteCommu(iDistr,iaxis)

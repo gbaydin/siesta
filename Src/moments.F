@@ -5,6 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
       subroutine moments(iopt, natoms, no_u, maxnh, numh,
      .                    listhptr,listh,s,dm,isa,lasto,iaorb,
      .                    iphorb, indxuo)
@@ -122,7 +123,7 @@ C
 
 #ifdef MPI
       integer MPIerror
-      type(MPI_Status) :: mpistatus
+      MPI_STATUS_TYPE :: mpistatus
       real(dp), dimension(3) :: qb, pb
       character(len=200)     :: mpibuff
 #endif

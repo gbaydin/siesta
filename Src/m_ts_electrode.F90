@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt .
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
+#include "mpi_macros.f"
+
 module m_ts_electrode
 !
 ! Routines that are used for Electrodes GFs calculations
@@ -715,11 +717,11 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_Comm_World
     use mpi_siesta, only : MPI_Sum, MPI_Max, MPI_integer
-    use mpi_siesta, only : MPI_Wait,MPI_Status_Size
+    use mpi_siesta, only : MPI_Wait
     use mpi_siesta, only : MPI_double_complex
     use mpi_siesta, only : MPI_double_precision
-    use mpi_siesta, only : MPI_Status
-    use mpi_siesta, only : MPI_Request
+    USE_MPI_ONLY_STATUS
+    USE_MPI_ONLY_REQUEST
 #endif
     use ts_electrode_m
     use m_mat_invert
@@ -794,9 +796,9 @@ contains
 
 #ifdef MPI
     integer :: MPIerror, curNode
-    type(MPI_Status) :: Status
-    type(MPI_Request) :: req
-    type(MPI_Request), allocatable :: reqs(:)
+    MPI_STATUS_TYPE :: Status
+    MPI_REQUEST_TYPE :: req
+    MPI_REQUEST_TYPE, allocatable :: reqs(:)
 #endif
     
 #ifdef TRANSIESTA_DEBUG

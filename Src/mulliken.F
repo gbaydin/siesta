@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
       subroutine mulliken(iopt,natoms,nbasistot,maxnh,numh,
      .                    listhptr,listh,s,dm,isa,lasto,iaorb,
      .                    iphorb)
@@ -76,7 +78,7 @@ C Number of columns in printout.  Must be smaller than 20
 
 #ifdef MPI
       integer  :: MPIerror
-      type(MPI_Status) :: mpistatus
+      MPI_STATUS_TYPE :: mpistatus
       real(dp) :: pb(ncol)
       real(dp),  pointer :: qb(:)=>null()
       character(len=128) ::  mpibuff ! 128 is sufficiently long

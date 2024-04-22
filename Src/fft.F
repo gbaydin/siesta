@@ -329,8 +329,8 @@ C
      .  i, j, k, jl, kl, BNode, INode, SNode, jminS, jmaxS
 
       integer MPIerror
-      MPI_STATUS_TYPE Status
-      MPI_REQUEST_TYPE RequestR, RequestS
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: RequestR, RequestS
       MPI_COMM_TYPE, save :: ZCommunicator
       integer, save ::
      .  ProcessorZ, Py, Pz, ZNode, ZNodes
@@ -594,8 +594,8 @@ C
       integer, save ::
      .  ProcessorZ, Py, Pz, YNode, YNodes
 
-      MPI_STATUS_TYPE Status
-      MPI_REQUEST_TYPE RequestR, RequestS
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: RequestR, RequestS
       MPI_COMM_TYPE, save :: YCommunicator
 
       logical, save :: firsttimeY = .true.

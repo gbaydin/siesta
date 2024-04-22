@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
       module m_dscfComm
         !! This module stores arrays and sizes used when communicating matrices
         !! between an orbital-based distribution and a meshpoint-based
@@ -93,8 +95,8 @@
 
       integer            :: ii, ind, io, oNode, ncom
 #ifdef MPI
-      integer            :: MPIerr
-      type(MPI_Status)   :: Status
+      integer               :: MPIerror
+      MPI_STATUS_TYPE      :: Status
 #endif
       integer, pointer   :: send(:), recv(:), tinv(:), tsrc(:), xnei(:),
      &                      invp(:)

@@ -151,6 +151,7 @@
 ! The strings are left-justified, with right-hand blanks, i.e. '00    '
 !
 !******************************************************************************
+#include "mpi_macros.f"
 
 MODULE moreParallelSubs
 
@@ -193,7 +194,7 @@ PRIVATE ! Nothing is declared public beyond this point
 
 #ifdef MPI
   integer:: MPIerror, MPItag
-  type(MPI_Status) :: MPIstatus
+  MPI_STATUS_TYPE :: MPIstatus
 #endif
 
 CONTAINS

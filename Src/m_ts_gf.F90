@@ -26,6 +26,7 @@ module m_ts_GF
 ! checks against array sizes. Thus a call to check_green is advised before 
 ! read_Green!
 ! This routine will also distribute the arrays in an MPI run.
+#include "mpi_macros.f"
 
   use precision, only : dp
 
@@ -199,7 +200,8 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_Bcast, MPI_Send, MPI_Recv
     use mpi_siesta, only : MPI_Sum, MPI_Integer, MPI_Double_Complex
-    use mpi_siesta, only : MPI_Comm_World, MPI_Status
+    use mpi_siesta, only : MPI_Comm_World
+    USE_MPI_ONLY_STATUS
 #endif
 
 ! *********************
@@ -231,7 +233,7 @@ contains
 
 #ifdef MPI
     integer :: MPIerror
-    type(MPI_Status) :: Status
+    MPI_STATUS_TYPE :: Status
 #endif
 
     complex(dp) :: ZE_cur

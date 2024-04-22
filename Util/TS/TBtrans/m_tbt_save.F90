@@ -10,10 +10,12 @@
 ! Nick Papior, 2014
 
 ! Module for saving data
+#include "mpi_macros.f"
+
 module m_tbt_save
 
   use precision, only : dp
-
+  USE_MPI_ONLY_STATUS
   implicit none
 
   private
@@ -131,7 +133,7 @@ contains
     ! Open the netcdf file
     if ( save_parallel ) then
       call ncdf_open(ncdf,fname, mode=ior(NF90_WRITE,NF90_MPIIO), &
-          comm = MPI_COMM_WORLD%MPI_VAL )
+          comm = MPI_COMM_ID(MPI_COMM_WORLD) )
 
       ! Prepare collective operations...
       ! Assign all writes to be collective
@@ -1308,7 +1310,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE, MPI_STATUS
+    use mpi_siesta, only : MPI_Integer
     use mpi_siesta, only : Mpi_double_precision
 #endif
     use ts_electrode_m
@@ -1332,7 +1334,7 @@ contains
     real(dp), allocatable :: thisDOS(:)
     real(dp), allocatable :: rT(:,:,:)
     integer :: MPIerror
-    type(MPI_Status) :: status
+    MPI_STATUS_TYPE :: status
 #endif
 
 #ifdef TBTRANS_TIMING
@@ -1567,7 +1569,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE, MPI_STATUS
+    use mpi_siesta, only : MPI_Integer
     use mpi_siesta, only : Mpi_double_precision
 #endif
 
@@ -1583,7 +1585,7 @@ contains
     integer :: iN, cnt(3), idx(3)
 #ifdef MPI
     integer :: MPIerror
-    type(MPI_Status) :: status
+    MPI_STATUS_TYPE :: status
 #endif
 
     idx(1) = 1
@@ -1636,7 +1638,6 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD
     use mpi_siesta, only : MPI_Send, MPI_Recv
-    use mpi_siesta, only : MPI_STATUS_SIZE, MPI_STATUS
     use mpi_siesta, only : Mpi_double_precision
 #endif
     use ts_electrode_m
@@ -1653,7 +1654,7 @@ contains
     real(dp), pointer :: D(:)
 #ifdef MPI
     integer :: MPIerror
-    type(MPI_Status) :: status
+    MPI_STATUS_TYPE :: status
 #endif
 
 #ifdef TBTRANS_TIMING
@@ -2768,7 +2769,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Integer
     use mpi_siesta, only : Mpi_double_precision
 #endif
 
@@ -2781,7 +2782,8 @@ contains
     integer :: iN, i
     real(dp) :: rnd
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    MPI_STATUS_TYPE :: status
 #endif
 
     if ( present(fact) ) then
@@ -2825,7 +2827,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Integer
     use mpi_siesta, only : Mpi_double_precision
 #endif
 
@@ -2837,7 +2839,8 @@ contains
     integer :: iN, i
     character(len=20) :: fmt
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    MPI_STATUS_TYPE :: status
 #endif
 
     write(fmt,'(a,i0,a)')'(f10.5,tr1,',N,'e16.8)'

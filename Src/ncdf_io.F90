@@ -3,6 +3,7 @@
 
 ! We rely on the NetCDF4 library and can
 ! utilise parallel IO or standard IO
+#include "mpi_macros.f"
 
 module ncdf_io_m
 
@@ -162,7 +163,7 @@ contains
     integer, pointer :: lgncol(:) => null()
 #ifdef MPI
     integer, allocatable :: ibuf(:)
-    type(MPI_Request), allocatable :: req(:)
+    MPI_REQUEST_TYPE, allocatable :: req(:)
     integer :: gio, max_n
     integer :: MPIerror, BNode
 #endif
@@ -533,10 +534,10 @@ contains
     subroutine write_parallel_single()
 
       integer :: BNode, MPIerror
-      type(MPI_Status) :: MPIstatus
+      MPI_STATUS_TYPE :: MPIstatus
       integer :: gio, io, max_n, ind, gind, n, i, nb
       integer, allocatable :: ibuf(:)
-      type(MPI_request), allocatable  :: req(:)
+      MPI_REQUEST_TYPE, allocatable  :: req(:)
 
       if ( lgncol(1) < 0 ) then
         ! this means gather lgncol on IO-node
@@ -642,7 +643,7 @@ contains
     logical :: ldit, lBcast, lIO
 #ifdef MPI
     real(dp), allocatable :: buf(:)
-    type(MPI_Request), allocatable :: req(:)
+    MPI_REQUEST_TYPE, allocatable :: req(:)
     integer :: MPIerror, BNode
     integer :: max_n
 #endif
@@ -901,10 +902,10 @@ contains
     subroutine write_parallel_single()
 
       integer :: BNode, MPIerror
-      type(MPI_Status) :: MPIstatus
+      MPI_STATUS_TYPE :: MPIstatus
       integer :: gio, io, max_n, ind, gind, n, i, nb
       real(dp), allocatable :: buf(:)
-      type(MPI_Request), allocatable :: req(:)
+      MPI_REQUEST_TYPE, allocatable :: req(:)
 
       if ( lgncol(1) < 0 ) then
         ! this means gather lgncol on IO-node
@@ -1097,7 +1098,7 @@ contains
 
       integer :: io, ind, n, i, nb, s, gio, gind, max_n
       real(dp), allocatable :: buf(:)
-      type(MPI_Request), allocatable :: req(:)
+      MPI_REQUEST_TYPE, allocatable :: req(:)
       integer :: MPIerror, BNode
 
       nb = count_blocks(dit,no)
@@ -1176,7 +1177,7 @@ contains
       
       integer :: io, ind, n, i, nb, gio, gind, max_n
       real(dp), allocatable :: buf(:)
-      type(MPI_Request), allocatable :: req(:)
+      MPI_REQUEST_TYPE, allocatable :: req(:)
       integer :: MPIerror, BNode
 
       nb = count_blocks(dit,no)
@@ -1387,10 +1388,10 @@ contains
 
     subroutine write_parallel_single_sp_dim1()
       integer :: BNode, MPIerror
-      type(MPI_Status) :: MPIstatus
+      MPI_STATUS_TYPE :: MPIstatus
       integer :: gio, io, max_n, ind, gind, n, i, nb, is
       real(dp), allocatable :: buf(:)
-      type(MPI_Request), allocatable :: req(:)
+      MPI_REQUEST_TYPE, allocatable :: req(:)
 
       nb = count_blocks(dit,no)
 
@@ -1462,10 +1463,10 @@ contains
 
     subroutine write_parallel_single_sp_dim2()
       integer :: BNode, MPIerror
-      type(MPI_Status) :: MPIstatus
+      MPI_STATUS_TYPE :: MPIstatus
       integer :: gio, io, max_n, ind, gind, n, i, nb
       real(dp), allocatable :: buf(:)
-      type(MPI_Request), allocatable :: req(:)
+      MPI_REQUEST_TYPE, allocatable :: req(:)
 
       nb = count_blocks(dit,no)
 
@@ -1545,7 +1546,7 @@ contains
     integer, intent(in), optional :: idx
 
 #ifdef MPI
-    type(MPI_Status) :: MPIstat
+    MPI_STATUS_TYPE :: MPIstat
     integer :: MPIerror, mnpt
     integer :: lb(3), nel(3), iN, inpt
     real(grid_p), allocatable :: gb(:)
@@ -1657,7 +1658,7 @@ contains
     integer, intent(in), optional :: idx
 
 #ifdef MPI
-    type(MPI_Status) :: MPIstat
+    MPI_STATUS_TYPE :: MPIstat
     integer :: MPIerror, mnpt
     integer :: lb(3), nel(3), iN, inpt
     real(grid_p), pointer :: gb(:) => null()

@@ -48,7 +48,8 @@ contains
     use fdf
     use precision, only: dp
 #ifdef MPI
-    use mpi_siesta, only: MPI_Comm_World, MPI_Comm
+    use mpi_siesta, only: MPI_Comm_World
+    USE_MPI_ONLY_COMM
 #endif
     use m_mixing, only: mixers_reset, mixers_init
     use m_mixing, only: mix_method, mix_method_variant

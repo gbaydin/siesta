@@ -2159,11 +2159,13 @@ contains
 
 #ifdef MPI
   subroutine rgn_MPI_union(dit,r)
-    use mpi_siesta, only : MPI_AllReduce, MPI_Integer, MPI_Sum, MPI_comm, MPI_Status
+    use mpi_siesta, only : MPI_AllReduce, MPI_Integer, MPI_Sum
     use mpi_siesta, only : MPI_Bcast
-    use mpi_siesta, only : MPI_Recv, MPI_Send, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Recv, MPI_Send
     use mpi_siesta, only : MPI_Get_Count
     use intrinsic_missing, only: sort_quick
+    USE_MPI_ONLY_COMM
+    USE_MPI_ONLY_STATUS
 
     type(OrbitalDistribution), intent(in) :: dit
     type(tRgn), intent(inout) :: r
@@ -2250,9 +2252,9 @@ contains
   end subroutine rgn_MPI_union
 
   subroutine rgn_MPI_Bcast(r,Bnode,Comm)
-    use mpi_siesta, only : MPI_Bcast, MPI_Comm_World, MPI_comm
+    use mpi_siesta, only : MPI_Bcast, MPI_Comm_World
     use mpi_siesta, only : MPI_Logical, MPI_Integer
-
+    USE_MPI_ONLY_COMM
     type(tRgn), intent(inout) :: r
     integer, intent(in) :: Bnode
     MPI_COMM_TYPE, intent(in), optional :: Comm

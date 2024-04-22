@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
       module m_iorho
 !
 !     To have both reading and writing, allowing a change in the 
@@ -76,8 +78,8 @@ C Internal variables and arrays
 
 #ifdef MPI
       integer    Ind2, MPIerror, BNode, NBlock
-      type(MPI_Status) :: Status
-      type(MPI_Request) :: Request
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: Request
       real(grid_p), pointer :: bdens(:) => null()
 #endif
       real(sp),     pointer :: temp(:) => null()
@@ -300,8 +302,8 @@ C Internal variables and arrays
 
 #ifdef MPI
       integer    Ind2, MPIerror, meshl(3), BNode, NBlock
-      type(MPI_Status) :: Status
-      type(MPI_Request) :: Request
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: Request
       logical    ltmp
       real(grid_p), pointer :: bdens(:) => null()
 #endif

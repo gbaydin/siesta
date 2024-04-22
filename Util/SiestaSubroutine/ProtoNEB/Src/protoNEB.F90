@@ -102,7 +102,7 @@ program protoNEB
     
 ! Start siesta processes and set the physical units
   if (myNode==0) write(6,*) 'protoNEB: calling siesta_launch'
-  call siesta_launch( myLabel, mpi_comm=mySiestaComm )
+  call siesta_launch( myLabel, comm=mySiestaComm )
   ! alternatively, to let siesta create its communicators:
   ! call siesta_launch( myLabel, nSiestaNodes ) 
   call siesta_units( 'Ang', 'eV' )

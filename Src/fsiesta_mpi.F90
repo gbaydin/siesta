@@ -203,7 +203,7 @@ MODULE fsiesta
   use mpi_siesta, only: MPI_Character         ! Character data type
   use mpi_siesta, only: MPI_Double_Precision  ! Real double precision type
   use mpi_siesta, only: MPI_Max               ! Maximum-option switch
-  use mpi_siesta, only: MPI_Comm
+  USE_MPI_ONLY_COMM
 #endif
 
   implicit none

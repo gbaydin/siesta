@@ -36,6 +36,7 @@
 
 ! Regardless of the delta (dH or dSE) this module also
 ! implements the additive routines to the trimat classes.
+#include "mpi_macros.f"
 
 module m_tbt_delta
 
@@ -640,9 +641,10 @@ contains
 
 #ifdef MPI
       use mpi_siesta, only : MPI_Send, MPI_Recv
-      use mpi_siesta, only : MPI_Comm_World, MPI_Comm_Self, MPI_Status_Size
-      use mpi_siesta, only : MPI_Integer, MPI_Status
+      use mpi_siesta, only : MPI_Comm_World, MPI_Comm_Self
+      use mpi_siesta, only : MPI_Integer
       use mpi_siesta, only : MPI_Double_Precision, MPI_Double_Complex
+      USE_MPI_ONLY_STATUS
 #endif
 
       type(tDelta), intent(inout) :: delta
@@ -666,7 +668,7 @@ contains
       ! We must figure out which level each node
       ! lives on
       integer :: MPIerror
-      type(MPI_Status) :: status
+      MPI_STATUS_TYPE :: status
 #endif
 
       ! At this point we know which levels we should read

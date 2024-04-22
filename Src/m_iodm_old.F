@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !     
+#include "mpi_macros.f"
+
       module m_iodm_old
 
       use precision,     only: dp
@@ -89,8 +91,8 @@ C     Internal variables
       integer, dimension(:), pointer  :: numdg
 #ifdef MPI
       integer   MPIerror
-      type(MPI_Status) :: Status
-      type(MPI_Request) :: Request
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: Request
       integer   BNode
 
       real(dp), dimension(:), pointer :: buffer
@@ -330,8 +332,8 @@ C     Internal variables
       integer, dimension(:), pointer  :: numdg
 #ifdef MPI
       integer   MPIerror
-      type(MPI_Status) :: Status
-      type(MPI_Request) :: Request
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: Request
       integer   BNode
 
       real(dp), dimension(:), pointer :: buffer
@@ -538,8 +540,8 @@ C     Create buffer arrays for transfering density matrix between nodes and list
       integer :: no_u, m, ml, im, ndmaxg, unit1, is
 #ifdef MPI
       integer   MPIerror
-      type(MPI_Status) :: Status
-      type(MPI_Request) :: Request
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: Request
       integer   BNode
       real(dp), dimension(:), pointer :: buffer
       integer,  dimension(:), pointer :: ibuffer
