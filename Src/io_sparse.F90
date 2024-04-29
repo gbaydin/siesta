@@ -14,16 +14,7 @@ module io_sparse_m
   use class_Sparsity
   use precision, only : sp, dp
 #ifdef MPI
-  use mpi_siesta, only : MPI_AllReduce, MPI_Sum, MPI_Max
-  use mpi_siesta, only : MPI_Bcast, MPI_IBcast
-  use mpi_siesta, only : MPI_Comm_World, MPI_Comm_Self
-  use mpi_siesta, only : MPI_Send, MPI_Recv
-  use mpi_siesta, only : MPI_Integer, MPI_Double_Precision
-  use mpi_siesta, only : MPI_Success, MPI_Status_Size
-  use mpi_siesta, only : MPI_STATUSES_IGNORE
-  USE_MPI_ONLY_STATUS
-  USE_MPI_ONLY_COMM
-  USE_MPI_ONLY_REQUEST
+  use mpi_siesta
 #endif
 
   implicit none
@@ -249,11 +240,11 @@ contains
 
     subroutine broadcast()
       integer :: gio, n, io, nb
-      MPI_REQUEST_TYPE, allocatable :: ibuf(:)
+      MPI_REQUEST_TYPE, allocatable :: request(:)
       integer :: BNode, MPIerror
 
       nb = count_blocks(dit,no)
-      allocate(ibuf(nb))
+      allocate(request(nb))
 
       gio = 1
       nb = 0
@@ -275,15 +266,15 @@ contains
         ! are called in the same order, there is no ambiguity
         ! in the recieving end (i.e. tags are not necessary).
         call MPI_IBcast(gncol(gio), n, MPI_Integer, &
-            BNode, comm, ibuf(nb), MPIerror)
+            BNode, comm, request(nb), MPIerror)
         gio = gio + n
 
       end do
 
       if ( nb > 0 ) then
-        call MPI_WaitAll(nb,ibuf,MPI_STATUSES_IGNORE,MPIerror)
+        call MPI_WaitAll(nb,request,MPI_STATUSES_IGNORE,MPIerror)
       end if
-      deallocate(ibuf)
+      deallocate(request)
 
     end subroutine broadcast
 #endif
@@ -394,8 +385,8 @@ contains
     logical :: ldit, lBcast
     integer, pointer :: lgncol(:) => null()
 #ifdef MPI
-    MPI_REQUEST_TYPE, allocatable :: ibuf(:)
-    integer, allocatable :: ibuf2(:) ! ibuf was reused for this in the old version
+    MPI_REQUEST_TYPE, allocatable :: request(:)
+    integer, allocatable :: ibuf(:) ! ibuf was reused for this in the old version
     integer :: gio, max_n
     integer :: MPIerror, BNode
 #endif
@@ -431,7 +422,7 @@ contains
 
       ! allocate all requests
       nb = count_blocks(dit,no)
-      allocate(ibuf(nb))
+      allocate(request(nb))
 
       ! distribute ncol
       gio = 1
@@ -452,13 +443,13 @@ contains
           else
             nb = nb + 1
             call MPI_IRecv(ncol(io), n, MPI_Integer, &
-                0, gio, comm, ibuf(nb), MPIerror)
+                0, gio, comm, request(nb), MPIerror)
           end if
 
         else if ( lNode == 0 ) then
           nb = nb + 1
           call MPI_ISend(lgncol(gio), n, MPI_Integer, &
-              BNode, gio, comm, ibuf(nb), MPIerror)
+              BNode, gio, comm, request(nb), MPIerror)
 
         end if
 
@@ -467,9 +458,9 @@ contains
       end do
 
       if ( nb > 0 ) then
-        call MPI_WaitAll(nb,ibuf,MPI_STATUSES_IGNORE,MPIerror)
+        call MPI_WaitAll(nb,request,MPI_STATUSES_IGNORE,MPIerror)
       end if
-      deallocate(ibuf)
+      deallocate(request)
 
 
     else if ( lBcast ) then
@@ -522,9 +513,9 @@ contains
       ! We have a distributed read
       if ( lNode == 0 ) then
         max_n = max_consecutive_sum(dit,no,lgncol)
-        allocate(ibuf2(max_n))
+        allocate(ibuf(max_n))
       else
-        allocate(ibuf(nb))
+        allocate(request(nb))
       end if
 
       ! Read in columns and distribute
@@ -556,7 +547,7 @@ contains
             i = sum(ncol(io:io-1+n))
             nb = nb + 1
             call MPI_IRecv(l_col(ind+1), i, MPI_Integer, &
-                0, gio, comm, ibuf(nb), MPIerror)
+                0, gio, comm, request(nb), MPIerror)
             ind = ind + i
 
           end if
@@ -565,11 +556,11 @@ contains
 
           i = 0
           do io = gio , gio + n - 1
-            read(iu) ibuf2(i+1:i+lgncol(io))
+            read(iu) ibuf(i+1:i+lgncol(io))
             i = i + lgncol(io)
           end do
 
-          call MPI_Send(ibuf2(1), i, MPI_Integer, &
+          call MPI_Send(ibuf(1), i, MPI_Integer, &
               BNode, gio, comm, MPIerror)
 
         end if
@@ -580,12 +571,12 @@ contains
 
       if ( lNode == 0 ) then
         if ( .not. present(gncol) ) deallocate(lgncol)
-        deallocate(ibuf2)
+        deallocate(ibuf)
       else
         if ( nb > 0 ) then
-          call MPI_WaitAll(nb,ibuf,MPI_STATUSES_IGNORE,MPIerror)
+          call MPI_WaitAll(nb,request,MPI_STATUSES_IGNORE,MPIerror)
         end if
-        deallocate(ibuf)
+        deallocate(request)
       end if
 
     else if ( lBcast ) then
@@ -650,6 +641,7 @@ contains
     logical :: ldit
 #ifdef MPI
     integer, allocatable :: ibuf(:)
+    MPI_REQUEST_TYPE, allocatable :: request(:)
     integer :: gio
     integer :: BNode, MPIerror
     MPI_STATUS_TYPE :: MPIstatus
@@ -704,7 +696,7 @@ contains
         max_n = max_consecutive_sum(dit,no,lgncol)
         allocate(ibuf(max_n))
       else
-        allocate(ibuf(nb))
+        allocate(request(nb))
       end if
 
       ! Loop size
@@ -731,7 +723,7 @@ contains
             i = sum(ncol(io:io-1+n))
             nb = nb + 1
             call MPI_ISend(l_col(ind+1), i, MPI_Integer, &
-                0, gio, comm, ibuf(nb), MPIerror)
+                0, gio, comm, request(nb), MPIerror)
             ind = ind + i
           end if
         else if ( lNode == 0 ) then
@@ -750,10 +742,14 @@ contains
       end do
 
       if ( .not. present(gncol) ) deallocate(lgncol)
-      if ( lNode /= 0 .and. nb > 0 ) then
-        call MPI_WaitAll(nb, ibuf, MPI_STATUSES_IGNORE, MPIerror)
+      if ( lNode == 0 ) then
+        deallocate(ibuf)
+      else
+        if ( nb > 0 ) then
+          call MPI_WaitAll(nb, request, MPI_STATUSES_IGNORE, MPIerror)
+        endif
+        deallocate(request)
       end if
-      deallocate(ibuf)
 
     else if ( lNode == 0 ) then
 
@@ -807,7 +803,7 @@ contains
     logical :: ldit, lBcast
 #ifdef MPI
     real(dp), allocatable :: buf(:)
-    integer, allocatable :: ibuf(:)
+    MPI_REQUEST_TYPE, allocatable :: request(:)
     integer :: max_n, gio
     integer :: MPIerror, BNode
 #endif
@@ -861,7 +857,7 @@ contains
         max_n = max_consecutive_sum(dit,no,lgncol)
         allocate(buf(max_n))
       else
-        allocate(ibuf(nb))
+        allocate(request(nb))
       end if
 
       ! Loop size
@@ -892,7 +888,7 @@ contains
             i = sum(ncol(io:io-1+n))
             nb = nb + 1
             call MPI_IRecv(a(ind+1), i, MPI_Double_Precision, &
-                0, gio, comm, ibuf(nb), MPIerror)
+                0, gio, comm, request(nb), MPIerror)
             ind = ind + i
 
           end if
@@ -917,10 +913,10 @@ contains
       if ( .not. present(gncol) ) deallocate(lgncol)
       if ( lNode /= 0 ) then
         if ( nb > 0 ) then
-          call MPI_WaitAll(nb,ibuf,MPI_STATUSES_IGNORE,MPIerror)
+          call MPI_WaitAll(nb,request,MPI_STATUSES_IGNORE,MPIerror)
         end if
       end if
-      deallocate(ibuf)
+      deallocate(request)
 #else
       call die('Error in distribution for, io_read_d1D')
 #endif
@@ -967,7 +963,7 @@ contains
     logical :: ldit
 #ifdef MPI
     real(dp), allocatable :: buf(:)
-    integer, allocatable :: ibuf(:)
+    MPI_REQUEST_TYPE, allocatable :: request(:)
     integer :: gio, max_n
     integer :: BNode, MPIerror
     MPI_STATUS_TYPE :: MPIstatus
@@ -1008,7 +1004,7 @@ contains
         max_n = max_consecutive_sum(dit,no,lgncol)
         allocate(buf(max_n))
       else
-        allocate(ibuf(nb))
+        allocate(request(nb))
       end if
 
       ! Write the data...
@@ -1035,7 +1031,7 @@ contains
             i = sum(ncol(io:io-1+n))
             nb = nb + 1
             call MPI_ISend(a(ind+1), i, MPI_Double_Precision, &
-                0, gio, comm, ibuf(nb), MPIerror)
+                0, gio, comm, request(nb), MPIerror)
             ind = ind + i
           end if
         else if ( lNode == 0 ) then
@@ -1060,9 +1056,9 @@ contains
         ! Wait for the last one to not send
         ! two messages with the same tag...
         if ( nb > 0 ) then
-          call MPI_WaitAll(nb,ibuf,MPI_STATUSES_IGNORE,MPIerror)
+          call MPI_WaitAll(nb,request,MPI_STATUSES_IGNORE,MPIerror)
         end if
-        deallocate(ibuf)
+        deallocate(request)
       end if
 #endif
     else if ( lNode == 0 ) then
@@ -1100,7 +1096,7 @@ contains
     logical :: ldit
 #ifdef MPI
     real(dp), allocatable :: buf(:)
-    integer, allocatable :: ibuf(:)
+    MPI_REQUEST_TYPE, allocatable :: request(:)
     integer :: gio, max_n
     integer :: BNode, MPIerror
     MPI_STATUS_TYPE :: MPIstatus
@@ -1141,7 +1137,7 @@ contains
         max_n = max_consecutive_sum(dit,no,lgncol)
         allocate(buf(max_n))
       else
-        allocate(ibuf(nb))
+        allocate(request(nb))
       end if
 
       ! Write the data...
@@ -1168,7 +1164,7 @@ contains
             i = sum(ncol(io:io-1+n))
             nb = nb + 1
             call MPI_ISend(a(ind+1), i, MPI_Double_Precision, &
-                0, gio, comm, ibuf(nb), MPIerror)
+                0, gio, comm, request(nb), MPIerror)
             ind = ind + i
           end if
         else if ( lNode == 0 ) then
@@ -1193,9 +1189,9 @@ contains
         ! Wait for the last one to not send
         ! two messages with the same tag...
         if ( nb > 0 ) then
-          call MPI_WaitAll(nb,ibuf,MPI_STATUSES_IGNORE,MPIerror)
+          call MPI_WaitAll(nb,request,MPI_STATUSES_IGNORE,MPIerror)
         end if
-        deallocate(ibuf)
+        deallocate(request)
       end if
 #endif
     else if ( lNode == 0 ) then
@@ -1309,7 +1305,7 @@ contains
       integer :: io, ind, n, i, nb, s
 #ifdef MPI
       real(dp), allocatable :: buf(:)
-      integer, allocatable :: ibuf(:)
+      MPI_REQUEST_TYPE, allocatable :: request(:)
       integer :: gio, max_n
       integer :: BNode
 #endif
@@ -1324,7 +1320,7 @@ contains
           max_n = max_consecutive_sum(dit,no,lgncol)
           allocate(buf(max_n))
         else
-          allocate(ibuf(nb))
+          allocate(request(nb))
         end if
 
         do s = 1 , dim2
@@ -1352,7 +1348,7 @@ contains
                 i = sum(ncol(io:io-1+n))
                 nb = nb + 1
                 call MPI_IRecv(a(ind+1,s), i, MPI_Double_Precision, &
-                    0, gio, comm, ibuf(nb), MPIerror)
+                    0, gio, comm, request(nb), MPIerror)
                 ind = ind + i
               end if
             else if ( lNode == 0 ) then
@@ -1368,7 +1364,7 @@ contains
           end do
 
           if ( lNode /= 0 .and. nb > 0 ) then
-            call MPI_WaitAll(nb, ibuf, MPI_STATUSES_IGNORE, MPIerror)
+            call MPI_WaitAll(nb, request, MPI_STATUSES_IGNORE, MPIerror)
           end if
 
         end do
@@ -1376,7 +1372,7 @@ contains
         if ( lNode == 0 ) then
           deallocate(buf)
         else
-          deallocate(ibuf)
+          deallocate(request)
         end if
 
         if ( .not. present(gncol) ) deallocate(lgncol)
@@ -1402,7 +1398,7 @@ contains
       integer :: io, ind, n, i, nb
 #ifdef MPI
       real(dp), allocatable :: buf(:)
-      integer, allocatable :: ibuf(:)
+      MPI_REQUEST_TYPE, allocatable :: request(:)
       integer :: gio, max_n
       integer :: BNode
 #endif
@@ -1417,7 +1413,7 @@ contains
           max_n = max_consecutive_sum(dit,no,lgncol) * dim2
           allocate(buf(max_n))
         else
-          allocate(ibuf(nb))
+          allocate(request(nb))
         end if
 
         ! Read sparse blocks and distribute
@@ -1445,7 +1441,7 @@ contains
               i = sum(ncol(io:io-1+n))
               nb = nb + 1
               call MPI_IRecv(a(1,ind+1), dim2*i, MPI_Double_Precision, &
-                  0, gio, comm, ibuf(nb), MPIerror)
+                  0, gio, comm, request(nb), MPIerror)
               ind = ind + i
             end if
           else if ( lNode == 0 ) then
@@ -1464,9 +1460,9 @@ contains
           deallocate(buf)
         else
           if ( nb > 0 ) then
-            call MPI_WaitAll(nb, ibuf, MPI_STATUSES_IGNORE, MPIerror)
+            call MPI_WaitAll(nb, request, MPI_STATUSES_IGNORE, MPIerror)
           end if
-          deallocate(ibuf)
+          deallocate(request)
         end if
 
         if ( .not. present(gncol) ) deallocate(lgncol)
@@ -1540,7 +1536,7 @@ contains
       integer :: BNode, MPIerror
       MPI_STATUS_TYPE :: MPIstatus
       real(dp), allocatable :: buf(:)
-      integer, allocatable :: ibuf(:)
+      MPI_REQUEST_TYPE, allocatable :: request(:)
       integer :: gio, max_n
 #endif
 
@@ -1568,7 +1564,7 @@ contains
           max_n = max_consecutive_sum(dit,no,lgncol)
           allocate(buf(max_n))
         else
-          allocate(ibuf(nb))
+          allocate(request(nb))
         end if
 
         do s = 1 , dim2
@@ -1595,7 +1591,7 @@ contains
                 i = sum(ncol(io:io-1+n))
                 nb = nb + 1
                 call MPI_ISend(a(ind+1,s), i, MPI_Double_Precision, &
-                    0, gio, comm, ibuf(nb), MPIerror)
+                    0, gio, comm, request(nb), MPIerror)
                 ind = ind + i
               end if
             else if ( lNode == 0 ) then
@@ -1615,7 +1611,7 @@ contains
           end do
 
           if ( lNode /= 0 .and. nb > 0 ) then
-            call MPI_WaitAll(nb, ibuf, MPI_STATUSES_IGNORE, MPIerror)
+            call MPI_WaitAll(nb, request, MPI_STATUSES_IGNORE, MPIerror)
           end if
 
         end do
@@ -1624,7 +1620,7 @@ contains
         if ( lNode == 0 ) then
           deallocate(buf)
         else
-          deallocate(ibuf)
+          deallocate(request)
         end if
 #else
         call die('Error in io_write_d2D[sp=1]')
@@ -1649,7 +1645,7 @@ contains
       integer :: BNode, MPIerror
       MPI_STATUS_TYPE :: MPIstatus
       real(dp), allocatable :: buf(:)
-      integer, allocatable :: ibuf(:)
+      MPI_REQUEST_TYPE, allocatable :: request(:)
       integer :: gio, max_n
 #endif
 
@@ -1677,7 +1673,7 @@ contains
           max_n = max_consecutive_sum(dit,no,lgncol) * dim2
           allocate(buf(max_n))
         else
-          allocate(ibuf(nb))
+          allocate(request(nb))
         end if
 
         gio = 1
@@ -1703,7 +1699,7 @@ contains
               i = sum(ncol(io:io-1+n))
               nb = nb + 1
               call MPI_ISend(a(1,ind+1), dim2*i, MPI_Double_Precision, &
-                  0, gio, comm, ibuf(nb), MPIerror)
+                  0, gio, comm, request(nb), MPIerror)
               ind = ind + i
             end if
           else if ( lNode == 0 ) then
@@ -1725,9 +1721,9 @@ contains
           deallocate(buf)
         else
           if ( nb > 0 ) then
-            call MPI_WaitAll(nb, ibuf, MPI_STATUSES_IGNORE, MPIerror)
+            call MPI_WaitAll(nb, request, MPI_STATUSES_IGNORE, MPIerror)
           end if
-          deallocate(ibuf)
+          deallocate(request)
         end if
 #else
         call die('Error in io_write_d2D[sp=2]')
@@ -1798,7 +1794,7 @@ contains
 #ifdef MPI
       MPI_STATUS_TYPE :: MPIstatus
       real(dp), allocatable :: buf(:)
-      integer, allocatable :: ibuf(:)
+      MPI_REQUEST_TYPE, allocatable :: request(:)
       integer :: gio, max_n
       integer :: MPIerror, BNode
 #endif
@@ -1827,7 +1823,7 @@ contains
           max_n = max_consecutive_sum(dit,no,lgncol)
           allocate(buf(max_n))
         else
-          allocate(ibuf(nb))
+          allocate(request(nb))
         end if
 
         do s = 1 , dim2
@@ -1854,7 +1850,7 @@ contains
                 i = sum(ncol(io:io-1+n))
                 nb = nb + 1
                 call MPI_ISend(a(ind+1,s), i, MPI_Double_Precision, &
-                    0, gio, comm, ibuf(nb), MPIerror)
+                    0, gio, comm, request(nb), MPIerror)
                 ind = ind + i
               end if
             else if ( lNode == 0 ) then
@@ -1872,7 +1868,7 @@ contains
           end do
 
           if ( lNode /= 0 .and. nb > 0 ) then
-            call MPI_WaitAll(nb, ibuf, MPI_STATUSES_IGNORE, MPIerror)
+            call MPI_WaitAll(nb, request, MPI_STATUSES_IGNORE, MPIerror)
           end if
 
         end do
@@ -1881,7 +1877,7 @@ contains
         if ( lNode == 0 ) then
           deallocate(buf)
         else
-          deallocate(ibuf)
+          deallocate(request)
         end if
 #else
         call die('Error in io_write_r2D[sp=1]')
@@ -1905,7 +1901,7 @@ contains
 #ifdef MPI
       MPI_STATUS_TYPE :: MPIstatus
       real(dp), allocatable :: buf(:)
-      integer, allocatable :: ibuf(:)
+      MPI_REQUEST_TYPE, allocatable :: request(:)
       integer :: gio, max_n
       integer :: MPIerror, BNode
 #endif
@@ -1934,7 +1930,7 @@ contains
           max_n = max_consecutive_sum(dit,no,lgncol) * dim2
           allocate(buf(max_n))
         else
-          allocate(ibuf(nb))
+          allocate(request(nb))
         end if
 
         gio = 1
@@ -1960,7 +1956,7 @@ contains
               i = sum(ncol(io:io-1+n))
               nb = nb + 1
               call MPI_ISend(a(1,ind+1), dim2*i, MPI_Double_Precision, &
-                  0, gio, comm, ibuf(nb), MPIerror)
+                  0, gio, comm, request(nb), MPIerror)
               ind = ind + i
             end if
           else if ( lNode == 0 ) then
@@ -1982,9 +1978,9 @@ contains
           deallocate(buf)
         else
           if ( nb > 0 ) then
-            call MPI_WaitAll(nb, ibuf, MPI_STATUSES_IGNORE, MPIerror)
+            call MPI_WaitAll(nb, request, MPI_STATUSES_IGNORE, MPIerror)
           end if
-          deallocate(ibuf)
+          deallocate(request)
         end if
 #else
         call die('Error in io_write_r2D[sp=2]')
