@@ -1,7 +1,9 @@
+#include "mpi_macros.f"
 
 module m_pexsi
   use precision, only: dp
   use iso_c_binding
+  USE_MPI_ONLY_COMM
 
   integer(c_intptr_t), public :: plan
 
@@ -15,7 +17,7 @@ module m_pexsi
     subroutine pexsi_initialize_scfloop(World_Comm,npPerPole,mpirank,info)
       use siesta_pexsi_interface
       integer, intent(in) :: npPerPole, mpirank
-      integer, intent(in) :: World_Comm
+      MPI_COMM_TYPE, intent(in) :: World_Comm
       integer, intent(out):: info
     
       integer :: numProcRow, numProcCol

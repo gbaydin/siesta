@@ -16,6 +16,7 @@ use siesta_options, only : fixspin
 use sys,            only : die
 #ifdef MPI
 use mpi_siesta,     only : mpi_integer, mpi_double_precision, mpi_double_complex, mpi_comm_world, mpi_sum, mpi_status_size
+use mpi_siesta,     only : mpi_bcast, mpi_allreduce, mpi_reduce
 use parallelsubs,   only : GetNodeOrbs, GlobalToLocalOrb, WhichNodeOrb
 use parallelsubs,   only : set_BlockSizeDefault
 #endif

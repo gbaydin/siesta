@@ -121,7 +121,7 @@
       logical :: not_using_auxcell
       real(dp) :: walltime_m, walltime_s
       integer :: nstates_spin(2)  ! dummy intermediate variable
-      integer :: World_Group
+      MPI_GROUP_TYPE :: World_Group
       integer :: npSIESTA
 
       integer :: nf, nXCfunc
