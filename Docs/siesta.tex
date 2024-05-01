@@ -12972,6 +12972,7 @@ Prior to \siesta\ 4.1 \tsiesta\ was a separate executable. Now
 Sec.~\ref{sec:compilation} for details on compiling \siesta.
 
 \subsection{Brief description}
+\label{sec:transiesta:description}
 
 The \tsiesta\ method is a procedure to solve the electronic
 structure of an open system formed by a finite structure sandwiched
@@ -14405,6 +14406,10 @@ variables:
 As \tsiesta\ supports $\Nelec$ electrodes one needs to specify all
 electrodes in a generic input format.
 
+Note that electrodes should be \emph{metallic} so that the Fermi-level
+is well defined. Please see Sec.~\ref{sec:transiesta:description} for
+more details.
+
 \begin{fdfentry}{TS!Elecs}[block]
 
   Each line denote an electrode which is queried in \fdf{TS!Elec.<>}
@@ -14435,6 +14440,9 @@ electrodes in a generic input format.
     %
     This is a file-path and the electrode \sysfile{TSHS} need not be
     located in the simulation folder.
+
+    \note Please note that \tsiesta\ expects a metallic electrode.
+    Results can not be trusted for semi-conductors.
 
     \option[semi-inf-direction|semi-inf-dir|semi-inf]%
     \fdfindex*{TS!Elec.<>!semi-inf-direction}%
@@ -14467,10 +14475,16 @@ electrodes in a generic input format.
 
     \option[used-atoms]%
     \fdfindex*{TS!Elec.<>!used-atoms}%
+    \fdfdepend{TS!Elec.<>!semi-inf-direction}%
     Number of atoms from the electrode calculation that is used in the
     scattering region as electrode. This may be useful when the
     periodicity of the electrodes forces extensive electrodes in the
     semi-infinite direction.
+
+    If the semi-infinite direction is \emph{positive}, the first atoms will
+    be retained.
+    Contrary, if the semi-infinite direction is \emph{negative}, the last
+    atoms will be retained.
 
     \note do not set this if you use all atoms in the electrode.
 
@@ -14559,6 +14573,16 @@ electrodes in a generic input format.
     This option may be used to check how good the electrodes are
     screened, see \fdf{TS!dQ:fermi}.
 
+    \option[out-of-core]%
+    \fdfindex*{TS!Elec.<>!Out-of-core}%
+    \fdfdepend{TS!Elec.<>!Gf}%
+    If \fdftrue\ (default) the GF files are created which contain
+    the surface Green function.
+    If \fdffalse\ the surface Green function will be calculated when
+    needed.
+    Setting this to \fdffalse\ will heavily degrade performance and
+    it is highly discouraged!
+
     \option[Gf]%
     \fdfindex*{TS!Elec.<>!Gf}%
     String with filename of the surface Green function data
@@ -14566,16 +14590,35 @@ electrodes in a generic input format.
     Green function file in a top directory which may then be used in
     all calculations using the same electrode and the same contour.
     %
-    If many calculations are performed this will heavily increase
-    performance at the cost of disk-space.
+    If doing many calculations with the same electrode and $\mathbf k$, $E$ grids,
+    then this can greatly improve throughput. It has a minor cost of disk-space.
+    Note that the energy-grids are dependent on the applied bias.
 
     \option[Gf-Reuse]%
     \fdfindex*{TS!Elec.<>!Gf-Reuse}%
+    \fdfdepend{TS!Elec.<>!Out-of-core,TS!Elec.<>!Gf}%
     Logical deciding whether the surface Green function file should be
     re-used or deleted.
     %
     If this is \fdffalse\ the surface Green function file is deleted
     and re-created upon start.
+
+    \option[pre-expand]%
+    \fdfindex*{TS!Elec.<>!pre-expand}%
+    \fdfdepend{TS!Elec.<>!out-of-core}%
+    String denoting how the expansion of the surface Green function
+    file will be performed. This only affects the Green function file
+    if \fdf*{Bloch} is larger than 1. By default the Green function
+    file will contain the fully expanded surface Green function, but
+    not Hamiltonian and overlap matrices (\fdf*{Green}). One may
+    reduce the file size by setting this to \fdf*{Green} which only
+    expands the surface Green function. Finally \fdf*{none} may be
+    passed to reduce the file size to the bare minimum.
+    %
+    For performance reasons \fdf*{all} is preferred.
+
+    If disk-space is a limited resource and the \sysfile{TSGF*} files
+    are really big, try \fdf*{none}.
 
     \option[Eta]%
     \fdfindex*{TS!Elec.<>!Eta}%
@@ -14598,17 +14641,9 @@ electrodes in a generic input format.
     ($\SE(E+i\eta)$), while it does not change the $\eta$ value used
     in the device region.
 
-    \option[Accuracy]%
-    \fdfindex*{TS!Elec.<>!Accuracy}%
-    \fdfdepend{TS!Elecs!Accuracy}%
-    Control the convergence accuracy required for the self-energy
-    calculation when using the Lopez-Sanchez, Lopez-Sanchez iterative
-    scheme.
-
-    \note advanced use \emph{only}.
-
     \option[DE]%
     \fdfindex*{TS!Elec.<>!DE}%
+    \fdfdepend{TS!Elec.<>!DM-init}%
     Density and energy density matrix file for the electrode. This may
     be used to initialize the density matrix elements in the electrode
     region by the bulk values. See \fdf{TS!Elec.<>!DM-init:bulk}.
@@ -14634,30 +14669,14 @@ electrodes in a generic input format.
     Specific Bloch expansions in each of the electrode unit-cell
     direction. See \fdf*{Bloch} for details.
 
-    \option[pre-expand]%
-    \fdfindex*{TS!Elec.<>!pre-expand}%
-    String denoting how the expansion of the surface Green function
-    file will be performed. This only affects the Green function file
-    if \fdf*{Bloch} is larger than 1. By default the Green function
-    file will contain the fully expanded surface Green function, but
-    not Hamiltonian and overlap matrices (\fdf*{Green}). One may
-    reduce the file size by setting this to \fdf*{Green} which only
-    expands the surface Green function. Finally \fdf*{none} may be
-    passed to reduce the file size to the bare minimum.
-    %
-    For performance reasons \fdf*{all} is preferred.
+    \option[Accuracy]%
+    \fdfindex*{TS!Elec.<>!Accuracy}%
+    \fdfdepend{TS!Elecs!Accuracy}%
+    Control the convergence accuracy required for the self-energy
+    calculation when using the Lopez-Sancho, Lopez-Sancho iterative
+    scheme.
 
-    If disk-space is a limited resource and the \sysfile{TSGF*} files
-    are really big, try \fdf*{none}.
-
-    \option[out-of-core]%
-    \fdfindex*{TS!Elec.<>!Out-of-core}%
-    If \fdftrue\ (default) the GF files are created which contain
-    the surface Green function.
-    If \fdffalse\ the surface Green function will be calculated when
-    needed.
-    Setting this to \fdffalse\ will heavily degrade performance and
-    it is highly discouraged!
+    \note advanced use \emph{only}.
 
     \option[delta-Ef]%
     \fdfindex*{TS!Elec.<>!delta-Ef}%
