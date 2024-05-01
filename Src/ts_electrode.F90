@@ -86,10 +86,14 @@ module ts_electrode_m
     !                           == 0 means no update
     !                           == 1 means update cross-terms
     !                           == 2 means update everything (no matter Bulk)
-    ! whether to re-calculate the GF-file
+
+    ! true == re-use the GF file if it already exists!
+    ! false == re-create the GF file, even if it already exists!
     logical :: ReUseGF = .true.
-    ! Create a GF-file or re-calculate the self-energies everytime
+    ! true == use the GF-file for self-energies
+    ! false == calculate the self-energies as they are needed
     logical :: out_of_core = .true.
+
     ! In case of 'out_of_core == .false.' we can reduce the number of operations
     ! by skipping the copying of H00, S00. Hence we need to compare when the
     ! k-point changes...
@@ -1291,7 +1295,7 @@ contains
           write(*,'(a)') 'Electrode: '//trim(this%name)//' uses real-space SE, &
               &but in-core SE calculations are requested'
           write(*,'(a)') '   In-core self-energy calculations is currently not implemented'
-          write(*,'(a)') '   Please use sisl to create the TBTGF file.'
+          write(*,'(a)') '   Please use sisl to create the GF file.'
         end if
       end if
 
@@ -1301,8 +1305,9 @@ contains
         if ( IONode ) then
           write(*,'(a)') 'Electrode: '//trim(this%name)//' uses real-space SE, &
               &but the GF file is not present!'
+          write(*,'(a)') 'The GF file expected was: '//trim(this%GFfile)
           write(*,'(a)') '   In-core self-energy calculations is currently not implemented'
-          write(*,'(a)') '   Please use sisl to create the TBTGF file.'
+          write(*,'(a)') '   One can use sisl to create the GF file.'
         end if
       end if
       
