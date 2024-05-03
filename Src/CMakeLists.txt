@@ -470,7 +470,7 @@ set(libsiesta_sources
   siesta_move.F
   siesta_options.F90
   siesta_tddft.F90
-  simple-version.F90
+  siesta_version_info.F90
   sockets.c
   sorting.f
   sparse_matrices.F90
@@ -563,8 +563,7 @@ target_compile_definitions(SIESTA_libsiesta
   $<$<BOOL:${ELSI_WITH_EIGENEXA}>:ELSI_WITH_EIGENEXA>
   $<$<BOOL:${ELSI_WITH_SIPS}>:ELSI_WITH_SIPS>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
-  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF>
-  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF_4>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF NCDF_4>
   $<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
   $<$<BOOL:${SIESTA_WITH_FLOOK}>:SIESTA__FLOOK>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:SIESTA__DFTD3>
@@ -712,26 +711,29 @@ if( CMAKE_Fortran_COMPILER_ID MATCHES Intel )
   )
 endif()
 
-# -- Version information
-# TODO move this into the top level
-execute_process(COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/SIESTA_cmake_vgen.sh"
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  OUTPUT_VARIABLE SIESTA_VERSION
-  ERROR_VARIABLE VERSION_STDERR)
-
-# fix omission from vgen which sometimes has a newline
-string(REGEX REPLACE "\n" " " SIESTA_VERSION "${SIESTA_VERSION}")
-string(STRIP "${SIESTA_VERSION}" SIESTA_VERSION)
-message(STATUS "SIESTA_VERSION: ${SIESTA_VERSION} (err=${VERSION_STDERR})")
 
 # Create string with line breaks and continuations in order to not exceed
 # the maximum line length (132 characters) of Fortran 2003.
 # There is not check that the maximum number of continuation lines
 # (255 in Fortran 2003) is not exceeded.
-string(REPEAT "." 128 manydots)
-string(CONCAT manydots_regex_pattern "(" "${manydots}" ")")
-string(REGEX REPLACE "${manydots_regex_pattern}" "\\1\&\n\&"
-  "Fortran_FLAGS_CURRENT_multiline" "${Fortran_FLAGS_CURRENT}")
+siesta_get_multiline(LENGTH 128
+  Fortran_FLAGS_CURRENT
+  OUTPUT Fortran_FLAGS_CURRENT_multiline
+  )
+
+# This isn't used since it may contain generator
+# expressions, and the multiline method can cut it
+# at bad positions.
+get_target_property(
+  Fortran_PPFLAGS_CURRENT
+  SIESTA_libsiesta
+  COMPILE_DEFINITIONS
+  )
+
+siesta_get_multiline(LENGTH 128
+  Fortran_PPFLAGS_CURRENT
+  OUTPUT Fortran_PPFLAGS_CURRENT_multiline
+  )
 
 # Create version file with the version string implemented
 # TODO this will only be generated at cmake generation, i.e.

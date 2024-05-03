@@ -55,7 +55,10 @@ elif [ "$in_git_dir" ] &&
       # Only consider regular (v[0-9]*, [0-9].[0-9]*) and MaX tags,
       # irrespective of whether they are annotated or not.
       Vnew=$(git describe --tags --first-parent --abbrev=9 \
-             --match "v[0-9]*" --match "[0-9].[0-9]*" --match "MaX-*" HEAD 2>/dev/null) &&
+              --match "v[0-9]*" \
+              --match "[0-9].[0-9]*" \
+              --match "MaX-*" \
+              HEAD 2>/dev/null) &&
       case "${Vnew}" in
           *${LF}*) (exit 1)
               ;;
@@ -94,9 +97,10 @@ test "${Vnew}" = "${Vold}" || {
 
 
 ### Always print the version label. ###
-echo >&2 "SIESTA_VERSION = ${Vnew}"
 echo "${Vnew}"
 
+### Debug to see what happens when an error is executed ###
+#Vnew=$no_version
 
 ### Fail / warn ###
 if test "${Vnew}" = "${no_version}"
@@ -108,13 +112,13 @@ then
     echo >&2 "ERROR:"
     echo >&2 "ERROR: We strongly recommend the use of official releases"
     echo >&2 "ERROR: of SIESTA, which can be downloaded from"
-    echo >&2 "ERROR: https://gitlab.com/siesta-project/siesta/-/releases ."
+    echo >&2 "ERROR: https://gitlab.com/siesta-project/siesta/-/releases"
     echo >&2 "ERROR: Alternatively, you may clone the official SIESTA git"
-    echo >&2 "ERROR: repository at https://gitlab.com/siesta-project/siesta ."
+    echo >&2 "ERROR: repository at https://gitlab.com/siesta-project/siesta"
     echo >&2 ""
-    echo >&2 " ---- (WILL NOT EXIT FOR NOW) "
-    ############### exit 2
-elif test "${Vnew}" = "${archived_commit}" -o  "${git_found}" = true
+    # Error codes used in CMAKE script
+    exit 2
+elif test "${Vnew}" = "${archived_commit}" -o "${git_found}" = true
 then
     # Warn: this is not an official release.
     echo >&2 ""
@@ -123,9 +127,10 @@ then
     echo >&2 "WARNING: Unless you are trying a feature or fix that has not"
     echo >&2 "WARNING: been released yet, we strongly recommend the use of"
     echo >&2 "WARNING: official releases of SIESTA, which can be downloaded from"
-    echo >&2 "WARNING: https://gitlab.com/siesta-project/siesta/-/releases ."
+    echo >&2 "WARNING: https://gitlab.com/siesta-project/siesta/-/releases"
     echo >&2 ""
-
+    # Error codes used in CMAKE script
+    exit 3
 fi
 
 #--------------------------------------------------------------------

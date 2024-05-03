@@ -32,6 +32,7 @@ subroutine tbt_init()
   use mpi_siesta, only : Mpi_Thread_Funneled
 #endif
 #endif
+  use siesta_version_info, only: siesta_print_version
 
   use class_Sparsity
   use class_dSpData1D
@@ -58,8 +59,6 @@ subroutine tbt_init()
 
   implicit none
 
-  external :: prversion
-  
   integer :: level
   real(dp) :: threshold
 #ifdef MPI
@@ -105,7 +104,7 @@ subroutine tbt_init()
 ! Print version information ...........................................
   if (IOnode) then
      
-     call prversion()
+     call siesta_print_version()
 
      call runinfo
 

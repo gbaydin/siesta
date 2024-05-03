@@ -104,6 +104,40 @@ endif()
 # To not confuse users!
 find_package(PkgConfig REQUIRED)
 
+
+# -- Version information
+message(CHECK_START "Checking Siesta version")
+list(APPEND CMAKE_MESSAGE_INDENT "  ")
+
+# Before searching for any versions, we create the required version files
+# that can be used to track version information
+execute_process(COMMAND sh "${PROJECT_SOURCE_DIR}/Tools/version_generate.sh"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+  OUTPUT_VARIABLE SIESTA_VERSION
+  RESULT_VARIABLE VERSION_RESULT
+  ERROR_VARIABLE VERSION_STDERR)
+
+# fix omission from vgen which sometimes has a newline
+string(REGEX REPLACE "\n" " " SIESTA_VERSION "${SIESTA_VERSION}")
+string(STRIP "${SIESTA_VERSION}" SIESTA_VERSION)
+message(STATUS "SIESTA_VERSION: ${SIESTA_VERSION} (err=${VERSION_RESULT})")
+# Pretty print the error content
+if(VERSION_RESULT EQUAL 2)
+  set(tmp CHECK_FAIL)
+  set(tmp_msg "not found")
+elseif(VERSION_RESULT EQUAL 3)
+  set(tmp CHECK_PASS)
+  set(tmp_msg "found development version")
+else()
+  set(tmp CHECK_PASS)
+  set(tmp_msg "found release version")
+endif()
+
+message(STATUS "${VERSION_STDERR}")
+list(POP_BACK CMAKE_MESSAGE_INDENT)
+message(${tmp} "${tmp_msg}")
+
+
 # Look for blas, if needed, it is not required if LAPACK ships BLAS
 find_package(CustomBlas)
 
