@@ -1,4 +1,4 @@
-if( NOT WITH_PEXSI )
+if( NOT SIESTA_WITH_PEXSI )
   return()
 endif()
 

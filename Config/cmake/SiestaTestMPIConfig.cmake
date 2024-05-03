@@ -1,6 +1,6 @@
 
 set(SIESTA_TESTS_MPI_MIN_NUMPROCS "1" CACHE STRING "Minimum number of ranks used for MPI tests")
-if( WITH_MPI )
+if( SIESTA_WITH_MPI )
   set(SIESTA_TESTS_MPI_MAX_NUMPROCS "${MPIEXEC_MAX_NUMPROCS}" CACHE STRING "Maximum number of ranks used for MPI tests")
 else()
   set(SIESTA_TESTS_MPI_MAX_NUMPROCS "1" CACHE STRING "Maximum number of ranks used for MPI tests")
@@ -102,7 +102,7 @@ function(siesta_test_get_mpi)
     message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION} got either 0 or more than 1 MPI requests, only use 1!")
   endif()
 
-  if( NOT WITH_MPI )
+  if( NOT SIESTA_WITH_MPI )
     # Quick return
     if( _stmpi_NUMPROCS OR _stmpi_MPIEXEC_MAX_NUMPROCS)
       set(${_stmpi_OUTPUT} 1 PARENT_SCOPE)

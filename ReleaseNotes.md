@@ -15,6 +15,10 @@ grouped under headings representing past (and upcoming) releases.
 
 ### Changes
 
+* Use new, prefixed, names for the CMake options and variables, e.g.
+  SIESTA_WITH_MPI instead of WITH_MPI.  Old-style variables
+  **are not accepted** by default.
+  
 * Enabled custom linker flags:
 
     SIESTA_LINKER_FLAGS_PRE

@@ -515,20 +515,20 @@ set(libsiesta_sources
   zmatrix.F
 )
 
-if( WITH_PROFILE_NVTX )
+if( SIESTA_WITH_PROFILE_NVTX )
   list(APPEND libsiesta_sources nvtx-profiling/nvtx_wrapper.F90)
   set_source_files_properties(
              timer.F90
 	     nvtx-profiling/nvtx_wrapper.F90
              PROPERTIES  COMPILE_DEFINITIONS "__PROFILE_NVTX")
-  if ("${PROFILE_NVTX_LIBRARY}" STREQUAL "")
-     message(WARNING "PROFILE_NVTX_LIBRARY is not defined. Will not profile")
+  if ("${SIESTA_PROFILE_NVTX_LIBRARY}" STREQUAL "")
+     message(WARNING "SIESTA_PROFILE_NVTX_LIBRARY is not defined. Will not profile")
      list(APPEND libsiesta_sources nvtx-profiling/dummy_nvtx.c)
   endif()
   
 endif()	 
 
-if( WITH_PEXSI )
+if( SIESTA_WITH_PEXSI )
   list(APPEND libsiesta_sources
 
     pexsi-solver/m_pexsi.F90
@@ -552,23 +552,23 @@ set_target_properties(SIESTA_libsiesta
 
 target_compile_definitions(SIESTA_libsiesta
   PUBLIC
-  $<$<BOOL:${WITH_MPI}>:MPI>
-  $<$<BOOL:${WITH_GRID_SP}>:GRID_SP>
-  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
-  $<$<BOOL:${WITH_PEXSI}>:SIESTA__PEXSI>
-  $<$<BOOL:${WITH_CHESS}>:SIESTA__CHESS>
-  $<$<BOOL:${WITH_ELSI}>:SIESTA__ELSI>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:MPI>
+  $<$<BOOL:${SIESTA_WITH_GRID_SP}>:GRID_SP>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${SIESTA_WITH_PEXSI}>:SIESTA__PEXSI>
+  $<$<BOOL:${SIESTA_WITH_CHESS}>:SIESTA__CHESS>
+  $<$<BOOL:${SIESTA_WITH_ELSI}>:SIESTA__ELSI>
   $<$<BOOL:${ELSI_WITH_PEXSI}>:ELSI_WITH_PEXSI>
   $<$<BOOL:${ELSI_WITH_MAGMA}>:ELSI_WITH_MAGMA>
   $<$<BOOL:${ELSI_WITH_EIGENEXA}>:ELSI_WITH_EIGENEXA>
   $<$<BOOL:${ELSI_WITH_SIPS}>:ELSI_WITH_SIPS>
-  $<$<BOOL:${WITH_NETCDF}>:CDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF_4>
-  $<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
-  $<$<BOOL:${WITH_FLOOK}>:SIESTA__FLOOK>
-  $<$<BOOL:${WITH_DFTD3}>:SIESTA__DFTD3>
-  $<$<BOOL:${WITH_WANNIER90}>:SIESTA__WANNIER90>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF_4>
+  $<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
+  $<$<BOOL:${SIESTA_WITH_FLOOK}>:SIESTA__FLOOK>
+  $<$<BOOL:${SIESTA_WITH_DFTD3}>:SIESTA__DFTD3>
+  $<$<BOOL:${SIESTA_WITH_WANNIER90}>:SIESTA__WANNIER90>
 )
 
 # CMake linking order I do not understand
@@ -588,9 +588,9 @@ target_compile_definitions(SIESTA_libsiesta
 #
 target_link_libraries(SIESTA_libsiesta
   PUBLIC
-  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
-  $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
-  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:mpi_siesta>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}-libncdf>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   # Internal projects
   ${PROJECT_NAME}-libsys
   ${PROJECT_NAME}-libncps
@@ -601,26 +601,26 @@ target_link_libraries(SIESTA_libsiesta
   libpsml::libpsml
   libgridxc::libgridxc
   # Optional dependencies
-  $<$<BOOL:${WITH_FLOOK}>:flook::flook>
-  $<$<BOOL:${WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
-  $<$<OR:$<BOOL:${WITH_NCDF}>,$<BOOL:${WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
-  $<$<BOOL:${WITH_DFTD3}>:s-dftd3::s-dftd3>
-  $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
-  $<$<BOOL:${WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${WITH_PEXSI}>:MPI::MPI_CXX>
-  $<$<BOOL:${WITH_CHESS}>:CheSS::CheSS>
-  $<$<BOOL:${WITH_ELSI}>:elsi::elsi>
-  $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
+  $<$<BOOL:${SIESTA_WITH_FLOOK}>:flook::flook>
+  $<$<BOOL:${SIESTA_WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
+  $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
+  $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${SIESTA_WITH_PEXSI}>:MPI::MPI_CXX>
+  $<$<BOOL:${SIESTA_WITH_CHESS}>:CheSS::CheSS>
+  $<$<BOOL:${SIESTA_WITH_ELSI}>:elsi::elsi>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   # Forced external dependencies
   LAPACK::LAPACK
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   # To link properly the C++ runtime
   $<$<BOOL:${ELSI_WITH_PEXSI}>:cxx_dummy_lib>
   # Profiling
-  $<$<BOOL:${WITH_PROFILE_NVTX}>:nvtx-c>
+  $<$<BOOL:${SIESTA_WITH_PROFILE_NVTX}>:nvtx-c>
 )
 
 #get_target_property(out SIESTA_libsiesta INTERFACE_LINK_LIBRARIES)
-#message(FATAL_ERROR "siesta ${WITH_MPI} ${WITH_ELPA} ${out}")
+#message(FATAL_ERROR "siesta ${SIESTA_WITH_MPI} ${SIESTA_WITH_ELPA} ${out}")
 
 ## For stuff that depends on libsiesta, add its include directory
 target_include_directories(SIESTA_libsiesta
@@ -656,7 +656,7 @@ set_property(
   APPEND PROPERTY COMPILE_DEFINITIONS
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
   $<$<BOOL:${LAPACK_HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
-  "$<$<BOOL:${WITH_WANNIER90}>:SIESTA__WANNIER90>"
+  "$<$<BOOL:${SIESTA_WITH_WANNIER90}>:SIESTA__WANNIER90>"
   )
 
 # Add 3m options
