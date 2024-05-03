@@ -11,6 +11,7 @@
 #define USE_MPI_ONLY_COMM       use mpi_siesta, only : MPI_Comm
 #define USE_MPI_ONLY_REQUEST    use mpi_siesta, only : MPI_Request
 #define USE_MPI_ONLY_NULL       use mpi_siesta, only: MPI_Comm_Null
+#define USE_MPI_ONLY_GROUP      use mpi_siesta, only: MPI_Group
 
 #define ALLOC_MPI_STATUS_2D(x,n) allocate(x(n))
 
@@ -31,6 +32,7 @@
 #define USE_MPI_ONLY_COMM
 #define USE_MPI_ONLY_REQUEST
 #define USE_MPI_ONLY_NULL
+#define USE_MPI_ONLY_GROUP
 
 #define ALLOC_MPI_STATUS_2D(x,n) allocate(x(MPI_STATUS_SIZE,n))
 
