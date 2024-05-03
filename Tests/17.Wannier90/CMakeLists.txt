@@ -1,7 +1,7 @@
 #
 siesta_subtest(wannier EXTRA_FILES wannier.nnkp LABELS simple)
 
-if(WITH_WANNIER90)
+if(SIESTA_WITH_WANNIER90)
   siesta_subtest(w90-on-the-fly LABELS long)
   siesta_subtest(graphene_w90 LABELS simple)
 

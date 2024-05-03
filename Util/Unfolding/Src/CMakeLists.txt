@@ -111,8 +111,8 @@ set_target_properties(SIESTA_unfold_exe
 target_link_libraries(
   SIESTA_unfold_exe
   PRIVATE
-  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
-  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:mpi_siesta>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   ${PROJECT_NAME}-libsys
   ${PROJECT_NAME}-libncps
   ${PROJECT_NAME}-libpsop
@@ -120,20 +120,20 @@ target_link_libraries(
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
-  $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
-  $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
  )
 
 target_compile_definitions(
   SIESTA_unfold_exe
   PRIVATE
-  $<$<BOOL:${WITH_MPI}>:MPI>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:MPI>
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
   $<$<BOOL:${LAPACK_HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
-  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
-  $<$<BOOL:${WITH_NETCDF}>:CDF>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
 )
 
 

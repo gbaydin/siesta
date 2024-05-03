@@ -17,8 +17,8 @@ target_include_directories(mpi_siesta PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_definitions(
   mpi_siesta
   PUBLIC
-  "$<$<BOOL:${WITH_GRID_SP}>:GRID_SP>"
-  "$<$<BOOL:${WITH_NO_MPI_INTERFACES}>:NO_MPI_INTERFACES>"
+  "$<$<BOOL:${SIESTA_WITH_GRID_SP}>:GRID_SP>"
+  "$<$<BOOL:${SIESTA_WITH_NO_MPI_INTERFACES}>:NO_MPI_INTERFACES>"
 )
 
   target_link_libraries(mpi_siesta PUBLIC MPI::MPI_Fortran)

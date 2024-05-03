@@ -1,13 +1,15 @@
 
 # This is borrowed from github.com/LecrisUT/CMake-Template
 # Back-porting to PROJECT_IS_TOP_LEVEL to older cmake
-# TODO: Remove when requiring cmake >= 3.21
+
+if (CMAKE_VERSION VERSION_LESS "3.21")
+  if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
+    set(PROJECT_IS_TOP_LEVEL ON)
+  else ()
+    set(PROJECT_IS_TOP_LEVEL OFF)
+  endif ()
+endif()
 if (NOT DEFINED SIESTA_IS_TOP_LEVEL)
-	if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
-		set(PROJECT_IS_TOP_LEVEL ON)
-	else ()
-		set(PROJECT_IS_TOP_LEVEL OFF)
-	endif ()
   set(SIESTA_IS_TOP_LEVEL ${PROJECT_IS_TOP_LEVEL})
 endif ()
 

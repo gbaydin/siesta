@@ -21,12 +21,12 @@ add_executable(g2c_ng
 
 # For future enabling of NetCDF in m_gridfunc
 target_link_libraries(g2c_ng
-  PRIVATE $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  PRIVATE $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   PRIVATE aux_opts aux_gridfunc
   PRIVATE ${PROJECT_NAME}-libunits
   )
 target_compile_definitions(g2c_ng
-  PRIVATE $<$<BOOL:${WITH_NETCDF}>:CDF> )
+  PRIVATE $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF> )
 		     
 #---------------------------------------------------------------------
 
@@ -34,11 +34,11 @@ add_executable(v_info v_info.f90)
 
 # For future enabling of NetCDF in m_gridfunc
 target_link_libraries(v_info
-  PRIVATE $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  PRIVATE $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   PRIVATE aux_gridfunc
   PRIVATE ${PROJECT_NAME}-libunits
   )
-target_compile_definitions(v_info  PRIVATE $<$<BOOL:${WITH_NETCDF}>:CDF> )
+target_compile_definitions(v_info  PRIVATE $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF> )
 		     
 
 #---------------------------------------------------------------------
@@ -57,11 +57,8 @@ if( SIESTA_INSTALL )
 endif()
 #---------------------------------------------------------------------
 
-
-
-
 # Run executables with NetCDF dependencies
-if (WITH_NETCDF)
+if (SIESTA_WITH_NETCDF)
 
 add_executable(cdf2grid  cdf2grid.F90)
 
@@ -140,4 +137,4 @@ if( SIESTA_INSTALL )
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
 endif()
 
-endif(WITH_NETCDF)
+endif(SIESTA_WITH_NETCDF)
