@@ -96,7 +96,7 @@ target_link_libraries(dm_creator
    coop_common_objs
    )
 
-if(WITH_NETCDF)
+if(SIESTA_WITH_NETCDF)
  target_link_libraries(dm_creator
    PRIVATE
    NetCDF::NetCDF_Fortran

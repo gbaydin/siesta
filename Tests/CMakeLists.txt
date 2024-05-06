@@ -84,8 +84,8 @@ endfunction()
 # EXTRA_FILES : extra files to be copied in to the run directory
 # SERIAL : to skip MPI (regardless of other arguments)
 # This function uses these external variables:
-#  WITH_MPI
-#  WITH_OPENMP
+#  SIESTA_WITH_MPI
+#  SIESTA_WITH_OPENMP
 #  SIESTA_TESTS_MPI_NUMPROCS
 ### SUBTEST
 function(siesta_subtest)
@@ -126,7 +126,7 @@ function(siesta_subtest)
 
   # Check for number of ranks. It will be reduced to {SIESTA_TESTS_MPI_NUMPROCS} if too high.
   if(DEFINED _stest_MPI_NPROC)
-    if(WITH_MPI)
+    if(SIESTA_WITH_MPI)
       if(_stest_MPI_NPROC GREATER SIESTA_TESTS_MPI_NUMPROCS)
         message(WARNING "Reducing number of MPI processors in test ${_stest_NAME} to ${SIESTA_TESTS_NUMPROCS}<${_stest_MPI_NPROC}")
         set(_stest_MPI_NPROC ${SIESTA_TESTS_MPI_NUMPROCS})
@@ -173,7 +173,7 @@ function(siesta_subtest)
   set(_stest_env "SIESTA_PS_PATH=${_stest_PSEUDO_DIR}") # env-vars to add
   set(_stest_pre "")
   set(_stest_post "")
-  if( WITH_MPI AND (NOT _stest_SERIAL) )
+  if( SIESTA_WITH_MPI AND (NOT _stest_SERIAL) )
     set(_stest_pre
       "${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} ${_stest_MPI_NPROC} ${MPIEXEC_PREFLAGS}"
       )
@@ -183,7 +183,7 @@ function(siesta_subtest)
     set(_stest_test "${_stest_test}_mpi${_stest_MPI_NPROC}")
   endif()
 
-  if( WITH_OPENMP AND (NOT _stest_SERIAL) )
+  if( SIESTA_WITH_OPENMP AND (NOT _stest_SERIAL) )
     list(APPEND _stest_env "OMP_NUM_THREADS=${_stest_OMP_NPROC}")
     set(_stest_test "${_stest_test}_omp${_stest_OMP_NPROC}")
   endif()

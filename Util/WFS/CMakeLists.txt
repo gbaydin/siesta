@@ -19,7 +19,7 @@ if( SIESTA_INSTALL )
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
 endif()
 
-if (WITH_NETCDF)
+if (SIESTA_WITH_NETCDF)
 
   add_executable(wfsnc2wfsx wfsnc2wfsx.F90)
 
@@ -36,4 +36,4 @@ if (WITH_NETCDF)
       )
   endif()
 
-endif(WITH_NETCDF)
+endif(SIESTA_WITH_NETCDF)

@@ -8,7 +8,7 @@
    # library archives and not through a target that might have some
    # properties set
 
-   if (WITH_MPI)
+   if (SIESTA_WITH_MPI)
     if (NOT TARGET MPI::MPI_CXX)
       # Find MPI
       find_package(MPI OPTIONAL_COMPONENTS CXX)

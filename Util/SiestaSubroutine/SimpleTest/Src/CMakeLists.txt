@@ -37,7 +37,7 @@ target_include_directories(pipes-siesta-dispatch
   INTERFACE
   "${CMAKE_CURRENT_BINARY_DIR}/pipes-include")
 
-if (WITH_MPI)
+if (SIESTA_WITH_MPI)
 
 # -- MPI dispatch -- uses 'libsiesta'
 siesta_add_library(mpi-siesta-dispatch
@@ -89,7 +89,7 @@ if( SIESTA_INSTALL )
     )
 endif()
 
-else(WITH_MPI)
+else(SIESTA_WITH_MPI)
 
 siesta_add_executable(sockets_serial  simple_serial.f90)
 target_link_libraries(sockets_serial PRIVATE sockets-siesta-dispatch)
@@ -106,7 +106,7 @@ if( SIESTA_INSTALL )
     )
 endif()
 
-endif(WITH_MPI)
+endif(SIESTA_WITH_MPI)
 
 
 

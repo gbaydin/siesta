@@ -18,7 +18,7 @@ add_executable( swarm
 )
 
 target_link_libraries(aux_optim PUBLIC
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   )
 
 target_link_libraries(swarm PRIVATE aux_optim)

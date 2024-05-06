@@ -19,8 +19,10 @@ target_link_libraries(
 # and fully resort to only handling this in units* files in this library.
 # That would be the longterm goal.
 
+message(STATUS "Value of SIESTA_WITH_UNIT_CONVENTION in Src/libunits: ${SIESTA_WITH_UNIT_CONVENTION}")
+
 # Lower case the units
-string(TOLOWER "${WITH_UNIT_CONVENTION}" siesta_unit_convention)
+string(TOLOWER "${SIESTA_WITH_UNIT_CONVENTION}" siesta_unit_convention)
 if("${siesta_unit_convention}" STREQUAL "original" OR
    "${siesta_unit_convention}" STREQUAL "legacy")
   target_compile_definitions(${PROJECT_NAME}-libunits
@@ -29,7 +31,7 @@ if("${siesta_unit_convention}" STREQUAL "original" OR
 elseif("${siesta_unit_convention}" STREQUAL "codata2018")
   # pass - do nothing - the default
 else()
-  message(FATAL_ERROR "Unknown argument for WITH_UNIT_CONVENTION; not one of [original|legacy,codata2018]")
+  message(FATAL_ERROR "Unknown argument for SIESTA_WITH_UNIT_CONVENTION; not one of [original|legacy,codata2018]")
 endif()
 message(STATUS "Siesta using units: ${siesta_unit_convention}")
 
