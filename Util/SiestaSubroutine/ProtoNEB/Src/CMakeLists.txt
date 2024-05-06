@@ -1,4 +1,4 @@
-if( NOT (WITH_MPI AND NOT WITH_NO_MPI_INTERFACES) )
+if( NOT (SIESTA_WITH_MPI AND NOT SIESTA_WITH_NO_MPI_INTERFACES) )
   # this package should not be added
   message(WARNING "${CMAKE_CURRENT_SOURCE_DIR} skipped due to missing MPI support")
   return()

@@ -1,5 +1,9 @@
 if (NOT TARGET wrapper-wannier90::wrapper-wannier90)
 
+
+  set(CMAKE_PROJECT_wrapper-wannier90_INCLUDE_BEFORE
+         "${PROJECT_SOURCE_DIR}/External/Options/options_wrapper-wannier90.cmake")
+	 
   # Location of wannier90-3.1.0.tar.gz package
   # It can be a local file or a remote URL
   
@@ -77,18 +81,21 @@ if (NOT TARGET wrapper-wannier90::wrapper-wannier90)
 
     # Set custom variables, policies, etc.
     # ...
-
-    # Bring the populated content into the build
-    message(STATUS "Adding subdirectory ${wrapper-wannier90_SOURCE_DIR}")
-    add_subdirectory("${wrapper-wannier90_SOURCE_DIR}" "${wrapper-wannier90_BINARY_DIR}")
   endif()
+
 
   ###  Direct way, but will involve re-patching, and thus errors, if
   ##  CMake is re-run.
   ##
   ##  FetchContent_MakeAvailable(wrapper-wannier90)
 
-  # The wrapper-wannier90::wrapper-wannier90 target is not defined in the
+  # Bring the populated content into the build
+  message(STATUS "Adding subdirectory ${wrapper-wannier90_SOURCE_DIR}")
+
+  add_subdirectory("${wrapper-wannier90_SOURCE_DIR}" "${wrapper-wannier90_BINARY_DIR}")
+  
+
+# The wrapper-wannier90::wrapper-wannier90 target is not defined in the
   # subproject until installation time. Hence the need for the
   # following lines.
   # Note the GLOBAL qualifier, since this is in a subordinate scope

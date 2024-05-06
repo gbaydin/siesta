@@ -18,8 +18,8 @@ set(Fortran_FLAGS "-Mbackslash" CACHE STRING "Fortran debug flags")
 #
 # Some compiler issues remain here
 #
-set(WITH_FLOOK OFF CACHE BOOL "do not use flook yet -- issues remain")
+set(SIESTA_WITH_FLOOK OFF CACHE BOOL "do not use flook yet -- issues remain")
 #
 # MPI interfaces have to be deactivated
 #
-set(WITH_NO_MPI_INTERFACES ON CACHE BOOL "remove legacy MPI interfaces")
+set(SIESTA_WITH_NO_MPI_INTERFACES ON CACHE BOOL "remove legacy MPI interfaces")

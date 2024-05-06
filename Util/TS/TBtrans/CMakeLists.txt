@@ -172,16 +172,16 @@ set_target_properties(SIESTA_tbtrans_exe
 target_link_libraries(
   SIESTA_tbtrans_exe
   PRIVATE
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   libfdf::libfdf
-  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
-  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
-  $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:mpi_siesta>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}-libncdf>
   ${PROJECT_NAME}-libfdict     # Even if not using NCDF
   ${PROJECT_NAME}-libsys
   ${PROJECT_NAME}-libunits
-  $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
-  $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
 )
 
@@ -201,13 +201,13 @@ target_compile_definitions(
   SIESTA_tbtrans_exe
   PRIVATE
   TBTRANS # Notify about TBTRANS
-  $<$<BOOL:${WITH_MPI}>:MPI>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:MPI>
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
-  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
-  $<$<BOOL:${WITH_NETCDF}>:CDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF_4>
-  $<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF_4>
+  $<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
 )
 
 

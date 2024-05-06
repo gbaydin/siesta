@@ -15,7 +15,7 @@ if( SIESTA_INSTALL )
     )
 endif()
 
-if(WITH_NETCDF)
+if(SIESTA_WITH_NETCDF)
 
   add_executable(dm2cdf dm2cdf.F90)
   add_executable(cdf2dm cdf2dm.F90)
@@ -27,6 +27,6 @@ if(WITH_NETCDF)
       )
   endif()
   
-endif(WITH_NETCDF)
+endif(SIESTA_WITH_NETCDF)
 
 

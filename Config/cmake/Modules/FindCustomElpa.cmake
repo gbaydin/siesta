@@ -33,7 +33,7 @@
 find_package(PkgConfig REQUIRED QUIET)
 
 message(CHECK_START "Searching for ELPA library")
-if( WITH_OPENMP )
+if( SIESTA_WITH_OPENMP )
   pkg_check_modules(ELPA elpa_openmp)
   if( NOT ELPA_FOUND )
     message(WARNING "ELPA could not locate elpa_openmp package, resorting to non-threaded version")
@@ -76,7 +76,7 @@ message(STATUS "ELPA Fortran search path to be used: ${ELPA_Fortran_INCLUDE_DIRS
 
 message(CHECK_PASS "found")
 
-# Manual adding the library
+# Manually adding the library
 add_library(Elpa::elpa INTERFACE IMPORTED)
 target_link_libraries(Elpa::elpa INTERFACE ${ELPA_LINK_LIBRARIES})
 target_include_directories(Elpa::elpa INTERFACE ${ELPA_Fortran_INCLUDE_DIRS})

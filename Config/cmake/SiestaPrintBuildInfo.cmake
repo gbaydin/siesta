@@ -41,6 +41,17 @@ function(siesta_print_feature_info)
       set(_pi_TARGETS "${_pi_NAME}::${_pi_NAME}")
     endif()
   endif()
+
+  set(targets_exist TRUE)
+  foreach(tgt ${_pi_TARGETS})
+    if(NOT TARGET ${tgt})
+      set(targets_exist FALSE)
+      message(DEBUG "Target ${tgt} does not exist")
+    else()
+      message(DEBUG "Target ${tgt} exists")
+    endif()
+  endforeach()
+
   
   set(_pi_used "${_pi_REQUIRED}")
   set(_pi_available "${_pi_REQUIRED}")
@@ -48,9 +59,9 @@ function(siesta_print_feature_info)
     set(_pi_used ${${_pi_OPTION}})
   endif()
   if(DEFINED _pi_FOUND)
-    if( ${_pi_FOUND} )
+    if( ${_pi_FOUND} OR ${targets_exist})
       # Bypass the case where the user did FOUND TRUE
-      # instead of FOUND WITH_?
+      # instead of FOUND SIESTA_WITH_?
       set(_pi_available TRUE)
     else()
       set(_pi_available ${${_pi_FOUND}})
@@ -417,12 +428,12 @@ siesta_print_feature_info(
     "Users are encouraged to have both a non-OpenMP AND an OpenMP executable to easily switch on a case-by-case"
   VARIABLES
     SIESTA_EXECUTABLE_SUFFIX
-  OPTION WITH_OPENMP
+  OPTION SIESTA_WITH_OPENMP
   )
 
 siesta_print_feature_info(
   NAME MPI
-  OPTION WITH_MPI
+  OPTION SIESTA_WITH_MPI
   FOUND MPI_Fortran_FOUND
   MSGOFF "Parallel support is highly advised to allow scalable and faster calculations"
   DEPENDENCIES "ScaLAPACK"
@@ -477,7 +488,7 @@ siesta_print_start_section("Parallel")
 
 siesta_print_feature_info(
   NAME ScaLAPACK
-  OPTION WITH_MPI
+  OPTION SIESTA_WITH_MPI
   FOUND SCALAPACK_FOUND
   DEPENDENCIES "MPI"
   VARIABLES
@@ -493,7 +504,7 @@ siesta_print_feature_info(
 
 siesta_print_feature_info(
   NAME ELPA
-  OPTION WITH_ELPA
+  OPTION SIESTA_WITH_ELPA
   FOUND ELPA_FOUND
   MSGOFF
     "ELPA provides a significant speedup for diagonalizations, users are "
@@ -583,7 +594,7 @@ siesta_print_feature_info(
     LIBXC_F90_LINK_LIBRARIES
     LIBXC_F90_INCLUDEDIR
     LIBXC_F90_INCLUDE_DIRS
-  OPTION WITH_LIBXC
+  OPTION SIESTA_WITH_LIBXC
   FOUND LIBXC_Fortran_FOUND
   TARGETS Libxc::xc Libxc::xc_Fortran
   )
@@ -605,7 +616,7 @@ siesta_print_feature_info(
     NetCDF_Fortran_INCLUDE_DIR
     NetCDF_Fortran_INCLUDE_DIRS
 
-  OPTION WITH_NETCDF
+  OPTION SIESTA_WITH_NETCDF
   FOUND NetCDF_FOUND 
   )
 
@@ -625,7 +636,7 @@ siesta_print_feature_info(
     FLOOK_LINK_LIBRARIES
     FLOOK_INCLUDE_DIRS
     FLOOK_SOURCE_DIR # if a submodule or fetch
-  OPTION WITH_FLOOK
+  OPTION SIESTA_WITH_FLOOK
   FOUND FLOOK_FOUND
   )
 
@@ -637,7 +648,7 @@ siesta_print_feature_info(
     PEXSI_ROOT
     PEXSI_LINK_LIBRARIES
     PEXSI_INCLUDE_DIRS
-  OPTION WITH_PEXSI
+  OPTION SIESTA_WITH_PEXSI
   FOUND PEXSI_FOUND
   TARGETS ${PROJECT_NAME}::pexsi
   )
@@ -645,13 +656,13 @@ siesta_print_feature_info(
 siesta_print_feature_info(
   NAME wannier90
   MSGON "The on-the-fly wrapper interface to wannier90"
-  OPTION WITH_WANNIER90
+  OPTION SIESTA_WITH_WANNIER90
   TARGETS wrapper-wannier90::wrapper-wannier90
   )
 
 siesta_print_feature_info(
   NAME DFTD3
-  OPTION WITH_DFTD3
+  OPTION SIESTA_WITH_DFTD3
   MSGOFF
     "Adding support for DFT-D3 can improve force descriptions"
     "using simple but heuristically determined corrections to forces"
@@ -664,7 +675,7 @@ siesta_print_feature_info(
   NAME FFTW
   MSGON
     "Only the STM/ol-stm utility will currently benefit from FFTW"
-  OPTION WITH_FFTW
+  OPTION SIESTA_WITH_FFTW
   FOUND FFTW_DOUBLE_LIB_FOUND
   )
 

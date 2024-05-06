@@ -13,7 +13,7 @@ add_library(${PROJECT_NAME}-libms
   MatrixSwitch_wrapper_params.F90
 )
 
-if (WITH_MPI)
+if (SIESTA_WITH_MPI)
 
   # specific preprocessor variables for compilation of MS itself
   target_compile_definitions(
@@ -62,7 +62,7 @@ else()
       LAPACK::LAPACK
   )
 
-endif(WITH_MPI)
+endif(SIESTA_WITH_MPI)
 
 # So that targets using MS can find its modules:
 target_include_directories(${PROJECT_NAME}-libms

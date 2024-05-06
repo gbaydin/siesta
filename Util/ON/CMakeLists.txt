@@ -1,4 +1,4 @@
-if (WITH_NETCDF)
+if (SIESTA_WITH_NETCDF)
 
   add_executable( lwf2cdf lwf2cdf.F90 )
 
