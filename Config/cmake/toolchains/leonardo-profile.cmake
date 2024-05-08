@@ -24,8 +24,8 @@ set(Fortran_FLAGS_PROFILE  "-g -O2 -fno-omit-frame-pointer -funwind-tables" CACH
 
 set(SCALAPACK_LIBRARY "-L/leonardo/prod/spack/03/install/0.19/linux-rhel8-icelake/gcc-11.3.0/netlib-scalapack-2.2.0-vc35df24ev6666zfv6nfbqshykjbjbkh/lib -lscalapack" CACHE STRING "scalapack library")
 
-set(WITH_PROFILE_NVTX "ON" CACHE STRING "use nvtx markers")
-set(PROFILE_NVTX_LIBRARY
+set(SIESTA_WITH_PROFILE_NVTX "ON" CACHE STRING "use nvtx markers")
+set(SIESTA_PROFILE_NVTX_LIBRARY
     "$ENV{CUDA_HOME}/targets/x86_64-linux/lib/libnvToolsExt.so"
     CACHE STRING "nvtx library")
 

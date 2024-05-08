@@ -24,7 +24,7 @@ doc: $(doc).tex
 # Always try to update the SIESTA version file:
 SIESTA_VERSION_FILE:=../SIESTA.version
 $(SIESTA_VERSION_FILE): FORCE
-	@(cd ../ && ./SIESTA_vgen.sh)
+	-@(cd ../ && ./Tools/version_generate.sh)
 
 # Currently there are two manuals
 %.pdf: %.tex $(SIESTA_VERSION_FILE) FORCE

@@ -2,7 +2,7 @@ set(top_srcdir "${PROJECT_SOURCE_DIR}/Src" )
 
 set(sources
   array.F90
-  ${CMAKE_SOURCE_DIR}/Util/HSX/hsx_m.f90
+  ${PROJECT_SOURCE_DIR}/Util/HSX/hsx_m.f90
   unfold.F90
   unfold_handlers_m.F90
 )
@@ -97,12 +97,22 @@ list(
   ${top_srcdir}/m_vee_integrals.F90 
 )
 
-add_executable(unfold "${sources}")
+siesta_add_executable(SIESTA_unfold_exe
+    ${sources}
+  NAMESPACE_TARGET unfold_exe
+  )
+set_target_properties(SIESTA_unfold_exe
+  PROPERTIES
+  EXPORT_NAME unfold
+  OUTPUT_NAME unfold
+)
 
+# Putting the MPI dependency first seems to fix some issues (see Src/CMakeLists).
 target_link_libraries(
-  unfold
+  SIESTA_unfold_exe
   PRIVATE
-  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:mpi_siesta>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   ${PROJECT_NAME}-libsys
   ${PROJECT_NAME}-libncps
   ${PROJECT_NAME}-libpsop
@@ -110,26 +120,26 @@ target_link_libraries(
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
-  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
-  $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
-  $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
  )
 
-#get_target_property(out unfold LINK_LIBRARIES)
-#message(FATAL_ERROR "unfold ${WITH_MPI} ${WITH_ELPA} ${out}")
-target_compile_definitions(unfold
+target_compile_definitions(
+  SIESTA_unfold_exe
   PRIVATE
-  $<$<BOOL:${WITH_MPI}>:MPI>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:MPI>
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
-  $<$<BOOL:${HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
-  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
-  $<$<BOOL:${WITH_NETCDF}>:CDF>
+  $<$<BOOL:${LAPACK_HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
 )
 
 
-install(
-  TARGETS unfold
-  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS SIESTA_unfold_exe
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    )
+endif()

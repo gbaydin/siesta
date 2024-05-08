@@ -38,6 +38,11 @@
 # A subsequent beta release would be:
 #   ./release.sh --prev-tag v4.0 --tag v4.1-b3 \
 #      --out siesta-4.1-b3
+#
+# This script works by executing all codes in the top
+# level directory.
+# Hence it first figures out the top-level directory of
+# the git repo, then cd's to it, and starts processing.
 
 echo ""
 echo "Welcome to the SIESTA release script"
@@ -196,7 +201,7 @@ done
 
 if [ $_head -eq 1 ]; then
     _tag=$(git rev-parse HEAD)
-    ./SIESTA_vgen.sh
+    ./Tools/version_generate.sh
     _tag_no_v=$(cat SIESTA.version)
     rm -fv SIESTA.version
     _sign=0

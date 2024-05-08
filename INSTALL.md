@@ -1,6 +1,6 @@
 # Installation of Siesta with CMake
 
-Siesta requires CMake >= 3.17, and (if used) the ninja (>=1.10) backend.
+Siesta requires CMake >= 3.20, and (if used) the ninja (>=1.10) backend.
 Both cmake and ninja can be installed easily in most systems, in
 particular with conda or pip.
 
@@ -42,10 +42,10 @@ ctest
 
 Output verification is also available. You will need a local Python
 installation with the ruamel.yaml package installed. To enable test
-verification, use the VERIFY_TESTS environment variable. For example:
+verification, use the `SIESTA_TESTS_VERIFY` environment variable. For example:
 
 ```shell
-VERIFY_TESTS=1 ctest # Runs and verifies all tests.
+SIESTA_TESTS_VERIFY=1 ctest # Runs and verifies all tests.
 ```
 
 You can also run a single test using the -R option with the name
@@ -207,6 +207,11 @@ the compilation procedure.
 > opts="-DFortran_FLAGS='-Os -g'
 > cmake $opts
 > ```
+> The solution is to explicitly have the quoted variables on the cmake invocation
+> ```shell
+> flags="-Os -g"
+>  cmake $opts -DFortran_FLAGS="$flags"
+> ```
 > Full control is easier to gain by using custom toolchain files.
 
 
@@ -225,10 +230,10 @@ Siesta provides a set of options that controls the capabilities
 or some intricate feature of Siesta. The generic Siesta executable
 should be sufficient for most, but some may need different details.
 
-- `WITH_GRID_SP=OFF|ON` use single-precision grid operations (`ON`).
+- `SIESTA_WITH_GRID_SP=OFF|ON` use single-precision grid operations (`ON`).
   It can reduce the memory requirements for large mesh-cutoffs
   and/or large unit-cells, at the expense of some precision.
-  The default is to use double precision `-DWITH_GRID_SP=OFF`
+  The default is to use double precision `-DSIESTA_WITH_GRID_SP=OFF`
 
 
 ## Dependencies
@@ -326,7 +331,7 @@ you want to use). If not, CMake will fail to find it.
 
 #### MPI (highly recommended)
 
-- `WITH_MPI=ON|OFF` to enable, disable support respectively.
+- `SIESTA_WITH_MPI=ON|OFF` to enable, disable support respectively.
 
 MPI will defaulted to be `ON` when an MPI compiler is found.
 Using MPI will forcefully require ScaLAPACK (see above).
@@ -341,7 +346,7 @@ Far from all of Siesta is done using OpenMP.
 Both TranSiesta/TBtrans may benefict when running large systems
 which may result in performance gains plus memory reductions.
 
-- `WITH_OPENMP=OFF|ON` to disable, enable support respectively.
+- `SIESTA_WITH_OPENMP=OFF|ON` to disable, enable support respectively.
   By default it is `OFF`.
 
 Users are recommended to test whether it makes sense for them to
@@ -358,7 +363,7 @@ Contained in the External/xmlf90 folder. Can be pre-installed,
 installed from custom source directory, fetched at compile time.
 
 - `XMLF90_FIND_METHOD=cmake/pkgconf/fetch/source`
-  a CMake list of multiple ways to check for library existance,
+  a CMake list of multiple ways to check for library existence,
   `cmake;fetch` will first search using CMake `find_package`, if
   that fails it will fetch it from the `XMLF90_GIT_REPOSITORY`
   variables
@@ -386,7 +391,7 @@ Contained in the External/libfdf folder. Can be pre-installed,
 installed from custom source directory, fetched at compile time.
 
 - `LIBFDF_FIND_METHOD=cmake/pkgconf/fetch/source`
-  a CMake list of multiple ways to check for library existance,
+  a CMake list of multiple ways to check for library existence,
   `cmake;fetch` will first search using CMake `find_package`, if
   that fails it will fetch it from the `LIBFDF_GIT_REPOSITORY`
   variables
@@ -415,7 +420,7 @@ format. It thus enables re-use of PSML files from www.pseudo-dojo.org,
 amongst others.
 
 - `LIBPSML_FIND_METHOD=cmake/pkgconf/fetch/source`
-  a CMake list of multiple ways to check for library existance,
+  a CMake list of multiple ways to check for library existence,
   `cmake;fetch` will first search using CMake `find_package`, if
   that fails it will fetch it from the `LIBPSML_GIT_REPOSITORY`
   variables
@@ -443,14 +448,14 @@ libgridxc enables the calculation of the XC functionals on the grid
 where the density is calculated. It can leverage the libxc library, which
 is also highly recommended.
 
-libgridxc depends on the `WITH_GRID_SP` flag which controls the
-precision of the grid operations. It also depends on `WITH_MPI`
+libgridxc depends on the `SIESTA_WITH_GRID_SP` flag which controls the
+precision of the grid operations. It also depends on `SIESTA_WITH_MPI`
 for parallel support.
 
 It has optional support for libxc which is highly recommended.
 
 - `LIBGRIDXC_FIND_METHOD=cmake/pkgconf/fetch/source`
-  a CMake list of multiple ways to check for library existance,
+  a CMake list of multiple ways to check for library existence,
   `cmake;fetch` will first search using CMake `find_package`, if
   that fails it will fetch it from the `LIBGRIDXC_GIT_REPOSITORY`
   variables
@@ -485,7 +490,7 @@ libxc is an XC functional library implementing a very large variety of functiona
 
 libgridxc can leverage libxc and use the functionals from there.
 
-- `WITH_LIBXC=ON|OFF` to enable, disable support respectively.
+- `SIESTA_WITH_LIBXC=ON|OFF` to enable, disable support respectively.
   Defaults to `ON` if the library can be found.
 - `LIBXC_ROOT=<path to installation>` where libxc has been installed.
 - `LIBXC_Fortran_INTERFACE=f03;f90` to search for a specific interface,
@@ -498,11 +503,11 @@ libgridxc can leverage libxc and use the functionals from there.
 
 Add support for DFTD3 dispersion corrections as suggested by Grimme et.al.
 
-- `WITH_DFTD3=ON|OFF` to enable, disable support respectively.
+- `SIESTA_WITH_DFTD3=ON|OFF` to enable, disable support respectively.
   Defaults to `ON` if the `./External/DFTD3/` directory contains
   directories with the appropriate sources.
 - `S-DFTD3_FIND_METHOD=cmake/pkgconf/fetch/source`
-  a CMake list of multiple ways to check for library existance,
+  a CMake list of multiple ways to check for library existence,
   `cmake;fetch` will first search using CMake `find_package`, if
   that fails it will fetch it from the `S-DFTD3_GIT_REPOSITORY`
   variables
@@ -534,7 +539,7 @@ Here are flags for each of these sub-dependencies.
 
 
 - `MCTC-LIB_FIND_METHOD=cmake/pkgconf/fetch/source`
-  a CMake list of multiple ways to check for library existance,
+  a CMake list of multiple ways to check for library existence,
   `cmake;fetch` will first search using CMake `find_package`, if
   that fails it will fetch it from the `MCTC-LIB_GIT_REPOSITORY`
   variables
@@ -559,7 +564,7 @@ Here are flags for each of these sub-dependencies.
 
 
 - `MSTORE_FIND_METHOD=cmake/pkgconf/fetch/source`
-  a CMake list of multiple ways to check for library existance,
+  a CMake list of multiple ways to check for library existence,
   `cmake;fetch` will first search using CMake `find_package`, if
   that fails it will fetch it from the `MSTORE_GIT_REPOSITORY`
   variables
@@ -584,7 +589,7 @@ Here are flags for each of these sub-dependencies.
 
 
 - `TEST-DRIVE_FIND_METHOD=cmake/pkgconf/fetch/source`
-  a CMake list of multiple ways to check for library existance,
+  a CMake list of multiple ways to check for library existence,
   `cmake;fetch` will first search using CMake `find_package`, if
   that fails it will fetch it from the `TEST-DRIVE_GIT_REPOSITORY`
   variables
@@ -609,7 +614,7 @@ Here are flags for each of these sub-dependencies.
 
 
 - `TOML-F_FIND_METHOD=cmake/pkgconf/fetch/source`
-  a CMake list of multiple ways to check for library existance,
+  a CMake list of multiple ways to check for library existence,
   `cmake;fetch` will first search using CMake `find_package`, if
   that fails it will fetch it from the `TOML-F_GIT_REPOSITORY`
   variables
@@ -637,7 +642,7 @@ Enable writing NetCDF files for faster (parallel) IO and
 also for easier post-processing utilities.
 
 
-- `WITH_NETCDF=ON|OFF` to enable, disable support respectively.
+- `SIESTA_WITH_NETCDF=ON|OFF` to enable, disable support respectively.
   Defaults to `ON` if NetCDF can be found (i.e. specifying `NetCDF_PATH`
   should be enough).
 - `NetCDF_ROOT|PATH=<path to installation>` to specificy the location
@@ -650,12 +655,12 @@ also for easier post-processing utilities.
 In conjunction with NetCDF there are supporter libraries shipped
 with Siesta which are required for TBtrans.
 
-- `WITH_NCDF=ON|OFF` enable NCDF support (a wrapper around NetCDF
+- `SIESTA_WITH_NCDF=ON|OFF` enable NCDF support (a wrapper around NetCDF
   that makes it easier to work with).
   This is automatically detected.
   The default is sufficient.
 
-- `WITH_NCDF_PARALLEL=ON|OFF` allow parallel IO through NCDF library.
+- `SIESTA_WITH_NCDF_PARALLEL=ON|OFF` allow parallel IO through NCDF library.
   This is automatically detected.
   The default is sufficient.
 
@@ -678,7 +683,7 @@ the cmake package file. If this is not desired, set
 
 #### PEXSI (optional, native interface)
 
-Enabled by `-DWITH_PEXSI=ON`. MPI support is required.
+Enabled by `-DSIESTA_WITH_PEXSI=ON`. MPI support is required.
 
 See the top-level `CMakeLists.txt`, `Config/cmake/search_for_native_PEXSI_provider.cmake`,
 and `Config/cmake/Modules/FindCustomPEXSI.cmake` for details on how the
@@ -705,13 +710,13 @@ See `Config/cmake/Modules/FindCustomCHESS.cmake` for details on
 how to link against CheSS. You might have to do some work to compile
 the needed dependencies from the BigDFT project, and tweak the finder module.
 
-Enabled by `-DWITH_CHESS=ON`. 
+Enabled by `-DSIESTA_WITH_CHESS=ON`. 
 
 #### FFTW
 
 The FFTW library is currently only used in the Util/STM/ol-stm utility.
 
-- `WITH_FFTW=ON|OFF` to enable, disable support respectively.
+- `SIESTA_WITH_FFTW=ON|OFF` to enable, disable support respectively.
   Defaults to `ON` if found.
 
 #### FLOOK
@@ -720,12 +725,17 @@ A library for interacting with the internal Siesta variables
 on the fly and/or create custom molecular dynamics trajectories.
 It exposes the Lua language for scripting capabilities.
 
-- `WITH_FLOOK=ON|OFF` to enable, disable support respectively.
+- `SIESTA_WITH_FLOOK=ON|OFF` to enable, disable support respectively.
   Defaults to `ON` if found.
+
+If you already have an installation of lua that is compatible with flook,
+you can set the `LUA_DIR` environment variable to the directory containing
+`lib/liblua.*`. Then, flook will not compile its own version of lua and
+will use the provided one.
 
 #### Wannier90 "wrapper-library" interface
 
-Turn on the `WITH_WANNIER90` option and use an *environment* variable `WANNIER90_PACKAGE`
+Turn on the `SIESTA_WITH_WANNIER90` option and use an *environment* variable `WANNIER90_PACKAGE`
 that points to a pristine wannier90-3.1.0.tar.gz file.  This file will be unpacked,
 patched, and compiled into a wrapper library that Siesta can use directly.
 
@@ -734,12 +744,18 @@ patched, and compiled into a wrapper library that Siesta can use directly.
 Support for profiling is overloaded in the "timer" interface. The currently enabled
 profiling options are:
 
-- `WITH_PROFILE_NVTX=ON|OFF`  (Defaults to `OFF`)
-  If enabled, the cache variable PROFILE_NVTX_LIBRARY must
+- `SIESTA_WITH_PROFILE_NVTX=ON|OFF`  (Defaults to `OFF`)
+  If enabled, the cache variable SIESTA_PROFILE_NVTX_LIBRARY must
   contain the path to the libnvToolsExt library by nVidia.
 
 The EXTRAE library by BSC can be used to generate MPI traces, but its configuration is not
 yet supported by the CMake build system. See the next section.
+
+### Legacy form of the options
+
+Most of the options above are prefixed by SIESTA_. 
+The simpler forms without the prefix (e.g. WITH_MPI instead of
+SIESTA_WITH_MPI) are **no longer accepted** by default.
 
 ### Use of options not supported directly by CMake
 
@@ -750,7 +766,8 @@ For example, if it is desired to use the MUMPS library in TranSiesta, the librar
 needs to be pre-compiled, and the following CMake variable specified:
 
 ```
- -DFortran_FLAGS="-DSIESTA__MUMPS -L/path/to/mumps/lib -lzmumps -lmumps_common <>"
+ -DFortran_FLAGS="-DSIESTA__MUMPS <other flags>"
+ -DSIESTA_LINKER_FLAGS="-L/path/to/mumps/lib -lzmumps -lmumps_common <other libraries>"
 ```
 where '<>' are any libraries that MUMPS depends on, and '/path/to/mumps' is the root
 of the MUMPS installation.
@@ -791,31 +808,14 @@ ctest -E verify
 (this will exclude tests whose names contain the 'verify' string).
 
 
-## _Experimental_) SPACK packages are available in Config/spack_package_defs
+## SPACK support
 
-   After setting up spack and defining compilers, etc, a user can simply install
-   a new repo with the 'siesta-project' namespace:
+[Spack](https://spack.io) is a package manager that can ease the task of maintaining
+and configuring the software stack.
 
-     spack repo add /path/to/spack_package_defs
+We make available spack recipes and sample spack environment files for Siesta and
+relevant needed libraries in [this auxiliary repo](https://gitlab.com/siesta-project/ecosystem/build-tools.git).
 
-   and issue commands such as:
-
-     spack install xmlf90
-     spack info siesta
-     spack spec siesta +mpi +netcdf +libxc +elpa
-     spack install siesta -mpi build_type=Debug
-
-   Note that the spack builtin repo *might have* other Siesta-related
-   recipes prepared in the past by other members of the community.
-   By making sure that the 'siesta-project' repo is listed first in the
-   spack repository chain, those can be avoided. Check:
-
-     spack repo list
-
-   At this point, the spack recipes might pull sources from development
-   branches of Siesta, without a well-defined source id. This is
-   a temporary situation during the final stages of development of
-   the CMake framework and the update of the dependency libraries.
 
 
 ## Deprecated options
@@ -830,9 +830,9 @@ older calculations.
 One can select the units conversion by using this cmake invocation:
 ```shell
 # this will use the same units as in the 4 series and older
-cmake ... -DWITH_UNIT_CONVENTION=legacy
+cmake ... -DSIESTA_WITH_UNIT_CONVENTION=legacy
 # this will use the new units (the default)
-cmake ... -DWITH_UNIT_CONVENTION=codata2018
+cmake ... -DSIESTA_WITH_UNIT_CONVENTION=codata2018
 ```
 It is **NOT** recommended to use the `legacy` scheme for anything but
 tests. The new units should *always* be preferred.

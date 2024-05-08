@@ -79,10 +79,18 @@ list(
   ${top_srcdir}/class_Fstack_Pair_Data1D.F90
 )
 
-add_executable(denchar "${sources}")
+siesta_add_executable(SIESTA_denchar_exe
+    ${sources}
+  NAMESPACE_TARGET denchar_exe
+  )
+set_target_properties(SIESTA_denchar_exe
+  PROPERTIES
+  EXPORT_NAME denchar
+  OUTPUT_NAME denchar
+)
 
 target_link_libraries(
-  denchar
+  SIESTA_denchar_exe
   PRIVATE
   libfdf::libfdf
   libpsml::libpsml
@@ -92,7 +100,9 @@ target_link_libraries(
   )
 
 
-install(
-  TARGETS denchar
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS SIESTA_denchar_exe
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

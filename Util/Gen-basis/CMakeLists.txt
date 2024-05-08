@@ -70,25 +70,29 @@ add_executable(ioncat ioncat.f
      ${top_srcdir}/chkdim.f
 )
 
-install(
-  TARGETS gen-basis ioncat
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS gen-basis ioncat
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 #
 # Copy also ionplot.sh (with executable bits?)
 #
-install(
-  FILES
-  "ionplot.sh"
-  PERMISSIONS OWNER_EXECUTE OWNER_READ OWNER_WRITE
-              GROUP_EXECUTE GROUP_READ
-              WORLD_EXECUTE WORLD_READ
-  DESTINATION ${CMAKE_INSTALL_BINDIR}
-)
+if( SIESTA_INSTALL )
+  install(
+    FILES
+    "ionplot.sh"
+    PERMISSIONS OWNER_EXECUTE OWNER_READ OWNER_WRITE
+                GROUP_EXECUTE GROUP_READ
+                WORLD_EXECUTE WORLD_READ
+    DESTINATION ${CMAKE_INSTALL_BINDIR}
+  )
+endif()
+
 #
 # lapack is needed for m_filter...
-#
- target_link_libraries(
+target_link_libraries(
   aux-lib-basis
   PRIVATE
   libfdf::libfdf
@@ -101,7 +105,7 @@ install(
   LAPACK::LAPACK
  )
 
- target_link_libraries(
+target_link_libraries(
   gen-basis
   PRIVATE
   aux-lib-basis
@@ -115,7 +119,7 @@ install(
   LAPACK::LAPACK
  )
 
- target_link_libraries(
+target_link_libraries(
   ioncat
   PRIVATE
   aux-lib-basis

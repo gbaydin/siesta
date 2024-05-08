@@ -96,7 +96,7 @@ target_link_libraries(dm_creator
    coop_common_objs
    )
 
-if(WITH_NETCDF)
+if(SIESTA_WITH_NETCDF)
  target_link_libraries(dm_creator
    PRIVATE
    NetCDF::NetCDF_Fortran
@@ -108,8 +108,11 @@ if(WITH_NETCDF)
   )
 endif()
 
-install(
-  TARGETS fat mprop spin_texture dm_creator
-  read_spin_texture
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+
+if( SIESTA_INSTALL )
+  install(
+    TARGETS fat mprop spin_texture dm_creator
+    read_spin_texture
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

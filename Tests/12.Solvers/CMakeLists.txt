@@ -6,7 +6,7 @@ siesta_subtest(si_omm1)
 siesta_subtest(si_omm2)
 siesta_subtest(si_on)
 
-if(WITH_ELSI)
+if(SIESTA_WITH_ELSI)
  siesta_subtest(si-qdot-elsi-elpa LABELS long)
  siesta_subtest(sih-elsi LABELS simple)
  if(ELSI_WITH_PEXSI)
@@ -14,7 +14,7 @@ if(WITH_ELSI)
  endif()
 endif()
 
-if(WITH_PEXSI)
+if(SIESTA_WITH_PEXSI)
   siesta_subtest(si-qdot-pexsi-native EXTRA_FILES coords.Si987H372.fdf LABELS long)
 endif()
 

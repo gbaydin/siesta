@@ -12,8 +12,10 @@ add_executable( f2fslave  f2fslave.f90 )
 target_link_libraries(f2fmaster sockets_objs )
 target_link_libraries(f2fslave sockets_objs )
     
-install(
-  TARGETS f2fmaster f2fslave
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS f2fmaster f2fslave
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 

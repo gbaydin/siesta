@@ -50,11 +50,11 @@ else(SEARCH_ELSI_PKGCONF)
      if(NOT ELPA_LIBDIR)
        # We have not searched for ELPA...
        # Since Siesta can use a native interface to ELPA, we just suggest to
-       # the user to set -DWITH_ELPA=ON. Alternatively, the user should provide
+       # the user to set -DSIESTA_WITH_ELPA=ON. Alternatively, the user should provide
        # the right value in ELPA_LIBDIR
        message(STATUS "**")
        message(STATUS "The found ELSI library needs an external ELPA library")
-       message(STATUS "Either set -DWITH_ELPA=ON")
+       message(STATUS "Either set -DSIESTA_WITH_ELPA=ON")
        message(STATUS "  (recommended, and you get also the native Siesta interface to ELPA)")
        message(STATUS "or set -DELPA_LIBDIR=/path/to/elpa/libdir")
        message(STATUS "  (this might not work with all compilers)")

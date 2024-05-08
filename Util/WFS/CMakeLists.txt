@@ -11,14 +11,15 @@ add_executable(readwf readwf.f)
 add_executable(wfs2wfsx  wfs2wfsx.f)
 add_executable(wfsx2wfs  wfsx2wfs.f)
 
-install(TARGETS
-        readwf
-        readwfx
-        wfs2wfsx
-        wfsx2wfs
-	RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS
+      readwf readwfx
+      wfs2wfsx wfsx2wfs
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
+endif()
 
-if (WITH_NETCDF)
+if (SIESTA_WITH_NETCDF)
 
   add_executable(wfsnc2wfsx wfsnc2wfsx.F90)
 
@@ -28,6 +29,11 @@ if (WITH_NETCDF)
     )
   target_compile_definitions(wfsnc2wfsx  PRIVATE CDF )
 		     
-  install(TARGETS wfsnc2wfsx RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
+  if( SIESTA_INSTALL )
+    install(
+      TARGETS wfsnc2wfsx
+      RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+      )
+  endif()
 
-endif(WITH_NETCDF)
+endif(SIESTA_WITH_NETCDF)

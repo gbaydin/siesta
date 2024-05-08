@@ -15,6 +15,29 @@ grouped under headings representing past (and upcoming) releases.
 
 ### Changes
 
+* Use new, prefixed, names for the CMake options and variables, e.g.
+  SIESTA_WITH_MPI instead of WITH_MPI.  Old-style variables
+  **are not accepted** by default.
+  
+* Enabled custom linker flags:
+
+    SIESTA_LINKER_FLAGS_PRE
+    SIESTA_LINKER_FLAGS_POST
+    SIESTA_LINKER_FLAGS (same as the above flag)
+
+  These may be used to pass additional flags to the linker stage of the
+  binaries (currently required for Metis and MUMPS support).
+
+  They can be used together with a new scheme that wraps the definition
+  of targets and their dependencies.
+
+  Some target names are now prefixed with SIESTA_, and some other variables
+  are also prefixed.
+
+  Improvements in CMake messages and summary information.
+
+* Correct an issue that resulted in slightly inaccurate Mulliken
+  overlap populations.
 
 * Bring more up-to-date the interface to the CheSS library (experimental).
 
@@ -63,7 +86,7 @@ grouped under headings representing past (and upcoming) releases.
 
 * Bring the stand-alone PEXSI interface up to date with versions 2.X of the PEXSI library.
 
-* Removed legacy makefile-based building system. CMake can be used for configuration and building.
+* Removed legacy makefile-based building system. CMake (>=3.20) can be used for configuration and building.
 
 * New "wrapper-library" interface to Wannier90, allowing Siesta to drive Wannier90 on-the-fly
   instead of using the customary workflow of preparing the inputs, running Wannier90, and re-running

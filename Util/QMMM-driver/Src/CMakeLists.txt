@@ -140,7 +140,7 @@ list(
   ${top_srcdir}/siesta_geom.F90
   ${top_srcdir}/siesta_handlers_m.F90
   ${top_srcdir}/siesta_options.F90
-  ${top_srcdir}/simple-version.F90
+  ${top_srcdir}/siesta_version_info.F90
   ${top_srcdir}/sockets.c
   ${top_srcdir}/libsys/sys.F90
   ${top_srcdir}/timer.F90

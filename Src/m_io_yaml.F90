@@ -54,7 +54,7 @@ contains
   subroutine siesta_write_yaml()
 
     use m_energies
-    use version_info
+    use siesta_version_info
 
     implicit none
 
@@ -73,17 +73,17 @@ contains
     ! Dump SIESTA information
     write(unit=yaml_fd, fmt='(A)') "siesta:"
     write(unit=yaml_fd, fmt='(2X,A,":",1X,3(A))') "version", &
-&     CH34, trim(adjustl(version_str)), CH34
+&     CH34, trim(adjustl(siesta_version_str)), CH34
     write(unit=yaml_fd, fmt='(2X,A,":",1X,3(A))') "arch", &
 &     CH34, trim(adjustl(siesta_arch)), CH34
     write(unit=yaml_fd, fmt='(2X,A,":",1X,3(A))') "compiler", &
-&     CH34, trim(adjustl(compiler_version)), CH34
+&     CH34, trim(adjustl(siesta_compiler_version)), CH34
     write(unit=yaml_fd, fmt='(2X,A,":",1X,3(A))') "fflags", &
-&     CH34, trim(adjustl(fflags)), CH34
+&     CH34, trim(adjustl(siesta_fflags)), CH34
     write(unit=yaml_fd, fmt='(2X,A,":",1X,3(A))') "fppflags", &
-&     CH34, trim(adjustl(fppflags)), CH34
+&     CH34, trim(adjustl(siesta_fppflags)), CH34
     write(unit=yaml_fd, fmt='(2X,A,":",1X,3(A))') "libs", &
-&     CH34, trim(adjustl(libs)), CH34
+&     CH34, trim(adjustl(siesta_libs)), CH34
 #ifdef MPI
     write(unit=yaml_fd, fmt='(2X,A,":",1X,3(A))') "build", &
 &     CH34, "mpi", CH34

@@ -52,7 +52,7 @@ function(Siesta_find_package)
     if(nargs GREATER 0)
       list(POP_FRONT _f_UNPARSED_ARGUMENTS _f_NAME)
     else()
-      message(FATAL_ERROR "Siesta_find_package missing argument: NAME")
+      message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION} missing argument: NAME")
     endif()
   endif()
 
@@ -125,9 +125,9 @@ function(Siesta_find_package)
   if(DEFINED "_f_REPO" AND DEFINED "_f_TAG")
     list(APPEND allowed_f_methods "fetch")
   elseif(DEFINED "_f_REPO")
-    message(WARNING "Siesta_find_package: ${pkg} will not allow fetch as the GIT_REPOSITORY is supplied, but no GIT_TAG, please use -D${pkg}_GIT_TAG=")
+    message(WARNING "${CMAKE_CURRENT_FUNCTION}: ${pkg} will not allow fetch as the GIT_REPOSITORY is supplied, but no GIT_TAG, please use -D${pkg}_GIT_TAG=")
   elseif(DEFINED "_f_TAG")
-    message(WARNING "Siesta_find_package: ${pkg} will not allow fetch as the GIT_TAG is supplied, but no GIT_REPOSITORY, please use -D${pkg}_GIT_REPOSITORY=")
+    message(WARNING "${CMAKE_CURRENT_FUNCTION}: ${pkg} will not allow fetch as the GIT_TAG is supplied, but no GIT_REPOSITORY, please use -D${pkg}_GIT_REPOSITORY=")
   endif()
 
   # default the searched methods
@@ -164,7 +164,7 @@ function(Siesta_find_package)
 
   if(TARGET "${_f_TARGET}")
     # skip all methods
-    message(DEBUG "Target already found, no searching done.")
+    message(DEBUG "${CMAKE_CURRENT_FUNCTION}: target already found, no searching done.")
     set(f_methods "")
   endif()
 
@@ -172,12 +172,12 @@ function(Siesta_find_package)
   # A placeholder for what we actually used to find the package
   set(f_method)
 
-  message(STATUS "Siesta_find_package[${pkg}] METHODS | ALLOWED = ${f_methods} | ${allowed_f_methods}")
+  message(STATUS "${CMAKE_CURRENT_FUNCTION}[${pkg}] METHODS | ALLOWED = ${f_methods} | ${allowed_f_methods}")
 
   foreach(method IN ITEMS ${f_methods})
     # assert that method is in all_f_methods
     if(NOT method IN_LIST all_f_methods)
-      message(FATAL_ERROR "Siesta_find_package: find-method ${method} is not in allowed methods ${all_f_methods}")
+      message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION}: find-method ${method} is not in allowed methods ${all_f_methods}")
     endif()
 
     if("${method}" STREQUAL "cmake")
@@ -187,10 +187,10 @@ function(Siesta_find_package)
         mymsg(CHECK_START "CMake package lookup [${_cmake}]")
 
         if (DEFINED _f_MIN_VERSION)
-	   set(_version_string ${_f_MIN_VERSION})
+          set(_version_string ${_f_MIN_VERSION})
         endif()
 
-        find_package("${_cmake}" ${_version_string} CONFIG)
+        find_package("${_cmake}" ${_version_string} CONFIG QUIET)
 
         if( ${_cmake}_FOUND OR TARGET "${_f_TARGET}")
           # signal to outer loop
@@ -229,7 +229,7 @@ function(Siesta_find_package)
 
         endif()
 
-        mymsg(CHECK_FAIL "not found")
+        mymsg(CHECK_FAIL "not found/compatible")
       endforeach()
 
       if(${pkg}_FOUND)
@@ -286,7 +286,7 @@ function(Siesta_find_package)
 
           break()
         else()
-          mymsg(CHECK_FAIL "not found")
+          mymsg(CHECK_FAIL "not found/compatible")
         endif()
 
       endforeach()
@@ -321,7 +321,7 @@ function(Siesta_find_package)
         set(f_method "source")
         break()
       else()
-        mymsg(CHECK_FAIL "not found")
+        mymsg(CHECK_FAIL "not found/compatible")
       endif()
     endif()
 

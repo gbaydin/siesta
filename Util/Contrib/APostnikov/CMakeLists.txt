@@ -51,7 +51,8 @@ add_executable(vib2xsf
 add_executable(fmpdos fmpdos.f)
 
 
-
-install(TARGETS
-        eig2bxsf xv2xsf md2axsf rho2xsf vib2xsf fmpdos
-        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
+if( SIESTA_INSTALL )
+  install(TARGETS
+          eig2bxsf xv2xsf md2axsf rho2xsf vib2xsf fmpdos
+          RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
+endif()

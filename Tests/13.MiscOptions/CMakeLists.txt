@@ -1,10 +1,10 @@
 #
 
-siesta_subtest(dip_corr IS_SIMPLE LABELS simple)
+siesta_subtest(dip_corr LABELS simple)
 siesta_subtest(dip_corr_vac)
 siesta_subtest(gate_charge)
 siesta_subtest(gate_hartree)
-siesta_subtest(net_charge IS_SIMPLE LABELS simple)
+siesta_subtest(net_charge LABELS simple)
 siesta_subtest(net_charge_dope)
 siesta_subtest(gcs)
 siesta_subtest(highmesh)

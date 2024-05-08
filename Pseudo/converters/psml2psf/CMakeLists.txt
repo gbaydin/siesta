@@ -7,13 +7,16 @@ add_executable(psml2psf
    psml2psf.f90
 )
 
-target_link_libraries(psml2psf
-                      ${PROJECT_NAME}-libncps
-                      ${PROJECT_NAME}-libsys
-		      libpsml::libpsml)
-
-install(
-  TARGETS psml2psf
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+target_link_libraries(
+  psml2psf
+  ${PROJECT_NAME}-libncps
+  ${PROJECT_NAME}-libsys
+  libpsml::libpsml
   )
 
+if( SIESTA_INSTALL )
+  install(
+    TARGETS psml2psf
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

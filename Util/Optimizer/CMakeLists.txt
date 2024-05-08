@@ -18,14 +18,16 @@ add_executable( swarm
 )
 
 target_link_libraries(aux_optim PUBLIC
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   )
 
 target_link_libraries(swarm PRIVATE aux_optim)
 target_link_libraries(simplex PRIVATE aux_optim)
 
-install(
-  TARGETS simplex swarm
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS simplex swarm
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 

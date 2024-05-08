@@ -486,7 +486,7 @@ For more information you can visit the web page
 
 Please see the file \shell{INSTALL.md} in the top
 directory of the \siesta\ distribution for basic instructions
-on how to use CMake to build \siesta\ and the utility
+on how to use CMake ($\ge$3.20) to build \siesta\ and the utility
 programs.
 
 A set of Spack recipes is also available to handle some dependencies
@@ -2414,7 +2414,7 @@ either, except when needed for an specific application.
   \fdf{PSML!KB.projectors} must be set to \fdftrue (they are by default), and a
   \shell{Chemical\_label.psml} file must be present. The rest of the
   options discussed in this section will have no effect in that case.
-
+}
 
 \begin{fdfentry}{PS!lmax}[block]
 
@@ -8744,19 +8744,24 @@ obtain simple STM images in the Tersoff-Hamann approximation (See
   \index{Mulliken population analysis}%
   \index{output!Mulliken analysis}
 
-  It determines the level of Mulliken population analysis printed:
+  It determines the level of Mulliken analysis performed. This
+  uses the density-matrix (which by definition contains information
+  integrated up to the Fermi level) and the overlap matrix. Values
+  accepted are:
   \begin{fdfoptions}
     \option[0]%
     none
 
     \option[1]%
-    atomic and orbital charges
+    Prints the atomic and orbital charges.
 
     \option[2]%
-    atomic, orbital and atomic overlap populations
+    In addition to the Mulliken charges, it prints the Mulliken overlap
+    populations, grouped by atom.
 
     \option[3]%
-    atomic, orbital, atomic overlap and orbital overlap populations
+    In addition to the Mulliken charges, and the atom-grouped overlaps,
+    it prints the overlaps orbital by orbital (this can be quite verbose).
 
   \end{fdfoptions}
   The order of the orbitals in the population lists is defined by the
@@ -8767,12 +8772,24 @@ obtain simple STM images in the Tersoff-Hamann approximation (See
   the order is not conventional, being $y$, $z$, $x$ for $p$ orbitals,
   and $xy$, $yz$, $z^2$, $xz$, and $x^2-y^2$ for $d$ orbitals.
 
+  Mulliken charges are sometimes used to estimate the ``net charge''
+  on an atom, which is an ill-defined concept to begin with. In
+  addition, this method gives results that depend on the basis set
+  used. For alternative ways to estimate the atomic charges,
+  see~\ref{sec:voronoi-hirshfeld} on Voronoi and Hirshfeld charges.
+
+  Atom-based Mulliken overlaps are useful to estimate the level of chemical
+  interaction among two atoms.
+
+  For a finer analysis of the chemical bonding, it is advised to
+  employ the COOP/COHP curves (see~\ref{sec:coop}).
+  
 \end{fdfentry}
 
 
 \begin{fdflogicalF}{MullikenInSCF}
 
-  If \fdftrue, the Mulliken populations will be written for every SCF
+  If \fdftrue, the Mulliken analysis will be carried out for every SCF
   step at the level of detail specified in
   \fdf{WriteMullikenPop}. Useful when dealing with SCF problems,
   otherwise too verbose.
@@ -8790,7 +8807,7 @@ involving spin.
 \end{fdflogicalT}
 
 \subsubsection{Voronoi and Hirshfeld atomic population analysis}
-
+\label{sec:voronoi-hirshfeld}
 
 \begin{fdflogicalF}{Write!HirshfeldPop}
   \index{Hirshfeld population analysis}%
@@ -13386,6 +13403,61 @@ steps. This may be due to several interrelated problems:
 
 
 
+\subsection{NEGF equations}
+\label{sec:negf-equations}
+
+The options available for \tsiesta\ will impact how the calculation
+is performed. It is vital that the users carefully read this section
+and the options that refer to these.
+
+The NEGF equation are primarily concerning the Green function:
+\begin{equation}
+  \label{eq:negf:green}
+  \G(E) = \big[ (E+i\eta)\SO - \Ham - \sum_\elec \SE_\elec(E).
+\end{equation}
+The electrode self-energy is calculated from the bulk electrode
+calculation
+\begin{equation}
+  \SE_\elec(E) \leftarrow \big\{\Ham_\elec, \SO_\elec\big\}.
+\end{equation}
+
+\tsiesta\ has options to discern which Hamiltonian elements can be
+used in which parts of the calculation.
+Default is that the electrode matrices ($\Ham_\elec, \SO_\elec$) are
+used whenever the electrode enters a matrix. Lets show a partitioning
+of the Green function for a particular electrode ($z=E+i\eta$)
+\begin{equation}
+  \label{eq:negf:green-elec}
+  \G(z) =
+  \begin{bmatrix}
+    \mathbf M_{\elec,\elec} & \mathbf M_{\elec, D} & \dots
+    \\
+    \mathbf M_{D,\elec} & \mathbf M_{D, D} &
+    \\
+    \vdots && \ddots
+    \\
+  \end{bmatrix}^{-1}=
+  \begin{bmatrix}
+    (z+\mu_elec)\SO_\elec - \Ham_\elec - \SE_\elec(E) & z\SO_{\elec,D} - \Ham_{\elec,D} & \dots
+    \\
+    z\SO_{D,\elec} - \Ham_{D,\elec} & z\SO_D - \Ham_D &
+    \\
+    \vdots & & \ddots
+    \\
+  \end{bmatrix}^{-1}.
+\end{equation}
+The following options alter the above equation slightly:
+\begin{itemize}
+  \item \fdf{TS!Elec.<>!Bulk}
+  \item \fdf{TS!Elec.<>!Eta}
+  \item \fdf{TS!Elec.<>!chemical-potential}
+  \item \fdf{TS!Elec.<>!V-fraction} (experts only!)
+  \item \fdf{TS!Elec.<>!delta-Ef} (experts only!)
+\end{itemize}
+
+
+
+
 \subsection{\texorpdfstring{\tsiesta\ }{TranSIESTA} Options}
 
 The fdf options shown here are only to be used at the input file for
@@ -14415,6 +14487,15 @@ electrodes in a generic input format.
     extend the electrode region, otherwise it is recommended to keep
     the default.
 
+    This option changes how $\mathbf M_{\elec,\elec}$, see Eq.~\eqref{eq:negf:green-elec}, is setup.
+
+    For \fdftrue\ $\big\{\Ham_\elec, \SO_\elec\big\}$ are taken from the
+    electrode file (\fdf{TS!Elec.<>!HS}).
+
+    For \fdffalse\ $\big\{\Ham_\elec, \SO_\elec\big\}$ are substituted by
+    the device calculations electrode region.
+    I.e. it is the self-consistent Hamiltonian.
+
     \option[DM-update]%
     \fdfindex*{TS!Elec.<>!DM-update}%
     \fdfindex*{TS!Elec.<>!DM-update:none}%
@@ -14512,6 +14593,11 @@ electrodes in a generic input format.
     the non-equilibrium contour is used. This is particularly useful
     when providing a user-defined contour along the real axis.
 
+    See Sec.~\ref{sec:negf-equations} for details.
+    This options changes the $\eta$ value in the calculated self-energy
+    ($\SE(E+i\eta)$), while it does not change the $\eta$ value used
+    in the device region.
+
     \option[Accuracy]%
     \fdfindex*{TS!Elec.<>!Accuracy}%
     \fdfdepend{TS!Elecs!Accuracy}%
@@ -14578,6 +14664,11 @@ electrodes in a generic input format.
     Specify an offset for the Fermi-level of the electrode. This will
     directly be added to the Fermi-level found in the electrode file.
 
+    Effectively this will transform the used chemical potential to
+    \begin{equation}
+      \mu'_{\mathrm{used}} = \mu_{\mathrm{used}} + \delta E_F.
+    \end{equation}
+
     \note this option only makes sense for semi-conducting electrodes
     since it shifts the entire electronic structure. This is because
     the Fermi-level may be arbitrarily placed anywhere in the band
@@ -14590,10 +14681,10 @@ electrodes in a generic input format.
     \fdfindex*{TS!Elec.<>!V-fraction}%
 
     Specify the fraction of the chemical potential shift in the
-    electrode-device coupling region. This corresponds to:
+    electrode-device coupling region. This corresponds to altering Eq.~\eqref{eq:negf:green-elec} by:
     \begin{equation}
-      \mathbf H_{\mathfrak eD} \leftarrow \mathbf H_{\mathfrak eD} +
-      \mu_{\mathfrak e} \mathrm{V-fraction} \mathbf S_{\mathfrak eD}
+      \Ham_{\elec,D} \leftarrow \Ham_{\elec,D} +
+      \mu_{\elec} \mathrm{V-fraction} \SO_{\elec,D}
     \end{equation}
     in the coupling region. Consequently the value \emph{must} be
     between $0$ and $1$.

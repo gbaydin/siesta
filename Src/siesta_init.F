@@ -105,7 +105,7 @@
       use qmmm_core     , only: initialize_QMMM, doing_QMMM
       use qmmm_interface, only: qmmm_get_qm_coords
       use qmmm_structure, only: mm_charges
-      use version_info, only: prversion
+      use siesta_version_info, only: siesta_print_version
 
       implicit none
 
@@ -201,7 +201,7 @@ C     Initialise MPI and set processor number
       if ( Node == 0 ) then
 
          ! Print version and other compilation information.
-         call prversion
+         call siesta_print_version
 
          ! Print parallelisation runtime information.
          call runinfo
@@ -214,11 +214,11 @@ C     Initialise MPI and set processor number
       call reinit( sname )
 
 #ifdef MPI
-      
+
 #ifdef SIESTA__PEXSI
       ! Optionally, restrict the number of processors that SIESTA uses, out
       ! of the total pool (but only for PEXSI, not yet for other solvers)
-      
+
       npSIESTA  = fdf_get("MPI.Nprocs.SIESTA",Nodes)
       call MPI_Comm_Group(MPI_Comm_World, World_Group, MPIerror)
       call MPI_Group_incl(World_Group, npSIESTA,

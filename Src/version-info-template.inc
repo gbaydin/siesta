@@ -5,36 +5,35 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-module version_info
+module siesta_version_info
 
 implicit none
 
-character(len=*), parameter :: version_str = &
+character(len=*), parameter :: siesta_version_str = &
 "@SIESTA_VERSION@"
-character(len=*), parameter :: compiler_version = &
+character(len=*), parameter :: siesta_compiler_version = &
 "@CMAKE_Fortran_COMPILER_ID@-@CMAKE_Fortran_COMPILER_VERSION@"
 
 character(len=*), parameter :: siesta_arch= &
-" ---- "
-character(len=*), parameter :: fflags= &
+"@CMAKE_SYSTEM_PROCESSOR@"
+character(len=*), parameter :: siesta_fflags= &
 "@Fortran_FLAGS_CURRENT_multiline@"
-character(len=*), parameter :: fppflags= &
-" ---- "
-character(len=*), parameter :: libs= &
-" ---- "
+character(len=*), parameter :: siesta_fppflags= &
+"<not-set>"
+character(len=*), parameter :: siesta_libs= "<not-set>"
 
 private
-public :: version_str
-public :: siesta_arch, fflags, fppflags, libs
-public :: compiler_version
+public :: siesta_version_str
+public :: siesta_arch, siesta_fflags, siesta_fppflags, siesta_libs
+public :: siesta_compiler_version
 
-public :: prversion
+public :: siesta_print_version
 
 !================================================================
 
 CONTAINS
 
-subroutine prversion
+subroutine siesta_print_version
 
 !$ use omp_lib, only: openmp_version
 
@@ -42,17 +41,20 @@ subroutine prversion
 ! provide more information, if needed.
 
 ! Use free format in file to make more room for long option strings...
-
 implicit none
 
+character(len=256) :: cmd
 logical :: has_parallel(2)
 
-write(6,'(2a)') 'Siesta Version  : ', trim(adjustl(version_str))
+cmd = " "
+call get_command_argument(0, cmd)
+write(6,'(2a)') 'Executable      : ', trim(cmd)
+write(6,'(2a)') 'Version         : ', trim(adjustl(siesta_version_str))
 write(6,'(2a)') 'Architecture    : ', trim(adjustl(siesta_arch))
-write(6,'(2a)') 'Compiler version: ', trim(adjustl(compiler_version))
-write(6,'(2a)') 'Compiler flags  : ', trim(adjustl(fflags))
-write(6,'(2a)') 'PP flags        : ', trim(adjustl(fppflags))
-write(6,'(2a)') 'Libraries       : ', trim(adjustl(libs))
+write(6,'(2a)') 'Compiler version: ', trim(adjustl(siesta_compiler_version))
+write(6,'(2a)') 'Compiler flags  : ', trim(adjustl(siesta_fflags))
+!write(6,'(2a)') 'PP flags        : ', trim(adjustl(siesta_fppflags))
+!write(6,'(2a)') 'Libraries       : ', trim(adjustl(siesta_libs))
 
 has_parallel(:) = .false.
 write(6,'(a)',ADVANCE='NO') 'Parallelisations: '
@@ -126,12 +128,7 @@ write(6,'(a)') 'DFT-D3 support'
 #ifdef SIESTA__WANNIER90
 write(6,'(a)') 'Wannier90 wrapper support'
 #endif
-#ifdef TRANSIESTA
-write(6,'(a)') '******************************************************'
-write(6,'(a)') 'transiesta executable is deprecated, please use siesta'
-write(6,'(a)') '******************************************************'
-#endif
 
-end subroutine prversion
+end subroutine siesta_print_version
 
-end module version_info
+end module

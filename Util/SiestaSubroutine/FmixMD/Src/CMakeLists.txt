@@ -13,7 +13,9 @@ add_executable(fmixmd-driver
     ${top_srcdir}/pxf.F90
 )
 
-install(
-  TARGETS fmixmd-driver
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS fmixmd-driver
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
