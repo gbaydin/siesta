@@ -264,10 +264,10 @@ contains
     use mpi_siesta
 #endif
     use parallel,     only: Node
+    use siesta_version_info, only: siesta_print_version
 
     implicit none
 
-    external :: prversion
 
     ! Arguments
     logical, intent(in), optional :: info
@@ -408,7 +408,7 @@ contains
         ! If a version option is found,
         ! print version information...
         if (process_info) then
-          if (Node == 0) call prversion
+          if (Node == 0) call siesta_print_version
 
           ! ... and quietly end execution
           ! (do not call die to avoid the bye message)

@@ -23,7 +23,6 @@ set(sources
  m_tbt_trik.F90
  m_tbtrans.F90
  m_verbosity.f90
- simple-version.F90
  sorted_search.F90
  tbt_end.F90
  tbt_init.F90
@@ -41,7 +40,7 @@ list(
   ${top_srcdir}/basic_func.inc
   ${top_srcdir}/basic_type.inc
   ${top_srcdir}/bloch_unfold.F90
-   ${top_srcdir}/broadcast_fdf_struct.F90
+  ${top_srcdir}/broadcast_fdf_struct.F90
   ${top_srcdir}/byte_count.F90
   ${top_srcdir}/cellsubs.f
   ${top_srcdir}/class_Data1D.F90
@@ -151,6 +150,7 @@ list(
   ${top_srcdir}/reclat.f
   ${top_srcdir}/runinfo_m.F90
   ${top_srcdir}/siesta_geom.F90
+  ${top_srcdir}/siesta_version_info.F90
   ${top_srcdir}/sorting.f
   ${top_srcdir}/spin_subs.F90
   ${top_srcdir}/timer.F90
@@ -185,16 +185,11 @@ target_link_libraries(
   LAPACK::LAPACK
 )
 
-configure_file(
-  version-info-template.inc
-  ${CMAKE_CURRENT_BINARY_DIR}/generated/version-info.inc
-  @ONLY
-  )
-
+# Ensure the version specification can find the auto-generated file
 target_include_directories(
   SIESTA_tbtrans_exe
   PRIVATE
-    ${CMAKE_CURRENT_BINARY_DIR}/generated
+    ${CMAKE_CURRENT_BINARY_DIR}
   )
 
 target_compile_definitions(
@@ -205,10 +200,43 @@ target_compile_definitions(
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
   $<$<BOOL:${SIESTA_WITH_ELPA}>:SIESTA__ELPA>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
-  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF>
-  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF_4>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF NCDF_4>
   $<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
 )
+
+
+# Create string with line breaks and continuations in order to not exceed
+# the maximum line length (132 characters) of Fortran 2003.
+# There is not check that the maximum number of continuation lines
+# (255 in Fortran 2003) is not exceeded.
+siesta_get_multiline(LENGTH 128
+  Fortran_FLAGS_CURRENT
+  OUTPUT Fortran_FLAGS_CURRENT_multiline
+  )
+
+# This isn't used since it may contain generator
+# expressions, and the multiline method can cut it
+# at bad positions.
+get_target_property(
+  Fortran_PPFLAGS_CURRENT
+  SIESTA_tbtrans_exe
+  COMPILE_DEFINITIONS
+  )
+
+siesta_get_multiline(LENGTH 128
+  Fortran_PPFLAGS_CURRENT
+  OUTPUT Fortran_PPFLAGS_CURRENT_multiline
+  )
+
+# Create version file with the version string implemented
+# TODO this will only be generated at cmake generation, i.e.
+#  git pull | cmake --build_build -- siesta-siesta
+# will not regenerate the version information.
+configure_file(
+  "${PROJECT_SOURCE_DIR}/Src/version-info-template.inc"
+  version-info.inc
+  @ONLY
+  )
 
 
 if( SIESTA_INSTALL )
@@ -217,4 +245,3 @@ if( SIESTA_INSTALL )
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
-

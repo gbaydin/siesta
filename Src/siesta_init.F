@@ -102,7 +102,7 @@
 
       use reinit_m, only: reinit, parse_command_line
       use runinfo_m, only: runinfo
-      use version_info, only: prversion
+      use siesta_version_info, only: siesta_print_version
 
       implicit none
 
@@ -196,7 +196,7 @@ C     Initialise MPI and set processor number
       if ( Node == 0 ) then
 
          ! Print version and other compilation information.
-         call prversion
+         call siesta_print_version
 
          ! Print parallelisation runtime information.
          call runinfo
