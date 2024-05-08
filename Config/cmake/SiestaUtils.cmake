@@ -30,6 +30,41 @@ separate build directory and invoke CMake from that directory.")
 
 endfunction()
 
+
+#[==========================[
+Extract a certain variable to a multiline variable of certain
+length.
+#]==========================]
+function(siesta_get_multiline)
+  cmake_parse_arguments(_sgm
+    "" # OPTIONS
+    "LENGTH;VARIABLE;OUTPUT" # ONEVALUEARGS
+    "" # MULTILINEARGS
+    ${ARGN})
+
+  if(NOT DEFINED _sgm_LENGTH)
+    message(FATAL_ERROR "siesta_get_multiline must have a LENGTH argument")
+  endif()
+
+  if(NOT DEFINED _sgm_VARIABLE)
+    list(POP_FRONT _sgm_UNPARSED_ARGUMENTS _sgm_VARIABLE)
+  endif()
+  if(NOT DEFINED _sgm_OUTPUT)
+    list(POP_FRONT _sgm_UNPARSED_ARGUMENTS _sgm_OUTPUT)
+  endif()
+
+
+  string(REPLACE ";" " " _sgm_tmp "${${_sgm_VARIABLE}}")
+  string(REPEAT "." ${_sgm_LENGTH} _sgm_manydots)
+  string(CONCAT _sgm_manydots_regex_pattern "(" "${_sgm_manydots}" ")")
+  string(REGEX REPLACE "${_sgm_manydots_regex_pattern}" "\\1\&\n\&"
+    "tmp" "${_sgm_tmp}")
+  set(${_sgm_OUTPUT} "${tmp}" PARENT_SCOPE)
+
+endfunction()
+
+
+
 #[==========================[
 This function will push/pop variables to a global variable
 called siesta_*_SUFFIX.
