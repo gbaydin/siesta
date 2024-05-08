@@ -21,18 +21,31 @@ else()
   set(VERIFY_TESTS TRUE)
 endif()
 
-# Currently not a CACHE variable, it probably should
+# Currently not a CACHE variable, it probably should be
 set(SIESTA_TESTS_VERIFY "${VERIFY_TESTS}" PARENT_SCOPE)
 
-file(COPY test-cfg.yml DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
-file(COPY out_digest_yaml.awk DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
-file(COPY yaml_compare.py DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
+file(
+  COPY
+    test-cfg.yml
+    out_digest_yaml.awk
+    yaml_compare.py
+  DESTINATION
+    "${CMAKE_CURRENT_BINARY_DIR}"
+  )
 
 
 list(APPEND CMAKE_MESSAGE_CONTEXT test)
 message(STATUS "Default pseudo directory for tests: ${_TEST_PSEUDO_DIR}")
 
-#------------------------
+# Checking the output files requires Python3
+# The below siesta_parseout function may break
+# if Python 3 cannot be located!
+find_package(Python3
+  3.5.0 # subprocess limitation
+  COMPONENTS Interpreter
+  )
+
+
 function(siesta_parseout)
   # Parse output files.
   set(oneValueArgs NAME OUTDIR OUTFILE PARENT ISSERIAL)
@@ -52,27 +65,31 @@ function(siesta_parseout)
   endif()
 
   set(_spout_REFDIR "${CMAKE_CURRENT_SOURCE_DIR}/Reference")
+  set(name "${_spout_PARENT}[verify]")
 
+  # Note that the verification test produces an exit
+  # code that is catched by cmake, so if the SIESTA_TESTS_VERIFY
+  # env-var is not set, it will not run!
   add_test(
-    NAME "verify-${_spout_NAME}"
-    COMMAND sh -c "if [ \"\${SIESTA_TESTS_VERIFY:-}\" ]; \
-          then python3 ${_TEST_GLOB_DIR}/yaml_compare.py \
-          -c ${_TEST_GLOB_DIR}/test-cfg.yml \
-          -p ${_TEST_GLOB_DIR}/out_digest_yaml.awk \
-          -t ${_spout_OUTDIR}/${_spout_OUTFILE}.out \
-          -r ${_spout_REFDIR}/${_spout_NAME}.out \
-          -o ${_spout_OUTDIR}/${_spout_NAME}.yml \
-          ; else exit 127; fi"
+    NAME ${name}
+    COMMAND ${Python3_EXECUTABLE} "${_TEST_GLOB_DIR}/yaml_compare.py"
+          -c "${_TEST_GLOB_DIR}/test-cfg.yml"
+          -p "${_TEST_GLOB_DIR}/out_digest_yaml.awk"
+          -t "${_spout_OUTDIR}/${_spout_OUTFILE}.out"
+          -r "${_spout_REFDIR}/${_spout_NAME}.out"
+          -o "${_spout_OUTDIR}/${_spout_NAME}.yml"
   )
 
-  set_tests_properties(verify-${_spout_NAME}
+  set_tests_properties(${name}
     PROPERTIES
-      ENVIRONMENT "SCRIPTS_DIR=${_TEST_GLOB_DIR}"
+      ENVIRONMENT "SCRIPTS_DIR='${_TEST_GLOB_DIR}'"
       LABELS "${_spout_LABELS}"
       DEPENDS "${_spout_PARENT}"
       SKIP_RETURN_CODE 127)
   # Possible way to enforce dependency: FIXTURES_REQUIRED "${_spout_OUTFILE}-dep"
+
 endfunction()
+
 
 #  Function to set up tests
 #
@@ -171,7 +188,11 @@ function(siesta_subtest)
     set(_stest_NAME_ALTER "${_stest_NAME}")
   endif()
   set(_stest_test "${_stest_NAME_ALTER}")
-  set(_stest_env "SIESTA_PS_PATH=${_stest_PSEUDO_DIR}") # env-vars to add
+  # This just does not work, using set_tests_properties does not expose the
+  # env variable. Whether this is due to the command being wrapped in `sh`
+  # isn't fully clear to me. I basically have to force the env in the
+  # execution statement. :(
+  set(_stest_env "SIESTA_PS_PATH='${_stest_PSEUDO_DIR}'") # env-vars to add
   set(_stest_pre "")
   set(_stest_post "")
   if( SIESTA_WITH_MPI AND (NOT _stest_SERIAL) )
@@ -198,8 +219,11 @@ function(siesta_subtest)
 
   # Now we can prepare the test directory:
   file(MAKE_DIRECTORY "${_stest_tdir}" "${_stest_wdir}")
-  file(GLOB _stest_FDF_FILES "*.fdf")
-  file(COPY ${_stest_FDF_FILES} DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
+  file(GLOB fdf_files "*.fdf")
+  file(COPY
+    ${fdf_files}
+    DESTINATION "${CMAKE_CURRENT_BINARY_DIR}"
+    )
 
   # Copy in extra files
   if(DEFINED _stest_EXTRA_FILES)
@@ -217,18 +241,18 @@ function(siesta_subtest)
   if( "${_stest_EXEC_name}" STREQUAL "" )
     set(_stest_EXEC_name "${_stest_EXEC}")
   endif()
-
   set(_stest_FULL_NAME "${_stest_EXEC_name}-${_stest_parent_dir}-${_stest_test}")
-  # Now add the test
+
   add_test(
     NAME "${_stest_FULL_NAME}"
-    COMMAND sh -c "${_stest_pre} \
-        $<TARGET_FILE:${_stest_EXEC}> -out ${_stest_test}.out \
-         ../../${_stest_NAME}.fdf ${_stest_post}"
+    COMMAND sh -c "SIESTA_PS_PATH='${_stest_PSEUDO_DIR}' ${_stest_pre} \
+        '$<TARGET_FILE:${_stest_EXEC}>' -out ${_stest_test}.out \
+        ../../${_stest_NAME}.fdf ${_stest_post}"
     WORKING_DIRECTORY "${_stest_wdir}"  )
 
   # Add environment variables to the test
-  set_tests_properties(${_stest_FULL_NAME}
+
+  set_tests_properties("${_stest_FULL_NAME}"
     PROPERTIES
       ENVIRONMENT "${_stest_env}"
       LABELS "${_stest_LABELS}"
@@ -238,14 +262,17 @@ function(siesta_subtest)
   list(POP_BACK CMAKE_MESSAGE_INDENT)
 
   # Add output verification
-  siesta_parseout("${_stest_NAME_ALTER}"
-                  ISSERIAL ${_stest_SERIAL}
-                  PARENT "${_stest_FULL_NAME}"
-                  OUTFILE "${_stest_test}"
-                  OUTDIR "${_stest_wdir}" LABELS "${_stest_LABELS}")
+  siesta_parseout(${_stest_NAME}
+    ISSERIAL ${_stest_SERIAL}
+    PARENT "${_stest_FULL_NAME}"
+    OUTFILE "${_stest_test}"
+    OUTDIR "${_stest_wdir}"
+    LABELS "${_stest_LABELS}"
+    )
 
 endfunction()
-#------------------------
+
+
 
 add_subdirectory(00.BasisSets)
 add_subdirectory(01.PseudoPotentials)
