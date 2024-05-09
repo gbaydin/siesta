@@ -382,9 +382,10 @@ endif()
 # We make it ON by default, except if using the NVHPC compiler
 # ... this is a bit convoluted
 #
-if("${CMAKE_Fortran_COMPILER_ID}" STREQUAL "NVHPC")
+if(CMAKE_Fortran_COMPILER_ID MATCHES NVHPC)
   set(_enable_flook_default False)
-  message(STATUS "SIESTA_WITH_FLOOK will be set to OFF since we are using the NVHPC compiler")
+  message(STATUS "SIESTA_WITH_FLOOK will be set to OFF by default as some NVHPC compiler versions have trouble with it.")
+  message(STATUS "You can still override the setting if it actually works, or if you have a working compiled library.")
 else()
   set(_enable_flook_default True)
 endif()

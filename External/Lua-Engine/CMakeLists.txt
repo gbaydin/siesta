@@ -175,11 +175,11 @@ else()
 
     message(WARNING
       "flook: Trying to download the sources directly from:"
-      "  ${url_default}"
-      "If this is not possible (no access to internet) then please define the"
-      "environment variable FLOOK_PACKAGE pointing to a flook tarball with the sources."
-      "The easiest solution would be to check-out the submodule with the following command:"
-      "  cd <siesta-top-directory>"
+      "  ${url_default} "
+      "If this is not possible (no access to internet) then please define the "
+      "environment variable FLOOK_PACKAGE pointing to a flook tarball with the sources. "
+      "The easiest solution would be to check-out the submodule with the following commands:\n"
+      "  cd <siesta-top-directory>\n"
       "  git submodule update --init External/Lua-Engine/flook"
       )
 endif()
@@ -196,6 +196,7 @@ ExternalProject_Add(flook
  URL "${url}"
  UPDATE_DISCONNECTED true
  ##CONFIGURE_HANDLED_BY_BUILD true
+ DOWNLOAD_EXTRACT_TIMESTAMP TRUE
  CONFIGURE_COMMAND ""
  BUILD_COMMAND ${MAKE_EXECUTABLE} -j liball
  ## We avoid installing until we know how to specify the prefix...
