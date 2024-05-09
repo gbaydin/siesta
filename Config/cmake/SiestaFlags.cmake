@@ -119,6 +119,15 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES GNU)
   endif()
 endif()
 
+if(CMAKE_Fortran_COMPILER_ID MATCHES NVHPC)
+  message(STATUS "Adding flags and disabling MPI interfaces for NVHPC compiler...")
+  set(SIESTA_WITH_NO_MPI_INTERFACES ON CACHE BOOL "remove legacy MPI interfaces")
+
+  # This is needed so that nvfortran does not interpret "\" in strings as
+  # an escape character (mostly for DFTD3).
+  set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -Mbackslash")
+endif()
+
 # For tagging in version-info.inc
 #
 string(TOUPPER ${CMAKE_BUILD_TYPE} _buildtype_upper)

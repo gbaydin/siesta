@@ -4,7 +4,7 @@
 ##- (You can cut the following, put it in a toolchain.sh file, and do
 ##-      . toolchain.sh
 ##- )
-##-
+##-   These or similar versions for the GNU toolchain
 # module load  gcc/11.3.0
 # module load  openblas/0.3.21--gcc--11.3.0
 # module load  openmpi/4.1.4--gcc--11.3.0-cuda-11.8
@@ -18,10 +18,9 @@
 #
 # You might need to load modules for ELSI, ELPA, etc, as needed
 #
-
 # This seems to be needed because Openblas is mistakenly used in place of Scalapack...
 
-set(SCALAPACK_LIBRARY "-L/leonardo/prod/spack/03/install/0.19/linux-rhel8-icelake/gcc-11.3.0/netlib-scalapack-2.2.0-vc35df24ev6666zfv6nfbqshykjbjbkh/lib -lscalapack" CACHE STRING "scalapack library")
+set(SCALAPACK_LIBRARY "-L$ENV{NETLIB_SCALAPACK_HOME} -lscalapack" CACHE STRING "scalapack library")
 
 
 
