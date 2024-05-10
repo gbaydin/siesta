@@ -22,7 +22,7 @@ program SIESTA_QMMM
 
   !! Modules that come from SIESTA.
   use alloc               , only : re_alloc, de_alloc
-  use atomlist            , only : amass
+  use atomlist            , only : amass, iza
   use fdf                 , only : fdf_shutdown, fdf_get, fdf_deprecated
   use files               , only : slabel
   use qmmm_fsiesta        , only : siesta_units, siesta_quit, create_fifos, &
@@ -377,11 +377,13 @@ program SIESTA_QMMM
   if (has_qm) then
     do i = 1, na_qm
       amass(i) = qm_atoms(i)%mass
+      iza(i)   = qm_atoms(i)%z
     enddo
   endif
   if (has_mm) then
     do i = 1, na_mm
       amass(i+na_qm) = mm_atoms(i)%mass
+      iza(i+na_qm)   = mm_atoms(i)%z
     enddo
   endif
 
