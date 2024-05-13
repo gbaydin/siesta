@@ -57,6 +57,7 @@ list(
   ${top_srcdir}/class_TriMat.F90
   ${top_srcdir}/class_TriMat.T90
   ${top_srcdir}/cli_m.f90
+  ${PROJECT_BINARY_DIR}/Src/configured_values_m.F90
   ${top_srcdir}/create_Sparsity_SC.F90
   ${top_srcdir}/create_Sparsity_Union.F90
   ${top_srcdir}/cross.f
