@@ -195,7 +195,7 @@ function(siesta_subtest)
   set(_stest_env "SIESTA_PS_PATH='${_stest_PSEUDO_DIR}'") # env-vars to add
   set(_stest_pre "")
   set(_stest_post "")
-  if( SIESTA_WITH_MPI AND (NOT _stest_SERIAL) )
+  if( SIESTA_WITH_MPI AND (NOT _stest_SERIAL) AND _stest_MPI_NPROC GREATER 1 )
     set(_stest_pre
       "${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} ${_stest_MPI_NPROC} ${MPIEXEC_PREFLAGS}"
       )
