@@ -559,10 +559,10 @@ target_compile_definitions(SIESTA_libsiesta
   $<$<BOOL:${SIESTA_WITH_PEXSI}>:SIESTA__PEXSI>
   $<$<BOOL:${SIESTA_WITH_CHESS}>:SIESTA__CHESS>
   $<$<BOOL:${SIESTA_WITH_ELSI}>:SIESTA__ELSI>
-  $<$<BOOL:${ELSI_WITH_PEXSI}>:ELSI_WITH_PEXSI>
-  $<$<BOOL:${ELSI_WITH_MAGMA}>:ELSI_WITH_MAGMA>
-  $<$<BOOL:${ELSI_WITH_EIGENEXA}>:ELSI_WITH_EIGENEXA>
-  $<$<BOOL:${ELSI_WITH_SIPS}>:ELSI_WITH_SIPS>
+  $<$<BOOL:${ELSI_HAS_PEXSI}>:ELSI_HAS_PEXSI>
+  $<$<BOOL:${ELSI_HAS_MAGMA}>:ELSI_HAS_MAGMA>
+  $<$<BOOL:${ELSI_HAS_EIGENEXA}>:ELSI_HAS_EIGENEXA>
+  $<$<BOOL:${ELSI_HAS_SIPS}>:ELSI_HAS_SIPS>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
   $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF NCDF_4>
   $<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
@@ -614,13 +614,10 @@ target_link_libraries(SIESTA_libsiesta
   LAPACK::LAPACK
   $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   # To link properly the C++ runtime
-  $<$<BOOL:${ELSI_WITH_PEXSI}>:cxx_dummy_lib>
+  $<$<BOOL:${ELSI_HAS_PEXSI}>:cxx_dummy_lib>
   # Profiling
   $<$<BOOL:${SIESTA_WITH_PROFILE_NVTX}>:nvtx-c>
 )
-
-#get_target_property(out SIESTA_libsiesta INTERFACE_LINK_LIBRARIES)
-#message(FATAL_ERROR "siesta ${SIESTA_WITH_MPI} ${SIESTA_WITH_ELPA} ${out}")
 
 ## For stuff that depends on libsiesta, add its include directory
 target_include_directories(SIESTA_libsiesta

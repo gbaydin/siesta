@@ -27,10 +27,10 @@ if(SEARCH_ELSI_PKGCONF)
 
  # Check for PEXSI support in this ELSI library
  
- set(ELSI_WITH_PEXSI FALSE)
+ set(ELSI_HAS_PEXSI FALSE)
  if(ELSI_LINK_LIBRARIES MATCHES "pexsi")
   message(STATUS "The ELSI library seems to offer PEXSI (as seen in the linking string)")
-  set(ELSI_WITH_PEXSI TRUE)
+  set(ELSI_HAS_PEXSI TRUE)
  endif()
 
 else(SEARCH_ELSI_PKGCONF)
@@ -74,9 +74,9 @@ else(SEARCH_ELSI_PKGCONF)
 
   if(TARGET elsi::pexsi)
     message(STATUS "The found ELSI library contains a built-in PEXSI component")
-    set(ELSI_WITH_PEXSI TRUE)
+    set(ELSI_HAS_PEXSI TRUE)
   else()
-    set(ELSI_WITH_PEXSI FALSE)
+    set(ELSI_HAS_PEXSI FALSE)
   endif()
 
 
@@ -98,26 +98,26 @@ include(CheckFortranSourceCompiles)
   if (ELSI_LINKS_OK)
     set(CMAKE_REQUIRED_LIBRARIES elsi::elsi MPI::MPI_Fortran)
       check_fortran_source_runs("program p; call elsi_get_pexsi_enabled(i); if (i == 0) ERROR STOP 1; end"
-      ELSI_WITH_PEXSI_ALT SRC_EXT F90)
+      ELSI_HAS_PEXSI_ALT SRC_EXT F90)
     check_fortran_source_runs("program p; call elsi_get_magma_enabled(i); if (i == 0) ERROR STOP 1; end"
-      ELSI_WITH_MAGMA SRC_EXT F90)
+      ELSI_HAS_MAGMA SRC_EXT F90)
     check_fortran_source_runs("program p; call elsi_get_eigenexa_enabled(i); if (i == 0) ERROR STOP 1; end"
-      ELSI_WITH_EIGENEXA SRC_EXT F90)
+      ELSI_HAS_EIGENEXA SRC_EXT F90)
     check_fortran_source_runs("program p; call elsi_get_sips_enabled(i); if (i == 0) ERROR STOP 1; end"
-      ELSI_WITH_SIPS SRC_EXT F90)
+      ELSI_HAS_SIPS SRC_EXT F90)
     unset(CMAKE_REQUIRED_LIBRARIES)
 
-    message(STATUS "Compiled check for PEXSI: ${ELSI_WITH_PEXSI_ALT}")
-    set(ELSI_WITH_PEXSI ${ELSI_WITH_PEXSI_ALT})
+    message(STATUS "Compiled check for PEXSI: ${ELSI_HAS_PEXSI_ALT}")
+    set(ELSI_HAS_PEXSI ${ELSI_HAS_PEXSI_ALT})
   else()
      message(STATUS "ELSI library does not link properly for simple tests. Falling back to textual check")
      # These to be implemented if needed (can use the calls in the client program)
-     set(ELSI_WITH_MAGMA FALSE)
-     set(ELSI_WITH_EIGENEXA FALSE)
-     set(ELSI_WITH_SIPS FALSE)
+     set(ELSI_HAS_MAGMA FALSE)
+     set(ELSI_HAS_EIGENEXA FALSE)
+     set(ELSI_HAS_SIPS FALSE)
   endif()
 
-if(ELSI_WITH_PEXSI)
+if(ELSI_HAS_PEXSI)
 
   # PEXSI is written in C++, so we need this
   # ... and maybe also to search for MPI_CXX??

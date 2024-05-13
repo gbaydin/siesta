@@ -417,8 +417,20 @@ if( SIESTA_WITH_MPI )
 endif()
 
 if( SIESTA_WITH_ELSI )
- include(search_for_elsi)
- if( ELSI_WITH_PEXSI )
+
+ if(ELSI_WITH_PEXSI)
+   #  This command must be called in file scope, not in a function
+   #  call. Furthermore, it must be called in the highest directory common
+   #  to all targets using the named language directly for compiling
+   #  sources or indirectly through link dependencies. It is simplest to
+   #  enable all needed languages in the top-level directory of a project.
+   enable_language(CXX)
+   set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
+ endif()
+ 
+ add_subdirectory("External/ELSI-project")
+
+ if( ELSI_HAS_PEXSI )
    # To link properly the C++ runtime, create a small dummy C++ library
    message(STATUS "Compiling dummy C++ library")
    add_subdirectory(Src/stubs)
