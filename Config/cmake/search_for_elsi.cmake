@@ -12,7 +12,10 @@ if(SEARCH_ELSI_PKGCONF)
  # (see https://gitlab.com/elsi_project/elsi_interface/-/issues/57)
 
  find_package(PkgConfig REQUIRED)
- pkg_check_modules(ELSI REQUIRED elsi>=2.9.1)
+
+ pkg_check_modules(ELSI elsi>=2.9.1)
+
+ if(ELSI_FOUND)
  message(STATUS "Found ELSI library (pkg-conf file) Version: ${ELSI_VERSION}")
 
  message(DEBUG "ELSI Libdir: ${ELSI_LIBDIR}")
@@ -32,11 +35,13 @@ if(SEARCH_ELSI_PKGCONF)
   message(STATUS "The ELSI library seems to offer PEXSI (as seen in the linking string)")
   set(ELSI_HAS_PEXSI TRUE)
  endif()
+ endif()
 
 else(SEARCH_ELSI_PKGCONF)
 
   set(ELSI_MIN_VERSION "2.5.0")
-  find_package(elsi ${ELSI_MIN_VERSION} REQUIRED)
+  find_package(elsi ${ELSI_MIN_VERSION})
+  if (elsi_FOUND)
   message(STATUS "Found ELSI library (CMake package) Version: ${elsi_VERSION}")
 
   if(NOT TARGET elsi::elpa)
@@ -78,10 +83,14 @@ else(SEARCH_ELSI_PKGCONF)
   else()
     set(ELSI_HAS_PEXSI FALSE)
   endif()
-
+  set(ELSI_FOUND ${elsi_FOUND})
+  endif()
 
 endif(SEARCH_ELSI_PKGCONF)
 
+if(NOT ELSI_FOUND)
+  return()
+endif()
 
 include(CheckFortranSourceRuns)
 include(CheckFortranSourceCompiles)
@@ -89,7 +98,7 @@ include(CheckFortranSourceCompiles)
   set(CMAKE_REQUIRED_LIBRARIES elsi::elsi MPI::MPI_Fortran)
 
   # Check first whether we can link a very simple program with an "external" call
-  # without adding the C++ runtime or any other libraries (e.g. MPI)
+  # without adding the C++ runtime, just MPI.
   
   check_fortran_source_compiles("program p; call elsi_get_pexsi_enabled(i); end"
     ELSI_LINKS_OK SRC_EXT F90)
@@ -126,20 +135,7 @@ if(ELSI_HAS_PEXSI)
   # Avoid to link everything associated with PEXSI with C++
   set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
   # We still need to link with the C++ runtime
-
-  # This works unless ELSI is built with an external PEXSI library
-  # It is also not very pretty.
-  # A more portable solution involves adding a dummy C++ library to the top link step
-
-    #- # This is a kludge to make PEXSI link with the C++ runtime
-    #- # See https://cmake.cmake.narkive.com/THgbc5It/fortran-program-linked-with-c-library
-    #- # We assume that ELSI links statically (it does so far)
-    #- add_library(elsi-pexsi-dummy STATIC IMPORTED)
-    #- set_target_properties(elsi-pexsi-dummy PROPERTIES
-    #-   IMPORTED_LOCATION "${ELSI_LIBDIR}/libpexsi.a"
-    #-   IMPORTED_LINK_INTERFACE_LANGUAGES "CXX"
-    #- )
-    #- target_link_libraries(elsi::elsi INTERFACE elsi-pexsi-dummy)
+  # A portable solution involves adding a dummy C++ library to the top link step
 
 endif()
 
