@@ -38,6 +38,7 @@ list(
   ${top_srcdir}/m_walltime.f90
   ${top_srcdir}/m_wallclock.f90
   ${top_srcdir}/diag_option.F90
+  ${PROJECT_BINARY_DIR}/Src/configured_values_m.F90
   ${top_srcdir}/diag.F90
   ${top_srcdir}/bloch_unfold.F90
   ${top_srcdir}/debugmpi.F

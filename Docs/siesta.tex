@@ -6892,6 +6892,20 @@ system sizes) would not benefit from the O(N) or PEXSI solvers.
 
 \end{fdflogicalF}
 
+\begin{fdfentry}{Diag!ELPA!GPU!String}[string]<nvidia-gpu>
+
+  Newer versions of the ELPA library have optional support for GPUs.
+  This string will be used as the key to set the GPU feature in the ELPA interface.
+
+  Traditionally it was just ``gpu'', but recent versions use
+  ``nvidia-gpu'', or ``amd-gpu'', etc. This setting can still be
+  overridden by the value of the environment variable
+  \texttt{SIESTA\_ELPA\_GPU\_STRING}.  Its default value can be set at build
+  time to match the characteristics of the ELPA library and the host
+  architecture, using the CMake variable \texttt{SIESTA\_ELPA\_GPU\_STRING}.
+
+\end{fdfentry}
+
 \begin{fdflogicalF}{Diag!ParallelOverK}
 
   For the diagonalization there is a choice in strategy about whether
