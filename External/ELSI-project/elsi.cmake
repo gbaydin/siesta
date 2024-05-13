@@ -16,6 +16,8 @@ endif()
 
 # -- Use ELSI sub-project
 
+option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
+
  # Variables for subproject:
  
  set(ELSI_USE_FIND_PACKAGE_MPI ON)
@@ -23,6 +25,14 @@ endif()
  #
  # Options for built-in libs
  #
+ if(ELSI_WITH_ELPA2024)
+   set(USE_ELPA_2024 ON)
+ endif()
+
+ if(ELSI_WITH_CUDA)
+   set(USE_GPU_CUDA ON)
+ endif()
+
  if(ELSI_WITH_PEXSI)
    set(ENABLE_PEXSI ON)
    set(ELSI_HAS_PEXSI ON)
