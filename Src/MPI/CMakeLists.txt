@@ -60,7 +60,7 @@ add_custom_command(
   OUTPUT Interfaces.f90 VS.uses V_S.uses
   # Dependency targets
   DEPENDS mpi_int_explorer mpi_kind_explorer
-  COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/generate.sh
+  COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/generate.sh"
   VERBATIM
   COMMENT "Creating MPI interfaces and modules"
   )
