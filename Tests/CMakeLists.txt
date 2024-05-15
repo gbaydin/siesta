@@ -262,7 +262,7 @@ function(siesta_subtest)
   list(POP_BACK CMAKE_MESSAGE_INDENT)
 
   # Add output verification
-  siesta_parseout(${_stest_NAME}
+  siesta_parseout(${_stest_NAME_ALTER}
     ISSERIAL ${_stest_SERIAL}
     PARENT "${_stest_FULL_NAME}"
     OUTFILE "${_stest_test}"
