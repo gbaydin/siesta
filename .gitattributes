@@ -13,4 +13,4 @@
 ###
 
 ### Keyword replacements: ###
-/SIESTA_vgen.sh  export-subst
+/Tools/version_generate.sh  export-subst
