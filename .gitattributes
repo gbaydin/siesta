@@ -7,8 +7,8 @@
                                   # manage submodules.
 
 #    b) specific paths
-/.gitlab          export-ignore
-Docs/release.sh   export-ignore
+/.gitlab            export-ignore
+/Tools/release.sh   export-ignore
 
 ###
 
