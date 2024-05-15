@@ -36,6 +36,9 @@ grouped under headings representing past (and upcoming) releases.
 
   Improvements in CMake messages and summary information.
 
+* Corrected an issue where the XV files were not read when only UseSaveData
+  was set, #361
+
 * Correct an issue that resulted in slightly inaccurate Mulliken
   overlap populations.
 

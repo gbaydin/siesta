@@ -662,6 +662,9 @@ subroutine read_options( na, ns, nspin )
   !------------------------
   
   ! Use Saved Data
+  ! This is duplicated in struct_init because that code requires
+  ! UseSaveData to be read before parsing the XV files.
+  ! It is duplicated because it can then be used separately.
   usesaveddata = fdf_get('UseSaveData',.false.)
   if (ionode) then
      write(6,1) 'redata: Using Saved Data (generic)', usesaveddata
