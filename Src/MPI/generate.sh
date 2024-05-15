@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 ### set -x
-dir=$(dirname $0)
+dir=$(dirname "$0")
 #
 echo " ===> Generating module files from templates..."
 
