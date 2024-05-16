@@ -79,7 +79,10 @@ set(ELSI_FOUND TRUE)
 
  if(ELSI_WITH_CUDA)
    set(USE_GPU_CUDA ON)
-   target_link_libraries(elsi CUDA::cublas CUDA::cudart)
+   target_link_libraries(elsi PUBLIC CUDA::cublasLt CUDA::cublas CUDA::cudart)
+   if(ELSI_WITH_ELPA2024)
+     target_link_libraries(elsi PUBLIC CUDA::cusolver)
+   endif()
  endif()
 
  if (NOT TARGET elsi::elsi)
