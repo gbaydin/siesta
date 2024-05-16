@@ -31,6 +31,7 @@ option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
 
  if(ELSI_WITH_CUDA)
    set(USE_GPU_CUDA ON)
+   find_package(CUDAToolkit REQUIRED)
  endif()
 
  if(ELSI_WITH_PEXSI)
@@ -39,6 +40,12 @@ option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
 
    enable_language(CXX)
    set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
+ endif()
+ #
+
+ if(ELSI_TESTS)
+   # We might need to pass the LIBS variables...
+   set(ENABLE_TESTS ON)
  endif()
  #
 
@@ -69,6 +76,11 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(elsi)
 
 set(ELSI_FOUND TRUE)
+
+ if(ELSI_WITH_CUDA)
+   set(USE_GPU_CUDA ON)
+   target_link_libraries(elsi CUDA::cublas CUDA::cudart)
+ endif()
 
  if (NOT TARGET elsi::elsi)
     add_library(elsi::elsi ALIAS elsi)
