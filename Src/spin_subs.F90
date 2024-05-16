@@ -129,7 +129,7 @@ contains
          leqi(opt, 'SOC') .or. leqi(opt, 'SO') .or. &
          leqi(opt, 'spin-orbit+offsite') .or. leqi(opt, 'S-O+offsite') .or. &
          leqi(opt, 'SOC+offsite') .or. leqi(opt, 'SO+offsite') ) then
-       ! Spin-orbit defaults to the off-site implementation
+       ! Spin-orbit defaults to the off-site (full) implementation
        
        spin%SO = .true.
        spin%SO_offsite = .true.
