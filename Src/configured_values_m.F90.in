@@ -17,6 +17,9 @@ CONTAINS
        string_default = 'nvidia-gpu'
     endif
 
+    ! Copy content
+    str = string_default
+
   end subroutine get_configured_elpa_gpu_string
 
 end module configured_values_m

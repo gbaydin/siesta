@@ -147,21 +147,15 @@ contains
       character(len=128) :: elpa_gpu_string_default
 
       call get_configured_elpa_gpu_string(elpa_gpu_string_default)
-      write(*,'(a)') 'diag: ELPA GPU string key (configured): '//trim(elpa_gpu_string_default)
 
       ! Allow gpu-string to be specified in the fdf file with a default...
       elpa_gpu_string = fdf_get("diag-elpa-gpu-string",elpa_gpu_string_default)
-      if (trim(elpa_gpu_string) /= trim(elpa_gpu_string_default)) then
-         write(*,'(a)') 'diag: ELPA GPU string key (fdf): '//trim(elpa_gpu_string)
-      endif
 
       ! ... but maybe override with an environment variable
       call get_environment_variable("SIESTA_ELPA_GPU_STRING",status=status,length=len)
       if ((status == 0) .and. (len > 0)) then
          call get_environment_variable("SIESTA_ELPA_GPU_STRING",value=elpa_gpu_string)
-         write(*,'(a)') 'diag: ELPA GPU string key (env var): '//trim(elpa_gpu_string)
-      endif
-      write(*,'(a)') 'diag: ELPA GPU string key: '//trim(elpa_gpu_string)
+      end if
 
     end block
 #endif
@@ -411,8 +405,10 @@ contains
        write(*,'(a,t53,''= '',a)') 'diag: Algorithm', 'MRRR-2stage'
     case ( ELPA_1stage )
        write(*,'(a,t53,''= '',a)') 'diag: Algorithm', 'ELPA-1stage'
+       call print_elpa()
     case ( ELPA_2stage )
        write(*,'(a,t53,''= '',a)') 'diag: Algorithm', 'ELPA-2stage'
+       call print_elpa()
     case ( Expert )
        write(*,'(a,t53,''= '',a)') 'diag: Algorithm', 'Expert'
     case ( Expert_2stage )
@@ -450,6 +446,14 @@ contains
 
     ! Signal completed operation
     !diag_options_printed = .true.
+
+  contains
+
+   subroutine print_elpa()
+#ifdef SIESTA__ELPA
+      write(*,'(a,t53,''= '',a)') 'diag: ELPA GPU string key', trim(elpa_gpu_string)
+#endif
+   end subroutine
     
   end subroutine print_diag
 
