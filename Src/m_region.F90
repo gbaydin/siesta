@@ -864,10 +864,6 @@ contains
   !     We then place 
   subroutine rgn_sp_sort_explicit(r,n,nnzs,n_col,l_ptr,l_col, sr, method, r_logical)
 
-#ifdef MPI
-    use mpi_siesta, only : MPI_Integer
-    use mpi_siesta, only : MPI_MAX, MPI_MIN, MPI_AllReduce, MPI_IN_PLACE
-#endif
     use intrinsic_missing, only: index_sort_heap
 
     ! the region we wish to find the connections to
@@ -2252,6 +2248,7 @@ contains
   end subroutine rgn_MPI_union
 
   subroutine rgn_MPI_Bcast(r,Bnode,Comm)
+    use mpi_siesta, only : MPI_Comm_Rank, MPI_Comm_Size
     use mpi_siesta, only : MPI_Bcast, MPI_Comm_World
     use mpi_siesta, only : MPI_Logical, MPI_Integer
     USE_MPI_ONLY_COMM

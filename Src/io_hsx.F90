@@ -58,9 +58,6 @@ contains
     use fdf
     use files, only : slabel
     use sys, only : die
-#ifdef MPI
-    use mpi_siesta
-#endif
 
     type(dSpData2D), intent(inout) :: H
     type(dSpData1D), intent(inout) :: S

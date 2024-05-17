@@ -8,7 +8,6 @@
 !!@LICENSE
 !
 #include "mpi_macros.f"
-
       module parallel
 
 C  Parallelisation related global parameters
@@ -32,7 +31,8 @@ C                       Furthermore on many parallel machines (e.g. T3E)
 C                       this number must also be a power of 2.
 C
 #ifdef MPI
-      use mpi_siesta
+      USE_MPI_ONLY_GROUP
+      USE_MPI_ONLY_COMM
 #endif
       implicit none
       MPI_GROUP_TYPE, save :: SIESTA_group 
@@ -58,7 +58,7 @@ C
 
       subroutine parallel_init()  ! Initializes Node, Nodes, and IOnode
 #ifdef MPI
-      use mpi_siesta, only: MPI_Comm_World
+      use mpi_siesta, only: MPI_Comm_World, MPI_Comm_Rank, MPI_Comm_Size
       logical, save:: initialized=.false.
       integer :: MPIerror
       if (.not.initialized) then

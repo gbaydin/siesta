@@ -44,7 +44,6 @@
 ! use mpi_siesta, only: MPI_Prod
 ! use mpi_siesta, only: MPI_Sum
 ! use mpi_siesta, only: MPI_COMM_WORLD
-! use mpi_siesta, only: MPI_STATUS_SIZE
 !
 !   EXTERNAL procedures used:
 ! none
@@ -192,11 +191,6 @@ PRIVATE ! Nothing is declared public beyond this point
       miscAllReduceDouble  ! Double precision real version
   end interface miscAllReduce
 
-#ifdef MPI
-  integer:: MPIerror, MPItag
-  MPI_STATUS_TYPE :: MPIstatus
-#endif
-
 CONTAINS
 
 !******************************************************************************
@@ -228,6 +222,10 @@ SUBROUTINE copyFile( srcNode, srcFile, dstNode, dstFile, writeOption )
   character(len=bufferSize):: line               ! One input line
   integer:: ib, iBuffer(2), il, iu, lineBegin, lineLength, &
             mBuffers, mLines, nBuffers, nLines, two
+#ifdef MPI
+  MPI_STATUS_TYPE :: MPIstatus
+  integer:: MPIerror, MPItag
+#endif
 
 ! Check whether source and destination are the same
   if (srcNode==dstNode .and. srcFile==dstFile) then

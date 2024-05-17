@@ -117,12 +117,15 @@
   end subroutine delete_Data
 
   subroutine newBlockCyclicDistribution(Blocksize,Comm,this,name)
+#ifdef MPI
+     use mpi_siesta, only: MPI_Comm_Rank, MPI_Comm_Size
+#endif
      !........................................
      ! Constructor
      !........................................
      type (OrbitalDistribution), intent(inout) :: this
      integer, intent(in)                       :: Blocksize
-     MPI_COMM_TYPE, intent(in)                :: Comm
+     MPI_COMM_TYPE, intent(in)                 :: Comm
      character(len=*), intent(in), optional :: name
 
      integer :: error
@@ -288,7 +291,7 @@
 
      integer :: lNode
      integer :: LBlock, LEle, GBlock, OrbCheck
-     
+
      lNode = this%data%node
      if ( present(Node) ) lNode = Node
 

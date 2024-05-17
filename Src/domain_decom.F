@@ -119,9 +119,6 @@ C Finally, process 0 send the new data distribution and the new
 C scheduling to all the other processes.
 C
 C ==================================================================
-#ifdef MPI
-      use mpi_siesta
-#endif
       implicit none
 C     Input variables
       integer          :: nuotot, nuo, nnz

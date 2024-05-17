@@ -5,8 +5,6 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
-<<<<<<< HEAD
-=======
 
 #ifdef ASYNCHRONOUS_GRID_COMMS   /* Compile-time option */
 # ifdef MPI
@@ -30,7 +28,6 @@ C                     communications if necessary
 C
 #include "mpi_macros.f"
 
->>>>>>> 950eb2cfa ((wip) Added MPI macros to some other files)
       MODULE moreMeshSubs
         !! This module defines and handles different parallel mesh
         !! distributions. It contains routines to pre-compute, select and move
@@ -1084,7 +1081,7 @@ C
      &                               sb_index, csize, ierr,
      &                               nr, ns, index, insm, onsm
 #ifdef MPI
-      integer                     :: status(MPI_Status_Size)
+      MPI_STATUS_TYPE             :: status
 #endif
       integer,            pointer :: src(:), dst(:), sbox(:,:), js(:),
      &                               dbox(:,:), addr(:)

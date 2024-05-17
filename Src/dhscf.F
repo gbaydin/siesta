@@ -105,9 +105,6 @@
 #ifdef NCDF_4
       use siesta_options,         only: write_cdf
 #endif
-#ifdef MPI
-      use mpi_siesta
-#endif
 
       use m_mesh_node,   only: init_mesh_node
       use m_charge_add,  only: init_charge_add

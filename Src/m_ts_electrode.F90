@@ -715,13 +715,7 @@ contains
     use parallel  , only : Node, Nodes, IONode
     use sys ,       only : die
 #ifdef MPI
-    use mpi_siesta, only : MPI_Comm_World
-    use mpi_siesta, only : MPI_Sum, MPI_Max, MPI_integer
-    use mpi_siesta, only : MPI_Wait
-    use mpi_siesta, only : MPI_double_complex
-    use mpi_siesta, only : MPI_double_precision
-    USE_MPI_ONLY_STATUS
-    USE_MPI_ONLY_REQUEST
+    use mpi_siesta
 #endif
     use ts_electrode_m
     use m_mat_invert

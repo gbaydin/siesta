@@ -6,7 +6,6 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 #include "mpi_macros.f"
-
       module m_iorho
 !
 !     To have both reading and writing, allowing a change in the 

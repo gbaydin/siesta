@@ -123,8 +123,7 @@ contains
 #endif
     
 #ifdef MPI
-    use mpi_siesta, only : MPI_Bcast, MPI_Comm_World
-    use mpi_siesta, only : MPI_Integer, MPI_Double_Precision
+    use mpi_siesta
 #endif
 
     ! Option name used (dH or dSE)
@@ -409,7 +408,7 @@ contains
     use netcdf_ncdf, ncdf_parallel => parallel
 
 #ifdef MPI
-    use mpi_siesta, only : MPI_Comm_Self
+    use mpi_siesta
 #endif
 
     use ncdf_io_m, only : cdf_r_Sp
@@ -471,8 +470,7 @@ contains
     use parallel, only : IONode, Node, Nodes
 
 #ifdef MPI
-    use mpi_siesta, only : MPI_Gather
-    use mpi_siesta, only : MPI_Comm_World, MPI_Integer
+    use mpi_siesta
 #endif
 
     use units, only: eV
@@ -640,11 +638,7 @@ contains
       use ncdf_io_m, only : cdf_r_Sp
 
 #ifdef MPI
-      use mpi_siesta, only : MPI_Send, MPI_Recv
-      use mpi_siesta, only : MPI_Comm_World, MPI_Comm_Self
-      use mpi_siesta, only : MPI_Integer
-      use mpi_siesta, only : MPI_Double_Precision, MPI_Double_Complex
-      USE_MPI_ONLY_STATUS
+      use mpi_siesta
 #endif
 
       type(tDelta), intent(inout) :: delta

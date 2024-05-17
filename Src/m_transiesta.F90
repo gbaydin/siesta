@@ -558,9 +558,8 @@ contains
     use precision, only : i8b
 
 #ifdef MPI
-    use mpi_siesta, only : MPI_Comm_World
-    use mpi_siesta, only : MPI_Max
-    use mpi_siesta, only : MPI_Integer
+    use mpi_siesta, only : MPI_Comm_World, MPI_Reduce 
+    use mpi_siesta, only : MPI_Integer, MPI_Max
 #endif 
 
     use class_Sparsity

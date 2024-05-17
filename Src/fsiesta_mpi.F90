@@ -244,6 +244,9 @@ CONTAINS
 subroutine siesta_launch( label, nNodes, comm, launcher, localhost )
 #ifdef MPI
   use posix_calls, only: system
+  use mpi_siesta, only: MPI_Initialized, MPI_Init, MPI_Comm_Size
+  use mpi_siesta, only: MPI_Comm_Rank, MPI_AllReduce, mpi_comm_dup
+  use mpi_siesta, only: MPI_Comm_Split, MPI_AllGather, MPI_Bcast
 #endif
   implicit none
   character(len=*),  intent(in) :: label    ! Name of the siesta process
@@ -406,6 +409,7 @@ end subroutine siesta_units
 subroutine siesta_forces( label, na, xa, cell, energy, fa, stress )
 #ifdef MPI
   use posix_calls, only: chdir
+  use mpi_siesta,  only: MPI_Comm_Rank, MPI_Bcast
 #endif
   implicit none
   character(len=*),   intent(in) :: label

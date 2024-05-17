@@ -6,9 +6,6 @@ module m_initwf
   use MatrixSwitch
   use sparse_matrices, only: numh, listhptr, listh, H, S, xijo
   use m_eo,            only: eo, qo
-#ifdef MPI
-  use mpi_siesta, only: MPI_Comm_World
-#endif
   !
   implicit none
   !
@@ -86,8 +83,7 @@ module m_initwf
       use m_fermid,      only : fermid
       use sys,           only : die
 #ifdef MPI
-      use mpi_siesta,   only : mpi_bcast, mpi_comm_world, &
-                               mpi_logical, mpi_double_precision
+      use mpi_siesta,   only : mpi_comm_world
 #endif
       !
       implicit none
