@@ -22,6 +22,8 @@ option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
  
  set(ELSI_USE_FIND_PACKAGE_MPI ON)
  set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+ set(ELSI_EXTERNAL_TARGETS)
+ list(APPEND ELSI_EXTERNAL_TARGETS SCALAPACK::SCALAPACK LAPACK::LAPACK MPI::MPI_Fortran)
  #
  # Options for built-in libs
  #
@@ -32,6 +34,10 @@ option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
  if(ELSI_WITH_CUDA)
    set(USE_GPU_CUDA ON)
    find_package(CUDAToolkit REQUIRED)
+   list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cublasLt CUDA::cublas CUDA::cudart)
+   if(ELSI_WITH_ELPA2024)
+     list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cusolver)
+   endif()
  endif()
 
  if(ELSI_WITH_PEXSI)
@@ -40,6 +46,7 @@ option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
 
    enable_language(CXX)
    set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
+   list(APPEND ELSI_EXTERNAL_TARGETS MPI::MPI_CXX)
  endif()
  #
 
@@ -54,6 +61,7 @@ option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
  if(ELSI_WITH_EXTERNAL_ELPA)
    # set(USE_EXTERNAL_ELPA ON)
    # ... provide the right LIB_PATH, etc
+   list(APPEND ELSI_EXTERNAL_TARGETS Elpa::elpa)
  endif()
 
 include(FetchContent)
@@ -67,16 +75,20 @@ else()
   message(STATUS "... Fetching ELSI sources from Git repository")
 endif()
 
+set(FETCHCONTENT_QUIET OFF)
+
 FetchContent_Declare(
    elsi
    GIT_REPOSITORY https://gitlab.com/elsi_project/elsi_interface.git
    GIT_TAG        master
-   ## OVERRIDE_FIND_PACKAGE  
+   ## OVERRIDE_FIND_PACKAGE
+   PATCH_COMMAND patch -p1 -i ${PROJECT_SOURCE_DIR}/External/ELSI-project/Patches/targets.patch
 )
 FetchContent_MakeAvailable(elsi)
 
 set(ELSI_FOUND TRUE)
 
+ # Remove if the above works
  if(ELSI_WITH_CUDA)
    set(USE_GPU_CUDA ON)
    target_link_libraries(elsi PUBLIC CUDA::cublasLt CUDA::cublas CUDA::cudart)
