@@ -62,7 +62,7 @@ contains
     endif
   end subroutine get_pbc_vectors
 
-  character function get_lattice_type(cell)
+  character function get_lattice_type( cell )
     !! RETURN 'D' IF THE LATTICE VECTORS LIE ALONG THE X-, Y- AND Z-AXIS
     !! RESPECTIVELY. IN OTHER WORDS, THE CELL MATRIX IS DIAGONAL.
     !! RETURN 'G' OTHERWISE.
@@ -76,7 +76,7 @@ contains
     do i = 1, 3
     do j = 1, 3
       if ( i /= j ) then
-        if ( cell(i,j) > 1e-10_dp ) get_lattice_type = 'G'
+        if ( abs(cell(i,j)) > 1e-10_dp ) get_lattice_type = 'G'
       endif
     enddo
     enddo
