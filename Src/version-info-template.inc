@@ -44,7 +44,7 @@ subroutine siesta_print_version
 implicit none
 
 character(len=256) :: cmd
-logical :: has_parallel(2)
+logical :: has_parallel(2), header_printed
 
 cmd = " "
 call get_command_argument(0, cmd)
@@ -55,6 +55,10 @@ write(6,'(2a)') 'Compiler version: ', trim(adjustl(siesta_compiler_version))
 write(6,'(2a)') 'Compiler flags  : ', trim(adjustl(siesta_fflags))
 !write(6,'(2a)') 'PP flags        : ', trim(adjustl(siesta_fppflags))
 !write(6,'(2a)') 'Libraries       : ', trim(adjustl(siesta_libs))
+
+header_printed = .false.
+call process_env_var("SIESTA_PS_PATH",header_printed)
+call process_env_var("SIESTA_ELPA_GPU_STRING",header_printed)
 
 has_parallel(:) = .false.
 write(6,'(a)',ADVANCE='NO') 'Parallelisations: '
@@ -103,6 +107,9 @@ write(6,'(a)') 'Native PEXSI support'
 #endif
 #ifdef SIESTA__ELPA
 write(6,'(a)') 'Native ELPA support'
+if (len_trim("@SIESTA_ELPA_GPU_STRING@") /= 0) then
+   write(6,'(a,a)') " --- ELPA GPU support: ", trim("@SIESTA_ELPA_GPU_STRING@")
+endif
 #endif
 #ifdef SIESTA__ELSI
 write(6,'(a)') 'ELSI support. Solvers:'
@@ -130,5 +137,26 @@ write(6,'(a)') 'Wannier90 wrapper support'
 #endif
 
 end subroutine siesta_print_version
+
+subroutine process_env_var(name,header_printed)
+  character(len=*), intent(in) :: name  ! env var name
+  logical, intent(inout)        :: header_printed
+  
+  integer :: status, len
+  character(len=:), allocatable :: ps_path
+
+  call get_environment_variable(trim(name),status=status,length=len)
+  if ((status == 0) .and. (len > 0)) then
+    allocate(character(len=len) :: ps_path)
+    if (.not. header_printed) then
+      write(6,'(a)') 'Environment variables: '
+      header_printed = .true.
+    endif
+    call get_environment_variable(trim(name),value=ps_path)
+    write(*,'(2x,a)') trim(name) // ': '//trim(ps_path)
+    deallocate(ps_path)
+  endif
+
+end subroutine process_env_var
 
 end module

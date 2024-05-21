@@ -68,6 +68,7 @@ list(
   ${top_srcdir}/densematrix.f90
   ${top_srcdir}/diag.F90
   ${top_srcdir}/diag_option.F90
+  ${PROJECT_BINARY_DIR}/Src/configured_values_m.F90
   ${top_srcdir}/fdf_extra.F90
   ${top_srcdir}/files.f
   ${top_srcdir}/find_kgrid.F

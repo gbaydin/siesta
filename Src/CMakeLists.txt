@@ -76,6 +76,7 @@ set(libsiesta_sources
   compute_max_diff.F90
   compute_norm.F
   compute_pw_matrix.F90
+  ${PROJECT_BINARY_DIR}/Src/configured_values_m.F90
   conjgr.f
   conjgr_old.f
   constr.f
@@ -753,6 +754,13 @@ configure_file(
   @ONLY
   )
 
+# Configure file with defaults determined at build configuration time
+# (e.g. SIESTA_ELPA_GPU_STRING)
+configure_file(
+  configured_values_m.F90.in
+  "${PROJECT_BINARY_DIR}/Src/configured_values_m.F90"
+  @ONLY
+  )
 
 if( SIESTA_INSTALL )
   install(
