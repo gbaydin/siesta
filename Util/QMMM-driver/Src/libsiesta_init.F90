@@ -29,7 +29,7 @@ contains
     use metaforce         , only : initmeta
     use mm_topology       , only : qm_atom_t, mm_atom_t
     use molecularmechanics, only : inittwobody
-    use parallel          , only : Node, Nodes, IOnode
+    use parallel          , only : Node, IOnode
     use precision         , only : dp
     use qmmm_struct_init_m, only : qmmm_struct_init
     use siesta_cmlsubs    , only : siesta_cml_init
@@ -39,6 +39,9 @@ contains
     use sys               , only : die, bye
     use zmatrix           , only : lUseZmatrix, &
                                    write_canonical_ucell_and_Zmatrix
+#ifdef MPI
+    use parallel          , only : Nodes
+#endif
 
     implicit none
     integer, intent(in) :: na_qm

@@ -33,9 +33,8 @@ contains
 
   subroutine read_siesta_qmmm_options( )
     !! Reads the input QMMM options.
-    use fdf       , only : fdf_get
-    use m_qmmm_fdf, only : fdf_block_qmmm, leqi
-    use sys       , only : die
+    use fdf, only : fdf_get, leqi
+    use sys, only : die
 
     implicit none
     character(len=80) :: dyntype

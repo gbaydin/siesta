@@ -8,7 +8,9 @@ contains
 
   subroutine assign_atoms( na_qm, na_mm, mm_atoms, qm_atoms )
     !! Subroutine that assigns masses and atomic symbols (sym).
-    use m_qmmm_fdf    , only : fdf_block_qmmm
+    use fdf           , only : block_fdf, parsed_line
+    use fdf           , only : fdf_block, fdf_bline, fdf_bnnames, fdf_bnvalues,&
+                               fdf_bnames, fdf_bvalues, fdf_bclose
     use mm_topology   , only : mm_atom_t, qm_atom_t
     use periodic_table, only : ATMASS, SYMBOL
     use precision     , only : dp
@@ -24,13 +26,15 @@ contains
     type(qm_atom_t) , intent(inout) :: qm_atoms(na_qm)
       !! QM atomic numbers.
 
-    integer          :: iatom, katom, iu, ios
+    integer          :: iatom, katom
     real(dp)         :: mass
     character(len=1) :: atn1
     character(len=2) :: atn2, name
     character(len=4) :: atn4
 
     character(len=2), allocatable :: sym(:)
+    type(block_fdf)            :: bfdf
+    type(parsed_line), pointer :: pline
 
     allocate( sym( na_qm+na_mm ) )
     ! Atoms in the QM region.
@@ -158,18 +162,17 @@ contains
     enddo
 
     ! Read atomic masses of different atoms from fdf block
-    if ( fdf_block_qmmm( 'NewMasses', iu ) ) then
+    if ( fdf_block( 'NewMasses', bfdf ) ) then
       ! This is a very basic fdf block reading, it should be updated for
       ! newer versions of SIESTA block reading.
-      do while (.true.)
-        read( iu, '(A2)', advance = 'no', iostat = ios ) name
-        if ( ios /= 0 ) &
+      do while ( fdf_bline(bfdf,pline) )
+        if ( fdf_bnnames(pline) < 1 ) &
           call die("qmmm assign: Problem reading name from 'NewMasses' block.")
+        name = trim(fdf_bnames(pline, 1))
 
-        if ( (name == '%e') .or. (name == '%E') ) exit
-        read( iu, *, iostat = ios ) mass
-        if ( ios /= 0 ) &
+        if ( fdf_bnvalues(pline) < 1 ) &
           call die("qmmm assign: Problem reading mass from 'NewMasses' block.")
+        mass = fdf_bvalues(pline,1)
 
         write(6,"(/,a, A2, a, f6.2)") "qmmm assign: Read atomic mass of:  ", &
                                       name, "as", mass
@@ -181,6 +184,7 @@ contains
           if ( name == sym(na_qm+iatom) ) mm_atoms(iatom)%mass = mass
         enddo
       enddo
+      call fdf_bclose( bfdf )
     endif
 
     deallocate( sym )

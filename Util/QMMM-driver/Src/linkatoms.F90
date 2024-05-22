@@ -102,21 +102,26 @@ contains
     if ( allocated(sp_link_atoms) ) deallocate( sp_link_atoms )
   end subroutine deallocate_link_arrays
 
-  subroutine read_special_link_atoms()
-    use fdf       , only : fdf_string
-    use m_qmmm_fdf, only : fdf_block_qmmm, leqi
+  subroutine read_special_link_atoms( bfdf )
+    use fdf       , only : fdf_get, leqi
+    use fdf       , only : block_fdf, parsed_line
+    use fdf       , only : fdf_block, fdf_bline, fdf_bclose, &
+                           fdf_bintegers, fdf_bvalues, fdf_bnames
     use sys       , only : die
 
     implicit none
+    type(block_fdf), intent(in) :: bfdf
+
     integer  :: i, j
     real(dp) :: total_weight
 
     character(len=80) :: acf, acf_default
-    integer           :: iscale, iunit
+    integer           :: iscale
+    type(parsed_line), pointer :: pline
 
     ! Format of atomic coordinates
     acf_default = 'Ang'
-    acf = fdf_string('AtomicCoordinatesFormat',acf_default)
+    acf = fdf_get('AtomicCoordinatesFormat',acf_default)
 
     if (leqi(acf,'NotScaledCartesianBohr') .or. leqi(acf,'Bohr') ) then
       iscale = 0
@@ -137,33 +142,43 @@ contains
       call die( 'Error reading link atoms - Wrong AtomicCoordinatesFormat.' )
     endif
 
-    if ( fdf_block_qmmm('SpecialLinkAtoms',iunit) ) then
 
-      read(iunit,*) NSpecialLinkAtoms, num_resonances
-
-      total_weight = 0.0_dp
-      read(iunit,*) ( resonance(i)%sp_weight, i=1, num_resonances )
+    total_weight = 0.0_dp
+    if ( fdf_bline( bfdf, pline ) ) then
       do i = 1, num_resonances
+        resonance(i)%sp_weight = fdf_bvalues(pline,i)
         total_weight = total_weight + resonance(i)%sp_weight
       enddo
-
-      if ( abs(1.0_dp-total_weight) > 0.0001_dp ) &
-        write(*,*) 'WARNING: The sum of resonance weights is not zero.'//&
-                   'Total sum = ', total_weight
-
-      do j = 1, NSpecialLinkAtoms
-        read(iunit,*) ( sp_link_atoms(j)%reson(i)%isa, &
-                        sp_link_atoms(j)%reson(i)%attype, i=1, num_resonances ),&
-                        sp_link_atoms(j)%qm, sp_link_atoms(j)%mm
-      enddo
+    else
+      call die( 'special_linkatoms: No resonance weights found.' )
     endif
+
+    if ( abs(1.0_dp-total_weight) > 0.0001_dp ) &
+      write(*,*) 'WARNING: The sum of resonance weights is not zero.'//&
+                 'Total sum = ', total_weight
+
+    do j = 1, NSpecialLinkAtoms
+      if ( fdf_bline( bfdf, pline ) ) then
+        do i = 1, num_resonances
+          sp_link_atoms(j)%reson(i)%isa    = fdf_bintegers(pline, i)
+          sp_link_atoms(j)%reson(i)%attype = trim( fdf_bnames(pline, i) )
+        enddo
+
+        sp_link_atoms(j)%qm = fdf_bintegers(pline, num_resonances+1)
+        sp_link_atoms(j)%mm = fdf_bintegers(pline, num_resonances+2)
+      else
+        call die( 'special_linkatoms: Missing special link atom information.' )
+      endif
+    enddo
   end subroutine read_special_link_atoms
 
   subroutine get_numlink( na_qm, na_mm, mm_atoms, qm_atoms, &
                           mm_top, deb, cell, lattice_type )
     use alloc      , only : de_alloc, re_alloc
     use functions  , only : norm_v2
-    use m_qmmm_fdf , only : fdf_block_qmmm
+    use fdf        , only : block_fdf, parsed_line
+    use fdf        , only : fdf_block, fdf_bline, fdf_bclose, fdf_bnintegers,&
+                            fdf_bintegers
     use mm_topology, only : fftopology, mm_atom_t, qm_atom_t
     use qmmm_pbc   , only : pbc_displ_vector, reccel
     use sys        , only : die
@@ -182,11 +197,14 @@ contains
     character         :: ch1
     character(len=4)  :: ch4, chi, chj
     character(len=5)  :: tybond
-    integer           :: iunit, i, j, l
+    integer           :: i, j, l
     logical           :: parameter_set, outofrange
     real(dp)          :: r1, dr(3), kcell(3,3), qmmm_range
     integer , pointer :: qm2link(:), min_at(:)
     real(dp), pointer :: rmin(:)
+
+    type(block_fdf)            :: bfdf
+    type(parsed_line), pointer :: pline
 
     got_numlink = .true.
 
@@ -202,8 +220,16 @@ contains
     min_at  = 0
     rmin    = 0.0_dp
 
-    if ( fdf_block_qmmm('SpecialLinkAtoms',iunit) ) then
-      read(iunit,*) NSpecialLinkAtoms, num_resonances
+    if ( fdf_block( 'SpecialLinkAtoms', bfdf ) ) then
+      if (.not. fdf_bline(bfdf,pline)) &
+        call die('link1: ERROR in SpecialLinkAtoms block')
+
+      if ( fdf_bnintegers(pline) < 2 ) &
+          call die( "link1: problem reading number of resonances or" //&
+                    " number of atoms in SpecialLinkAtoms." )
+
+      NSpecialLinkAtoms = fdf_bintegers(pline, 1)
+      num_resonances    = fdf_bintegers(pline, 2)
 
       if ( NSpecialLinkAtoms > 0 ) then
         if ( allocated( sp_link_atoms ) ) then
@@ -219,7 +245,8 @@ contains
           allocate( sp_link_atoms(i)%reson(num_resonances) )
         enddo
 
-        call read_special_link_atoms( )
+        call read_special_link_atoms( bfdf )
+        call fdf_bclose( bfdf )
         do i = 1, NSpecialLinkAtoms
           qm2link(sp_link_atoms(i)%qm) = 1
         enddo
@@ -307,9 +334,11 @@ contains
   subroutine link1( mm_connectivity, na_qm, na_mm, mm_atoms, qm_atoms, mm_top, &
                     nspec, deb, cell, lattice_type )
     use alloc       , only : de_alloc, re_alloc
-    use fdf         , only : fdf_string
+    use fdf         , only : fdf_get
+    use fdf         , only : block_fdf, parsed_line
+    use fdf         , only : fdf_block, fdf_bline, fdf_bclose, fdf_bnintegers,&
+                             fdf_bintegers, fdf_bnames, fdf_bnnames
     use functions   , only : norm_v2
-    use m_qmmm_fdf  , only : fdf_block_qmmm
     use mm_topology , only : fftopology, atom_connect_t, mm_atom_t, qm_atom_t
     use qmmm_pbc    , only : pbc_displ_vector, reccel
     use sys         , only : die
@@ -331,13 +360,16 @@ contains
     character(len=2) :: atype, atsym(nspec), ch2
     character(len=4) :: chi, chj, ch4
     character(len=5) :: tybond
-    integer          :: i, j, k, l, m, iunit, atnum(nspec), &
-                        default_link_isa, default_link_iza, fiostat
+    integer          :: i, j, k, l, m, atnum(nspec), &
+                        default_link_isa, default_link_iza
     logical          :: parameter_set
     real(dp)         :: r1, kcell(3,3), dr(3), qmmm_range
 
     integer , pointer :: qm2link(:), min_at(:)
     real(dp), pointer :: rmin(:)
+
+    type(block_fdf)            :: bfdf
+    type(parsed_line), pointer :: pline
 
     if ( na_qm   == 0 ) return
     if ( numlink == 0 ) return
@@ -356,20 +388,27 @@ contains
     if ( .not. got_numlink ) &
       call die( "link1: Implementation error. Need to call get_numlink first." )
 
-    default_link_symbol = trim( fdf_string('DefaultLinkSymbol','H?') )
+    default_link_symbol = trim( fdf_get('DefaultLinkSymbol','H?') )
     default_link_isa    = 0
     default_link_iza    = 0
 
-    ! Read the atomic labels
-    if ( fdf_block_qmmm('ChemicalSpeciesLabel',iunit) ) then
+    if ( fdf_block( 'ChemicalSpeciesLabel', bfdf ) ) then
       do i = 1, nspec
-        fiostat = 0
-        read( iunit, *, iostat=fiostat ) j, atnum(i), atsym(i)
-        if ( fiostat /= 0 ) &
-          call die( "link1: Error while reading ChemicalSpeciesLabel" )
+        if (.not. fdf_bline(bfdf,pline)) &
+         call die('link1: ERROR in ChemicalSpeciesLabel block')
+
+        if ( fdf_bnintegers(pline) < 2 ) &
+          call die( "link1: problem reading QM species info." )
+        if ( fdf_bnnames(pline) < 1 ) &
+          call die( "link1: problem reading QM species name." )
+
+        j        = fdf_bintegers(pline,1)
+        atnum(i) = fdf_bintegers(pline,2)
+        atsym(i) = trim(fdf_bnames(pline,1))
       enddo
+      call fdf_bclose( bfdf )
     else
-      call die( "link1: You must specify the atomic labels." )
+      call die("link1: You must specify the atomic labels.")
     endif
 
     do k = 1, nspec
@@ -380,8 +419,16 @@ contains
       endif
     enddo
 
-    if ( fdf_block_qmmm('SpecialLinkAtoms',iunit) ) then
-      read(iunit,*) NSpecialLinkAtoms, num_resonances
+    if ( fdf_block( 'SpecialLinkAtoms', bfdf ) ) then
+      if (.not. fdf_bline(bfdf,pline)) &
+        call die('link1: ERROR in SpecialLinkAtoms block')
+
+      if ( fdf_bnintegers(pline) < 2 ) &
+          call die( "link1: problem reading number of resonances or" //&
+                    " number of atoms in SpecialLinkAtoms." )
+
+      NSpecialLinkAtoms = fdf_bintegers(pline, 1)
+      num_resonances    = fdf_bintegers(pline, 2)
 
       if ( NSpecialLinkAtoms > 0 ) then
         if ( allocated( sp_link_atoms ) ) then
@@ -397,7 +444,8 @@ contains
           allocate( sp_link_atoms(i)%reson(num_resonances) )
         enddo
 
-        call read_special_link_atoms()
+        call read_special_link_atoms( bfdf )
+        call fdf_bclose( bfdf )
 
         do i = 1, num_resonances
           resonance(i)%weight = resonance(i)%sp_weight

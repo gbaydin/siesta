@@ -10,8 +10,11 @@ contains
   subroutine read_qm( na_qm, nesp, qm_atoms, atsym )
     !! Reads the information for the QM subsystem.
     use alloc     , only : re_alloc, de_alloc
-    use fdf       , only : fdf_string, fdf_double
-    use m_qmmm_fdf, only : fdf_block_qmmm, leqi
+    use fdf       , only : fdf_get, leqi
+    use fdf       , only : block_fdf, parsed_line
+    use fdf       , only : fdf_block, fdf_bline, fdf_bnvalues, fdf_bnintegers,&
+                           fdf_bintegers, fdf_bvalues, fdf_bclose, fdf_bnames,&
+                           fdf_bnnames
     use mm_topology,only : qm_atom_t
     use precision , only : dp
     use sys       , only : die
@@ -28,14 +31,17 @@ contains
       !! Atomic symbol for each QM atom species.
 
     character(len=80) :: acf
-    integer           :: iat, isp, iunit, iscale, nelec, charge, ios
+    integer           :: iat, isp, iscale, nelec, charge
     real(dp)          :: charnet
     integer, pointer  :: atnum(:)
+
+    type(block_fdf)            :: bfdf
+    type(parsed_line), pointer :: pline
 
     ! Unit format of atomic coordinates.
     iscale = 0
     acf    = 'Ang'
-    acf    = fdf_string( 'AtomicCoordinatesFormat', acf )
+    acf    = fdf_get( 'AtomicCoordinatesFormat', acf )
 
     if ( leqi( acf, 'NotScaledCartesianBohr' ) .or. leqi(acf,'Bohr') ) then
       iscale = 0
@@ -59,14 +65,25 @@ contains
     endif
 
     ! Read atomic coordinates and species
-    ios = 0
-    if ( fdf_block_qmmm( 'AtomicCoordinatesAndAtomicSpecies', iunit ) ) then
+    if ( fdf_block( 'AtomicCoordinatesAndAtomicSpecies', bfdf ) ) then
+
       do iat = 1, na_qm
-        read( iunit, *, iostat = ios ) qm_atoms(iat)%r(1), qm_atoms(iat)%r(2), &
-                                       qm_atoms(iat)%r(3), qm_atoms(iat)%spec
-        if ( ios /= 0 ) &
-          call die('qmmm_read: problem reading QM region coordinates.')
+        if (.not. fdf_bline(bfdf,pline)) &
+         call die('qmmm_read: ERROR in AtomicCoordinatesAndAtomicSpecies block')
+        if ( fdf_bnvalues(pline) < 3 ) &
+          call die( "qmmm_read: problem reading QM region coordinates." )
+
+        qm_atoms(iat)%r(1) = fdf_bvalues(pline,1)
+        qm_atoms(iat)%r(2) = fdf_bvalues(pline,2)
+        qm_atoms(iat)%r(3) = fdf_bvalues(pline,3)
+
+        if ( fdf_bnintegers(pline) < 1 ) &
+          call die( "qmmm_read: problem reading QM region species." )
+
+        qm_atoms(iat)%spec = fdf_bintegers(pline,1)
       enddo
+
+      call fdf_bclose( bfdf )
     else
       call die( "qmmm_read: You must specify the atomic coordinates." )
     endif
@@ -83,18 +100,24 @@ contains
     ! Read the atomic labels
     nullify( atnum )
     call re_alloc( atnum, 1, nesp, 'atnum', 'read_qm')
-    if ( fdf_block_qmmm( 'ChemicalSpeciesLabel', iunit ) ) then
+    if ( fdf_block( 'ChemicalSpeciesLabel', bfdf ) ) then
       do iat = 1, nesp
-        read( iunit, *, iostat = ios) isp, atnum(iat), atsym(iat)
+        if (.not. fdf_bline(bfdf,pline)) &
+         call die('qmmm_read: ERROR in ChemicalSpeciesLabel block')
 
-        if ( ios /= 0 ) then
-          call de_alloc( atnum, 'atnum', 'read_qm')
-          call die('qmmm_read: problem reading QM region species labels.')
-        endif
+        if ( fdf_bnintegers(pline) < 2 ) &
+          call die( "qmmm_read: problem reading QM species info." )
+        if ( fdf_bnnames(pline) < 1 ) &
+          call die( "qmmm_read: problem reading QM species name." )
+
+        isp        = fdf_bintegers(pline,1)
+        atnum(iat) = fdf_bintegers(pline,2)
+        atsym(iat) = trim(fdf_bnames(pline,1))
 
         ! change sign of atnum if there are ghost atoms
         if ( atnum(iat) < 0) atnum(iat) = - atnum(iat)
       enddo
+      call fdf_bclose( bfdf )
     else
       call de_alloc( atnum, 'atnum', 'read_qm')
       call die("qmmm_read: You must specify the atomic labels.")
@@ -116,7 +139,7 @@ contains
 
     ! Calculates the total number of electrons
     charnet = 0.0_dp
-    charnet = fdf_double( 'NetCharge', charnet )
+    charnet = fdf_get( 'NetCharge', charnet )
     charge  = int( charnet )
 
     nelec = 0

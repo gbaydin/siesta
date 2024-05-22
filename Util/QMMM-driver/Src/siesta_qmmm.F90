@@ -23,7 +23,8 @@ program SIESTA_QMMM
   !! Modules that come from SIESTA.
   use alloc               , only : re_alloc, de_alloc
   use atomlist            , only : amass, iza
-  use fdf                 , only : fdf_shutdown, fdf_get, fdf_deprecated
+  use fdf                 , only : fdf_shutdown, fdf_get, fdf_deprecated, &
+                                   fdf_defined
   use files               , only : slabel
   use qmmm_fsiesta        , only : siesta_units, siesta_quit, create_fifos, &
                                    siesta_send_coordinates, &
@@ -36,7 +37,7 @@ program SIESTA_QMMM
   use m_steps             , only : inicoor, fincoor, istp, final
   use m_stress            , only : cstress, kin_stress, mstress, tstress, stress
   use m_timestamp         , only : timestamp
-  use parallel            , only : Node, IOnode, Nodes
+  use parallel            , only : IOnode
   use precision           , only : dp
   use siesta_geom         , only : na_u, ucell, vcell, xa, va, isa, &
                                    volume_of_some_cell
@@ -49,6 +50,7 @@ program SIESTA_QMMM
   use zmatrix             , only : lUseZmatrix, iofaZmat, &
                                    CartesianForce_to_ZmatForce
 #ifdef MPI
+  use parallel            , only : Node, Nodes
   use mpi_siesta          , only : MPI_Comm_World, MPI_Init, MPI_Comm_Rank, &
                                    MPI_Comm_Size, MPI_Finalize
 #endif
@@ -65,7 +67,6 @@ program SIESTA_QMMM
                                    get_numlink, allocate_link_arrays, &
                                    deallocate_link_arrays
   use m_libsiesta_init    , only : libsiesta_init
-  use m_qmmm_fdf          , only : fdf_block_qmmm
   use mm_assign_m         , only : mm_assign, mm_atom_to_species
   use mm_ene_frc          , only : mm_ene_fce, mm_dealloc
   use mm_topology         , only : fftopology, atom_connect_t, mm_atom_t, &
@@ -95,7 +96,7 @@ program SIESTA_QMMM
   implicit none
 
   ! General variables.
-  integer  :: i, ia, istep, ix, j, jx, nspec, step, iunit
+  integer  :: i, ia, istep, ix, j, jx, nspec, step
   logical  :: foundxv, relaxd, has_qm, has_mm
   real(dp) :: alat
 
@@ -311,7 +312,7 @@ program SIESTA_QMMM
   nfree = natot ; step = 0; nstepconstr = 0
   constropt = .false.; free = .false.; foundvat = .false.
 
-  constropt = fdf_block_qmmm( 'ConstrainedOpt', iunit )
+  constropt = fdf_defined( 'ConstrainedOpt' )
   free      = fdf_get( 'FreeEnergy'    , .false.   )
   writeipl  = fdf_get( 'WriteIniParLas', .false. )
 
