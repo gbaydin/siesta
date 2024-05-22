@@ -7,6 +7,7 @@ module mm_assign_m
 
   implicit none
   public :: mm_assign
+  public :: mm_atom_to_species
 
   private
   integer, parameter :: MAX_NUM_RES = 20000
@@ -1508,4 +1509,76 @@ contains
     enddo
     call io_close( ui )
   end subroutine amber_union_parms
+
+
+  subroutine mm_atom_to_species( na_qm, na_mm, na_link, nspec, mm_atoms, isa )
+    !! Stores the different MM atom types into the ISA array; useful for the
+    !! XV file printing. It also outputs the different MM atom types found.
+
+    implicit none
+    integer        , intent(in)    :: na_qm
+      !! Number of QM atoms.
+    integer        , intent(in)    :: na_mm
+      !! Number of MM atoms.
+    integer        , intent(in)    :: na_link
+      !! Number of Link atoms.
+    integer        , intent(in)    :: nspec
+      !! Number of QM atom species.
+    type(mm_atom_t), intent(in)    :: mm_atoms(na_mm)
+      !! Data structure with the MM atoms information.
+    integer        , intent(inout) :: isa(na_qm+na_mm+na_link)
+      !! Array containing the species index.
+
+    integer :: ia, itype, ntype
+    logical :: found_type
+    character(len=4), allocatable :: at_type(:)
+
+    if ( na_mm < 1 ) return
+    allocate( at_type(na_mm) )
+    at_type = 'XXXX'
+
+    ntype = 1
+    do ia = 1, na_mm
+
+      found_type = .false.
+      do itype = 1, ntype
+        if ( trim(mm_atoms(ia)%attype) == trim(at_type(itype)) ) then
+          found_type = .true.
+          exit
+        endif
+      enddo
+      if ( found_type ) cycle
+
+      ! If we found a new type we haven't previously stored.
+      at_type(ntype) = mm_atoms(ia)%attype
+      ntype = ntype +1
+    enddo
+    ntype = ntype -1
+
+    ! Now we transpose this data into the ISA array.
+    do ia = 1, na_mm
+      do itype = 1, ntype
+        if ( trim(mm_atoms(ia)%attype) == trim(at_type(itype)) ) exit
+      enddo
+      isa(na_qm+ia) = nspec + itype
+    enddo
+
+    ! Finally, we print the info to output.
+    write(6,'(a)') " "
+    write(6,'(a41,I3)') "Number of different MM atom types found: ", ntype
+    do itype = 1, ntype
+      write(6,'(a5,i3,a3,a4)') "Type ", itype, " - ", at_type(itype)
+    enddo
+    write(6,'(a)') " "
+
+    deallocate( at_type )
+
+    ! In the case of link atoms, we just assign the last possible type.
+    if ( na_link < 1 ) return
+    do ia = 1, na_link
+      isa(na_qm+na_mm+ia) = nspec + ntype +1
+    enddo
+
+  end subroutine mm_atom_to_species
+
 end module mm_assign_m

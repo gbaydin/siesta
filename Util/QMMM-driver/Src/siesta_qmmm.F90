@@ -66,7 +66,7 @@ program SIESTA_QMMM
                                    deallocate_link_arrays
   use m_libsiesta_init    , only : libsiesta_init
   use m_qmmm_fdf          , only : fdf_block_qmmm
-  use mm_assign_m         , only : mm_assign
+  use mm_assign_m         , only : mm_assign, mm_atom_to_species
   use mm_ene_frc          , only : mm_ene_fce, mm_dealloc
   use mm_topology         , only : fftopology, atom_connect_t, mm_atom_t, &
                                    qm_atom_t
@@ -361,6 +361,7 @@ program SIESTA_QMMM
 
   ! Initialize missing stuff needed for Siesta-embedded routines.
   call libsiesta_init( na_qm, na_mm, numlink, qm_atoms, mm_atoms, link_atoms )
+  call mm_atom_to_species( na_qm, na_mm, numlink, nspec, mm_atoms, isa )
 
   if ( natot /= na_u-numlink ) then
     write(*,*)'natot= '  , natot
