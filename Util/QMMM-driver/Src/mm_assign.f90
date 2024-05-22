@@ -1567,7 +1567,9 @@ contains
     write(6,'(a)') " "
     write(6,'(a41,I3)') "Number of different MM atom types found: ", ntype
     do itype = 1, ntype
-      write(6,'(a5,i3,a3,a4)') "Type ", itype, " - ", at_type(itype)
+      write(6,'(a5,i3,a11,i3,a4,a4)') &
+        "Type ", itype, " (species: ", nspec+itype, ") - ", &
+        at_type(itype)
     enddo
     write(6,'(a)') " "
 
