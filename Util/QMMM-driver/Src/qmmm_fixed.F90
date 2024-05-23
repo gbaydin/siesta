@@ -65,13 +65,15 @@ contains
 
   subroutine qmmm_fixed1( na_qm, na_mm, natot, nroaa, blocklist, mm_atoms, wat )
     !! Reads the constrained atom block.
-    use alloc     , only : re_alloc, de_alloc
-    use functions , only : dist2_v2
-    use m_qmmm_fdf, only : fdf_block_qmmm
-    use mm_topology,only : mm_atom_t
-    use precision , only : dp
-    use sys       , only : die
-    use units     , only : Ang
+    use alloc      , only : re_alloc, de_alloc
+    use fdf        , only : block_fdf, parsed_line
+    use fdf        , only : fdf_block, fdf_bline, fdf_bintegers,&
+                            fdf_bvalues, fdf_bnames, fdf_bclose
+    use functions  , only : dist2_v2
+    use mm_topology, only : mm_atom_t
+    use precision  , only : dp
+    use sys        , only : die
+    use units      , only : Ang
 
     implicit none
     integer         , intent(in)  :: na_qm
@@ -89,8 +91,7 @@ contains
     integer         , intent(out) :: blocklist(natot)
       !! The list of "blocked" (i.e. constrained) atoms.
 
-    integer          :: itype, icont, iunit, ios, nt, aa, iat, ires, &
-                        ncon(4), type(4)
+    integer          :: itype, icont, nt, aa, iat, ires, ncon(4), ctype(4)
     real(dp)         :: cut, cqm(3), mdist, dist, dist2
     character(len=1) :: ch1, exp
     character(len=4) :: ch4
@@ -98,46 +99,56 @@ contains
     integer , pointer :: con1(:,:), con2(:,:)
     real(dp), pointer :: r_bak(:,:)
 
+    type(block_fdf)            :: bfdf
+    type(parsed_line), pointer :: pline
+
+    ! These first are just to avoid warnings.
+    cut = 0.0_dp; aa = 0
+
+
     wat          = .false.
     blocklist(:) = 0
 
     ! Reads the 'PositionConstraints' block. Returns if not found.
-    if ( .not. fdf_block_qmmm('PositionConstraints', iunit) ) return
+    if ( .not. fdf_block('ConstrainedOpt',bfdf) ) return
     write(6,'(/,a)') 'fixed: reading "PositionConstraints" block'
+
+    if ( .not. fdf_bline(bfdf,pline) ) then
+      write(6,'(A)') "fixed: No constraints found."
+      call fdf_bclose( bfdf )
+      return
+    endif
+
+    nt = fdf_bintegers(pline, 1)
 
     nullify( con1, con2 )
     call re_alloc( con1, 1, 4, 1, natot, 'con1', 'qmmm_fixed1' )
     call re_alloc( con2, 1, 4, 1, natot, 'con2', 'qmmm_fixed1' )
 
-    read( iunit, '(A)', advance = 'no', iostat = ios ) exp
-    call check_ios( ios )
-    if ( exp == '%' ) return
-
-    read( iunit, *, iostat = ios ) exp, nt
-    call check_ios( ios )
-
     do itype = 1, nt
-      read( iunit, *, iostat = ios ) exp, type(itype)
-      call check_ios( ios )
+      if ( .not. fdf_bline(bfdf,pline) ) &
+        call die('fixed: Error reading constraint type.')
+      ctype(itype) = fdf_bintegers(pline, 1)
 
-      if ( (na_mm == 0) .and. (type(itype) > 1) ) &
+      if ( (na_mm == 0) .and. (ctype(itype) > 1) ) &
         call die('fixed: constrained type for only QM atoms must be only 1.')
 
-      if ( type(itype) <= 2 ) then
+      if ( ctype(itype) <= 2 ) then
         icont = 1
 
         do while (.true.)
           if ( icont > natot ) &
-            call die('fixed: sets of constraints must not exceed natot-')
+            call die('fixed: sets of constraints must not exceed natot.')
 
-          read( iunit, '(A)', advance = 'no', iostat = ios ) exp
-          call check_ios( ios )
+          if ( .not. fdf_bline(bfdf,pline) ) &
+            call die('fixed: Error reading constraint type 2.')
+
+          exp = trim(fdf_bnames(pline,1))
 
           if ( (exp == 'f') .or. (exp == 'F') .or. (exp == 'p') .or. &
                 (exp == 'P') ) then
-            read( iunit, *, iostat = ios ) exp, con1(itype,icont), &
-                                           exp, con2(itype,icont)
-            call check_ios( ios )
+            con1(itype,icont) = fdf_bintegers(pline,1)
+            con2(itype,icont) = fdf_bintegers(pline,2)
             icont = icont +1
           else
             exit
@@ -153,21 +164,24 @@ contains
             call die( 'fixed: sets of constraints must be defined in the '//&
                       ' correct order.')
         enddo
-      elseif ( type(itype) == 6 ) then
-        read( iunit, *, iostat = ios ) exp, aa
-        call check_ios( ios )
-        read( iunit, *, iostat = ios ) exp, cut
-        call check_ios( ios )
+      elseif ( ctype(itype) == 6 ) then
+        if ( .not. fdf_bline(bfdf,pline) ) &
+          call die('fixed: Error reading constraint type 6.')
+        aa = fdf_bintegers(pline,1)
+        if ( .not. fdf_bline(bfdf,pline) ) &
+          call die('fixed: Error reading constraint type 6.')
+        cut = fdf_bvalues(pline,1)
 
-      elseif ( (type(itype) < -2) .or. (type(itype) > 7) ) then
+      elseif ( (ctype(itype) < -2) .or. (ctype(itype) > 7) ) then
         call die('fixed: Wrong type of constraint')
 
       endif !type
     enddo   !nt
+    call fdf_bclose( bfdf )
 
     ! Blocklist assignation
     do itype = 1, nt
-      select case ( type(itype) )
+      select case ( ctype(itype) )
       case (1)
         do icont = 1, ncon(itype)
           if ( con2(itype,icont) > natot ) &
@@ -415,14 +429,4 @@ contains
 
     call de_alloc( cfa, 'cfa', 'add_siesta_qmmm_ntcon' )
   end subroutine add_siesta_qmmm_ntcon
-
-  subroutine check_ios( ios )
-    use sys, only : die
-    implicit none
-    integer, intent(in) :: ios
-      !! The read/write iostat.
-
-    if ( ios /= 0 ) &
-      call die( 'fixed: Problem reading "PositionConstraints" block' )
-  end subroutine check_ios
 end module qmmm_constraints

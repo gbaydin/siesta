@@ -7,9 +7,8 @@ contains
   subroutine qmmm_reinit( sname )
     !! Initializes the data reading for SIESTA, setting the system label for
     !! the QMMM driver.
-    use fdf         , only : fdf_init, fdf_string, fdf_set_unit_handler
+    use fdf         , only : fdf_init, fdf_set_unit_handler, fdf_get
     use files       , only : slabel, label_length
-    use m_qmmm_fdf  , only : chrlen_qmmm
     use precision   , only : dp
     use parallel    , only : Node
     use qmmm_files_m, only : qmmm_files
@@ -70,9 +69,8 @@ contains
         read( lun, iostat = ios, fmt = '(a)' ) line
         if ( ios /= 0 ) exit
 
-        call chrlen_qmmm( line, 0, length )
-
-        if ( length /= 0 ) then
+        length = len_trim( line )
+        if ( length > 0 ) then
           write( 6, '(a)' ) line(1:length)
 
           if ( .not. debug_input ) write( lun_tmp, '(a)' ) line(1:length)
@@ -96,7 +94,7 @@ contains
 
       ! Defile Name of the system ...
       sname_default = 'SiestaSystem'
-      sname = fdf_string( 'SystemName', sname_default )
+      sname = fdf_get( 'SystemName', sname_default )
 
       write( 6, '(/a,71(1h-))' ) 'qmmm_reinit: '
       write( 6, '(a,a)' ) 'qmmm_reinit: System Name: ', trim(sname)
@@ -104,7 +102,7 @@ contains
 
       ! Defile System Label (short name to label files) ...
       slabel_default = 'siesta'
-      slabel = fdf_string( 'SystemLabel', slabel_default )
+      slabel = fdf_get( 'SystemLabel', slabel_default )
       write( 6, '(a,a)' ) 'qmmm_reinit: System Label: ', slabel
       write( 6, '(a,71(1h-))' ) 'qmmm_reinit: '
     endif

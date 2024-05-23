@@ -24,8 +24,10 @@ contains
     !! Assigns MM parameters.
     use fdf       , only : fdf_boolean
     use graphite_m, only : find_graphite_layers
-    use m_qmmm_fdf, only : fdf_block_qmmm
     use fdf       , only : fdf_get, fdf_deprecated
+    use fdf       , only : block_fdf, parsed_line
+    use fdf       , only : fdf_block, fdf_bline, fdf_bintegers,&
+                           fdf_bnames, fdf_bvalues, fdf_bclose
     use qmmm_pbc  , only : get_lattice_type
     use sys       , only : die
     use units     , only : Ang
@@ -64,8 +66,7 @@ contains
 
     character(len=1) :: ch1
     character(len=4) :: ch4
-    integer          :: iat, jat, ios, idumm, ires, jres, nres, iconn, &
-                        iunit, ncon, ivec
+    integer          :: iat, jat, ires, jres, nres, iconn, ncon, ivec
     logical          :: foundamber, debug
     real(dp)         :: rcut, xmin, xmax
     character(len=4), allocatable :: resname(:), atnamea(:,:), attypea(:,:), &
@@ -74,12 +75,15 @@ contains
                                      con2(:,:), atxres(:) , atomsxaa(:), &
                                      resnum(:)
 
+    type(block_fdf)            :: bfdf
+    type(parsed_line), pointer :: pline
+
     ! Externals
     real(dp) , external :: volcel
 
     ! Initialize variables.
     nroaa = 0
-    sfc   = 2.0_dp ; ncon   = 0 ; ios   = 0
+    sfc   = 2.0_dp ; ncon   = 0
 
     rcut_mm = 100.0_dp  ; rcut_qmmm  = 100.0_dp
     rcut_qm = 1.E-06_dp ; radbloqmmm = 100.0_dp
@@ -95,14 +99,19 @@ contains
 
     ! Read MM coordinates by atom
     allocate( resnum(na_mm) )
-    if ( fdf_block_qmmm('SolventInput',iunit) ) then
+    if ( fdf_block('SolventInput',bfdf) ) then
       do iat = 1, na_mm
-        read( iunit, iostat = ios, fmt = '(A4,I7,2x,A4,A4,A,I4,4x,3f8.3)' ) &
-          ch4, idumm, mm_atoms(iat)%atname, mm_atoms(iat)%aaname, ch1, &
-          resnum(iat), mm_atoms(iat)%r(1:3)
-        if ( ios /= 0 ) &
+        if (.not. fdf_bline(bfdf,pline)) &
           call die( 'mm_assign: Problem while reading MM coordinates.')
+
+        ! We do need a regular read. If not, atomnames that have a # will
+        ! be parsed as comments. And in any case, since we are following the PDB
+        ! format, it should be character-centric and not token-centric.
+        read( pline%line, fmt = '(A4,I7,2x,A4,A4,A,I4,4x,3f8.3)' ) &
+              ch4, jat, mm_atoms(iat)%atname, mm_atoms(iat)%aaname, ch1, &
+              resnum(iat), mm_atoms(iat)%r(1:3)
       enddo
+      call fdf_bclose( bfdf )
     else
       write( 6, "(a)" ) 'mm_assign: SolventInput block not found.'
       call die( "mm_assign: You must specify the MM atom coordinates." )
@@ -116,13 +125,12 @@ contains
     ! Read cutoff radii for different sections of the code.
 
     call fdf_deprecated('CutoffRadius', 'X.Cutoff')
-    if ( fdf_block_qmmm( 'CutOffRadius', iunit ) ) then
-      read( iunit, *, iostat = ios ) ch1, rcut_qm
-      read( iunit, *, iostat = ios ) ch1, rcut_qmmm
-      read( iunit, *, iostat = ios ) ch1, rcut_mm
-      read( iunit, *, iostat = ios ) ch1, radbloqmmm
-
-      if ( ios /= 0 ) call die( "mm_assign: Problems reading cut-off radii." )
+    if ( fdf_block( 'CutOffRadius', bfdf ) ) then
+      if ( fdf_bline(bfdf,pline) ) rcut_qm    = fdf_bvalues(pline, 1)
+      if ( fdf_bline(bfdf,pline) ) rcut_qmmm  = fdf_bvalues(pline, 1)
+      if ( fdf_bline(bfdf,pline) ) rcut_mm    = fdf_bvalues(pline, 1)
+      if ( fdf_bline(bfdf,pline) ) radbloqmmm = fdf_bvalues(pline, 1)
+      call fdf_bclose( bfdf )
     endif
     rcut_qm    = fdf_get( 'QMMM.DensityCut', rcut_qm   , 'Bohr' )
     rcut_mm    = fdf_get( 'MM.Cutoff'   , rcut_mm   , 'Ang' )
@@ -170,23 +178,15 @@ contains
 
     ! Read QM atom types
     if ( na_qm /= 0 ) then
-      if ( fdf_block_qmmm( 'SoluteAtomTypes', iunit ) ) then
-        do iat = 1, na_qm +1
-          read( iunit, *, iostat = ios ) ch4
-          if ( ios /= 0 ) &
-            call die( "mm_assign: Problems reading QM atom types." )
-
-          ch1 = ch4(1:1)
-
-          if ( iat == na_qm+1 ) then
-            if ( ch1 == '%' ) exit
-            call die( 'mm_assign: More QM atom types than na_qm.' )
-          endif
-          if ( ch1 == '%' ) &
-            call die( 'mm_assign: Less QM atom types than na_qm.' )
+      if ( fdf_block( 'SoluteAtomTypes', bfdf ) ) then
+        do iat = 1, na_qm
+          if (.not. fdf_bline(bfdf,pline)) &
+            call die( 'mm_assign: Not enough QM atom types.')
+          read( pline%line, * ) ch4
 
           qm_atoms(iat)%attype = ch4
         enddo
+        call fdf_bclose( bfdf )
       else
         write( 6, "(a)" ) 'mm_assign: SoluteAtomTypes block not found.'
         call die('mm_assign: You must specify QM atom types.')
@@ -201,24 +201,19 @@ contains
 
     ! External solvent connectivity block
     allocate( con2(2, MAX_CONNEC) )
-    if ( fdf_block_qmmm( 'SolventConnectivity', iunit ) ) then
+    if ( fdf_block( 'SolventConnectivity', bfdf ) ) then
       iconn = 1
 
-      do while (.true.)
+      do while ( fdf_bline(bfdf,pline) )
         if ( iconn > MAX_CONNEC ) &
           call die('mm_assign: Amount of MM connectivities > MAX_CONNEC.')
 
-        read( iunit, '(a)', advance = 'no', iostat = ios ) ch1
-        if ( ios /= 0 ) &
-          call die( "mm_assign: Problems reading MM connectivities." )
-        if ( ch1 == '%' ) exit
-
-        read( iunit, '(a)', advance = 'no', iostat = ios ) ch1, con2(1:2,iconn)
-        if ( ios /= 0 ) &
-          call die( "mm_assign: Problems reading MM connectivities." )
+        con2(1,iconn) = fdf_bintegers(pline, 1)
+        con2(2,iconn) = fdf_bintegers(pline, 2)
 
         iconn = iconn +1
       enddo
+      call fdf_bclose( bfdf )
 
       ncon = iconn -1
 

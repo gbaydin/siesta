@@ -59,10 +59,12 @@ contains
 
   subroutine read_custom_efield( elefield, custom_found, ts_found )
     !! Reads an arbitrary external field.
-    use m_qmmm_fdf, only : fdf_block_qmmm
-    use mm_units  , only : kcal_mol_eV
-    use precision , only : dp
-    use sys       , only : die
+    use fdf      , only : block_fdf, parsed_line
+    use fdf      , only : fdf_block, fdf_bline, fdf_bintegers,&
+                          fdf_bvalues, fdf_bnames, fdf_bclose
+    use mm_units , only : kcal_mol_eV
+    use precision, only : dp
+    use sys      , only : die
 
     implicit none
     real(dp), intent(inout) :: elefield(3)
@@ -72,16 +74,27 @@ contains
     logical , intent(in)    :: ts_found
       !! Whether we already found a transiesta potential.
 
-    integer          :: iunit
     character(len=1) :: units
+    type(block_fdf)            :: bfdf
+    type(parsed_line), pointer :: pline
 
-    if ( fdf_block_qmmm( 'ExternalElectricField', iunit ) ) then
+    if ( fdf_block( 'ExternalElectricField', bfdf ) ) then
       if ( ts_found ) &
         write(*,*) 'WARNING: Using a custom electric field will override '//&
                    'the field coming from a transiesta potential.'
       elefield(:) = 0.0_dp
 
-      read(iunit,*) elefield(1:3), units
+      if ( .not. fdf_bline(bfdf,pline) ) then
+        write(6,'(A)') "qmmm elecfield: No electric field value found."
+        call fdf_bclose( bfdf )
+        return
+      endif
+
+      elefield(1) = fdf_bvalues(pline, 1)
+      elefield(2) = fdf_bvalues(pline, 2)
+      elefield(3) = fdf_bvalues(pline, 3)
+      units       = trim(fdf_bnames(pline, 1))
+      call fdf_bclose( bfdf )
 
       if ( units /= 'V' ) &
         call die('qmmm elecfield: EField units must be V/Ang')
@@ -99,8 +112,7 @@ contains
 
   subroutine read_transiesta_field( elefield, found_ts, ucell )
     !! Reads an arbitrary external field.
-    use fdf       , only : fdf_physical, fdf_integer, fdf_string
-    use m_qmmm_fdf, only : leqi
+    use fdf       , only : fdf_get, leqi
     use mm_units  , only : kcal_mol_eV
     use precision , only : dp
     use sys       , only : die
@@ -121,12 +133,12 @@ contains
     potential = 0.0_dp
     found_ts  = .false.
 
-    solv_method = fdf_string( 'SolutionMethod', 'diagon' )
+    solv_method = fdf_get( 'SolutionMethod', 'diagon' )
 
     if ( .not. leqi(solv_method, 'transiesta') ) return
 
-    potential     = fdf_physical('TS.Voltage', potential, 'eV')
-    divide_vector = fdf_integer('QMMM.ElectrodeCellVector', 3)
+    potential     = fdf_get('TS.Voltage', potential, 'eV')
+    divide_vector = fdf_get('QMMM.ElectrodeCellVector', 3)
     found_ts      = .true.
 
     do icrd = 1, 3

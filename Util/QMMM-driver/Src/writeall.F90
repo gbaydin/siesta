@@ -305,10 +305,9 @@ contains
   subroutine write_siesta_input( siestaslabel, na_qm, qm_atoms, coulombtype, &
                                  rcut_qmmm, rcut_density, rcut_ew )
     !! Writes an additional fdf for SIESTA to read as an interface.
-    use fdf                , only : fdf_deprecated, fdf_get
+    use fdf                , only : fdf_deprecated, fdf_get, leqi
     use linkatoms          , only : numlink, link_atoms, &
                                     num_resonances, resonance
-    use m_qmmm_fdf         , only : chrlen_qmmm, leqi
     use mm_topology        , only : qm_atom_t
     use precision          , only : dp
     use sys                , only : die
@@ -356,7 +355,7 @@ contains
       read( iunit, fmt = '(a)', iostat = ios ) line(iline)
       if ( ios /= 0 ) exit
 
-      call chrlen_qmmm( line(iline), 0, length(iline) )
+      length(iline) = len_trim( line(iline) )
       if ( length(iline) /= 0 ) iline = iline +1
     enddo
 

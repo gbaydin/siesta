@@ -37,10 +37,12 @@ contains
 
   subroutine restr_read( nsteprestr, restrlog, nrestr_out )
     !! This subroutine reads the system harmonic restraints.
-    use fdf       , only : fdf_string
-    use m_qmmm_fdf, only : fdf_block_qmmm
-    use precision , only : dp
-    use sys       , only : die
+    use fdf      , only : fdf_get
+    use fdf      , only : block_fdf, parsed_line
+    use fdf      , only : fdf_block, fdf_bline, fdf_bintegers,&
+                          fdf_bvalues, fdf_bclose
+    use precision, only : dp
+    use sys      , only : die
 
     implicit none
     integer, intent(out)   :: nsteprestr
@@ -52,43 +54,40 @@ contains
     integer, intent(out)   :: nrestr_out
       !! The total number of restraints present.
 
-    integer            :: irs, junit, iunit, irestr, ios, iline
+    integer            :: irs, junit, irestr, ios, iline
     logical            :: found
     real(dp)           :: dummyr
-    character(len=1)   :: exp
     character(len=224) :: slabel
     character(len=255) :: fname
 
     ! Externals
     external           :: io_assign, io_close
 
+    type(block_fdf)            :: bfdf
+    type(parsed_line), pointer :: pline
+
     found = .false.
 
     ! Read input variables
-    if ( .not. fdf_block_qmmm('ConstrainedOpt',iunit) ) &
+    if ( .not. fdf_block('ConstrainedOpt',bfdf) ) &
       call die('restr_read: You must specify the ConstraindeOpt block')
 
-    ios = 0
-    read( iunit, fmt = '(A1)', advance = 'no', iostat = ios ) exp
-    if ( ios /= 0 ) &
-      call die( 'restr_read: Problem while reading ConstrainedOpt block.' )
-    if ( exp == '%' ) then
+    if ( .not. fdf_bline(bfdf,pline) ) then
       write( 6, * ) "WARNING: ConstrainedOpt block found, but no restraints."
       restrlog   = .false.
       nsteprestr = 0
+      call fdf_bclose( bfdf )
       return
     endif
 
-    read( iunit, *, iostat = ios ) exp, nrestr
-    if ( ios /= 0 ) &
-      call die( 'restr_read: Problem while reading ConstrainedOpt block.' )
+    nrestr = fdf_bintegers(pline, 1)
     if ( nrestr > 20 ) &
       call die('restr_read: nrestr must be lower than 20')
     nrestr_out = nrestr
 
-    read( iunit, *, iostat = ios ) exp, nsteprestr
-    if ( ios /= 0 ) &
-      call die( 'restr_read: Problem while reading ConstrainedOpt block.' )
+    if ( .not. fdf_bline(bfdf,pline) ) &
+      write( 6, * ) "restr_read: Problem while reading ConstrainedOpt block."
+    nsteprestr = fdf_bintegers(pline, 1)
 
     if ( nsteprestr == 0 ) then
       call die('restr_read: nsteprestr must be larger than 0')
@@ -97,77 +96,82 @@ contains
     endif
 
     do irestr = 1, nrestr
-      read( iunit, *, iostat = ios ) exp, typerestr(irestr)
-      if ( ios /= 0 ) &
-        call die( 'restr_read: Problem while reading ConstrainedOpt block.' )
-      read( iunit, *, iostat = ios ) exp, kforce(irestr)
-      if ( ios /= 0 ) &
-        call die( 'restr_read: Problem while reading ConstrainedOpt block.' )
+      if ( .not. fdf_bline(bfdf,pline) ) &
+        write( 6, * ) "restr_read: Problem while reading ConstrainedOpt block."
+      typerestr(irestr) = fdf_bintegers(pline, 1)
 
+      if ( .not. fdf_bline(bfdf,pline) ) &
+        write( 6, * ) "restr_read: Problem while reading ConstrainedOpt block."
+      kforce(irestr) = fdf_bvalues(pline, 1)
+
+      if ( .not. fdf_bline(bfdf,pline) ) &
+        write( 6, * ) "restr_read: Problem while reading ConstrainedOpt block."
       if ( irestr == 1 ) then
-        read( iunit, *, iostat = ios ) exp, r_ini, exp, r_fin
+        r_ini = fdf_bvalues(pline, 1)
+        r_fin = fdf_bvalues(pline, 2)
       else
-        read( iunit, *, iostat = ios ) exp, r0(irestr)
+        r0(irestr) = fdf_bvalues(pline, 1)
       endif
-      if ( ios /= 0 ) &
-        call die( 'restr_read: Problem while reading ConstrainedOpt block.' )
 
       irs = 0
+      if ( .not. fdf_bline(bfdf,pline) ) &
+        write( 6, * ) "restr_read: Problem while reading ConstrainedOpt block."
       select case( typerestr(irestr) )
       case (1,4,5)
-        read( iunit, *, iostat = ios ) exp,       &
-          atmsrestr(irestr,1), atmsrestr(irestr,2), &
-          atmsrestr(irestr,3), atmsrestr(irestr,4)
+        atmsrestr(irestr,1) = fdf_bintegers(pline, 1)
+        atmsrestr(irestr,2) = fdf_bintegers(pline, 2)
+        atmsrestr(irestr,3) = fdf_bintegers(pline, 3)
+        atmsrestr(irestr,4) = fdf_bintegers(pline, 4)
 
       case (2)
-        read( iunit, *, iostat = ios ) exp, &
-          atmsrestr(irestr,1), atmsrestr(irestr,2)
+        atmsrestr(irestr,1) = fdf_bintegers(pline, 1)
+        atmsrestr(irestr,2) = fdf_bintegers(pline, 2)
 
       case (3)
-        read( iunit, *, iostat = ios ) exp,       &
-          atmsrestr(irestr,1), atmsrestr(irestr,2), &
-          atmsrestr(irestr,3)
+        atmsrestr(irestr,1) = fdf_bintegers(pline, 1)
+        atmsrestr(irestr,2) = fdf_bintegers(pline, 2)
+        atmsrestr(irestr,3) = fdf_bintegers(pline, 3)
 
       case (6)
-        read( iunit, *, iostat = ios ) exp,       &
-          atmsrestr(irestr,1), atmsrestr(irestr,2), &
-          atmsrestr(irestr,3), atmsrestr(irestr,4), &
-          atmsrestr(irestr,5), atmsrestr(irestr,6), &
-          atmsrestr(irestr,7), atmsrestr(irestr,8)
+        atmsrestr(irestr,1) = fdf_bintegers(pline, 1)
+        atmsrestr(irestr,2) = fdf_bintegers(pline, 2)
+        atmsrestr(irestr,3) = fdf_bintegers(pline, 3)
+        atmsrestr(irestr,4) = fdf_bintegers(pline, 4)
+        atmsrestr(irestr,5) = fdf_bintegers(pline, 5)
+        atmsrestr(irestr,6) = fdf_bintegers(pline, 6)
+        atmsrestr(irestr,7) = fdf_bintegers(pline, 7)
+        atmsrestr(irestr,8) = fdf_bintegers(pline, 8)
 
       case (7)
-        read( iunit, *, iostat = ios ) exp,       &
-          atmsrestr(irestr,1), atmsrestr(irestr,2), &
-          atmsrestr(irestr,3), atmsrestr(irestr,4), &
-          atmsrestr(irestr,5)
+        atmsrestr(irestr,1) = fdf_bintegers(pline, 1)
+        atmsrestr(irestr,2) = fdf_bintegers(pline, 2)
+        atmsrestr(irestr,3) = fdf_bintegers(pline, 3)
+        atmsrestr(irestr,4) = fdf_bintegers(pline, 4)
+        atmsrestr(irestr,5) = fdf_bintegers(pline, 5)
 
       case (8)
-        read( iunit, *, iostat = ios ) exp, ndists(irestr)
+        ndists(irestr) = fdf_bintegers(pline, 1)
 
-        read( iunit, fmt = '(A1)', advance = 'no', iostat = ios ) exp
-        do irs = 1, ndists(irestr)-1
-          read( iunit, fmt = '(F5.2)', advance = 'no', iostat = ios ) &
-            coef(irestr,irs)
+        if ( .not. fdf_bline(bfdf,pline) ) &
+          write( 6, * ) "restr_read: Problem while reading Contrained coefs."
+        do irs = 1, ndists(irestr)
+          coef(irestr,irs) = fdf_bvalues(pline, irs)
         enddo
-        read( iunit, *, iostat = ios ) coef(irestr,ndists(irestr))
 
-        read( iunit, fmt = '(A1)', advance = 'no', iostat = ios ) exp
-        do irs = 1, 2*ndists(irestr)-1
-          read( iunit, fmt = '(I6)', advance = 'no', iostat = ios ) &
-            atmsrestr(irestr,irs)
+        if ( .not. fdf_bline(bfdf,pline) ) &
+          write( 6, * ) "restr_read: Problem while reading Contrained atoms."
+        do irs = 1, 2*ndists(irestr)
+            atmsrestr(irestr,irs)  = fdf_bintegers(pline, irs)
         enddo
-        read( iunit, *, iostat = ios ) &
-          atmsrestr(irestr,ndists(irestr)*2)
 
       case default
         call die( 'restr_read: Wrong restraint type.' )
       end select
-      if ( ios /= 0 ) &
-        call die( 'restr_read: Problem while reading ConstrainedOpt block.' )
 
       if ( irs > 20 ) &
         call die('restr_read: Number of atoms within must be lower than 20.')
     enddo
+    call fdf_bclose( bfdf )
 
     write(6,'(/,a)') 'restr_read: Doing a restrained optimization run.'
 
@@ -179,7 +183,7 @@ contains
     if ( abs(r_fin - r_ini) < 1.0e-14_dp ) nsteprestr = 0
 
     ! Reads from .rce of a former run.
-    slabel = fdf_string( 'SystemLabel', 'siesta' )
+    slabel = fdf_get( 'SystemLabel', 'siesta' )
     fname  = trim(slabel) // '.rce'
 
     inquire( file = fname, exist = found )
