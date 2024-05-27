@@ -224,7 +224,8 @@ SUBROUTINE copyFile( srcNode, srcFile, dstNode, dstFile, writeOption )
             mBuffers, mLines, nBuffers, nLines, two
 #ifdef MPI
   MPI_STATUS_TYPE :: MPIstatus
-  integer:: MPIerror, MPItag
+  integer :: MPIerror
+  integer :: MPItag = 0
 #endif
 
 ! Check whether source and destination are the same
