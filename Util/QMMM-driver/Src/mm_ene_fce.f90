@@ -981,7 +981,7 @@ contains
     allocate( pc_cos_kr(na_mm), pc_sin_kr(na_mm) )
 
     ! These units include a permitivity (epsilon) of 1.0.
-    unit_f = kcal_mol_eV * Ang * eV / ( 2.0_dp * pi2 * eps0 )
+    unit_f = kcal_mol_eV / ( 2.0_dp * pi2 * eps0 * Ang * eV )
 
     fel    = 0.0_dp
     flj    = 0.0_dp
