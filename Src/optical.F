@@ -108,8 +108,8 @@ C     Internal variables
       logical                     :: gamma
 
       real(dp)                    :: efermiloc
-      real(dp),        parameter  :: tiny = 1.0d-9
-      real(dp),        parameter  :: ediffmin = 1.0d-3
+      real(dp),        parameter  :: tiny = 1.0e-9_dp
+      real(dp),        parameter  :: ediffmin = 1.0e-3_dp
       real(dp), pointer           :: epsimg(:,:) => null()
       real(dp), pointer           :: ekloc(:) => null()
       real(dp), pointer           :: kopt(:,:) => null()
@@ -124,7 +124,7 @@ C     Internal variables
      &  fsum(2), f1, f2, inplane(3,2), kint(3),
      &  smooth, T, volcel, volume, xv(3), w,
      &  wmin, wmax, wi, wf, escissor, omega_p2(2),aux_p2(2)
-
+      real(dp) :: contrib
       character(len=label_length+7) :: filename
       character(len=label_length+15):: filename2
       character(len=10)             :: shape
@@ -171,7 +171,7 @@ C     unless otherwise requested
           nmeshk(ix)=1
         enddo 
         nk=1
-        dsp=0.0d0
+        dsp=0.0_dp
        endif
 
 C     If nk.ne.0
@@ -186,7 +186,7 @@ C     If nk.ne.0
           displ(ix) = dsp
         enddo
   
-        cutoff = 0.0d0
+        cutoff = 0.0_dp
 C    DSP, May 2010 call to kgridinit has been eliminated because
 C        the results are not coherent with those of kgrid
 c       call kgridinit( ucell, kscell,  displ, cutoff, nkopt )
@@ -207,9 +207,9 @@ C       Obtain the points and weigths for the kspace integration
         enddo
         call kgrid( ucell, kscell, displ, nkopt, kopt, wgthopt )
         ngamma=2
-        if (nkopt.eq.1 .and. abs(kopt(1,1)).lt.tiny .and.
-     .                  abs(kopt(2,1)).lt.tiny .and.
-     .                  abs(kopt(3,1)).lt.tiny) then
+        if (nkopt.eq.1 .and. abs(kopt(1,1)) < tiny .and.
+     .                  abs(kopt(2,1)) < tiny .and.
+     .                  abs(kopt(3,1)) < tiny) then
           gamma = .true.
           ngamma = 1
         endif
@@ -235,14 +235,14 @@ C     Check whether nkopt is greater than 0
 C       Total number of valence electrons in the unit cell
 ! (Taking into account net charge...)
         ntote_real = qtot
-        if ((nint(ntote_real) - ntote_real) .gt. 1.0e-6_dp) then
+        if ((nint(ntote_real) - ntote_real) > 1.0e-6_dp) then
            call die('Optical: Non-integer number of electrons')
         endif
         ntote = nint(ntote_real)
-        if (nbands.le.nint(ntote/2.0d0)) then 
+        if (nbands.le.nint(ntote/2.0_dp)) then 
           if (Node.eq.0) then
             write(6,'(/a,i5)') 
-     &        'Optical: You need include at least', nint(ntote/2.0d0)
+     &        'Optical: You need include at least', nint(ntote/2.0_dp)
             write(6,'(a)') 
      &        'Optical: bands for the occupied states,' 
             write(6,'(a)')
@@ -318,13 +318,13 @@ C     efield changes
       if ( option.eq.'polarized') then
 C       For a polarized field, the vector efield gives the direction
 C       of the electric field 
-        dmod = 0.0d0
+        dmod = 0.0_dp
         do ix = 1,3
           dmod = dmod + efield(ix)**2
         enddo 
-        if (dmod.gt.tiny) then 
+        if (dmod > tiny) then 
           do ix = 1,3 
-            efield(ix) = efield(ix)/dsqrt(dmod)
+            efield(ix) = efield(ix)/sqrt(dmod)
           enddo
         else
           call die('Optical: ERROR: zero electric field')
@@ -341,56 +341,56 @@ C       of the electric field
 C       For the unpolarized option we have to calculate two vectors
 C       perpendicular to the direcction of the vector efield ( which
 C       now stands for the propagation direction.
-        dmod = 0.0d0
+        dmod = 0.0_dp
         do ix = 1,3
           dmod = dmod + efield(ix)**2
         enddo 
-        if (dmod.gt.tiny) then 
+        if (dmod > tiny) then 
           do ix = 1,3 
-            efield(ix) = efield(ix)/dsqrt(dmod)
+            efield(ix) = efield(ix)/sqrt(dmod)
           enddo
         else
           call die('Optical: ERROR: no propagation direction given')
         endif
 
         do ix = 1,3
-          inplane(ix,1) = 0.0d0
-          inplane(ix,2) = 0.0d0
+          inplane(ix,1) = 0.0_dp
+          inplane(ix,2) = 0.0_dp
         enddo 
         do ix = 1,3
-          if (dabs(efield(ix)).lt.tiny) then 
-            inplane(ix,1) = 1.0d0
+          if (abs(efield(ix)) < tiny) then 
+            inplane(ix,1) = 1.0_dp
             goto 10
           endif
         enddo
-        dmod = 1.0d0
+        dmod = 1.0_dp
         do ix = 1,3
-          if (dabs(efield(ix)).lt.dmod) then 
-            dmod = dabs(efield(ix))
+          if (abs(efield(ix)) < dmod) then 
+            dmod = abs(efield(ix))
             ixmin = ix  
           endif
         enddo 
-        inplane(ixmin,1) = 1.0d0
+        inplane(ixmin,1) = 1.0_dp
         do ix = 1,3
           inplane(ix,1) = inplane(ix,1) - dmod*efield(ix)
         enddo 
-        dmod = 0.0d0
+        dmod = 0.0_dp
         do ix = 1,3
           dmod = dmod + inplane(ix,1)**2
         enddo
         do ix = 1,3
-          inplane(ix,1) = inplane(ix,1)/dsqrt(dmod)
+          inplane(ix,1) = inplane(ix,1)/sqrt(dmod)
         enddo
 10      continue    
         inplane(1,2) = inplane(2,1)*efield(3) - inplane(3,1)*efield(2)
         inplane(2,2) = inplane(3,1)*efield(1) - inplane(1,1)*efield(3)
         inplane(3,2) = inplane(1,1)*efield(2) - inplane(2,1)*efield(1)
-        dmod = 0.0d0
+        dmod = 0.0_dp
         do ix = 1,3
           dmod = dmod + inplane(ix,2)**2
         enddo
         do ix = 1,3
-          inplane(ix,2) = inplane(ix,2)/dsqrt(dmod)
+          inplane(ix,2) = inplane(ix,2)/sqrt(dmod)
         enddo
         if (Node.eq.0) then
           write(6,'(/a)')
@@ -443,8 +443,8 @@ C     Construction of the matrix elements of the scalar product n*r
      &                    lasto, lastkb, iphorb, iphKB, isa, numh,
      &                    listhptr, listh, efield, matrix, aux(1,1) )
         do io = 1,maxnh
-          aux(io,2) = 0.0d0
-          aux(io,3) = 0.0d0
+          aux(io,2) = 0.0_dp
+          aux(io,3) = 0.0_dp
         enddo
       elseif( option.eq.'unpolarized') then
         call phirphi_opt( nua, na, nuo, no, scell, xa, maxnh, lasto,
@@ -454,7 +454,7 @@ C     Construction of the matrix elements of the scalar product n*r
      &                    lastkb, iphorb, iphKB, isa, numh, listhptr,
      &                    listh, inplane(1,2), matrix, aux(1,2) )
         do io = 1,maxnh
-          aux(io,3) = 0.0d0
+          aux(io,3) = 0.0_dp
         enddo
       else
          do ix = 1 , 3
@@ -503,10 +503,10 @@ C         Copy eigenvalues to an auxiliary array
           enddo
 
 C         Apply scissor operator if required
-          if (escissor.gt.0.0d0) then
-            efermiloc = efermiloc + 0.5d0*escissor
+          if (escissor > 0.0_dp) then
+            efermiloc = efermiloc + 0.5_dp*escissor
             do iuo = 1,nuotot
-              if (ekloc(iuo).gt.efermi) then
+              if (ekloc(iuo) > efermi) then
                 ekloc(iuo) = ekloc(iuo) + escissor
               endif
             enddo
@@ -532,58 +532,55 @@ C transition probabilities are explicitly calculated.
 
             do ie = 1,nbands
               call GlobalToLocalOrb(ie,Node,Nodes,iie)
-              if (iie.gt.0) then
+              if (iie > 0) then
 C               Drude term for metals
                 T=0.0_dp
                 do ig=1,ngamma
                   T = T+ intraband(ig,iie)**2
                 enddo
-                T = T/dble(npol)
-                T = 4.0d0*pi*T/volume
-                T = 2.0d0*T*wgthopt(ik)/dble(nspin)
+                T = T/real(npol, dp)
+                T = 4*pi*T/volume
+                T = 2*T*wgthopt(ik)/real(nspin, dp)
                 ediff=ekloc(ie)-efermiloc
 C               factor of two because smooth is in Ry rather than in Ha
                 omega_p2(ispin)= omega_p2(ispin) +
-     &          2.0d0*dexp(-(ediff/smooth)**2)*T/(dsqrt(pi)*smooth)
+     &          2*exp(-(ediff/smooth)**2)*T/(sqrt(pi)*smooth)
 
                 f1 = stepf((ekloc(ie)-efermiloc)/temp)
                 do je = 1,nbands 
-                  if (dabs(ekloc(ie)-ekloc(je)).gt.ediffmin) then 
+                  if (abs(ekloc(ie)-ekloc(je)) > ediffmin) then 
                     f2 = stepf((ekloc(je)-efermiloc)/temp)
-                    if (f1*(1.0d0-f2).gt.tiny) then 
+                    if (f1*(1-f2) > tiny) then 
                       ediff = ekloc(je) - ekloc(ie)
-                      if ((ediff.ge.max(wmin-2.0d0*smooth,0.0d0)).and.
-     &                        (ediff.le.wmax+2.0d0*smooth)) then
+                      if ((ediff.ge.max(wmin-2*smooth, 0.0_dp)).and.
+     &                        (ediff.le.wmax+2*smooth)) then
                         ije = ngamma*(je-1)+ngamma*nuotot*(iie-1)
                         if(ngamma.eq.2) then 
                           T = Haux(1+ije)**2+Haux(2+ije)**2 
                         else
                           T = Haux(1+ije)**2
                         endif
-                        T = T*f1*(1.0d0-f2)/dble(npol)
-                        T = 4.0d0*(pi**2)*T/volume
-                        T = 2.0d0*T*wgthopt(ik)/dble(nspin)
+                        T = T*f1*(1-f2)/real(npol, dp)
+                        T = 4*(pi**2)*T/volume
+                        T = 2*T*wgthopt(ik)/real(nspin, dp)
 C Modified April 2010
-                        wi = max(wmin,ediff-20.0d0*smooth) 
-                        wf = min(wmax,ediff+20.0d0*smooth) 
+                        wi = max(wmin,ediff-20*smooth) 
+                        wf = min(wmax,ediff+20*smooth) 
                         nwi = int((wi-wmin)/dw)+1
                         nwf = int((wf-wmin)/dw)+1 
                         do iw = nwi,nwf
                           w = wmin + (iw-1)*dw
 C                         The factor of two comes from the fact that
 C                         smooth is in Ry instead of Ha.
-                          epsimg(iw,ispin) = epsimg(iw,ispin) +
-     &                        2.0d0*dexp(-((ediff-w)/smooth)**2)*T/
-     &                        (dsqrt(pi)*smooth)
+                          contrib = 2*exp(-((ediff-w)/smooth)**2)*T/
+     &                        (sqrt(pi)*smooth)
+                          epsimg(iw,ispin) = epsimg(iw,ispin) + contrib
                           if (Node .eq. 0) then
-                            if((2.0d0*dexp(-((ediff-w)/smooth)**2)*T/
-     &                        (dsqrt(pi)*smooth)) .gt. 1.d-5) then
+                            if(contrib > 1.d-5) then
                              write(iu2,'(f12.5,2i5,3f12.5,2i5,4f20.12)')      
-     &                     (wmin + (iw-1)*dw)*13.6058_dp, iw, 
+     &                     (wmin + (iw-1)*dw)/eV, iw, 
      &                     ik, kint, ie, je, 
-     &                     ekloc(ie), ekloc(je), ediff, 
-     &                     2.0d0*dexp(-((ediff-w)/smooth)**2)*T/
-     &                        (dsqrt(pi)*smooth)
+     &                     ekloc(ie), ekloc(je), ediff, contrib
                             endif
                           endif
                         enddo
@@ -611,7 +608,7 @@ C       Closing loop on k_points
       call MPI_Reduce(omega_p2(1),aux_p2(1),nspin,
      &  MPI_double_precision,MPI_sum,0,MPI_Comm_World,MPIerror)
       omega_p2(1)=aux_p2(1)
-      if(nspin.gt.1) omega_p2(2)=aux_p2(2)
+      if(nspin > 1) omega_p2(2)=aux_p2(2)
 #endif
 
 C Output results
@@ -621,13 +618,13 @@ C Output results
         open(iu,file=filename, status='unknown')
         nwf = int((wmax-wmin)/dw) + 1
         do ispin = 1,nspin
-          dmod = 0.0d0
+          dmod = 0.0_dp
           do iw = 1,nwf 
             w = wmin + (iw-1)*dw
             dmod = dmod + epsimg(iw,ispin)*w*dw*volume
           enddo 
 C A factor of 4 due to the integration in Ry rather than in a.u.
-          fsum(ispin) = dmod/4.0d0
+          fsum(ispin) = dmod/4
         enddo 
       
         write(iu,'(a)') '## Minimum and maximum energy in eV'
@@ -639,18 +636,18 @@ C A factor of 4 due to the integration in Ry rather than in a.u.
 #endif        
         write(iu,'(a)') '## Number of spin components'
         write(iu,'(a,i3)') '## ',nspin
-        if (nspin.gt.1) then 
+        if (nspin > 1) then 
           write(iu,'(a)') '## f-sum rule spin 1' 
-          write(iu,'(a,f10.4)') '## ',fsum(1)/2.0d0/pi**2/qspin(1) 
+          write(iu,'(a,f10.4)') '## ',fsum(1)/2/pi**2/qspin(1) 
           write(iu,'(a)') '## f-sum rule spin 2'
-          write(iu,'(a,f10.4)') '## ',fsum(2)/2.0d0/pi**2/qspin(2) 
+          write(iu,'(a,f10.4)') '## ',fsum(2)/2/pi**2/qspin(2) 
           write(iu,'(a)') '## wp^2 in Ha^2 for Drude, spin 1'
           write(iu,'(a,f10.4)') '## ',omega_p2(1)
           write(iu,'(a)') '## wp^2 in Ha^2 for Drude, spin 2'
           write(iu,'(a,f10.4)') '## ',omega_p2(2)
         else
           write(iu,'(a)') '## f-sum rule'
-          write(iu,'(a,f10.4)') '## ',fsum(1)/2.0d0/pi**2/dble(ntote)
+          write(iu,'(a,f10.4)') '## ',fsum(1)/2/pi**2/real(ntote, dp)
           write(iu,'(a)') '## wp^2 in Ha^2 for Drude'
           write(iu,'(a,f10.4)') '## ',omega_p2(1)
         endif   
@@ -670,7 +667,7 @@ C A factor of 4 due to the integration in Ry rather than in a.u.
       if (Node.eq.0) then
         write(6,'((/a,f10.6),3(/,2a))') 
      &   'Optical: Checking f-sum rule',
-     &       fsum(1)/2.0d0/pi**2/dble(ntote),
+     &       fsum(1)/2/pi**2/real(ntote, dp),
      &   'Optical: ',
      &   'For insulators and closed shell systems', 
      &   'Optical: this number should be close',
