@@ -682,6 +682,31 @@ siesta_print_feature_info(
 
 siesta_print_end_section()
 
+siesta_print_start_section("Siesta specific options")
+
+siesta_print_feature_info(
+  NAME Suffixes
+  MSGON
+    "Handling the suffixes of the executables and libraries"
+  VARIABLES
+    SIESTA_SUFFIX
+    SIESTA_EXECUTABLE_SUFFIX
+    SIESTA_SHARED_LIBRARY_SUFFIX
+    SIESTA_STATIC_LIBRARY_SUFFIX
+  REQUIRED
+  )
+
+siesta_print_feature_info(
+  NAME Kinds
+  MSGON
+    "Cross-compiling and specification for kinds"
+  VARIABLES
+    SIESTA_INTEGER_KINDS
+    SIESTA_REAL_KINDS
+  REQUIRED
+  )
+
+siesta_print_end_section()
 
 # Empty line
 message(${_mode} "Done with build information")
