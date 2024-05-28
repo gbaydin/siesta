@@ -139,10 +139,6 @@ C     Internal variables
 C     Start time counter 
       call timer( 'optical', 1 )
 
-      call io_assign(iu2)
-      filename2 = trim(slabel) // '.contrib.EPSIMG'
-      open(iu2,file=filename2, status='unknown')
-
 C     Initialise nbands to maximum number possible 
       nbands = nuotot
 
@@ -151,6 +147,10 @@ C     Read optical adsorption parameters
      &               efield,nbands,option,escissor)
 
       if (.not.DoOptical) goto 999
+      
+      call io_assign(iu2)
+      filename2 = trim(slabel) // '.contrib.EPSIMG'
+      open(iu2,file=filename2, status='unknown')
 
 C     Unit cell volume
       volume = volcel(ucell)
