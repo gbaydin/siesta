@@ -54,9 +54,6 @@ option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
  if(ELSI_WITH_PEXSI)
    set(ENABLE_PEXSI ON)
    set(ELSI_HAS_PEXSI ON)
-
-   enable_language(CXX)
-   set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
    list(APPEND ELSI_EXTERNAL_TARGETS MPI::MPI_CXX)
  endif()
  #
@@ -142,8 +139,15 @@ FetchContent_Declare(
  ## endif()
 
  if (NOT TARGET elsi::elsi)
-    add_library(elsi::elsi ALIAS elsi)
+#    add_library(elsi::elsi ALIAS elsi)
+  add_library(elsi::elsi INTERFACE IMPORTED GLOBAL)
+  target_link_libraries(elsi::elsi INTERFACE elsi)
  endif()
+
+# Pass result variables upstream
+
+set(ELSI_FOUND ${ELSI_FOUND} PARENT_SCOPE)
+set(ELSI_HAS_PEXSI ${ELSI_HAS_PEXSI} PARENT_SCOPE)
 
 list(POP_BACK CMAKE_MESSAGE_CONTEXT)
  

@@ -418,7 +418,14 @@ endif()
 
 if( SIESTA_WITH_ELSI )
 
- include("External/ELSI-project/elsi.cmake")
+ if(ELSI_WITH_PEXSI)
+   # Languages can only be declared at the top level
+   enable_language(CXX)
+   set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
+ endif()
+ # Use subordinate directory context to encapsulate ELSI variables
+ # ELSI_FOUND and ELSI_HAS_PEXSI are passed upwards from the ELSI context
+ add_subdirectory("External/ELSI-project")
 
  if (NOT ELSI_FOUND) 
   message(FATAL_ERROR
