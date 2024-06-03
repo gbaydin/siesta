@@ -66,9 +66,18 @@ option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
  # Options for external libraries in ELSI: to be implemented
 
  if(ELSI_WITH_EXTERNAL_ELPA)
-   # set(USE_EXTERNAL_ELPA ON)
-   # ... provide the right LIB_PATH, etc
-   list(APPEND ELSI_EXTERNAL_TARGETS Elpa::elpa)
+   if (NOT TARGET Elpa::elpa)
+     message(STATUS "Looking for pre-compiled ELPA library for ELSI sub-project...")
+     find_package(CustomElpa)
+     if (NOT ELPA_FOUND)
+        message(STATUS "External ELPA library not found for ELSI sub-project. Falling back to internal ELPA in ELSI")
+     endif()
+   endif()
+   if (TARGET Elpa::elpa)
+     message(STATUS "Using external ELPA for ELSI compilation")
+     list(APPEND ELSI_EXTERNAL_TARGETS Elpa::elpa)
+     set(USE_EXTERNAL_ELPA ON)
+   endif()
  endif()
 
 include(FetchContent)
