@@ -94,7 +94,7 @@ target_link_libraries(
   ${PROJECT_NAME}.libunits
   )
 
-target_include_directories(denchar PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
+target_include_directories(${PROJECT_NAME}.denchar PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
 
 if( SIESTA_INSTALL )
   install(

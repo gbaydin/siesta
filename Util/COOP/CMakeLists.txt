@@ -23,15 +23,13 @@ add_library(${PROJECT_NAME}.coop_common_objs OBJECT
 	local_timer.f90
 )
 target_link_libraries(${PROJECT_NAME}.coop_common_objs
-  PUBLIC ${PROJECT_NAME}-libunits)
+  PUBLIC
+    ${PROJECT_NAME}.libunits
+  PRIVATE
+    ${PROJECT_NAME}.libsys
+  )
 
 target_include_directories(${PROJECT_NAME}.coop_common_objs PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
-
-target_link_libraries(
-   ${PROJECT_NAME}.coop_common_objs
-   PRIVATE
-   ${PROJECT_NAME}-libsys
-   )
 
 set(sources_fat
         fat.f90

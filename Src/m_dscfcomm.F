@@ -95,7 +95,7 @@
 
       integer            :: ii, ind, io, oNode, ncom
 #ifdef MPI
-      integer               :: MPIerror
+      integer              :: MPIerr
       MPI_STATUS_TYPE      :: Status
 #endif
       integer, pointer   :: send(:), recv(:), tinv(:), tsrc(:), xnei(:),

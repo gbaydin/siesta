@@ -63,7 +63,8 @@ target_include_directories(${PROJECT_NAME}.mpi-dispatch
 # Phonons: Uses the MPI dispatch
 #
 siesta_add_executable(${PROJECT_NAME}.phonons
-  phonons.f90)
+  phonons.F90
+)
 target_link_libraries(${PROJECT_NAME}.phonons PRIVATE ${PROJECT_NAME}.mpi-dispatch)
 
 

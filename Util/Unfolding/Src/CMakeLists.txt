@@ -95,7 +95,7 @@ list(
   ${top_srcdir}/object_debug.F90
   ${top_srcdir}/nag.f
   ${top_srcdir}/m_spin.F90
-  ${top_srcdir}/m_vee_integrals.F90 
+  ${top_srcdir}/m_vee_integrals.F90
 )
 
 siesta_add_executable(${PROJECT_NAME}.unfold
@@ -142,7 +142,7 @@ target_compile_definitions(
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
 )
 
-target_include_directories(unfold PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
+target_include_directories(${PROJECT_NAME}.unfold PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
 
 if( SIESTA_INSTALL )
   install(

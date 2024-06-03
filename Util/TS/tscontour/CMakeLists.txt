@@ -188,4 +188,4 @@ if( SIESTA_INSTALL )
     )
 endif()
 
-target_include_directories(tscontour PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
+target_include_directories(${PROJECT_NAME}.tscontour PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")

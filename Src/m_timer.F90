@@ -292,6 +292,7 @@ subroutine print_report( prog )   ! Write a report of counted times
 #ifdef MPI
   integer:: MPIerror, MPItag
   MPI_STATUS_TYPE :: MPIstatus
+  real(dp) :: bc_times(nNodes)
 #endif
 
 ! If already writing a report, return to avoid an infinite recursion

@@ -552,8 +552,8 @@
       integer :: i, iu, ispin
 
 #ifdef MPI
-      integer           :: j, ii, ini, MPIerror, nn, io, iio, oNode,
-      MPI_STATUS_TYPE  :: Status
+      integer           :: j, ii, ini, MPIerror, nn, io, iio, oNode
+      MPI_STATUS_TYPE   :: Status
       real(dp), pointer :: buffer(:)
 #endif
       call timer( "MtoO", 1 )
@@ -721,8 +721,8 @@ C         Asynchronous receive: Process data in the next loop
 
       integer :: i, iu, irelim
 #ifdef MPI
-      integer           :: jj, ii, ini, MPIerror, nn, io, iio, oNode,
-      MPI_STATUS_TYPE  :: Status
+      integer           :: jj, ii, ini, MPIerror, nn, io, iio, oNode
+      MPI_STATUS_TYPE   :: Status
       real(dp), pointer :: buffer(:)
 #endif
       external :: timer

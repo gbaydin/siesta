@@ -37,7 +37,7 @@ siesta_add_executable(${PROJECT_NAME}.pvtsp
    local_timer.f90
 )
 
-target_link_libraries(${PROJECT_NAME}.pvtsp PRIVATE ${PROJECT_NAME}-libsys)
+target_link_libraries(${PROJECT_NAME}.pvtsp PRIVATE ${PROJECT_NAME}.libsys)
 target_include_directories(${PROJECT_NAME}.pvtsp PRIVATE ${PROJECT_SOURCE_DIR}/Src/MPI )
 
 if( SIESTA_INSTALL )

@@ -173,7 +173,7 @@ siesta_add_executable(${PROJECT_NAME}.phtrans
 target_include_directories(
   ${PROJECT_NAME}.phtrans
   PRIVATE
-    ${CMAKE_CURRENT_BINARY_DIR}/generated
+    ${CMAKE_CURRENT_BINARY_DIR}
     ${PROJECT_SOURCE_DIR}/Src/MPI
   )
 

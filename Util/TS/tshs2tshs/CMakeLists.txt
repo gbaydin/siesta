@@ -49,8 +49,8 @@ target_link_libraries(
   "$<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>"
   "$<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libfdict>"
  )
- 
-target_include_directories(tshs2tshs PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
+
+target_include_directories(${PROJECT_NAME}.tshs2tshs PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
 
 target_compile_definitions(
   ${PROJECT_NAME}.tshs2tshs

@@ -135,3 +135,5 @@ if( SIESTA_INSTALL )
     DESTINATION ${CMAKE_INSTALL_BINDIR}
   )
 endif()
+
+target_include_directories(${PROJECT_NAME}.aux-lib-basis PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")

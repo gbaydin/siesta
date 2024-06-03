@@ -113,8 +113,7 @@ contains
     use netcdf_ncdf
     use units, only : Ang
 #ifdef MPI
-    use mpi_siesta, only : MPI_Bcast, MPI_Comm_World, &
-                           MPI_Double_Precision
+    use mpi_siesta, only : MPI_Comm_World, MPI_Double_Precision
 #endif
 ! **************************
 ! * INPUT variables        *

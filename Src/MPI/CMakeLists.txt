@@ -1,5 +1,4 @@
-
-if (NOT WITH_NO_MPI_INTERFACES)
+if (NOT SIESTA_WITH_NO_MPI_INTERFACES)
   siesta_add_library(${PROJECT_NAME}.mpi
     NO_LINKER_FLAGS
     OBJECT
@@ -8,6 +7,7 @@ if (NOT WITH_NO_MPI_INTERFACES)
     mpi_siesta.F90
     mpi_interfaces.F90
     mpi__include.f90
+    Interfaces_integer.f90
     Interfaces.f90
   )
 else()
@@ -37,7 +37,7 @@ target_link_libraries(${PROJECT_NAME}.mpi PUBLIC MPI::MPI_Fortran)
 target_include_directories(${PROJECT_NAME}.mpi INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
 
 
-if (NOT WITH_NO_MPI_INTERFACES)
+if (NOT SIESTA_WITH_NO_MPI_INTERFACES)
 # Handling of interface-generation script
 # These generation scripts do not work with the suffix for the executables
 siesta_suffix(
