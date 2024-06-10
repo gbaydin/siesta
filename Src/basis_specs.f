@@ -924,21 +924,28 @@ C Sanity checks on values
         polarized_shell_ptr => null()
         allocate (basp%lshell(0:basp%lmxo))
 
-        loop_l: do l= 0, basp%lmxo
+        ! Scan the shells, allocate storage and decide on some heuristics
+
+        loop_l_scan: do l= 0, basp%lmxo
           ls => basp%lshell(l)
           call initialize(ls)
           ls%l = l
           will_have_polarization_orb = .false.
+          ! write(6,'(a,i0)') '--> building shell with l=', l
 
           ! Search for tmp_shells with given l
           nn = 0
           do ish= 1, basp%nshells_tmp
             s => basp%tmp_shell(ish)
-            if (s%l .eq. l) nn=nn+1
+            if (s%l .eq. l) then
+               nn=nn+1
+               ! write(6,'(a,i0)') '--> normal shell l=', s%l
+            endif
             if (s%polarized .and. (s%l == (l-1))) then
                ! Add a new shell, which might have nzeta=0
                nn = nn + 1
                will_have_polarization_orb = .true.
+               ! write(6,'(a,1x,i0)') '--> polarized shell l=', s%l
             endif
 
           enddo
@@ -976,13 +983,19 @@ C Sanity checks on values
 
           endif
 
+          ! Save number of shells with given l and allocate space
           ls%nn = nn
-          if (nn.eq.0) then
+          if (nn > 0) then
+             allocate(ls%shell(1:nn))
+          else
             !! What else do we do here?
-            cycle loop_l
           endif
-                                     !!
-          allocate(ls%shell(1:nn))
+
+       enddo loop_l_scan
+
+       ! Final building of data structure
+       loop_l: do l= 0, basp%lmxo
+          ls => basp%lshell(l)
           ! Collect previously allocated shells
           ind = 0
           do ish=1, basp%nshells_tmp
@@ -994,6 +1007,7 @@ C Sanity checks on values
               if (basp%non_perturbative_polorbs) then
                  if (s%polarized) then
                     ! Save for later. There should be just one 'polarized' shell
+                    ! write(6,'(a,1x,i0)') '--> marked as polarized:', s%l
                     polarized_shell_ptr => ls%shell(ind)
                     ! Remove markers (in new objects)
                     ls%shell(ind)%polarized = .false.
@@ -1057,9 +1071,9 @@ C Sanity checks on values
                endif
             endif  ! polarized shell for l-1
 
-          enddo
+          enddo ! over tmp shells
 
-          do i = 1, nn
+          do i = 1, ls%nn
              if (ls%shell(i)%n.eq.-1) then
                  print "(a,i1,a1,i1,a,i1,a)",
      $                "ERROR: " // trim(basp%label)//
