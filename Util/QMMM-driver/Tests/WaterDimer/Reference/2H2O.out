@@ -2,11 +2,10 @@ QMMM-driver Version: QMMM_DRIVER_VERSION
 Siesta Library Version: SIESTA_VERSION
 Architecture  : SIESTA_ARCH
 Compiler flags: FFLAGS
-PARALLEL version
-NetCDF support
+SERIAL version
 
 siesta-qmmm: Running in serial mode
->> Start of run:  23-JAN-2024  11:39:39
+>> Start of run:  13-JUN-2024  11:55:48
 
                            ****************************  
                            *  WELCOME TO SIESTA-QMMM  *  
@@ -15,8 +14,8 @@ siesta-qmmm: Running in serial mode
 qmmm_reinit: Reading from standard input
 ************************** Dump of input data file.****************************
 #!
-SystemName       1 QM + 215 MM water molecules
-SystemLabel      216-H20
+SystemName       1 QM + 1 MM water molecules
+SystemLabel      2H2O
 WriteForces      T
 # Global system
 NetCharge        0.0D0
@@ -32,12 +31,8 @@ MD.TypeOfRun         verlet
 MD.FinalTimeStep     1
 MD.InitialTemperature 300.0 K
 # QMMM Interaction parameters
-%block CutOffRadius
-    QM      1D-6
-    QMMM    8.0D0
-    MM      8.0D0
-    BLO   100.0D0
-%endblock CutOffRadius
+MM.Cutoff       8.0 Ang
+QMMM.Cutoff     8.0 Ang
 # QM-Region relevant parameters
 NumberOfAtoms    3
 NumberOfSpecies  2
@@ -51,24 +46,24 @@ AtomicCoordinatesFormat  Ang
    0.757  0.586  0.000     1
   -0.757  0.586  0.000     1
 %endblock AtomicCoordinatesAndAtomicSpecies
-%block SoluteAtomTypes
+%block QM.AtomTypes
 OW
 HW
 HW
-%endblock SoluteAtomTypes
+%endblock QM.AtomTypes
 # MM-Region  relevant parameters.
-NumberOfSolventAtoms 3
-%block SolventInput
+NumberOfMMAtoms 3
+%block MM.Atoms
 ATOM      1  O   HOH     1      0.000  2.500  0.000
 ATOM      2  H1  HOH     1      0.757  3.086  0.000
 ATOM      3  H2  HOH     1     -0.757  3.086  0.000
-%endblock SolventInput
+%endblock MM.Atoms
 ************************** End of input data file.*****************************
 
 qmmm_reinit: -----------------------------------------------------------------------
-qmmm_reinit: System Name: 1 QM + 215 MM water molecules
+qmmm_reinit: System Name: 1 QM + 1 MM water molecules
 qmmm_reinit: -----------------------------------------------------------------------
-qmmm_reinit: System Label: 216-H20                                                                                                                                                                                                                         
+qmmm_reinit: System Label: 2H2O                                                                                                                                                                                                                            
 qmmm_reinit: -----------------------------------------------------------------------
 
 read: *************************************************************************
@@ -80,34 +75,19 @@ mm_assign: SolventConnectivity block not found.
 read: Write coordinates each           =     1  steps
 read: MM x QM steps                    =     1
 read: *************************************************************************
-write_input_debug: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
 
  --- Initializing libsiesta data structures --- 
 
 
-* Running in serial mode with MPI.
-
-                           *********************** 
-                           *  WELCOME TO SIESTA  * 
-                           *********************** 
-WARNING: Siesta is reading its input from file INPUT_DEBUG
-
-reinit: -----------------------------------------------------------------------
-reinit: System Name: 216-H20
-reinit: -----------------------------------------------------------------------
-reinit: System Label: 216-H20
-reinit: -----------------------------------------------------------------------
+* Running in serial mode.
 Species number:   1 Atomic number:    1 Label: H
 Species number:   2 Atomic number:    8 Label: O
-Species number:   3 Atomic number:   -1 Label: MM (floating PAOs)
 
-coor:   Atomic-coordinates input format  =     Cartesian coordinates
-coor:                                          (in Angstroms)
 
 siestaqmmm: Atomic coordinates (Bohr) and species
 siestaqmmm:      0.00000   0.00000   0.00000  2        1
 siestaqmmm:      1.43052   1.10738   0.00000  1        2
-siestaqmmm:     36.36401   1.10738   0.00000  1        3
+siestaqmmm:     36.36400   1.10738   0.00000  1        3
 siestaqmmm:      0.00000   4.72432   0.00000  3        4
 siestaqmmm:      1.43052   5.83169   0.00000  3        5
 siestaqmmm:     -1.43052   5.83169   0.00000  3        6
@@ -146,9 +126,8 @@ redata: Require H convergence for SCF               =   T
 redata: Hamiltonian tolerance for SCF               =     0.001000 eV
 redata: Require (free) Energy convergence for SCF   =   F
 redata: (free) Energy tolerance for SCF             =     0.000100 eV
-redata: Using DFT-D3 dispersion                     =   F
 redata: Using Saved Data (generic)                  =   F
-redata: Use continuation files for DM               =   F
+redata: Use continuation files for DM               =   T
 redata: Neglect nonoverlap interactions             =   F
 redata: Method of Calculation                       = Diagonalization
 redata: Electronic Temperature                      =   299.9863 K
@@ -161,10 +140,13 @@ redata:   Final MD time step                        =        1
 redata: Length of MD time step                      =     1.0000 fs
 redata: Initial Temperature of MD run               =   300.0000 K
 redata: Perform a MD quench                         =   F
-redata: Save all siesta data in one NC              =   F
 redata: ***********************************************************************
 Total number of electrons:     0.000000
-Total ionic charge:     0.000000
+ 
+Number of different MM atom types found:   2
+Type   1 (species:   3) - OW  
+Type   2 (species:   4) - HW  
+ 
 
 qm-mm: cut off radius QM-MM (Ang):    8.000000
 
@@ -173,11 +155,10 @@ qm-mm: Number of QM-MM interacting atoms:      3
 qm-mm: Warning Block cutoff too large.
 
 siesta-qmmm: Total Free (Unconstrained) Atoms:      6
-write_lab: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
 siesta-qmmm: unit cell vectors (Ang) from siesta run:    
-   20.000008    0.000000    0.000000
-    0.000000   20.000008    0.000000
-    0.000000    0.000000   20.000008
+   20.000000    0.000000    0.000000
+    0.000000   20.000000    0.000000
+    0.000000    0.000000   20.000000
 
 
        ********************************
@@ -186,31 +167,31 @@ siesta-qmmm: unit cell vectors (Ang) from siesta run:
 
 
 
-siesta_send_coordinates: label = ./216-H20.siesta
+siesta_send_coordinates: label = ./2H2O.siesta
 siesta_send_coordinates: cell (Bohr) =
-   37.794538    0.000000    0.000000
-    0.000000   37.794538    0.000000
-    0.000000    0.000000   37.794538
+   37.794522    0.000000    0.000000
+    0.000000   37.794522    0.000000
+    0.000000    0.000000   37.794522
 siesta_send_coordinates: rqm (Bohr) =
     0.000000    0.000000    0.000000
     1.430523    1.107380    0.000000
-   36.364015    1.107380    0.000000
+   36.364000    1.107380    0.000000
 siesta_send_coordinates: rlink (Bohr) =
 
  ##################################################
 
-siesta_receive_forces: label = ./216-H20.siesta
+siesta_receive_forces: label = ./2H2O.siesta
  ##################################################
 siesta_receive_forces: energy (Ry) =  -34.270539
 siesta_receive_forces: stress (Ry/Bohr**3) =
-   -0.000013    0.000000    0.000000
+   -0.000013    0.000000   -0.000000
     0.000000   -0.000015   -0.000000
    -0.000000    0.000000   -0.000011
 siesta_receive_forces: forces (Ry/Bohr) =
     0.000000   -0.061204    0.000000
     0.020772    0.033422   -0.000000
    -0.020772    0.033422   -0.000000
-    0.000000   -0.016795   -0.000000
+   -0.000000   -0.016795   -0.000000
     0.000587    0.005207    0.000000
    -0.000587    0.005207    0.000000
 siesta-qmmm: AMBER MM Region Energy Components: /eV
@@ -225,59 +206,59 @@ Non-bonded e. 1-4 =      0.0000000
 
 
 siesta-qmmm: Energy Decomposition (eV):
-Esiesta:       -466.274432
+Esiesta:       -466.274431
 Elj:              0.317723
 Esolv:           -0.001116
-Etot:         -465.957825
+Etot:         -465.957824
 
 qmmm: Atomic forces (eV/Ang):
-     1    0.000000   -3.352248    0.000000
-     2    0.534061    0.859319   -0.000000
-     3   -0.534061    0.859319   -0.000000
-     4    0.000000    1.351668   -0.000000
+     1    0.000000   -3.352253    0.000000
+     2    0.534063    0.859321   -0.000000
+     3   -0.534063    0.859321   -0.000000
+     4   -0.000000    1.351668   -0.000000
      5    0.011700    0.131444    0.000000
      6   -0.011700    0.131444    0.000000
 ----------------------------------------
-   Tot    0.000000   -0.019054    0.000000
+   Tot   -0.000000   -0.019056    0.000000
 ----------------------------------------
-   Max    3.352248
-   Res    0.917324    sqrt( Sum f_i^2 / 3N )
+   Max    3.352253
+   Res    0.917325    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    3.352248    constrained
+   Max    3.352253    constrained
 
 Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -1.87       -1.36       -1.64       -0.01        0.01        0.02
 (Free)E + p*V (eV/cell)        8.1006
 Target enthalpy (eV/cell)        0.0000
 
 siesta: Stress tensor (static) (eV/Ang**3):
-        -0.001158    0.000000    0.000000
+        -0.001158    0.000000   -0.000000
          0.000000   -0.000835   -0.000000
         -0.000000    0.000000   -0.000997
 
-siesta: Pressure (static):          1.59662184  kBar
+siesta: Pressure (static):          1.59662394  kBar
 
 siesta: Stress tensor (total) (eV/Ang**3):
         -0.001165    0.000011    0.000006
          0.000011   -0.000851   -0.000006
          0.000006   -0.000006   -0.001021
 
-siesta: Pressure (total):          1.62232152  kBar
+siesta: Pressure (total):          1.62232366  kBar
 
 siestaqmmm: Temp_ion =     297.828 K
 
 siesta-qmmm: Kinetic Energy (eV):    0.192486
 
-siesta-qmmm: Total Energy + Kinetic (eV): -465.765339
+siesta-qmmm: Total Energy + Kinetic (eV): -465.765338
 
 siesta-qmmm: System Temperature:     297.828 K
 
 timer: CPU execution times (min):
 timer:  Routine       Calls   Time/call    Tot.time        %
-timer:  Siesta-qmm        1       0.163       0.163   100.00
-timer:  Setup             1       0.000       0.000     0.17
-timer:  IterMD            1       0.163       0.163    99.83
-timer:  Siesta            1       0.163       0.163    99.81
+timer:  Siesta-qmm        1       0.145       0.145   100.00
+timer:  Setup             1       0.000       0.000     0.15
+timer:  IterMD            1       0.145       0.145    99.85
+timer:  Siesta            1       0.145       0.145    99.84
 timer:  QM-MMcoupl        1       0.000       0.000     0.00
-timer:  MMenergy          1       0.000       0.000     0.00
+timer:  MMenergy          1       0.000       0.000     0.01
   
->> End of run:  23-JAN-2024  11:39:49
+>> End of run:  13-JUN-2024  11:55:56

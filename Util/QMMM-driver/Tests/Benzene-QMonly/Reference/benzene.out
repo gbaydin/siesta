@@ -2,11 +2,10 @@ QMMM-driver Version: QMMM_DRIVER_VERSION
 Siesta Library Version: SIESTA_VERSION
 Architecture  : SIESTA_ARCH
 Compiler flags: FFLAGS
-PARALLEL version
-NetCDF support
+SERIAL version
 
 siesta-qmmm: Running in serial mode
->> Start of run:  30-JAN-2024  15:48:51
+>> Start of run:  13-JUN-2024  11:38:08
 
                            ****************************  
                            *  WELCOME TO SIESTA-QMMM  *  
@@ -31,12 +30,8 @@ WriteMDHistory     T
 WriteCoorXmol      T
 WriteDenchar       T
 # QMMM Interaction
-%block CutOffRadius
-   QM        1.D-6
-   QMMM      10.0D0
-   MM        10.0D0
-   BLO     1000.0D0
-%endblock CutOffRadius
+MM.Cutoff      10.0 Ang
+QMMM.Cutoff    10.0 Ang
 # QM Region
 NumberOfAtoms    12
 NumberOfSpecies  2
@@ -65,7 +60,7 @@ AtomicCoordinatesFormat  Ang
    7.023  6.374  0.000   1
    7.425  3.585  0.000   1
 %endblock AtomicCoordinatesAndAtomicSpecies
-%block SoluteAtomTypes
+%block QM.AtomTypes
 C#
 C#
 C#
@@ -78,9 +73,7 @@ H#
 H#
 H#
 H#
-%endblock SoluteAtomTypes
-## MM Region
-NumberOfSolventAtoms 0
+%endblock QM.AtomTypes
 ************************** End of input data file.*****************************
 
 qmmm_reinit: -----------------------------------------------------------------------
@@ -103,7 +96,7 @@ read: *************************************************************************
  --- Initializing libsiesta data structures --- 
 
 
-* Running in serial mode with MPI.
+* Running in serial mode.
 Species number:   1 Atomic number:    1 Label: H
 Species number:   2 Atomic number:    6 Label: C
 
@@ -156,7 +149,6 @@ redata: Require H convergence for SCF               =   T
 redata: Hamiltonian tolerance for SCF               =     0.001000 eV
 redata: Require (free) Energy convergence for SCF   =   F
 redata: (free) Energy tolerance for SCF             =     0.000100 eV
-redata: Using DFT-D3 dispersion                     =   F
 redata: Using Saved Data (generic)                  =   F
 redata: Use continuation files for DM               =   T
 redata: Neglect nonoverlap interactions             =   F
@@ -171,11 +163,8 @@ redata: Use continuation files for CG               =   F
 redata: Max atomic displ per move                   =     0.1058 Ang
 redata: Maximum number of optimization moves        =        2
 redata: Force tolerance                             =     0.0100 eV/Ang
-redata: Save all siesta data in one NC              =   F
 redata: ***********************************************************************
 Total number of electrons:     0.000000
-Total ionic charge:     0.000000
-write_lab: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
 siesta-qmmm: unit cell vectors (Ang) from siesta run:    
    15.000000    0.000000    0.000000
     0.000000   15.000000    0.000000
@@ -425,9 +414,9 @@ Target enthalpy (eV/cell)        0.0000
 
 timer: CPU execution times (min):
 timer:  Routine       Calls   Time/call    Tot.time        %
-timer:  Siesta-qmm        1       0.192       0.192   100.00
-timer:  Setup             1       0.000       0.000     0.07
-timer:  IterMD            3       0.064       0.192    99.93
-timer:  Siesta            3       0.064       0.192    99.91
+timer:  Siesta-qmm        1       0.195       0.195   100.00
+timer:  Setup             1       0.000       0.000     0.06
+timer:  IterMD            3       0.065       0.195    99.94
+timer:  Siesta            3       0.065       0.195    99.93
   
->> End of run:  30-JAN-2024  15:49:02
+>> End of run:  13-JUN-2024  11:38:20

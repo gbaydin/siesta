@@ -2,11 +2,10 @@ QMMM-driver Version: QMMM_DRIVER_VERSION
 Siesta Library Version: SIESTA_VERSION
 Architecture  : SIESTA_ARCH
 Compiler flags: FFLAGS
-PARALLEL version
-NetCDF support
+SERIAL version
 
 siesta-qmmm: Running in serial mode
->> Start of run:  16-JUN-2023  15:47:53
+>> Start of run:  13-JUN-2024  11:36:15
 
                            ****************************  
                            *  WELCOME TO SIESTA-QMMM  *  
@@ -27,24 +26,15 @@ LatticeConstant 1.0 Ang
   0.0       53.470335  0.0
   0.0        0.0      48.996778
 %endblock LatticeVectors
-# MD Options
-MD.TypeOfRun         verlet
-MD.FinalTimeStep     1
-MD.InitialTemperature 300.0 K
 # QMMM and MM Interaction parameters
-%block CutOffRadius
-    QM      1D-6
-    QMMM   8.0D0
-    MM     8.0D0
-    BLO   100.0D0
-%endblock CutOffRadius
+MM.Cutoff       8.0 Ang
 # QM-Region relevant parameters
 %block ChemicalSpeciesLabel
 %endblock ChemicalSpeciesLabel
 AtomicCoordinatesFormat  Ang
 # MM-Region  relevant parameters.
-NumberOfSolventAtoms 15
-%block SolventInput
+NumberOfMMAtoms 15
+%block MM.Atoms
 ATOM      1  N   NGLYX   1      3.326   1.548  -0.000  0.00  0.00
 ATOM      2  H1  NGLYX   1      4.046   0.840  -0.000  0.00  0.00
 ATOM      3  H2  NGLYX   1      2.823   1.500  -0.875  0.00  0.00
@@ -60,7 +50,7 @@ ATOM     12  C   NME X   2      7.652   3.794  -0.000  0.00  0.00
 ATOM     13  H1  NME X   2      8.003   2.762  -0.000  0.00  0.00
 ATOM     14  H2  NME X   2      8.022   4.303  -0.890  0.00  0.00
 ATOM     15  H3  NME X   2      8.022   4.303   0.890  0.00  0.00
-%endblock SolventInput
+%endblock MM.Atoms
 ************************** End of input data file.*****************************
 *** WARNING:  FDF module: fdf_read: block ChemicalSpeciesLabel is empty...
 
@@ -75,46 +65,28 @@ mm_assign: SolventConnectivity block not found.
 read: Write coordinates each           =     1  steps
 read: MM x QM steps                    =     1
 read: *************************************************************************
-write_input_debug: Atomic-coordinates input format  =     Cartesian coordinates (in Ang)
 
  --- Initializing libsiesta data structures --- 
 
 
-* Running in serial mode with MPI.
+* Running in serial mode.
 
-                           *********************** 
-                           *  WELCOME TO SIESTA  * 
-                           *********************** 
-WARNING: Siesta is reading its input from file INPUT_DEBUG
-
-reinit: -----------------------------------------------------------------------
-reinit: System Name: gly
-reinit: -----------------------------------------------------------------------
-reinit: System Label: gly
-reinit: -----------------------------------------------------------------------
-Species number:   1 Atomic number:   -1 Label: MM (floating PAOs)
-
-coor:   Atomic-coordinates input format  =     Cartesian coordinates
-coor:                                          (in Angstroms)
-
-siesta: Atomic coordinates (Bohr) and species
-siesta:      6.28523   2.92530  -0.00000  1        1
-siesta:      7.64583   1.58737  -0.00000  1        2
-siesta:      5.33470   2.83459  90.93702  1        3
-siesta:      5.33470   2.83459   1.65351  1        4
-siesta:      7.50222   5.37816  -0.00000  1        5
-siesta:      6.93908   6.42507  90.90867  1        6
-siesta:      6.93908   6.42507   1.68186  1        7
-siesta:     10.36326   5.07770  -0.00000  1        8
-siesta:     11.32513   2.96309  -0.00000  1        9
-siesta:     11.72198   7.20175  -0.00000  1       10
-siesta:     10.84325   8.89683  -0.00000  1       11
-siesta:     14.46019   7.16962  -0.00000  1       12
-siesta:     15.12348   5.21943  -0.00000  1       13
-siesta:     15.15939   8.13149  90.90867  1       14
-siesta:     15.15939   8.13149   1.68186  1       15
-
-siesta: System type = chain     
+siestaqmmm: Atomic coordinates (Bohr) and species
+siestaqmmm:      6.28523   2.92530  -0.00000  1        1
+siestaqmmm:      7.64583   1.58737  -0.00000  1        2
+siestaqmmm:      5.33470   2.83459  90.93698  1        3
+siestaqmmm:      5.33470   2.83459   1.65351  1        4
+siestaqmmm:      7.50221   5.37816  -0.00000  1        5
+siestaqmmm:      6.93907   6.42507  90.90864  1        6
+siestaqmmm:      6.93907   6.42507   1.68186  1        7
+siestaqmmm:     10.36326   5.07769  -0.00000  1        8
+siestaqmmm:     11.32513   2.96309  -0.00000  1        9
+siestaqmmm:     11.72197   7.20175  -0.00000  1       10
+siestaqmmm:     10.84325   8.89683  -0.00000  1       11
+siestaqmmm:     14.46018   7.16962  -0.00000  1       12
+siestaqmmm:     15.12348   5.21942  -0.00000  1       13
+siestaqmmm:     15.15938   8.13149  90.90864  1       14
+siestaqmmm:     15.15938   8.13149   1.68186  1       15
 
 siesta: ******************** Simulation parameters ****************************
 siesta:
@@ -151,51 +123,32 @@ redata: Hamiltonian tolerance for SCF               =     0.001000 eV
 redata: Require (free) Energy convergence for SCF   =   F
 redata: (free) Energy tolerance for SCF             =     0.000100 eV
 redata: Using Saved Data (generic)                  =   F
-redata: Use continuation files for DM               =   F
+redata: Use continuation files for DM               =   T
 redata: Neglect nonoverlap interactions             =   F
 redata: Method of Calculation                       = Diagonalization
-redata: Electronic Temperature                      =   299.9869 K
+redata: Electronic Temperature                      =   299.9863 K
 redata: Fix the spin of the system                  =   F
 redata: Max. number of TDED Iter                    =        1
 redata: Number of TDED substeps                     =        3
-redata: Dynamics option                             = Verlet MD run
-redata: Initial MD time step                        =        1
-redata:   Final MD time step                        =        1
-redata: Length of MD time step                      =     1.0000 fs
-redata: Initial Temperature of MD run               =   300.0000 K
-redata: Perform a MD quench                         =   F
-mix.SCF: Pulay mixing                            = Pulay
-mix.SCF:    Variant                              = stable
-mix.SCF:    History steps                        = 2
-mix.SCF:    Linear mixing weight                 =     0.250000
-mix.SCF:    Mixing weight                        =     0.250000
-mix.SCF:    SVD condition                        = 0.1000E-07
-redata: Save all siesta data in one NC              =   F
+redata: Dynamics option                             = Single-point calculation
 redata: ***********************************************************************
-
-%block SCF.Mixers
-  Pulay
-%endblock SCF.Mixers
-
-%block SCF.Mixer.Pulay
-  # Mixing method
-  method pulay
-  variant stable
-
-  # Mixing options
-  weight 0.2500
-  weight.linear 0.2500
-  history 2
-%endblock SCF.Mixer.Pulay
-
 Total number of electrons:     0.000000
-Total ionic charge:     0.000000
-
-siesta-qmmm: Total Free (Unconstrained) Atoms:     15
+ 
+Number of different MM atom types found:   9
+Type   1 (species:   1) - N3  
+Type   2 (species:   2) - H   
+Type   3 (species:   3) - CX  
+Type   4 (species:   4) - HP  
+Type   5 (species:   5) - C   
+Type   6 (species:   6) - O   
+Type   7 (species:   7) - N   
+Type   8 (species:   8) - CT  
+Type   9 (species:   9) - H1  
+ 
 
 
        ********************************
-         siesta-qmmm:  Begin Step=        1
+         siesta-qmmm:  Begin Step=        0
        ********************************
 
 
@@ -214,16 +167,18 @@ siesta-qmmm: Energy Decomposition (eV):
 Esolv:           -1.006505
 Etot:           -1.006505
 
+siesta-qmmm: Total Free (Unconstrained) Atoms:     15
+
 qmmm: Atomic forces (eV/Ang):
-     1    0.668909    0.137156   -0.000000
-     2    0.121205   -0.152435    0.000000
+     1    0.668909    0.137156    0.000000
+     2    0.121205   -0.152435   -0.000000
      3   -0.581625   -0.405508    0.354333
      4   -0.581625   -0.405508   -0.354333
      5    0.568870    0.506109   -0.000000
      6    0.039723    0.017784    0.003022
      7    0.039723    0.017784   -0.003022
      8    0.043144    0.199327    0.000000
-     9   -0.783446   -0.062844   -0.000000
+     9   -0.783446   -0.062844    0.000000
     10   -0.314675   -0.167565    0.000000
     11    0.082707    0.027318    0.000000
     12    0.134718    0.243236   -0.000000
@@ -238,37 +193,15 @@ qmmm: Atomic forces (eV/Ang):
 ----------------------------------------
    Max    0.783446    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -0.03       -0.02       -0.22       -0.00       -0.00       -0.01
-(Free)E + p*V (eV/cell)        7.3231
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -0.03       -0.01       -0.21       -0.00       -0.00       -0.01
+(Free)E + p*V (eV/cell)        6.9638
 Target enthalpy (eV/cell)        0.0000
-
-siesta: Stress tensor (static) (eV/Ang**3):
-        -0.000016   -0.000008    0.000227
-        -0.000008   -0.000008    0.000113
-         0.000000   -0.000000   -0.000132
-
-siesta: Pressure (static):          0.08343927  kBar
-
-siesta: Stress tensor (total) (eV/Ang**3):
-        -0.000018   -0.000008    0.000227
-        -0.000008   -0.000010    0.000111
-        -0.000000   -0.000001   -0.000136
-
-siesta: Pressure (total):          0.08774443  kBar
-
-siesta: Temp_ion =     300.000 K
-
-siesta-qmmm: Kinetic Energy (eV):    0.542871
-
-siesta-qmmm: Total Energy + Kinetic (eV):   -0.463634
-
-siesta-qmmm: System Temperature:     300.000 K
 
 timer: CPU execution times (min):
 timer:  Routine       Calls   Time/call    Tot.time        %
-timer:  Siesta-qmm        1       0.001       0.001   100.00
-timer:  Setup             1       0.000       0.000    74.36
-timer:  IterMD            1       0.000       0.000    25.64
-timer:  MMenergy          1       0.000       0.000    23.08
+timer:  Siesta-qmm        1       0.000       0.000   100.00
+timer:  Setup             1       0.000       0.000    66.67
+timer:  IterMD            1       0.000       0.000    33.33
+timer:  MMenergy          1       0.000       0.000    29.17
   
->> End of run:  16-JUN-2023  15:47:53
+>> End of run:  13-JUN-2024  11:36:15

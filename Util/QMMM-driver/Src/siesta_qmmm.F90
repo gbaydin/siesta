@@ -213,7 +213,9 @@ program SIESTA_QMMM
 
 
   ! Read the number of MM atoms
+  call fdf_deprecated( 'NumberOfSolventAtoms', 'NumberofMMAtoms' )
   na_mm = fdf_get( 'NumberOfSolventAtoms', 0 )
+  na_mm = fdf_get( 'NumberOfMMAtoms', na_mm )
   if ( na_mm == 0 ) then
     write(6,'(/a)') 'siesta-qmmm: Running with no MM atoms'
     has_mm = .false.

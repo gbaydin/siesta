@@ -22,9 +22,8 @@ contains
                         qm_atoms, rcut_qmmm, rcut_qm, rcut_mm, sfc,    &
                         radbloqmmm, atsinres, mmcell, lattice_type, mm_top )
     !! Assigns MM parameters.
-    use fdf       , only : fdf_boolean
     use graphite_m, only : find_graphite_layers
-    use fdf       , only : fdf_get, fdf_deprecated
+    use fdf       , only : fdf_get, fdf_deprecated, fdf_defined
     use fdf       , only : block_fdf, parsed_line
     use fdf       , only : fdf_block, fdf_bline, fdf_bintegers,&
                            fdf_bnames, fdf_bvalues, fdf_bclose
@@ -66,6 +65,7 @@ contains
 
     character(len=1) :: ch1
     character(len=4) :: ch4
+    character(len=20):: blockname
     integer          :: iat, jat, ires, jres, nres, iconn, ncon, ivec
     logical          :: foundamber, debug
     real(dp)         :: rcut, xmin, xmax
@@ -89,7 +89,7 @@ contains
     rcut_qm = 1.E-06_dp ; radbloqmmm = 100.0_dp
 
     foundamber=.false.
-    debug = fdf_boolean( 'SolventDebug' , .false. )
+    debug = fdf_get( 'SolventDebug' , .false. )
 
     if ( debug ) then
       write( 6, '(/,a,70(1h=))' ) 'mm_assign: '
@@ -99,7 +99,13 @@ contains
 
     ! Read MM coordinates by atom
     allocate( resnum(na_mm) )
-    if ( fdf_block('SolventInput',bfdf) ) then
+    blockname = "MM.Atoms"
+    if ( fdf_defined('SolventInput') ) then
+      call fdf_deprecated('SolventInput', 'MM.Atoms')
+      blockname = 'SolventInput'
+    endif
+
+    if ( fdf_block(trim(blockname),bfdf) ) then
       do iat = 1, na_mm
         if (.not. fdf_bline(bfdf,pline)) &
           call die( 'mm_assign: Problem while reading MM coordinates.')
@@ -178,7 +184,12 @@ contains
 
     ! Read QM atom types
     if ( na_qm /= 0 ) then
-      if ( fdf_block( 'SoluteAtomTypes', bfdf ) ) then
+      blockname = "QM.AtomTypes"
+      if ( fdf_defined('SoluteAtomTypes') ) then
+        call fdf_deprecated('SoluteAtomTypes', 'QM.AtomTypes')
+        blockname = 'SoluteAtomTypes'
+      endif
+      if ( fdf_block( trim(blockname), bfdf ) ) then
         do iat = 1, na_qm
           if (.not. fdf_bline(bfdf,pline)) &
             call die( 'mm_assign: Not enough QM atom types.')
@@ -188,7 +199,7 @@ contains
         enddo
         call fdf_bclose( bfdf )
       else
-        write( 6, "(a)" ) 'mm_assign: SoluteAtomTypes block not found.'
+        write( 6, "(a)" ) 'mm_assign: QM.AtomTypes block not found.'
         call die('mm_assign: You must specify QM atom types.')
       endif
     endif
@@ -201,7 +212,12 @@ contains
 
     ! External solvent connectivity block
     allocate( con2(2, MAX_CONNEC) )
-    if ( fdf_block( 'SolventConnectivity', bfdf ) ) then
+    blockname = "MM.Connectivity"
+    if ( fdf_defined('SolventConnectivity') ) then
+      call fdf_deprecated('SolventConnectivity', 'MM.Connectivity')
+      blockname = 'SolventConnectivity'
+    endif
+    if ( fdf_block( trim(blockname), bfdf ) ) then
       iconn = 1
 
       do while ( fdf_bline(bfdf,pline) )

@@ -4,7 +4,7 @@
 # You can edit the SIESTA macro here, or pass it on the command line
 
 SIESTABINDIR=../../../../../_siesta_bin/bin
-name=216-H20
+name=2H2O
 MPI=mpirun -np 2
 SIESTAQMMM=$(SIESTABINDIR)/siesta_qmmm
 SIESTA=$(SIESTABINDIR)/siesta

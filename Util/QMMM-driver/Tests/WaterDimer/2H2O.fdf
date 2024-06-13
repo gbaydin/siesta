@@ -1,6 +1,6 @@
 #!
-SystemName       1 QM + 215 MM water molecules
-SystemLabel      216-H20
+SystemName       1 QM + 1 MM water molecules
+SystemLabel      2H2O
 WriteForces      T
 
 # Global system
@@ -20,12 +20,8 @@ MD.FinalTimeStep     1
 MD.InitialTemperature 300.0 K
 
 # QMMM Interaction parameters
-%block CutOffRadius
-    QM      1D-6
-    QMMM    8.0D0
-    MM      8.0D0
-    BLO   100.0D0
-%endblock CutOffRadius
+MM.Cutoff       8.0 Ang
+QMMM.Cutoff     8.0 Ang
 
 # QM-Region relevant parameters
 NumberOfAtoms    3
@@ -43,16 +39,16 @@ AtomicCoordinatesFormat  Ang
   -0.757  0.586  0.000     1
 %endblock AtomicCoordinatesAndAtomicSpecies
 
-%block SoluteAtomTypes
+%block QM.AtomTypes
 OW
 HW
 HW
-%endblock SoluteAtomTypes
+%endblock QM.AtomTypes
 
 # MM-Region  relevant parameters.
-NumberOfSolventAtoms 3
-%block SolventInput
+NumberOfMMAtoms 3
+%block MM.Atoms
 ATOM      1  O   HOH     1      0.000  2.500  0.000
 ATOM      2  H1  HOH     1      0.757  3.086  0.000
 ATOM      3  H2  HOH     1     -0.757  3.086  0.000
-%endblock SolventInput
+%endblock MM.Atoms

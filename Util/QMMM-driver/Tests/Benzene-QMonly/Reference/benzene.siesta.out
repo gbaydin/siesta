@@ -1,9 +1,8 @@
-Siesta Version  : 5.0.0-alpha-187-g3063476e7-dirty
-Architecture    : ----
+Executable      : ../../../../../_siesta_bin/bin/siesta
+Version         : 5.0.0-alpha-217-g37c5864af-dirty
+Architecture    : x86_64
 Compiler version: GNU-11.4.0
-Compiler flags  : -fcheck=all -fbacktrace -O0 -g -Wall -fallow-argument-mismatch;-O3 -march=native
-PP flags        : ----
-Libraries       : ----
+Compiler flags  : -fcheck=all -fbacktrace -O0 -g -Wall -fallow-argument-mismatch -O3 -march=native
 Parallelisations: MPI
 NetCDF support
 NetCDF-4 support
@@ -13,14 +12,14 @@ DFT-D3 support
 Runtime information:
 * Directory : /home/fnpedron/Siesta/siesta-qmmm/Util/QMMM-driver/Tests/Benzene-QMonly/work
 * Running on 2 nodes in parallel.
->> Start of run:  30-JAN-2024  15:48:51
+>> Start of run:  13-JUN-2024  11:38:09
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.08503
+reinit: Dumping input in INPUT_TMP.55029
 ************************** Dump of input data file ****************************
 SystemName  benzene.siesta
 SystemLabel benzene.siesta
@@ -638,7 +637,7 @@ siesta: FreeEng =     -1028.890726
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
    scf:    1    -1039.214240    -1028.890726    -1028.890726  1.936943 -4.913606  6.444616
-timer: Routine,Calls,Time,% = IterSCF        1       0.275  16.03
+timer: Routine,Calls,Time,% = IterSCF        1       0.274  15.99
    scf:    2    -1030.606272    -1029.804766    -1029.804766  0.039874 -4.058605  4.394092
    scf:    3    -1030.713931    -1030.515183    -1030.515183  0.105623 -2.181605  1.157031
    scf:    4    -1030.599105    -1030.567120    -1030.567120  0.011008 -2.162226  0.439198
@@ -655,7 +654,7 @@ max |H_out - H_in|      (eV) :     0.0008767411
 SCF cycle converged after 10 iterations
 
 Using DM_out to compute the final energy and forces
- E_bs from EDM:  -349.98951127327376     
+ E_bs from EDM:  -349.98951127326177     
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      12     100
 
 siesta: E_KS(eV) =            -1030.5751
@@ -774,7 +773,7 @@ max |H_out - H_in|      (eV) :     0.0005658837
 SCF cycle converged after 9 iterations
 
 Using DM_out to compute the final energy and forces
- E_bs from EDM:  -349.29450199546011     
+ E_bs from EDM:  -349.29450199545835     
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      12     100
 
 siesta: E_KS(eV) =            -1031.0938
@@ -890,7 +889,7 @@ max |H_out - H_in|      (eV) :     0.0009490864
 SCF cycle converged after 8 iterations
 
 Using DM_out to compute the final energy and forces
- E_bs from EDM:  -349.43275003950703     
+ E_bs from EDM:  -349.43275003951641     
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      12     100
 
 siesta: E_KS(eV) =            -1031.3265
@@ -1013,7 +1012,7 @@ siesta: Electric dipole (a.u.)  =   -0.003577    0.002478   -0.000000
 siesta: Electric dipole (Debye) =   -0.009092    0.006298   -0.000000
 
 cite: Please see "benzene.siesta.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-187-g3063476e7-dirty
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-217-g37c5864af-dirty
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
@@ -1022,5 +1021,5 @@ cite: which are encouraged to be cited in a published work.
 
  QMMM - closing pipes.
 
->> End of run:  30-JAN-2024  15:49:02
+>> End of run:  13-JUN-2024  11:38:20
 Job completed

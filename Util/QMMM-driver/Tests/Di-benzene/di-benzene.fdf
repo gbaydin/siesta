@@ -19,12 +19,8 @@ WriteCoorXmol      T
 WriteDenchar       T
 
 # QMMM Interaction
-%block CutOffRadius
-   QM        1.D-6
-   QMMM      10.0D0
-   MM        10.0D0
-   BLO     1000.0D0
-%endblock CutOffRadius
+MM.Cutoff      10.0 Ang
+QMMM.Cutoff    10.0 Ang
 
 # QM Region
 NumberOfAtoms    11
@@ -50,7 +46,7 @@ AtomicCoordinatesFormat  Ang
    17.023  16.374  15.000   1
 %endblock AtomicCoordinatesAndAtomicSpecies
 
-%block SoluteAtomTypes
+%block QM.AtomTypes
 C#
 C#
 C#
@@ -62,11 +58,11 @@ H#
 H#
 H#
 H#
-%endblock SoluteAtomTypes
+%endblock QM.AtomTypes
 
 ## MM Region
-NumberOfSolventAtoms 11
-%block SolventInput
+NumberOfMMAtoms 11
+%block MM.Atoms
 ATOM      1  C#  GRAP    1    19.910  13.554  15.000
 ATOM      2  C#  GRAP    2    19.913  12.139  15.000
 ATOM      3  C#  GRAP    3    18.682  11.441  15.000
@@ -78,4 +74,4 @@ ATOM      8  H#  GRAH    8    20.847  11.596  15.000
 ATOM      9  H#  GRAH    9    18.675  10.361  15.000
 ATOM     10  H#  GRAH   10    16.554  11.566  15.000
 ATOM     11  H#  GRAH   11    18.748  15.342  15.000
-%endblock SolventInput
+%endblock MM.Atoms

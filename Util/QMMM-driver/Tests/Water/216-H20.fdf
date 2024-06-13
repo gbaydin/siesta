@@ -31,12 +31,8 @@ MD.TauRelax             10.0 fs
 
 # QMMM Interaction parameters
 QMMM.IncludeQmQmVDW T
-%block CutOffRadius
-   QM       1.D-6
-   QMMM     8.0D0
-   MM       8.0D0
-   BLO    100.0D0
-%endblock CutOffRadius
+MM.Cutoff       8.0 Ang
+QMMM.Cutoff     8.0 Ang
 
 # QM-Region relevant parameters
 NumberOfAtoms    3
@@ -54,11 +50,11 @@ AtomicCoordinatesFormat  Ang
   11.251   9.141   9.781        1
 %endblock AtomicCoordinatesAndAtomicSpecies
 
-%block SoluteAtomTypes
+%block QM.AtomTypes
 OW
 HW
 HW
-%endblock SoluteAtomTypes
+%endblock QM.AtomTypes
 
 %block PAO.Basis
 O-pbe-pcec    3     -0.24233
@@ -76,8 +72,8 @@ H-pbe    2      0.46527
 %endblock PAO.Basis
 
 # MM-Region  relevant parameters.
-NumberOfSolventAtoms 645
-%block SolventInput
+NumberOfMMAtoms 645
+%block MM.Atoms
 ATOM      1  O   HOH     1     11.610  15.591  10.441
 ATOM      2  H1  HOH     1     10.681  15.570  10.811
 ATOM      3  H2  HOH     1     11.621  15.201   9.521
@@ -723,4 +719,4 @@ ATOM    642  H2  HOH   214      9.300   0.601  12.630
 ATOM    643  O   HOH   215     18.061   7.150  12.681
 ATOM    644  H1  HOH   215     17.290   6.800  12.141
 ATOM    645  H2  HOH   215     17.740   7.861  13.300
-%endblock SolventInput
+%endblock MM.Atoms

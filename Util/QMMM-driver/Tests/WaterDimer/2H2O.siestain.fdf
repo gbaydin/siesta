@@ -1,6 +1,6 @@
 #!
-SystemName   216-H20.siesta
-SystemLabel  216-H20.siesta
+SystemName   2H2O.siesta
+SystemLabel  2H2O.siesta
 WriteForces  T
 
 # Global system
@@ -42,9 +42,9 @@ AtomicCoordinatesFormat  Ang
 QMMM.Enabled T
 QMMM.Driver SIESTA_DRIVER
 QMMM.Driver.Type pipe
-QMMM.Driver.QMRegionFile 216-H20.siesta.coords
-QMMM.Driver.MMChargeFile 216-H20.siesta.pc
-QMMM.Driver.ForceOutFile 216-H20.siesta.forces
+QMMM.Driver.QMRegionFile 2H2O.siesta.coords
+QMMM.Driver.MMChargeFile 2H2O.siesta.pc
+QMMM.Driver.ForceOutFile 2H2O.siesta.forces
 QMMM.Cutoff           8.0000000 Ang
 QMMM.DensityCut       0.0000010 Ang
 QMMM.CoulombType 1
