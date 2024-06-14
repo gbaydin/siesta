@@ -39,7 +39,8 @@
       use m_zminim,       only : zminim
       use m_steps,        only : istp, inicoor
       use m_compute_dm,   only : PreviousCallDiagon
-      use m_eo
+      use m_eo,           only : eo, qo
+      use units,          only : eV
       use kpoint_scf_m, only: kpoint_scf, gamma_scf
       implicit none
 
