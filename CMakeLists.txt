@@ -151,20 +151,23 @@ endif()
 # AG: Scalapack-related logic should perhaps be updated
 
 if(MPI_Fortran_FOUND)
-  find_package(CustomScalapack)
-  if( NOT SCALAPACK_FOUND )
-    message(WARNING
-      "MPI is found, but ScaLAPACK library cannot be found (or compiled against).\n"
-      "If parallel support is required please supply the ScaLAPACK library with appropriate "
-      "flags:\n"
-      " -DSCALAPACK_LIBRARY=<lib>")
-    set(MPI_Fortran_FOUND FALSE)
+  if (NOT DEFINED SIESTA_WITH_MPI)
+    find_package(CustomScalapack)
+    if( NOT SCALAPACK_FOUND )
+      message(WARNING
+        "MPI is found, but ScaLAPACK library cannot be found (or compiled against).\n"
+        "If parallel support is required please supply the ScaLAPACK library with appropriate "
+        "flags:\n"
+        " -DSCALAPACK_LIBRARY=<lib>")
+      set(MPI_Fortran_FOUND FALSE)
+    endif()
+  elseif( SIESTA_WITH_MPI )
+    find_package(CustomScalapack)
   endif()
 endif()
 
 option(SIESTA_WITH_MPI "Build Siesta with MPI support" ${MPI_Fortran_FOUND})
 if( SIESTA_WITH_MPI )
-
   if(NOT MPI_Fortran_FOUND)
     message(WARNING
       "MPI could not be found by CMake"
@@ -204,12 +207,12 @@ if( SIESTA_WITH_OPENMP )
       if(NOT OpenMP_Fortran_HAVE_OMPLIB_MODULE)
         message(ERROR_FATAL "OpenMP does not have the 'omp_lib' module used by Siesta OpenMP")
       endif()
-      
+
     else()
       message(ERROR_FATAL "OpenMP support requested but could not find any OpenMP flags")
     endif()
   endif()
-  
+
 endif()
 
 # NETCDF -- First, a fault check for case-sensitive arguments
