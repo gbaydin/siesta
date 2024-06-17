@@ -249,7 +249,6 @@ set(libsiesta_sources
   m_getopts.f90
   m_handle_sparse.F90
   m_hartree_add.F90
-  m_hs_matrix.f90
   io_hsx.F90
   m_initwf.F90
   m_integrate.f90
