@@ -15,8 +15,10 @@ module qmmm_constraints
   !   ( 3) Constraint all MM non-H atoms.
   !   ( 4) Constraint all MM alpha-C, C and N atoms.
   !   ( 5) Constraint all non-water residues.
-  !   ( 6) Unclear, something with distances and water molecules.
-  !   ( 7) Unclear
+  !   ( 6) Constraint all water molecules within a given distance from the QM
+  !        region.
+  !   ( 7) Adds a restraint to water molecules that are far away from the center
+  !        of mass. Presumably, this prevents the solvent box from exploding...
   !
   ! The input should be basically as follows:
   !  * First a character and number of constraint groups available. Then for
