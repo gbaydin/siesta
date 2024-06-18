@@ -37,5 +37,5 @@ ATOM      3  H2  HOH     1     -0.757  3.086  0.000
 
 
 %block ExternalElectricField
- 0.0  0.0  -10.0   V
+ 0.0  0.0  -10.0   V/Ang
 %endblock ExternalElectricField

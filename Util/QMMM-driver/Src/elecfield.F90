@@ -60,8 +60,8 @@ contains
   subroutine read_custom_efield( elefield, custom_found, ts_found )
     !! Reads an arbitrary external field.
     use fdf      , only : block_fdf, parsed_line
-    use fdf      , only : fdf_block, fdf_bline, fdf_bintegers,&
-                          fdf_bvalues, fdf_bnames, fdf_bclose
+    use fdf      , only : fdf_block, fdf_bline, fdf_bintegers, fdf_bmatch, &
+                          fdf_bvalues, fdf_bnames, fdf_bclose, fdf_convfac, fdf_bnnames
     use mm_units , only : kcal_mol_eV
     use precision, only : dp
     use sys      , only : die
@@ -74,7 +74,8 @@ contains
     logical , intent(in)    :: ts_found
       !! Whether we already found a transiesta potential.
 
-    character(len=1) :: units
+    character(len=20) :: units
+    real(dp)          :: cfactor
     type(block_fdf)            :: bfdf
     type(parsed_line), pointer :: pline
 
@@ -84,20 +85,18 @@ contains
                    'the field coming from a transiesta potential.'
       elefield(:) = 0.0_dp
 
-      if ( .not. fdf_bline(bfdf,pline) ) then
-        write(6,'(A)') "qmmm elecfield: No electric field value found."
-        call fdf_bclose( bfdf )
-        return
-      endif
+      do while ( fdf_bline(bfdf,pline) )
+        if ( .not. fdf_bmatch(pline,"vvvn") ) &
+          call die("Wrong format in ElectricField block")
+        units   = trim(fdf_bnames(pline,1))
+        cfactor = fdf_convfac(units,'V/Ang')
 
-      elefield(1) = fdf_bvalues(pline, 1)
-      elefield(2) = fdf_bvalues(pline, 2)
-      elefield(3) = fdf_bvalues(pline, 3)
-      units       = trim(fdf_bnames(pline, 1))
+        elefield(1) = fdf_bvalues(pline,1) * cfactor
+        elefield(2) = fdf_bvalues(pline,2) * cfactor
+        elefield(3) = fdf_bvalues(pline,3) * cfactor
+      end do
+
       call fdf_bclose( bfdf )
-
-      if ( units /= 'V' ) &
-        call die('qmmm elecfield: EField units must be V/Ang')
 
       write(*,*)
       write(*,'(a)') 'qmmm: Running with an External Electric Field of:'
