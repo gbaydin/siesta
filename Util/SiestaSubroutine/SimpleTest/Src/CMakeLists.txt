@@ -8,9 +8,9 @@ set(top_srcdir "${PROJECT_SOURCE_DIR}/Src")
 #
 # Create auxiliary libraries, with their own module directories,
 # to satisfy Ninja. This is also good practice in general
-# 
+#
 # -- Sockets
-siesta_add_library(sockets-siesta-dispatch 
+siesta_add_library(sockets-siesta-dispatch
     ${top_srcdir}/fsiesta_sockets.F90
     ${top_srcdir}/fsockets.f90
     ${top_srcdir}/sockets.c
@@ -25,7 +25,7 @@ target_include_directories(sockets-siesta-dispatch
   "${CMAKE_CURRENT_BINARY_DIR}/sockets-include")
 
 # -- Pipes
-siesta_add_library(pipes-siesta-dispatch 
+siesta_add_library(pipes-siesta-dispatch
     ${top_srcdir}/fsiesta_pipes.F90
     ${top_srcdir}/pxf.F90
     ${top_srcdir}/posix_calls.f90
@@ -52,7 +52,7 @@ target_include_directories(mpi-siesta-dispatch
   INTERFACE
   "${CMAKE_CURRENT_BINARY_DIR}/mpi-include")
 
-# ---- 
+# ----
 #
 # Phonons: Uses the MPI dispatch
 #
@@ -88,8 +88,7 @@ if( SIESTA_INSTALL )
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
-
-else(SIESTA_WITH_MPI)
+endif(SIESTA_WITH_MPI)
 
 siesta_add_executable(sockets_serial  simple_serial.f90)
 target_link_libraries(sockets_serial PRIVATE sockets-siesta-dispatch)
@@ -106,9 +105,9 @@ if( SIESTA_INSTALL )
     )
 endif()
 
-endif(SIESTA_WITH_MPI)
 
 
 
 
-  
+
+
