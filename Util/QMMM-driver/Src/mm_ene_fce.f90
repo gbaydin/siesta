@@ -187,7 +187,7 @@ contains
                           amber_cell, ewald, amber_kcell, cell_v, latt_typ )
 
     ! Calculates the water restraint potential if needed.
-    if ( water .and. upd_ngb ) &
+    if ( water ) &
       call waters( na_qm, na_mm, natot, rclas, masst, mm_atoms, &
                    ewat, fwat, amber_cell, amber_kcell, latt_typ )
 
@@ -1679,7 +1679,7 @@ contains
       !! Forces contribution of the water restraint potential.
 
     integer  :: watlistnum, iat, iwat
-    real(dp) :: rwat, m_center(3), rij, kte, dist2, mdist, drw(3)
+    real(dp) :: rwat, m_center(3), rij, kte, dist2, mdist, drw(3), mtot
 
     integer , allocatable :: watlist(:)
     real(dp), allocatable :: ramber(:,:)
@@ -1696,10 +1696,12 @@ contains
     ! Calculates the center of mass of the system.
     ramber(1:3,1:natot) = rclas(1:3,1:natot) / Ang
     m_center = 0.0_dp
+    mtot     = 0.0_dp
     do iat = 1, natot
       m_center(1:3) = m_center(1:3) + masst(iat) * ramber(1:3,iat)
+      mtot          = mtot + masst(iat)
     enddo
-    m_center = m_center / natot
+    m_center = m_center / mtot
 
     do iat = 1, natot
       dist2 = ( ramber(1,iat) - m_center(1) )**2 + &

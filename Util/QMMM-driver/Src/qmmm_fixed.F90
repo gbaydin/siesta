@@ -15,8 +15,8 @@ module qmmm_constraints
   !   ( 3) Constraint all MM non-H atoms.
   !   ( 4) Constraint all MM alpha-C, C and N atoms.
   !   ( 5) Constraint all non-water residues.
-  !   ( 6) Constraint all water molecules within a given distance from the QM
-  !        region.
+  !   ( 6) Constraint all water molecules outside a given distance from the
+  !        center of mass of a given residue.
   !   ( 7) Adds a restraint to water molecules that are far away from the center
   !        of mass. Presumably, this prevents the solvent box from exploding...
   !
@@ -36,7 +36,7 @@ module qmmm_constraints
   ! indicate line start in a file.
   !
   ! |%block PositionConstraints
-  ! | n 3
+  ! | n 5
   ! | t 1
   ! |F f 5  t 6
   ! |F f 10 t 17
@@ -45,12 +45,21 @@ module qmmm_constraints
   ! |F f 84 t 87
   ! |F f 90 t 91
   ! | t 4
+  ! | t 6
+  ! |  115
+  ! |  13
+  ! | t 7
   ! |%end block
   !
   ! In this case we are constraining:
   !  * atoms 5-6, 10-17, 23-25
   !  * residues 84-87, 90-91
   !  * all MM alpha-C, C and N atoms
+  !  * all water molecules more than 13 Ang away from residue number 115
+  !  * all water molecules that are within 2.5 Ang from the maximum distance
+  !  * towards de center of mass.
+  ! (Type -1 works as type 1, and type -2 works as type 2. Also, types 3, 4, 5
+  !  and 7 do not need any additional input)
   !
   ! For all constraint groups of the type < 2, you can have as many
   ! atom selection ranges as you want, so long as they start with the
@@ -69,8 +78,8 @@ contains
     !! Reads the constrained atom block.
     use alloc      , only : re_alloc, de_alloc
     use fdf        , only : block_fdf, parsed_line
-    use fdf        , only : fdf_block, fdf_bline, fdf_bintegers,&
-                            fdf_bvalues, fdf_bnames, fdf_bclose
+    use fdf        , only : fdf_block, fdf_bline, fdf_bintegers, fdf_brewind, &
+                            fdf_bvalues, fdf_bnames, fdf_bclose, fdf_bbackspace
     use functions  , only : dist2_v2
     use mm_topology, only : mm_atom_t
     use precision  , only : dp
@@ -94,6 +103,7 @@ contains
       !! The list of "blocked" (i.e. constrained) atoms.
 
     integer          :: itype, icont, nt, aa, iat, ires, ncon(4), ctype(4)
+    logical          :: reuse_line, last_line
     real(dp)         :: cut, cqm(3), mdist, dist, dist2
     character(len=1) :: ch1, exp
     character(len=4) :: ch4
@@ -112,7 +122,7 @@ contains
     blocklist(:) = 0
 
     ! Reads the 'PositionConstraints' block. Returns if not found.
-    if ( .not. fdf_block('ConstrainedOpt',bfdf) ) return
+    if ( .not. fdf_block('PositionConstraints',bfdf) ) return
     write(6,'(/,a)') 'fixed: reading "PositionConstraints" block'
 
     if ( .not. fdf_bline(bfdf,pline) ) then
@@ -127,9 +137,16 @@ contains
     call re_alloc( con1, 1, 4, 1, natot, 'con1', 'qmmm_fixed1' )
     call re_alloc( con2, 1, 4, 1, natot, 'con2', 'qmmm_fixed1' )
 
+    reuse_line = .false.
+    last_line  = .false.
     do itype = 1, nt
-      if ( .not. fdf_bline(bfdf,pline) ) &
-        call die('fixed: Error reading constraint type.')
+      if ( last_line ) exit
+      if ( .not. reuse_line ) then
+        if ( .not. fdf_bline(bfdf,pline) ) &
+          call die('fixed: Error reading constraint type.')
+      else
+        reuse_line = .false.
+      endif
       ctype(itype) = fdf_bintegers(pline, 1)
 
       if ( (na_mm == 0) .and. (ctype(itype) > 1) ) &
@@ -142,8 +159,10 @@ contains
           if ( icont > natot ) &
             call die('fixed: sets of constraints must not exceed natot.')
 
-          if ( .not. fdf_bline(bfdf,pline) ) &
-            call die('fixed: Error reading constraint type 2.')
+          if ( .not. fdf_bline(bfdf,pline) ) then
+            last_line = .true.
+            exit
+          endif
 
           exp = trim(fdf_bnames(pline,1))
 
@@ -153,6 +172,7 @@ contains
             con2(itype,icont) = fdf_bintegers(pline,2)
             icont = icont +1
           else
+            reuse_line = .true.
             exit
           endif
         enddo
