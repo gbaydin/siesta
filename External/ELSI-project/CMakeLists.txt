@@ -17,7 +17,12 @@ endif()
 # -- Use ELSI sub-project
 
 # Note that this does not work on the Mac
-option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
+if(APPLE)
+  option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" FALSE)
+else()
+  option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
+endif()
+
 
  # Variables for subproject:
  
