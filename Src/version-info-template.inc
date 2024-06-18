@@ -116,16 +116,16 @@ write(6,'(a)') 'ELSI support. Solvers:'
 write(6,'(a)') '   ELPA'
 write(6,'(a)') '   NTPoly'
 write(6,'(a)') '   OMM'
-#ifdef ELSI_WITH_PEXSI
+#ifdef ELSI_HAS_PEXSI
 write(6,'(a)') '   PEXSI'
 #endif
-#ifdef ELSI_WITH_MAGMA
+#ifdef ELSI_HAS_MAGMA
 write(6,'(a)') '   MAGMA'
 #endif
-#ifdef ELSI_WITH_EIGENEXA
+#ifdef ELSI_HAS_EIGENEXA
 write(6,'(a)') '   EIGENEXA'
 #endif
-#ifdef ELSI_WITH_SIPS
+#ifdef ELSI_HAS_SIPS
 write(6,'(a)') '   SIPS'
 #endif
 #endif
