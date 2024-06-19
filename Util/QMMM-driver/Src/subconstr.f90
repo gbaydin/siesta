@@ -540,10 +540,10 @@ contains
 
         rtot = 0.0_dp
         do idst = 1, harmrestr(irestr)%ndists
-          ratom(1) = harmrestr(irestr)%atmidx( idst)
-          ratom(2) = harmrestr(irestr)%atmidx( idst+1)
+          ratom(1) = harmrestr(irestr)%atmidx(2*(idst-1)+1)
+          ratom(2) = harmrestr(irestr)%atmidx(2*(idst-1)+2)
 
-          rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1,ratom(2))
+          rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
           r12 = norm_v2( rdst12 )
 
@@ -556,10 +556,10 @@ contains
 
         ! We calculate forces by pairs.
         do idst = 1, harmrestr(irestr)%ndists
-          ratom(1) = harmrestr(irestr)%atmidx( idst)
-          ratom(2) = harmrestr(irestr)%atmidx( idst+1)
+          ratom(1) = harmrestr(irestr)%atmidx(2*(idst-1)+1)
+          ratom(2) = harmrestr(irestr)%atmidx(2*(idst-1)+2)
 
-          rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1,ratom(2))
+          rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
           r12 = norm_v2( rdst12 )
 
