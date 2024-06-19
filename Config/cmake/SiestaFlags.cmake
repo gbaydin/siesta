@@ -32,6 +32,7 @@ set(SIESTA_LINKER_FLAGS_POST "" CACHE STRING
 set(SIESTA_LINKER_FLAGS "" CACHE STRING
   "User defined linker flags appended to the linker line (short for SIESTA_LINKER_FLAGS_POST)")
 
+
 message(STATUS "Using ${CMAKE_Fortran_COMPILER_ID} compiler")
 if(CMAKE_Fortran_COMPILER_ID MATCHES Intel|IntelLLVM)
   set(_toolchain "intel")
@@ -131,5 +132,16 @@ endif()
 # For tagging in version-info.inc
 #
 string(TOUPPER ${CMAKE_BUILD_TYPE} _buildtype_upper)
-set(Fortran_FLAGS_CURRENT ${CMAKE_Fortran_FLAGS}
-                          ${CMAKE_Fortran_FLAGS_${_buildtype_upper}})
+set(Fortran_FLAGS_CURRENT
+  ${CMAKE_Fortran_FLAGS}
+  ${CMAKE_Fortran_FLAGS_${_buildtype_upper}}
+  )
+
+# A final check for RPATH stuff
+# When requesting the link path to be used as an RPATH
+# it will automatically add the install-libdir to the rpath
+if( CMAKE_INSTALL_RPATH_USE_LINK_PATH AND CMAKE_INSTALL_PREFIX )
+  message(STATUS "Prepending CMAKE_INSTALL_PREFIX/CMAKE_INSTALL_LIBDIR to CMAKE_INSTALL_RPATH")
+  list(PREPEND CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}")
+endif()
+

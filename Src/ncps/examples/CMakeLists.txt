@@ -1,5 +1,5 @@
-add_executable(
-   test-ncps
+siesta_add_executable(
+  ${PROJECT_NAME}.test-ncps
 
    die.f90
    m_getopts.f90
@@ -12,8 +12,8 @@ add_executable(
 ###   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 ###   )
 
-target_link_libraries(test-ncps
-   ${PROJECT_NAME}-libncps
+target_link_libraries(${PROJECT_NAME}.test-ncps
+   ${PROJECT_NAME}.libncps
    libpsml::libpsml
    xmlf90::xmlf90
 )

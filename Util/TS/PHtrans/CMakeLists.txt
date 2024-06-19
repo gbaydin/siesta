@@ -165,28 +165,22 @@ list(
 )
 
 
-siesta_add_executable(SIESTA_phtrans_exe
+siesta_add_executable(${PROJECT_NAME}.phtrans
+  NAMESPACE_TARGET phtrans
     ${sources}
-  NAMESPACE_TARGET phtrans_exe
   )
 
-set_target_properties(SIESTA_phtrans_exe
-  PROPERTIES
-  EXPORT_NAME phtrans
-  OUTPUT_NAME phtrans
-)
-
 target_link_libraries(
-  SIESTA_phtrans_exe
+  ${PROJECT_NAME}.phtrans
   PRIVATE
   $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   libfdf::libfdf
-  $<$<BOOL:${SIESTA_WITH_MPI}>:mpi_siesta>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
-  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}-libncdf>
-  ${PROJECT_NAME}-libfdict    
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>
+  ${PROJECT_NAME}.libfdict
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
   $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
@@ -194,13 +188,13 @@ target_link_libraries(
 
 # Ensure the version specification can find the auto-generated file
 target_include_directories(
-  SIESTA_phtrans_exe
+  ${PROJECT_NAME}.phtrans
   PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}
   )
 
 target_compile_definitions(
-  SIESTA_phtrans_exe
+  ${PROJECT_NAME}.phtrans
   PRIVATE
   TBTRANS # Notify about TBTRANS
   TBT_PHONON # Notify about phonon mode
@@ -227,7 +221,7 @@ siesta_get_multiline(LENGTH 128
 # at bad positions.
 get_target_property(
   Fortran_PPFLAGS_CURRENT
-  SIESTA_phtrans_exe
+  ${PROJECT_NAME}.phtrans
   COMPILE_DEFINITIONS
   )
 
@@ -248,7 +242,7 @@ configure_file(
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS SIESTA_phtrans_exe
+    TARGETS ${PROJECT_NAME}.phtrans
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
