@@ -1459,7 +1459,7 @@ contains
        ! we can successfully read 5 integers
        version = 0
     else
-       backspace(iu)
+       rewind(iu)
        read(iu,iostat=err) version
     end if
 
