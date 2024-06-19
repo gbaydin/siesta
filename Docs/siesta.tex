@@ -2955,8 +2955,9 @@ the actual cutoffs. This is particularly troublesome for automatic
 optimization procedures (such as those implemented in
 \texttt{Util/Optimizer}), as the engine might be confused by the extra
 level of indirection. The following options can be used to fine-tune
-the mapping.  They are not enabled by default, as they change the
-numerical results apreciably (in effect, they lead to different basis
+the mapping.  Note that grid reparametrization is now
+(at version 5) enabled by default, and it might change the
+numerical results appreciably (in effect, it leads to slightly different basis
 orbitals and projectors).
 
 \begin{fdflogicalT}{Reparametrize.Pseudos}
@@ -3077,9 +3078,11 @@ only if they are explicitly given.
   PAO.rc.unbound.state 0.0 Bohr
 \end{shellexample}
 
-If users keep the \shell{.ion} or \shell{.ion.nc} files from a previous run of \siesta, they can be
-reused with the \fdf{User.Basis} or \fdf{User.Basis.Netcdf} options. In this case there is no
-need to change any flags.
+If users keep the \shell{.ion} or \shell{.ion.nc} files from a
+run with a previous version of \siesta, they can be reused
+with the \fdf{User.Basis} or \fdf{User.Basis.Netcdf} options. In this
+case there is no need to change any flags. This is the most convenient option
+to maintain compatibility with older results.
 
 
 \subsection{Structural information}
