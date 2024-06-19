@@ -59,10 +59,41 @@ if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
   list(APPEND sources  local_timer.f90)
 endif()
 
-add_library(aux-lib-basis OBJECT  ${sources})
+siesta_add_library(${PROJECT_NAME}.aux-lib-basis OBJECT ${sources})
 
-add_executable(gen-basis gen-basis.F)
-add_executable(ioncat ioncat.f
+#
+# lapack is needed for m_filter...
+target_link_libraries(
+  ${PROJECT_NAME}.aux-lib-basis
+  PRIVATE
+  libfdf::libfdf
+  libgridxc::libgridxc
+  libpsml::libpsml
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
+  LAPACK::LAPACK
+ )
+
+
+siesta_add_executable(${PROJECT_NAME}.gen-basis gen-basis.F)
+target_link_libraries(
+  ${PROJECT_NAME}.gen-basis
+  PRIVATE
+  ${PROJECT_NAME}.aux-lib-basis
+  libfdf::libfdf
+  libgridxc::libgridxc
+  libpsml::libpsml
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
+  LAPACK::LAPACK
+ )
+
+
+siesta_add_executable(${PROJECT_NAME}.ioncat ioncat.f
 
      ${top_srcdir}/atmfuncs.f
      ${top_srcdir}/spher_harm.f
@@ -70,16 +101,31 @@ add_executable(ioncat ioncat.f
      ${top_srcdir}/chkdim.f
 )
 
+target_link_libraries(
+  ${PROJECT_NAME}.ioncat
+  PRIVATE
+  ${PROJECT_NAME}.aux-lib-basis
+  libfdf::libfdf
+  libgridxc::libgridxc
+  libpsml::libpsml
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
+  LAPACK::LAPACK
+ )
+
+
+
 if( SIESTA_INSTALL )
   install(
-    TARGETS gen-basis ioncat
+    TARGETS ${PROJECT_NAME}.gen-basis ${PROJECT_NAME}.ioncat
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
-endif()
-#
-# Copy also ionplot.sh (with executable bits?)
-#
-if( SIESTA_INSTALL )
+
+  #
+  # Copy also ionplot.sh (with executable bits?)
+  #
   install(
     FILES
     "ionplot.sh"
@@ -89,48 +135,3 @@ if( SIESTA_INSTALL )
     DESTINATION ${CMAKE_INSTALL_BINDIR}
   )
 endif()
-
-#
-# lapack is needed for m_filter...
-target_link_libraries(
-  aux-lib-basis
-  PRIVATE
-  libfdf::libfdf
-  libgridxc::libgridxc
-  libpsml::libpsml
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
-  LAPACK::LAPACK
- )
-
-target_link_libraries(
-  gen-basis
-  PRIVATE
-  aux-lib-basis
-  libfdf::libfdf
-  libgridxc::libgridxc
-  libpsml::libpsml
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
-  LAPACK::LAPACK
- )
-
-target_link_libraries(
-  ioncat
-  PRIVATE
-  aux-lib-basis
-  libfdf::libfdf
-  libgridxc::libgridxc
-  libpsml::libpsml
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
-  LAPACK::LAPACK
- )
-
-

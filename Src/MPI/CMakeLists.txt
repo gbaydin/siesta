@@ -1,30 +1,33 @@
 
-add_library(mpi_siesta
-  # Sources
-  mpi_siesta.F90
-  mpi_interfaces.F90
-  mpi__include.f90
-  Interfaces_integer.f90
-  Interfaces.f90
-  )
+siesta_add_library(${PROJECT_NAME}.mpi
+  NO_LINKER_FLAGS
+  OBJECT
+
+    # Sources
+    mpi_siesta.F90
+    mpi_interfaces.F90
+    mpi__include.f90
+    Interfaces_integer.f90
+    Interfaces.f90
+)
 
 # We need to find "Interfaces.f90", which is generated in the build
 #("binary") directory, so we need to add this directory to the list
 # The following line will work also, but it is better practice to have
 # target-specific settings
 ###set(CMAKE_INCLUDE_CURRENT_DIR ON)
-target_include_directories(mpi_siesta PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_include_directories(${PROJECT_NAME}.mpi PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 target_compile_definitions(
-  mpi_siesta
+  ${PROJECT_NAME}.mpi
   PUBLIC
   "$<$<BOOL:${SIESTA_WITH_GRID_SP}>:GRID_SP>"
   "$<$<BOOL:${SIESTA_WITH_NO_MPI_INTERFACES}>:NO_MPI_INTERFACES>"
 )
 
-target_link_libraries(mpi_siesta PUBLIC MPI::MPI_Fortran)
-# So that clients of mpi_siesta can find its modules:
-target_include_directories(mpi_siesta INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(${PROJECT_NAME}.mpi PUBLIC MPI::MPI_Fortran)
+# So that clients of ${PROJECT_NAME}.mpi can find its modules:
+target_include_directories(${PROJECT_NAME}.mpi INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
 
 
 # Handling of interface-generation script
@@ -35,7 +38,7 @@ siesta_suffix(
 
 
 # Create integer kinds and interfaces
-add_executable(mpi_int_explorer
+siesta_add_executable(${PROJECT_NAME}.mpi_int_explorer
   # Do not default to build this one, it is only
   # a temporary build dependency
   EXCLUDE_FROM_ALL
@@ -47,7 +50,7 @@ string(REPLACE ";" " " SIESTA_INTEGER_KINDS_STR "${SIESTA_INTEGER_KINDS}")
 add_custom_command(
   OUTPUT Interfaces_integer.f90
   # Dependency targets
-  DEPENDS mpi_int_explorer
+  DEPENDS ${PROJECT_NAME}.mpi_int_explorer
   COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/generate_integer.sh" ${SIESTA_INTEGER_KINDS_STR}
   VERBATIM
   COMMENT "Creating MPI interfaces and modules for integer kinds"
@@ -55,7 +58,7 @@ add_custom_command(
 
 
 # Create real kinds and interfaces
-add_executable(mpi_kind_explorer
+siesta_add_executable(${PROJECT_NAME}.mpi_kind_explorer
   EXCLUDE_FROM_ALL
   kind_explorer.f90
   )
@@ -63,7 +66,7 @@ add_executable(mpi_kind_explorer
 string(REPLACE ";" " " SIESTA_REAL_KINDS_STR "${SIESTA_REAL_KINDS}")
 add_custom_command(
   OUTPUT Interfaces.f90
-  DEPENDS mpi_kind_explorer
+  DEPENDS ${PROJECT_NAME}.mpi_kind_explorer
   COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/generate_real.sh" ${SIESTA_REAL_KINDS_STR}
   VERBATIM
   COMMENT "Creating MPI interfaces and modules for real, character and logical"

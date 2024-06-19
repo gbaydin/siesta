@@ -1,7 +1,7 @@
 #
 set(top_src_dir "${PROJECT_SOURCE_DIR}/Src")
 
-add_executable(fdf2grimme
+siesta_add_executable(${PROJECT_NAME}.fdf2grimme
    ${top_src_dir}/parallel.F
    ${top_src_dir}/chemical.f
    ${top_src_dir}/atom_options.F90
@@ -13,17 +13,17 @@ add_executable(fdf2grimme
    local_timer.f90
 )
 
-target_link_libraries(fdf2grimme
+target_link_libraries(${PROJECT_NAME}.fdf2grimme
   PRIVATE
   libfdf::libfdf
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
 )
 
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS fdf2grimme
+    TARGETS ${PROJECT_NAME}.fdf2grimme
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()

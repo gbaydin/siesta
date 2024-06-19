@@ -149,35 +149,30 @@ list(
 
 )
 
-siesta_add_executable(SIESTA_tscontour_exe
+siesta_add_executable(${PROJECT_NAME}.tscontour
    ${sources}
-  NAMESPACE_TARGET tscontour_exe
-)
-set_target_properties(SIESTA_tscontour_exe
-  PROPERTIES
-  EXPORT_NAME tscontour
-  OUTPUT_NAME tscontour
+  NAMESPACE_TARGET tscontour
 )
 
 
 target_link_libraries(
-  SIESTA_tscontour_exe
+  ${PROJECT_NAME}.tscontour
   PRIVATE
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
-  "$<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}-libncdf>"
-  "$<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}-libfdict>"
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
+  "$<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>"
+  "$<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libfdict>"
    LAPACK::LAPACK
 )
 
 target_compile_definitions(
-  SIESTA_tscontour_exe
+  ${PROJECT_NAME}.tscontour
   PRIVATE
   "$<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>"
   "$<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF>"
@@ -187,7 +182,7 @@ target_compile_definitions(
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS SIESTA_tscontour_exe
+    TARGETS ${PROJECT_NAME}.tscontour
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()

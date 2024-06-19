@@ -145,7 +145,7 @@ endif()
 
 configure_file(
   setup.make.in
-  ${CMAKE_CURRENT_BINARY_DIR}/setup.make
+  "${CMAKE_CURRENT_BINARY_DIR}/setup.make"
   @ONLY
   )
 
