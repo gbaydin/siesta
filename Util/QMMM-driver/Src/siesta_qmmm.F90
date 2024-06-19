@@ -23,8 +23,7 @@ program SIESTA_QMMM
   !! Modules that come from SIESTA.
   use alloc               , only : re_alloc, de_alloc
   use atomlist            , only : amass, iza
-  use fdf                 , only : fdf_shutdown, fdf_get, fdf_deprecated, &
-                                   fdf_defined
+  use fdf                 , only : fdf_shutdown, fdf_get, fdf_deprecated
   use files               , only : slabel
   use qmmm_fsiesta        , only : siesta_units, siesta_quit, create_fifos, &
                                    siesta_send_coordinates, &
@@ -88,7 +87,8 @@ program SIESTA_QMMM
                                    write_react_crd, write_pdbcrd, write_restr, &
                                    qmmm_write_forces, qmmm_write_stress_pressure
   use reinsert_atoms_m    , only : reinserting_atoms_in_box
-  use restr_subs          , only : restr_read, restr_calc, restr_update
+  use restr_subs          , only : restr_read, restr_calc, restr_update, &
+                                   restr_steps, hasRestraints, nrestr
   use siesta_qmmm_options , only : mneigh_freq, center_qm_system, opt_idyn,    &
                                    siesta_qmmm_usesavexv, fc_idyn, therm_idyn, &
                                    read_siesta_qmmm_options, mmsteps, wricoord,&
@@ -118,15 +118,14 @@ program SIESTA_QMMM
   real(dp), pointer :: fce_amber(:,:)
 
   integer  :: na_qm, na_mm, natot, nfree, imm, nroaa, &
-              totcoor, ncount, int_dummy, nrestr
-  logical  :: constropt, actualiz, free, water, foundcrd, &
-              foundvat, foundva, writeipl, debug
+              totcoor, ncount, int_dummy
+  logical  :: actualiz, water, foundcrd, foundvat, foundva, writeipl, debug
   real(dp) :: Etots, Etot_amber, sfc, kcal, rcorteqm, rcortemm, &
               Elj, Eelec, stress_amber(3,3), fovermp, kin, tempe, &
               mscell(3,3), scell(3,3)
 
   ! Constrained optimization variables
-  integer  :: nstepconstr, istepconstr, istep_mv
+  integer  :: istepconstr, istep_mv
   real(dp) :: rt(20)
 
   ! QM-MM cut-off variables
@@ -311,12 +310,9 @@ program SIESTA_QMMM
   ! More initializations.
   Elj   = 0.0_dp; Elink = 0.0_dp; Etots = 0.0_dp;
   Etot  = 0.0_dp; Eelec = 0.0_dp;
-  nfree = natot ; step = 0; nstepconstr = 0
-  constropt = .false.; free = .false.; foundvat = .false.
+  nfree = natot ; step = 0; foundvat = .false.
 
-  constropt = fdf_defined( 'ConstrainedOpt' )
-  free      = fdf_get( 'FreeEnergy'    , .false.   )
-  writeipl  = fdf_get( 'WriteIniParLas', .false. )
+  writeipl      = fdf_get( 'WriteIniParLas', .false. )
 
   ! Read simulation data
   call read_siesta_qmmm_options( )
@@ -527,18 +523,17 @@ program SIESTA_QMMM
   call qmmm_timer( 'Setup', 2 )
 
   ! Start loop over constrained optimization steps
-  nrestr = 1
-  if ( constropt ) call restr_read( nstepconstr, constropt, nrestr )
+  call restr_read( ) ! Sets value for hasRestraints and restr_steps.
   nullify( qmstep )
-  call re_alloc( qmstep, 1, nstepconstr+1, 'qmstep', 'siesta_qmmm' )
+  call re_alloc( qmstep, 1, restr_steps+1, 'qmstep', 'siesta_qmmm' )
   qmstep = 0
 
   Etot   = 0.0_dp ; Etots  = 0.0_dp
   fa     = 0.0_dp ; stress = 0.0_dp
   lattice_type = get_lattice_type(ucell)
 
-  do istepconstr = 1, nstepconstr +1
-    if ( constropt ) then
+  do istepconstr = 1, restr_steps +1
+    if ( hasRestraints ) then
       write(6,*)
       write(6,'(A)')    '*******************************'
       write(6,'(A,i5)') '  Constrained Step : ', istepconstr
@@ -676,12 +671,9 @@ program SIESTA_QMMM
         endif
 
         ! Calculation of Constrained Optimization Energy and Forces
-        if ( (imm == 1) .and. constropt ) &
-          call restr_calc( rt, nstepconstr, na_u, xa, fa, istp, &
+        if ( (imm == 1) .and. hasRestraints ) &
+          call restr_calc( rt, na_u, xa, fa, istp, &
                            istepconstr, ucell, lattice_type )
-
-        ! Free Energy calculation using Jarzynski formula
-        if ( (imm == 1) .and. free ) call die('Free-energy option deactivated')
 
         ! Calculate electric field.
         if ( has_mm ) call elecfield( na_mm, xa(1:3,na_qm+1:na_u), ucell, &
@@ -814,7 +806,7 @@ program SIESTA_QMMM
       call qmmm_timer( 'IterMD', 2 )
     enddo ! istep, end of coordinate-relaxation loop
 
-    if ( constropt ) then
+    if ( hasRestraints ) then
       call restr_update( rt(1), Etot )
       call write_react_crd( Etot, rt(1), istepconstr, na_qm, na_mm, na_u, &
                             xa, qm_atoms, mm_atoms, nspec, atsym )

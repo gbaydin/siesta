@@ -5,60 +5,76 @@ module restr_subs
   !!   4) Dihedral         5) r1 + r2 coupled  6) (r1+r2) - (r3+r4) coupled
   !!   7) average distance from atom to 2-4 atoms
   !!   8) c1*r1 + c2*r2 + c3*r3 + ....
+  !!
+  !! The way this works, it involves a double loop in the main driver.
+  !! We first select the amount of "steps" that we need for the restraints
+  !! optimization, i.e. the different values of the restraints that we will be
+  !! exploring. For example, take a distance restraint that goes from 2.0 Ang to
+  !! 4.0 Ang. If the number of steps we choose is 10, then we will go from 2.0
+  !! Ang to 4.0 Ang every 0.2 Ang.
+  !!
+  !! Then within each "restraint step", we run the regular MD. So if we set
+  !! MD.FinalTimeStep 300, then, for the example above, we will be running a
+  !! total of 300 * 10 = 3000 MD steps.
+  !!
+  !! There's a maximum of 20 restraints possible at the same time.
+
   use precision, only : dp
   implicit none
   public :: restr_read
   public :: restr_calc
   public :: restr_update
+  public :: restr_deinit
 
   private
-  integer  :: nrestr
-    !! Number of constraints.
-  integer  :: typerestr(20)
-    !! Type of each of the restraints.
-  real(dp) :: kforce(20)
-    !! Force constant of each of the restraints.
-  real(dp) :: r_ini
-    !! Initial value of the distance restraint.
-  real(dp) :: r_fin
-    !! Final value of the distance restraint.
-  integer  :: atmsrestr(20,20)
-    !! Indices of the restrained atoms.
-  real(dp) :: dr
-    !! Increments for the distance restraint.
-  real(dp) :: r0(20)
-    !! Equilibrium value for each restraint.
-  integer  :: ndists(20)
-    !! Number of coupled distances in each restraint.
-  real(dp) :: coef(20,10)
-    !! Weights for each term of the restraint.
+  logical, public :: hasRestraints = .false.
+    !! Whether we have harmonic restraints.
+  integer, public :: restr_steps   = 0
+    !! Amount of restraint steps.
+  integer, public :: nrestr
+    !! Number of restraints.
+
+  type :: restraint_t
+    integer  :: type = 1
+      !! Type of restraint (distance, angle, etc).
+    real(dp) :: r0   = 0.0_dp
+      !! Initial position for the restraint. It later stores the current
+      !! equilibrium distance for the restraint.
+    real(dp) :: rfin = 0.0_dp
+      !! Final value for the restraint.
+    real(dp) :: dr   = 0.0_dp
+      !! R increment for each restrained step.
+
+    real(dp) :: kf   = 0.0_dp
+      !! Force constant for the restraint in kcal/mol.
+    integer  :: natoms
+      !! Number of atoms for restraint.
+    integer, allocatable :: atmidx(:)
+      !! Indexes of the atoms involved in the restraint.
+
+    integer  :: ndists
+      !! Number of distances involved for restraint type 8.
+    real(dp), allocatable :: weights(:)
+      !! Weights for each of the components of the restraint. Used only in
+      !! coupled distances.
+  end type restraint_t
+  type(restraint_t), allocatable :: harmrestr(:)
 
 contains
 
-  subroutine restr_read( nsteprestr, restrlog, nrestr_out )
+  subroutine restr_read( )
     !! This subroutine reads the system harmonic restraints.
-    use fdf      , only : fdf_get
-    use fdf      , only : block_fdf, parsed_line
-    use fdf      , only : fdf_block, fdf_bline, fdf_bintegers,&
-                          fdf_bvalues, fdf_bclose
-    use precision, only : dp
-    use sys      , only : die
+    use fdf         , only : block_fdf, parsed_line
+    use fdf         , only : fdf_block, fdf_bline, fdf_bintegers,&
+                             fdf_bvalues, fdf_bclose, fdf_get, fdf_defined
+    use precision   , only : dp
+    use qmmm_files_m, only : qmmm_files
+    use sys         , only : die
 
     implicit none
-    integer, intent(out)   :: nsteprestr
-      !! Change the restraint equilibrium distances from r_ini to r_fin
-      !! in this number of steps.
-    logical, intent(inout) :: restrlog
-      !! Whether we do a restrained optimization. If we find no restraints,
-      !! This is set to false.
-    integer, intent(out)   :: nrestr_out
-      !! The total number of restraints present.
-
     integer            :: irs, junit, irestr, ios, iline
     logical            :: found
     real(dp)           :: dummyr
-    character(len=224) :: slabel
-    character(len=255) :: fname
 
     ! Externals
     external           :: io_assign, io_close
@@ -66,102 +82,106 @@ contains
     type(block_fdf)            :: bfdf
     type(parsed_line), pointer :: pline
 
-    found = .false.
+    if ( fdf_block('ConstrainedOpt',bfdf) ) &
+      call die('restr_read: ConstrainedOpt is no longer compatible.'//&
+               'use the %block HarmonicRestraints instead.')
+
+    hasRestraints = fdf_defined( 'HarmonicRestraints' )
 
     ! Read input variables
-    if ( .not. fdf_block('ConstrainedOpt',bfdf) ) &
+    if ( .not. fdf_block('HarmonicRestraints',bfdf) ) &
       call die('restr_read: You must specify the ConstraindeOpt block')
 
     if ( .not. fdf_bline(bfdf,pline) ) then
-      write( 6, * ) "WARNING: ConstrainedOpt block found, but no restraints."
-      restrlog   = .false.
-      nsteprestr = 0
+      write( 6, * ) "WARNING: HarmonicRestraints block found, but no restraints."
+      hasRestraints = .false.
+      restr_steps   = 0
       call fdf_bclose( bfdf )
       return
     endif
 
-    nrestr = fdf_bintegers(pline, 1)
-    if ( nrestr > 20 ) &
-      call die('restr_read: nrestr must be lower than 20')
-    nrestr_out = nrestr
+    nrestr      = fdf_bintegers(pline, 1)
+    restr_steps = fdf_bintegers(pline, 2)
 
-    if ( .not. fdf_bline(bfdf,pline) ) &
-      write( 6, * ) "restr_read: Problem while reading ConstrainedOpt block."
-    nsteprestr = fdf_bintegers(pline, 1)
-
-    if ( nsteprestr == 0 ) then
-      call die('restr_read: nsteprestr must be larger than 0')
-    elseif( nsteprestr > 100 ) then
-      call die('restr_read: nsteprestr must be lower than 100')
+    if ( restr_steps == 0 ) then
+      call die('restr_read: restr_steps must be larger than 0')
+    elseif( restr_steps > 100 ) then
+      call die('restr_read: restr_steps must be lower than 100')
     endif
+
+    allocate( harmrestr(nrestr) )
 
     do irestr = 1, nrestr
       if ( .not. fdf_bline(bfdf,pline) ) &
-        write( 6, * ) "restr_read: Problem while reading ConstrainedOpt block."
-      typerestr(irestr) = fdf_bintegers(pline, 1)
-
-      if ( .not. fdf_bline(bfdf,pline) ) &
-        write( 6, * ) "restr_read: Problem while reading ConstrainedOpt block."
-      kforce(irestr) = fdf_bvalues(pline, 1)
-
-      if ( .not. fdf_bline(bfdf,pline) ) &
-        write( 6, * ) "restr_read: Problem while reading ConstrainedOpt block."
-      if ( irestr == 1 ) then
-        r_ini = fdf_bvalues(pline, 1)
-        r_fin = fdf_bvalues(pline, 2)
-      else
-        r0(irestr) = fdf_bvalues(pline, 1)
-      endif
+        write( 6, * ) "restr_read: Problem while reading HarmonicRestraints block."
+      harmrestr(irestr)%type = fdf_bintegers(pline, 1)
+      harmrestr(irestr)%kf   = fdf_bvalues(pline, 2)
+      harmrestr(irestr)%r0   = fdf_bvalues(pline, 3)
+      harmrestr(irestr)%rfin = fdf_bvalues(pline, 4)
 
       irs = 0
       if ( .not. fdf_bline(bfdf,pline) ) &
-        write( 6, * ) "restr_read: Problem while reading ConstrainedOpt block."
-      select case( typerestr(irestr) )
+        write( 6, * ) "restr_read: Problem while reading HarmonicRestraints block."
+      select case( harmrestr(irestr)%type )
       case (1,4,5)
-        atmsrestr(irestr,1) = fdf_bintegers(pline, 1)
-        atmsrestr(irestr,2) = fdf_bintegers(pline, 2)
-        atmsrestr(irestr,3) = fdf_bintegers(pline, 3)
-        atmsrestr(irestr,4) = fdf_bintegers(pline, 4)
+        harmrestr(irestr)%natoms = 4
+        allocate( harmrestr(irestr)%atmidx(4) )
+        harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
+        harmrestr(irestr)%atmidx(2) = fdf_bintegers(pline, 2)
+        harmrestr(irestr)%atmidx(3) = fdf_bintegers(pline, 3)
+        harmrestr(irestr)%atmidx(4) = fdf_bintegers(pline, 4)
 
       case (2)
-        atmsrestr(irestr,1) = fdf_bintegers(pline, 1)
-        atmsrestr(irestr,2) = fdf_bintegers(pline, 2)
+        harmrestr(irestr)%natoms = 2
+        allocate( harmrestr(irestr)%atmidx(2) )
+        harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
+        harmrestr(irestr)%atmidx(2) = fdf_bintegers(pline, 2)
 
       case (3)
-        atmsrestr(irestr,1) = fdf_bintegers(pline, 1)
-        atmsrestr(irestr,2) = fdf_bintegers(pline, 2)
-        atmsrestr(irestr,3) = fdf_bintegers(pline, 3)
+        harmrestr(irestr)%natoms = 3
+        allocate( harmrestr(irestr)%atmidx(3) )
+        harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
+        harmrestr(irestr)%atmidx(2) = fdf_bintegers(pline, 2)
+        harmrestr(irestr)%atmidx(3) = fdf_bintegers(pline, 3)
 
       case (6)
-        atmsrestr(irestr,1) = fdf_bintegers(pline, 1)
-        atmsrestr(irestr,2) = fdf_bintegers(pline, 2)
-        atmsrestr(irestr,3) = fdf_bintegers(pline, 3)
-        atmsrestr(irestr,4) = fdf_bintegers(pline, 4)
-        atmsrestr(irestr,5) = fdf_bintegers(pline, 5)
-        atmsrestr(irestr,6) = fdf_bintegers(pline, 6)
-        atmsrestr(irestr,7) = fdf_bintegers(pline, 7)
-        atmsrestr(irestr,8) = fdf_bintegers(pline, 8)
+        harmrestr(irestr)%natoms = 8
+        allocate( harmrestr(irestr)%atmidx(8) )
+        harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
+        harmrestr(irestr)%atmidx(2) = fdf_bintegers(pline, 2)
+        harmrestr(irestr)%atmidx(3) = fdf_bintegers(pline, 3)
+        harmrestr(irestr)%atmidx(4) = fdf_bintegers(pline, 4)
+        harmrestr(irestr)%atmidx(5) = fdf_bintegers(pline, 5)
+        harmrestr(irestr)%atmidx(6) = fdf_bintegers(pline, 6)
+        harmrestr(irestr)%atmidx(7) = fdf_bintegers(pline, 7)
+        harmrestr(irestr)%atmidx(8) = fdf_bintegers(pline, 8)
 
       case (7)
-        atmsrestr(irestr,1) = fdf_bintegers(pline, 1)
-        atmsrestr(irestr,2) = fdf_bintegers(pline, 2)
-        atmsrestr(irestr,3) = fdf_bintegers(pline, 3)
-        atmsrestr(irestr,4) = fdf_bintegers(pline, 4)
-        atmsrestr(irestr,5) = fdf_bintegers(pline, 5)
+        harmrestr(irestr)%natoms = 5
+        allocate( harmrestr(irestr)%atmidx(5) )
+        harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
+        harmrestr(irestr)%atmidx(2) = fdf_bintegers(pline, 2)
+        harmrestr(irestr)%atmidx(3) = fdf_bintegers(pline, 3)
+        harmrestr(irestr)%atmidx(4) = fdf_bintegers(pline, 4)
+        harmrestr(irestr)%atmidx(5) = fdf_bintegers(pline, 5)
 
       case (8)
-        ndists(irestr) = fdf_bintegers(pline, 1)
+        harmrestr(irestr)%ndists = fdf_bintegers(pline, 1)
+        allocate( harmrestr(irestr)%weights( harmrestr(irestr)%ndists ) )
 
         if ( .not. fdf_bline(bfdf,pline) ) &
-          write( 6, * ) "restr_read: Problem while reading Contrained coefs."
-        do irs = 1, ndists(irestr)
-          coef(irestr,irs) = fdf_bvalues(pline, irs)
+          write( 6, * ) "restr_read: Problem while reading Contrained weights."
+        do irs = 1, harmrestr(irestr)%ndists
+          harmrestr(irestr)%weights(irs) = fdf_bvalues(pline, irs)
         enddo
 
         if ( .not. fdf_bline(bfdf,pline) ) &
           write( 6, * ) "restr_read: Problem while reading Contrained atoms."
-        do irs = 1, 2*ndists(irestr)
-            atmsrestr(irestr,irs)  = fdf_bintegers(pline, irs)
+
+        harmrestr(irestr)%natoms = 2*harmrestr(irestr)%ndists
+        allocate( harmrestr(irestr)%atmidx( harmrestr(irestr)%natoms ) )
+        do irs = 1, harmrestr(irestr)%natoms
+          harmrestr(irestr)%atmidx(irs) = fdf_bintegers(pline, irs)
         enddo
 
       case default
@@ -175,21 +195,19 @@ contains
 
     write(6,'(/,a)') 'restr_read: Doing a restrained optimization run.'
 
-    ! Calculates the initial equilibrium r0 for all types of constraints.
-    dr    = ( r_fin - r_ini ) / nsteprestr
-    r0(1) = r_ini
+    ! Calculates the initial equilibrium r0 for all types of restraints.
+    harmrestr(:)%dr = ( harmrestr(:)%rfin - harmrestr(:)%r0 ) / restr_steps
 
-    if ( nsteprestr == 1 ) nsteprestr = 0
-    if ( abs(r_fin - r_ini) < 1.0e-14_dp ) nsteprestr = 0
+    if ( restr_steps == 1 ) restr_steps = 0
+    if ( all( abs(harmrestr(:)%dr) < 1.0e-14_dp ) ) restr_steps = 0
+
 
     ! Reads from .rce of a former run.
-    slabel = fdf_get( 'SystemLabel', 'siesta' )
-    fname  = trim(slabel) // '.rce'
-
-    inquire( file = fname, exist = found )
+    found = .false.
+    inquire( file = qmmm_files%wrt, exist = found )
     if ( found ) then
       call io_assign( junit )
-      open( junit, file = fname )
+      open( junit, file = qmmm_files%wrt )
 
       iline = 0
       ios   = 0
@@ -204,9 +222,9 @@ contains
 
       iline = iline -1
 
-      if ( nsteprestr > iline ) then
-        nsteprestr = nsteprestr - iline
-        r0(1)      = r0(1) + dr * iline
+      if ( restr_steps > iline ) then
+        restr_steps = restr_steps - iline
+        harmrestr(:)%r0 = harmrestr(:)%r0 + harmrestr(:)%dr * iline
 
         write(6,'(/,a)') &
           'restr_read: Re-starting a Constrained optimization run.'
@@ -214,7 +232,7 @@ contains
     endif !found
   end subroutine restr_read
 
-  subroutine restr_calc( rt, nsteprestr, natot, r_inp, fdummy, istep, &
+  subroutine restr_calc( rt, natot, r_inp, fdummy, istep, &
                          istepconstr, ucell, lattice_type )
     !! Calculates restrained energies and forces contributions.
     use alloc    , only : re_alloc, de_alloc
@@ -227,9 +245,6 @@ contains
     use units    , only : Ang
 
     implicit none
-    integer  , intent(in)    :: nsteprestr
-      !! Change the restraint equilibrium distances from r_ini to r_fin
-      !! in this number of steps.
     integer  , intent(in)    :: natot
       !! Total number of atoms.
     integer  , intent(in)    :: istep
@@ -271,9 +286,9 @@ contains
     do irestr = 1, nrestr
       fnew = 0.0_dp
 
-      select case( typerestr(irestr) )
+      select case( harmrestr(irestr)%type )
       case (1) ! Distance subtraction.
-        ratom(1:4) = atmsrestr(irestr,1:4)
+        ratom(1:4) = harmrestr(irestr)%atmidx(1:4)
         rdst(1:3)  = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
 
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
@@ -285,8 +300,8 @@ contains
         rtot = r34 - r12
 
         rt(irestr) = rtot
-        req        = r0(irestr)
-        kf         = kforce(irestr)
+        req        = harmrestr(irestr)%r0
+        kf         = harmrestr(irestr)%kf
 
         ! Forces over atoms 1 and 2: dr12
         rdst(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
@@ -310,14 +325,14 @@ contains
         enddo
 
       case (2) ! Simple distance restraint.
-        ratom(1:2) = atmsrestr(irestr,1:2)
+        ratom(1:2) = harmrestr(irestr)%atmidx(1:2)
         rdst(1:3)  = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
 
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
         rtot       = norm_v2( rdst )
         rt(irestr) = rtot
-        req        = r0(irestr)
-        kf         = kforce(irestr)
+        req        = harmrestr(irestr)%r0
+        kf         = harmrestr(irestr)%kf
 
         rdst(1:3) =  rdst(1:3) * 2.0_dp * kf * (rtot - req) / rtot
         fnew(:,1) = -rdst(1:3)
@@ -328,7 +343,7 @@ contains
         fdummy(1:3,ratom(2)) = fdummy(1:3,ratom(2)) + fnew(1:3,2)
 
       case (3) ! Angle restraint.
-        ratom(1:3)  = atmsrestr(irestr,1:3)
+        ratom(1:3)  = harmrestr(irestr)%atmidx(1:3)
         rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
 
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
@@ -338,8 +353,8 @@ contains
 
         rtot       = angle_v2( rdst12, rdst32 )
         rt(irestr) = rtot
-        req        = r0(irestr)
-        kf         = kforce(irestr)
+        req        = harmrestr(irestr)%r0
+        kf         = harmrestr(irestr)%kf
 
         scal = scalar_v2( rdst12, rdst32 )
         r12  = norm_v2( rdst12 )
@@ -373,7 +388,7 @@ contains
         enddo
 
       case (4) ! Dihedral restraint.
-        ratom(1:4) = atmsrestr(irestr,1:4)
+        ratom(1:4) = harmrestr(irestr)%atmidx(1:4)
         rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
         rdst31(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(1))
         rdst32(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(2))
@@ -390,8 +405,8 @@ contains
 
         rtot = dihedral_rescaled( rdst12, rdst32, rdst34, rdst31, rdst41 )
 
-        req = r0(irestr)
-        kf  = kforce(irestr)
+        req = harmrestr(irestr)%r0
+        kf  = harmrestr(irestr)%kf
         if ( (req < 90.0_dp ) .and. (rtot > 180.0_dp) ) rtot = rtot - 360.0_dp
         if ( (req > 270.0_dp) .and. (rtot < 180.0_dp) ) rtot = rtot + 360.0_dp
 
@@ -419,7 +434,7 @@ contains
         rt(irestr) = rtot
 
       case (5) ! Distance addition.
-        ratom(1:4)  = atmsrestr(irestr,1:4)
+        ratom(1:4)  = harmrestr(irestr)%atmidx(1:4)
         rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
         rdst34(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(4))
 
@@ -431,8 +446,8 @@ contains
         rtot = r34 + r12
 
         rt(irestr) = rtot
-        req        = r0(irestr)
-        kf         = kforce(irestr)
+        req        = harmrestr(irestr)%r0
+        kf         = harmrestr(irestr)%kf
 
         ! Atoms 1 and 2: dr12.
         rdst(1:3)   =  rdst12(1:3) * 2.0_dp * kf * (rtot - req) / r12
@@ -450,7 +465,7 @@ contains
         enddo
 
       case (6) ! Subtraction of two distances additions.
-        ratom(1:8)  = atmsrestr(irestr,1:8)
+        ratom(1:8)  = harmrestr(irestr)%atmidx(1:8)
         rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
         rdst34(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(4))
         rdst56(1:3) = rclas(1:3,ratom(5)) - rclas(1:3,ratom(6))
@@ -468,8 +483,8 @@ contains
         rtot = ( r34 + r12 ) - ( r56 + r78 )
 
         rt(irestr) = rtot
-        req        = r0(irestr)
-        kf         = kforce(irestr)
+        req        = harmrestr(irestr)%r0
+        kf         = harmrestr(irestr)%kf
 
         ! Atoms 1 and 2. dr12.
         rdst(1:3)   =  rdst12(1:3) * 2.0_dp * kf * (rtot - req) / r12
@@ -498,12 +513,12 @@ contains
       case (7) ! Average distance to 2-4 atoms.
         npi = 0
         do iat = 2, 5
-          if ( atmsrestr(irestr,iat) /= 0 ) npi = npi +1
+          if ( harmrestr(irestr)%atmidx(iat) /= 0 ) npi = npi +1
         enddo
         if ( npi == 0 ) &
           call die( 'restr_calc: atoms in average can not be zero.' )
 
-        ratom(1:5)=atmsrestr(irestr,1:5)
+        ratom(1:5)=harmrestr(irestr)%atmidx(1:5)
         rp(1:3) = ( rclas(1:3,ratom(2)) + rclas(1:3,ratom(3)) + &
                     rclas(1:3,ratom(4)) + rclas(1:3,ratom(5)) ) / npi
 
@@ -512,8 +527,8 @@ contains
         rtot = norm_v2( rdst12 )
 
         rt(irestr) = rtot
-        req        = r0(irestr)
-        kf         = kforce(irestr)
+        req        = harmrestr(irestr)%r0
+        kf         = harmrestr(irestr)%kf
 
         ! Force is calculated only over atom n°1.
         ! Is this physically correct though???
@@ -524,33 +539,33 @@ contains
       case (8) ! Coefficients * positions.
 
         rtot = 0.0_dp
-        do idst = 1, ndists(irestr)
-          ratom(1) = atmsrestr(irestr, idst)
-          ratom(2) = atmsrestr(irestr, idst+1)
+        do idst = 1, harmrestr(irestr)%ndists
+          ratom(1) = harmrestr(irestr)%atmidx( idst)
+          ratom(2) = harmrestr(irestr)%atmidx( idst+1)
 
           rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1,ratom(2))
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
           r12 = norm_v2( rdst12 )
 
-          rtot = rtot + coef(irestr,idst) * r12
+          rtot = rtot + harmrestr(irestr)%weights(idst) * r12
         enddo
 
         rt(irestr) = rtot
-        req        = r0(irestr)
-        kf         = kforce(irestr)
+        req        = harmrestr(irestr)%r0
+        kf         = harmrestr(irestr)%kf
 
         ! We calculate forces by pairs.
-        do idst = 1, ndists(irestr)
-          ratom(1) = atmsrestr(irestr, idst)
-          ratom(2) = atmsrestr(irestr, idst+1)
+        do idst = 1, harmrestr(irestr)%ndists
+          ratom(1) = harmrestr(irestr)%atmidx( idst)
+          ratom(2) = harmrestr(irestr)%atmidx( idst+1)
 
           rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1,ratom(2))
           call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
           r12 = norm_v2( rdst12 )
 
           rdst(1:3)   =  rdst12(1:3) * 2.0_dp * kf * (rtot - req) / r12
-          fnew(1:3,1) = -rdst(1:3) * coef(irestr,idst)
-          fnew(1:3,2) =  rdst(1:3) * coef(irestr,idst)
+          fnew(1:3,1) = -rdst(1:3) * harmrestr(irestr)%weights(idst)
+          fnew(1:3,2) =  rdst(1:3) * harmrestr(irestr)%weights(idst)
 
           ! Adding fnew to fdummy
           fdummy(1:3,ratom(1))= fdummy(1:3,ratom(1)) + fnew(1:3,1)
@@ -559,76 +574,74 @@ contains
       case default
 
       end select ! Restraint type.
+    enddo ! Loop ver restraints.
+    call de_alloc( rclas, 'rclas', 'restr_calc' )
 
-      ! If we are in the first step, write outputs.
-      if ( istep == 1 ) then
+    ! Write outputs only in the first step of each restr_step.
+    if ( istep > 1 ) return
 
-        if ( irestr == 1 ) then
-          write(*,'(/,A)')     'restr_calc: variable restraint'
-        else
-          write(*,'(/,A)')     'restr_calc: constant restraints'
-        endif
-        write(*,'(A,i4)')    'irestr   :', irestr
+    write(*,'(/,A)') 'restr_calc: harmonic restraints'
+    write(*,'(/,A)') '-------------------------------'
+    write(*,'(/,A)') ' '
 
-        if ( istepconstr == 1 ) then
-          write(*,'(A,i4)')    'type     :', typerestr(irestr)
+    if ( istepconstr == 1 ) write(*,'(A,i4)')    'steps    :', restr_steps
 
-          select case( typerestr(irestr) )
-          case (1,4,5)
-            write(*,'(A,4i4)')   'atoms    :', &
-              atmsrestr(irestr,1), atmsrestr(irestr,2), &
-              atmsrestr(irestr,3), atmsrestr(irestr,4)
+    do irestr = 1, nrestr
+      write(*,'(/,A)')     '--------------------'
+      write(*,'(A,i4)')    'irestr   :', irestr
+      write(*,'(A,F8.3)')  'targeted :', harmrestr(irestr)%r0
+      write(*,'(A,F8.3)')  'current  :', rt(irestr)
 
-          case (2)
-            write(*,'(A,2i4)')   'atoms    :', &
-              atmsrestr(irestr,1), atmsrestr(irestr,2)
+      if ( istepconstr == 1 ) then
+        write(*,'(A,F8.3)')  'final    :', harmrestr(irestr)%rfin
+        write(*,'(A,F8.3)')  'constant :', harmrestr(irestr)%kf
+        write(*,'(A,i4)')    'type     :', harmrestr(irestr)%type
 
-          case (3)
-            write(*,'(A,3i4)')   'atoms    :', &
-              atmsrestr(irestr,1), atmsrestr(irestr,2), &
-              atmsrestr(irestr,3)
+        select case( harmrestr(irestr)%type )
+        case (1,4,5)
+          write(*,'(A,4i4)')   'atoms    :', &
+            harmrestr(irestr)%atmidx(1), harmrestr(irestr)%atmidx(2), &
+            harmrestr(irestr)%atmidx(3), harmrestr(irestr)%atmidx(4)
 
-          case (6)
-            write(*,'(A,8i4)')   'atoms    :', &
-              atmsrestr(irestr,1), atmsrestr(irestr,2), &
-              atmsrestr(irestr,3), atmsrestr(irestr,4), &
-              atmsrestr(irestr,5), atmsrestr(irestr,6), &
-              atmsrestr(irestr,7), atmsrestr(irestr,8)
+        case (2)
+          write(*,'(A,2i4)')   'atoms    :', &
+            harmrestr(irestr)%atmidx(1), harmrestr(irestr)%atmidx(2)
 
-          case (7)
-            write(*,'(A,5i4)')   'atoms    :', &
-              atmsrestr(irestr,1), atmsrestr(irestr,2), &
-              atmsrestr(irestr,3), atmsrestr(irestr,4), &
-              atmsrestr(irestr,5)
+        case (3)
+          write(*,'(A,3i4)')   'atoms    :', &
+            harmrestr(irestr)%atmidx(1), harmrestr(irestr)%atmidx(2), &
+            harmrestr(irestr)%atmidx(3)
 
-          case (8)
-            write(*,'(A,i4)')    'ndists   :', ndists(irestr)
-            do idst = 1, ndists(irestr)
-              write(*,'(A,F5.2)')  'coefs    :', coef(irestr,idst)
-            enddo
-            do idst = 1, 2*ndists(irestr)
-              write(*,'(A,i4)')    'atoms    :', atmsrestr(irestr,idst)
-            enddo
+        case (6)
+          write(*,'(A,8i4)')   'atoms    :', &
+            harmrestr(irestr)%atmidx(1), harmrestr(irestr)%atmidx(2), &
+            harmrestr(irestr)%atmidx(3), harmrestr(irestr)%atmidx(4), &
+            harmrestr(irestr)%atmidx(5), harmrestr(irestr)%atmidx(6), &
+            harmrestr(irestr)%atmidx(7), harmrestr(irestr)%atmidx(8)
 
-          case default
+        case (7)
+          write(*,'(A,5i4)')   'atoms    :', &
+            harmrestr(irestr)%atmidx(1), harmrestr(irestr)%atmidx(2), &
+            harmrestr(irestr)%atmidx(3), harmrestr(irestr)%atmidx(4), &
+            harmrestr(irestr)%atmidx(5)
 
-          end select
+        case (8)
+          write(*,'(A,i4)')    'ndists   :', harmrestr(irestr)%ndists
+          do idst = 1, harmrestr(irestr)%ndists
+            write(*,'(A,F5.2)')  'weights  :', harmrestr(irestr)%weights(idst)
+          enddo
+          do idst = 1, 2*harmrestr(irestr)%ndists
+            write(*,'(A,i4)')    'atoms    :', harmrestr(irestr)%atmidx(idst)
+          enddo
 
-          write(*,'(A,F8.3)')  'constant :', kforce(irestr)
+        case default
 
-          if ( irestr == 1 ) then
-            write(*,'(A,i4)')    'steps    :', nsteprestr
-            write(*,'(A,F8.3)')  'initial  :', r_ini
-            write(*,'(A,F8.3)')  'final    :', r_fin
-          endif
-        endif
-
-        write(*,'(A,F8.3)')  'targeted :', r0(irestr)
-        write(*,'(A,F8.3)')  'current  :', rt(irestr)
+        end select
       endif
     enddo ! Loop ver restraints.
 
-    call de_alloc( rclas, 'rclas', 'restr_calc' )
+    write(*,'(/,A)') ' '
+
   end subroutine restr_calc
 
   subroutine restr_update( rt, Etot )
@@ -640,12 +653,33 @@ contains
       !! Total reaction coordinate.
     real(dp), intent(in) :: Etot
       !! Total energy.
-    r0 = r0 + dr
+    harmrestr(:)%r0 = harmrestr(:)%r0 + harmrestr(:)%dr
 
     write(6,*)
     write(6,'(a)') 'restr_calc: Optimized Reaction Coordinate'
     write(6,'(a,F10.5)') 'Reaction Coordinate (Ang) : ', rt
     write(6,'(a,F12.5)') 'Total Energy (eV) : ', Etot * 13.60580_dp
   end subroutine restr_update
+
+  subroutine restr_deinit( )
+    !! Destroys the restraint data structure and resets variables.
+    implicit none
+    integer :: irestr
+
+    if ( allocated(harmrestr) ) then
+      do irestr = 1, nrestr
+        if ( allocated( harmrestr(irestr)%atmidx ) ) &
+          deallocate( harmrestr(irestr)%atmidx )
+        if ( allocated( harmrestr(irestr)%weights ) ) &
+          deallocate( harmrestr(irestr)%weights )
+      enddo
+
+      deallocate( harmrestr )
+    endif
+
+    nrestr        = 0
+    restr_steps   = 0
+    hasRestraints = .false.
+  end subroutine restr_deinit
 
 end module restr_subs
