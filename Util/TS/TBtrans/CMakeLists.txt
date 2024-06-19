@@ -161,26 +161,21 @@ list(
 )
 
 
-siesta_add_executable(SIESTA_tbtrans_exe
+siesta_add_executable(${PROJECT_NAME}.tbtrans
     ${sources}
-  NAMESPACE_TARGET tbtrans_exe
+  NAMESPACE_TARGET tbtrans
   )
-set_target_properties(SIESTA_tbtrans_exe
-  PROPERTIES
-  EXPORT_NAME tbtrans
-  OUTPUT_NAME tbtrans
-)
 target_link_libraries(
-  SIESTA_tbtrans_exe
+  ${PROJECT_NAME}.tbtrans
   PRIVATE
   $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   libfdf::libfdf
-  $<$<BOOL:${SIESTA_WITH_MPI}>:mpi_siesta>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
-  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}-libncdf>
-  ${PROJECT_NAME}-libfdict     # Even if not using NCDF
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>
+  ${PROJECT_NAME}.libfdict     # Even if not using NCDF
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
   $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
@@ -188,13 +183,13 @@ target_link_libraries(
 
 # Ensure the version specification can find the auto-generated file
 target_include_directories(
-  SIESTA_tbtrans_exe
+  ${PROJECT_NAME}.tbtrans
   PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}
   )
 
 target_compile_definitions(
-  SIESTA_tbtrans_exe
+  ${PROJECT_NAME}.tbtrans
   PRIVATE
   TBTRANS # Notify about TBTRANS
   $<$<BOOL:${SIESTA_WITH_MPI}>:MPI>
@@ -220,7 +215,7 @@ siesta_get_multiline(LENGTH 128
 # at bad positions.
 get_target_property(
   Fortran_PPFLAGS_CURRENT
-  SIESTA_tbtrans_exe
+  ${PROJECT_NAME}.tbtrans
   COMPILE_DEFINITIONS
   )
 
@@ -242,7 +237,7 @@ configure_file(
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS SIESTA_tbtrans_exe
+    TARGETS ${PROJECT_NAME}.tbtrans
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()

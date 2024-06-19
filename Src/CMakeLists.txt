@@ -539,17 +539,14 @@ if( SIESTA_WITH_PEXSI )
 endif()
 
 # Create libsiesta target.
-siesta_add_library(SIESTA_libsiesta
+siesta_add_library(${PROJECT_NAME}.libsiesta
     ${libsiesta_sources}
+  EXPORT_NAME libsiesta
+  OUTPUT_NAME siesta
   CUSTOM_TARGET libsiesta
   NAMESPACE_TARGET libsiesta)
-set_target_properties(SIESTA_libsiesta
-  PROPERTIES
-  EXPORT_NAME siesta
-  OUTPUT_NAME siesta
-)
 
-target_compile_definitions(SIESTA_libsiesta
+target_compile_definitions(${PROJECT_NAME}.libsiesta
   PUBLIC
   $<$<BOOL:${SIESTA_WITH_MPI}>:MPI>
   $<$<BOOL:${SIESTA_WITH_GRID_SP}>:GRID_SP>
@@ -582,24 +579,24 @@ target_compile_definitions(SIESTA_libsiesta
 # 'include/gfortran/<version-number>' directory. Putting the MPI dependency first seems to fix
 # the issue.
 #
-target_link_libraries(SIESTA_libsiesta
+target_link_libraries(${PROJECT_NAME}.libsiesta
   PUBLIC
-  $<$<BOOL:${SIESTA_WITH_MPI}>:mpi_siesta>
-  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}-libncdf>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   # Internal projects
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libms
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libms
+  ${PROJECT_NAME}.libunits
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
   # Optional dependencies
   $<$<BOOL:${SIESTA_WITH_FLOOK}>:flook::flook>
   $<$<BOOL:${SIESTA_WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
-  $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
+  $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
   $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
   $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${SIESTA_WITH_PEXSI}>:MPI::MPI_CXX>
@@ -609,35 +606,29 @@ target_link_libraries(SIESTA_libsiesta
   LAPACK::LAPACK
   $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   # Profiling
-  $<$<BOOL:${SIESTA_WITH_PROFILE_NVTX}>:nvtx-c>
+  $<$<BOOL:${SIESTA_WITH_PROFILE_NVTX}>:${PROJECT_NAME}.nvtx-c>
 )
 
-#get_target_property(out SIESTA_libsiesta INTERFACE_LINK_LIBRARIES)
-#message(FATAL_ERROR "siesta ${SIESTA_WITH_MPI} ${SIESTA_WITH_ELPA} ${out}")
-
 ## For stuff that depends on libsiesta, add its include directory
-target_include_directories(SIESTA_libsiesta
+target_include_directories(${PROJECT_NAME}.libsiesta
   PUBLIC
 	"${CMAKE_CURRENT_BINARY_DIR}"
   )
 
 
 # Now create the actual siesta executable
-siesta_add_executable(SIESTA_siesta_exe
+siesta_add_executable(${PROJECT_NAME}.siesta
     siesta.F
-  NAMESPACE_TARGET siesta_exe)
-set_target_properties(SIESTA_siesta_exe
-  PROPERTIES
   EXPORT_NAME siesta
   # Having an output-name also creates the *target* which can confuse
   # Ninja. Hence we don't create CUSTOM_TARGET in the siesta_add_executable
   # invocation.
   OUTPUT_NAME siesta
-)
+  NAMESPACE_TARGET siesta)
 
-target_link_libraries(SIESTA_siesta_exe
+target_link_libraries(${PROJECT_NAME}.siesta
   PRIVATE
-    SIESTA_libsiesta
+    ${PROJECT_NAME}.libsiesta
   )
 
 # Add diagonalization options
@@ -720,7 +711,7 @@ siesta_get_multiline(LENGTH 128
 # at bad positions.
 get_target_property(
   Fortran_PPFLAGS_CURRENT
-  SIESTA_libsiesta
+  ${PROJECT_NAME}.libsiesta
   COMPILE_DEFINITIONS
   )
 
@@ -749,11 +740,11 @@ configure_file(
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS SIESTA_libsiesta
+    TARGETS ${PROJECT_NAME}.libsiesta
     RUNTIME DESTINATION "${CMAKE_INSTALL_LIBDIR}"
     )
   install(
-    TARGETS SIESTA_siesta_exe
+    TARGETS ${PROJECT_NAME}.siesta
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
     )
 endif()
