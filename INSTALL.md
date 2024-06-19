@@ -507,6 +507,21 @@ of the MUMPS installation.
 This mechanism is general, even if a bit coarse. It is expected that native CMake support
 for all options will be offered soon.
 
+### Cross compiling
+
+When cross-compiling Siesta one needs to pass the appropriate kinds
+for the compiler used. This is necessary because the automatic
+generation of kind information would require the execution of
+binary auxiliary programs, which cannot be done when cross-compiling.
+
+Simply define these flags
+```
+ -DSIESTA_INTEGER_KINDS="4;8" -DSIESTA_REAL_KINDS="4;8"
+```
+where one might change 4 and 8 with the appropriate integer32, integer64, real32 and
+real64 kinds. Then the generation of binary executables will be omitted.
+
+
 ## Settings for compiler flags and build types
 
 ### Compilation flags
