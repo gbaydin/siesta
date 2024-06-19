@@ -5779,7 +5779,12 @@ The Density matrix can be:
   spin-polarized, containing the atom index (integer, ordinal in the
   block \fdf{AtomicCoordinatesAndAtomicSpecies}) and the desired
   initial spin-polarization (real, positive for spin up, negative for
-  spin down). A value larger than possible will be reduced to the
+  spin down). The spin polarization is actually meant to be the net
+  spin magnetic moment, in units of the Bohr magneton, and thus numerically
+  equal to the charge inbalance (in electrons) between spin up
+  and spin down channels (as the g-factor for the electron spin is very close
+  to 2, and the spin angular momentum is 1/2).
+  A value larger than possible will be reduced to the
   maximum possible polarization, keeping its sign. Maximum
   polarization can also be given by introducing the symbol \texttt{+}
   or \texttt{-} instead of the polarization value. There is no need
