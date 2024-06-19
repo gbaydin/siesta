@@ -473,6 +473,14 @@ you can set the `LUA_DIR` *environment* variable to the directory containing
 `lib/liblua.*`. Then, flook will not compile its own version of lua and
 will use the provided one.
 
+
+Note: Currently FLOOK cannot be compiled in the submodule to be usable
+      as a shared library. Hence, if you need flook, then:
+
+        SIESTA_SHARED_LIBS=OFF
+
+      must be used (default).
+
 #### Wannier90 "wrapper-library" interface
 
 A wrapper interface between Siesta and wannier90 (version 3.1.0) so
@@ -502,6 +510,23 @@ users may have different needs.
 If you enable this feature you might consider adding the variable
 `SIESTA_SUFFIX=_grid_sp` so that the Siesta executable and libraries
 are properly tagged in this case.
+
+
+### Shared libraries
+
+It is possible to build Siesta in *shared* library mode.
+Simply pass:
+
+```
+  cmake ... -DSIESTA_SHARED_LIBS=ON
+```
+and everything will be compiled in shared mode.
+This will not set the runtime paths (RPATH) of the executables/libraries.
+If you want the installed targets to have the runtime path specified
+simply add `-DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON` as well.
+
+Note: FLOOK does *not* work with shared library mode.
+
 
 ### Profiling
 

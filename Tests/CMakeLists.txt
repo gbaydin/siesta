@@ -235,7 +235,7 @@ function(siesta_subtest)
 
   # Dirty fix for transiesta test.
   if(NOT DEFINED _stest_EXEC)
-    set(_stest_EXEC "SIESTA_siesta_exe")
+    set(_stest_EXEC "${PROJECT_NAME}.siesta")
   endif()
   get_target_property(_stest_EXEC_name ${_stest_EXEC} OUTPUT_NAME)
   if( "${_stest_EXEC_name}" STREQUAL "" )

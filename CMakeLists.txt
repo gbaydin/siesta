@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
 
+
 # CMAKE_MODULE_PATH is locally searched for *.cmake files
 # before CMAKE_PREFIX_PATH.
 # We will prefer to use CMAKE_MODULE_PATH
@@ -45,7 +46,7 @@ else()
   message(STATUS "PROJECT_SOURCE_DIR: ${PROJECT_SOURCE_DIR}")
   include(SiestaBlockLegacyOptions)
 endif()
-#
+
 # Compiler flags
 include(SiestaFlags)
 
@@ -55,10 +56,24 @@ include(SiestaFlags)
 # generally they don't need to be touched, but it can be useful
 # when siesta is used as a submodule.
 option(SIESTA_TESTS "Siesta: Build test-suite" ${PROJECT_IS_TOP_LEVEL})
-option(SIESTA_SHARED_LIBS "Siesta: Build as a shared library" ${PROJECT_IS_TOP_LEVEL})
+option(BUILD_SHARED_LIBS "Siesta: Build using shared libraries" FALSE)
+option(SIESTA_SHARED_LIBS "Siesta: Build as a shared library" "${BUILD_SHARED_LIBS}")
+if( SIESTA_SHARED_LIBS )
+  include(CheckPIESupported)
+  check_pie_supported()
+  message(STATUS "Enabling position independent code")
+  # Ensure BUILD_SHARED_LIBS is set
+  set(BUILD_SHARED_LIBS ON CACHE BOOL "Building shared libs" FORCE)
+elseif( BUILD_SHARED_LIBS )
+  set(BUILD_SHARED_LIBS OFF CACHE BOOL "Building shared libs" FORCE)
+endif()
+
+
 option(SIESTA_INSTALL "Siesta: Install project" ${PROJECT_IS_TOP_LEVEL})
+
 # this should be advanced, as it is primarily useful for users of Siesta as a
 # sub-project.
+mark_as_advanced(BUILD_SHARED_LIBS)
 mark_as_advanced(SIESTA_INSTALL SIESTA_TESTS SIESTA_SHARED_LIBS)
 
 option(SIESTA_WITH_GRID_SP "Siesta: Use single-precision for grid magnitudes" FALSE)
@@ -315,11 +330,13 @@ if(NOT LIBPSML_USES_PROCEDURE_POINTER )
   # Work around bug in shared library linking
   # This should only temporarily be a hack since future
   # psml versions will always rely on procedure pointers
-  add_library(${PROJECT_NAME}-psml_wrappers
+  siesta_add_library(
+    ${PROJECT_NAME}.psml_wrappers
+    NO_LINKER_FLAGS
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/psml_wrappers.F90"
   )
-
+  
   siesta_suffix_uninstall()
 
   # One cannot use OBJECT libraries as their objects are not
@@ -327,7 +344,7 @@ if(NOT LIBPSML_USES_PROCEDURE_POINTER )
   # name-collisions for static libraries.
   target_link_libraries(libpsml::libpsml
     INTERFACE
-    ${PROJECT_NAME}-psml_wrappers
+    ${PROJECT_NAME}.psml_wrappers
   )
 
 endif()
@@ -355,19 +372,21 @@ if (NOT TARGET libgridxc::libgridxc)
   find_package(CustomLibGridxc REQUIRED)
 endif()
 if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
-
+  
   siesta_suffix_install()
 
-  add_library(${PROJECT_NAME}-gridxc_wrappers
+  siesta_add_library(
+    ${PROJECT_NAME}.gridxc_wrappers
+    NO_LINKER_FLAGS
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/gridxc_wrappers.F90"
   )
-
+    
   siesta_suffix_uninstall()
 
   target_link_libraries(libgridxc::libgridxc
     INTERFACE
-    ${PROJECT_NAME}-gridxc_wrappers
+    ${PROJECT_NAME}.gridxc_wrappers
   )
 
 endif()
@@ -462,10 +481,6 @@ siesta_suffix_install()
 if( SIESTA_WITH_MPI )
   # optional mpi-siesta library
   add_subdirectory("Src/MPI")
-  # This is the safest to have a simple unified approach
-  # I.e. namespaces for modules
-  # To be done for all
-  add_library(Siesta::MPI ALIAS mpi_siesta)
 endif()
 
 add_subdirectory("Src/libsys")
@@ -480,9 +495,9 @@ if( SIESTA_WITH_NCDF )
 endif()
 
 if( SIESTA_WITH_PROFILE_NVTX )
-  add_library(nvtx-c INTERFACE IMPORTED)
-  target_link_libraries(nvtx-c INTERFACE ${CMAKE_DL_LIBS})
-  set_target_properties(nvtx-c
+  add_library(${PROJECT_NAME}.nvtx-c INTERFACE IMPORTED)
+  target_link_libraries(${PROJECT_NAME}.nvtx-c INTERFACE ${CMAKE_DL_LIBS})
+  set_target_properties(${PROJECT_NAME}.nvtx-c
        PROPERTIES
        INTERFACE_LINK_LIBRARIES
        "${PROFILE_NVTX_LIBRARY}")
@@ -534,8 +549,9 @@ siesta_print_start_section("Siesta build")
 siesta_print_feature_info(
   NAME ${PROJECT_NAME}
   TARGETS
-    SIESTA::siesta_exe
-    SIESTA::libsiesta
+    ${PROJECT_NAME}::siesta
+    ${PROJECT_NAME}::libsiesta
+    ${PROJECT_NAME}::libhsx
   VARIABLES
     SIESTA_WITH_UNIT_CONVENTION
     SIESTA_WITH_MPI
@@ -552,6 +568,7 @@ siesta_print_feature_info(
     SIESTA_WITH_ELPA
     SIESTA_WITH_FLOOK
     SIESTA_INSTALL
+    BUILD_SHARED_LIBS
     SIESTA_SHARED_LIBS
     SIESTA_LINKER_FLAGS_PRE
     SIESTA_LINKER_FLAGS_POST
