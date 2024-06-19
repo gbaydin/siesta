@@ -248,6 +248,14 @@ contains
       default_nspin = spin%H
     end if
 
+    if (.not. spin%none) then
+       write(6,'(/a)') 'NOTE on units for spin output: '
+       write(6,'(a)')  '{S} is the spin magnetic moment, in units of the Bohr magneton,'
+       write(6,'(a)')  'assuming a g-factor for the electron spin of exactly 2.'
+       write(6,'(a)')  'The spin magnetic moment is then numerically equal to the charge inbalance,'
+       write(6,'(a/)') 'in units of electrons, between the spin-up and -down channels.'
+    endif
+
   contains
 
     subroutine int_pointer(from, to)
