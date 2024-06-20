@@ -10,13 +10,6 @@ LatticeConstant   1.0 Ang
  0.0     0.0     18.621
 %endblock LatticeVectors
 
-# Output variables
-WriteCoordinates    10
-WriteForces          T
-WriteCoorStep        T
-WriteMDHistory       T
-WriteCoorXmol        T
-
 # DFT Options
 XC.functional        GGA
 XC.Authors           PBE

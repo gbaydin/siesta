@@ -23,7 +23,7 @@ WriteDenchar         T
 
 # MD Options
 MD.TypeOfRun             verlet
-MD.FinalTimeStep             10
+MD.FinalTimeStep             5
 MD.LengthTimeStep        0.5 fs
 MD.TargetTemperature    300.0 K
 MD.InitialTemperature   300.0 K
@@ -37,10 +37,19 @@ MD.TauRelax             10.0 fs
 #
 #
 %block HarmonicRestraints
- 1 2
- 1 300.0 2.0 4.0
- 4 5 6 7
+ 2 5
+
+ 5 300.0 2.0 4.0
+ 2
+ -1.0 1.0
+ 474 475 543 545
+
+ 1 400.0 1.5 1.5
+ 232 233
 %endblock HarmonicRestraints
+
+#  2 350.0 105.0 105.0
+# 234 232 233
 
 # QMMM Interaction parameters
 QMMM.IncludeQmQmVDW T
