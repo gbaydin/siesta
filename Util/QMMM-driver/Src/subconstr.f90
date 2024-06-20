@@ -311,9 +311,8 @@ contains
         scal = scal / ( r12 * r12 * r32 * r32 )
 
         ! Forces over atom 1:
-        dr12r32(1:3) = r32 * rdst32(1:3) / r12
-        rdst(1:3) = rdst(1:3) * ( 1.0_dp / ( r12 * r32 ) - scal * dr12r32(1:3) )
-        rdst(1:3) = rdst(1:3) * fce / sqrt( 1.0_dp - scal )
+        rdst(1:3) = scal * r32 * rdst12(:) / r12 - rdst32(:) / (r12 * r32)
+        rdst(1:3) = rdst(1:3) * fce / sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 )
 
         fnew(1:3,1) = rdst(1:3)
 
@@ -322,7 +321,7 @@ contains
         dr12r32(1:3) = - ( r32 * rdst12(1:3) / r12 + r12 * rdst32(1:3) / r32 )
 
         rdst(1:3) = dscalar(1:3) / ( r12 * r32 ) - scal * dr12r32(1:3)
-        rdst(1:3) = rdst(1:3) * fce / sqrt( 1.0_dp - scal )
+        rdst(1:3) = rdst(1:3) * fce / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ) )
 
         fnew(1:3,2) = rdst(1:3)
 

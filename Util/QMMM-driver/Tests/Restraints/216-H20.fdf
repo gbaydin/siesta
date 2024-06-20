@@ -37,7 +37,7 @@ MD.TauRelax             10.0 fs
 #
 #
 %block HarmonicRestraints
- 2 5
+ 4 5
 
  5 300.0 2.0 4.0
  2
@@ -46,10 +46,14 @@ MD.TauRelax             10.0 fs
 
  1 400.0 1.5 1.5
  232 233
-%endblock HarmonicRestraints
 
-#  2 350.0 105.0 105.0
-# 234 232 233
+ 2 1.0 105.0 105.0
+ 239 238 240
+
+ 3 0.1 90.0 90.0
+ 405 403 448 450
+
+%endblock HarmonicRestraints
 
 # QMMM Interaction parameters
 QMMM.IncludeQmQmVDW T
