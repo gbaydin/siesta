@@ -117,9 +117,9 @@ program SIESTA_QMMM
   integer , pointer :: blocklist(:), qmstep(:), atxres(:)
   real(dp), pointer :: fce_amber(:,:)
 
-  integer  :: na_qm, na_mm, natot, nfree, imm, nroaa, &
-              totcoor, ncount, int_dummy
-  logical  :: actualiz, water, foundcrd, foundvat, foundva, writeipl, debug
+  integer  :: na_qm, na_mm, natot, nfree, imm, nroaa, ncount, int_dummy
+  logical  :: actualiz, water, foundcrd, foundvat, foundva, writeipl, debug, &
+              last_constr
   real(dp) :: Etots, Etot_amber, sfc, kcal, rcorteqm, rcortemm, &
               Elj, Eelec, stress_amber(3,3), fovermp, kin, tempe, &
               mscell(3,3), scell(3,3)
@@ -532,6 +532,7 @@ program SIESTA_QMMM
   fa     = 0.0_dp ; stress = 0.0_dp
   lattice_type = get_lattice_type(ucell)
 
+  last_constr = .false.
   do istepconstr = 1, restr_steps +1
     if ( hasRestraints ) then
       write(6,*)
@@ -540,7 +541,7 @@ program SIESTA_QMMM
       write(6,'(A)')    '*******************************'
     endif
 
-    totcoor = fincoor - inicoor + 1
+    if ( istepconstr == restr_steps +1 ) last_constr = .true.
 
     ! Start loop over coordinate changes
     istp = 0
@@ -583,7 +584,8 @@ program SIESTA_QMMM
       if ( has_qm ) then
         call qmmm_timer( 'Siesta', 1 )
         call siesta_send_coordinates( qmmm_files%qmlabel, na_qm, xa, ucell, &
-                                      na_mm, mm_atoms, istep == fincoor )
+                                      na_mm, mm_atoms, (istep == fincoor) .and.&
+                                      last_constr )
         call siesta_receive_forces( qmmm_files%qmlabel, na_qm, na_mm, Etots, &
                                     fa, stress )
         call qmmm_timer( 'Siesta', 2 )

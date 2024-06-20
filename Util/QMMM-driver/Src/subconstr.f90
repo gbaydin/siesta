@@ -1,10 +1,9 @@
 module restr_subs
   !! This module contains r0utines that deal with harmonic restraints.
   !! There are eight types of restraints available:
-  !!   1) r1 - r2 coupled  2) Distance         3) Angle
-  !!   4) Dihedral         5) r1 + r2 coupled  6) (r1+r2) - (r3+r4) coupled
-  !!   7) average distance from atom to 2-4 atoms
-  !!   8) c1*r1 + c2*r2 + c3*r3 + ....
+  !!   1) Distance         2) Angle        3) Dihedral
+  !!   4) average distance from atom to 2-4 atoms
+  !!   5) c1*r1 + c2*r2 + c3*r3 + ....
   !!
   !! The way this works, it involves a double loop in the main driver.
   !! We first select the amount of "steps" that we need for the restraints
@@ -31,7 +30,7 @@ module restr_subs
     !! Whether we have harmonic restraints.
   integer, public :: restr_steps   = 0
     !! Amount of restraint steps.
-  integer, public :: nrestr
+  integer, public :: nrestr        = 0
     !! Number of restraints.
 
   type :: restraint_t
@@ -123,7 +122,20 @@ contains
       if ( .not. fdf_bline(bfdf,pline) ) &
         write( 6, * ) "restr_read: Problem while reading HarmonicRestraints block."
       select case( harmrestr(irestr)%type )
-      case (1,4,5)
+      case (1)
+        harmrestr(irestr)%natoms = 2
+        allocate( harmrestr(irestr)%atmidx(2) )
+        harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
+        harmrestr(irestr)%atmidx(2) = fdf_bintegers(pline, 2)
+
+      case (2)
+        harmrestr(irestr)%natoms = 3
+        allocate( harmrestr(irestr)%atmidx(3) )
+        harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
+        harmrestr(irestr)%atmidx(2) = fdf_bintegers(pline, 2)
+        harmrestr(irestr)%atmidx(3) = fdf_bintegers(pline, 3)
+
+      case (3)
         harmrestr(irestr)%natoms = 4
         allocate( harmrestr(irestr)%atmidx(4) )
         harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
@@ -131,32 +143,7 @@ contains
         harmrestr(irestr)%atmidx(3) = fdf_bintegers(pline, 3)
         harmrestr(irestr)%atmidx(4) = fdf_bintegers(pline, 4)
 
-      case (2)
-        harmrestr(irestr)%natoms = 2
-        allocate( harmrestr(irestr)%atmidx(2) )
-        harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
-        harmrestr(irestr)%atmidx(2) = fdf_bintegers(pline, 2)
-
-      case (3)
-        harmrestr(irestr)%natoms = 3
-        allocate( harmrestr(irestr)%atmidx(3) )
-        harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
-        harmrestr(irestr)%atmidx(2) = fdf_bintegers(pline, 2)
-        harmrestr(irestr)%atmidx(3) = fdf_bintegers(pline, 3)
-
-      case (6)
-        harmrestr(irestr)%natoms = 8
-        allocate( harmrestr(irestr)%atmidx(8) )
-        harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
-        harmrestr(irestr)%atmidx(2) = fdf_bintegers(pline, 2)
-        harmrestr(irestr)%atmidx(3) = fdf_bintegers(pline, 3)
-        harmrestr(irestr)%atmidx(4) = fdf_bintegers(pline, 4)
-        harmrestr(irestr)%atmidx(5) = fdf_bintegers(pline, 5)
-        harmrestr(irestr)%atmidx(6) = fdf_bintegers(pline, 6)
-        harmrestr(irestr)%atmidx(7) = fdf_bintegers(pline, 7)
-        harmrestr(irestr)%atmidx(8) = fdf_bintegers(pline, 8)
-
-      case (7)
+      case (4)
         harmrestr(irestr)%natoms = 5
         allocate( harmrestr(irestr)%atmidx(5) )
         harmrestr(irestr)%atmidx(1) = fdf_bintegers(pline, 1)
@@ -165,7 +152,7 @@ contains
         harmrestr(irestr)%atmidx(4) = fdf_bintegers(pline, 4)
         harmrestr(irestr)%atmidx(5) = fdf_bintegers(pline, 5)
 
-      case (8)
+      case (5)
         harmrestr(irestr)%ndists = fdf_bintegers(pline, 1)
         allocate( harmrestr(irestr)%weights( harmrestr(irestr)%ndists ) )
 
@@ -264,15 +251,12 @@ contains
 
 
     integer  :: npi, irestr, iat, ratom(8), idst
-    real(dp) :: fce, fnew(3,10), rp(3), r12, r34, r32, r56, r78, rdst(3),    &
-                rdst12(3), rdst32(3), rdst34(3), rdst56(3), rdst78(3),       &
-                ang_conv, fdihe(3), Fterm, rtot, req, kf, scal, dscalar(3), &
-                dr12r32(3), amber_cell(3,3), amber_kcell(3,3), rdst31(3),    &
-                rdst41(3), rdst42(3)
+    real(dp) :: fce, fnew(3,10), rp(3), r12, r32, rdst(3), rdst12(3), &
+                rdst32(3), rdst34(3), fdihe(3), Fterm, rtot, req, kf, &
+                scal, dscalar(3), dr12r32(3), amber_cell(3,3), &
+                amber_kcell(3,3), rdst31(3), rdst41(3), rdst42(3)
 
     real(dp), pointer :: rclas(:,:)
-
-    ang_conv = 2.0_dp / rads
 
     ! Convert units from atomic to angstrom.
     nullify( rclas )
@@ -287,44 +271,7 @@ contains
       fnew = 0.0_dp
 
       select case( harmrestr(irestr)%type )
-      case (1) ! Distance subtraction.
-        ratom(1:4) = harmrestr(irestr)%atmidx(1:4)
-        rdst(1:3)  = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
-
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
-        r12 = norm_v2( rdst )
-
-        rdst(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(4))
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
-        r34  = norm_v2( rdst )
-        rtot = r34 - r12
-
-        rt(irestr) = rtot
-        req        = harmrestr(irestr)%r0
-        kf         = harmrestr(irestr)%kf
-
-        ! Forces over atoms 1 and 2: dr12
-        rdst(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
-
-        rdst(1:3) =   rdst(1:3) * 2.0_dp * kf * (rtot - req) / r12
-        fnew(:,1) =   rdst(1:3)
-        fnew(:,2) = - rdst(1:3)
-
-        ! Forces over atoms 3 and 4: dr34
-        rdst(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(4))
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
-
-        rdst(1:3) =   rdst(1:3) * 2.0_dp * kf * (rtot - req) / r34
-        fnew(:,3) = - rdst(1:3)
-        fnew(:,4) =   rdst(1:3)
-
-        ! Adding fnew to fdummy.
-        do iat = 1, 4
-          fdummy(1:3,ratom(iat))= fdummy(1:3,ratom(iat)) + fnew(1:3,iat)
-        enddo
-
-      case (2) ! Simple distance restraint.
+      case (1) ! Simple distance restraint.
         ratom(1:2) = harmrestr(irestr)%atmidx(1:2)
         rdst(1:3)  = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
 
@@ -342,7 +289,7 @@ contains
         fdummy(1:3,ratom(1)) = fdummy(1:3,ratom(1)) + fnew(1:3,1)
         fdummy(1:3,ratom(2)) = fdummy(1:3,ratom(2)) + fnew(1:3,2)
 
-      case (3) ! Angle restraint.
+      case (2) ! Angle restraint.
         ratom(1:3)  = harmrestr(irestr)%atmidx(1:3)
         rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
 
@@ -359,7 +306,7 @@ contains
         scal = scalar_v2( rdst12, rdst32 )
         r12  = norm_v2( rdst12 )
         r32  = norm_v2( rdst32 )
-        fce  = kf * (rtot - req) * ang_conv
+        fce  = 2.0_dp * kf * (rtot - req) / rads
 
         scal = scal / ( r12 * r12 * r32 * r32 )
 
@@ -387,7 +334,7 @@ contains
           fdummy(1:3,ratom(iat))= fdummy(1:3,ratom(iat)) + fnew(1:3,iat)
         enddo
 
-      case (4) ! Dihedral restraint.
+      case (3) ! Dihedral restraint.
         ratom(1:4) = harmrestr(irestr)%atmidx(1:4)
         rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
         rdst31(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(1))
@@ -410,7 +357,7 @@ contains
         if ( (req < 90.0_dp ) .and. (rtot > 180.0_dp) ) rtot = rtot - 360.0_dp
         if ( (req > 270.0_dp) .and. (rtot < 180.0_dp) ) rtot = rtot + 360.0_dp
 
-        Fterm = kf * (rtot - req) * ang_conv
+        Fterm = 2.0_dp * kf * (rtot - req) / rads
 
         do iat = 1, 4
           call dihedral_gradient( rdst12, rdst32, rdst34, rdst31, rdst41, &
@@ -433,84 +380,7 @@ contains
         enddo
         rt(irestr) = rtot
 
-      case (5) ! Distance addition.
-        ratom(1:4)  = harmrestr(irestr)%atmidx(1:4)
-        rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
-        rdst34(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(4))
-
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst34 )
-        r12 = norm_v2( rdst12 )
-        r34 = norm_v2( rdst34 )
-
-        rtot = r34 + r12
-
-        rt(irestr) = rtot
-        req        = harmrestr(irestr)%r0
-        kf         = harmrestr(irestr)%kf
-
-        ! Atoms 1 and 2: dr12.
-        rdst(1:3)   =  rdst12(1:3) * 2.0_dp * kf * (rtot - req) / r12
-        fnew(1:3,1) = -rdst(1:3)
-        fnew(1:3,2) =  rdst(1:3)
-
-        ! Atoms 3 and 4: dr34.
-        rdst(1:3)   =  rdst34(1:3) * 2.0_dp * kf * (rtot - req) / r34
-        fnew(1:3,3) = -rdst(1:3)
-        fnew(1:3,4) =  rdst(1:3)
-
-        ! Adding fnew to fdummy
-        do iat = 1, 4
-          fdummy(1:3,ratom(iat))= fdummy(1:3,ratom(iat)) + fnew(1:3,iat)
-        enddo
-
-      case (6) ! Subtraction of two distances additions.
-        ratom(1:8)  = harmrestr(irestr)%atmidx(1:8)
-        rdst12(1:3) = rclas(1:3,ratom(1)) - rclas(1:3,ratom(2))
-        rdst34(1:3) = rclas(1:3,ratom(3)) - rclas(1:3,ratom(4))
-        rdst56(1:3) = rclas(1:3,ratom(5)) - rclas(1:3,ratom(6))
-        rdst78(1:3) = rclas(1:3,ratom(7)) - rclas(1:3,ratom(8))
-
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst34 )
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst56 )
-        call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst78 )
-
-        r12  = norm_v2( rdst12 )
-        r34  = norm_v2( rdst34 )
-        r56  = norm_v2( rdst56 )
-        r78  = norm_v2( rdst78 )
-        rtot = ( r34 + r12 ) - ( r56 + r78 )
-
-        rt(irestr) = rtot
-        req        = harmrestr(irestr)%r0
-        kf         = harmrestr(irestr)%kf
-
-        ! Atoms 1 and 2. dr12.
-        rdst(1:3)   =  rdst12(1:3) * 2.0_dp * kf * (rtot - req) / r12
-        fnew(1:3,1) = -rdst(1:3)
-        fnew(1:3,2) =  rdst(1:3)
-
-        ! Atoms 3 and 4. dr34.
-        rdst(1:3)   =  rdst34(1:3) * 2.0_dp * kf * (rtot - req) / r34
-        fnew(1:3,3) = -rdst(1:3)
-        fnew(1:3,4) =  rdst(1:3)
-
-        ! Atoms 5 and 6. dr56.
-        rdst(1:3)   =  rdst56(1:3) * 2.0_dp * kf * (rtot - req) / r56
-        fnew(1:3,5) =  rdst(1:3)
-        fnew(1:3,6) = -rdst(1:3)
-
-        ! Atoms 7 and 8. dr56.
-        rdst(1:3)   =  rdst78(1:3) * 2.0_dp * kf * (rtot - req) / r78
-        fnew(1:3,7) =  rdst(1:3)
-        fnew(1:3,8) = -rdst(1:3)
-
-        do iat = 1, 8
-          fdummy(1:3,ratom(iat))= fdummy(1:3,ratom(iat)) + fnew(1:3,iat)
-        enddo
-
-      case (7) ! Average distance to 2-4 atoms.
+      case (4) ! Average distance to 2-4 atoms.
         npi = 0
         do iat = 2, 5
           if ( harmrestr(irestr)%atmidx(iat) /= 0 ) npi = npi +1
@@ -536,7 +406,7 @@ contains
 
         fdummy(1:3,ratom(1)) = fdummy(1:3,ratom(1)) + fnew(1:3,1)
 
-      case (8) ! Coefficients * positions.
+      case (5) ! Coefficients * positions.
 
         rtot = 0.0_dp
         do idst = 1, harmrestr(irestr)%ndists
@@ -598,34 +468,27 @@ contains
         write(*,'(A,i4)')    'type     :', harmrestr(irestr)%type
 
         select case( harmrestr(irestr)%type )
-        case (1,4,5)
-          write(*,'(A,4i4)')   'atoms    :', &
-            harmrestr(irestr)%atmidx(1), harmrestr(irestr)%atmidx(2), &
-            harmrestr(irestr)%atmidx(3), harmrestr(irestr)%atmidx(4)
-
-        case (2)
+        case (1)
           write(*,'(A,2i4)')   'atoms    :', &
             harmrestr(irestr)%atmidx(1), harmrestr(irestr)%atmidx(2)
 
-        case (3)
+        case (2)
           write(*,'(A,3i4)')   'atoms    :', &
             harmrestr(irestr)%atmidx(1), harmrestr(irestr)%atmidx(2), &
             harmrestr(irestr)%atmidx(3)
 
-        case (6)
-          write(*,'(A,8i4)')   'atoms    :', &
+        case (3)
+          write(*,'(A,4i4)')   'atoms    :', &
             harmrestr(irestr)%atmidx(1), harmrestr(irestr)%atmidx(2), &
-            harmrestr(irestr)%atmidx(3), harmrestr(irestr)%atmidx(4), &
-            harmrestr(irestr)%atmidx(5), harmrestr(irestr)%atmidx(6), &
-            harmrestr(irestr)%atmidx(7), harmrestr(irestr)%atmidx(8)
+            harmrestr(irestr)%atmidx(3), harmrestr(irestr)%atmidx(4)
 
-        case (7)
+        case (4)
           write(*,'(A,5i4)')   'atoms    :', &
             harmrestr(irestr)%atmidx(1), harmrestr(irestr)%atmidx(2), &
             harmrestr(irestr)%atmidx(3), harmrestr(irestr)%atmidx(4), &
             harmrestr(irestr)%atmidx(5)
 
-        case (8)
+        case (5)
           write(*,'(A,i4)')    'ndists   :', harmrestr(irestr)%ndists
           do idst = 1, harmrestr(irestr)%ndists
             write(*,'(A,F5.2)')  'weights  :', harmrestr(irestr)%weights(idst)
