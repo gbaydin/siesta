@@ -32,11 +32,11 @@ contains
 
     ! Converts current step number to string and then
     ! build the output filename.
-    write( step_str, '(I5)' ) step
+    write( step_str, '(I20)' ) step
 
     sname = fdf_string( 'SystemLabel', 'siesta' )
     fname = trim(sname) // '.XV.'
-    fname = trim(fname) // step_str
+    fname = trim(fname) // trim(step_str)
 
     ! Open file
     call io_assign( iu )
