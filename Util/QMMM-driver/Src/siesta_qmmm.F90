@@ -88,7 +88,7 @@ program SIESTA_QMMM
                                    qmmm_write_forces, qmmm_write_stress_pressure
   use reinsert_atoms_m    , only : reinserting_atoms_in_box
   use restr_subs          , only : restr_read, restr_calc, restr_update, &
-                                   restr_steps, hasRestraints, nrestr
+                                   restr_steps, hasRestraints, nrestr, restr_r
   use siesta_qmmm_options , only : mneigh_freq, center_qm_system, opt_idyn,    &
                                    siesta_qmmm_usesavexv, fc_idyn, therm_idyn, &
                                    read_siesta_qmmm_options, mmsteps, wricoord,&
@@ -126,7 +126,6 @@ program SIESTA_QMMM
 
   ! Constrained optimization variables
   integer  :: istepconstr, istep_mv
-  real(dp) :: rt(20)
 
   ! QM-MM cut-off variables
   real(dp) :: rcorteqmmm, radbloqmmm
@@ -433,7 +432,7 @@ program SIESTA_QMMM
       do i = 1, na_u
         if ( sqrt( va(1,i)**2 + va(2,i)**2 + va(3,i)**2 ) < 1.0d-14 ) cycle
         do ix = 1, 3
-          va(ix,i) = va(ix,i) * dsqrt(tempinit/tempe)
+          va(ix,i) = va(ix,i) * sqrt(tempinit/tempe)
         enddo
       enddo
 
@@ -665,7 +664,7 @@ program SIESTA_QMMM
               mm_atoms( link_atoms(i)%mm(j) )%pc = &
                                          mm_atoms( link_atoms(i)%mm(j) )%pc &
                                          + link_atoms(i)%pc(1) &
-                                         / real( link_atoms(i)%num_mm-1, kind=dp )
+                                         / real(link_atoms(i)%num_mm-1, kind=dp)
 
             mm_atoms( link_atoms(i)%mm(j) )%lj_Em = 0.0_dp
           enddo
@@ -674,8 +673,7 @@ program SIESTA_QMMM
 
         ! Calculation of Constrained Optimization Energy and Forces
         if ( (imm == 1) .and. hasRestraints ) &
-          call restr_calc( rt, na_u, xa, fa, istp, &
-                           istepconstr, ucell, lattice_type )
+         call restr_calc( na_u, xa, fa, istp, istepconstr, ucell, lattice_type )
 
         ! Calculate electric field.
         if ( has_mm ) call elecfield( na_mm, xa(1:3,na_qm+1:na_u), ucell, &
@@ -789,7 +787,7 @@ program SIESTA_QMMM
                         vcell, xa, va, foundxv, foundva )
 
         ! Write atomic constraints each step
-        call write_restr( rt, nrestr )
+        call write_restr( restr_r, nrestr )
 
         ! Sets variables for next siesta cycle
         fa           = 0.0_dp
@@ -809,8 +807,8 @@ program SIESTA_QMMM
     enddo ! istep, end of coordinate-relaxation loop
 
     if ( hasRestraints ) then
-      call restr_update( rt(1), Etot )
-      call write_react_crd( Etot, rt(1), istepconstr, na_qm, na_mm, na_u, &
+      call restr_update( )
+      call write_react_crd( Etot, restr_r, istepconstr, na_qm, na_mm, na_u, &
                             xa, qm_atoms, mm_atoms, nspec, atsym )
       call ioxvconstr( na_u, ucell, xa, va, istepconstr )
     endif

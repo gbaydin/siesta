@@ -251,7 +251,7 @@ contains
     implicit none
     real(dp)        , intent(in) :: Etots
       !! Total energy.
-    real(dp)        , intent(in) :: rtot
+    real(dp)        , intent(in) :: rtot(:)
       !! Total coordinate value.
     integer         , intent(in) :: naqm
       !! Number of QM atoms.
@@ -272,13 +272,18 @@ contains
     character(len=2), intent(in) :: atsym(nesp)
       !! Atom symbols for each species.
 
-    integer           iat, funit
+    integer :: iat, funit
+    character(len=10) :: nrest
+    character(len=100):: fmt
 
     ! Writes .rce file
     call io_assign( funit )
     open( funit, file = qmmm_files%cene, form = 'formatted', position = 'append', &
           status = 'unknown' )
-    write( funit, '(F10.4,2x,F14.7)' ) rtot, Etots / eV
+
+    write( nrest, '(I10)' ) size(rtot,1)
+    write( fmt  , '(A)'   ) '('//trim(nrest)//'F10.4,2x,F14.7)'
+    write( funit, trim(fmt) ) rtot(:), Etots / eV
     call io_close( funit )
 
     ! Writes .rcg file
@@ -524,18 +529,24 @@ contains
     use precision , only : dp
 
     implicit none
-    real(dp) , intent(in) :: rtot(20)
+    real(dp) , intent(in) :: rtot(nrestr)
       !! Restraints coordinate values.
     integer  , intent(in) :: nrestr
       !! Total number of restraints.
 
     integer :: unit
+    character(len=10) :: n_rest
+    character(len=100):: fmt
 
     if ( nrestr < 1 ) return
     call io_assign( unit )
     open( unit, file = qmmm_files%wrt, form = 'formatted', position = 'append',&
           status = 'unknown' )
-    write( unit, '(20f14.8)' ) rtot(1:nrestr)
+
+    write( n_rest, '(I10)' ) nrestr
+    write( fmt   , '(A)'   ) '('//trim(n_rest)//'F10.4,2x,F14.7)'
+    write( unit  , trim(fmt) ) rtot(:)
+
     call io_close( unit )
   end subroutine write_restr
 

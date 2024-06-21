@@ -1,9 +1,12 @@
 module restr_subs
   !! This module contains r0utines that deal with harmonic restraints.
   !! There are eight types of restraints available:
-  !!   1) Distance         2) Angle        3) Dihedral
-  !!   4) average distance from atom to 2-4 atoms
-  !!   5) c1*r1 + c2*r2 + c3*r3 + ....
+  !!   1) Distances
+  !!   2) Angles
+  !!   3) Dihedrals
+  !!   4) Average distance from atom 1 to other 4 atoms (essentially a distance
+  !!      to plane).
+  !!   5) Weighted combination of distances: c1*r1 + c2*r2 + c3*r3 + ...
   !!
   !! The way this works, it involves a double loop in the main driver.
   !! We first select the amount of "steps" that we need for the restraints
@@ -16,9 +19,81 @@ module restr_subs
   !! MD.FinalTimeStep 300, then, for the example above, we will be running a
   !! total of 300 * 10 = 3000 MD steps.
   !!
-  !! There's a maximum of 20 restraints possible at the same time.
-
+  !! Input in fdf file:
+  !! The block Harmonic Restraints must first start by indicating the total
+  !! amount of restraints and the number of restraint "steps". Then, for each
+  !! restraint:
+  !!  * First line indicates the type of restraint, the force constant (in
+  !!    kcal/mol*Ang, the initial restraint equilibrium position and the final
+  !!    restraint equilibrium position (in Ang for distance, degrees for angle
+  !!    and dihedral).
+  !!  * Second line indicates the GLOBAL atom indexes involved in each
+  !!    restraint (two for distances, three for angles, etc.)
+  !!
+  !! An exception is made for the "combination of distances":
+  !!  * First line: same as before.
+  !!  * Second line: Number of distances involved in the combination.
+  !!  * Third line: Weight for each of the distances (one per distance).
+  !!  * Fourth line: Atom indexes for each of the distances (two per distance).
+  !!
+  !! See the example below:
+  !!
+  !! %block HarmonicRestraints
+  !!   5 20
+  !!
+  !!   5 300.0 2.0 4.0
+  !!   2
+  !!   -2.0 3.0
+  !!   474 475 543 545
+  !!
+  !!   1 400.0 1.5 1.5
+  !!   232 233
+  !!
+  !!   2 1.0 105.0 105.0
+  !!   239 238 240
+  !!
+  !!   3 0.1 90.0 90.0
+  !!   405 403 448 450
+  !!
+  !!   4 250.0 3.0 6.0
+  !!   350 332 333 334 335
+  !! %endblock HarmonicRestraints
+  !!
+  !! Blank lines are optional, they are added to improve readability. You can
+  !! have as many restraints as you want of any type.
+  !!
+  !! In this case, the first line indicates that we have 5 different restraints
+  !! which will explore 20 different values ("steps"). Only the first and last
+  !! restraints actually change value, the others are constant.
+  !!
+  !! The first restraint is a distance combination restraint, with a force
+  !! constant of 300 kcal/mol*Ang, changing from 2.0 Ang to 4.0 Ang. It involves
+  !! TWO distances, with weights -2.0 and 3.0, using the four atoms written
+  !! just below. This essentially means:
+  !!        r = -2.0 * (r474 - r475) + 3.0 (r543 - r545)
+  !!
+  !! The second is a simple distance restraint, with a force constant of 400
+  !! kcal/mol*Ang, and an equilibrium distance of 1.5 Ang which is constant
+  !! throughout the simulation.
+  !!
+  !! The third is an angle restraint, with a force constant of 1 kcal/mol*rad,
+  !! with a constant equilibrium position of 105°. Note that this indicates the
+  !! angle from atom 239 to atom 240 with 238 in the middle.
+  !!
+  !! The fourth is an angle restraint, with a force constant of 0.1kcal/mol*rad,
+  !! with a constant equilibrium position of 90°. Note that the atoms at both
+  !! ends of the dihedral are 405 and 450.
+  !!
+  !! The last one is the average distance from atom 350 to atoms 332, 333, 334
+  !! and 335, wit a force constant of 250 kcal/mol*Ang. In this case, the
+  !! restraint equilibrium position will change from 3.0 to 6.0 across the 20
+  !! restraint steps.
+  !!
+  !!
+  !! Data on restraints is printed to the systemlabel.ctr.ene file. A restart
+  !! for restrained simulations is available via the systemlabel.wrt file.
   use precision, only : dp
+
   implicit none
   public :: restr_read
   public :: restr_calc
@@ -58,6 +133,7 @@ module restr_subs
       !! coupled distances.
   end type restraint_t
   type(restraint_t), allocatable :: harmrestr(:)
+  real(dp)         , allocatable, public :: restr_r(:)
 
 contains
 
@@ -92,7 +168,7 @@ contains
       call die('restr_read: You must specify the ConstraindeOpt block')
 
     if ( .not. fdf_bline(bfdf,pline) ) then
-      write( 6, * ) "WARNING: HarmonicRestraints block found, but no restraints."
+      write(6, *) "WARNING: HarmonicRestraints block found, but no restraints."
       hasRestraints = .false.
       restr_steps   = 0
       call fdf_bclose( bfdf )
@@ -108,11 +184,11 @@ contains
       call die('restr_read: restr_steps must be lower than 100')
     endif
 
-    allocate( harmrestr(nrestr) )
+    allocate( harmrestr(nrestr), restr_r(nrestr) )
 
     do irestr = 1, nrestr
       if ( .not. fdf_bline(bfdf,pline) ) &
-        write( 6, * ) "restr_read: Problem while reading HarmonicRestraints block."
+        write( 6, * ) "restr_read: Problem reading HarmonicRestraints block."
       harmrestr(irestr)%type = fdf_bintegers(pline, 1)
       harmrestr(irestr)%kf   = fdf_bvalues(pline, 2)
       harmrestr(irestr)%r0   = fdf_bvalues(pline, 3)
@@ -120,7 +196,7 @@ contains
 
       irs = 0
       if ( .not. fdf_bline(bfdf,pline) ) &
-        write( 6, * ) "restr_read: Problem while reading HarmonicRestraints block."
+        write( 6, * ) "restr_read: Problem reading HarmonicRestraints block."
       select case( harmrestr(irestr)%type )
       case (1)
         harmrestr(irestr)%natoms = 2
@@ -174,9 +250,6 @@ contains
       case default
         call die( 'restr_read: Wrong restraint type.' )
       end select
-
-      if ( irs > 20 ) &
-        call die('restr_read: Number of atoms within must be lower than 20.')
     enddo
     call fdf_bclose( bfdf )
 
@@ -219,7 +292,7 @@ contains
     endif !found
   end subroutine restr_read
 
-  subroutine restr_calc( rt, natot, r_inp, fdummy, istep, &
+  subroutine restr_calc( natot, r_inp, fdummy, istep, &
                          istepconstr, ucell, lattice_type )
     !! Calculates restrained energies and forces contributions.
     use alloc    , only : re_alloc, de_alloc
@@ -244,8 +317,6 @@ contains
       !! Unit cell vectors (in a.u.)
     character, intent(in)    :: lattice_type
       !! Type of periodic lattice used.
-    real(dp) , intent(out)   :: rt(20)
-      !! Total R of a given coordinate restraint.
     real(dp) , intent(inout) :: fdummy(3,natot)
       !! Dummy forces array over which we add restrained forces.
 
@@ -277,7 +348,7 @@ contains
 
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst )
         rtot       = norm_v2( rdst )
-        rt(irestr) = rtot
+        restr_r(irestr) = rtot
         req        = harmrestr(irestr)%r0
         kf         = harmrestr(irestr)%kf
 
@@ -299,7 +370,7 @@ contains
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst32 )
 
         rtot       = angle_v2( rdst12, rdst32 )
-        rt(irestr) = rtot
+        restr_r(irestr) = rtot
         req        = harmrestr(irestr)%r0
         kf         = harmrestr(irestr)%kf
 
@@ -321,7 +392,7 @@ contains
         dr12r32(1:3) = - ( r32 * rdst12(1:3) / r12 + r12 * rdst32(1:3) / r32 )
 
         rdst(1:3) = dscalar(1:3) / ( r12 * r32 ) - scal * dr12r32(1:3)
-        rdst(1:3) = rdst(1:3) * fce / ( sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ) )
+        rdst(1:3) = rdst(1:3)*fce / (sqrt( 1.0_dp - ( scal * r12 * r32 ) ** 2 ))
 
         fnew(1:3,2) = rdst(1:3)
 
@@ -377,7 +448,7 @@ contains
         do iat = 1, 4
           fdummy(1:3,ratom(iat))= fdummy(1:3,ratom(iat)) + fnew(1:3,iat)
         enddo
-        rt(irestr) = rtot
+        restr_r(irestr) = rtot
 
       case (4) ! Average distance to 2-4 atoms.
         npi = 0
@@ -395,7 +466,7 @@ contains
         call pbc_displ_vector( lattice_type, amber_cell, amber_kcell, rdst12 )
         rtot = norm_v2( rdst12 )
 
-        rt(irestr) = rtot
+        restr_r(irestr) = rtot
         req        = harmrestr(irestr)%r0
         kf         = harmrestr(irestr)%kf
 
@@ -419,7 +490,7 @@ contains
           rtot = rtot + harmrestr(irestr)%weights(idst) * r12
         enddo
 
-        rt(irestr) = rtot
+        restr_r(irestr) = rtot
         req        = harmrestr(irestr)%r0
         kf         = harmrestr(irestr)%kf
 
@@ -459,7 +530,7 @@ contains
       write(*,'(/,A)')     '--------------------'
       write(*,'(A,i4)')    'irestr   :', irestr
       write(*,'(A,F8.3)')  'targeted :', harmrestr(irestr)%r0
-      write(*,'(A,F8.3)')  'current  :', rt(irestr)
+      write(*,'(A,F8.3)')  'current  :', restr_r(irestr)
 
       if ( istepconstr == 1 ) then
         write(*,'(A,F8.3)')  'final    :', harmrestr(irestr)%rfin
@@ -506,21 +577,13 @@ contains
 
   end subroutine restr_calc
 
-  subroutine restr_update( rt, Etot )
+  subroutine restr_update( )
     !! Updates r0 if necessary and prints energy.
     use precision, only: dp
 
     implicit none
-    real(dp), intent(in) :: rt
-      !! Total reaction coordinate.
-    real(dp), intent(in) :: Etot
-      !! Total energy.
     harmrestr(:)%r0 = harmrestr(:)%r0 + harmrestr(:)%dr
 
-    write(6,*)
-    write(6,'(a)') 'restr_calc: Optimized Reaction Coordinate'
-    write(6,'(a,F10.5)') 'Reaction Coordinate (Ang) : ', rt
-    write(6,'(a,F12.5)') 'Total Energy (eV) : ', Etot * 13.60580_dp
   end subroutine restr_update
 
   subroutine restr_deinit( )

@@ -33,9 +33,28 @@ MD.TauRelax             10.0 fs
 # Sample geometry constraints
 # First number is amount of restraints, second is to apply the restraints
 # every N steps.
-# Then:
 #
+# In this case, the first line indicates that we have 4 different restraints
+# which will explore  different values ("steps"). Only the first restraint
+# actually changes value, the others are constant.
 #
+# The first restraint is a distance combination restraint, with a force
+# constant of 300 kcal/mol*Ang, changing from 2.0 Ang to 4.0 Ang. It involves
+# TWO distances, with weights -2.0 and 3.0, using the four atoms written
+# just below. This essentially means:
+#       r = -1.0 * (r474 - r475) + 1.0 (r543 - r545)
+#
+# The second is a simple distance restraint, with a force constant of 400
+# kcal/mol*Ang, and an equilibrium distance of 1.5 Ang which is constant
+# throughout the simulation.
+#
+# The third is an angle restraint, with a force constant of 1 kcal/mol*rad,
+# with a constant equilibrium position of 105°. Note that this indicates the
+# angle from atom 239 to atom 240 with 238 in the middle.
+#
+# The fourth is an angle restraint, with a force constant of 0.1kcal/mol*rad,
+# with a constant equilibrium position of 90°. Note that the atoms at both
+# ends of the dihedral are 405 and 450.
 %block HarmonicRestraints
  4 5
 

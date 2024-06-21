@@ -24,7 +24,7 @@ contains
 
     character(len=164) :: sname
     character(len=255) :: fname
-    character(len=10)  :: step_str
+    character(len=20)  :: step_str
     integer            :: ia, iu
 
     ! Called from siesta.
@@ -36,7 +36,7 @@ contains
 
     sname = fdf_string( 'SystemLabel', 'siesta' )
     fname = trim(sname) // '.XV.'
-    fname = trim(fname) // trim(step_str)
+    fname = trim(fname) // trim(adjustl(step_str))
 
     ! Open file
     call io_assign( iu )
