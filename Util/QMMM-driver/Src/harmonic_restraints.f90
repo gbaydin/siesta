@@ -163,9 +163,11 @@ contains
 
     hasRestraints = fdf_defined( 'HarmonicRestraints' )
 
+    if ( .not. hasRestraints ) return
+
     ! Read input variables
     if ( .not. fdf_block('HarmonicRestraints',bfdf) ) &
-      call die('restr_read: You must specify the ConstraindeOpt block')
+      call die('restr_read: You must specify the HarmonicRestraints block')
 
     if ( .not. fdf_bline(bfdf,pline) ) then
       write(6, *) "WARNING: HarmonicRestraints block found, but no restraints."
@@ -287,13 +289,13 @@ contains
         harmrestr(:)%r0 = harmrestr(:)%r0 + harmrestr(:)%dr * iline
 
         write(6,'(/,a)') &
-          'restr_read: Re-starting a Constrained optimization run.'
+          'restr_read: Re-starting a restrained optimization run.'
       endif
     endif !found
   end subroutine restr_read
 
   subroutine restr_calc( natot, r_inp, fdummy, istep, &
-                         istepconstr, ucell, lattice_type )
+                         istep_restr, ucell, lattice_type )
     !! Calculates restrained energies and forces contributions.
     use alloc    , only : re_alloc, de_alloc
     use functions, only : norm_v2, scalar_v2, angle_v2, dihedral_rescaled, &
@@ -309,8 +311,8 @@ contains
       !! Total number of atoms.
     integer  , intent(in)    :: istep
       !! Current MD step.
-    integer  , intent(in)    :: istepconstr
-      !! Current constrained optimization step.
+    integer  , intent(in)    :: istep_restr
+      !! Current restrained optimization step.
     real(dp) , intent(in)    :: r_inp(3,natot)
       !! Atomic cartesian coordinates.
     real(dp) , intent(in)    :: ucell(3,3)
@@ -524,7 +526,7 @@ contains
     write(*,'(/,A)') '-------------------------------'
     write(*,'(/,A)') ' '
 
-    if ( istepconstr == 1 ) write(*,'(A,i4)')    'steps    :', restr_steps
+    if ( istep_restr == 1 ) write(*,'(A,i4)')    'steps    :', restr_steps
 
     do irestr = 1, nrestr
       write(*,'(/,A)')     '--------------------'
@@ -532,7 +534,7 @@ contains
       write(*,'(A,F8.3)')  'targeted :', harmrestr(irestr)%r0
       write(*,'(A,F8.3)')  'current  :', restr_r(irestr)
 
-      if ( istepconstr == 1 ) then
+      if ( istep_restr == 1 ) then
         write(*,'(A,F8.3)')  'final    :', harmrestr(irestr)%rfin
         write(*,'(A,F8.3)')  'constant :', harmrestr(irestr)%kf
         write(*,'(A,i4)')    'type     :', harmrestr(irestr)%type

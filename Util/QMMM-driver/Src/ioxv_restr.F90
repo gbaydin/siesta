@@ -1,12 +1,12 @@
-module ioxvconstr_m
+module ioxvrestr_m
   !! This module contains a single subroutine to save a position and
-  !! velocity restart at each constrained MD step.
+  !! velocity restart at each restrained MD step.
   implicit none
-  public :: ioxvconstr
+  public :: ioxvrestr
 
 contains
-  subroutine ioxvconstr( nAtm, ucell, rAtm, vAtm, step )
-    !! Saves positions and velocities at each constrained step.
+  subroutine ioxvrestr( nAtm, ucell, rAtm, vAtm, step )
+    !! Saves positions and velocities at each restrained step.
     use fdf      , only : fdf_string
     use precision, only : dp
 
@@ -55,5 +55,5 @@ contains
 
     ! Close file
     call io_close( iu )
-  end subroutine ioxvconstr
-end module ioxvconstr_m
+  end subroutine ioxvrestr
+end module ioxvrestr_m

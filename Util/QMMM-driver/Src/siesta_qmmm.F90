@@ -59,7 +59,7 @@ program SIESTA_QMMM
   use center_all          , only : centermol
   use electric_field      , only : elecfield
   use coulomb_m           , only : coulombtype, ewald
-  use ioxvconstr_m        , only : ioxvconstr
+  use ioxvrestr_m         , only : ioxvrestr
   use linkatoms           , only : linkatom, link_atoms, numlink, elink, &
                                    num_resonances, resonance
   use linkatoms           , only : link1, link2, link3, get_link_ff_parameters,&
@@ -119,13 +119,13 @@ program SIESTA_QMMM
 
   integer  :: na_qm, na_mm, natot, nfree, imm, nroaa, ncount, int_dummy
   logical  :: actualiz, water, foundcrd, foundvat, foundva, writeipl, debug, &
-              last_constr
+              last_restr
   real(dp) :: Etots, Etot_amber, sfc, kcal, rcorteqm, rcortemm, &
               Elj, Eelec, stress_amber(3,3), fovermp, kin, tempe, &
               mscell(3,3), scell(3,3)
 
-  ! Constrained optimization variables
-  integer  :: istepconstr, istep_mv
+  ! Restrained optimization variables
+  integer  :: isteprestr, istep_mv
 
   ! QM-MM cut-off variables
   real(dp) :: rcorteqmmm, radbloqmmm
@@ -521,7 +521,7 @@ program SIESTA_QMMM
 
   call qmmm_timer( 'Setup', 2 )
 
-  ! Start loop over constrained optimization steps
+  ! Start loop over restrained optimization steps
   call restr_read( ) ! Sets value for hasRestraints and restr_steps.
   nullify( qmstep )
   call re_alloc( qmstep, 1, restr_steps+1, 'qmstep', 'siesta_qmmm' )
@@ -531,16 +531,16 @@ program SIESTA_QMMM
   fa     = 0.0_dp ; stress = 0.0_dp
   lattice_type = get_lattice_type(ucell)
 
-  last_constr = .false.
-  do istepconstr = 1, restr_steps +1
+  last_restr = .false.
+  do isteprestr = 1, restr_steps +1
     if ( hasRestraints ) then
       write(6,*)
       write(6,'(A)')    '*******************************'
-      write(6,'(A,i5)') '  Constrained Step : ', istepconstr
+      write(6,'(A,i5)') '  Restrained Step : ', isteprestr
       write(6,'(A)')    '*******************************'
     endif
 
-    if ( istepconstr == restr_steps +1 ) last_constr = .true.
+    if ( isteprestr == restr_steps +1 ) last_restr = .true.
 
     ! Start loop over coordinate changes
     istp = 0
@@ -584,11 +584,11 @@ program SIESTA_QMMM
         call qmmm_timer( 'Siesta', 1 )
         call siesta_send_coordinates( qmmm_files%qmlabel, na_qm, xa, ucell, &
                                       na_mm, mm_atoms, (istep == fincoor) .and.&
-                                      last_constr )
+                                      last_restr )
         call siesta_receive_forces( qmmm_files%qmlabel, na_qm, na_mm, Etots, &
                                     fa, stress )
         call qmmm_timer( 'Siesta', 2 )
-        qmstep(istepconstr) = qmstep(istepconstr) + 1
+        qmstep(isteprestr) = qmstep(isteprestr) + 1
       endif ! qm
 
       ! Start MMxQM loop
@@ -671,9 +671,9 @@ program SIESTA_QMMM
           enddo
         endif
 
-        ! Calculation of Constrained Optimization Energy and Forces
+        ! Calculation of restrained Optimization Energy and Forces
         if ( (imm == 1) .and. hasRestraints ) &
-         call restr_calc( na_u, xa, fa, istp, istepconstr, ucell, lattice_type )
+         call restr_calc( na_u, xa, fa, istp, isteprestr, ucell, lattice_type )
 
         ! Calculate electric field.
         if ( has_mm ) call elecfield( na_mm, xa(1:3,na_qm+1:na_u), ucell, &
@@ -786,8 +786,8 @@ program SIESTA_QMMM
         call qmmm_ioxv( qmmm_files%slabel, 'w', istep, int_dummy, na_u, ucell,&
                         vcell, xa, va, foundxv, foundva )
 
-        ! Write atomic constraints each step
-        call write_restr( restr_r, nrestr )
+        ! Write atomic restraints each step
+        if ( nrestr > 0 ) call write_restr( restr_r, nrestr )
 
         ! Sets variables for next siesta cycle
         fa           = 0.0_dp
@@ -808,11 +808,11 @@ program SIESTA_QMMM
 
     if ( hasRestraints ) then
       call restr_update( )
-      call write_react_crd( Etot, restr_r, istepconstr, na_qm, na_mm, na_u, &
+      call write_react_crd( Etot, restr_r, isteprestr, na_qm, na_mm, na_u, &
                             xa, qm_atoms, mm_atoms, nspec, atsym )
-      call ioxvconstr( na_u, ucell, xa, va, istepconstr )
+      call ioxvrestr( na_u, ucell, xa, va, isteprestr )
     endif
-  enddo ! istepconstr, end of constrain optimization loop
+  enddo ! isteprestr, end of restrain optimization loop
 
   ! Stop siesta process
   if ( has_qm ) call siesta_quit( 'all' )

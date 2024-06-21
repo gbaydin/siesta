@@ -7,7 +7,8 @@ set(sources
   coulomb.F90
   functions.F90
   graphite.f90
-  ioxvconstr.F90
+  harmonic_restraints.f90
+  ioxv_restr.F90
   libsiesta_init.F90
   linkatoms.F90
   ljef.F90
@@ -30,7 +31,6 @@ set(sources
   reinsert_atoms.f90
   siesta_qmmm.F90
   siesta_qmmm_options.F90
-  subconstr.f90
   version.F90
   writeall.F90
 

@@ -524,8 +524,8 @@ contains
   end subroutine write_siesta_input
 
   subroutine write_restr( rtot, nrestr )
-    !! Writes the restrained reaction coordinate. See subconstr for more
-    !! details.
+    !! Writes the restrained reaction coordinate. See harmonic_restraints for
+    !! more details.
     use precision , only : dp
 
     implicit none
