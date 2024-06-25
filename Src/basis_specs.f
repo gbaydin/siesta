@@ -1123,7 +1123,7 @@ C Sanity checks on values
           ! We have to sort by n value to avoid cases in which
           ! a perturbative polarization orbital comes first
           ! in the 'nsm' series
-          call sort_by_n(ls%shell)
+          if ( ls%nn > 0 ) call sort_by_n(ls%shell)
 
         enddo loop_l
         ! Destroy temporary shells in basp
