@@ -141,7 +141,6 @@ list(
   ${top_srcdir}/siesta_options.F90
   ${top_srcdir}/siesta_version_info.F90
   ${top_srcdir}/sockets.c
-  ${top_srcdir}/libsys/sys.F90
   ${top_srcdir}/timer.F90
   ${top_srcdir}/timer_tree.f90
   ${top_srcdir}/timestamp.f90
@@ -181,39 +180,39 @@ target_include_directories(
 target_compile_definitions(
     siesta_qmmm
     PUBLIC
-    "$<$<BOOL:${WITH_MPI}>:MPI>"
-    "$<$<BOOL:${WITH_GRID_SP}>:GRID_SP>"
+    "$<$<BOOL:${SIESTA_WITH_MPI}>:MPI>"
+    "$<$<BOOL:${SIESTA_WITH_GRID_SP}>:GRID_SP>"
     "$<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>"
-    "$<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>"
-    "$<$<BOOL:${WITH_NETCDF}>:CDF>"
-    "$<$<BOOL:${WITH_NCDF}>:NCDF>"
-    "$<$<BOOL:${WITH_NCDF}>:NCDF_4>"
-    "$<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>"
-    "$<$<BOOL:${WITH_LUA}>:SIESTA__FLOOK>"
-    "$<$<BOOL:${WITH_DFTD3}>:SIESTA__DFTD3>"
+    "$<$<BOOL:${SIESTA_WITH_ELPA}>:SIESTA__ELPA>"
+    "$<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>"
+    "$<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF>"
+    "$<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF_4>"
+    "$<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>"
+    "$<$<BOOL:${SIESTA_WITH_LUA}>:SIESTA__FLOOK>"
+    "$<$<BOOL:${SIESTA_WITH_DFTD3}>:SIESTA__DFTD3>"
 )
 
 target_link_libraries(
   siesta_qmmm
   PRIVATE
-  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
   libfdf::libfdf
   libgridxc::libgridxc
   libpsml::libpsml
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libms
-  ${PROJECT_NAME}-libunits
-  $<$<BOOL:${WITH_FLOOK}>:flook::flook>
-  $<$<OR:$<BOOL:${WITH_NCDF}>,$<BOOL:${WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
-  $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
-  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
-  $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
-  $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
-  $<$<BOOL:${WITH_DFTD3}>:s-dftd3::s-dftd3>
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libms
+  ${PROJECT_NAME}.libunits
+  $<$<BOOL:${SIESTA_WITH_FLOOK}>:flook::flook>
+  $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
+  $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
   LAPACK::LAPACK
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
  )
 
 
