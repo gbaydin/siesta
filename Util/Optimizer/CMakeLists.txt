@@ -1,4 +1,5 @@
-add_library(aux_optim
+siesta_add_library(${PROJECT_NAME}.aux_optim
+  OBJECT
     io.f
     parse.f
     minimizer.f90
@@ -8,25 +9,25 @@ add_library(aux_optim
     sys.f
 )    
 
-add_executable( simplex
+siesta_add_executable(${PROJECT_NAME}.simplex
     amoeba.f
     simplex.f90
 )
 
-add_executable( swarm
+siesta_add_executable(${PROJECT_NAME}.swarm
     swarm.f90
 )
 
-target_link_libraries(aux_optim PUBLIC
+target_link_libraries(${PROJECT_NAME}.aux_optim PUBLIC
   $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   )
 
-target_link_libraries(swarm PRIVATE aux_optim)
-target_link_libraries(simplex PRIVATE aux_optim)
+target_link_libraries(${PROJECT_NAME}.swarm PRIVATE ${PROJECT_NAME}.aux_optim)
+target_link_libraries(${PROJECT_NAME}.simplex PRIVATE ${PROJECT_NAME}.aux_optim)
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS simplex swarm
+    TARGETS ${PROJECT_NAME}.simplex ${PROJECT_NAME}.swarm
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()

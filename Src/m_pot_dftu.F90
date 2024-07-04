@@ -726,7 +726,7 @@ subroutine dftu_so_hamil_2( H_dftu_so, fal, stressl )
 !            write(6,'(a,6i5,f12.5)')                                          &
 ! &  'dftu_so_hamil_2: Node, Nodes, m, mprime, m2prime, m3prime, vee_integral_real = ',   &
 ! &            Node, Nodes, m, mprime, m2prime, m3prime,                       &
-! &            dftuintegrals%vee_4center_integrals(m, mprime, m2prime, m3prime)*13.6058
+! &            dftuintegrals%vee_4center_integrals(m, mprime, m2prime, m3prime)/eV
 !            enddo
 !          enddo
 !        enddo
@@ -761,7 +761,7 @@ subroutine dftu_so_hamil_2( H_dftu_so, fal, stressl )
 !!   For debugging
 !    write(6,'(a,2i5,f12.5)')                              &
 ! &    'dftu_so_hamil_2: Node, Nodes, E_correc_dc = ',     &
-! &                      Node, Nodes, E_correc_dc* 13.6058_dp
+! &                      Node, Nodes, E_correc_dc/eV
 !    call die()
 !!   End debugging
 
@@ -1263,11 +1263,11 @@ subroutine dftu_so_hamil_2( H_dftu_so, fal, stressl )
 !
 !   write(6,'(a,2i5,f12.5)')                           &
 ! &   'dftu_so_hamil_2: Node, Nodes, E_dftu_so    = ', &
-! &                     Node, Nodes, E_dftu_so * 13.6058_dp
+! &                     Node, Nodes, E_dftu_so / eV
 !
 !   write(6,'(a,2i5,f12.5)')                           &
 ! &   'dftu_so_hamil_2: Node, Nodes, E_correc_dc  = ', &
-! &                     Node, Nodes, E_correc_dc * 13.6058_dp
+! &                     Node, Nodes, E_correc_dc / eV
 !   
 !   do ia = 1, na_u
 !     write(6,'(a,3i5,3f12.5)')                          &

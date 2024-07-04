@@ -97,6 +97,7 @@ c Reading input for the pseudopotentials and atomic orbitals
 !     Get the parameters for the generation of the DFT+U projectors
       call read_dftu_specs()
 
+      nspecies = nsp
       call setup_atom_tables(nsp)
 
       do is = 1,nsp
@@ -128,7 +129,6 @@ c Reading input for the pseudopotentials and atomic orbitals
       call populate_species_info_dftu()
 
       call remove_atom_tables()
-      nspecies = nsp
       call dump_basis_ascii()
       call dump_basis_netcdf()
       call dump_basis_xml()

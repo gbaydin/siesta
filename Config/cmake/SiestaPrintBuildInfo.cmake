@@ -223,6 +223,15 @@ function(siesta_print_feature_info)
 
   endif()
 
+  macro(_print_property_list)
+    foreach(prop IN LISTS ${ARGV})
+      get_target_property(out "${_target}" ${prop})
+      if(NOT "${out}" STREQUAL "out-NOTFOUND")
+        message(DEBUG "${prop}=${out}")
+      endif()
+    endforeach()
+  endmacro()
+
   if(DEFINED _pi_TARGETS)
     message(DEBUG "Defined targets:")
 
@@ -243,23 +252,52 @@ function(siesta_print_feature_info)
       list(APPEND CMAKE_MESSAGE_INDENT "  * ")
 
       # Get the type to check which variables are available
+      set(_props
+        NAME
+        TYPE
+        VERSION
+        )
+      _print_property_list(_props)
+
       get_target_property(type ${_target} TYPE)
-      message(DEBUG "TYPE=${type}")
 
       # global properties
       set(_props
+          ALIAS_GLOBAL
+          ALIASED_TARGET
+          C_EXTENSIONS
+          C_STANDARD
+          COMPILE_DEFINITIONS
+          COMPILE_FLAGS
+          CXX_EXTENSIONS
+          CXX_MODULE_DIRS
+          CXX_STANDARD
+          Fortran_MODULE_DIRECTORY
           IMPORTED
           IMPORTED_GLOBAL
           IMPORTED_LIBNAME
+          IMPORTED_LINK_INTERFACE_LIBRARIES
+          INCLUDE_DIRECTORIES
+          INTERFACE_COMPILE_DEFINITIONS
+          INTERFACE_LINK_DEPENDS
+          INTERFACE_LINK_DIRECTORIES
+          INTERFACE_LINK_LIBRARIES
+          INTERFACE_LINK_LIBRARIES_DIRECT
+          INTERFACE_LINK_OPTIONS
+          INTERFACE_POSITION_INDEPENDENT_CODE
+          INTERFACE_SOURCES
+          INTERPROCEDURAL_OPTIMIZATION
+          INSTALL_RPATH
+          INSTALL_RPATH_USE_LINK_PATH
+          LINK_INTERFACE_LIBRARIES
+          LINK_LIBRARIES
+          POSITION_INDEPENDENT_CODE
         )
       if("${type}" STREQUAL "INTERFACE_LIBRARY")
 
         # interface library properties
         get_target_property(_interface_libraries ${_target} INTERFACE_LINK_LIBRARIES)
         list(APPEND _props
-          INTERFACE_COMPILE_DEFINITIONS
-          INTERFACE_LINK_DIRECTORIES
-          INTERFACE_LINK_LIBRARIES
           )
 
       else()
@@ -268,31 +306,21 @@ function(siesta_print_feature_info)
         get_target_property(_interface_libraries ${_target} LINK_INTERFACE_LIBRARIES)
         list(APPEND _props
           BINARY_DIR
-          C_STANDARD
-          COMPILE_DEFINITIONS
-          CXX_EXTENSIONS
-          CXX_MODULE_DIRS
-          CXX_STANDARD
-          Fortran_MODULE_DIRECTORY
+          EXCLUDE_FROM_ALL
+          IMPORTED_LIBNAME
           IMPORTED_LINK_DEPENDENT_LIBRARIES
           IMPORTED_LINK_INTERFACE_LIBRARIES
           IMPORTED_LOCATION
-          INCLUDE_DIRECTORIES
+          IMPORTED_OBJECTS
           LINK_DEPENDS
-          LINK_INTERFACE_LIBRARIES
-          LINK_LIBRARIES
+          LINK_OPTIONS
           OUTPUT_NAME
-          VERSION
           )
 
       endif()
 
-      foreach(prop IN LISTS _props)
-        get_target_property(out "${_target}" ${prop})
-        if(NOT "${out}" STREQUAL "out-NOTFOUND")
-          message(DEBUG "${prop}=${out}")
-        endif()
-      endforeach()
+      list(SORT _props)
+      _print_property_list(_props)
 
       # prepare next target (nested)
       list(POP_BACK CMAKE_MESSAGE_INDENT)
@@ -682,6 +710,31 @@ siesta_print_feature_info(
 
 siesta_print_end_section()
 
+siesta_print_start_section("Siesta specific options")
+
+siesta_print_feature_info(
+  NAME Suffixes
+  MSGON
+    "Handling the suffixes of the executables and libraries"
+  VARIABLES
+    SIESTA_SUFFIX
+    SIESTA_EXECUTABLE_SUFFIX
+    SIESTA_SHARED_LIBRARY_SUFFIX
+    SIESTA_STATIC_LIBRARY_SUFFIX
+  REQUIRED
+  )
+
+siesta_print_feature_info(
+  NAME Kinds
+  MSGON
+    "Cross-compiling and specification for kinds"
+  VARIABLES
+    SIESTA_INTEGER_KINDS
+    SIESTA_REAL_KINDS
+  REQUIRED
+  )
+
+siesta_print_end_section()
 
 # Empty line
 message(${_mode} "Done with build information")

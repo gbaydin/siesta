@@ -473,6 +473,14 @@ you can set the `LUA_DIR` *environment* variable to the directory containing
 `lib/liblua.*`. Then, flook will not compile its own version of lua and
 will use the provided one.
 
+
+Note: Currently FLOOK cannot be compiled in the submodule to be usable
+      as a shared library. Hence, if you need flook, then:
+
+        SIESTA_SHARED_LIBS=OFF
+
+      must be used (default).
+
 #### Wannier90 "wrapper-library" interface
 
 A wrapper interface between Siesta and wannier90 (version 3.1.0) so
@@ -503,6 +511,23 @@ If you enable this feature you might consider adding the variable
 `SIESTA_SUFFIX=_grid_sp` so that the Siesta executable and libraries
 are properly tagged in this case.
 
+
+### Shared libraries
+
+It is possible to build Siesta in *shared* library mode.
+Simply pass:
+
+```
+  cmake ... -DSIESTA_SHARED_LIBS=ON
+```
+and everything will be compiled in shared mode.
+This will not set the runtime paths (RPATH) of the executables/libraries.
+If you want the installed targets to have the runtime path specified
+simply add `-DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON` as well.
+
+Note: FLOOK does *not* work with shared library mode.
+
+
 ### Profiling
 
 Support for profiling is overloaded in the "timer" interface. The currently enabled
@@ -532,6 +557,21 @@ of the MUMPS installation.
 
 This mechanism is general, even if a bit coarse. It is expected that native CMake support
 for all options will be offered soon.
+
+### Cross compiling
+
+When cross-compiling Siesta one needs to pass the appropriate kinds
+for the compiler used. This is necessary because the automatic
+generation of kind information would require the execution of
+binary auxiliary programs, which cannot be done when cross-compiling.
+
+Simply define these flags
+```
+ -DSIESTA_INTEGER_KINDS="4;8" -DSIESTA_REAL_KINDS="4;8"
+```
+where one might change 4 and 8 with the appropriate integer32, integer64, real32 and
+real64 kinds. Then the generation of binary executables will be omitted.
+
 
 ## Settings for compiler flags and build types
 

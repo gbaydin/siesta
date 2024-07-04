@@ -2559,6 +2559,19 @@ suitably generated PSML file.
   \fdf{PAO!SplitNorm} (or \fdf{PAO!SplitNormH}), and the
   soft-confinement defaults (see \fdf{PAO!SoftDefault}).
 
+  \textbf{NOTE}: This block gives full control to the user, and with that
+  comes the user's responsibility of making sure that the contents of
+  the block are appropriate. This is particularly important for the
+  specification of the PAO shells to be included in the basis set. Some
+  pseudopotentials are generated with semicore states, which should
+  be included in the basis set. Conversely, a \fdf{PAO!Basis} block prepared
+  for a species with semicore states will not work for the same chemical
+  element if employing a pseudopotential without them. As a suggestion,
+  users might want to try first a run in ``automatic mode'' (i.e. without
+  using a \fdf{PAO!Basis} block) just to check which basis-set shells are identified by
+  the built-in heuristics in the program. Then the skeleton \fdf{PAO!Basis}
+  produced might be fully fleshed out according to the user's needs.
+  
   Some parameters can be set to zero, or left out completely.  In
   these cases the values will be generated from the magnitudes defined
   above, or from the appropriate default values. For example, the
@@ -2942,8 +2955,9 @@ the actual cutoffs. This is particularly troublesome for automatic
 optimization procedures (such as those implemented in
 \texttt{Util/Optimizer}), as the engine might be confused by the extra
 level of indirection. The following options can be used to fine-tune
-the mapping.  They are not enabled by default, as they change the
-numerical results apreciably (in effect, they lead to different basis
+the mapping.  Note that grid reparametrization is now
+(at version 5) enabled by default, and it might change the
+numerical results appreciably (in effect, it leads to slightly different basis
 orbitals and projectors).
 
 \begin{fdflogicalT}{Reparametrize.Pseudos}
@@ -3064,9 +3078,11 @@ only if they are explicitly given.
   PAO.rc.unbound.state 0.0 Bohr
 \end{shellexample}
 
-If users keep the \shell{.ion} or \shell{.ion.nc} files from a previous run of \siesta, they can be
-reused with the \fdf{User.Basis} or \fdf{User.Basis.Netcdf} options. In this case there is no
-need to change any flags.
+If users keep the \shell{.ion} or \shell{.ion.nc} files from a
+run with a previous version of \siesta, they can be reused
+with the \fdf{User.Basis} or \fdf{User.Basis.Netcdf} options. In this
+case there is no need to change any flags. This is the most convenient option
+to maintain compatibility with older results.
 
 
 \subsection{Structural information}
@@ -5774,7 +5790,12 @@ The Density matrix can be:
   spin-polarized, containing the atom index (integer, ordinal in the
   block \fdf{AtomicCoordinatesAndAtomicSpecies}) and the desired
   initial spin-polarization (real, positive for spin up, negative for
-  spin down). A value larger than possible will be reduced to the
+  spin down). The spin polarization is actually meant to be the net
+  spin magnetic moment, in units of the Bohr magneton, and thus numerically
+  equal to the charge inbalance (in electrons) between spin up
+  and spin down channels (as the g-factor for the electron spin is very close
+  to 2, and the spin angular momentum is 1/2).
+  A value larger than possible will be reduced to the
   maximum possible polarization, keeping its sign. Maximum
   polarization can also be given by introducing the symbol \texttt{+}
   or \texttt{-} instead of the polarization value. There is no need

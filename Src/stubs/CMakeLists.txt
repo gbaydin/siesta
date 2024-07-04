@@ -2,9 +2,13 @@
 # to add the C++ runtime to the linking statement
 # Useful for, e.g., PEXSI
 #
-add_library(cxx_dummy_lib dummy.cpp)
+siesta_add_library(${PROJECT_NAME}.cxx_dummy_lib
+  NO_LINKER_FLAGS
+  OBJECT
+    dummy.cpp
+  )
 
-target_include_directories(cxx_dummy_lib
+target_include_directories(${PROJECT_NAME}.cxx_dummy_lib
   INTERFACE
   "${CMAKE_CURRENT_BINARY_DIR}"
 )

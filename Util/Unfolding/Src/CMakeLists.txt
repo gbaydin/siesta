@@ -98,26 +98,21 @@ list(
   ${top_srcdir}/m_vee_integrals.F90 
 )
 
-siesta_add_executable(SIESTA_unfold_exe
+siesta_add_executable(${PROJECT_NAME}.unfold
     ${sources}
-  NAMESPACE_TARGET unfold_exe
+  NAMESPACE_TARGET unfold
   )
-set_target_properties(SIESTA_unfold_exe
-  PROPERTIES
-  EXPORT_NAME unfold
-  OUTPUT_NAME unfold
-)
 
 # Putting the MPI dependency first seems to fix some issues (see Src/CMakeLists).
 target_link_libraries(
-  SIESTA_unfold_exe
+  ${PROJECT_NAME}.unfold
   PRIVATE
-  $<$<BOOL:${SIESTA_WITH_MPI}>:mpi_siesta>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libunits
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
@@ -128,7 +123,7 @@ target_link_libraries(
  )
 
 target_compile_definitions(
-  SIESTA_unfold_exe
+  ${PROJECT_NAME}.unfold
   PRIVATE
   $<$<BOOL:${SIESTA_WITH_MPI}>:MPI>
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
@@ -140,7 +135,7 @@ target_compile_definitions(
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS SIESTA_unfold_exe
+    TARGETS ${PROJECT_NAME}.unfold
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
     )
 endif()

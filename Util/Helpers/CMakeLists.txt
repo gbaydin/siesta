@@ -1,7 +1,7 @@
 #
 set(top_src_dir "${PROJECT_SOURCE_DIR}/Src")
 
-add_executable(get_chem_labels
+siesta_add_executable(${PROJECT_NAME}.get_chem_labels
    ${top_src_dir}/parallel.F
    ${top_src_dir}/chemical.f
    ${top_src_dir}/atom_options.F90
@@ -17,17 +17,11 @@ add_executable(get_chem_labels
    local_timer.f90
 )
 
-target_link_libraries(get_chem_labels
+target_link_libraries(${PROJECT_NAME}.get_chem_labels
   PRIVATE
 	libfdf::libfdf
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
   )
 
-
-if( SIESTA_INSTALL )
-  install(
-    TARGETS get_chem_labels
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    )
-endif()
+# This executable will not be installed.
