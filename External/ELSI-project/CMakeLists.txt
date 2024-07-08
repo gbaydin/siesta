@@ -16,20 +16,44 @@ endif()
 
 # -- Use ELSI sub-project
 
-# Note that this does not work on the Mac
+# To override internal option() statements with variables
+# set by the parent project
+set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+#
+# To accept <PACKAGE>_ROOT (uppercase version) as hint
+#
+set(CMAKE_POLICY_DEFAULT_CMP0144 NEW)
+
+# Note that ELPA2024 does not work on the Mac
 if(APPLE)
   option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" FALSE)
 else()
   option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
 endif()
 
+# Should these options be passed to the top level?
+# Note that ELSI_WITH_PEXSI triggers the enabling of CXX, which can only be
+# done at the top level. It is set to FALSE here.
+#
+option(ELSI_WITH_CUDA "Use CUDA in ELSI" FALSE)
+option(ELSI_WITH_EXTERNAL_ELPA "Use an external ELPA library in ELSI" FALSE)
+option(ELSI_WITH_PEXSI "Enable PEXSI in ELSI" FALSE)
+option(ELSI_WITH_EXTERNAL_PEXSI "Use an external PEXSI library in ELSI" FALSE)
+option(ELSI_WITH_TESTS "Compile (Fortran) tests in ELSI" TRUE)
+option(ELSI_WITH_C_TESTS "Compile (C) tests in ELSI" FALSE)
 
- # Variables for subproject:
- 
- set(ELSI_USE_FIND_PACKAGE_MPI ON)
- # To override internal option() statements with variables
- # set by the parent project
- set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)   
+# Variables for subproject:
+
+ # So that we do not need to use the MPI compilers
+ # If this feature ever stops working, we can enable the following
+
+ if (FALSE)
+   set(CMAKE_Fortran_COMPILER ${MPI_Fortran_COMPILER} CACHE STRING "new Fortran compiler")
+   set(CMAKE_C_COMPILER ${MPI_C_COMPILER} CACHE STRING "new C compiler")
+   set(CMAKE_CXX_COMPILER ${MPI_CXX_COMPILER} CACHE STRING "new CXX compiler")
+ else()
+   set(ELSI_USE_FIND_PACKAGE_MPI ON)
+ endif()
 
  # Setup proper dependency targets list for ELSI
  set(ELSI_EXTERNAL_TARGETS)
@@ -37,53 +61,83 @@ endif()
  # Note that when using ELSI_USE_FIND_PACKAGE_MPI, ELSI's CMake scripts add transitive
  # dependencies to MPI::MPI_C and MPI::MPI_Fortran
  
- list(APPEND ELSI_EXTERNAL_TARGETS SCALAPACK::SCALAPACK LAPACK::LAPACK MPI::MPI_Fortran)
+ list(APPEND ELSI_EXTERNAL_TARGETS SCALAPACK::SCALAPACK LAPACK::LAPACK)
  #
  # Options for built-in libs
  #
 
- # This will default (for now) to ELPA_2020
+ # 2020 adn 2024 are the only supported versions
  if(ELSI_WITH_ELPA2024)
    set(USE_ELPA_2024 ON)
  endif()
 
  if(ELSI_WITH_CUDA)
    set(USE_GPU_CUDA ON)
+   set(CMAKE_CUDA_ARCHITECTURES 80)
+   set(CMAKE_CUDA_FLAGS "-arch=sm_${CMAKE_CUDA_ARCHITECTURES} -O3 -std=c++11")
    find_package(CUDAToolkit REQUIRED)
    list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cublasLt CUDA::cublas CUDA::cudart)
    if(ELSI_WITH_ELPA2024)
      list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cusolver)
    endif()
+   message("CMAKE_CUDA_FLAGS: ${CMAKE_CUDA_FLAGS}")
+   set(ELSI_HAS_CUDA ON)
  endif()
 
  if(ELSI_WITH_PEXSI)
    set(ENABLE_PEXSI ON)
    set(ELSI_HAS_PEXSI ON)
-   list(APPEND ELSI_EXTERNAL_TARGETS MPI::MPI_CXX)
+   ## list(APPEND ELSI_EXTERNAL_TARGETS MPI::MPI_CXX)
  endif()
  #
-
- if(ELSI_TESTS)
-   set(ENABLE_TESTS ON)
- endif()
+ # Direct transcription of wrapper options to ELSI options via variables
  #
+ set(ENABLE_TESTS ${ELSI_WITH_TESTS})
+ set(ENABLE_C_TESTS ${ELSI_WITH_C_TESTS})
 
- # Options for external libraries in ELSI: to be implemented
+
+ # Handle external solver libraries in ELSI (just ELPA for now)
 
  if(ELSI_WITH_EXTERNAL_ELPA)
    if (NOT TARGET Elpa::elpa)
      message(STATUS "Looking for pre-compiled ELPA library for ELSI sub-project...")
      find_package(CustomElpa)
      if (NOT ELPA_FOUND)
-        message(STATUS "External ELPA library not found for ELSI sub-project. Falling back to internal ELPA in ELSI")
+        message(WARNING "External ELPA library not found for ELSI sub-project. Falling back to internal ELPA in ELSI")
      endif()
    endif()
+
    if (TARGET Elpa::elpa)
      message(STATUS "Using external ELPA for ELSI compilation")
      list(APPEND ELSI_EXTERNAL_TARGETS Elpa::elpa)
      set(USE_EXTERNAL_ELPA ON)
+     set(ELSI_HAS_EXTERNAL_ELPA ON)
    endif()
  endif()
+
+message(STATUS " ** External targets passed to ELSI via LIBS:")
+
+foreach(_tgt ${ELSI_EXTERNAL_TARGETS})
+  message(STATUS " --> ${_tgt}")
+endforeach()
+
+# LIBS is a cache variable in ELSI
+
+# Policy 126 was introduced in CMake 3.21, too new for us, so we
+# cannot rely on the NEW behavior, and have to set LIBS as a cache
+# variable, otherwise it would be removed by the setting in ELSI
+
+#
+# If the parent project is using LIBS in the cache for something else, we should save its value,
+# and restore it later
+#
+if(DEFINED CACHE{LIBS})
+  message(WARNING "The LIBS variable has been set AS CACHE (${LIBS}) by project ${PROJECT_NAME}")
+  set(_SAVED_CACHE_LIBS ${LIBS})
+  set(LIBS "${ELSI_EXTERNAL_TARGETS}" CACHE STRING "LIBS as targets" FORCE)
+else()
+  set(LIBS "${ELSI_EXTERNAL_TARGETS}" CACHE STRING "LIBS as targets")
+endif()
 
 include(FetchContent)
 
@@ -94,7 +148,7 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/External/ELSI-project/elsi_interface/CMakeLists
   set(FETCHCONTENT_SOURCE_DIR_ELSI "${PROJECT_SOURCE_DIR}/External/ELSI-project/elsi_interface")
   message(STATUS "... Configuring ELSI sources in ${PROJECT_SOURCE_DIR}/External/ELSI-project/elsi_interface")
 else()
-  message(STATUS "... Fetching ELSI sources from Git repository (and patching)")
+  message(STATUS "... Fetching ELSI sources from Git repository (and patching if needed)")
 endif()
 
 set(FETCHCONTENT_QUIET OFF)
@@ -104,7 +158,8 @@ FetchContent_Declare(
    GIT_REPOSITORY https://gitlab.com/elsi_project/elsi_interface.git
    GIT_TAG        master
    ## For later -- OVERRIDE_FIND_PACKAGE
-   PATCH_COMMAND patch -p1 -i ${PROJECT_SOURCE_DIR}/External/ELSI-project/Patches/targets.patch
+   ## Patching is no longer needed (it might be in the future)
+   ## PATCH_COMMAND patch -p1 -i ${PROJECT_SOURCE_DIR}/External/ELSI-project/Patches/targets.patch
    UPDATE_DISCONNECTED true
    UPDATE_COMMAND ""
 )
@@ -138,30 +193,26 @@ FetchContent_Declare(
   message(STATUS "Adding subdirectory ${elsi_SOURCE_DIR}")
 
   add_subdirectory("${elsi_SOURCE_DIR}" "${elsi_BINARY_DIR}")
+  if(NOT EXISTS "${elsi_BINARY_DIR}/include")
+     make_directory("${elsi_BINARY_DIR}/include")
+  endif()
 
- set(ELSI_FOUND TRUE)
+  set(ELSI_FOUND TRUE)
 
- # Remove if the above passing of targets to ELSI works
- # If not, this is needed so that the parent can use the proper CUDA dependencies.
- # (But it will not work for ELSI tests)
- ## if(ELSI_WITH_CUDA)
- ##   set(USE_GPU_CUDA ON)
- ##   target_link_libraries(elsi PUBLIC CUDA::cublasLt CUDA::cublas CUDA::cudart)
- ##   if(ELSI_WITH_ELPA2024)
- ##     target_link_libraries(elsi PUBLIC CUDA::cusolver)
- ##   endif()
- ## endif()
+  if (NOT TARGET elsi::elsi)
+   add_library(elsi::elsi INTERFACE IMPORTED GLOBAL)
+   target_link_libraries(elsi::elsi INTERFACE elsi)
+  endif()
 
- if (NOT TARGET elsi::elsi)
-#    add_library(elsi::elsi ALIAS elsi)
-  add_library(elsi::elsi INTERFACE IMPORTED GLOBAL)
-  target_link_libraries(elsi::elsi INTERFACE elsi)
- endif()
+  # Pass result variables upstream
 
-# Pass result variables upstream
+  set(ELSI_FOUND ${ELSI_FOUND} PARENT_SCOPE)
+  set(ELSI_HAS_PEXSI ${ELSI_HAS_PEXSI} PARENT_SCOPE)
+  set(ELSI_HAS_CUDA ${ELSI_HAS_CUDA} PARENT_SCOPE)
 
-set(ELSI_FOUND ${ELSI_FOUND} PARENT_SCOPE)
-set(ELSI_HAS_PEXSI ${ELSI_HAS_PEXSI} PARENT_SCOPE)
+  if(DEFINED _SAVED_CACHE_LIBS)
+     set(LIBS "${_SAVED_CACHE_LIBS}" CACHE STRING "Restored ${PROJECT_NAME} LIBS" FORCE)
+  endif()
 
 list(POP_BACK CMAKE_MESSAGE_CONTEXT)
  
