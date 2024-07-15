@@ -440,6 +440,7 @@ if( SIESTA_WITH_ELSI )
      message(STATUS "Compiling dummy C++ library")
      add_subdirectory(Src/stubs)
    endif()
+ endif()
  list(POP_BACK CMAKE_MESSAGE_CONTEXT)
 endif()
 
