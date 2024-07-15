@@ -6,9 +6,6 @@
 include(CheckFortranSourceRuns)
 include(CheckFortranSourceCompiles)
 
-option(SEARCH_ELSI_PKGCONF "Use ELSI pkg-conf file" TRUE)
-
-if(SEARCH_ELSI_PKGCONF)
 
  # This seems to work better with external libraries (including CUDA), since somehow all the pieces
  # for the link are specified in the elsi.pc file.
@@ -30,16 +27,14 @@ if(SEARCH_ELSI_PKGCONF)
    target_link_libraries(elsi::elsi INTERFACE  ${ELSI_LINK_LIBRARIES})
    target_include_directories(elsi::elsi INTERFACE ${ELSI_INCLUDEDIR})
 
- endif()
-
-else(SEARCH_ELSI_PKGCONF)
+ else()
 
   set(ELSI_MIN_VERSION "2.5.0")
   find_package(elsi ${ELSI_MIN_VERSION})
   if (elsi_FOUND)
-  message(STATUS "Found ELSI library (CMake package) Version: ${elsi_VERSION}")
+   message(STATUS "Found ELSI library (CMake package) Version: ${elsi_VERSION}")
 
-  if(NOT TARGET elsi::elpa)
+   if(NOT TARGET elsi::elpa)
      # ELSI uses an external ELPA library
      # To link it properly, we need to add the right ELPA directory,
      # as the CMake-based ELSI package just links "-lelpa".
@@ -70,16 +65,14 @@ else(SEARCH_ELSI_PKGCONF)
        # It might be better to just 'include(search_for_elpa)' here
        # and use the variables. 
      endif()
+   endif()
   endif()
-
   set(ELSI_FOUND ${elsi_FOUND})
-  endif()
+ endif()
 
-endif(SEARCH_ELSI_PKGCONF)
-
-if(NOT ELSI_FOUND)
-  return()
-endif()
+ if(NOT ELSI_FOUND)
+   return()
+ endif()
 
   set(CMAKE_REQUIRED_LIBRARIES elsi::elsi MPI::MPI_Fortran)
 
