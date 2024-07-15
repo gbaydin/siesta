@@ -423,8 +423,10 @@ if( SIESTA_WITH_ELSI )
    enable_language(CXX)
    set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
  endif()
+
  # Use subordinate directory context to encapsulate ELSI variables
- # ELSI_FOUND and ELSI_HAS_PEXSI are passed upwards from the ELSI context
+ # ELSI_FOUND and ELSI_HAS_PEXSI et al are passed upwards from the ELSI context
+ list(APPEND CMAKE_MESSAGE_CONTEXT elsi-subproject)
  add_subdirectory("External/ELSI-project")
 
  if (NOT ELSI_FOUND) 
@@ -433,10 +435,12 @@ if( SIESTA_WITH_ELSI )
  endif()
  
  if( ELSI_HAS_PEXSI )
-   # To link properly the C++ runtime, create a small dummy C++ library
-   message(STATUS "Compiling dummy C++ library")
-   add_subdirectory(Src/stubs)
- endif()
+   if (NOT TARGET cxx_dummy_lib)
+     # To link properly the C++ runtime, create a small dummy C++ library
+     message(STATUS "Compiling dummy C++ library")
+     add_subdirectory(Src/stubs)
+   endif()
+ list(POP_BACK CMAKE_MESSAGE_CONTEXT)
 endif()
 
 # Improve messages here
