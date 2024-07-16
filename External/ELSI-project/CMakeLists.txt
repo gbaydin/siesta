@@ -155,8 +155,8 @@ set(FETCHCONTENT_QUIET OFF)
 
 FetchContent_Declare(
    elsi
-   GIT_REPOSITORY https://gitlab.com/elsi_project/elsi_interface.git
-   GIT_TAG        master
+   GIT_REPOSITORY https://gitlab.com/garalb/elsi_interface.git
+   GIT_TAG        master--subproject
    ## For later -- OVERRIDE_FIND_PACKAGE
    ## Patching is no longer needed (it might be in the future)
    ## PATCH_COMMAND patch -p1 -i ${PROJECT_SOURCE_DIR}/External/ELSI-project/Patches/targets.patch
