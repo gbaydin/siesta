@@ -29,8 +29,8 @@ include(CheckFortranSourceCompiles)
 
  else()
 
-  set(ELSI_MIN_VERSION "2.5.0")
-  find_package(elsi ${ELSI_MIN_VERSION})
+  set(ELSI_MIN_VERSION "2.9.0")
+  find_package(elsi ${ELSI_MIN_VERSION} QUIET)
   if (elsi_FOUND)
    message(STATUS "Found ELSI library (CMake package) Version: ${elsi_VERSION}")
 
