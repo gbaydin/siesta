@@ -89,25 +89,24 @@ list(
 
 )
 
-siesta_add_executable(
-   ol-stm
+siesta_add_executable(${PROJECT_NAME}.ol-stm
    ${sources}
 )
 
 target_link_libraries(
-  ol-stm
+  ${PROJECT_NAME}.ol-stm
   PRIVATE
   libfdf::libfdf
   libpsml::libpsml
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
   FFTW::Double
  )
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS ol-stm
+    TARGETS ${PROJECT_NAME}.ol-stm
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()

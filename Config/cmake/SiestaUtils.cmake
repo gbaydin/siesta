@@ -129,8 +129,8 @@ function(siesta_suffix)
   if(NOT ${defined})
     message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION}: none of ${options} are defined, please at least supply one.")
   endif()
-    
-  
+
+
   foreach(var IN LISTS _esop_VARIABLES)
 
     set(cmake_var "CMAKE_${var}_SUFFIX")
@@ -284,26 +284,161 @@ endfunction()
 # the target creation.
 #
 # This functionality basically does:
-#   add_executable|library(name ... )
 #   target_link_libraries(name
 #       ${SIESTA_LINKER_FLAGS_PRE})
 #   <return action to owner>
 #   target_link_libraries(name
 #       ${SIESTA_LINKER_FLAGS_POST}
 #       ${SIESTA_LINKER_FLAGS})
+#
 # However, these wrappers are just to streamline
 # this process.
 # This will only work in 3.19 and later due to DEFER.
 #
-# A word of notice.
-# The implementation for
-#  - siesta_add_executable
-#  - siesta_add_library
-# are basically equivalent (except the native add_* call).
+macro(siesta_add_linker_flags)
+  # Only 1 argument in this macro
+  cmake_parse_arguments(_siesta_alf
+    ""
+    "TARGET" # single arguments
+    "" # multi-key arguments
+    ${ARGN})
+  
+  if( NOT DEFINED _siesta_alf_TARGET )
+    message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION}: called siesta_add_linker_flags without TARGET argument")
+  endif()
+
+  # Retrieve the target name
+  message(DEBUG "${CMAKE_CURRENT_FUNCTION}: Adding pre/post linker flags for ${_siesta_alf_TARGET}")
+  
+  list(LENGTH _siesta_alf_UNPARSED_ARGUMENTS _siesta_alf_nargs)
+  if(_siesta_alf_nargs GREATER 0)
+    message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION}: called siesta_add_linker_flags with too many arguments")
+  endif()
+  
+  # Note that we default to add the PUBLIC note below.
+  # This forces the definition of the target to contain
+  # PUBLIC | PRIVATE | OBJECT | INTERFACE
+
+  target_link_libraries(
+    ${_siesta_alf_TARGET}
+    PUBLIC
+    ${SIESTA_LINKER_FLAGS_PRE}
+    )
+
+  # Create a deferred call when the current directory is left
+  # Deferred calls are delayed until the final parsing.
+  # This means we have to run an EVAL on the call
+  cmake_language(EVAL CODE
+    "cmake_language(DEFER CALL
+    target_link_libraries
+    ${_siesta_alf_TARGET}
+    PUBLIC
+    ${SIESTA_LINKER_FLAGS_POST}
+    ${SIESTA_LINKER_FLAGS})"
+    )
+
+endmacro()
+
+
+
+# Wrapper for add_executable
+# Allows for easy creation of additional targets (custom/namespace).
+# It also allows to add the PRE/POST linker flags implicitly.
+# There are a few arguments:
+#  NO_LINKER_FLAGS [option]: bypasses the addition of PRE/POST_LINKER_FLAGS
+#                            If not set, will call siesta_add_linker_flags(<target>)
+#  CUSTOM_TARGET <value>: defines an additional custom-target that depends on TARGET
+#  NAMESPACE_TARGET <value>: defines an additional namespace target ${PROJECT_NAME}::<value> that aliases TARGET [defaults to s/${PROJECT_NAME}.\(.*\)/\1/]
+#  EXPORT_NAME <value>: specifies the EXPORT_NAME property for the target [defaults to s/${PROJECT_NAME}.\(.*\)/\1/]
+#  OUTPUT_NAME <value>: specifies the OUTPUT_NAME property for the target [defaults to s/${PROJECT_NAME}.\(.*\)/\1/]
+function(siesta_add_executable)
+  cmake_parse_arguments(_sa
+    "NO_LINKER_FLAGS;NO_NAMESPACE_TARGET;NO_OUTPUT_NAME;NO_EXPORT_NAME" # options
+    "TARGET;CUSTOM_TARGET;NAMESPACE_TARGET;EXPORT_NAME;OUTPUT_NAME" # single arguments
+    "" # multi-key arguments
+    ${ARGN})
+
+  if( NOT DEFINED _sa_TARGET )
+    list(POP_FRONT _sa_UNPARSED_ARGUMENTS _sa_TARGET)
+  endif()
+
+  # get  short target name (context need not contain PROJECT_NAME)
+  string(REPLACE "${PROJECT_NAME}." "" _sa_TARGET_SHORT ${_sa_TARGET})
+  
+  list(APPEND CMAKE_MESSAGE_CONTEXT "${_sa_TARGET_SHORT}")
+  message(DEBUG "${CMAKE_CURRENT_FUNCTION} adding target: ${_sa_TARGET}")
+  list(APPEND CMAKE_MESSAGE_INDENT " - ")
+
+  add_executable(${_sa_TARGET} ${_sa_UNPARSED_ARGUMENTS})
+
+  if( _sa_NO_LINKER_FLAGS )
+    message(DEBUG "will not add linker flags to ${_sa_TARGET}")
+  else()
+    siesta_add_linker_flags(TARGET ${_sa_TARGET})
+  endif()
+
+  if( (NOT NO_EXPORT_NAME) AND (NOT DEFINED _sa_EXPORT_NAME) )
+    set(_sa_EXPORT_NAME ${_sa_TARGET_SHORT})
+  endif()
+  if( DEFINED _sa_EXPORT_NAME )
+    message(DEBUG "EXPORT_NAME: ${_sa_EXPORT_NAME}")
+    set_target_properties(${_sa_TARGET}
+      PROPERTIES
+      EXPORT_NAME ${_sa_EXPORT_NAME}
+      )
+  endif()
+  
+  if( (NOT NO_OUTPUT_NAME) AND (NOT DEFINED _sa_OUTPUT_NAME) )
+    set(_sa_OUTPUT_NAME ${_sa_TARGET_SHORT})
+  endif()
+  if( DEFINED _sa_OUTPUT_NAME )
+    message(DEBUG "OUTPUT_NAME: ${_sa_OUTPUT_NAME}")
+    set_target_properties(${_sa_TARGET}
+      PROPERTIES
+      OUTPUT_NAME ${_sa_OUTPUT_NAME}
+      )
+  endif()
+
+  if( DEFINED _sa_CUSTOM_TARGET )
+    message(DEBUG "CUSTOM_TARGET: ${_sa_CUSTOM_TARGET}")
+    add_custom_target(${_sa_CUSTOM_TARGET} DEPENDS ${_sa_TARGET})
+  endif()
+
+  if( (NOT NO_NAMESPACE_TARGET) AND (NOT DEFINED _sa_NAMESPACE_TARGET) )
+    set(_sa_NAMESPACE_TARGET ${_sa_TARGET_SHORT})
+  endif()
+  if( DEFINED _sa_NAMESPACE_TARGET )
+    message(DEBUG "NAMESPACE_TARGET: ${PROJECT_NAME}::${_sa_NAMESPACE_TARGET}")
+    add_executable(${PROJECT_NAME}::${_sa_NAMESPACE_TARGET} ALIAS ${_sa_TARGET})
+  endif()
+  
+  list(POP_BACK CMAKE_MESSAGE_INDENT)
+  list(POP_BACK CMAKE_MESSAGE_CONTEXT)
+
+endfunction()
+
+
+# Wrapper for add_library
+# Allows for easy creation of additional targets (custom/namespace).
+# It also allows to add the PRE/POST linker flags implicitly.
+# There are a few arguments:
+#  NO_LINKER_FLAGS [option]: bypasses the addition of PRE/POST_LINKER_FLAGS
+#                            If not set, will call siesta_add_linker_flags(<target>)
+#  CUSTOM_TARGET <value>: defines an additional custom-target that depends on TARGET
+#  NAMESPACE_TARGET <value>: defines an additional namespace target ${PROJECT_NAME}::<value> that aliases TARGET
 #
-# There is an option to decide whether subsequent target_link_libraries
+# There is a an implicit addition of PIC for libraries as TYPE=OBJECT|STATIC libraries.
+# This is necessary because the OBJECT|STATIC libraries are generally internal libraries
+# that will be linked in the end.
+# While this is not necessary for creating executables (no PIC is required)
+# it is important for libsiesta and other public libraries.
+# The PIC will only be added in case BUILD_SHARED_LIBS is set to TRUE.
+# Otherwise the above consideration will not be applicable.
+#
+# NOTE:
+# There is NOT an option to decide whether subsequent target_link_libraries
 # requires the PUBLIC interface.
-# The cmake error messages looks like this:
+# The cmake error messages would look like this:
 #
 #    The keyword signature for target_link_libraries has already been used with
 #    the target "<target>".  All uses of target_link_libraries with a
@@ -316,85 +451,149 @@ endfunction()
 #
 # In this case we need to know on beforehand how to use it.
 # By default we expect the 2nd invocation for all subsequent calls.
-# If this is not the case the siesta_add_* should have the option:
 #
-#    ALL_PLAIN
+# A word of caution on using OBJECT libraries.
+# Generally dependencies of target libraries are propagated to its dependencies.
+# Hence:
 #
-# They both accept some keyword arguments for creating additional targets:
-#   CUSTOM_TARGET <name>
-#       creates a new custom-target that depends on the initial target.
-#   NAMESPACE_TARGET <name>
-#       adds the target SIESTA::<name>
+#   add_library(foo OBJECT ...)
+#   target_link_libraries(foo PUBLIC bar)
 #
-macro(siesta_add_internal)
-  # 1 option
-  # 1 argument FUNC = add_library|add_executable
-  # Only 1 argument in this macro
-  cmake_parse_arguments(_siesta_add
-    "ALL_PLAIN" # options
-    "SIESTA_ADD_FUNC;CUSTOM_TARGET;NAMESPACE_TARGET" # single arguments
+#   add_executable(fooexe ...)
+#   target_link_libraries(fooexe PRIVATE foo)
+#
+# would yield different results whether it was an OBJECT or *anything else*.
+# The problem arises because *object* libraries are handled as static things
+# and thus INTERFACE_LIBRARIES are not propagated.
+# See here:
+#   https://cmake.org/cmake/help/latest/prop_tgt/INTERFACE_LINK_LIBRARIES_DIRECT.html#direct-link-dependencies-as-usage-requirements
+# This is indeed very weird.
+# An OBJECT library's requirements would however transition to consumers,
+# and thus definitions etc. would work. However, for the OBJECT libraries
+# dependencies, one would have to do something like this:
+#
+#   target_link_libraries(foo PUBLIC bar $<TARGET_OBJECTS:bar>)
+#
+# Once for the definitions etc., and once for the actual objects
+# to propagate to consumers of `foo`.
+# However, this becomes problematic when multiple libraries
+# consumes `foo` and are then consumed in another executable:
+#
+#    add_executable(foobar foo another_foo_depends_on_bar)
+#
+# This would result in object files multiple times on the linker
+# line... Yielding too many names for resolution.
+function(siesta_add_library)
+  cmake_parse_arguments(_sa
+    "NO_LINKER_FLAGS;NO_NAMESPACE_TARGET;NO_OUTPUT_NAME;NO_EXPORT_NAME" # options
+    "TARGET;CUSTOM_TARGET;NAMESPACE_TARGET;EXPORT_NAME;OUTPUT_NAME" # single arguments
     "" # multi-key arguments
     ${ARGN})
 
-  # Retrieve the target name
-  list(GET _siesta_add_UNPARSED_ARGUMENTS 0 _siesta_add_target)
-  message(DEBUG "${CMAKE_CURRENT_FUNCTION}: Adding pre/post linker flags: ${_siesta_add_target}")
-  
-  # Extract the unparsed arguments
-  message(TRACE "${CMAKE_CURRENT_FUNCTION}: ${_siesta_add_UNPARSED_ARGUMENTS}")
-
-  # Run the add_executable
-  cmake_language(CALL ${_siesta_add_SIESTA_ADD_FUNC} ${_siesta_add_UNPARSED_ARGUMENTS})
-
-  if( DEFINED _siesta_add_CUSTOM_TARGET )
-    add_custom_target(${_siesta_add_CUSTOM_TARGET} DEPENDS ${_siesta_add_target})
-    # This is a macro, we have to clean stuff
-    unset(_siesta_add_CUSTOM_TARGET)
-  endif()
-  if( DEFINED _siesta_add_NAMESPACE_TARGET )
-    cmake_language(CALL ${_siesta_add_SIESTA_ADD_FUNC} SIESTA::${_siesta_add_NAMESPACE_TARGET} ALIAS ${_siesta_add_target})
-    # This is a macro, we have to clean stuff
-    unset(_siesta_add_NAMESPACE_TARGET)
+  if( NOT DEFINED _sa_TARGET )
+    list(POP_FRONT _sa_UNPARSED_ARGUMENTS _sa_TARGET)
   endif()
 
-  # Define the dependencies
-  if( _siesta_add_ALL_PLAIN )
-    set(_siesta_add_ADD_ARG "")
+  # get  short target name (context need not contain PROJECT_NAME)
+  string(REPLACE "${PROJECT_NAME}." "" _sa_TARGET_SHORT ${_sa_TARGET})
+
+  list(APPEND CMAKE_MESSAGE_CONTEXT "${_sa_TARGET_SHORT}")
+  message(DEBUG "${CMAKE_CURRENT_FUNCTION} adding target: ${_sa_TARGET}")
+  list(APPEND CMAKE_MESSAGE_INDENT " - ")
+
+  add_library(${_sa_TARGET} ${_sa_UNPARSED_ARGUMENTS})
+
+  # Check whether we should add position independent code.
+  # This is necessary since OBJECT libraries will not add this
+  # implicitly...
+  get_target_property(target_type ${_sa_TARGET} TYPE)
+  if( SIESTA_SHARED_LIBS )
+    if( "${target_type}" STREQUAL "OBJECT_LIBRARY" OR
+        "${target_type}" STREQUAL "STATIC_LIBRARY") 
+      set_target_properties(${_sa_TARGET} PROPERTIES
+        POSITION_INDEPENDENT_CODE ${SIESTA_SHARED_LIBS}
+        )
+    endif()
+  endif()
+
+  if( _sa_NO_LINKER_FLAGS )
+    message(DEBUG "will not add linker flags to ${_sa_TARGET}")
   else()
-    set(_siesta_add_ADD_ARG "PUBLIC")
+    siesta_add_linker_flags(TARGET ${_sa_TARGET})
   endif()
 
-  target_link_libraries(${_siesta_add_target}
-    ${_siesta_add_ADD_ARG}
-    ${SIESTA_LINKER_FLAGS_PRE}
-    )
+  if( (NOT NO_EXPORT_NAME) AND (NOT DEFINED _sa_EXPORT_NAME) )
+    set(_sa_EXPORT_NAME ${_sa_TARGET_SHORT})
+  endif()
+  if( DEFINED _sa_EXPORT_NAME )
+    message(DEBUG "EXPORT_NAME: ${_sa_EXPORT_NAME}")
+    set_target_properties(${_sa_TARGET}
+      PROPERTIES
+      EXPORT_NAME ${_sa_EXPORT_NAME}
+      )
+  endif()
+  
+  if( (NOT NO_OUTPUT_NAME) AND (NOT DEFINED _sa_OUTPUT_NAME) )
+    set(_sa_OUTPUT_NAME ${_sa_TARGET_SHORT})
+  endif()
+  if( DEFINED _sa_OUTPUT_NAME )
+    message(DEBUG "OUTPUT_NAME: ${_sa_OUTPUT_NAME}")
+    set_target_properties(${_sa_TARGET}
+      PROPERTIES
+      OUTPUT_NAME ${_sa_OUTPUT_NAME}
+      )
+  endif()
 
-  # Create a deferred call when the current directory is left
-  # Deferred calls are delayed until the final parsing.
-  # This means we have to run an EVAL on the call
-  cmake_language(EVAL CODE
-    "cmake_language(DEFER CALL
-    target_link_libraries
-    ${_siesta_add_target}
-    ${_siesta_add_ADD_ARG}
-    ${SIESTA_LINKER_FLAGS_POST}
-    ${SIESTA_LINKER_FLAGS})"
-    )
+  if( DEFINED _sa_CUSTOM_TARGET )
+    message(DEBUG "CUSTOM_TARGET: ${_sa_CUSTOM_TARGET}")
+    add_custom_target(${_sa_CUSTOM_TARGET} DEPENDS ${_sa_TARGET})
+  endif()
 
-endmacro()
+  if( (NOT NO_NAMESPACE_TARGET) AND (NOT DEFINED _sa_NAMESPACE_TARGET) )
+    set(_sa_NAMESPACE_TARGET ${_sa_TARGET_SHORT})
+  endif()
+  if( DEFINED _sa_NAMESPACE_TARGET )
+    message(DEBUG "NAMESPACE_TARGET: ${PROJECT_NAME}::${_sa_NAMESPACE_TARGET}")
+    add_library(${PROJECT_NAME}::${_sa_NAMESPACE_TARGET} ALIAS ${_sa_TARGET})
+  endif()
+  
+  list(POP_BACK CMAKE_MESSAGE_INDENT)
+  list(POP_BACK CMAKE_MESSAGE_CONTEXT)
 
-# Short-hand macros
-macro(siesta_add_executable)
-  set(old_CMAKE_CURRENT_FUNCTION "${CMAKE_CURRENT_FUNCTION}")
-  set(CMAKE_CURRENT_FUNCTION "siesta_add_executable")
-  siesta_add_internal(SIESTA_ADD_FUNC add_executable ${ARGV})
-  set(CMAKE_CURRENT_FUNCTION "${old_CMAKE_CURRENT_FUNCTION}")
-endmacro()
+endfunction()
 
-macro(siesta_add_library)
-  set(old_CMAKE_CURRENT_FUNCTION "${CMAKE_CURRENT_FUNCTION}")
-  set(CMAKE_CURRENT_FUNCTION "siesta_add_library")
-  siesta_add_internal(SIESTA_ADD_FUNC add_library ${ARGV})
-  set(CMAKE_CURRENT_FUNCTION "${old_CMAKE_CURRENT_FUNCTION}")
-endmacro()
 
+
+# Debugging function to extract and print properties of targets
+function(siesta_debug_print_properties)
+  cmake_parse_arguments(_sd
+    "" # options
+    "TARGET" # single arguments
+    "PROPERTIES" # multi-key arguments
+    ${ARGN})
+  
+  # Get default suffix
+  if(NOT DEFINED _sd_TARGET)
+    list(LENGTH _sd_UNPARSED_ARGUMENTS nargs)
+    if(nargs GREATER 0)
+      list(POP_FRONT _sd_UNPARSED_ARGUMENTS _sd_TARGET)
+    endif()
+  endif()
+
+  list(APPEND CMAKE_MESSAGE_CONTEXT "SD")
+  message(DEBUG "Exploring properties for target: ${_sd_TARGET}")
+  list(APPEND CMAKE_MESSAGE_INDENT "  ")
+  foreach(prop IN LISTS _sd_PROPERTIES)
+    get_target_property(prop_var
+      ${_sd_TARGET}
+      ${prop}
+      )
+
+    message(DEBUG "${prop} = ${prop_var}")
+
+  endforeach()
+
+  list(POP_BACK CMAKE_MESSAGE_INDENT)
+  list(POP_BACK CMAKE_MESSAGE_CONTEXT)
+
+endfunction()

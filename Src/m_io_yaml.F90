@@ -62,12 +62,12 @@ contains
     integer :: ierr, yaml_fd
 
     ! Open YAML document
-    call io_assign(yaml_fd)
-    open(unit=yaml_fd, file='OUTVARS.yml', status='new', action='write', &
-&     access='sequential', form='formatted', iostat=ierr)
+    open(newunit=yaml_fd, file='OUTVARS.yml', action='write', iostat=ierr)
     ! FIXME: Find out why the system sometines reports a failure while things
     !        have gone perfectly well.
-    !if ( ierr .ne. 0 ) call die('could not open OUTVARS.yml')
+    if ( ierr .ne. 0 ) then 
+       call die('could not open OUTVARS.yml')
+    end if
     write(unit=yaml_fd, fmt='(A)') YAML_HEADER
 
     ! Dump SIESTA information
@@ -186,7 +186,7 @@ contains
 
     ! Close YAML document
     write(unit=yaml_fd, fmt='(A)') YAML_FOOTER
-    call io_close(yaml_fd)
+    close(yaml_fd)
 
   end subroutine siesta_write_yaml
 

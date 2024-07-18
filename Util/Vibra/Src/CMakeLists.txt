@@ -9,7 +9,7 @@
 #
 set(top_src_dir "${PROJECT_SOURCE_DIR}/Src")
 
-add_library(vibra_top_objs OBJECT
+siesta_add_library(${PROJECT_NAME}.vibra_top_objs OBJECT
    ${top_src_dir}/io.f
    ${top_src_dir}/m_io.f
    ${top_src_dir}/precision.F
@@ -17,19 +17,17 @@ add_library(vibra_top_objs OBJECT
 )
 
 target_link_libraries(
-    vibra_top_objs
+    ${PROJECT_NAME}.vibra_top_objs
     PRIVATE
-    ${PROJECT_NAME}-libsys
+    ${PROJECT_NAME}.libsys
     )
 
-add_executable(
-    fcbuild
+siesta_add_executable(${PROJECT_NAME}.fcbuild
     fcbuild.f
     recoor.f
 )
 
-add_executable(
-   vibra
+siesta_add_executable(${PROJECT_NAME}.vibra
    hermdp.F
    klines.f
    outbands.f
@@ -37,23 +35,25 @@ add_executable(
    vibra.F
 )
 
-target_link_libraries(fcbuild
-    vibra_top_objs
+target_link_libraries(${PROJECT_NAME}.fcbuild
+  PRIVATE
+    ${PROJECT_NAME}.vibra_top_objs
     libfdf::libfdf
-    ${PROJECT_NAME}-libsys
-    ${PROJECT_NAME}-libunits
+    ${PROJECT_NAME}.libsys
+    ${PROJECT_NAME}.libunits
     )
-target_link_libraries(vibra
-    vibra_top_objs
+target_link_libraries(${PROJECT_NAME}.vibra
+  PRIVATE
+    ${PROJECT_NAME}.vibra_top_objs
     libfdf::libfdf
-    ${PROJECT_NAME}-libsys
-    ${PROJECT_NAME}-libunits
+    ${PROJECT_NAME}.libsys
+    ${PROJECT_NAME}.libunits
     LAPACK::LAPACK
     )
     
 if( SIESTA_INSTALL )
   install(
-    TARGETS fcbuild vibra
+    TARGETS ${PROJECT_NAME}.fcbuild ${PROJECT_NAME}.vibra
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()

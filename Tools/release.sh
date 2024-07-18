@@ -222,6 +222,7 @@ fi
 # Extract the release date for the tag
 # Have to do this while in a git repository
 _date=$(date -d "$(git log -n1 --format='%ci' $_tag)" +"%B %d, %Y")
+_year=$(date -d "$(git log -n1 --format='%ci' $_tag)" +"%Y")
 
 if [ $_head -eq 1 ]; then
    echo "Chosen release commit is: $_tag"
@@ -290,7 +291,9 @@ printf "%s" "${_tag_no_v}" > SIESTA.release
 pushd Docs
 
 # Update manual information that is version/date dependent
-sed -s -i -e "s/\\\\date{.*}/\\\\date{$_date}/" siesta.tex tbtrans.tex
+sed -s -i -e "s/\\\\date{.*}/\\\\date{$_date}/" tbtrans.tex
+sed -s -i -e "s/\\\\today/$_date/" siesta.tex
+sed -s -i -e "s/\\\\the\\\\year{}/$_year/" siesta.tex
 # Version tags in the pdf-title
 sed -s -i -e "s/\\\\providecommand\\\\softwareversion{.*}/\\\\providecommand\\\\softwareversion{$_tag_no_v}/" siesta.tex tbtrans.tex
 

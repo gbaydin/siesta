@@ -1,16 +1,17 @@
-add_library(
-  ${PROJECT_NAME}-libunits
+siesta_add_library(
+  ${PROJECT_NAME}.libunits
+  NO_LINKER_FLAGS
   STATIC
-  units.F90
-  units_legacy.f90
-  units_codata2018.f90
-  units_common.f90
+    units.F90
+    units_legacy.f90
+    units_codata2018.f90
+    units_common.f90
   )
 
 target_link_libraries(
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libunits
   PUBLIC
-  ${PROJECT_NAME}-libsys
+  ${PROJECT_NAME}.libsys
 )
 
 
@@ -25,7 +26,7 @@ message(STATUS "Value of SIESTA_WITH_UNIT_CONVENTION in Src/libunits: ${SIESTA_W
 string(TOLOWER "${SIESTA_WITH_UNIT_CONVENTION}" siesta_unit_convention)
 if("${siesta_unit_convention}" STREQUAL "original" OR
    "${siesta_unit_convention}" STREQUAL "legacy")
-  target_compile_definitions(${PROJECT_NAME}-libunits
+  target_compile_definitions(${PROJECT_NAME}.libunits
     PUBLIC
     SIESTA__UNITS_ORIGINAL)
 elseif("${siesta_unit_convention}" STREQUAL "codata2018")
@@ -37,5 +38,6 @@ message(STATUS "Siesta using units: ${siesta_unit_convention}")
 
 # Ensure module files are added to the inclusion
 target_include_directories(
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libunits
   INTERFACE "${CMAKE_CURRENT_BINARY_DIR}")
+

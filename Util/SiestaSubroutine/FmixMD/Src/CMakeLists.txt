@@ -3,7 +3,7 @@ set(top_srcdir "${PROJECT_SOURCE_DIR}/Src")
 
 # Driver for mixed (coarse/fine)  MD using pipes
 #
-add_executable(fmixmd-driver
+siesta_add_executable(${PROJECT_NAME}.fmixmd-driver
 
     driver.f90
     fmixmd.f90
@@ -15,7 +15,7 @@ add_executable(fmixmd-driver
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS fmixmd-driver
+    TARGETS ${PROJECT_NAME}.fmixmd-driver
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()

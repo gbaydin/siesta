@@ -66,6 +66,9 @@ contains
        write(6,'(/a)') '                           *********************** '
        write(6,'(a)')  '                           *  WELCOME TO SIESTA  * '
        write(6,'(a)')  '                           *********************** '
+       write(6,'(/a)') ' NOTE: Siesta V5 introduces some new defaults for basis-set generation'
+       write(6,'(a)')  ' NOTE: which might lead to slightly different numerical results.'
+       write(6,'(a/)') ' NOTE: Please see the manual for full details and compatibility measures.'
 
        ! Number of arguments provided in the command line.
        narg = command_argument_count()
