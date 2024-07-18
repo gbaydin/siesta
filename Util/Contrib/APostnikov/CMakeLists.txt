@@ -47,11 +47,6 @@ siesta_add_executable(${PROJECT_NAME}.vib2xsf
    $<TARGET_OBJECTS:${PROJECT_NAME}.aux_contrib_ap>
 )
 
-target_link_libraries(vib2xsf
-                      PRIVATE
-		      ${PROJECT_NAME}-libsys
-		      ${PROJECT_NAME}-libunits)
-
 siesta_add_executable(${PROJECT_NAME}.fmpdos fmpdos.f)
 
 
