@@ -43,10 +43,20 @@ add_executable(rho2xsf
    $<TARGET_OBJECTS:aux_contrib_ap>
 )
 
+target_link_libraries(rho2xsf
+                      PRIVATE
+		      ${PROJECT_NAME}-libsys
+		      ${PROJECT_NAME}-libunits)
+
 add_executable(vib2xsf
    vib2xsf.f
    $<TARGET_OBJECTS:aux_contrib_ap>
 )
+
+target_link_libraries(vib2xsf
+                      PRIVATE
+		      ${PROJECT_NAME}-libsys
+		      ${PROJECT_NAME}-libunits)
 
 add_executable(fmpdos fmpdos.f)
 
