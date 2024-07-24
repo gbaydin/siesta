@@ -82,7 +82,8 @@ option(SIESTA_BUILD_DOCS "Siesta: Create Doxygen-based documentation (WIP)" FALS
 option(SIESTA_WITH_PEXSI "Siesta: Use the PEXSI library (direct interface)" FALSE)
 option(SIESTA_WITH_WANNIER90 "Siesta: Use the wannier90 interface" FALSE)
 option(SIESTA_WITH_CHESS "Siesta: Use the CheSS linear-scaling library from BigDFT" FALSE)
-option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" FALSE)
+option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" TRUE)
+option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library" TRUE)
 
 # If SIESTA_WITH_UNIT_CONVENTION is set as a normal variable by a
 # super-project, the normal variable will take precedence in
@@ -440,10 +441,11 @@ endif()
 
 if( SIESTA_WITH_ELSI )
 
- if(ELSI_WITH_PEXSI)
+ if(SIESTA_WITH_ELSI_PEXSI)
    # Languages can only be declared at the top level
    enable_language(CXX)
    set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
+   set(ELSI_WITH_PEXSI TRUE)
  endif()
 
  # Use subordinate directory context to encapsulate ELSI variables

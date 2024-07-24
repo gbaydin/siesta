@@ -665,6 +665,17 @@ set_property(
   $<$<BOOL:${BLAS_HAS_GEMM3M}>:USE_GEMM3M>
   )
 
+set_property(
+  SOURCE
+    siesta_version_info.F90
+  APPEND PROPERTY COMPILE_DEFINITIONS
+  $<$<BOOL:${ELSI_HAS_EXTERNAL_ELPA}>:ELSI_HAS_EXTERNAL_ELPA>
+  $<$<BOOL:${ELSI_HAS_PEXSI}>:ELSI_HAS_PEXSI>
+  $<$<BOOL:${ELSI_HAS_CUDA}>:ELSI_HAS_CUDA>
+  $<$<BOOL:${ELPA_HAS_GPU_SUPPORT}>:ELPA_HAS_GPU_SUPPORT>
+
+  )
+
 
 if( LIBPSML_USES_PROCEDURE_POINTER )
   # Deal correctly with libpsml support
