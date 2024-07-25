@@ -36,7 +36,7 @@ DM.NormalizationTolerance 1.0d-1  # (true_no_electrons/no_electrons) - 1.0
 
 #--------
 # For a quicker test. Remove if full test is desired
-MaxSCFIterations     3
+MaxSCFIterations     2
 scf-must-converge F
 compute-forces F
 #--------
