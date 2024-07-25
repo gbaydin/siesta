@@ -582,6 +582,13 @@ target_compile_definitions(${PROJECT_NAME}.libsiesta
 # 'include/gfortran/<version-number>' directory. Putting the MPI dependency first seems to fix
 # the issue.
 #
+if(SIESTA_WITH_ELPA AND (NOT SIESTA_HAS_ELPA_THROUGH_ELSI))
+    set(SIESTA_NEEDS_ELPA_TARGET TRUE)
+else()
+    set(SIESTA_NEEDS_ELPA_TARGET FALSE)
+endif()
+message(STATUS "SIESTA_NEEDS_ELPA_TARGET: ${SIESTA_NEEDS_ELPA_TARGET}")
+
 target_link_libraries(${PROJECT_NAME}.libsiesta
   PUBLIC
   $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
@@ -601,7 +608,7 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
   $<$<BOOL:${SIESTA_WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
   $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
-  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
   $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${SIESTA_WITH_PEXSI}>:MPI::MPI_CXX>
   $<$<BOOL:${SIESTA_WITH_CHESS}>:CheSS::CheSS>
   $<$<BOOL:${SIESTA_WITH_ELSI}>:elsi::elsi>

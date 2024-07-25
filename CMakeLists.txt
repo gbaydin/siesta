@@ -83,7 +83,7 @@ option(SIESTA_WITH_PEXSI "Siesta: Use the PEXSI library (direct interface)" FALS
 option(SIESTA_WITH_WANNIER90 "Siesta: Use the wannier90 interface" FALSE)
 option(SIESTA_WITH_CHESS "Siesta: Use the CheSS linear-scaling library from BigDFT" FALSE)
 option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" TRUE)
-option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library" TRUE)
+option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library" FALSE)
 
 # If SIESTA_WITH_UNIT_CONVENTION is set as a normal variable by a
 # super-project, the normal variable will take precedence in
@@ -469,6 +469,31 @@ if( SIESTA_WITH_ELSI )
  endif()
  list(POP_BACK CMAKE_MESSAGE_CONTEXT)
 endif()
+
+if (SIESTA_WITH_ELSI AND NOT SIESTA_WITH_ELPA)
+  set(SIESTA_HAS_ELPA_THROUGH_ELSI TRUE)
+  set(SIESTA_WITH_ELPA TRUE)
+  message(STATUS "See whether ELSI can provide ELPA: ${SIESTA_WITH_ELPA}")
+  set(SIESTA_ELPA_HAS_GPU_SUPPORT ${ELSI_ELPA_HAS_GPU_SUPPORT})
+  set(SIESTA_ELPA_GPU_STRING ${ELSI_ELPA_GPU_STRING})
+  set(SIESTA_ELPA_REAL_GPU_KERNEL ${ELSI_ELPA_REAL_GPU_KERNEL})
+  set(SIESTA_ELPA_COMPLEX_GPU_KERNEL ${ELSI_ELPA_COMPLEX_GPU_KERNEL})
+
+endif()
+
+if(SIESTA_WITH_ELPA AND (NOT SIESTA_HAS_ELPA_THROUGH_ELSI))
+    set(SIESTA_NEEDS_ELPA_TARGET TRUE)
+else()
+    set(SIESTA_NEEDS_ELPA_TARGET FALSE)
+endif()
+message(STATUS "SIESTA_NEEDS_ELPA_TARGET: ${SIESTA_NEEDS_ELPA_TARGET}")
+
+if(SIESTA_WITH_ELPA AND (SIESTA_HAS_ELPA_THROUGH_ELSI))
+    set(SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA TRUE)
+else()
+    set(SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA FALSE)
+endif()
+message(STATUS "SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA: ${SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA}")
 
 # Improve messages here
 if( SIESTA_WITH_CHESS )

@@ -176,7 +176,8 @@ target_link_libraries(
   ${PROJECT_NAME}.libfdict     # Even if not using NCDF
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
-  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA}>:elsi::elsi>
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
 )
