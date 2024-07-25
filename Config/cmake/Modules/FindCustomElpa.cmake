@@ -71,7 +71,7 @@ else()
   # TODO this should probably be a loop since there may be several include dir's
   set(ELPA_Fortran_INCLUDE_DIRS "${ELPA_INCLUDE_DIRS}/modules")
 endif()
- 
+
 message(STATUS "ELPA Fortran search path to be used: ${ELPA_Fortran_INCLUDE_DIRS}")
 
 message(CHECK_PASS "found")
@@ -82,86 +82,100 @@ target_link_libraries(Elpa::elpa INTERFACE ${ELPA_LINK_LIBRARIES})
 target_include_directories(Elpa::elpa INTERFACE ${ELPA_Fortran_INCLUDE_DIRS})
 
 #
-# Check ELPA options, kernel names, etc
+# Check ELPA options, GPU kernel names, etc
 #
 
-# Default values if we do not find information
+if (
+    (DEFINED ELPA_SET_GPU_STRING) AND
+    (DEFINED ELPA_SET_REAL_GPU_KERNEL) AND
+    (DEFINED ELPA_SET_COMPLEX_GPU_KERNEL)
+    )
 
- set(ELPA_HAS_GPU_SUPPORT FALSE)
- set(ELPA_GPU_STRING "")
- set(ELPA_2STAGE_REAL_ACTUAL_GPU -1)
- set(ELPA_2STAGE_COMPLEX_ACTUAL_GPU -1)
+  # Assume that the user knows the information
 
-if (DEFINED SIESTA_ELPA_GPU_TYPE)
+  set(ELPA_GPU_STRING ${ELPA_SET_GPU_STRING})
+  set(ELPA_REAL_GPU_KERNEL ${ELPA_REAL_GPU_KERNEL})
+  set(ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL})
 
-    message(STATUS  "The variable SIESTA_ELPA_GPU_TYPE is set to ${SIESTA_ELPA_GPU_TYPE}")
-    set(ELPA_HAS_GPU_SUPPORT TRUE)  # We must trust the user
-    set(_type ${SIESTA_ELPA_GPU_TYPE})
-    string(TOUPPER  ${_type} _type_uc)
-    message(STATUS  "This will set internally the GPU kernels and the GPU setting string for ELPA to:")
-    set(ELPA_GPU_STRING ${_type}-gpu)
-    set(ELPA_2STAGE_REAL_ACTUAL_GPU ${ELPA_2STAGE_REAL_${_type_uc}_GPU})
-    set(ELPA_2STAGE_COMPLEX_ACTUAL_GPU ${ELPA_2STAGE_COMPLEX_${_type_uc}_GPU})
-    message(STATUS "ELPA_GPU_STRING: ${ELPA_GPU_STRING}")
-    message(STATUS "ELPA_2STAGE_REAL_ACTUAL_GPU ${ELPA_2STAGE_REAL_ACTUAL_GPU}")
-    message(STATUS "ELPA_2STAGE_COMPLEX_ACTUAL_GPU ${ELPA_2STAGE_COMPLEX_ACTUAL_GPU}")
+  message(STATUS "-- GPU kernels and GPU setting string for ELPA set externally to:")
+  message(STATUS "     ELPA_GPU_STRING: ${ELPA_GPU_STRING}")
+  message(STATUS "     ELPA_REAL_GPU_KERNEL ${ELPA_REAL_GPU_KERNEL}")
+  message(STATUS "     ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL}")
+  message(STATUS "-- without checking the actual library capabilities")
+  
+  set(ELPA_HAS_GPU_SUPPORT TRUE)  # We must trust the user
 
-else()
+elseif(NOT ELPA_AVOID_PRINT_KERNELS)
 
-    find_program(ELPA_PRINT_KERNELS elpa2_print_kernels
-                 PATHS "${ELPA_PREFIX}/bin")
-	     
-    if(NOT ELPA_PRINT_KERNELS)
-      message(WARNING "elpa2_print_kernels not found. Kernel info will need to be entered manually")
-    endif()
-    message(DEBUG "ELPA_PRINT_KERNELS: ${ELPA_PRINT_KERNELS}")
+  # Try to get the information from executing the 'elpa2_print_kernels' program
 
-# Check for GPU support
-execute_process(      COMMAND ${ELPA_PRINT_KERNELS}
-                      COMMAND grep GPU
-		      RESULT_VARIABLE _RESULT)
+  find_program(
+    ELPA_PRINT_KERNELS elpa2_print_kernels
+    PATHS "${ELPA_PREFIX}/bin")
+  
+  if(NOT ELPA_PRINT_KERNELS)
+    message(WARNING "elpa2_print_kernels not found. GPU kernel info will need to be entered manually")
+  endif()
+  message(DEBUG "ELPA_PRINT_KERNELS: ${ELPA_PRINT_KERNELS}")
 
-if(_RESULT EQUAL "0")
- # There is compiled GPU support
- set(ELPA_HAS_GPU_SUPPORT TRUE)
- # We now search for the names of the GPU kernels
- 
- foreach(_kind REAL COMPLEX)
+  # Check for GPU support
+  execute_process(
+    COMMAND ${ELPA_PRINT_KERNELS}
+    COMMAND grep GPU
+    RESULT_VARIABLE _RESULT)
 
-  message(DEBUG "Looking for ${_kind} GPU kernel name...")
+  if(_RESULT EQUAL "0")
+    # There is compiled GPU support
+    set(ELPA_HAS_GPU_SUPPORT TRUE)
+    
+    # We now search for the names of the GPU kernels
+    
+    foreach(_kind REAL COMPLEX)
 
-  execute_process(    COMMAND ${ELPA_PRINT_KERNELS}
-                      COMMAND grep GPU
-                      COMMAND grep ${_kind}
-                      OUTPUT_VARIABLE _var
-                      RESULT_VARIABLE _RESULT)
-		    
-    if(NOT _RESULT EQUAL "0")
-        message(WARNING "Cannot find ${_kind} GPU kernel name. Set ELPA_2STAGE_${_kind}_ACTUAL_GPU manually")
-    else()
+      message(DEBUG "Looking for ${_kind} GPU kernel name...")
+
+      execute_process(
+	COMMAND ${ELPA_PRINT_KERNELS}
+        COMMAND grep GPU
+        COMMAND grep ${_kind}
+        OUTPUT_VARIABLE _var
+        RESULT_VARIABLE _RESULT)
+      
+      if(NOT _RESULT EQUAL "0")
+        message(WARNING "Cannot find ${_kind} GPU kernel name. Set ELPA_SET_${_kind}_GPU_KERNEL manually")
+      else()
         string(STRIP ${_var} _var_strip)     # Remove leading blanks
 	#message(STATUS "_var_strip: ${_var_strip}")
         string(REPLACE " " ";" _var_list ${_var_strip})  # Make a list
 	#message(STATUS "_var_list: ${_var_list}")
-        list(POP_FRONT _var_list ELPA_2STAGE_${_kind}_ACTUAL_GPU) # Get first element
-        message(STATUS "ELPA_2STAGE_${_kind}_ACTUAL_GPU: ${ELPA_2STAGE_${_kind}_ACTUAL_GPU}")
+        list(POP_FRONT _var_list ELPA_${_kind}_GPU_KERNEL) # Get first element
+        message(STATUS "ELPA_${_kind}_GPU_KERNEL: ${ELPA_${_kind}_GPU_KERNEL}")
+      endif()
+
+    endforeach()
+
+    string(FIND ${ELPA_REAL_GPU_KERNEL} "_NVIDIA_" _is_nvidia)
+    string(FIND ${ELPA_REAL_GPU_KERNEL} "_AMD_" _is_amd)
+    if(NOT _is_nvidia EQUAL -1)
+      set(ELPA_GPU_STRING "nvidia-gpu")
+    elseif(NOT _is_amd  EQUAL -1)
+      set(ELPA_GPU_STRING "amd-gpu")
+    else()
+      set(ELPA_GPU_STRING "unknown-gpu")
+      message(WARNING "You need to set ELPA_SET_GPU_STRING manually")
     endif()
+    message(STATUS "ELPA_GPU_STRING: ${ELPA_GPU_STRING}")
 
- endforeach()
+  endif() 
 
- string(FIND ${ELPA_2STAGE_REAL_ACTUAL_GPU} "_NVIDIA_" _is_nvidia)
- string(FIND ${ELPA_2STAGE_REAL_ACTUAL_GPU} "_AMD_" _is_amd)
- if(NOT _is_nvidia EQUAL -1)
-   set(ELPA_GPU_STRING "nvidia-gpu")
- elseif(NOT _is_amd  EQUAL -1)
-   set(ELPA_GPU_STRING "amd-gpu")
- else()
-   set(ELPA_GPU_STRING "unknown-gpu")
-   message(WARNING "You need to set ELPA_GPU_STRING manually")
- endif()
- message(STATUS "ELPA_GPU_STRING: ${ELPA_GPU_STRING}")
+else()
+  # Default values if we do not find information
 
-endif() 
+  set(ELPA_HAS_GPU_SUPPORT FALSE)
+  set(ELPA_GPU_STRING "")
+  set(ELPA_REAL_GPU_KERNEL -1)
+  set(ELPA_COMPLEX_GPU_KERNEL -1)
+
 
 endif()
 
