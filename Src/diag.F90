@@ -60,6 +60,11 @@ module m_diag
   use precision
   use parallel, only : Node, Nodes, IONode
   
+# ifdef SIESTA__ELPA
+  use configured_values_m, only: elpa_gpu_string
+  use configured_values_m, only: SIESTA_ELPA_REAL_GPU_KERNEL, SIESTA_ELPA_COMPLEX_GPU_KERNEL
+# endif
+
   implicit none
 
   private
