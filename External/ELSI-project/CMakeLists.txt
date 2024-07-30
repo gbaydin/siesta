@@ -1,17 +1,17 @@
- 
+
 list(APPEND CMAKE_MESSAGE_CONTEXT elsi)
 
 include(search_for_elsi)
 
 if (ELSI_FOUND)
- if (ELSI_WITH_PEXSI AND (NOT ELSI_HAS_PEXSI))
+  if (ELSI_WITH_PEXSI AND (NOT ELSI_HAS_PEXSI))
     message(STATUS "** Warning: Installed ELSI library does not have PEXSI")
     message(STATUS "** Warning: Falling back to compiling it from sub-project.")
     set(ELSI_FOUND FALSE)
- else()
+  else()
     list(POP_BACK CMAKE_MESSAGE_CONTEXT)
     return()
- endif()
+  endif()
 endif()
 
 # -- Use ELSI as a sub-project
@@ -28,14 +28,16 @@ set(CMAKE_POLICY_DEFAULT_CMP0144 NEW)
 if(APPLE)
   option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" FALSE)
 else()
-  option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" TRUE)
+  # And, sadly, does not seem to work properly
+  # Enable this only for testing
+  option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" FALSE)
 endif()
 
 # Should these options be passed to the top level?
 # Note that ELSI_WITH_PEXSI triggers the enabling of CXX, which can only be
 # done at the top level. It is set to FALSE here.
 #
-option(ELSI_WITH_CUDA "Use CUDA in ELSI" FALSE)
+option(ELSI_WITH_GPU "Use GPU in ELSI" FALSE)
 option(ELSI_WITH_EXTERNAL_ELPA "Use an external ELPA library in ELSI" FALSE)
 option(ELSI_WITH_PEXSI "Enable PEXSI in ELSI" FALSE)
 option(ELSI_WITH_EXTERNAL_PEXSI "Use an external PEXSI library in ELSI" FALSE)
@@ -46,106 +48,110 @@ option(ELSI_INSTALL_PKGCONFIG_FILE "Install pkgconfig file" FALSE)
 
 # Variables for subproject:
 
- # So that we do not need to use the MPI compilers
- # If this feature ever stops working, we can enable the following
+# So that we do not need to use the MPI compilers
+# If this feature ever stops working, we can enable the following
 
- if (FALSE)
-   set(CMAKE_Fortran_COMPILER ${MPI_Fortran_COMPILER} CACHE STRING "new Fortran compiler")
-   set(CMAKE_C_COMPILER ${MPI_C_COMPILER} CACHE STRING "new C compiler")
-   set(CMAKE_CXX_COMPILER ${MPI_CXX_COMPILER} CACHE STRING "new CXX compiler")
- else()
-   set(ELSI_USE_FIND_PACKAGE_MPI ON)
- endif()
+if (FALSE)
+  set(CMAKE_Fortran_COMPILER ${MPI_Fortran_COMPILER} CACHE STRING "new Fortran compiler")
+  set(CMAKE_C_COMPILER ${MPI_C_COMPILER} CACHE STRING "new C compiler")
+  set(CMAKE_CXX_COMPILER ${MPI_CXX_COMPILER} CACHE STRING "new CXX compiler")
+else()
+  set(ELSI_USE_FIND_PACKAGE_MPI ON)
+endif()
 
 # Setup proper dependency targets list for ELSI
- set(ELSI_EXTERNAL_TARGETS)
+set(ELSI_EXTERNAL_TARGETS)
 
- # Note that when using ELSI_USE_FIND_PACKAGE_MPI, ELSI's CMake scripts add transitive
- # dependencies to MPI::MPI_C and MPI::MPI_Fortran
- 
- list(APPEND ELSI_EXTERNAL_TARGETS SCALAPACK::SCALAPACK LAPACK::LAPACK)
+# Note that when using ELSI_USE_FIND_PACKAGE_MPI, ELSI's CMake scripts add transitive
+# dependencies to MPI::MPI_C and MPI::MPI_Fortran
 
- #
- # Options for built-in libs
- #
+list(APPEND ELSI_EXTERNAL_TARGETS SCALAPACK::SCALAPACK LAPACK::LAPACK)
 
- # 2020 adn 2024 are the only supported versions
- if(ELSI_WITH_ELPA2024)
-   set(USE_ELPA_2024 ON)
- endif()
+#
+# Options for built-in libs
+#
 
-
- if(ELSI_WITH_PEXSI)
-   set(ENABLE_PEXSI ON)
-   set(ELSI_HAS_PEXSI ON)
-   ## list(APPEND ELSI_EXTERNAL_TARGETS MPI::MPI_CXX)
- endif()
- #
- # Direct transcription of wrapper options to ELSI options via variables
- #
- set(ENABLE_TESTS ${ELSI_WITH_TESTS})
- set(ENABLE_C_TESTS ${ELSI_WITH_C_TESTS})
+# 2020 and 2024 are the only supported versions
+# Actually, 2020 is recommended (see above)
+if(ELSI_WITH_ELPA2024)
+  set(USE_ELPA_2024 ON)
+endif()
 
 
- # Handle external solver libraries in ELSI (just ELPA for now)
+if(ELSI_WITH_PEXSI)
+  set(ENABLE_PEXSI ON)
+  set(ELSI_HAS_PEXSI ON)
+  ## list(APPEND ELSI_EXTERNAL_TARGETS MPI::MPI_CXX)
+endif()
+#
+# Direct transcription of wrapper options to ELSI options via variables
+#
+set(ENABLE_TESTS ${ELSI_WITH_TESTS})
+set(ENABLE_C_TESTS ${ELSI_WITH_C_TESTS})
 
- if(ELSI_WITH_EXTERNAL_ELPA)
-   if (NOT TARGET Elpa::elpa)
-     message(STATUS "Looking for pre-compiled ELPA library for ELSI sub-project...")
-     find_package(CustomElpa)
-     if (NOT ELPA_FOUND)
-        message(WARNING "External ELPA library not found for ELSI sub-project. Falling back to internal ELPA in ELSI")
-     endif()
-   endif()
 
-   if (TARGET Elpa::elpa)
-     message(STATUS "Using external ELPA for ELSI compilation")
-     list(APPEND ELSI_EXTERNAL_TARGETS Elpa::elpa)
-     set(USE_EXTERNAL_ELPA ON)
-     set(ELSI_HAS_EXTERNAL_ELPA ON)
-   endif()
- endif()
+# Handle external solver libraries in ELSI (just ELPA for now)
 
-  if(ELSI_HAS_EXTERNAL_ELPA)
-    if(ELPA_HAS_GPU_SUPPORT)
-      message(STATUS "External ELPA library in use has GPU support (${ELPA_GPU_STRING})")
-      set(ELSI_ELPA_HAS_GPU_SUPPORT TRUE)
-      set(ELSI_ELPA_GPU_STRING ${ELPA_GPU_STRING})
-      set(ELSI_ELPA_REAL_GPU_KERNEL ${ELPA_REAL_GPU_KERNEL})
-      set(ELSI_ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL})
-    else()
-      message(STATUS "External ELPA library in use has NO GPU support")
-    endif()
-  else(ELSI_HAS_EXTERNAL_ELPA)
-    if(NOT ELSI_WITH_CUDA)
-      set(ELSI_ELPA_HAS_GPU_SUPPORT FALSE)
-      set(ELSI_ELPA_GPU_STRING "no-gpu")
-      set(ELSI_ELPA_REAL_GPU_KERNEL -1)
-      set(ELSI_ELPA_COMPLEX_GPU_KERNEL -1)
+if(ELSI_WITH_EXTERNAL_ELPA)
+  if (NOT TARGET Elpa::elpa)
+    message(STATUS "Looking for pre-compiled ELPA library for ELSI sub-project...")
+    find_package(CustomElpa)
+    if (NOT ELPA_FOUND)
+      message(WARNING "External ELPA library not found for ELSI sub-project. Falling back to internal ELPA in ELSI")
     endif()
   endif()
 
- if(ELSI_WITH_CUDA)
+  if (TARGET Elpa::elpa)
+    message(STATUS "Using external ELPA for ELSI compilation")
+    list(APPEND ELSI_EXTERNAL_TARGETS Elpa::elpa)
+    set(USE_EXTERNAL_ELPA ON)
+    set(ELSI_HAS_EXTERNAL_ELPA ON)
+  endif()
+endif()
+
+if(ELSI_HAS_EXTERNAL_ELPA)
+  if(ELPA_HAS_GPU_SUPPORT)
+    message(STATUS "External ELPA library in use has GPU support (${ELPA_GPU_STRING})")
+    set(ELSI_ELPA_HAS_GPU_SUPPORT TRUE)
+    set(ELSI_ELPA_GPU_STRING ${ELPA_GPU_STRING})
+    set(ELSI_ELPA_REAL_GPU_KERNEL ${ELPA_REAL_GPU_KERNEL})
+    set(ELSI_ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL})
+  else()
+    message(STATUS "External ELPA library in use has NO GPU support")
+  endif()
+else(ELSI_HAS_EXTERNAL_ELPA)
+  if(NOT ELSI_WITH_GPU)
+    set(ELSI_ELPA_HAS_GPU_SUPPORT FALSE)
+    set(ELSI_ELPA_GPU_STRING "no-gpu")
+    set(ELSI_ELPA_REAL_GPU_KERNEL -1)
+    set(ELSI_ELPA_COMPLEX_GPU_KERNEL -1)
+  endif()
+endif()
+
+if(ELSI_WITH_GPU)
   if(ELSI_HAS_EXTERNAL_ELPA)
     if(NOT ELPA_HAS_GPU_SUPPORT)
-      message(WARNING "External ELPA library in use has NO GPU support")
+      message(WARNING "External ELPA library in use for ELSI has NO GPU support")
     endif()
   else(ELSI_HAS_EXTERNAL_ELPA)
-   set(USE_GPU_CUDA ON)
-   set(CMAKE_CUDA_ARCHITECTURES 80)  # FIXME: Enable to be configured
-   set(CMAKE_CUDA_FLAGS "-arch=sm_${CMAKE_CUDA_ARCHITECTURES} -O3 -std=c++11")
-   find_package(CUDAToolkit REQUIRED)
-   list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cublasLt CUDA::cublas CUDA::cudart)
-   if(ELSI_WITH_ELPA2024)
-     list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cusolver)
-   endif()
-   message("CMAKE_CUDA_FLAGS: ${CMAKE_CUDA_FLAGS}")
-   set(ELSI_HAS_CUDA ON)
-   set(ELSI_ELPA_HAS_GPU_SUPPORT TRUE)  # Should we also set ELPA_HAS_GPU_SUPPORT?
-   set(ELSI_ELPA_REAL_GPU_KERNEL "ELPA_2STAGE_REAL_GPU")
-   set(ELSI_ELPA_COMPLEX_GPU_KERNEL "ELPA_2STAGE_COMPLEX_GPU")
+    set(USE_GPU_CUDA ON)
+    set(CMAKE_CUDA_ARCHITECTURES 80)  # FIXME: Enable to be configured
+    set(CMAKE_CUDA_FLAGS "-arch=sm_${CMAKE_CUDA_ARCHITECTURES} -O3 -std=c++11")
+    find_package(CUDAToolkit REQUIRED)
+    list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cublasLt CUDA::cublas CUDA::cudart)
+    if(ELSI_WITH_ELPA2024)
+      list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cusolver)
+      set(ELSI_ELPA_GPU_STRING "nvidia-gpu")
+    else()
+      set(ELSI_ELPA_GPU_STRING "gpu")
+    endif()
+    message("CMAKE_CUDA_FLAGS: ${CMAKE_CUDA_FLAGS}")
+    set(ELSI_HAS_CUDA ON)
+    set(ELSI_ELPA_HAS_GPU_SUPPORT TRUE)  # Should we also set ELPA_HAS_GPU_SUPPORT?
+    set(ELSI_ELPA_REAL_GPU_KERNEL "ELPA_2STAGE_REAL_GPU")
+    set(ELSI_ELPA_COMPLEX_GPU_KERNEL "ELPA_2STAGE_COMPLEX_GPU")
   endif(ELSI_HAS_EXTERNAL_ELPA)
- endif()
+endif()
 
 message(STATUS " ** External targets passed to ELSI:")
 
@@ -166,11 +172,11 @@ else()
 endif()
 
 FetchContent_Declare(
-   elsi
-   GIT_REPOSITORY https://gitlab.com/garalb/elsi_interface.git
-   GIT_TAG        master--subproject
-   ## For later -- OVERRIDE_FIND_PACKAGE
-)
+  elsi
+  GIT_REPOSITORY https://gitlab.com/garalb/elsi_interface.git
+  GIT_TAG        master--subproject
+  ## For later -- OVERRIDE_FIND_PACKAGE
+  )
 
 FetchContent_MakeAvailable(elsi)
 
@@ -182,17 +188,17 @@ if (NOT TARGET elsi::elsi)
   add_library(elsi::elsi ALIAS elsi)
 endif()
 
-  # Pass result variables upstream
+# Pass result variables upstream
 
-  set(ELSI_FOUND ${ELSI_FOUND} PARENT_SCOPE)
-  set(ELSI_HAS_PEXSI ${ELSI_HAS_PEXSI} PARENT_SCOPE)
-  set(ELSI_HAS_EXTERNAL_ELPA ${ELSI_HAS_EXTERNAL_ELPA} PARENT_SCOPE)
-  set(ELSI_HAS_CUDA ${ELSI_HAS_CUDA} PARENT_SCOPE)
-  set(ELSI_ELPA_HAS_GPU_SUPPORT ${ELSI_ELPA_HAS_GPU_SUPPORT} PARENT_SCOPE)
-  set(ELPA_HAS_GPU_SUPPORT ${ELPA_HAS_GPU_SUPPORT} PARENT_SCOPE)
-  set(ELSI_ELPA_GPU_STRING ${ELSI_ELPA_GPU_STRING} PARENT_SCOPE)
-  set(ELSI_ELPA_REAL_GPU_KERNEL ${ELSI_ELPA_REAL_GPU_KERNEL} PARENT_SCOPE)
-  set(ELSI_ELPA_COMPLEX_GPU_KERNEL ${ELSI_ELPA_COMPLEX_GPU_KERNEL} PARENT_SCOPE)
+set(ELSI_FOUND ${ELSI_FOUND} PARENT_SCOPE)
+set(ELSI_HAS_PEXSI ${ELSI_HAS_PEXSI} PARENT_SCOPE)
+set(ELSI_HAS_EXTERNAL_ELPA ${ELSI_HAS_EXTERNAL_ELPA} PARENT_SCOPE)
+set(ELSI_HAS_CUDA ${ELSI_HAS_CUDA} PARENT_SCOPE)
+set(ELSI_ELPA_HAS_GPU_SUPPORT ${ELSI_ELPA_HAS_GPU_SUPPORT} PARENT_SCOPE)
+set(ELPA_HAS_GPU_SUPPORT ${ELPA_HAS_GPU_SUPPORT} PARENT_SCOPE)
+set(ELSI_ELPA_GPU_STRING ${ELSI_ELPA_GPU_STRING} PARENT_SCOPE)
+set(ELSI_ELPA_REAL_GPU_KERNEL ${ELSI_ELPA_REAL_GPU_KERNEL} PARENT_SCOPE)
+set(ELSI_ELPA_COMPLEX_GPU_KERNEL ${ELSI_ELPA_COMPLEX_GPU_KERNEL} PARENT_SCOPE)
 
 list(POP_BACK CMAKE_MESSAGE_CONTEXT)
- 
+
