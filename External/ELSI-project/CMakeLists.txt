@@ -4,12 +4,21 @@ list(APPEND CMAKE_MESSAGE_CONTEXT elsi)
 if(ELSI_ALLOW_PRECOMPILED)
 
   message(STATUS " ** Searching for pre-compiled ELSI library...")
+  message(STATUS " ** ... You might need to define extra variables.")
+  message(STATUS " ** ... Continue only if you know what you are doing.")
+
+  # We need to know:
+  #  -- whether ELSI uses an external ELPA library
+  #  -- whether ELSI has GPU support
+
+  list(APPEND CMAKE_MESSAGE_CONTEXT search-for-elsi)
   include(search_for_elsi)
+  list(POP_BACK CMAKE_MESSAGE_CONTEXT)
 
   if (ELSI_FOUND)
     message(STATUS " ** ... found. Note that features available might vary")
 
-    if (ELSI_WITH_PEXSI AND (NOT ELSI_HAS_PEXSI)
+    if (ELSI_WITH_PEXSI AND (NOT ELSI_HAS_PEXSI))
       message(STATUS "** Warning: Installed ELSI library does not have PEXSI")
       message(STATUS "** Warning: Falling back to compiling it from sub-project.")
       set(ELSI_FOUND FALSE)

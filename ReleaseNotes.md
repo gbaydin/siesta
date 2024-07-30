@@ -4,6 +4,9 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+* New on-the-fly compilation of ELSI with automatic handling of its
+  dependencies.
+
 * Interface to the ELSI library of solvers, in "DM mode" (i.e.,
   calling directly the integrated solvers that take H and S and return
   DM and the EDM). Support for collinear spin and k-point sampling is

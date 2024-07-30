@@ -23,7 +23,7 @@ include(CheckFortranSourceCompiles)
    message(STATUS "ELSI_LINK_LIBRARIES: ${ELSI_LINK_LIBRARIES}")
    message(STATUS "ELSI_INCLUDEDIR: ${ELSI_INCLUDEDIR}")
 
-   add_library(elsi::elsi INTERFACE IMPORTED)
+   add_library(elsi::elsi INTERFACE IMPORTED GLOBAL)
    target_link_libraries(elsi::elsi INTERFACE  ${ELSI_LINK_LIBRARIES})
    target_include_directories(elsi::elsi INTERFACE ${ELSI_INCLUDEDIR})
 

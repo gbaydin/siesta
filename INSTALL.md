@@ -367,31 +367,91 @@ offered by the ELSI library of solvers, both as built-in and as
 same ELPA library must be used.
 
 - `SIESTA_WITH_ELPA=ON|OFF` to enable, disable support respectively.
-  Defaults to `OFF`.
+  A search for an ELPA library is carried out, and the option set
+  to `ON` if found.
 
 The ELPA library must be pre-compiled, and it will be found if its root
 installation directory is in `CMAKE_PREFIX_PATH`.  See
 `Config/cmake/Modules/FindCustomElpa.cmake` for further details if problems
 arise, particularly with older versions of ELPA.
 
+Note that if an external ELPA library is not available, Siesta can
+still use its native ELPA interface through the built-in ELPA library
+in ELSI (see below). This is automatically set by the build system if
+ELSI support is configured (which is the default).
 
-#### ELSI (recommended)
+#### ELSI (recommended, used by default)
 
 [ELSI](https://wordpress.elsi-interchange.org/) is a library of
 electronic-structure solvers, offering a unified interface. 
 
 - `SIESTA_WITH_ELSI=ON|OFF` to enable, disable support respectively.
-  Defaults to `OFF`.
+  Defaults to `ON`.
 
-The ELSI library interface must be pre-compiled, and
-it will be found if its root installation directory is in `CMAKE_PREFIX_PATH`.
+The ELSI library interface is now by default compiled on-the-fly. The
+source can be downloaded automatically, or it can reside in a
+submodule (instantiated in the External/ELSI-project/elsi_interface
+directory). The submodule and the automatic download use a forked
+ELSI repository with minor changes to support sub-project operation.
+These changes will be sent upstream soon.
 
-The default route is actually to use pkg-config to search for
-the appropriate libraries, as the .pc file can be more complete than
-the cmake package file. If this is not desired, set
-`-DSEARCH_ELSI_PKGCONF=OFF`
+The compilation options are controlled by the following variables
+(default values are in parenthesis):
+
+   - `SIESTA_WITH_ELSI_PEXSI`: Enable PEXSI support in ELSI (OFF)
+   
+   - `ELSI_WITH_GPU`: Enable GPU support in ELSI (OFF)
+   
+   - `ELSI_WITH_EXTERNAL_ELPA`: Use an external ELPA library in ELSI.
+      (ON if an ELPA library is available. Highly recommended)
+      
+   - `ELSI_WITH_ELPA2024`: Use ELPA 2024 (NOT recommended, OFF).
+   
+   - `ELSI_WITH_TESTS`: Compile (Fortran) tests in ELSI (ON)
+   
+   - `ELSI_Fortran_FLAGS`,`ELSI_C_FLAGS`, `ELSI_CXX_FLAGS`: Compiler
+      flags for ELSI compilation. Their values are passed directly to the
+      `CMAKE_<LANG>_FLAGS_<CONFIG>` set of variables for the duration
+      of the compìlation of the ELSI subproject. If the top-level CMAKE_BUILD_TYPE
+      is not set for any reason, a custom ELSI config type is created.
+
+Note that if an external ELPA library is not available, Siesta can
+still use its native ELPA interface (usually requested with SIESTA_WITH_ELPA)
+through the built-in ELPA library in ELSI. This is automatically set by
+the build system.
+
+GPU support in ELSI can come from an external ELPA library (which can
+be compiled for an appropriate GPU architecture, i.e. nvidia, amd, etc)
+or from the built-in ELPA library (in this case only Nvidia cards with CUDA
+are supported). This is controlled by the `ELSI_WITH_GPU`
+variable. Additionally, the following variables are relevant:
+
+   - `CMAKE_CUDA_ARCHITECTURES`: Default `80` (A100 class)
+   - `CMAKE_CUDA_FLAGS`  (default `-arch=sm_${CMAKE_CUDA_ARCHITECTURES} -O3 -std=c++11`)
+   
+
+For advanced users only: A precompiled ELSI library can be used if the
+`ELSI_ALLOW_PRECOMPILED` variable is set to `ON`.  The library will be
+found if its root installation directory is in `CMAKE_PREFIX_PATH`.
+Note that pre-compiled libraries do not in general provide mechanisms
+for the easy discovery of information about their capabilities
+(i.e. external ELPA library, GPU support). Extra variables might have
+to be set from the command line in this case:
+
+- ELSI_HAS_EXTERNAL_ELPA
+- ELSI_ELPA_HAS_GPU_SUPPORT
+- ELSI_ELPA_GPU_STRING
+- ELSI_ELPA_REAL_GPU_KERNEL
+- ELSI_ELPA_COMPLEX_GPU_KERNEL
+- SIESTA_ELPA_HAS_GPU_SUPPORT
+
+The use of pre-compiled libraries is discouraged for this reason.
+On-the-fly compilation is preferred for its flexibility.
 
 #### PEXSI (native interface)
+
+Note: This might be mildly outdated regarding build options. In general,
+the PEXSI subsystem of ELSI is to be preferred.
 
 The Pole EXpansion and Selected Inversion (PEXSI) method evaluates
 certain selected elements of matrix functions, e.g., the Fermi-Dirac
