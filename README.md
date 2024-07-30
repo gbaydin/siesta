@@ -19,7 +19,7 @@
 
 [![GitLab Release](https://img.shields.io/gitlab/v/release/siesta-project%2Fsiesta?logo=gitlab)](https://gitlab.com/siesta-project/siesta/-/releases)
 [![GitLab last commit](https://badgen.net/gitlab/last-commit/siesta-project/siesta/)](https://gitlab.com/siesta-project/siesta/-/commits)
-[![License](https://badgen.net/gitlab/license/siesta-project/siesta?label=License)](https://gitlab.com/siesta-project/siesta/-/blob/master/COPYING)
+[![License](https://badgen.net/gitlab/license/siesta-project/siesta?label=License)](https://gitlab.com/siesta-project/siesta/-/blob/dev/COPYING)
 
 [![Install SIESTA using conda](https://img.shields.io/conda/v/conda-forge/siesta)](https://anaconda.org/conda-forge/siesta)
 [![Conda Downloads](https://anaconda.org/conda-forge/siesta/badges/downloads.svg)](https://anaconda.org/conda-forge/siesta)
@@ -51,6 +51,6 @@ and more when deployed **in supercomputers**.
 - **PDF manuals**: https://siesta-project.org/SIESTA_MATERIAL/Docs/Manuals/manuals.html
 - **Compatible pseudopotentials**: http://www.pseudo-dojo.org/
 - **Dev and versions guide**: https://gitlab.com/siesta-project/siesta/-/wikis/Guide-to-Siesta-versions
-- **Issues/bugs**: https://gitlab.com/siesta-project/siesta/-/issues (see [guidelines](https://gitlab.com/siesta-project/siesta/-/blob/master/Docs/REPORTING_BUGS?ref_type=heads))
+- **Issues/bugs**: https://gitlab.com/siesta-project/siesta/-/issues (see [guidelines](https://gitlab.com/siesta-project/siesta/-/blob/dev/Docs/REPORTING_BUGS?ref_type=heads))
 
 **TranSiesta** is now part of the SIESTA executable, see the documentation for details.
