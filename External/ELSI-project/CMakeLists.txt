@@ -1,17 +1,24 @@
 
 list(APPEND CMAKE_MESSAGE_CONTEXT elsi)
 
-include(search_for_elsi)
+if(ELSI_ALLOW_PRECOMPILED)
 
-if (ELSI_FOUND)
-  if (ELSI_WITH_PEXSI AND (NOT ELSI_HAS_PEXSI))
-    message(STATUS "** Warning: Installed ELSI library does not have PEXSI")
-    message(STATUS "** Warning: Falling back to compiling it from sub-project.")
-    set(ELSI_FOUND FALSE)
-  else()
-    list(POP_BACK CMAKE_MESSAGE_CONTEXT)
-    return()
+  message(STATUS " ** Searching for pre-compiled ELSI library...")
+  include(search_for_elsi)
+
+  if (ELSI_FOUND)
+    message(STATUS " ** ... found. Note that features available might vary")
+
+    if (ELSI_WITH_PEXSI AND (NOT ELSI_HAS_PEXSI)
+      message(STATUS "** Warning: Installed ELSI library does not have PEXSI")
+      message(STATUS "** Warning: Falling back to compiling it from sub-project.")
+      set(ELSI_FOUND FALSE)
+    else()
+      list(POP_BACK CMAKE_MESSAGE_CONTEXT)
+      return()
+    endif()
   endif()
+
 endif()
 
 # -- Use ELSI as a sub-project
