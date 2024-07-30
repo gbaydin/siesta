@@ -45,8 +45,23 @@ option(ELSI_WITH_TESTS "Compile (Fortran) tests in ELSI" TRUE)
 option(ELSI_WITH_C_TESTS "Compile (C) tests in ELSI" FALSE)
 option(ELSI_INSTALL_PKGCONFIG_FILE "Install pkgconfig file" FALSE)
 
+# The ELSI subproject will also honor the variables for compiler options:
+#
+#  ELSI_Fortran_FLAGS
+#  ELSI_C_FLAGS
+#  ELSI_CXX_FLAGS
+#
+#  which will be inserted in the CMAKE_Lang_FLAGS_CONFIG variables, where
+#  CONFIG is the (uppercase) value of CMAKE_BUILD_CONFIG.
+#  (or the custom ELSI_CUSTOM if the build configuration is not defined)
 
-# Variables for subproject:
+# For GPU (currently only CUDA), the variables honored are:
+#
+# CMAKE_CUDA_ARCHITECTURES   (defaults to 80 (A100 class))
+# CMAKE_CUDA_FLAGS           (see default below)
+#
+
+# Setting variables for ELSI subproject:
 
 # So that we do not need to use the MPI compilers
 # If this feature ever stops working, we can enable the following
@@ -109,6 +124,8 @@ if(ELSI_WITH_EXTERNAL_ELPA)
   endif()
 endif()
 
+# Logic for GPU support
+
 if(ELSI_HAS_EXTERNAL_ELPA)
   if(ELPA_HAS_GPU_SUPPORT)
     message(STATUS "External ELPA library in use has GPU support (${ELPA_GPU_STRING})")
@@ -118,42 +135,48 @@ if(ELSI_HAS_EXTERNAL_ELPA)
     set(ELSI_ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL})
   else()
     message(STATUS "External ELPA library in use has NO GPU support")
+    # We could also error out here
+    if(ELSI_WITH_GPU)
+      message(WARNING "External ELPA library in use for ELSI has NO GPU support")
+    endif()
   endif()
-else(ELSI_HAS_EXTERNAL_ELPA)
+else()
   if(NOT ELSI_WITH_GPU)
     set(ELSI_ELPA_HAS_GPU_SUPPORT FALSE)
     set(ELSI_ELPA_GPU_STRING "no-gpu")
     set(ELSI_ELPA_REAL_GPU_KERNEL -1)
     set(ELSI_ELPA_COMPLEX_GPU_KERNEL -1)
-  endif()
-endif()
-
-if(ELSI_WITH_GPU)
-  if(ELSI_HAS_EXTERNAL_ELPA)
-    if(NOT ELPA_HAS_GPU_SUPPORT)
-      message(WARNING "External ELPA library in use for ELSI has NO GPU support")
-    endif()
-  else(ELSI_HAS_EXTERNAL_ELPA)
+  elseif(ELSI_WITH_GPU)
+    # We will compile ELSI with GPU support. Currently, only CUDA
     set(USE_GPU_CUDA ON)
-    set(CMAKE_CUDA_ARCHITECTURES 80)  # FIXME: Enable to be configured
-    set(CMAKE_CUDA_FLAGS "-arch=sm_${CMAKE_CUDA_ARCHITECTURES} -O3 -std=c++11")
+
+    if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+      set(CMAKE_CUDA_ARCHITECTURES 80)
+    endif()
+    message(STATUS "CMAKE_CUDA_ARCHITECTURES: ${CMAKE_CUDA_ARCHITECTURES}")
+
+    if(NOT DEFINED CMAKE_CUDA_FLAGS)
+      set(CMAKE_CUDA_FLAGS "-arch=sm_${CMAKE_CUDA_ARCHITECTURES} -O3 -std=c++11")
+    endif()
+    message(STATUS "CMAKE_CUDA_FLAGS: ${CMAKE_CUDA_FLAGS}")
+
     find_package(CUDAToolkit REQUIRED)
     list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cublasLt CUDA::cublas CUDA::cudart)
     if(ELSI_WITH_ELPA2024)
       list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cusolver)
       set(ELSI_ELPA_GPU_STRING "nvidia-gpu")
-      message(STATUS "Using ELPA2024 within ELSI with GPU support")
+      message(STATUS "Using ELPA2024 within ELSI with GPU support --- NOT recommended")
     else()
       set(ELSI_ELPA_GPU_STRING "gpu")
       message(STATUS "Using ELPA2020 within ELSI with GPU support")
     endif()
-    message("CMAKE_CUDA_FLAGS: ${CMAKE_CUDA_FLAGS}")
+
     set(ELSI_HAS_CUDA ON)
-    set(ELSI_ELPA_HAS_GPU_SUPPORT TRUE)  # Should we also set ELPA_HAS_GPU_SUPPORT?
+    set(ELSI_ELPA_HAS_GPU_SUPPORT TRUE)
     set(ELSI_ELPA_REAL_GPU_KERNEL "ELPA_2STAGE_REAL_GPU")
     set(ELSI_ELPA_COMPLEX_GPU_KERNEL "ELPA_2STAGE_COMPLEX_GPU")
     message(STATUS "ELSI_ELPA_HAS_GPU_SUPPORT: ${ELSI_ELPA_HAS_GPU_SUPPORT}")
-  endif(ELSI_HAS_EXTERNAL_ELPA)
+  endif()
 endif()
 
 message(STATUS " ** External targets passed to ELSI:")
@@ -169,7 +192,7 @@ include(FetchContent)
 
 if(EXISTS "${PROJECT_SOURCE_DIR}/External/ELSI-project/elsi_interface/CMakeLists.txt")
   set(FETCHCONTENT_SOURCE_DIR_ELSI "${PROJECT_SOURCE_DIR}/External/ELSI-project/elsi_interface")
-  message(STATUS "... Configuring ELSI sources in ${PROJECT_SOURCE_DIR}/External/ELSI-project/elsi_interface")
+  message(STATUS "... Configuring existing ELSI sources in ${PROJECT_SOURCE_DIR}/External/ELSI-project/elsi_interface")
 else()
   message(STATUS "... Fetching ELSI sources from Git repository")
 endif()
