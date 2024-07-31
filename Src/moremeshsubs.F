@@ -25,6 +25,7 @@ C
       use parallel,  only : node, Nodes, ProcessorY
       use sys,       only : die
       use alloc,     only : re_alloc, de_alloc
+      use fdf
 #ifdef MPI
       use mpi_siesta
 #endif
@@ -2733,7 +2734,9 @@ C     distribution and the previous ones.
       call reBox%FREE( )
       call wlBox%FREE( )
       call timer( 'BuildDISTR', 2 )
-      call timer( 'BuildDISTR', 3 )
+      if (fdf_get("mesh-comm-timings",.false.)) then
+         call timer( 'BuildDISTR', 3 )
+      endif
       end subroutine  buildDataDistr
 
 C ==================================================================
@@ -2847,7 +2850,9 @@ C     Local variables
       call de_alloc( src, 'src', moduName )
       call de_alloc( dst, 'dst', moduName )
       call timer( "meshCom-Ca", 2 )
-      call timer( "meshCom-Ca", 3 )
+      if (fdf_get("mesh-comm-timings",.false.)) then
+         call timer( "meshCom-Ca", 3 )
+      endif
 !--------------------------------------------------------------------------- END
       end subroutine compMeshComm
 
