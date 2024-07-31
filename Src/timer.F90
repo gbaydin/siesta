@@ -28,6 +28,7 @@ module timer_options
  logical, public :: use_walltime 
  logical, public :: use_parallel_timer = .false.
  logical, public :: time_mpi_calls
+ logical, public :: use_inbalance = .false.
 end module timer_options
 
 recursive subroutine timer( prog, iOpt )
@@ -157,3 +158,10 @@ function use_walltime_in_timer()
   logical :: use_walltime_in_timer
   use_walltime_in_timer = use_walltime
 end function use_walltime_in_timer
+
+function use_inbalance_in_timer_report()
+  use timer_options, only: use_inbalance
+
+  logical :: use_inbalance_in_timer_report
+  use_inbalance_in_timer_report = use_inbalance
+end function use_inbalance_in_timer_report

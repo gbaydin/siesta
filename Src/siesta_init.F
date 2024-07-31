@@ -25,6 +25,7 @@
       use timer_options,      only: use_tree_timer, use_parallel_timer
       use timer_options,      only: time_mpi_calls
       use timer_options,      only: use_walltime
+      use timer_options,      only: use_inbalance
       use sparse_matrices,    only: dm_history
       use class_Fstack_Pair_Geometry_dSpData2D, only: new, max_size
       use siesta_geom
@@ -317,6 +318,9 @@ C     Initialise MPI and set processor number
          use_tree_timer = fdf_get('UseTreeTimer', .true.)
       endif
       use_walltime = fdf_get('use-walltime', use_tree_timer)
+      ! Whether to print min/ave/max timings across MPI processes
+      ! in certain sections
+      use_inbalance = fdf_get('timer-use-inbalance', .false.)
 
 !     Start time counter
 !     Note new placement of this first use, so that
