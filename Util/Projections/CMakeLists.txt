@@ -1,7 +1,9 @@
-add_executable( orbmol_proj orbmol_proj.f90)
+siesta_add_executable(${PROJECT_NAME}.orbmol_proj orbmol_proj.f90)
 
-install(
-  TARGETS orbmol_proj
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.orbmol_proj
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 

@@ -10,12 +10,27 @@
 #
 #    cmake ......  -DFortran_FLAGS=" -g -O0"  -DCMAKE_BUILD_TYPE=None
 #
+# For development purposes there are these additional flags which will be added
+# to all libraries (and executables) as dependencies.
+#
+#   ... -DSIESTA_LINKER_FLAGS_PRE
+#   ... -DSIESTA_LINKER_FLAGS_POST
+#   ... -DSIESTA_LINKER_FLAGS
+#
 #  The default flags in Fortran_FLAGS are those passed to the compiler as FFLAGS from
 #  the environment.
 #
 #  Toolchain files, or .cmake files processed with -C  might also be useful for this.
 #
 include(CheckFortranCompilerFlag)
+
+# Define linker flags used for the executables
+set(SIESTA_LINKER_FLAGS_PRE "" CACHE STRING
+  "User defined linker flags prepended to the linker line")
+set(SIESTA_LINKER_FLAGS_POST "" CACHE STRING
+  "User defined linker flags appended to the linker line")
+set(SIESTA_LINKER_FLAGS "" CACHE STRING
+  "User defined linker flags appended to the linker line (short for SIESTA_LINKER_FLAGS_POST)")
 
 
 message(STATUS "Using ${CMAKE_Fortran_COMPILER_ID} compiler")
@@ -28,6 +43,7 @@ elseif(CMAKE_Fortran_COMPILER_ID MATCHES GNU)
 else()
   set(_toolchain "generic")
 endif()
+
 
 set(SIESTA_TOOLCHAIN "${_toolchain}"
   CACHE STRING
@@ -104,8 +120,28 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES GNU)
   endif()
 endif()
 
+if(CMAKE_Fortran_COMPILER_ID MATCHES NVHPC)
+  message(STATUS "Adding flags and disabling MPI interfaces for NVHPC compiler...")
+  set(SIESTA_WITH_NO_MPI_INTERFACES ON CACHE BOOL "remove legacy MPI interfaces")
+
+  # This is needed so that nvfortran does not interpret "\" in strings as
+  # an escape character (mostly for DFTD3).
+  set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -Mbackslash")
+endif()
+
 # For tagging in version-info.inc
 #
 string(TOUPPER ${CMAKE_BUILD_TYPE} _buildtype_upper)
-set(Fortran_FLAGS_CURRENT ${CMAKE_Fortran_FLAGS}
-                          ${CMAKE_Fortran_FLAGS_${_buildtype_upper}})
+set(Fortran_FLAGS_CURRENT
+  ${CMAKE_Fortran_FLAGS}
+  ${CMAKE_Fortran_FLAGS_${_buildtype_upper}}
+  )
+
+# A final check for RPATH stuff
+# When requesting the link path to be used as an RPATH
+# it will automatically add the install-libdir to the rpath
+if( CMAKE_INSTALL_RPATH_USE_LINK_PATH AND CMAKE_INSTALL_PREFIX )
+  message(STATUS "Prepending CMAKE_INSTALL_PREFIX/CMAKE_INSTALL_LIBDIR to CMAKE_INSTALL_RPATH")
+  list(PREPEND CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}")
+endif()
+

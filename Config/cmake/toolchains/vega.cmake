@@ -14,7 +14,7 @@
 #
 # OpenBLAS is threaded, so use OpenMP, but set OMP_NUM_THREADS to 1 in most cases.
 #
-set(WITH_OPENMP "ON" CACHE BOOL "with OpenMP")
+set(SIESTA_WITH_OPENMP "ON" CACHE BOOL "with OpenMP")
 #
 # To compile ELPA with GPU support, use the following shell script (remove '#-- ')
 #
@@ -38,7 +38,7 @@ set(WITH_OPENMP "ON" CACHE BOOL "with OpenMP")
 #--              --enable-c-tests=no --disable-avx512 --prefix=$HOME/lib/elpa
 # -------
 #
-set(WITH_ELPA "ON" CACHE BOOL "with ELPA")
+set(SIESTA_WITH_ELPA "ON" CACHE BOOL "with ELPA")
 
 set(LAPACK_LIBRARY
       "-L /cvmfs/sling.si/modules/el7/software/OpenBLAS/0.3.12-GCC-10.2.0/lib -lopenblas -lpthread -lm -ldl"

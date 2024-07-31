@@ -35,32 +35,33 @@ list(
    ${top_srcdir}/nag.f
 )
 
-add_executable(
-   tshs2tshs
+siesta_add_executable(${PROJECT_NAME}.tshs2tshs
    ${sources}
 )
 
-install(
-  TARGETS tshs2tshs
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
 
 target_link_libraries(
-  tshs2tshs
+  ${PROJECT_NAME}.tshs2tshs
   PRIVATE
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
-  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
-  "$<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>"
-  "$<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libfdict>"
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  "$<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>"
+  "$<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libfdict>"
  )
 
 target_compile_definitions(
-  tshs2tshs
+  ${PROJECT_NAME}.tshs2tshs
   PRIVATE
-  "$<$<BOOL:${WITH_NETCDF}>:CDF>"
-  "$<$<BOOL:${WITH_NCDF}>:NCDF>"
-  "$<$<BOOL:${WITH_NCDF}>:NCDF_4>"
-  "$<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>"
+  "$<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>"
+  "$<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF>"
+  "$<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF_4>"
+  "$<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>"
 )
 
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.tshs2tshs
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

@@ -54,7 +54,7 @@ unset(CMAKE_REQUIRED_LIBRARIES)
 
 
 # Scalapack features
-if(WITH_MPI)
+if(SIESTA_WITH_MPI)
   # Also check ScaLAPACK for MRRR
 
   # Odly enough adding LAPACK::LAPACK here will mess up the linking order
@@ -70,6 +70,6 @@ else()
 
   set(HAS_MRRR ${LAPACK_HAS_MRRR} CACHE BOOL "MRRR routines available")
 
-endif(WITH_MPI)
+endif(SIESTA_WITH_MPI)
 
 list(POP_BACK CMAKE_MESSAGE_INDENT)

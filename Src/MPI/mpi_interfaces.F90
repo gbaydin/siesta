@@ -33,7 +33,8 @@
         USE MPI__character_V  
         USE MPI__character_S
 
-        include "V_S.uses"
+        include "V_S_integer.uses"
+        include "V_S_real.uses"
 
 !       ... these are for two different-rank <choice> arguments ...
 
@@ -42,7 +43,8 @@
         USE MPI__character_VS 
         USE MPI__character_SV
 
-        include "VS.uses"
+        include "VS_integer.uses"
+        include "VS_real.uses"
 
 !       ... this is for *ALL* combinations of type/rank of SENDRECV ...
 !       USE MPI__sendrecv

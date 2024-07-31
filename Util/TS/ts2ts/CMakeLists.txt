@@ -11,13 +11,17 @@ list(APPEND sources
    ${top_srcdir}/m_io.f
 )
 
-add_executable(ts2ts ${sources})
-target_link_libraries(ts2ts
+siesta_add_executable(${PROJECT_NAME}.ts2ts ${sources})
+target_link_libraries(${PROJECT_NAME}.ts2ts
   PRIVATE
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
 	libfdf::libfdf
 )
 
-install(TARGETS ts2ts
-        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.ts2ts
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

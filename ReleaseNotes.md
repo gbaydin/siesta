@@ -17,9 +17,73 @@ grouped under headings representing past (and upcoming) releases.
 
 # 5.0.X versions
 
+### 5.0.1 (2024-06-25) Bugfix Release
 
-### Changes
+* Further improvements to the cmake infrastructure:
+  * Enabled compatibility with shared projects (Note that building SIESTA as a
+    shared library is not compatible with FLOOK yet).
+  * Enabled manual integer and real kind especification for MPI interfaces.
+  * Fixed libhsx name (previously "liblibhsx").
+  * Fixed Scalapack/MPI priorities, now CMake will not look for Scalapack if a
+    serial compilation was asked for.
 
+* Added detection of missing valence PAO:
+  * When users fail to provide a valence orbital in the PAO.Basis block that
+    should be occupied, SIESTA will print an error.
+  * If the shell is empty, SIESTA will print a warning and populate the existing
+    orbitals accordingly.
+  * This also includes checks for the presence of semicore states that might be
+    required by the pseudopotential.
+
+* Fixed the fallback mechanism for polarization orbital generation when extra
+  semicore states are present ("pol_ptr not associated" error).
+
+* Further fixes for CODATA standardization in Wannier-related routines.
+
+* Added clarifications on Spin magnetic moment definition and units.
+
+* Added further clarifications on backwards compatibility for basis set
+  generation defaults.
+
+* Fixed TSHS version determination errors with certain compilers.
+
+* Increased robustness for ION file read, without relying on iostat to see
+  if some piece of information is present in the file.
+
+* Fixed SiestaAsSubroutine examples and updated test scripts.
+
+* Removed E_bs debug printing.
+
+* Fixed involuntary printing of the output EPSIMG file.
+
+### 5.0.0 (2024-05-18) Feature Release
+
+* Use new, prefixed, names for the CMake options and variables, e.g.
+  SIESTA_WITH_MPI instead of WITH_MPI.  Old-style variables
+  **are not accepted** by default.
+
+* Enabled custom linker flags:
+
+    SIESTA_LINKER_FLAGS_PRE
+    SIESTA_LINKER_FLAGS_POST
+    SIESTA_LINKER_FLAGS (same as the above flag)
+
+  These may be used to pass additional flags to the linker stage of the
+  binaries (currently required for Metis and MUMPS support).
+
+  They can be used together with a new scheme that wraps the definition
+  of targets and their dependencies.
+
+  Some target names are now prefixed with SIESTA_, and some other variables
+  are also prefixed.
+
+  Improvements in CMake messages and summary information.
+
+* Corrected an issue where the XV files were not read when only UseSaveData
+  was set, #361
+
+* Correct an issue that resulted in slightly inaccurate Mulliken
+  overlap populations.
 
 * Bring more up-to-date the interface to the CheSS library (experimental).
 
@@ -68,7 +132,7 @@ grouped under headings representing past (and upcoming) releases.
 
 * Bring the stand-alone PEXSI interface up to date with versions 2.X of the PEXSI library.
 
-* Removed legacy makefile-based building system. CMake can be used for configuration and building.
+* Removed legacy makefile-based building system. CMake (>=3.20) can be used for configuration and building.
 
 * New "wrapper-library" interface to Wannier90, allowing Siesta to drive Wannier90 on-the-fly
   instead of using the customary workflow of preparing the inputs, running Wannier90, and re-running

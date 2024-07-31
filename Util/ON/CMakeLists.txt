@@ -1,7 +1,13 @@
-if (WITH_NETCDF)
+if (SIESTA_WITH_NETCDF)
 
-  add_executable( lwf2cdf lwf2cdf.F90 )
-  install(TARGETS lwf2cdf  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+  siesta_add_executable(${PROJECT_NAME}.lwf2cdf lwf2cdf.F90 )
+
+  if( SIESTA_INSTALL )
+    install(
+      TARGETS ${PROJECT_NAME}.lwf2cdf
+      RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+      )
+  endif()
 
 endif()
 

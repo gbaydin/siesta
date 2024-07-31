@@ -149,39 +149,40 @@ list(
 
 )
 
-add_executable(
-   tscontour
+siesta_add_executable(${PROJECT_NAME}.tscontour
    ${sources}
+  NAMESPACE_TARGET tscontour
 )
 
-install(
-  TARGETS tscontour
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
 
-#
- target_link_libraries(
-  tscontour
+target_link_libraries(
+  ${PROJECT_NAME}.tscontour
   PRIVATE
-  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
-  "$<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>"
-  "$<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libfdict>"
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
+  "$<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>"
+  "$<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libfdict>"
    LAPACK::LAPACK
- )
-
-target_compile_definitions(
-  tscontour
-  PRIVATE
-  "$<$<BOOL:${WITH_NETCDF}>:CDF>"
-  "$<$<BOOL:${WITH_NCDF}>:NCDF>"
-  "$<$<BOOL:${WITH_NCDF}>:NCDF_4>"
-  "$<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>"
 )
 
+target_compile_definitions(
+  ${PROJECT_NAME}.tscontour
+  PRIVATE
+  "$<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>"
+  "$<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF>"
+  "$<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF_4>"
+  "$<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>"
+)
+
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.tscontour
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
