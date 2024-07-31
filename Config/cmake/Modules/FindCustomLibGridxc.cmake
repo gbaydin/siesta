@@ -63,8 +63,8 @@ set(_libgridxc_stub [=[
   ]=])
 
 # First parse some options as passed to the Siesta compilation
-if (WITH_MPI)
-  if (WITH_GRID_SP)
+if (SIESTA_WITH_MPI)
+  if (SIESTA_WITH_GRID_SP)
     set(pkg_configs "gridxc_multi libgridxc_sp_mpi>=${min_version}")
     #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_sp_mpi>=${min_version})
   else()
@@ -72,7 +72,7 @@ if (WITH_MPI)
     #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_dp_mpi>=${min_version})
   endif()
 else()
-  if (WITH_GRID_SP)
+  if (SIESTA_WITH_GRID_SP)
     set(pkg_configs "gridxc_multi libgridxc_sp>=${min_version}")
     #pkg_check_modules(gridxc_multi IMPORTED_TARGET GLOBAL libgridxc_sp>=${min_version})
   else()
@@ -87,6 +87,12 @@ list(APPEND "gridxc libgridxc>=${min_version}")
 
 # Required flag is from outside
 # This should locate some libgridxc and provide the proper target libgridxc::libgridxc
+
+# Inject code just before the 'project()' call for libgridxc to set its variables,
+# in case it is compiled on-the-fly ('fetch' or 'source' methods)
+#
+set(CMAKE_PROJECT_libgridxc_INCLUDE_BEFORE "${PROJECT_SOURCE_DIR}/External/Options/options_libgridxc.cmake")
+
 Siesta_find_package(${_name}
   REQUIRED
   MIN_VERSION ${_min_version}
@@ -117,7 +123,7 @@ if( "${${_name}_FOUND_METHOD}" STREQUAL "cmake" OR
     "${${_name}_FOUND_METHOD}" STREQUAL "pkgconf")
 
 # Check libxc support (if requested!)
-if (WITH_LIBXC)
+if (SIESTA_WITH_LIBXC)
 
   message(CHECK_START "... checking for libxc support")
   list(APPEND CMAKE_MESSAGE_INDENT "  ")
@@ -148,7 +154,7 @@ if (WITH_LIBXC)
 
 endif()
 
-if (WITH_MPI)
+if (SIESTA_WITH_MPI)
 
   message(CHECK_START "... checking for MPI support")
   list(APPEND CMAKE_MESSAGE_INDENT "  ")
@@ -170,7 +176,7 @@ if (WITH_MPI)
 endif()
 
 
-if (WITH_GRID_SP)
+if (SIESTA_WITH_GRID_SP)
   message(CHECK_START "... checking for single precision")
   list(APPEND CMAKE_MESSAGE_INDENT "  ")
 

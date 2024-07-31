@@ -224,6 +224,9 @@ PRIVATE ! Nothing is declared public beyond this point
      function use_walltime_in_timer() result(use_walltime)
        logical :: use_walltime
      end function use_walltime_in_timer
+     function use_inbalance_in_timer_report() result(use_inbalance)
+       logical :: use_inbalance
+     end function use_inbalance_in_timer_report
   end interface
 
 ! Parameters
@@ -247,6 +250,7 @@ PRIVATE ! Nothing is declared public beyond this point
 
 ! Module variables and arrays
   logical, save :: use_walltime         ! wall-time or cpu-time?
+  logical, save :: use_inbalance        ! min/ave/max report for section
   real(dp),save :: minRepTime = 0.0_dp  ! Min reported CPU time fraction
   integer, save :: nProgs=0             ! Number of timed programs
   type(times_t), target, save:: progData(maxProgs) ! Holds data of timed progs
@@ -544,30 +548,35 @@ subroutine print_report( prog )   ! Write a report of counted times
 
   else ! (prog/='all')  =>  write only one prog's time (only in root node)
 
-    iProg = prog_index( prog, found )
-    if (.not.found) call die(errHead//'not found prog = '//trim(prog))
-    totalTime = progData(iProg)%lastTime
+     if (use_inbalance) then
+        ! This will print the minimum, average, and maximum
+        ! time of a given program section, across MPI processes
+        
+        iProg = prog_index( prog, found )
+        if (.not.found) call die(errHead//'not found prog = '//trim(prog))
+        totalTime = progData(iProg)%lastTime
 
 #ifdef MPI
-    call MPI_Gather( totalTime, 1, MPI_Double_Precision, &
-                     bc_times, 1, MPI_Double_Precision, 0, &
-                     MPI_Comm_World, MPIerror )
-    if (myNode==0) then
-      write(6,'(a,a10,a,3ES12.4)') 'timer(', prog,') : ', &
-        MINVAL(bc_times), SUM(bc_times)/nNodes, MAXVAL(bc_times)
-    endif
+        call MPI_Gather( totalTime, 1, MPI_Double_Precision, &
+             bc_times, 1, MPI_Double_Precision, 0, &
+             MPI_Comm_World, MPIerror )
+        if (myNode==0) then
+           write(6,'(a,a10,a,3ES12.4)') 'timer(', prog,') (min/ave/max) : ', &
+                MINVAL(bc_times), SUM(bc_times)/nNodes, MAXVAL(bc_times)
+        endif
 #endif
-#ifdef ORIG
-    if (myNode==0) then
-      ! Look for program name among those stored
-      iProg = prog_index( prog, found )
-      if (.not.found) call die(errHead//'not found prog = '//trim(prog))
-      ! Write times
-      write(6,'(a,a10,i6,f12.3,f7.2)') 'timer: Routine,Calls,Time,% = ', &
-        prog, progData(iProg)%nCalls, progData(iProg)%totTime, &
-        progData(iProg)%totTime/totalTime*100
-    endif ! (myNode==0)
-#endif
+     else
+        ! Traditional printout
+        if (myNode==0) then
+           ! Look for program name among those stored
+           iProg = prog_index( prog, found )
+           if (.not.found) call die(errHead//'not found prog = '//trim(prog))
+           ! Write times
+           write(6,'(a,a10,i6,f12.3,f7.2)') 'timer: Routine,Calls,Time,% = ', &
+                prog, progData(iProg)%nCalls, progData(iProg)%totTime, &
+                progData(iProg)%totTime/totalTime*100
+        endif ! (myNode==0)
+     endif
   end if ! (prog=='all')
 
 ! Exit point
@@ -674,6 +683,7 @@ end subroutine timer_get
 subroutine timer_init()   ! Initialize timing
 
   use_walltime = use_walltime_in_timer()
+  use_inbalance = use_inbalance_in_timer_report()
 
   call wall_time( wallTime0 )
   call current_time(time0)

@@ -1,3 +1,9 @@
+# Check if this directory is elligible for an install
+if( NOT FFTW_DOUBLE_LIB_FOUND )
+  message(WARNING "${CMAKE_CURRENT_SOURCE_DIR} will not be built for lack of FFTW support")
+  return()
+endif()
+
 set(top_srcdir "${PROJECT_SOURCE_DIR}/Src")
 set(grid_srcdir "${PROJECT_SOURCE_DIR}/Util/Grid")
 
@@ -83,24 +89,24 @@ list(
 
 )
 
-add_executable(
-   ol-stm
+siesta_add_executable(${PROJECT_NAME}.ol-stm
    ${sources}
 )
 
-install(
-  TARGETS ol-stm
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
-
 target_link_libraries(
-  ol-stm
+  ${PROJECT_NAME}.ol-stm
   PRIVATE
   libfdf::libfdf
   libpsml::libpsml
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
   FFTW::Double
  )
 
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.ol-stm
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

@@ -98,6 +98,7 @@ contains
     use mpi_siesta, only: MPI_Comm_World
 # ifdef SIESTA__ELPA
     use m_diag_option, only: algorithm, ELPA_1stage, ELPA_2stage
+    use m_diag_option, only: elpa_gpu_string
     use elpa, only: elpa_initialized, elpa_init, ELPA_OK
 # endif
 #endif
@@ -565,7 +566,7 @@ contains
           call elpa_check(info, 'setup')
 
           if (elpa_use_gpu) then
-             call ELPAt%set('nvidia-gpu', 1, info)
+             call ELPAt%set(trim(elpa_gpu_string), 1, info)
              call elpa_check(info, 'gpu set')
              if ( algorithm == ELPA_2stage ) then
                 call ELPAt%set("complex_kernel",ELPA_2STAGE_COMPLEX_GPU,info) 
@@ -1554,7 +1555,7 @@ contains
           call elpa_check(info, 'setup')
 
           if (elpa_use_gpu) then
-             call ELPAt%set('nvidia-gpu', 1, info)
+             call ELPAt%set(trim(elpa_gpu_string), 1, info)
              call elpa_check(info, 'gpu set')
              if ( algorithm == ELPA_2stage ) then
                 call ELPAt%set("real_kernel",ELPA_2STAGE_REAL_GPU,info) 

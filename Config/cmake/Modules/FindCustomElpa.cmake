@@ -33,7 +33,7 @@
 find_package(PkgConfig REQUIRED QUIET)
 
 message(CHECK_START "Searching for ELPA library")
-if( WITH_OPENMP )
+if( SIESTA_WITH_OPENMP )
   pkg_check_modules(ELPA elpa_openmp)
   if( NOT ELPA_FOUND )
     message(WARNING "ELPA could not locate elpa_openmp package, resorting to non-threaded version")
@@ -64,7 +64,8 @@ message(DEBUG "ELPA_FCFLAGS: ${ELPA_FCFLAGS}")
 #
 if(ELPA_FCFLAGS)
   message(STATUS "Fixing include directories from FCFLAGS")
-  string(REPLACE "-I" "" ELPA_Fortran_INCLUDE_DIRS ${ELPA_FCFLAGS}) 
+  list(FILTER ELPA_FCFLAGS INCLUDE REGEX "^-I" )
+  string(REPLACE "-I" "" ELPA_Fortran_INCLUDE_DIRS ${ELPA_FCFLAGS})
 else()
   message(STATUS "Adding include-directories manually")
   # TODO this should probably be a loop since there may be several include dir's
@@ -75,7 +76,7 @@ message(STATUS "ELPA Fortran search path to be used: ${ELPA_Fortran_INCLUDE_DIRS
 
 message(CHECK_PASS "found")
 
-# Manual adding the library
+# Manually adding the library
 add_library(Elpa::elpa INTERFACE IMPORTED)
 target_link_libraries(Elpa::elpa INTERFACE ${ELPA_LINK_LIBRARIES})
 target_include_directories(Elpa::elpa INTERFACE ${ELPA_Fortran_INCLUDE_DIRS})

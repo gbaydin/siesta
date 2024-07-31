@@ -66,6 +66,9 @@ contains
        write(6,'(/a)') '                           *********************** '
        write(6,'(a)')  '                           *  WELCOME TO SIESTA  * '
        write(6,'(a)')  '                           *********************** '
+       write(6,'(/a)') ' NOTE: Siesta V5 introduces some new defaults for basis-set generation'
+       write(6,'(a)')  ' NOTE: which might lead to slightly different numerical results.'
+       write(6,'(a/)') ' NOTE: Please see the manual for full details and compatibility measures.'
 
        ! Number of arguments provided in the command line.
        narg = command_argument_count()
@@ -259,7 +262,7 @@ contains
     use mpi_siesta
 #endif
     use parallel,     only: Node
-    use version_info, only: prversion
+    use siesta_version_info, only: siesta_print_version
     implicit none
 
     ! Arguments
@@ -405,7 +408,7 @@ contains
         ! If a version option is found,
         ! print version information...
         if (process_info) then
-          if (Node == 0) call prversion
+          if (Node == 0) call siesta_print_version
 
           ! ... and quietly end execution
           ! (do not call die to avoid the bye message)

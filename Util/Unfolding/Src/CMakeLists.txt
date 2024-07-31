@@ -2,7 +2,7 @@ set(top_srcdir "${PROJECT_SOURCE_DIR}/Src" )
 
 set(sources
   array.F90
-  ${CMAKE_SOURCE_DIR}/Util/HSX/hsx_m.f90
+  ${PROJECT_SOURCE_DIR}/Util/HSX/hsx_m.f90
   unfold.F90
   unfold_handlers_m.F90
 )
@@ -38,6 +38,7 @@ list(
   ${top_srcdir}/m_walltime.f90
   ${top_srcdir}/m_wallclock.f90
   ${top_srcdir}/diag_option.F90
+  ${PROJECT_BINARY_DIR}/Src/configured_values_m.F90
   ${top_srcdir}/diag.F90
   ${top_srcdir}/bloch_unfold.F90
   ${top_srcdir}/debugmpi.F
@@ -97,39 +98,44 @@ list(
   ${top_srcdir}/m_vee_integrals.F90 
 )
 
-add_executable(unfold "${sources}")
+siesta_add_executable(${PROJECT_NAME}.unfold
+    ${sources}
+  NAMESPACE_TARGET unfold
+  )
 
+# Putting the MPI dependency first seems to fix some issues (see Src/CMakeLists).
 target_link_libraries(
-  unfold
+  ${PROJECT_NAME}.unfold
   PRIVATE
-  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libunits
+  $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libunits
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
-  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
-  $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
-  $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
  )
 
-#get_target_property(out unfold LINK_LIBRARIES)
-#message(FATAL_ERROR "unfold ${WITH_MPI} ${WITH_ELPA} ${out}")
-target_compile_definitions(unfold
+target_compile_definitions(
+  ${PROJECT_NAME}.unfold
   PRIVATE
-  $<$<BOOL:${WITH_MPI}>:MPI>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:MPI>
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
-  $<$<BOOL:${HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
-  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
-  $<$<BOOL:${WITH_NETCDF}>:CDF>
+  $<$<BOOL:${LAPACK_HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
 )
 
 
-install(
-  TARGETS unfold
-  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.unfold
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    )
+endif()
