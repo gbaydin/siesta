@@ -103,6 +103,15 @@ siesta_add_executable(${PROJECT_NAME}.unfold
   NAMESPACE_TARGET unfold
   )
 
+# This seems to be necessary for Ninja, but only
+# when SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA is true...
+
+target_include_directories(
+  ${PROJECT_NAME}.unfold
+  PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}
+  )
+
 # Putting the MPI dependency first seems to fix some issues (see Src/CMakeLists).
 target_link_libraries(
   ${PROJECT_NAME}.unfold
