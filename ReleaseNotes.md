@@ -10,6 +10,8 @@ grouped under headings representing past (and upcoming) releases.
   available (in fully parallel mode). The non-collinear spin case is
   not yet supported.
 
+* Added new toolchain to fix Intel LLVM-based compilations (ifx).
+
 # 5.0.X versions
 
 ### 5.0.1 (2024-06-25) Bugfix Release
