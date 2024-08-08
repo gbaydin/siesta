@@ -32,6 +32,7 @@ include(GNUInstallDirs)
 
 # Include Siesta specific utility functions
 include(SiestaUtils)
+include(SiestaConda)
 siesta_util_ensure_out_of_source_build()
 
 if(PROJECT_IS_TOP_LEVEL)
