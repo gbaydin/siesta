@@ -34,7 +34,10 @@ set(SIESTA_LINKER_FLAGS "" CACHE STRING
 
 
 message(STATUS "Using ${CMAKE_Fortran_COMPILER_ID} compiler")
-if(CMAKE_Fortran_COMPILER_ID MATCHES Intel|IntelLLVM)
+if(CMAKE_Fortran_COMPILER_ID MATCHES IntelLLVM)
+  set(_toolchain "intelllvm")
+
+elseif(CMAKE_Fortran_COMPILER_ID MATCHES Intel)
   set(_toolchain "intel")
 
 elseif(CMAKE_Fortran_COMPILER_ID MATCHES GNU)
