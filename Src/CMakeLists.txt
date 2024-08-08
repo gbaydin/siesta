@@ -707,6 +707,7 @@ endif()
 # the maximum line length (132 characters) of Fortran 2003.
 # There is not check that the maximum number of continuation lines
 # (255 in Fortran 2003) is not exceeded.
+siesta_conda_fix(Fortran_FLAGS_CURRENT)
 siesta_get_multiline(LENGTH 128
   Fortran_FLAGS_CURRENT
   OUTPUT Fortran_FLAGS_CURRENT_multiline
@@ -721,6 +722,7 @@ get_target_property(
   COMPILE_DEFINITIONS
   )
 
+siesta_conda_fix(Fortran_PPFLAGS_CURRENT)
 siesta_get_multiline(LENGTH 128
   Fortran_PPFLAGS_CURRENT
   OUTPUT Fortran_PPFLAGS_CURRENT_multiline
