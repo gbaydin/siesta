@@ -63,7 +63,7 @@
         logical :: split_tail_norm
         logical :: fix_split_table
         logical :: new_split_code
-        
+
 !! --------
         character(len=1)     :: sym(0:4) = (/ 's','p','d','f','g' /)
         character(len=20)    :: global_label
@@ -1844,6 +1844,7 @@ C
 
         spp%there_is_core = .true.
 
+        Rcore=0.0_dp
         nrcore=0
         chcore(1)=0.d0
         do ir=nrval,2,-1
@@ -7570,7 +7571,7 @@ c    .              ,'        # scaleFactor(izeta=1,Nzeta)'
        split_table_raw(2) = split_table_raw(3)
        split_table_raw(1) = split_table_raw(2)
        split_table_raw(nrc) = split_table_raw(nrc-1)
-       
+
        if (fix_split_table) then
           jr = nrc - 20         ! heuristic
           rmin = rofi(jr)
@@ -7745,7 +7746,7 @@ c    .              ,'        # scaleFactor(izeta=1,Nzeta)'
       subroutine set_split_valence_options()
 
       logical :: old_defaults
-      
+
       old_defaults = fdf_boolean('PAO.SplitValence.Legacy',.false.)
 
       if (old_defaults) then
@@ -7761,7 +7762,7 @@ c    .              ,'        # scaleFactor(izeta=1,Nzeta)'
       else
          split_tail_norm=fdf_boolean('PAO.SplitTailNorm',.true.)
          if (split_tail_norm) write(6,"(a)") 'Using PAO.SplitTailNorm'
-         ! 
+         !
          ! Even if we do not use SplitTailNorm, set these options now
          fix_split_table= .true.
          new_split_code = .true.
