@@ -7,7 +7,7 @@ module qmmm_pcpot_m
    private
 contains
 
-  subroutine qmmm_pcpot( qmcell, ntpl, ntml, ntm, rhoatm )
+  subroutine qmmm_pcpot( qmcell, ntpl, ntml, ntm, rhoatm, compute_potential )
     !! Calculates the potential for a set of partial charges.
     !! This subroutine acts as an interface for the main methods of calculation.
     !
@@ -34,6 +34,8 @@ contains
       !! Unit cell vectors.
     real(dp)    , intent(in) :: rhoatm(ntpl)
       !! Atomic density matrix, used to fill the potential grid.
+    logical     , intent(in) :: compute_potential
+        !! Whether to compute the potential. If False, we just setup things.
 
     integer :: box_offset(3)
 #ifdef MPI
@@ -47,17 +49,19 @@ contains
       call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
 
     nullify( mm_charges%Vpc )
+    if ( compute_potential ) then
     call re_alloc( mm_charges%Vpc, 1, ntpl, 'Vpc', 'qmmm_pcpot' )
+    end if
 
     box_offset(:) = ( meshLim(1,:) -1 ) * nsm
 
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
       call pcpot_ewald( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
-                        ntpl, ntml, ntm, box_offset, rhoatm, mm_charges%Vpc )
+                        ntpl, ntml, ntm, box_offset, rhoatm, compute_potential, mm_charges%Vpc)
     case ( COULOMB_REAL_CUTOFF )
       call pcpot_direct( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
-                         ntpl, ntml, ntm, box_offset, rhoatm, mm_charges%Vpc )
+                         ntpl, ntml, ntm, box_offset, rhoatm, compute_potential, mm_charges%Vpc)
     case default
       call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction." )
@@ -69,7 +73,7 @@ contains
   end subroutine qmmm_pcpot
 
   subroutine pcpot_direct( na_mm, rmm, pc, qmcell, ntpl, ntml, ntm, box0, &
-                           Rho, Vpc )
+                           Rho, compute_potential, Vpc)
     !! Calculates the potential using a cut-off scheme.
     use precision     , only : dp, grid_p
     use qmmm_core     , only : density_rcut
@@ -95,12 +99,17 @@ contains
       !! Unit cell vectors.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
+    logical     , intent(in)  :: compute_potential
+      !! Whether to compute the potential. If False, we just setup things.
     real(grid_p), intent(out) :: Vpc(ntpl)
       !! Electrostatic potential for the QM region.
 
     character :: lattice_type
     integer   :: ix, iy, iz, iat, js, icrd, ivec, imesh, ix0, iy0, iz0
     real(dp)  :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3), kcell(3,3)
+
+    ! Do not compute the potential if we don't need it
+    if (.not. compute_potential) return
 
     Vpc(:) = 0.0_grid_p
 
@@ -172,7 +181,7 @@ contains
   end subroutine pcpot_direct
 
   subroutine pcpot_ewald( na_mm, rmm, pc, qmcell, ntpl, ntml, ntm, box0, &
-                          Rho, Vpc )
+                          Rho, compute_potential, Vpc )
     !! Calculates the potential using the Ewald summation method.
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp, grid_p
@@ -201,6 +210,8 @@ contains
       !! Unit cell vectors.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
+    logical     , intent(in)  :: compute_potential
+      !! Whether to compute the potential. If False, we just setup things.
     real(grid_p), intent(out) :: Vpc(ntpl)
       !! Electrostatic potential for the QM region.
 
@@ -214,9 +225,6 @@ contains
     real(dp), pointer   :: S_real(:), S_imag(:)
     real(dp), external  :: volcel
 
-    Vpc(:) = 0.0_grid_p
-    if ( num_mmvecs == 0 ) return
-
     rcut_rho_A = density_rcut()
     rcut_rho2  = rcut_rho_A * rcut_rho_A
 
@@ -229,6 +237,12 @@ contains
 
     call qmmm_ewald%set_kgrid( kcell, lattice_type )
     ntot(:) = qmmm_ewald%n_kbox
+
+    ! We have initialized the ewald grid, exit here if we don't need to compute the potential
+    if (.not. compute_potential) return
+
+    Vpc(:) = 0.0_grid_p
+    if ( num_mmvecs == 0 ) return
 
     nullify( S_real, S_imag )
     call re_alloc( S_real, 1, qmmm_ewald%n_kpoints, 'S_real', &

@@ -401,7 +401,8 @@ C     Create Rhoatm using UNIFORM distr, in sequential form
       !! Here rhoatm is only used as a check for which are the relevant
       !! density points.
       call timer( 'QMMM Potential', 1 )
-      call qmmm_pcpot( cell, ntpl, ntml, ntm, rhoatm )
+      call qmmm_pcpot( cell, ntpl, ntml, ntm, rhoatm, 
+     $   fdf_get('QMMM.ComputePotential', .true.) )
       call timer( 'QMMM Potential', 2 )
 
 C     Allocate Temporal array
@@ -1301,8 +1302,10 @@ C ----------------------------------------------------------------------
          write(*,debug_fmt) Node,'Poisson',sqrt(sum(Vaux(:)**2))
       end if
 
-      ! Adds QMMM partial charges-generated electrostatic potential.
-      call mm_charges%add_potential( ntpl, 1, Vaux )
+      if (fdf_get('QMMM.ComputePotential', .true.)) then
+        ! Adds QMMM partial charges-generated electrostatic potential.
+        call mm_charges%add_potential( ntpl, 1, Vaux )
+      endif
 
       ! Vscf is in the UNIFORM, sequential form, and only using
       ! the first spin index
@@ -1821,6 +1824,7 @@ C       Find contribution of neutral-atom potential
 
         if ( mm_charges%n > 0 ) then
           call timer( 'QMMM QM Forces', 1 )
+          if (fdf_get('QMMM.ComputePotential', .true.)) then
           ! Here we add the forces due to partial charge - atom core
           ! interactions.
           call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
@@ -1836,6 +1840,7 @@ C       Find contribution of neutral-atom potential
 
           ! Here we subtract the QMMM potential for forces calculation.
           call mm_charges%subtract_potential( ntpl, 1, Vaux )
+          endif ! if QMMM.ComputePotential
           call timer( 'QMMM QM Forces', 2 )
 
           !! Find forces contribution to the MM partial charges. This
