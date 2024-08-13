@@ -3,11 +3,12 @@ module qmmm_pcpot_m
    !! due to solvent molecules at each point of the mesh.
    implicit none
    public :: qmmm_pcpot
+   public :: qmmm_set_ewald_grid
 
    private
 contains
 
-  subroutine qmmm_pcpot( qmcell, ntpl, ntml, ntm, rhoatm, compute_potential )
+  subroutine qmmm_pcpot( qmcell, ntpl, ntml, ntm, rhoatm )
     !! Calculates the potential for a set of partial charges.
     !! This subroutine acts as an interface for the main methods of calculation.
     !
@@ -34,8 +35,6 @@ contains
       !! Unit cell vectors.
     real(dp)    , intent(in) :: rhoatm(ntpl)
       !! Atomic density matrix, used to fill the potential grid.
-    logical     , intent(in) :: compute_potential
-        !! Whether to compute the potential. If False, we just setup things.
 
     integer :: box_offset(3)
 #ifdef MPI
@@ -49,19 +48,17 @@ contains
       call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
 
     nullify( mm_charges%Vpc )
-    if ( compute_potential ) then
     call re_alloc( mm_charges%Vpc, 1, ntpl, 'Vpc', 'qmmm_pcpot' )
-    end if
 
     box_offset(:) = ( meshLim(1,:) -1 ) * nsm
 
     select case ( qmmm_coulomb_type() )
     case ( COULOMB_EWALD )
       call pcpot_ewald( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
-                        ntpl, ntml, ntm, box_offset, rhoatm, compute_potential, mm_charges%Vpc)
+                        ntpl, ntml, ntm, box_offset, rhoatm, mm_charges%Vpc)
     case ( COULOMB_REAL_CUTOFF )
       call pcpot_direct( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
-                         ntpl, ntml, ntm, box_offset, rhoatm, compute_potential, mm_charges%Vpc)
+                         ntpl, ntml, ntm, box_offset, rhoatm, mm_charges%Vpc)
     case default
       call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
       call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction." )
@@ -72,8 +69,27 @@ contains
 #endif
   end subroutine qmmm_pcpot
 
+  subroutine qmmm_set_ewald_grid( qmcell )
+    use precision   , only : dp
+    use qmmm_ewald_m, only : qmmm_ewald
+    use qmmm_helper , only : get_lattice_type
+
+    implicit none
+    real(dp), intent(in)  :: qmcell(3,3)
+      !! Unit cell vectors.
+    real(dp)  :: kcell(3,3)
+    character :: lattice_type
+
+    ! We calculate the reciprocal lattice vectors
+    lattice_type = get_lattice_type( qmcell )
+    call reclat( qmcell, kcell, 0 )
+
+    call qmmm_ewald%set_kgrid( kcell, lattice_type )
+  end subroutine qmmm_set_ewald_grid
+
+
   subroutine pcpot_direct( na_mm, rmm, pc, qmcell, ntpl, ntml, ntm, box0, &
-                           Rho, compute_potential, Vpc)
+                           Rho, Vpc)
     !! Calculates the potential using a cut-off scheme.
     use precision     , only : dp, grid_p
     use qmmm_core     , only : density_rcut
@@ -99,8 +115,6 @@ contains
       !! Unit cell vectors.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
-    logical     , intent(in)  :: compute_potential
-      !! Whether to compute the potential. If False, we just setup things.
     real(grid_p), intent(out) :: Vpc(ntpl)
       !! Electrostatic potential for the QM region.
 
@@ -108,11 +122,7 @@ contains
     integer   :: ix, iy, iz, iat, js, icrd, ivec, imesh, ix0, iy0, iz0
     real(dp)  :: ym, xm, zm, dist, rcut_rho2, rcut_rho_A, drij(3), kcell(3,3)
 
-    ! Do not compute the potential if we don't need it
-    if (.not. compute_potential) return
-
     Vpc(:) = 0.0_grid_p
-
     if ( num_mmvecs == 0 ) return
 
     rcut_rho_A = density_rcut()
@@ -181,7 +191,7 @@ contains
   end subroutine pcpot_direct
 
   subroutine pcpot_ewald( na_mm, rmm, pc, qmcell, ntpl, ntml, ntm, box0, &
-                          Rho, compute_potential, Vpc )
+                          Rho, Vpc )
     !! Calculates the potential using the Ewald summation method.
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp, grid_p
@@ -210,8 +220,6 @@ contains
       !! Unit cell vectors.
     real(grid_p), intent(in)  :: Rho(ntpl)
       !! Electron density in the grid.
-    logical     , intent(in)  :: compute_potential
-      !! Whether to compute the potential. If False, we just setup things.
     real(grid_p), intent(out) :: Vpc(ntpl)
       !! Electrostatic potential for the QM region.
 
@@ -235,12 +243,7 @@ contains
     lattice_type = get_lattice_type( qmcell )
     call reclat( qmcell, kcell, 0 )
 
-    call qmmm_ewald%set_kgrid( kcell, lattice_type )
     ntot(:) = qmmm_ewald%n_kbox
-
-    ! We have initialized the ewald grid, exit here if we don't need to compute the potential
-    if (.not. compute_potential) return
-
     Vpc(:) = 0.0_grid_p
     if ( num_mmvecs == 0 ) return
 

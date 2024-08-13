@@ -117,7 +117,9 @@
       use m_ts_options,   only : IsVolt, N_Elec, Elecs
       use m_ts_voltage,   only : ts_init_voltage
 
-      use qmmm_pcpot_m  , only : qmmm_pcpot
+      use qmmm_core     , only : QMMM_does_pcpot
+      use qmmm_pcpot_m  , only : qmmm_pcpot, qmmm_set_ewald_grid
+      use qmmm_structure, only : mm_charges
 
       implicit none
       integer, intent(in)     :: nspin, norb, iaorb(norb), iphorb(norb),
@@ -400,10 +402,13 @@ C     Create Rhoatm using UNIFORM distr, in sequential form
       !! Used when doing QM/MM calculations.
       !! Here rhoatm is only used as a check for which are the relevant
       !! density points.
-      call timer( 'QMMM Potential', 1 )
-      call qmmm_pcpot( cell, ntpl, ntml, ntm, rhoatm, 
-     $   fdf_get('QMMM.ComputePotential', .true.) )
-      call timer( 'QMMM Potential', 2 )
+      if ( mm_charges%n > 0 ) then
+        call timer( 'QMMM Potential', 1 )
+
+        if ( QMMM_does_pcpot() )
+     &    call qmmm_pcpot( cell, ntpl, ntml, ntm, rhoatm )
+        call timer( 'QMMM Potential', 2 )
+      endif
 
 C     Allocate Temporal array
       call re_alloc( Vscf, 1, ntpl, 1, 1, 'Vscf', 'dhscf_init' )
@@ -688,6 +693,7 @@ C     Modules
       use m_ts_options, only: IsVolt, Elecs, N_elec
       use m_ts_voltage, only: ts_voltage
       use m_ts_hartree, only: ts_hartree_fix
+      use qmmm_core      , only : QMMM_does_pcpot
       use qmmm_mmforces_m, only : qmmm_mmforces
       use qmmm_structure , only : mm_charges
 #ifdef SIESTA__ELSI
@@ -1302,7 +1308,7 @@ C ----------------------------------------------------------------------
          write(*,debug_fmt) Node,'Poisson',sqrt(sum(Vaux(:)**2))
       end if
 
-      if (fdf_get('QMMM.ComputePotential', .true.)) then
+      if ( QMMM_does_pcpot() ) then
         ! Adds QMMM partial charges-generated electrostatic potential.
         call mm_charges%add_potential( ntpl, 1, Vaux )
       endif
@@ -1824,23 +1830,23 @@ C       Find contribution of neutral-atom potential
 
         if ( mm_charges%n > 0 ) then
           call timer( 'QMMM QM Forces', 1 )
-          if (fdf_get('QMMM.ComputePotential', .true.)) then
-          ! Here we add the forces due to partial charge - atom core
-          ! interactions.
-          call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
-     &                TO_CLUSTER )
-          call reord( rhoatm, rhoatm, nml, nsm, TO_CLUSTER )
+          if ( QMMM_does_pcpot() ) then
+            ! Here we add the forces due to partial charge - atom core
+            ! interactions.
+            call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
+     &                  TO_CLUSTER )
+            call reord( rhoatm, rhoatm, nml, nsm, TO_CLUSTER )
 
-          call PcPotOnMesh( na, isa, ntpl, indxua, dvol, Drho, rhoatm,
-     &                      mm_charges%Vpc(:), DUext, fal )
+            call PcPotOnMesh( na, isa, ntpl, indxua, dvol, Drho, rhoatm,
+     &                        mm_charges%Vpc(:), DUext, fal )
 
-          call reord( rhoatm, rhoatm, nml, nsm, TO_SEQUENTIAL )
-          call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
-     &                TO_SEQUENTIAL )
+            call reord( rhoatm, rhoatm, nml, nsm, TO_SEQUENTIAL )
+            call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
+     &                  TO_SEQUENTIAL )
 
-          ! Here we subtract the QMMM potential for forces calculation.
-          call mm_charges%subtract_potential( ntpl, 1, Vaux )
-          endif ! if QMMM.ComputePotential
+            ! Here we subtract the QMMM potential for forces calculation.
+            call mm_charges%subtract_potential( ntpl, 1, Vaux )
+          endif
           call timer( 'QMMM QM Forces', 2 )
 
           !! Find forces contribution to the MM partial charges. This
