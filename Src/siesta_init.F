@@ -102,9 +102,9 @@
 
       use reinit_m, only: reinit, parse_command_line
       use runinfo_m, only: runinfo
-      use qmmm_core     , only: initialize_QMMM, doing_QMMM
-      use qmmm_interface, only: qmmm_get_qm_coords
-      use qmmm_structure, only: mm_charges
+      use QMMM_core     , only: QMMM_initialize, doing_QMMM
+      use QMMM_interface, only: QMMM_get_QM_coords
+      use QMMM_structure, only: mm_charges
       use siesta_version_info, only: siesta_print_version
 
       implicit none
@@ -709,11 +709,11 @@ C     Initialise MPI and set processor number
       call ts_init(spin%Grid,ucell,na_u,xa,lasto,no_u,inicoor,fincoor)
 
       ! Initialize QMMM module.
-      call initialize_QMMM( idyn == 11 )
+      call QMMM_initialize( idyn == 11 )
       if ( idyn == 11 ) then
         ! If we are using an external driver, we need to reset
         ! coordinates.
-        call qmmm_get_qm_coords( na_u, xa, ucell )
+        call QMMM_get_QM_coords( na_u, xa, ucell )
         if ( volcel(ucell) < 1.0e-8_dp )
      &     call automatic_cell( ucell, scell, na_u, xa, isa, charnet )
       endif

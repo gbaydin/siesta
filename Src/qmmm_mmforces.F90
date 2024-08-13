@@ -1,12 +1,12 @@
-module qmmm_mmforces_m
+module QMMM_mmforces_m
    !! This module contains the subroutines needed to calculate
    !! electron and nuclei forces over point charges (i.e. atoms).
    implicit none
-   public :: qmmm_mmforces
+   public :: QMMM_mmforces
 
    private
 contains
-  subroutine qmmm_mmforces( ucell, Rho, ntpl, ntml, ntm, dvol, lattice_volume )
+  subroutine QMMM_mmforces( ucell, Rho, ntpl, ntml, ntm, dvol, lattice_volume )
     !! Computes forces exerted by electrons and nuclei over point charges.
     !! This subroutine is an interface for existing methods.
     !
@@ -14,9 +14,9 @@ contains
     ! properly compute timings in cases where grid distribution is unbalanced.
     use precision     , only : dp, grid_p
     use mesh          , only : meshLim, nsm
-    use qmmm_core     , only : doing_QMMM, qmmm_coulomb_type, &
+    use QMMM_core     , only : doing_QMMM, QMMM_coulomb_type, &
                                COULOMB_EWALD, COULOMB_REAL_CUTOFF
-    use qmmm_structure, only : mm_charges
+    use QMMM_structure, only : mm_charges
 #ifdef MPI
     use mpi_siesta    , only : MPI_Barrier, MPI_Comm_World
 #endif
@@ -47,7 +47,7 @@ contains
 
     mm_charges%f(:,:)      = 0.0_dp
     mm_charges%stress(:,:) = 0.0_dp
-    select case ( qmmm_coulomb_type() )
+    select case ( QMMM_coulomb_type() )
     case ( COULOMB_EWALD )
       call mmforce_ewald( mm_charges%n, mm_charges%r, mm_charges%f,      &
                           mm_charges%pc, mm_charges%stress, ucell, Rho,  &
@@ -57,22 +57,22 @@ contains
                            mm_charges%pc, mm_charges%stress, ucell, Rho,  &
                            ntpl, ntml, ntm, box_offset, lattice_volume, dvol )
     case default
-      call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction.")
+      call die( "ERROR: QMMM_mmforces - Wrong type of Coulomb interaction.")
     end select
 
 #ifdef MPI
     call MPI_Barrier( MPI_COMM_WORLD, MPIerr)
 #endif
-  end subroutine qmmm_mmforces
+  end subroutine QMMM_mmforces
 
   subroutine mmforce_direct( na_mm, rmm, fmm, pc, stress, ucell, Rho, &
                              ntpl, ntml, ntm, box0, lattice_volume, dvol )
     !! Computes forces exerted by electrons and nuclei over point charges using
     !! a cut-off scheme.
     use precision     , only : dp, grid_p
-    use qmmm_core     , only : density_rcut
-    use qmmm_helper   , only : get_lattice_type, pbc_displ_vector
-    use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
+    use QMMM_core     , only : QMMM_density_rcut
+    use QMMM_helper   , only : get_lattice_type, pbc_displ_vector
+    use QMMM_neighbour, only : num_mmvecs, grid_veclist, grid_nr
 #ifdef MPI
     use alloc         , only : re_alloc, de_alloc
     use mpi_siesta    , only : MPI_AllReduce, MPI_double_precision, &
@@ -117,7 +117,7 @@ contains
 #endif
 
     if ( num_mmvecs == 0 ) return
-    rcut_rho2   = ( density_rcut() ) ** 2
+    rcut_rho2   = ( QMMM_density_rcut() ) ** 2
     stress_fact = 1.0_dp / lattice_volume
     call reclat( ucell, kcell, 0 )
 
@@ -214,10 +214,10 @@ contains
     !! the Ewald method.
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp, grid_p
-    use qmmm_core     , only : density_rcut
-    use qmmm_ewald_m  , only : qmmm_ewald
-    use qmmm_helper   , only : vec_norm, get_lattice_type, pbc_displ_vector
-    use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
+    use QMMM_core     , only : QMMM_density_rcut
+    use QMMM_ewald_m  , only : QMMM_ewald
+    use QMMM_helper   , only : vec_norm, get_lattice_type, pbc_displ_vector
+    use QMMM_neighbour, only : num_mmvecs, grid_veclist, grid_nr
     use sys           , only : die
 #ifdef MPI
     use alloc         , only : re_alloc, de_alloc
@@ -269,26 +269,26 @@ contains
 #endif
 
     if ( num_mmvecs == 0 ) return
-    rcut_rho2      = ( density_rcut() ) ** 2
+    rcut_rho2      = ( QMMM_density_rcut() ) ** 2
     stress_fact    = 1.0_dp / lattice_volume
     lattice_type   = get_lattice_type( ucell )
 
     twopi  = 2.0_dp * acos( -1.0_dp )
-    const1 = qmmm_ewald%sqalpha / sqrt( 0.5_dp * twopi )
+    const1 = QMMM_ewald%sqalpha / sqrt( 0.5_dp * twopi )
     const2 = 2.0_dp * twopi / lattice_volume
 
     ! We calculate the reciprocal lattice vectors
     call reclat( ucell, kcell, 0 )
-    ntot(:) = qmmm_ewald%n_kbox
+    ntot(:) = QMMM_ewald%n_kbox
 
     nullify( S_qm_real, S_qm_imag, S_mm_real, S_mm_imag )
-    call re_alloc( S_qm_real, 1, qmmm_ewald%n_kpoints, 'S_qm_real', &
+    call re_alloc( S_qm_real, 1, QMMM_ewald%n_kpoints, 'S_qm_real', &
                    'mmforce_ewald' )
-    call re_alloc( S_qm_imag, 1, qmmm_ewald%n_kpoints, 'S_qm_imag', &
+    call re_alloc( S_qm_imag, 1, QMMM_ewald%n_kpoints, 'S_qm_imag', &
                    'mmforce_ewald' )
-    call re_alloc( S_mm_real, 1, qmmm_ewald%n_kpoints, 'S_mm_real', &
+    call re_alloc( S_mm_real, 1, QMMM_ewald%n_kpoints, 'S_mm_real', &
                    'mmforce_ewald' )
-    call re_alloc( S_mm_imag, 1, qmmm_ewald%n_kpoints, 'S_mm_imag', &
+    call re_alloc( S_mm_imag, 1, QMMM_ewald%n_kpoints, 'S_mm_imag', &
                    'mmforce_ewald' )
 
     ! We use this to store each MM atom's contribution to stress, to then
@@ -355,8 +355,8 @@ contains
           ! this might diverge. Thus, we avoid it.
           dist = sqrt( dist2 )
           De   = -2.0_dp * dvol * Rho(imesh) * pc(js) / dist2 *   &
-                 ( 2.0_dp * const1 * exp( -qmmm_ewald%alpha * dist2 ) + &
-                erfc( qmmm_ewald%sqalpha * dist ) / dist )
+                 ( 2.0_dp * const1 * exp( -QMMM_ewald%alpha * dist2 ) + &
+                erfc( QMMM_ewald%sqalpha * dist ) / dist )
 
           fterm(:) = fterm(:) + De * drij(:)
         endif   ! abs(Rho(imesh)) > 0
@@ -427,10 +427,10 @@ contains
       ! We use only grid points where there is density of charge.
       if ( .not. (abs(Rho(imesh)) > 0.0_dp) ) cycle
 
-      do ikew = 1, qmmm_ewald%n_kpoints
-        n1 = qmmm_ewald%point_x(ikew)
-        n2 = qmmm_ewald%point_y(ikew)
-        n3 = qmmm_ewald%point_z(ikew)
+      do ikew = 1, QMMM_ewald%n_kpoints
+        n1 = QMMM_ewald%point_x(ikew)
+        n2 = QMMM_ewald%point_y(ikew)
+        n3 = QMMM_ewald%point_z(ikew)
 
         if ( lattice_type == 'D' ) then
           krecip(1) = n1 * twopi * kcell(1,1)
@@ -476,10 +476,10 @@ contains
     if ( lattice_type == 'D' ) then
 !$OMP  PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(S_mm_real,S_mm_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
-      do ikew = 1, qmmm_ewald%n_kpoints
-        n1 = qmmm_ewald%point_x(ikew)
-        n2 = qmmm_ewald%point_y(ikew)
-        n3 = qmmm_ewald%point_z(ikew)
+      do ikew = 1, QMMM_ewald%n_kpoints
+        n1 = QMMM_ewald%point_x(ikew)
+        n2 = QMMM_ewald%point_y(ikew)
+        n3 = QMMM_ewald%point_z(ikew)
 
         krecip(1) = n1 * twopi * kcell(1,1)
         krecip(2) = n2 * twopi * kcell(2,2)
@@ -498,10 +498,10 @@ contains
     else ! Lattice
 !$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(S_mm_real,S_mm_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
-      do ikew = 1, qmmm_ewald%n_kpoints
-        n1 = qmmm_ewald%point_x(ikew)
-        n2 = qmmm_ewald%point_y(ikew)
-        n3 = qmmm_ewald%point_z(ikew)
+      do ikew = 1, QMMM_ewald%n_kpoints
+        n1 = QMMM_ewald%point_x(ikew)
+        n2 = QMMM_ewald%point_y(ikew)
+        n3 = QMMM_ewald%point_z(ikew)
 
         krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
                             + n3 * kcell(3,1) )
@@ -524,7 +524,7 @@ contains
 
 #ifdef MPI
     nullify( S_buffer )
-    buff_size = qmmm_ewald%n_kpoints
+    buff_size = QMMM_ewald%n_kpoints
 
     call re_alloc( S_buffer, 1, buff_size, 'S_buffer', 'mmforce_ewald' )
 
@@ -541,15 +541,15 @@ contains
     call de_alloc( S_buffer, 'S_buffer', 'mmforce_ewald' )
 #endif
     const4 = 1.0_dp / lattice_volume
-    const6 = 1.0_dp / ( 4.0_dp * qmmm_ewald%alpha )
+    const6 = 1.0_dp / ( 4.0_dp * QMMM_ewald%alpha )
 
     ! Calculate the reciprocal part of the force on classical atoms
     ! due to QM grid points
     if ( lattice_type == 'D' ) then
-      do ikew = 1, qmmm_ewald%n_kpoints
-        n1 = qmmm_ewald%point_x(ikew)
-        n2 = qmmm_ewald%point_y(ikew)
-        n3 = qmmm_ewald%point_z(ikew)
+      do ikew = 1, QMMM_ewald%n_kpoints
+        n1 = QMMM_ewald%point_x(ikew)
+        n2 = QMMM_ewald%point_y(ikew)
+        n3 = QMMM_ewald%point_z(ikew)
 
         ! Loop over MM atoms
         krecip(1) = n1 * twopi * kcell(1,1)
@@ -558,7 +558,7 @@ contains
         kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
               + krecip(3) * krecip(3)
 
-        const3 = ( const2 / kmod2 ) * exp( -kmod2 / (4.0_dp * qmmm_ewald%alpha))
+        const3 = ( const2 / kmod2 ) * exp( -kmod2 / (4.0_dp * QMMM_ewald%alpha))
 
         ! Loop over MM atoms.
         do iat = 1, na_mm
@@ -584,10 +584,10 @@ contains
         enddo
       enddo
     else ! Lattice
-      do ikew = 1, qmmm_ewald%n_kpoints
-        n1 = qmmm_ewald%point_x(ikew)
-        n2 = qmmm_ewald%point_y(ikew)
-        n3 = qmmm_ewald%point_z(ikew)
+      do ikew = 1, QMMM_ewald%n_kpoints
+        n1 = QMMM_ewald%point_x(ikew)
+        n2 = QMMM_ewald%point_y(ikew)
+        n3 = QMMM_ewald%point_z(ikew)
 
         krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
                             + n3 * kcell(3,1) )
@@ -597,7 +597,7 @@ contains
                             + n3 * kcell(3,3) )
         kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
               + krecip(3) * krecip(3)
-        const3 = ( const2 / kmod2 ) * exp( -kmod2 / (4.0_dp * qmmm_ewald%alpha))
+        const3 = ( const2 / kmod2 ) * exp( -kmod2 / (4.0_dp * QMMM_ewald%alpha))
 
         ! Loop over MM atoms.
         do iat = 1, na_mm
@@ -629,4 +629,4 @@ contains
     call de_alloc( S_mm_real, 'S_mm_real', 'mmforce_ewald' )
     call de_alloc( S_mm_imag, 'S_mm_imag', 'mmforce_ewald' )
   end subroutine mmforce_ewald
-end module qmmm_mmforces_m
+end module QMMM_mmforces_m

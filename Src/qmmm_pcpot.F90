@@ -1,14 +1,14 @@
-module qmmm_pcpot_m
+module QMMM_pcpot_m
    !! This module contains subroutines to calculate the potential
    !! due to solvent molecules at each point of the mesh.
    implicit none
-   public :: qmmm_pcpot
-   public :: qmmm_set_ewald_grid
+   public :: QMMM_pcpot
+   public :: QMMM_set_ewald_grid
 
    private
 contains
 
-  subroutine qmmm_pcpot( qmcell, ntpl, ntml, ntm, rhoatm )
+  subroutine QMMM_pcpot( qmcell, ntpl, ntml, ntm, rhoatm )
     !! Calculates the potential for a set of partial charges.
     !! This subroutine acts as an interface for the main methods of calculation.
     !
@@ -17,9 +17,9 @@ contains
     use alloc         , only : re_alloc, de_alloc
     use mesh          , only : meshLim, nsm
     use precision     , only : dp, grid_p
-    use qmmm_core     , only : doing_QMMM, qmmm_coulomb_type, &
+    use QMMM_core     , only : doing_QMMM, QMMM_coulomb_type, &
                                COULOMB_EWALD, COULOMB_REAL_CUTOFF
-    use qmmm_structure, only : mm_charges
+    use QMMM_structure, only : mm_charges
 #ifdef MPI
     use mpi_siesta    , only : MPI_Barrier, MPI_Comm_World
 #endif
@@ -45,14 +45,14 @@ contains
     if ( mm_charges%n < 1 ) return
 
     if ( associated( mm_charges%Vpc ) ) &
-      call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
+      call de_alloc( mm_charges%Vpc, 'Vpc', 'QMMM_pcpot' )
 
     nullify( mm_charges%Vpc )
-    call re_alloc( mm_charges%Vpc, 1, ntpl, 'Vpc', 'qmmm_pcpot' )
+    call re_alloc( mm_charges%Vpc, 1, ntpl, 'Vpc', 'QMMM_pcpot' )
 
     box_offset(:) = ( meshLim(1,:) -1 ) * nsm
 
-    select case ( qmmm_coulomb_type() )
+    select case ( QMMM_coulomb_type() )
     case ( COULOMB_EWALD )
       call pcpot_ewald( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
                         ntpl, ntml, ntm, box_offset, rhoatm, mm_charges%Vpc)
@@ -60,19 +60,19 @@ contains
       call pcpot_direct( mm_charges%n, mm_charges%r, mm_charges%pc, qmcell, &
                          ntpl, ntml, ntm, box_offset, rhoatm, mm_charges%Vpc)
     case default
-      call de_alloc( mm_charges%Vpc, 'Vpc', 'qmmm_pcpot' )
-      call die( "ERROR: qmmm_mmforces - Wrong type of Coulomb interaction." )
+      call de_alloc( mm_charges%Vpc, 'Vpc', 'QMMM_pcpot' )
+      call die( "ERROR: QMMM_mmforces - Wrong type of Coulomb interaction." )
     end select
 
 #ifdef MPI
     call MPI_Barrier( MPI_COMM_WORLD, MPIerr)
 #endif
-  end subroutine qmmm_pcpot
+  end subroutine QMMM_pcpot
 
-  subroutine qmmm_set_ewald_grid( qmcell )
+  subroutine QMMM_set_ewald_grid( qmcell )
     use precision   , only : dp
-    use qmmm_ewald_m, only : qmmm_ewald
-    use qmmm_helper , only : get_lattice_type
+    use QMMM_ewald_m, only : QMMM_ewald
+    use QMMM_helper , only : get_lattice_type
 
     implicit none
     real(dp), intent(in)  :: qmcell(3,3)
@@ -84,17 +84,17 @@ contains
     lattice_type = get_lattice_type( qmcell )
     call reclat( qmcell, kcell, 0 )
 
-    call qmmm_ewald%set_kgrid( kcell, lattice_type )
-  end subroutine qmmm_set_ewald_grid
+    call QMMM_ewald%set_kgrid( kcell, lattice_type )
+  end subroutine QMMM_set_ewald_grid
 
 
   subroutine pcpot_direct( na_mm, rmm, pc, qmcell, ntpl, ntml, ntm, box0, &
                            Rho, Vpc)
     !! Calculates the potential using a cut-off scheme.
     use precision     , only : dp, grid_p
-    use qmmm_core     , only : density_rcut
-    use qmmm_helper   , only : get_lattice_type, pbc_displ_vector
-    use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
+    use QMMM_core     , only : QMMM_density_rcut
+    use QMMM_helper   , only : get_lattice_type, pbc_displ_vector
+    use QMMM_neighbour, only : num_mmvecs, grid_veclist, grid_nr
 
     implicit none
     integer     , intent(in)  :: na_mm
@@ -125,7 +125,7 @@ contains
     Vpc(:) = 0.0_grid_p
     if ( num_mmvecs == 0 ) return
 
-    rcut_rho_A = density_rcut()
+    rcut_rho_A = QMMM_density_rcut()
     rcut_rho2  = rcut_rho_A * rcut_rho_A
     rcut_rho_A = 1.0_dp / rcut_rho_A
     lattice_type = get_lattice_type( qmcell )
@@ -195,10 +195,10 @@ contains
     !! Calculates the potential using the Ewald summation method.
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp, grid_p
-    use qmmm_core     , only : density_rcut
-    use qmmm_ewald_m  , only : qmmm_ewald, smooth_potential
-    use qmmm_helper   , only : vec_norm, get_lattice_type, pbc_displ_vector
-    use qmmm_neighbour, only : num_mmvecs, grid_veclist, grid_nr
+    use QMMM_core     , only : QMMM_density_rcut
+    use QMMM_ewald_m  , only : QMMM_ewald, smooth_potential
+    use QMMM_helper   , only : vec_norm, get_lattice_type, pbc_displ_vector
+    use QMMM_neighbour, only : num_mmvecs, grid_veclist, grid_nr
     use sys           , only : die
 
     implicit none
@@ -233,7 +233,7 @@ contains
     real(dp), pointer   :: S_real(:), S_imag(:)
     real(dp), external  :: volcel
 
-    rcut_rho_A = density_rcut()
+    rcut_rho_A = QMMM_density_rcut()
     rcut_rho2  = rcut_rho_A * rcut_rho_A
 
     twopi  = 2.0_dp * acos( -1.0_dp )
@@ -243,14 +243,14 @@ contains
     lattice_type = get_lattice_type( qmcell )
     call reclat( qmcell, kcell, 0 )
 
-    ntot(:) = qmmm_ewald%n_kbox
+    ntot(:) = QMMM_ewald%n_kbox
     Vpc(:) = 0.0_grid_p
     if ( num_mmvecs == 0 ) return
 
     nullify( S_real, S_imag )
-    call re_alloc( S_real, 1, qmmm_ewald%n_kpoints, 'S_real', &
+    call re_alloc( S_real, 1, QMMM_ewald%n_kpoints, 'S_real', &
                    'pcpot_ewald' )
-    call re_alloc( S_imag, 1, qmmm_ewald%n_kpoints, 'S_imag', &
+    call re_alloc( S_imag, 1, QMMM_ewald%n_kpoints, 'S_imag', &
                    'pcpot_ewald' )
 
     ! Real part of the Ewald summation
@@ -305,10 +305,10 @@ contains
           if ( dist > rcut_rho2 ) then
             dist       = sqrt( dist )
             Vpc(imesh) = Vpc(imesh) + pc(js) * &
-                         erfc( qmmm_ewald%sqalpha * dist ) / dist
+                         erfc( QMMM_ewald%sqalpha * dist ) / dist
           else
             Vpc(imesh) = Vpc(imesh) + pc(js) * &
-                         erfc( qmmm_ewald%sqalpha * rcut_rho_A ) / rcut_rho_A
+                         erfc( QMMM_ewald%sqalpha * rcut_rho_A ) / rcut_rho_A
           endif
         enddo ! at sv
       endif   ! abs(Rho(imesh)) > 0
@@ -326,10 +326,10 @@ contains
     if ( lattice_type == 'D' ) then
 !$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP DO SCHEDULE(DYNAMIC,2)
-      do ikew = 1, qmmm_ewald%n_kpoints
-        n1 = qmmm_ewald%point_x(ikew)
-        n2 = qmmm_ewald%point_y(ikew)
-        n3 = qmmm_ewald%point_z(ikew)
+      do ikew = 1, QMMM_ewald%n_kpoints
+        n1 = QMMM_ewald%point_x(ikew)
+        n2 = QMMM_ewald%point_y(ikew)
+        n3 = QMMM_ewald%point_z(ikew)
 
         krecip(1) = n1 * twopi * kcell(1,1)
         krecip(2) = n2 * twopi * kcell(2,2)
@@ -348,10 +348,10 @@ contains
     else ! Lattice
 !$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag)
 !$OMP DO SCHEDULE(DYNAMIC,2)
-      do ikew = 1, qmmm_ewald%n_kpoints
-        n1 = qmmm_ewald%point_x(ikew)
-        n2 = qmmm_ewald%point_y(ikew)
-        n3 = qmmm_ewald%point_z(ikew)
+      do ikew = 1, QMMM_ewald%n_kpoints
+        n1 = QMMM_ewald%point_x(ikew)
+        n2 = QMMM_ewald%point_y(ikew)
+        n3 = QMMM_ewald%point_z(ikew)
 
         krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
                             + n3 * kcell(3,1) )
@@ -397,10 +397,10 @@ contains
 
 
         if ( lattice_type == 'D' ) then
-          do ikew = 1, qmmm_ewald%n_kpoints
-            n1 = qmmm_ewald%point_x(ikew)
-            n2 = qmmm_ewald%point_y(ikew)
-            n3 = qmmm_ewald%point_z(ikew)
+          do ikew = 1, QMMM_ewald%n_kpoints
+            n1 = QMMM_ewald%point_x(ikew)
+            n2 = QMMM_ewald%point_y(ikew)
+            n3 = QMMM_ewald%point_z(ikew)
 
             krecip(1) = n1 * twopi * kcell(1,1)
             krecip(2) = n2 * twopi * kcell(2,2)
@@ -410,14 +410,14 @@ contains
 
             kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
             Vpc(imesh) = Vpc(imesh) + const2 / kmod2                 &
-                       * exp( - kmod2 / (4.0_dp * qmmm_ewald%alpha ) ) &
+                       * exp( - kmod2 / (4.0_dp * QMMM_ewald%alpha ) ) &
                        * ( cos(kr) * S_real(ikew) + sin(kr) * S_imag(ikew) )
           enddo
         else ! Lattice
-          do ikew = 1, qmmm_ewald%n_kpoints
-            n1 = qmmm_ewald%point_x(ikew)
-            n2 = qmmm_ewald%point_y(ikew)
-            n3 = qmmm_ewald%point_z(ikew)
+          do ikew = 1, QMMM_ewald%n_kpoints
+            n1 = QMMM_ewald%point_x(ikew)
+            n2 = QMMM_ewald%point_y(ikew)
+            n3 = QMMM_ewald%point_z(ikew)
 
             krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
                                 + n3 * kcell(3,1) )
@@ -430,7 +430,7 @@ contains
 
             kr = krecip(1) * xm + krecip(2) * ym + krecip(3) * zm
             Vpc(imesh) = Vpc(imesh) + const2 / kmod2                   &
-                       * exp( - kmod2 / (4.0_dp * qmmm_ewald%alpha ) ) &
+                       * exp( - kmod2 / (4.0_dp * QMMM_ewald%alpha ) ) &
                        * ( cos(kr) * S_real(ikew) + sin(kr) * S_imag(ikew) )
           enddo
         endif ! Lattice
@@ -451,7 +451,7 @@ contains
     !  * The potential is set strictly to zero in the electrode region.
     !  * The size of the smoothing region is half of the electrode.
     if ( smooth_potential%on ) then
-      write(6,*) "siesta-qmmm: WARNING: To use the smoothing function "//&
+      write(6,*) "siesta-QMMM: WARNING: To use the smoothing function "//&
                  "the electrodes must be in the extremes of the box."
       write(6,*)
 
@@ -492,7 +492,7 @@ contains
       enddo
 !$OMP END DO
 !$OMP END PARALLEL
-      write(6,*) "siesta-qmmm: The Vext was smoothed out at the region"//&
+      write(6,*) "siesta-QMMM: The Vext was smoothed out at the region"//&
                  " of the electrodes."
       write(6,*)
     endif ! smooth_potential%on
@@ -503,4 +503,4 @@ contains
     call de_alloc( S_real, 'S_real', 'pcpot_ewald' )
     call de_alloc( S_imag, 'S_imag', 'pcpot_ewald' )
   end subroutine pcpot_ewald
-end module qmmm_pcpot_m
+end module QMMM_pcpot_m

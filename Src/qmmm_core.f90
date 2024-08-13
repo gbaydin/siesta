@@ -1,22 +1,24 @@
-module qmmm_core
+module QMMM_core
   !! This module contains data structures and general options regarding
   !! QM/MM calculations using SIESTA as the QM code.
   use precision, only: dp
 
   implicit none
   public :: doing_QMMM
-  public :: using_external_driver
   public :: set_QMMM
-  public :: density_rcut
-  public :: qmmm_cutoff
-  public :: set_qmmm_cutoff
-  public :: qmmm_coulomb_type
-  public :: set_qmmm_coulomb_type
-  public :: initialize_qmmm
-  public :: qmmm_end
+  public :: set_QMMM_cutoff
+  public :: set_QMMM_coulomb_type
+
+  public :: QMMM_uses_external_driver
+  public :: QMMM_density_rcut
+  public :: QMMM_cutoff
+  public :: QMMM_coulomb_type
   public :: QMMM_does_pcpot
 
-  ! These constants are used for reference in qmmm_coulomb.
+  public :: QMMM_initialize
+  public :: QMMM_end
+
+  ! These constants are used for reference in QMMM_coulomb.
   integer, public, parameter :: COULOMB_EWALD       = 1
   integer, public, parameter :: COULOMB_REAL_CUTOFF = 2
 
@@ -35,10 +37,10 @@ module qmmm_core
     !! Used to avoid summing density points that are too close to
     !! partial charges; if not, summations might diverge.
 
-  real(dp) :: qmmm_cut = 20.0_dp
+  real(dp) :: QMMM_cut = 20.0_dp
     !! Cut-off for real-space QM/MM interactions.
 
-  integer  :: qmmm_coulomb = COULOMB_EWALD
+  integer  :: QMMM_coulomb = COULOMB_EWALD
     !! Sets the algorithm for Coulomb interactions:
     !!   1 - Ewald.
     !!   2 - Direct summation with cut-off scheme.
@@ -52,13 +54,21 @@ contains
     areWe = QMMM_on
   end function doing_QMMM
 
-  function using_external_driver() result( areWe )
+  subroutine set_QMMM( QMMM_input )
+    !! Sets whether we are doing a QMMM calculation.
+    implicit none
+    logical, intent(in) :: QMMM_input
+
+    QMMM_on = QMMM_input
+  end subroutine set_QMMM
+
+  function QMMM_uses_external_driver() result( areWe )
     !! Returns whether we are using an external MM driver for MD.
     implicit none
     logical :: areWe
 
     areWe = QMMM_driver
-  end function using_external_driver
+  end function QMMM_uses_external_driver
 
   function QMMM_does_pcpot() result( doCalc )
     !! Returns whether we are calculating the electrostatic potential
@@ -69,15 +79,7 @@ contains
     doCalc = QMMM_driver
   end function QMMM_does_pcpot
 
-  subroutine set_QMMM( QMMM_input )
-    !! Sets whether we are doing a QMMM calculation.
-    implicit none
-    logical, intent(in) :: QMMM_input
-
-    QMMM_on = QMMM_input
-  end subroutine set_QMMM
-
-  function density_rcut( ) result( d_rcut )
+  function QMMM_density_rcut( ) result( d_rcut )
     !! Returns the distance for which a given point is too close
     !! to a density point.
     use precision, only : dp
@@ -85,50 +87,50 @@ contains
     real(dp) :: d_rcut
 
     d_rcut = rho_rcut
-  end function density_rcut
+  end function QMMM_density_rcut
 
-  function qmmm_cutoff( ) result( d_rcut )
+  function QMMM_cutoff( ) result( d_rcut )
     !! Returns the cut-off distance for QM/MM real-space interactions.
     use precision, only : dp
     implicit none
     real(dp) :: d_rcut
 
-    d_rcut = qmmm_cut
-  end function qmmm_cutoff
+    d_rcut = QMMM_cut
+  end function QMMM_cutoff
 
-  subroutine set_qmmm_cutoff( cutoff_in )
+  subroutine set_QMMM_cutoff( cutoff_in )
     !! Sets the cut-off distance for QM/MM real-space interactions.
     use precision, only : dp
     implicit none
     real(dp), intent(in) :: cutoff_in
       !! Cut-off distance in Bohr.
 
-    qmmm_cut = cutoff_in
-  end subroutine set_qmmm_cutoff
+    QMMM_cut = cutoff_in
+  end subroutine set_QMMM_cutoff
 
-  function qmmm_coulomb_type( ) result( coul_type )
+  function QMMM_coulomb_type( ) result( coul_type )
     !! Returns an integer indicating the current algorithm used of
-    !! QM-MM Coulomb interaction. See qmmm_coulomb for possible values.
+    !! QM-MM Coulomb interaction. See QMMM_coulomb for possible values.
     integer :: coul_type
 
-    coul_type = qmmm_coulomb
-  end function qmmm_coulomb_type
+    coul_type = QMMM_coulomb
+  end function QMMM_coulomb_type
 
-  subroutine set_qmmm_coulomb_type( coulomb_in )
+  subroutine set_QMMM_coulomb_type( coulomb_in )
     !! Sets the type of algorithm for QM-MM Coulomb interactions.
     implicit none
     integer, intent(in) :: coulomb_in
-      !! See qmmm_coulomb for the definition of this variable.
+      !! See QMMM_coulomb for the definition of this variable.
 
-    qmmm_coulomb = coulomb_in
-  end subroutine set_qmmm_coulomb_type
+    QMMM_coulomb = coulomb_in
+  end subroutine set_QMMM_coulomb_type
 
-  subroutine initialize_qmmm( use_external_driver )
+  subroutine QMMM_initialize( use_external_driver )
     !! Initializes the QMMM module and Ewald summation if necessary.
     use fdf           , only : fdf_get
     use precision     , only : dp
-    use qmmm_interface, only : qmmm_communication_setup
-    use qmmm_ewald_m  , only : set_qmmm_ewald
+    use QMMM_interface, only : QMMM_communication_setup
+    use QMMM_ewald_m  , only : QMMM_set_ewald
 
     implicit none
     logical, intent(in) :: use_external_driver
@@ -136,26 +138,26 @@ contains
     if ( use_external_driver ) then
       QMMM_on     = .true.
       QMMM_driver = .true.
-      call qmmm_communication_setup( )
+      call QMMM_communication_setup( )
     endif
     QMMM_on = fdf_get( 'QMMM.Enabled', QMMM_on )
 
-    qmmm_coulomb = fdf_get( 'QMMM.CoulombType', qmmm_coulomb )
-    qmmm_cut     = fdf_get( 'QMMM.Cutoff'     , qmmm_cut    , 'Bohr' )
+    QMMM_coulomb = fdf_get( 'QMMM.CoulombType', QMMM_coulomb )
+    QMMM_cut     = fdf_get( 'QMMM.Cutoff'     , QMMM_cut    , 'Bohr' )
     rho_rcut     = fdf_get( 'QMMM.DensityCut' , rho_rcut    , 'Bohr' )
 
     get_pcpot = fdf_get( 'QMMM.ComputePotential', get_pcpot )
 
-    if ( qmmm_coulomb == COULOMB_EWALD ) call set_qmmm_ewald( )
+    if ( QMMM_coulomb == COULOMB_EWALD ) call QMMM_set_ewald( )
 
-  end subroutine initialize_qmmm
+  end subroutine QMMM_initialize
 
-  subroutine qmmm_end( )
+  subroutine QMMM_end( )
     !! Closes all interface pipes/sockets and deallocates arrays in
     !! structures.
-    use qmmm_interface, only : qmmm_communication_close
+    use QMMM_interface, only : QMMM_communication_close
     implicit none
 
-    call qmmm_communication_close( )
-  end subroutine qmmm_end
-end module qmmm_core
+    call QMMM_communication_close( )
+  end subroutine QMMM_end
+end module QMMM_core

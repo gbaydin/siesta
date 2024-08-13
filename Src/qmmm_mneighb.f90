@@ -11,20 +11,20 @@
 ! Use of this software constitutes agreement with the full conditions
 ! given in the SIESTA license, as signed by all legitimate users.
 !
-module qmmm_neighbour
+module QMMM_neighbour
   !! This module deals with QM-MM neighbour lists.
   use precision, only : dp
 
-  public :: update_qmmm_mneighb
-  public :: qmmm_mneighb
+  public :: update_QMMM_mneighb
+  public :: QMMM_mneighb
 
   private
-  integer , pointer, public :: qmmm_jan(:)
+  integer , pointer, public :: QMMM_jan(:)
     !! Atom-index of QM-MM neighbours.
-  real(dp), pointer, public :: qmmm_xij(:,:)
+  real(dp), pointer, public :: QMMM_xij(:,:)
     !! Squared distances from atom ia to MM neighbours.
 
-  logical :: qmmm_pointers_allocated = .false.
+  logical :: QMMM_pointers_allocated = .false.
     !! Whether QMMM_* arrays are allocated.
 
   integer, public :: num_mmvecs
@@ -40,10 +40,10 @@ module qmmm_neighbour
     !! Maximum distance for neighbours.
 contains
 
-  subroutine update_qmmm_mneighb( na_qm, na_mm, natot, r, qmcell, pc, rcut_qmmm )
+  subroutine update_QMMM_mneighb( na_qm, na_mm, natot, r, qmcell, pc, rcut_QMMM )
     use alloc      , only : re_alloc, de_alloc
     use precision  , only : dp
-    use qmmm_helper, only : get_pbc_vectors, vec_norm
+    use QMMM_helper, only : get_pbc_vectors, vec_norm
     use sys        , only : die
 
     !! Updates QM-MM neighbour lists. All outputs are stored in this module.
@@ -54,7 +54,7 @@ contains
       !! Total number of MM atoms.
     integer         , intent(in)    :: natot
       !! Total number of atoms (QM+MM).
-    real(dp)        , intent(in)    :: rcut_qmmm
+    real(dp)        , intent(in)    :: rcut_QMMM
       !! Cut-off radius for QM-MM interactions.
     real(dp)        , intent(in)    :: r(3,natot)
       !! Atomic coordinates.
@@ -79,28 +79,28 @@ contains
       call die( 'Solvent Energy and Forces: "dimvec" too large!' )
 
     call reclat( qmcell, kcell, 0 )
-    rcoor = rcut_qmmm
+    rcoor = rcut_QMMM
 
     ! Initialize routine for neighbour search. This call creates the cells.
 
-    call qmmm_mneighb( qmcell, rcoor, natot, r, 0, 1, nna )
+    call QMMM_mneighb( qmcell, rcoor, natot, r, 0, 1, nna )
 
-    call de_alloc( qmmm_jan , 'qmmm_jan' , 'update_qmmm_mneighb' )
-    call de_alloc( qmmm_xij , 'qmmm_xij' , 'update_qmmm_mneighb' )
-    nullify( qmmm_jan, qmmm_xij )
-    call re_alloc( qmmm_jan , 1, MAXNNA, 'qmmm_jan' , 'update_qmmm_mneighb' )
-    call re_alloc( qmmm_xij , 1, 3, 1, MAXNNA, 'qmmm_xij' , &
-                   'update_qmmm_mneighb' )
+    call de_alloc( QMMM_jan , 'QMMM_jan' , 'update_QMMM_mneighb' )
+    call de_alloc( QMMM_xij , 'QMMM_xij' , 'update_QMMM_mneighb' )
+    nullify( QMMM_jan, QMMM_xij )
+    call re_alloc( QMMM_jan , 1, MAXNNA, 'QMMM_jan' , 'update_QMMM_mneighb' )
+    call re_alloc( QMMM_xij , 1, 3, 1, MAXNNA, 'QMMM_xij' , &
+                   'update_QMMM_mneighb' )
 
-    call de_alloc( grid_veclist   , 'grid_veclist'   , 'update_qmmm_mneighb' )
-    call de_alloc( grid_nr        , 'grid_nr'        , 'update_qmmm_mneighb' )
+    call de_alloc( grid_veclist   , 'grid_veclist'   , 'update_QMMM_mneighb' )
+    call de_alloc( grid_nr        , 'grid_nr'        , 'update_QMMM_mneighb' )
     nullify( grid_veclist, grid_nr )
 
     nullify( grid_veclistemp, grid_nrtemp )
     call re_alloc( grid_veclistemp, 1, dimvec, 'grid_veclistemp', &
-                   'update_qmmm_mneighb' )
+                   'update_QMMM_mneighb' )
     call re_alloc( grid_nrtemp    , 1, 3, 1, dimvec, 'grid_nrtemp', &
-                   'update_qmmm_mneighb' )
+                   'update_QMMM_mneighb' )
 
     grid_veclistemp(:) = 0
     grid_nrtemp(:,:)   = 0
@@ -119,14 +119,14 @@ contains
     n = 1
     do i = 1, na_qm
       ! Look for neighbours of atom ia
-      call qmmm_mneighb( qmcell, rcoor, natot, r, i, 0, nna )
-      if ( nna > MAXNNA ) call die( 'qmmm_mneighb: MAXNNA too small.' )
+      call QMMM_mneighb( qmcell, rcoor, natot, r, i, 0, nna )
+      if ( nna > MAXNNA ) call die( 'QMMM_mneighb: MAXNNA too small.' )
 
       do in = 1, nna
-        j = qmmm_jan(in)
+        j = QMMM_jan(in)
         if ( j <= na_qm ) cycle
 
-        drij(1:3) = qmmm_xij(1:3,in) - r(1:3,j) + r(1:3,i)
+        drij(1:3) = QMMM_xij(1:3,in) - r(1:3,j) + r(1:3,i)
 
         call get_pbc_vectors( qmcell, kcell, drij, grid_nr_indx )
 
@@ -139,12 +139,12 @@ contains
       ! Verifies whether veclist dimension is sufficient.
       if ( (n-1) > dimvec ) then
         write(6,*)'Dimension Neighbour list (required, used)=', n-1, dimvec
-        call die( 'update_qmmm_mneighb: Stopping Program' )
+        call die( 'update_QMMM_mneighb: Stopping Program' )
       endif
     enddo ! Loop over QM atoms.
 
     nullify( mm_present )
-    call re_alloc( mm_present, 1, na_mm, 'mm_present' , 'update_qmmm_mneighb' )
+    call re_alloc( mm_present, 1, na_mm, 'mm_present' , 'update_QMMM_mneighb' )
     mm_present(:) = .false.
 
     n = 1
@@ -169,22 +169,22 @@ contains
     deallocate( pbc_condition )
     nullify( pbc_condition )
 
-    call de_alloc( mm_present, 'mm_present' , 'update_qmmm_mneighb' )
+    call de_alloc( mm_present, 'mm_present' , 'update_QMMM_mneighb' )
 
     ! Allocates the true veclist.
     call re_alloc( grid_veclist , 1, n-1, 'grid_veclist', &
-                   'update_qmmm_mneighb' )
+                   'update_QMMM_mneighb' )
     call re_alloc( grid_nr, 1, 3, 1, n-1, 'grid_nr'     , &
-                   'update_qmmm_mneighb' )
+                   'update_QMMM_mneighb' )
     grid_veclist(1:n-1) = grid_veclistemp(1:n-1)
     grid_nr(1:3,1:n-1)  = grid_nrtemp(1:3,1:n-1)
-    call de_alloc( grid_veclistemp, 'grid_veclistemp', 'update_qmmm_mneighb' )
-    call de_alloc( grid_nrtemp    , 'grid_nrtemp'    , 'update_qmmm_mneighb' )
+    call de_alloc( grid_veclistemp, 'grid_veclistemp', 'update_QMMM_mneighb' )
+    call de_alloc( grid_nrtemp    , 'grid_nrtemp'    , 'update_QMMM_mneighb' )
 
     num_mmvecs = n -1
-  end subroutine update_qmmm_mneighb
+  end subroutine update_QMMM_mneighb
 
-  subroutine qmmm_mneighb( cell, range, na, xa, ia, isc, nna )
+  subroutine QMMM_mneighb( cell, range, na, xa, ia, isc, nna )
     !! Finds the neighbours of an atom in a cell with periodic boundary
     !! conditions. This subroutine behaves exactly as mm_mneigh, but
     !! setting up the QM-MM neighbour arrays. See the other routine
@@ -222,12 +222,12 @@ contains
     logical :: samcel
     integer :: ix, jx
 
-    if ( .not. qmmm_pointers_allocated ) then
-      nullify( qmmm_jan, qmmm_xij )
+    if ( .not. QMMM_pointers_allocated ) then
+      nullify( QMMM_jan, QMMM_xij )
       !  Dimension arrays to initial size MAXNNA
-      call re_alloc( qmmm_jan ,       1, MAXNNA, 'qmmm_jan' , 'mm_mneighb' )
-      call re_alloc( qmmm_xij , 1, 3, 1, MAXNNA, 'qmmm_xij' , 'mm_mneighb' )
-      qmmm_pointers_allocated = .true.
+      call re_alloc( QMMM_jan ,       1, MAXNNA, 'QMMM_jan' , 'mm_mneighb' )
+      call re_alloc( QMMM_xij , 1, 3, 1, MAXNNA, 'QMMM_xij' , 'mm_mneighb' )
+      QMMM_pointers_allocated = .true.
     endif
 
     ! Initialization section
@@ -255,21 +255,21 @@ contains
         frstme      = .false.
 
         ! Notify to ranger that cell has changed
-        call qmmm_mranger( 'CELL', nx, cell, range, na, xa, na, iamove, &
+        call QMMM_mranger( 'CELL', nx, cell, range, na, xa, na, iamove, &
                            ia, isc, x0, nna, MAXNNA )
       endif
 
       ! Notify to ranger that atoms have moved
-      call qmmm_mranger( 'MOVE', nx, cell, range, na, xa, na, iamove, &
+      call QMMM_mranger( 'MOVE', nx, cell, range, na, xa, na, iamove, &
                          ia, isc, x0, nna, MAXNNA )
     endif
 
     ! Find neighbours of atom ia
-    if ( ia > 0 ) call qmmm_mranger( 'FIND', nx, cell, range, na, xa, na, &
+    if ( ia > 0 ) call QMMM_mranger( 'FIND', nx, cell, range, na, xa, na, &
                                      iamove, ia, isc, x0, nna, MAXNNA )
-  end subroutine qmmm_mneighb
+  end subroutine QMMM_mneighb
 
-  subroutine qmmm_mranger( mode, nx, cell, range, na, xa, namove, iamove, &
+  subroutine QMMM_mranger( mode, nx, cell, range, na, xa, namove, iamove, &
                            ia0, isc, x0, nna, MAX_NNA )
     !! Finds the neighbours of an atom in a cell with periodic boundary
     !! conditions. Alternatively, it finds the atoms within a sphere
@@ -278,7 +278,7 @@ contains
     !! Works exactly the same as mm_ranger, so see the routine above for more
     !! details.
     !!
-    !! Outputs stored in the module are: qmmm_jan(nna) and qmmm_xij(3,nna)
+    !! Outputs stored in the module are: QMMM_jan(nna) and QMMM_xij(3,nna)
     !! which are only calculated if mode = 'FIND'.
     use alloc    , only : de_alloc, re_alloc
     use precision, only : dp
@@ -312,7 +312,7 @@ contains
     real(dp)        , intent(inout) :: cell(*)
       !! Unit cell vectors, in truth (nx, nVec).
     integer         , intent(inout) :: MAX_NNA
-      !! Size of arrays qmmm_jan, _xij and _r2ij, used when mode='FIND'.
+      !! Size of arrays QMMM_jan, _xij and _r2ij, used when mode='FIND'.
 
     ! NCR is the ratio between range radius and mesh-planes distance. It fixes
     ! the size (and number) of mesh cells. Recommended values are between 1-3.
@@ -399,32 +399,32 @@ contains
     ! there has been one then re-initialise.
     if ( frstme ) then
       nullify( i1emx, i2emx, imx, i1mx, i2mx, nemx, nmx, nnx )
-      call re_alloc( i1emx , 1, nx   , 'i1emx' , 'qmmm_mranger' )
-      call re_alloc( i2emx , 1, nx   , 'i2emx' , 'qmmm_mranger' )
-      call re_alloc( imx   , 1, nx   , 'imx'   , 'qmmm_mranger' )
-      call re_alloc( i1mx  , 1, nx   , 'i1mx'  , 'qmmm_mranger' )
-      call re_alloc( i2mx  , 1, nx   , 'i2mx'  , 'qmmm_mranger' )
-      call re_alloc( nemx  , 1, nx   , 'nemx'  , 'qmmm_mranger' )
-      call re_alloc( nmx   , 1, nx   , 'nmx'   , 'qmmm_mranger' )
-      call re_alloc( nnx   , 1, nx   , 'nnx'   , 'qmmm_mranger' )
+      call re_alloc( i1emx , 1, nx   , 'i1emx' , 'QMMM_mranger' )
+      call re_alloc( i2emx , 1, nx   , 'i2emx' , 'QMMM_mranger' )
+      call re_alloc( imx   , 1, nx   , 'imx'   , 'QMMM_mranger' )
+      call re_alloc( i1mx  , 1, nx   , 'i1mx'  , 'QMMM_mranger' )
+      call re_alloc( i2mx  , 1, nx   , 'i2mx'  , 'QMMM_mranger' )
+      call re_alloc( nemx  , 1, nx   , 'nemx'  , 'QMMM_mranger' )
+      call re_alloc( nmx   , 1, nx   , 'nmx'   , 'QMMM_mranger' )
+      call re_alloc( nnx   , 1, nx   , 'nnx'   , 'QMMM_mranger' )
 
       nullify( celmsh, rcell, rmcell )
-      call re_alloc( celmsh, 1, nx*nx, 'celmsh', 'qmmm_mranger' )
-      call re_alloc( rcell , 1, nx*nx, 'rcell' , 'qmmm_mranger' )
-      call re_alloc( rmcell, 1, nx*nx, 'rmcell', 'qmmm_mranger' )
+      call re_alloc( celmsh, 1, nx*nx, 'celmsh', 'QMMM_mranger' )
+      call re_alloc( rcell , 1, nx*nx, 'rcell' , 'QMMM_mranger' )
+      call re_alloc( rmcell, 1, nx*nx, 'rmcell', 'QMMM_mranger' )
     endif
 
     if ( na > maxna ) then
-      call de_alloc( ianext, 'ianext', 'qmmm_mranger' )
-      call de_alloc( iaprev, 'iaprev', 'qmmm_mranger' )
-      call de_alloc( iema  , 'iema'  , 'qmmm_mranger' )
-      call de_alloc( dxam  , 'dxam'  , 'qmmm_mranger' )
+      call de_alloc( ianext, 'ianext', 'QMMM_mranger' )
+      call de_alloc( iaprev, 'iaprev', 'QMMM_mranger' )
+      call de_alloc( iema  , 'iema'  , 'QMMM_mranger' )
+      call de_alloc( dxam  , 'dxam'  , 'QMMM_mranger' )
       nullify( ianext, iaprev, iema, dxam )
 
-      call re_alloc( ianext,        1, na, 'ianext', 'qmmm_mranger' )
-      call re_alloc( iaprev,        1, na, 'iaprev', 'qmmm_mranger' )
-      call re_alloc( iema  ,        1, na, 'iema'  , 'qmmm_mranger' )
-      call re_alloc( dxam  , 1, nx, 1, na, 'dxam'  , 'qmmm_mranger' )
+      call re_alloc( ianext,        1, na, 'ianext', 'QMMM_mranger' )
+      call re_alloc( iaprev,        1, na, 'iaprev', 'QMMM_mranger' )
+      call re_alloc( iema  ,        1, na, 'iema'  , 'QMMM_mranger' )
+      call re_alloc( dxam  , 1, nx, 1, na, 'dxam'  , 'QMMM_mranger' )
 
       maxna  = na
       frstme = .false.
@@ -432,14 +432,14 @@ contains
 
     ! The follwing are only used locally.
     nullify( inx, i1nx, i2nx, j1nx, j2nx, dmx, dx, dx0m )
-    call re_alloc( inx , 1, nx, 'inx' , 'qmmm_mranger' )
-    call re_alloc( i1nx, 1, nx, 'i1nx', 'qmmm_mranger' )
-    call re_alloc( i2nx, 1, nx, 'i2nx', 'qmmm_mranger' )
-    call re_alloc( j1nx, 1, nx, 'j1nx', 'qmmm_mranger' )
-    call re_alloc( j2nx, 1, nx, 'j2nx', 'qmmm_mranger' )
-    call re_alloc( dmx , 1, nx, 'dmx' , 'qmmm_mranger' )
-    call re_alloc( dx  , 1, nx, 'dx'  , 'qmmm_mranger' )
-    call re_alloc( dx0m, 1, nx, 'dx0m', 'qmmm_mranger' )
+    call re_alloc( inx , 1, nx, 'inx' , 'QMMM_mranger' )
+    call re_alloc( i1nx, 1, nx, 'i1nx', 'QMMM_mranger' )
+    call re_alloc( i2nx, 1, nx, 'i2nx', 'QMMM_mranger' )
+    call re_alloc( j1nx, 1, nx, 'j1nx', 'QMMM_mranger' )
+    call re_alloc( j2nx, 1, nx, 'j2nx', 'QMMM_mranger' )
+    call re_alloc( dmx , 1, nx, 'dmx' , 'QMMM_mranger' )
+    call re_alloc( dx  , 1, nx, 'dx'  , 'QMMM_mranger' )
+    call re_alloc( dx0m, 1, nx, 'dx0m', 'QMMM_mranger' )
 
     ! Cell-mesh initialization section
     if ( (mode == 'CELL') .or. (mode == 'cell') .or. frstme .or. &
@@ -526,15 +526,15 @@ contains
       enddo
 
       ! Allocate arrays whose dimensions are now known
-      call de_alloc( ia1m , 'ia1m' , 'qmmm_mranger' )
-      call de_alloc( idnm , 'idnm' , 'qmmm_mranger' )
-      call de_alloc( dxnm , 'dxnm' , 'qmmm_mranger' )
-      call de_alloc( imesh, 'imesh', 'qmmm_mranger' )
+      call de_alloc( ia1m , 'ia1m' , 'QMMM_mranger' )
+      call de_alloc( idnm , 'idnm' , 'QMMM_mranger' )
+      call de_alloc( dxnm , 'dxnm' , 'QMMM_mranger' )
+      call de_alloc( imesh, 'imesh', 'QMMM_mranger' )
       nullify( ia1m, idnm, dxnm, imesh )
-      call re_alloc( ia1m ,        1, nm , 'ia1m' , 'qmmm_mranger' )
-      call re_alloc( idnm ,        1, nnm, 'idnm' , 'qmmm_mranger' )
-      call re_alloc( dxnm , 1, nx, 1, nnm, 'dxnm' , 'qmmm_mranger' )
-      call re_alloc( imesh,        1, nem, 'imesh', 'qmmm_mranger' )
+      call re_alloc( ia1m ,        1, nm , 'ia1m' , 'QMMM_mranger' )
+      call re_alloc( idnm ,        1, nnm, 'idnm' , 'QMMM_mranger' )
+      call re_alloc( dxnm , 1, nx, 1, nnm, 'dxnm' , 'QMMM_mranger' )
+      call re_alloc( imesh,        1, nem, 'imesh', 'QMMM_mranger' )
 
       ! Find which mesh cells are actually within range
       nnmmax = nnm
@@ -694,14 +694,14 @@ contains
               ! Check that array arguments are not overflooded
               if ( nna > MAX_NNA ) then
                 MAX_NNA = MAX_NNA + na
-                call re_alloc( qmmm_jan ,        1, MAX_NNA, 'qmmm_jan', &
-                              'qmmm_mranger' )
-                call re_alloc( qmmm_xij , 1, nx, 1, MAX_NNA, 'qmmm_jan', &
-                              'qmmm_mranger')
+                call re_alloc( QMMM_jan ,        1, MAX_NNA, 'QMMM_jan', &
+                              'QMMM_mranger' )
+                call re_alloc( QMMM_xij , 1, nx, 1, MAX_NNA, 'QMMM_jan', &
+                              'QMMM_mranger')
               endif
 
-              qmmm_jan(nna)    = ja
-              qmmm_xij(:, nna) = dx(:)
+              QMMM_jan(nna)    = ja
+              QMMM_xij(:, nna) = dx(:)
             endif
           endif
           ! Take next atom in this mesh-cell and go to begining of loop
@@ -711,17 +711,17 @@ contains
     endif     ! mode = FIND
     ! End of search section
 
-    call de_alloc( inx , 'inx' , 'qmmm_mranger' )
-    call de_alloc( i1nx, 'i1nx', 'qmmm_mranger' )
-    call de_alloc( i2nx, 'i2nx', 'qmmm_mranger' )
-    call de_alloc( j1nx, 'j1nx', 'qmmm_mranger' )
-    call de_alloc( j2nx, 'j2nx', 'qmmm_mranger' )
-    call de_alloc( dmx , 'dmx' , 'qmmm_mranger' )
-    call de_alloc( dx  , 'dx'  , 'qmmm_mranger' )
-    call de_alloc( dx0m, 'dx0m', 'qmmm_mranger' )
+    call de_alloc( inx , 'inx' , 'QMMM_mranger' )
+    call de_alloc( i1nx, 'i1nx', 'QMMM_mranger' )
+    call de_alloc( i2nx, 'i2nx', 'QMMM_mranger' )
+    call de_alloc( j1nx, 'j1nx', 'QMMM_mranger' )
+    call de_alloc( j2nx, 'j2nx', 'QMMM_mranger' )
+    call de_alloc( dmx , 'dmx' , 'QMMM_mranger' )
+    call de_alloc( dx  , 'dx'  , 'QMMM_mranger' )
+    call de_alloc( dx0m, 'dx0m', 'QMMM_mranger' )
 
     frstme = .false.
-  end subroutine qmmm_mranger
+  end subroutine QMMM_mranger
 
   subroutine indarr( IOPT, ND, Imin, Imax, Iind, Jmin, Jind )
     !! Finds the global index in a multidimensional array from the indexes
@@ -796,5 +796,5 @@ contains
       enddo
     endif
   end subroutine indarr
-end module qmmm_neighbour
+end module QMMM_neighbour
 

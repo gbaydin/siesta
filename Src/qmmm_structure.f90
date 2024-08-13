@@ -1,4 +1,4 @@
-module qmmm_structure
+module QMMM_structure
   !! This module contains the data structure for MM atoms, or, more
   !! correctly, point charges, including also the forces acting over
   !! said charges.
@@ -38,8 +38,8 @@ contains
   subroutine update_charges( this, na_qm, rqm, ucell )
     use alloc         , only : re_alloc, de_alloc
     use precision     , only : dp
-    use qmmm_core     , only : qmmm_cutoff, doing_QMMM
-    use qmmm_neighbour, only : update_qmmm_mneighb
+    use QMMM_core     , only : QMMM_cutoff, doing_QMMM
+    use QMMM_neighbour, only : update_QMMM_mneighb
 
     !! Reads input QMMM charges and updates neighbour lists.
     implicit none
@@ -53,7 +53,7 @@ contains
       !! Periodic unit cell.
 
     integer  :: ntot
-    real(dp) :: qmmmcut
+    real(dp) :: QMMMcut
     real(dp), pointer :: rtot(:,:)
 
     if ( .not. doing_QMMM() ) return
@@ -69,9 +69,9 @@ contains
     rtot(1:3,1:na_qm)      = rqm(1:3,1:na_qm)
     rtot(1:3,na_qm+1:ntot) = this%r(1:3,1:this%n)
 
-    qmmmcut = qmmm_cutoff( )
-    call update_qmmm_mneighb( na_qm, this%n, ntot, rtot, ucell, &
-                              this%pc, qmmmcut )
+    QMMMcut = QMMM_cutoff( )
+    call update_QMMM_mneighb( na_qm, this%n, ntot, rtot, ucell, &
+                              this%pc, QMMMcut )
 
     call de_alloc( rtot, 'rtot', 'update_charges' )
   end subroutine update_charges
@@ -88,8 +88,8 @@ contains
     use m_io          , only : io_getout
     use parallel      , only : IOnode
     use precision     , only : dp
-    use qmmm_core     , only : using_external_driver
-    use qmmm_interface, only : qmmm_get_partialcharges
+    use QMMM_core     , only : QMMM_uses_external_driver
+    use QMMM_interface, only : QMMM_get_partialcharges
     use sys           , only : die
     use units         , only : Ang
 
@@ -112,9 +112,9 @@ contains
     if ( associated(this%pc) ) call de_alloc( this%pc, 'pc', 'read_rpc' )
     nullify( this%r, this%f, this%pc )
 
-    if ( using_external_driver() ) then
+    if ( QMMM_uses_external_driver() ) then
       ! Early return when using an external driver.
-      call qmmm_get_partialcharges( this%n, this%r, this%pc )
+      call QMMM_get_partialcharges( this%n, this%r, this%pc )
 
     else
       ! Counts the number of partial charges found.
@@ -266,4 +266,4 @@ contains
       call de_alloc( this%Vpc, 'Vpc', 'clean_structure' )
 
   end subroutine clean_structure
-end module qmmm_structure
+end module QMMM_structure

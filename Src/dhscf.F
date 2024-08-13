@@ -117,9 +117,9 @@
       use m_ts_options,   only : IsVolt, N_Elec, Elecs
       use m_ts_voltage,   only : ts_init_voltage
 
-      use qmmm_core     , only : QMMM_does_pcpot
-      use qmmm_pcpot_m  , only : qmmm_pcpot, qmmm_set_ewald_grid
-      use qmmm_structure, only : mm_charges
+      use QMMM_core     , only : QMMM_does_pcpot
+      use QMMM_pcpot_m  , only : QMMM_pcpot, QMMM_set_ewald_grid
+      use QMMM_structure, only : mm_charges
 
       implicit none
       integer, intent(in)     :: nspin, norb, iaorb(norb), iphorb(norb),
@@ -406,7 +406,7 @@ C     Create Rhoatm using UNIFORM distr, in sequential form
         call timer( 'QMMM Potential', 1 )
 
         if ( QMMM_does_pcpot() )
-     &    call qmmm_pcpot( cell, ntpl, ntml, ntm, rhoatm )
+     &    call QMMM_pcpot( cell, ntpl, ntml, ntm, rhoatm )
         call timer( 'QMMM Potential', 2 )
       endif
 
@@ -693,9 +693,9 @@ C     Modules
       use m_ts_options, only: IsVolt, Elecs, N_elec
       use m_ts_voltage, only: ts_voltage
       use m_ts_hartree, only: ts_hartree_fix
-      use qmmm_core      , only : QMMM_does_pcpot
-      use qmmm_mmforces_m, only : qmmm_mmforces
-      use qmmm_structure , only : mm_charges
+      use QMMM_core      , only : QMMM_does_pcpot
+      use QMMM_mmforces_m, only : QMMM_mmforces
+      use QMMM_structure , only : mm_charges
 #ifdef SIESTA__ELSI
       use m_elsi_interface, only: elsi_save_potential
 #endif
@@ -1869,7 +1869,7 @@ C       Find contribution of neutral-atom potential
           Chlocal(1:ntpl) = Chlocal(1:ntpl) + rhoatm(1:ntpl)
      &                      + DRho(1:ntpl,1)
 
-          call qmmm_mmforces( cell, Chlocal, ntpl, ntml, ntm, dvol,
+          call QMMM_mmforces( cell, Chlocal, ntpl, ntml, ntm, dvol,
      &                        volume )
           call de_alloc( Chlocal, 'Chlocal', 'dhscf' )
 

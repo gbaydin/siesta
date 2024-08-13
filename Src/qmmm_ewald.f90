@@ -1,13 +1,13 @@
-module qmmm_ewald_m
+module QMMM_ewald_m
   !! This module contains data structures and general options regarding
   !! Ewald summation in QM/MM calculations using SIESTA as the QM code.
   use precision, only: dp
 
   implicit none
-  public :: set_qmmm_ewald
+  public :: QMMM_set_ewald
 
   private
-  type qmmm_ewald_t
+  type QMMM_ewald_t
     !! Contains all the information regarding QM-MM Ewald
     !! summation for Coulomb interactions.
     real(dp) :: rcut  = 20.0_dp
@@ -34,9 +34,9 @@ module qmmm_ewald_m
   contains
     procedure :: calc_coef => calc_ewald_coef
     procedure :: set_kgrid => set_ewald_grid
-  end type qmmm_ewald_t
+  end type QMMM_ewald_t
 
-  type qmmm_smooth_t
+  type QMMM_smooth_t
     !! Smooth potential options for electrodes.
     logical  :: on = .false.
       !! Whether potential smoothing is activated.
@@ -44,7 +44,7 @@ module qmmm_ewald_m
       !! Electrode length
     real(dp) :: lsmooth    = 0.0_dp
       !! Smoothing length
-  end type qmmm_smooth_t
+  end type QMMM_smooth_t
 
   ! NOTE: The smoothing makes some assumptions about the system:
   !  * iz is the number of mesh points in z direction, and in this case, 360.
@@ -54,19 +54,19 @@ module qmmm_ewald_m
   !  * The potential is set strictly to zero in the electrode region.
   !  * The size of the smoothing region is half of the electrode.
 
-  type(qmmm_ewald_t) , public :: qmmm_ewald
-  type(qmmm_smooth_t), public :: smooth_potential
+  type(QMMM_ewald_t) , public :: QMMM_ewald
+  type(QMMM_smooth_t), public :: smooth_potential
 contains
 
-  subroutine set_qmmm_ewald( )
+  subroutine QMMM_set_ewald( )
     !! Initialises Ewald summation variables and reads inputs.
     use fdf      , only : fdf_get
     use precision, only : dp
 
     implicit none
 
-    qmmm_ewald%rcut = fdf_get( 'QMMM.Ewald.rcut', qmmm_ewald%rcut, 'Bohr' )
-    call qmmm_ewald%calc_coef()
+    QMMM_ewald%rcut = fdf_get( 'QMMM.Ewald.rcut', QMMM_ewald%rcut, 'Bohr' )
+    call QMMM_ewald%calc_coef()
 
     smooth_potential%on = fdf_get( 'QMMM.SmoothElectrode', smooth_potential%on )
     if ( smooth_potential%on ) then
@@ -77,7 +77,7 @@ contains
         fdf_get( 'QMMM.SmoothElectrode.Smooth', smooth_potential%lsmooth, &
                  'Bohr' )
     endif
-  end subroutine set_qmmm_ewald
+  end subroutine QMMM_set_ewald
 
   subroutine calc_ewald_coef( this )
     !! Computes Ewald's summation coefficients based on the cut-off radius
@@ -85,7 +85,7 @@ contains
     use precision, only: dp
 
     implicit none
-    class(qmmm_ewald_t), intent(inout) :: this
+    class(QMMM_ewald_t), intent(inout) :: this
       !! Ewald data structure.
     real(dp) :: sfactor
 
@@ -102,11 +102,11 @@ contains
     use alloc      , only : de_alloc, re_alloc
     use parallel   , only : IOnode
     use precision  , only : dp
-    use qmmm_helper, only : vec_norm
+    use QMMM_helper, only : vec_norm
     use units      , only : pi
 
     implicit none
-    class(qmmm_ewald_t), intent(inout) :: this
+    class(QMMM_ewald_t), intent(inout) :: this
 
     real(dp) , intent(in) :: kcell(3,3)
     character, intent(in) :: lattice_type
@@ -118,17 +118,17 @@ contains
     twopi = 2.0_dp * pi
 
     drij(:) = kcell(1,:)
-    n1m = INT( qmmm_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
+    n1m = INT( QMMM_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
     if ( n1m > this%k_nmax ) call message( "WARNING", &
       'Ewald n1 > 30. Increasing the Ewald cut-off might be advisable.' )
 
     drij(:) = kcell(2,:)
-    n2m = INT( qmmm_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
+    n2m = INT( QMMM_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
     if ( n2m > this%k_nmax ) call message( "WARNING", &
       'Ewald n2 > 30. Increasing the Ewald cut-off might be advisable.' )
 
     drij(:) = kcell(3,:)
-    n3m = INT( qmmm_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
+    n3m = INT( QMMM_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
     if ( n3m > this%k_nmax ) call message( "WARNING", &
       'Ewald n3 > 30. Increasing the Ewald cut-off might be advisable.' )
 
@@ -207,4 +207,4 @@ contains
     enddo
 
   end subroutine set_ewald_grid
-end module qmmm_ewald_m
+end module QMMM_ewald_m

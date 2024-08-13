@@ -1,4 +1,4 @@
-module qmmm_helper
+module QMMM_helper
   !! This module contains auxiliary subroutines and functions used
   !! in QM/MM calculations.
   public :: vec_norm
@@ -138,4 +138,4 @@ contains
     endif
   end subroutine pbc_displ_vector
 
-end module qmmm_helper
+end module QMMM_helper

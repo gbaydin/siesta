@@ -56,8 +56,8 @@
 
       use m_check_walltime
       use m_mpi_utils,     only: barrier
-      use qmmm_interface, only: qmmm_get_qm_coords, qmmm_send_forces
-      use qmmm_structure, only: mm_charges
+      use QMMM_interface, only: QMMM_get_qm_coords, QMMM_send_forces
+      use QMMM_structure, only: mm_charges
 
 #ifdef NCDF_4
       use m_exp_coord, only : exp_coord_next
@@ -437,14 +437,14 @@
          ! MM program.
          cstress(:,:) = cstress(:,:) + mm_charges%stress(:,:)
 
-         call qmmm_send_forces( na_u, mm_charges%n, cfa, mm_charges%f,
+         call QMMM_send_forces( na_u, mm_charges%n, cfa, mm_charges%f,
      &                          Etot, cstress, fincoor )
 
          relaxd = .false.
          cstress(:,:) = cstress(:,:) - mm_charges%stress(:,:)
 
          if ( istep <= fincoor .and. (.not. (fincoor == 0)) ) then
-           call qmmm_get_qm_coords( na_u, xa, ucell )
+           call QMMM_get_qm_coords( na_u, xa, ucell )
            if ( volcel(ucell) < 1.0e-8_dp )
      &       call automatic_cell( ucell, scell, na_u, xa, isa, charnet )
 

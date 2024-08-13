@@ -76,8 +76,8 @@
       use m_new_matel,     only : new_MATEL
       use listsc_module,   only : LISTSC_RESET
 
-      use qmmm_core     , only : qmmm_end
-      use qmmm_structure, only : mm_charges
+      use QMMM_core     , only : QMMM_end
+      use QMMM_structure, only : mm_charges
 
       implicit none
 
@@ -145,7 +145,7 @@
       end if
 #endif
       call mm_charges%clean( )
-      call qmmm_end( )
+      call QMMM_end( )
 
 !     Output memory use up to the end of the program
 !!      call printmemory( 6, 1 )
