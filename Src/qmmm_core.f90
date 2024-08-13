@@ -76,7 +76,7 @@ contains
     implicit none
     logical :: doCalc
 
-    doCalc = QMMM_driver
+    doCalc = get_pcpot
   end function QMMM_does_pcpot
 
   function QMMM_density_rcut( ) result( d_rcut )
