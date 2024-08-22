@@ -17,6 +17,7 @@ contains
     real(dp) , intent(in)    :: kcell(3,3)
     real(dp) , intent(inout) :: dr(3)
 
+    real(dp) :: icell(3,3)
     integer k, l, nk
 
     if ( lattice_type == 'D' ) then
@@ -24,14 +25,19 @@ contains
         dr(k) = dr(k) - ANINT(dr(k) / cell(k,k)) * cell(k,k)
       enddo
     else
+      ! We actually need the inverse of the unit cell vectors.
+      ! We assume here that the reciprocal vectors matrix does not contain the
+      ! 2*pi factor.
+      icell = transpose(kcell)
+
       do k = 1, 3
-        ! Here it is assumed that kcell is matrix of the reciprocal vectors
-        ! without 2*pi factor
-        nk = INT( ANINT(dr(1)*kcell(k,1) + dr(2)*kcell(k,2) + dr(3)*kcell(k,3)))
+        ! BEWARE INDICES: since now the matrix is inverted, we have to take
+        ! into account that the indices are exchanged.
+        nk = INT( ANINT(dr(1)*icell(k,1) + dr(2)*icell(k,2) + dr(3)*icell(k,3)))
         if ( nk == 0 ) cycle
 
         do l = 1, 3
-          dr(k) = dr(k) - cell(l,k) * nk
+          dr(l) = dr(l) - cell(l,k) * nk
         enddo
       enddo
     endif
@@ -47,17 +53,23 @@ contains
     real(dp) , intent(in)  :: drij(3)
     integer  , intent(out) :: nr(3)
 
+    real(dp) :: icell(3,3)
     integer :: k
     if ( lattice_type == 'D' ) then
       do k = 1, 3
         nr(k) = -INT( ANINT(drij(k) / cell(k,k)) )
       enddo
     else
+      ! We actually need the inverse of the unit cell vectors.
+      ! We assume here that the reciprocal vectors matrix does not contain the
+      ! 2*pi factor.
+      icell = transpose(kcell)
+
       do k = 1, 3
         ! Here it is assumed that kcell is matrix of the reciprocal vectors
         ! without 2*pi factor
-        nr(k) = -INT( ANINT(drij(1) * kcell(k,1) + drij(2) * kcell(k,2) + &
-                            drij(3) * kcell(k,3)) )
+        nr(k) = -INT( ANINT(drij(1)*icell(k,1) + drij(2)*icell(k,2) + &
+                            drij(3)*icell(k,3)) )
       enddo
     endif
   end subroutine get_pbc_vectors
