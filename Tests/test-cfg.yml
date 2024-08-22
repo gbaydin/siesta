@@ -33,8 +33,6 @@ tolerances:
   Edftu:    0.001 # Review. Arbitrary.
   Eso:      0.001 # Review. Arbitrary.
   EDFTD3:   0.001 # Review. Arbitrary.
-  kgrid_cut:      0.001  # Review. Arbitrary.
-  kgrid_cut_pdos: 0.001  # Review. Arbitrary.
   f_sum_rule:     0.0001 # Review. Arbitrary.
   Res_force: 0.002
   Max_force: 0.002
