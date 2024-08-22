@@ -85,7 +85,7 @@ contains
             enddo
 
             nk = INT(rnk)
-            if ( rnk < 0.0_dp ) nk = NINT(rnk-0.5_dp)
+            !if ( rnk < 0.0_dp ) nk = NINT(rnk-0.5_dp)
 
             if ( nk == 0 ) cycle
             do iCrd = 1, 3
@@ -106,7 +106,7 @@ contains
             enddo
 
             nk = INT(rnk)
-            if ( rnk < 0.0_dp ) nk = NINT(rnk-0.5_dp)
+            !if ( rnk < 0.0_dp ) nk = NINT(rnk-0.5_dp)
 
             if ( nk == 0 ) cycle
             do jWat = 0, shift
