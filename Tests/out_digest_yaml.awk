@@ -19,12 +19,6 @@ BEGIN{
     print "%YAML 1.2"; print "---";
     print ""; print "unsorted:"
 }
-/k-grid: Cutoff / {kgrid_cut = $6}
-# New outputs use a different string for this. Note that they may also contain
-# a prefix, so the number of columns in these lines varies, and we need to
-# identify the numerical value by counting columns starting from the last one.
-/: k-cutoff \(effective\)/ {kgrid_cut = $(NF-1)}
-/PDOS k-cutoff \(effective\)/ {kgrid_cut = $(NF-1)}
 #
 # basic geometry
 #
@@ -103,9 +97,6 @@ END{
     if (optical) print "optical:"
     if (optical) printf "  %-20s %20.6f\n", "f_sum_rule:", f_sum_rule
 
-    print "kgrid:"
-    printf "  %-20s %20.6f\n", "kgrid_cut:", kgrid_cut
-    printf "  %-20s %20.6f\n", "kgrid_cut_pdos:", kgrid_cut_pdos
     print "geometry:"
     printf "  %-20s [%10.6f,%10.6f,%10.6f]\n", "Cellvec:", cellvx, cellvy, cellvz
     printf "  %-20s [%10.4f,%10.4f,%10.4f]\n", "Cellang:", cellaa, cellab, cellac
