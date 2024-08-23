@@ -117,17 +117,17 @@ contains
     kcut2 = this%kcut * this%kcut
     twopi = 2.0_dp * pi
 
-    drij(:) = kcell(1,:)
+    drij(:) = kcell(:,1)
     n1m = INT( QMMM_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
     if ( n1m > this%k_nmax ) call message( "WARNING", &
       'Ewald n1 > 30. Increasing the Ewald cut-off might be advisable.' )
 
-    drij(:) = kcell(2,:)
+    drij(:) = kcell(:,2)
     n2m = INT( QMMM_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
     if ( n2m > this%k_nmax ) call message( "WARNING", &
       'Ewald n2 > 30. Increasing the Ewald cut-off might be advisable.' )
 
-    drij(:) = kcell(3,:)
+    drij(:) = kcell(:,3)
     n3m = INT( QMMM_ewald%kcut / ( twopi * vec_norm(drij, 3) ) )
     if ( n3m > this%k_nmax ) call message( "WARNING", &
       'Ewald n3 > 30. Increasing the Ewald cut-off might be advisable.' )
@@ -149,11 +149,11 @@ contains
         krecip(2) = n2 * twopi * kcell(2,2)
         krecip(3) = n3 * twopi * kcell(3,3)
       else
-        krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
-                            + n3 * kcell(3,1) )
-        krecip(2) = twopi * ( n1 * kcell(1,2) + n2 * kcell(2,2) &
-                            + n3 * kcell(3,2) )
-        krecip(3) = twopi * ( n1 * kcell(1,3) + n2 * kcell(2,3) &
+        krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(1,2) &
+                            + n3 * kcell(1,3) )
+        krecip(2) = twopi * ( n1 * kcell(2,1) + n2 * kcell(2,2) &
+                            + n3 * kcell(2,3) )
+        krecip(3) = twopi * ( n1 * kcell(3,1) + n2 * kcell(3,2) &
                             + n3 * kcell(3,3) )
       endif
       kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
