@@ -991,13 +991,13 @@ contains
     const2      = 2.0_dp * pi2 / cell_v
     stress_fact = 1.0_dp / cell_v
 
-    drij(:) = kcell(1,:)
+    drij(:) = kcell(:,1)
     n1max = int( ewald%kcut / ( pi2 * sqrt( scalar_v2( drij, drij ) ) ) )
 
-    drij(:) = kcell(2,:)
+    drij(:) = kcell(:,2)
     n2max = int( ewald%kcut / ( pi2 * sqrt( scalar_v2( drij, drij ) ) ) )
 
-    drij(:) = kcell(3,:)
+    drij(:) = kcell(:,3)
     n3max = int( ewald%kcut / ( pi2 * sqrt( scalar_v2( drij, drij ) ) ) )
 
     ! Assigns atoms to the nonbonded interactions list.
@@ -1463,11 +1463,11 @@ contains
         do n3 = -n3max, n3max
           if ( (n1 == 0) .and. (n2 == 0) .and. (n3 == 0) ) cycle
 
-          krecip(1) = pi2 * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
-                              + n3 * kcell(3,1) )
-          krecip(2) = pi2 * ( n1 * kcell(1,2) + n2 * kcell(2,2) &
-                              + n3 * kcell(3,2) )
-          krecip(3) = pi2 * ( n1 * kcell(1,3) + n2 * kcell(2,3) &
+          krecip(1) = pi2 * ( n1 * kcell(1,1) + n2 * kcell(1,2) &
+                              + n3 * kcell(1,3) )
+          krecip(2) = pi2 * ( n1 * kcell(2,1) + n2 * kcell(2,2) &
+                              + n3 * kcell(2,3) )
+          krecip(3) = pi2 * ( n1 * kcell(3,1) + n2 * kcell(3,2) &
                               + n3 * kcell(3,3) )
           kmod2     = krecip(1) * krecip(1) + krecip(2) * krecip(2) + &
                       krecip(3) * krecip(3)
