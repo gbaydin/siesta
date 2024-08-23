@@ -40,29 +40,27 @@ contains
 
         if ( iat <= na_qm ) then
           do iCrd = 1, 3
-            if ( qm_atoms(iat)%r(iCrd) < 0.0_dp ) then
-              qm_atoms(iat)%r(iCrd) = qm_atoms(iat)%r(iCrd) + cell(iCrd,iCrd)
-            elseif ( qm_atoms(iat)%r(iCrd) > cell(iCrd,iCrd) ) then
-              qm_atoms(iat)%r(iCrd) = qm_atoms(iat)%r(iCrd) - cell(iCrd,iCrd)
-            endif
+
+            rnk = qm_atoms(iat)%r(iCrd) / cell(iCrd,iCrd)
+            nk = INT( rnk )
+            if ( rnk < 0.0_dp ) nk = INT(rnk-1.0_dp)
+
+            qm_atoms(iat)%r(iCrd) = qm_atoms(iat)%r(iCrd) - nk*cell(iCrd,iCrd)
           enddo
 
         else
           if ( mm_atoms(iat-na_qm)%aaname == 'HOH' ) shift = 2
 
           do iCrd = 1, 3
-          if ( mm_atoms(iat-na_qm)%r(iCrd) < 0.0_dp ) then
-             do jWat = 0, shift
+            rnk = mm_atoms(iat-na_qm)%r(iCrd) / cell(iCrd,iCrd)
+            nk = INT( rnk )
+            if ( rnk < 0.0_dp ) nk = INT(rnk-1.0_dp)
+
+            do jWat = 0, shift
               mm_atoms(iat+jWat-na_qm)%r(iCrd) = &
-                mm_atoms(iat+jWat-na_qm)%r(iCrd) + cell(iCrd,iCrd)
-             enddo
-           elseif ( mm_atoms(iat-na_qm)%r(iCrd) > cell(iCrd,iCrd) ) then
-             do jWat = 0, shift
-              mm_atoms(iat+jWat-na_qm)%r(iCrd) = &
-                mm_atoms(iat+jWat-na_qm)%r(iCrd) - cell(iCrd,iCrd)
-             enddo
-           endif
-         enddo
+              mm_atoms(iat+jWat-na_qm)%r(iCrd) - nk * cell(iCrd,iCrd)
+            enddo
+          enddo
         endif
       enddo ! atoms
 
@@ -81,15 +79,15 @@ contains
             ! Here it is assumed that kcell is the matrix, whose rows are
             ! the reciprocal vectors without 2*pi factor.
             do iCrd = 1, 3
-              rnk = rnk + qm_atoms(iat)%r(kCrd) * kcell(iCrd,kCrd)
+              rnk = rnk + qm_atoms(iat)%r(iCrd) * kcell(iCrd,kCrd)
             enddo
 
             nk = INT(rnk)
-            !if ( rnk < 0.0_dp ) nk = NINT(rnk-0.5_dp)
+            if ( rnk < 0.0_dp ) nk = INT(rnk-1.0_dp)
 
             if ( nk == 0 ) cycle
             do iCrd = 1, 3
-              qm_atoms(iat)%r(kCrd) = qm_atoms(iat)%r(kCrd) - cell(iCrd,kCrd)*nk
+              qm_atoms(iat)%r(iCrd) = qm_atoms(iat)%r(iCrd) - cell(iCrd,kCrd)*nk
             enddo
           enddo
 
@@ -102,17 +100,17 @@ contains
             ! Here it is assumed that kcell is the matrix, whose rows are
             ! the reciprocal vectors without 2*pi factor.
             do iCrd = 1, 3
-              rnk = rnk + mm_atoms(iat-na_qm)%r(kCrd) * kcell(iCrd,kCrd)
+              rnk = rnk + mm_atoms(iat-na_qm)%r(iCrd) * kcell(iCrd,kCrd)
             enddo
 
             nk = INT(rnk)
-            !if ( rnk < 0.0_dp ) nk = NINT(rnk-0.5_dp)
+            if ( rnk < 0.0_dp ) nk = INT(rnk-1.0_dp)
 
             if ( nk == 0 ) cycle
             do jWat = 0, shift
             do iCrd = 1, 3
-              mm_atoms(iat+jWat-na_qm)%r(kCrd) = &
-                mm_atoms(iat+jWat-na_qm)%r(kCrd) - cell(iCrd,kCrd) * nk
+              mm_atoms(iat+jWat-na_qm)%r(iCrd) = &
+                mm_atoms(iat+jWat-na_qm)%r(iCrd) - cell(iCrd,kCrd) * nk
             enddo
             enddo
           enddo
