@@ -158,6 +158,6 @@ contains
     use QMMM_interface, only : QMMM_communication_close
     implicit none
 
-    call QMMM_communication_close( )
+    if ( QMMM_driver ) call QMMM_communication_close( )
   end subroutine QMMM_end
 end module QMMM_core
