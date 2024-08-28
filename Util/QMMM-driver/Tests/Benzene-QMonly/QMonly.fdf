@@ -1,5 +1,5 @@
-SystemName       benzene
-SystemLabel      benzene
+SystemName       QMonly
+SystemLabel      QMonly
 
 # Global system
 NetCharge 0.0

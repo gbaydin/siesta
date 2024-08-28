@@ -1,0 +1,1 @@
+siestaqmmm_subtest(QMonly LABELS qmmm EXTRA_FILES amber.parm)

@@ -264,6 +264,13 @@ function(siestaqmmm_subtest)
 endfunction()
 
 add_subdirectory("WaterDimer")
+#LinkAtoms (dibenz)
+add_subdirectory("Benzene-QMonly")
+#MMOnly-Ala
+#MMonly_Gly
+#Restraints
+#MMFixed
+#elecfield
 
 # Pop back the test context
 list(POP_BACK CMAKE_MESSAGE_CONTEXT)

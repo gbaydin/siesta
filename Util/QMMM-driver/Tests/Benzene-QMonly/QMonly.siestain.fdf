@@ -1,12 +1,11 @@
-SystemName  benzene.siesta
-SystemLabel benzene.siesta
+SystemName  QMonly.siesta
+SystemLabel QMonly.siesta
 
 # Global system
 NetCharge 0.0
 # DFT Options
-XC.functional        GGA
-XC.authors           PBE
-MeshCutoff           150 Ry
+XC.functional        LDA
+MeshCutoff           50 Ry
 MaxSCFIterations     300
 DM.MixingWeight      0.15
 DM.NumberPulay       6
@@ -14,7 +13,7 @@ DM.Tolerance         1.d-4
 
 # MD Options
 MD.TypeOfRun         qmmm
-MD.NumCGsteps        12
+MD.NumCGsteps        2
 MD.VariableCell      F
 MD.MaxForceTol       0.01 eV/Ang
 # Output Options
@@ -53,9 +52,9 @@ AtomicCoordinatesFormat  Ang
 QMMM.Enabled T
 QMMM.Driver SIESTA_DRIVER
 QMMM.Driver.Type pipe
-QMMM.Driver.QMRegionFile benzene.siesta.coords
-QMMM.Driver.MMChargeFile benzene.siesta.pc
-QMMM.Driver.ForceOutFile benzene.siesta.forces
+QMMM.Driver.QMRegionFile QMonly.siesta.coords
+QMMM.Driver.MMChargeFile QMonly.siesta.pc
+QMMM.Driver.ForceOutFile QMonly.siesta.forces
 QMMM.Cutoff          10.0000000 Ang
 QMMM.DensityCut       0.0000010 Ang
 QMMM.CoulombType 2
