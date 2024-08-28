@@ -1,4 +1,7 @@
 # Utilities
+if( SIESTA_TESTS )
+  enable_testing()
+endif()
 
 add_subdirectory("TS/TBtrans")
 add_subdirectory("TS/PHtrans")
@@ -28,7 +31,7 @@ add_subdirectory("Optimizer")
 add_subdirectory("PEXSI")
 add_subdirectory("Projections")
 add_subdirectory("pdosxml")
-add_subdirectory("QMMM-driver/Src")
+add_subdirectory("QMMM-driver")
 add_subdirectory("SpPivot")
 add_subdirectory("Unfolding/Src")
 add_subdirectory("STM/ol-stm/Src")

@@ -155,13 +155,13 @@ list(
   ${top_srcdir}/zmatrix.F
 )
 
-add_executable(
-  siesta_qmmm
+siesta_add_executable(
+  ${PROJECT_NAME}.siesta_qmmm
   ${sources}
 )
 
 install(
-  TARGETS siesta_qmmm
+  TARGETS ${PROJECT_NAME}.siesta_qmmm
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
@@ -172,13 +172,13 @@ configure_file(
 )
 
 target_include_directories(
-  siesta_qmmm
+  ${PROJECT_NAME}.siesta_qmmm
   PUBLIC
   ${CMAKE_CURRENT_BINARY_DIR}/generated
 )
 
 target_compile_definitions(
-    siesta_qmmm
+    ${PROJECT_NAME}.siesta_qmmm
     PUBLIC
     "$<$<BOOL:${SIESTA_WITH_MPI}>:MPI>"
     "$<$<BOOL:${SIESTA_WITH_GRID_SP}>:GRID_SP>"
@@ -193,7 +193,7 @@ target_compile_definitions(
 )
 
 target_link_libraries(
-  siesta_qmmm
+  ${PROJECT_NAME}.siesta_qmmm
   PRIVATE
   $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
   libfdf::libfdf

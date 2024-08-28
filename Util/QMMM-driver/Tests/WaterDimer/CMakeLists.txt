@@ -1,0 +1,1 @@
+siestaqmmm_subtest(WaterDimer LABELS qmmm EXTRA_FILES amber.parm)

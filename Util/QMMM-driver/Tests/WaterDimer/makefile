@@ -4,7 +4,7 @@
 # You can edit the SIESTA macro here, or pass it on the command line
 
 SIESTABINDIR=../../../../../_siesta_bin/bin
-name=2H2O
+name=WaterDimer
 MPI=mpirun -np 2
 SIESTAQMMM=$(SIESTABINDIR)/siesta_qmmm
 SIESTA=$(SIESTABINDIR)/siesta
@@ -23,4 +23,4 @@ completed:
 
 clean:
 	@echo ">>>> Cleaning $(name) test..."
-	rm -rf $(variant) 
+	rm -rf $(variant)
