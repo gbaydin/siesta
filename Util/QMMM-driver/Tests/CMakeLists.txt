@@ -265,7 +265,7 @@ endfunction()
 
 add_subdirectory("WaterDimer")
 #LinkAtoms (dibenz)
-add_subdirectory("Benzene-QMonly")
+add_subdirectory("QMonly-Benzene")
 #MMOnly-Ala
 #MMonly_Gly
 #Restraints
