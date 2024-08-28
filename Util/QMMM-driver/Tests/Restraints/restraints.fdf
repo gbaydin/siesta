@@ -1,5 +1,5 @@
-SystemName       1 QM + 215 MM water molecules
-SystemLabel      216-H20
+SystemName       restraints
+SystemLabel      restraints
 LaunchSiesta     F
 
 # Global system
@@ -11,7 +11,6 @@ LatticeConstant   1.0 Ang
  0.0    18.621    0.0
  0.0     0.0     18.621
 %endblock LatticeVectors
-
 
 # Output variables
 WriteCoordinates    10
@@ -77,7 +76,7 @@ MD.TauRelax             10.0 fs
 # QMMM Interaction parameters
 QMMM.IncludeQmQmVDW T
 MM.Cutoff       8.0 Ang
-QMMM.Cutoff     8.0 Ang
+QMMM.Cutoff     4.0 Ang
 
 # QM-Region relevant parameters
 NumberOfAtoms    3
@@ -100,21 +99,6 @@ OW
 HW
 HW
 %endblock QM.AtomTypes
-
-%block PAO.Basis
-O-pbe-pcec    3     -0.24233
-  n=2   0   2   E    23.36061     3.39721
-   4.50769     2.64066
-  n=2   1   2   E     2.78334     5.14253
-     6.14996     2.59356
-  n=3   2   1   E    63.98188     0.16104
-    3.54403
-H-pbe    2      0.46527
-  n=1   0   2   E    99.93138     2.59932
-    4.20357     1.84463
-  n=2   1   1   E    24.56504     2.20231
-    3.52816
-%endblock PAO.Basis
 
 # MM-Region  relevant parameters.
 NumberOfMMAtoms 645

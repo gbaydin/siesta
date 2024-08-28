@@ -268,6 +268,7 @@ add_subdirectory("LinkAtom-DiBenzene")
 add_subdirectory("QMonly-Benzene")
 add_subdirectory("MM-Gly")
 add_subdirectory("MM-Ala")
+add_subdirectory("Restraints")
 #Restraints
 #MMFixed
 #elecfield
