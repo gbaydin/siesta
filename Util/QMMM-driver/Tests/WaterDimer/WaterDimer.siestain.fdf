@@ -1,6 +1,6 @@
 #!
-SystemName   2H2O.siesta
-SystemLabel  2H2O.siesta
+SystemName   WaterDimer.siesta
+SystemLabel  WaterDimer.siesta
 WriteForces  T
 
 # Global system
@@ -14,7 +14,7 @@ LatticeConstant 1.0 Ang
 %endblock LatticeVectors
 
 # DFT Options
-MeshCutoff           150 Ry
+MeshCutoff           50 Ry
 DM.MixingWeight      0.08
 DM.NumberPulay       3
 
@@ -42,9 +42,9 @@ AtomicCoordinatesFormat  Ang
 QMMM.Enabled T
 QMMM.Driver SIESTA_DRIVER
 QMMM.Driver.Type pipe
-QMMM.Driver.QMRegionFile 2H2O.siesta.coords
-QMMM.Driver.MMChargeFile 2H2O.siesta.pc
-QMMM.Driver.ForceOutFile 2H2O.siesta.forces
+QMMM.Driver.QMRegionFile WaterDimer.siesta.coords
+QMMM.Driver.MMChargeFile WaterDimer.siesta.pc
+QMMM.Driver.ForceOutFile WaterDimer.siesta.forces
 QMMM.Cutoff           8.0000000 Ang
 QMMM.DensityCut       0.0000010 Ang
 QMMM.CoulombType 1

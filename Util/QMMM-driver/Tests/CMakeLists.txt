@@ -1,14 +1,4 @@
 # This is the main engine for SIESTA tests.
-# We should probably leave only the "simple" tests as the default
-# without their output verification. This can be done by choosing
-# the appropriate tests when making the cmake targets (maybe via labels?)
-
-# TODO
-# Instead of doing everything in CMake, first running, then checking.
-# It would be better to control the 2nd run in a wrapper executable.
-# This executable would run siesta, then check.
-# That would also remove the problem of labels for tests.
-enable_testing()
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/install_tests")
 set(_MAIN_TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../Tests/")
 set(_TEST_PSEUDO_DIR "${_MAIN_TEST_DIR}/Pseudos")
@@ -31,8 +21,7 @@ list(APPEND CMAKE_MESSAGE_CONTEXT test)
 message(STATUS "Default pseudo directory for tests: ${_TEST_PSEUDO_DIR}")
 
 # Checking the output files requires Python3
-# The below siesta_parseout function may break
-# if Python 3 cannot be located!
+# The below siesta_parseout function may break if Python 3 cannot be located!
 find_package(Python3
   3.5.0 # subprocess limitation
   COMPONENTS Interpreter
@@ -60,9 +49,8 @@ function(siestaqmmm_parseout)
   set(_spout_REFDIR "${CMAKE_CURRENT_SOURCE_DIR}/Reference")
   set(name "${_spout_PARENT}[verify]")
 
-  # Note that the verification test produces an exit
-  # code that is catched by cmake, so if the SIESTA_TESTS_VERIFY
-  # env-var is not set, it will not run!
+  # Note that the verification test produces an exit code that is catched by
+  # cmake, so if the SIESTA_TESTS_VERIFY env-var is not set, it will not run!
   add_test(
     NAME ${name}
     COMMAND ${Python3_EXECUTABLE} "${_TEST_GLOB_DIR}/yaml_compare.py"
@@ -90,6 +78,7 @@ endfunction()
 # NAME : directory of test (optional, an unnamed argument will be accepted as NAME)
 # PSEUDO_DIR : files to be copied in as pseudos
 # EXEC: the target from which the executable would be retrieved
+# EXEC_DRIVER: the target from which the executable qmmm driver would be retrieved
 # MPI_NPROC : number of MPI processors
 # OMP_NPROC : number of OpenMP processors
 # EXTRA_FILES : extra files to be copied in to the run directory

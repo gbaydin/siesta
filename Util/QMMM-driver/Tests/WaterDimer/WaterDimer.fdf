@@ -1,6 +1,6 @@
 #!
 SystemName       1 QM + 1 MM water molecules
-SystemLabel      2H2O
+SystemLabel      WaterDimer
 WriteForces      T
 
 # Global system

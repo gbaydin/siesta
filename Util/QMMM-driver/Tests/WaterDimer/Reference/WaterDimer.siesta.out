@@ -1,8 +1,10 @@
-Executable      : ../../../../../_siesta_bin/bin/siesta
-Version         : 5.0.0-alpha-217-g37c5864af-dirty
+Executable      : /home/fnpedron/Siesta/siesta-qmmm/_siesta_bin/bin/siesta
+Version         : 5.0.0-alpha-245-g39f7491dd-dirty
 Architecture    : x86_64
 Compiler version: GNU-11.4.0
-Compiler flags  : -fcheck=all -fbacktrace -O0 -g -Wall -fallow-argument-mismatch -O3 -march=native
+Compiler flags  : -fallow-argument-mismatch -O3 -march=native
+Environment variables: 
+  SIESTA_PS_PATH: /home/fnpedron/Siesta/siesta-qmmm/Tests/Pseudos
 Parallelisations: MPI
 NetCDF support
 NetCDF-4 support
@@ -11,19 +13,24 @@ DFT-D3 support
 
 Runtime information:
 * Directory : /home/fnpedron/Siesta/siesta-qmmm/Util/QMMM-driver/Tests/WaterDimer/work
-* Running on 2 nodes in parallel.
->> Start of run:  13-JUN-2024  11:55:48
+* Running on 4 nodes in parallel.
+>> Start of run:  28-AUG-2024  12:04:52
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
+ NOTE: Siesta V5 introduces some new defaults for basis-set generation
+ NOTE: which might lead to slightly different numerical results.
+ NOTE: Please see the manual for full details and compatibility measures.
+
+
 reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.14373
+reinit: Dumping input in INPUT_TMP.56750
 ************************** Dump of input data file ****************************
 #!
-SystemName   2H2O.siesta
-SystemLabel  2H2O.siesta
+SystemName   WaterDimer.siesta
+SystemLabel  WaterDimer.siesta
 WriteForces  T
 # Global system
 NetCharge        0.0D0
@@ -34,7 +41,7 @@ LatticeConstant 1.0 Ang
   0.0   0.0   20.0
 %endblock LatticeVectors
 # DFT Options
-MeshCutoff           150 Ry
+MeshCutoff           50 Ry
 DM.MixingWeight      0.08
 DM.NumberPulay       3
 # MD Options
@@ -58,9 +65,9 @@ AtomicCoordinatesFormat  Ang
 QMMM.Enabled T
 QMMM.Driver SIESTA_DRIVER
 QMMM.Driver.Type pipe
-QMMM.Driver.QMRegionFile 2H2O.siesta.coords
-QMMM.Driver.MMChargeFile 2H2O.siesta.pc
-QMMM.Driver.ForceOutFile 2H2O.siesta.forces
+QMMM.Driver.QMRegionFile WaterDimer.siesta.coords
+QMMM.Driver.MMChargeFile WaterDimer.siesta.pc
+QMMM.Driver.ForceOutFile WaterDimer.siesta.forces
 QMMM.Cutoff           8.0000000 Ang
 QMMM.DensityCut       0.0000010 Ang
 QMMM.CoulombType 1
@@ -69,25 +76,25 @@ WriteXML .false.
 ************************** End of input data file *****************************
 
 reinit: -----------------------------------------------------------------------
-reinit: System Name: 2H2O.siesta
+reinit: System Name: WaterDimer.siesta
 reinit: -----------------------------------------------------------------------
-reinit: System Label: 2H2O.siesta
+reinit: System Label: WaterDimer.siesta
 reinit: -----------------------------------------------------------------------
 
 initatom: Reading input for the pseudopotentials and atomic orbitals ----------
 Species number:   1 Atomic number:    1 Label: H
 Species number:   2 Atomic number:    8 Label: O
 
+Ground state valence configuration (from tables):   1s01  2p00  3d00  4f00
+Ground state valence configuration (from tables):   2s02  2p04  3d00  4f00
 
 ---- Processing specs for species: H
-Ground state valence configuration:   1s01
 Reading pseudopotential information in formatted form from:
-  H.psf
+  /home/fnpedron/Siesta/siesta-qmmm/Tests/Pseudos/H.psf
 
 ---- Processing specs for species: O
-Ground state valence configuration:   2s02  2p04
 Reading pseudopotential information in formatted form from:
-  O.psf
+  /home/fnpedron/Siesta/siesta-qmmm/Tests/Pseudos/O.psf
 
 ---- Pseudopotential check for H 
 
@@ -419,7 +426,7 @@ redata: Number of Atomic Species                    =        2
 redata: Charge density info will appear in .RHO file
 redata: Write Mulliken Pop.                         = NO
 redata: Matel table size (NRTAB)                    =     1024
-redata: Mesh Cutoff                                 =   150.0000 Ry
+redata: Mesh Cutoff                                 =    50.0000 Ry
 redata: Net charge of the system                    =     0.0000 |e|
 redata: Min. number of SCF Iter                     =        0
 redata: Max. number of SCF Iter                     =     1000
@@ -479,10 +486,10 @@ Size of DM history Fstack: 1
 Total number of electrons:     8.000000
 Total ionic charge:     8.000000
 
-* ProcessorY, Blocksize:    2  12
+* ProcessorY, Blocksize:    2   6
 
 
-* Orbital distribution balance (max,min):    12    11
+* Orbital distribution balance (max,min):     6     5
 
 
 siesta: k-grid: Number of k-points = 1
@@ -490,9 +497,9 @@ siesta: k-point is Gamma-only
 
 diag: Algorithm                                     = D&C
 diag: Parallel over k                               =   F
-diag: Use parallel 2D distribution                  =   F
-diag: Parallel block-size                           = 12
-diag: Parallel distribution                         =     1 x     2
+diag: Use parallel 2D distribution                  =   T
+diag: Parallel block-size                           = 6
+diag: Parallel distribution                         =     2 x     2
 diag: Used triangular part                          = Lower
 diag: Absolute tolerance                            =  0.100E-15
 diag: Orthogonalization factor                      =  0.100E-05
@@ -532,8 +539,8 @@ outcell: Cell angles (23,13,12) (deg):     90.0000     90.0000     90.0000
 outcell: Cell volume (Ang**3)        :   8000.0000
 <dSpData1D:S at geom step 0
   <sparsity:sparsity for geom step 0
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 7>
-  <dData1D:(new from dSpData1D) n=276, refcount: 1>
+    nrows_g=23 nrows=6 sparsity=.2609 nnzs=138, refcount: 7>
+  <dData1D:(new from dSpData1D) n=138, refcount: 1>
 refcount: 1>
 new_DM -- step:     1
 Initializing Density Matrix...
@@ -542,157 +549,157 @@ Attempting to read DM from file... Failed...
 DM filled with atomic data:
 <dSpData2D:DM initialized from atoms
   <sparsity:sparsity for geom step 0
-    nrows_g=23 nrows=12 sparsity=.5217 nnzs=276, refcount: 8>
-  <dData2D:DM n=276 m=1, refcount: 1>
+    nrows_g=23 nrows=6 sparsity=.2609 nnzs=138, refcount: 8>
+  <dData2D:DM n=138 m=1, refcount: 1>
 refcount: 1>
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
-InitMesh: MESH = 150 x 150 x 150 = 3375000
-InitMesh: Mesh cutoff (required, used) =   150.000   155.462 Ry
+InitMesh: MESH = 90 x 90 x 90 = 729000
+InitMesh: Mesh cutoff (required, used) =    50.000    55.966 Ry
 New grid distribution [1]: sub = 2
 New grid distribution [2]: sub = 2
 New grid distribution [3]: sub = 2
 Setting up quadratic distribution...
- Number of Ewald reciprocal points:            5           5           5
 
 stepf: Fermi-Dirac step function
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =       -67.419281
+siesta: Ebs     =       -73.150453
 siesta: Eions   =       810.513381
 siesta: Ena     =       174.158273
-siesta: Ekin    =       382.940796
-siesta: Enl     =       -72.232500
+siesta: Ekin    =       378.035814
+siesta: Enl     =       -70.700966
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =       -24.102790
-siesta: DUscf   =         3.149488
+siesta: DEna    =       -21.219707
+siesta: DUscf   =         2.762929
 siesta: DUext   =         0.000000
-siesta: Ex      =      -105.160272
-siesta: Ec      =       -12.822968
-siesta: Exc     =      -117.983240
+siesta: Ex      =      -104.652143
+siesta: Ec      =       -12.794987
+siesta: Exc     =      -117.447130
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =      -464.780369
-siesta: Etot    =      -464.583356
-siesta: FreeEng =      -464.583356
+siesta: Eharris =      -465.730463
+siesta: Etot    =      -464.924168
+siesta: FreeEng =      -464.924168
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1     -464.780369     -464.583356     -464.583356  1.195871  0.209267  9.056846
-timer: Routine,Calls,Time,% = IterSCF        1       0.483  18.48
-   scf:    2     -465.560078     -465.099551     -465.099551  0.041788  0.697088  7.311599
-   scf:    3     -466.180872     -466.048760     -466.048760  0.156092 -3.888294  0.540468
-   scf:    4     -465.559357     -465.874281     -465.874281  0.103302 -4.475128  2.950653
-   scf:    5     -466.117586     -466.072236     -466.072236  0.052699 -3.660167  0.091665
-   scf:    6     -466.071545     -466.071235     -466.071235  0.002008 -3.671284  0.067483
-   scf:    7     -466.069440     -466.069357     -466.069357  0.004281 -3.615836  0.031442
-   scf:    8     -466.069155     -466.069147     -466.069147  0.000166 -3.618362  0.026638
-   scf:    9     -466.068764     -466.068737     -466.068737  0.000840 -3.625338  0.015953
-   scf:   10     -466.068554     -466.068537     -466.068537  0.001983 -3.634844  0.000869
-   scf:   11     -466.068539     -466.068539     -466.068539  0.000008 -3.634878  0.000801
+   scf:    1     -465.730463     -464.924168     -464.924168  1.173988  0.062722  8.366298
+timer: Routine,Calls,Time,% = IterSCF        1       0.049   6.84
+   scf:    2     -465.745559     -465.360371     -465.360371  0.037319  0.514917  6.758631
+   scf:    3     -466.287068     -466.178313     -466.178313  0.139492 -4.237062  0.483112
+   scf:    4     -465.777500     -466.031450     -466.031450  0.098321 -4.726431  2.641797
+   scf:    5     -466.235746     -466.198934     -466.198934  0.047391 -4.000169  0.080858
+   scf:    6     -466.198159     -466.197905     -466.197905  0.001717 -4.007913  0.068748
+   scf:    7     -466.195867     -466.195779     -466.195779  0.003989 -3.954777  0.028457
+   scf:    8     -466.195617     -466.195609     -466.195609  0.000203 -3.957006  0.024286
+   scf:    9     -466.195217     -466.195188     -466.195188  0.001084 -3.965622  0.014411
+   scf:   10     -466.195193     -466.195182     -466.195182  0.001744 -3.974806  0.001534
+   scf:   11     -466.195178     -466.195178     -466.195178  0.000009 -3.974714  0.001416
+   scf:   12     -466.195139     -466.195138     -466.195138  0.000135 -3.973566  0.000182
+   scf:   13     -466.195137     -466.195137     -466.195137  0.000004 -3.973557  0.000143
 
 SCF Convergence by DM+H criterion
-max |DM_out - DM_in|         :     0.0000082660
-max |H_out - H_in|      (eV) :     0.0008008378
-SCF cycle converged after 11 iterations
+max |DM_out - DM_in|         :     0.0000038931
+max |H_out - H_in|      (eV) :     0.0001428785
+SCF cycle converged after 13 iterations
 
 Using DM_out to compute the final energy and forces
- E_bs from EDM:  -96.720506572900533     
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      23
 
-siesta: E_KS(eV) =             -466.2744
+siesta: E_KS(eV) =             -466.3220
 
-siesta: E_KS - E_eggbox =      -466.2744
+siesta: E_KS - E_eggbox =      -466.3220
 
 siesta: Atomic forces (eV/Ang):
-     1    0.000000   -1.573618    0.000000
-     2    0.534063    0.859321   -0.000000
-     3   -0.534063    0.859321   -0.000000
+     1   -0.000000   -1.582330    0.000000
+     2    0.579643    0.905997   -0.000000
+     3   -0.579643    0.905997   -0.000000
 ----------------------------------------
-   Tot   -0.000000    0.145023    0.000000
+   Tot    0.000000    0.229663    0.000000
 ----------------------------------------
-   Max    1.573618
-   Res    0.708957    sqrt( Sum f_i^2 / 3N )
+   Max    1.582330
+   Res    0.731619    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    1.573618    constrained
+   Max    1.582330    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -1.85       -2.12       -1.60       -0.00        0.00        0.01
-(Free)E + p*V (eV/cell)     -457.0132
-Target enthalpy (eV/cell)     -466.2744
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -1.61       -1.55       -0.69       -0.00        0.00        0.01
+(Free)E + p*V (eV/cell)     -459.9016
+Target enthalpy (eV/cell)     -466.3220
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =       -96.722195
+siesta: Ebs     =       -99.602459
 siesta: Eions   =       810.513381
 siesta: Ena     =       174.158273
-siesta: Ekin    =       352.226588
-siesta: Enl     =       -64.341128
+siesta: Ekin    =       350.121848
+siesta: Enl     =       -63.499374
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =        -5.649245
-siesta: DUscf   =         0.928802
-siesta: DUext   =        -0.205892
-siesta: Ex      =      -100.287259
-siesta: Ec      =       -12.591189
-siesta: Exc     =      -112.878447
+siesta: DEna    =        -4.579792
+siesta: DUscf   =         0.895373
+siesta: DUext   =        -0.126904
+siesta: Ex      =      -100.194854
+siesta: Ec      =       -12.583231
+siesta: Exc     =      -112.778084
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =      -466.068539
-siesta: Etot    =      -466.274431
-siesta: FreeEng =      -466.274431
+siesta: Eharris =      -466.195137
+siesta: Etot    =      -466.322042
+siesta: FreeEng =      -466.322042
 
 siesta: Final energy (eV):
-siesta:  Band Struct. =     -96.722195
-siesta:       Kinetic =     352.226588
-siesta:       Hartree =     529.396286
+siesta:  Band Struct. =     -99.602459
+siesta:       Kinetic =     350.121848
+siesta:       Hartree =     524.900265
 siesta:         Edftu =       0.000000
 siesta:       Eso     =       0.000000
-siesta:    Ext. field =      -0.205892
-siesta:         Exch. =    -100.287259
-siesta:         Corr. =     -12.591189
+siesta:    Ext. field =      -0.126904
+siesta:         Exch. =    -100.194854
+siesta:         Corr. =     -12.583231
 siesta:     Bulk bias =       0.000000
-siesta:   Exch.-corr. =    -112.878447
-siesta:  Ion-electron =   -1359.646620
-siesta:       Ion-ion =     124.833654
+siesta:   Exch.-corr. =    -112.778084
+siesta:  Ion-electron =   -1351.537204
+siesta:       Ion-ion =     123.098037
 siesta:       Ekinion =       0.000000
 siesta: D3 dispersion =       0.000000
-siesta:         Total =    -466.274431
-siesta:         Fermi =      -3.634878
+siesta:         Total =    -466.322042
+siesta:         Fermi =      -3.973557
 
 siesta: Atomic forces (eV/Ang):
-siesta:      1    0.000000   -1.573618    0.000000
-siesta:      2    0.534063    0.859321   -0.000000
-siesta:      3   -0.534063    0.859321   -0.000000
+siesta:      1   -0.000000   -1.582330    0.000000
+siesta:      2    0.579643    0.905997   -0.000000
+siesta:      3   -0.579643    0.905997   -0.000000
 siesta: ----------------------------------------
-siesta:    Tot   -0.000000    0.145023    0.000000
+siesta:    Tot    0.000000    0.229663    0.000000
 
 siesta: Stress tensor (static) (eV/Ang**3):
-siesta:    -0.001149    0.000000    0.000000
-siesta:     0.000000   -0.001313   -0.000000
-siesta:    -0.000000    0.000000   -0.000992
+siesta:    -0.001004   -0.000000    0.000000
+siesta:    -0.000000   -0.000958   -0.000000
+siesta:     0.000000    0.000000   -0.000426
 
 siesta: Cell volume =       8000.000000 Ang**3
 
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
-siesta:           0.00001254          0.00001659  Ry/Bohr**3
-siesta:           0.00115119          0.00152295  eV/Ang**3
-siesta:           1.84441273          2.44003625  kBar
-(Free)E+ p_basis*V_orbitals  =        -465.561794
-(Free)Eharris+ p_basis*V_orbitals  =        -465.355902
+siesta:           0.00000867          0.00001309  Ry/Bohr**3
+siesta:           0.00079609          0.00120205  eV/Ang**3
+siesta:           1.27547366          1.92590177  kBar
+(Free)E+ p_basis*V_orbitals  =        -465.609405
+(Free)Eharris+ p_basis*V_orbitals  =        -465.482501
 
-siesta: Electric dipole (a.u.)  =    0.000000    0.682790   -0.000000
-siesta: Electric dipole (Debye) =    0.000000    1.735480   -0.000000
+siesta: Electric dipole (a.u.)  =    0.000000    0.674900   -0.000000
+siesta: Electric dipole (Debye) =    0.000000    1.715424   -0.000000
 
-cite: Please see "2H2O.siesta.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-217-g37c5864af-dirty
+cite: Please see "WaterDimer.siesta.bib" for an exhaustive BiBTeX file.
+cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-245-g39f7491dd-dirty
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
@@ -701,5 +708,5 @@ cite: which are encouraged to be cited in a published work.
 
  QMMM - closing pipes.
 
->> End of run:  13-JUN-2024  11:55:56
+>> End of run:  28-AUG-2024  12:04:53
 Job completed
