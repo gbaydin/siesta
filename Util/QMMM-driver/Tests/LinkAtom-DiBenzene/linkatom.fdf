@@ -1,12 +1,12 @@
-SystemName       di-benzene
-SystemLabel      di-benzene
+SystemName       linkatom
+SystemLabel      linkatom
 
 # Global system
 NetCharge 0.0
 
 # MD Options
 MD.TypeOfRun         cg
-MD.NumCGsteps        12
+MD.NumCGsteps         4
 MD.VariableCell       F
 MD.MaxForceTol        0.01 eV/Ang
 

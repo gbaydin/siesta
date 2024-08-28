@@ -264,10 +264,10 @@ function(siestaqmmm_subtest)
 endfunction()
 
 add_subdirectory("WaterDimer")
-#LinkAtoms (dibenz)
+add_subdirectory("LinkAtom-DiBenzene")
 add_subdirectory("QMonly-Benzene")
-#MMOnly-Ala
-#MMonly_Gly
+add_subdirectory("MM-Gly")
+add_subdirectory("MM-Ala")
 #Restraints
 #MMFixed
 #elecfield
