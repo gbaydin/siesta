@@ -270,7 +270,7 @@ add_subdirectory("MM-Gly")
 add_subdirectory("MM-Ala")
 add_subdirectory("Restraints")
 add_subdirectory("MM-Fixed")
-#elecfield
+add_subdirectory("Elecfield")
 
 # Pop back the test context
 list(POP_BACK CMAKE_MESSAGE_CONTEXT)

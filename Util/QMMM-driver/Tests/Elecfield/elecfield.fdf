@@ -1,5 +1,5 @@
 #!
-SystemName       MM water+field
+SystemName       elecfield
 SystemLabel      elecfield
 WriteForces      T
 

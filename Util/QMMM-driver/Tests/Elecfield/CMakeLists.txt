@@ -1,0 +1,1 @@
+siestaqmmm_subtest(elecfield LABELS qmmm EXTRA_FILES amber.parm)
