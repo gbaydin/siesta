@@ -66,8 +66,8 @@ contains
     character(len=1) :: ch1
     character(len=4) :: ch4
     character(len=20):: blockname
-    integer          :: iat, jat, ires, jres, nres, iconn, ncon, ivec
-    logical          :: foundamber, debug
+    integer          :: iat, jat, ires, jres, nres, iconn, ncon, ivec, famber
+    logical          :: debug
     real(dp)         :: rcut, xmin, xmax
     character(len=4), allocatable :: resname(:), atnamea(:,:), attypea(:,:), &
                                      aanamea(:)
@@ -80,6 +80,7 @@ contains
 
     ! Externals
     real(dp) , external :: volcel
+    external :: io_close
 
     ! Initialize variables.
     nroaa = 0
@@ -88,7 +89,6 @@ contains
     rcut_mm = 100.0_dp  ; rcut_qmmm  = 100.0_dp
     rcut_qm = 1.E-06_dp ; radbloqmmm = 100.0_dp
 
-    foundamber=.false.
     debug = fdf_get( 'SolventDebug' , .false. )
 
     if ( debug ) then
@@ -248,13 +248,11 @@ contains
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Done reading from input.'
 
     ! Now we need the parameters. First we check if the amber.parm file exists.
-    inquire( file = "amber.parm", exist = foundamber )
-    if ( .not. foundamber ) &
-      call die( "mm_assign: 'amber.parm' file not found." )
+    call open_amber_parmfile( famber )
 
     ! If found, we call the subroutine that reads the bond, angle, dihedral
     ! and improper angle parameters.
-    call amber_union_parms( mm_top )
+    call amber_union_parms( mm_top, famber )
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Read conectivity parameters.'
 
     ! Now we start the real assignation, according to each atom.
@@ -263,7 +261,7 @@ contains
 
     ! Gets the amount of atoms per residue.
     allocate( atomsxaa(MAX_TYPE_RES), aanamea(MAX_TYPE_RES) )
-    call atxaa( nres, aanamea, atomsxaa )
+    call atxaa( nres, aanamea, atomsxaa, famber )
 
     jat = 1 ; atxres = 0
     do ires = 1, nroaa
@@ -297,17 +295,18 @@ contains
     ! The following call extracts AMBER classical monoatomic parameters.
     allocate( attypea(nroaa,100), nataa(nroaa,100) )
     call paramats( nroaa, resname, atnamea, attypea, &
-                   nataa, na_mm, atxres, mm_atoms )
+                   nataa, na_mm, atxres, mm_atoms, famber )
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Called paramats.'
 
     ! And here we obtain Lennard-Jones parameters.
-    call read_lj( nroaa, attypea, na_qm, na_mm, qm_atoms, mm_atoms, atxres )
+    call read_lj( nroaa, attypea, na_qm, na_mm, qm_atoms, mm_atoms, atxres, &
+                  famber )
     if ( debug ) write( 6, '(a)' ) 'mm_assign: Called lj().'
 
     ! We then assign first neighbours according to connectivity.
     call amber_first_ngb( na_mm, nataa, nroaa, atxres, atnu, resname,    &
                           mm_connectivity, atnamea, ncon, con, mm_atoms, &
-                          mmcell, lattice_type )
+                          mmcell, lattice_type, famber )
     if ( debug ) then
       write( 6, '(a)' ) 'mm_assign: Done with first neighbours.'
       write( 6, '(a)' ) 'mm_assign: Connectivity matrix:'
@@ -320,9 +319,12 @@ contains
     ! Here we calculate all connectivity magnitudes: bonds, angles, dihedrals
     ! and improper angles.
     call bon_ang_dih_imp( na_mm, mm_connectivity, atnamea, nroaa, &
-                          atxres, atnu, resname )
+                          atxres, atnu, resname, famber )
     if ( debug ) &
       write( 6, '(a)' ) 'mm_assign: Calculated bonds, angles, dihedrals.'
+
+    ! We do not need the parm file anymore.
+    call io_close( famber )
 
     do ires = 1, nroaa
       if ( resname(ires) == 'GRAP' ) then
@@ -388,6 +390,51 @@ contains
       write( 6, '(a,70(1h=),/)' ) 'mm_assign: '
     endif
   end subroutine mm_assign
+
+  subroutine open_amber_parmfile( funit )
+    !! Searches for amber parm file and assigns it to a unit.
+    use fdf, only : fdf_get
+    use sys, only : die
+
+    implicit none
+    integer, intent(out) :: funit
+      !! File unit for amber parm file.
+
+    integer :: len, status
+    logical :: foundamber
+
+    character(len=255) :: fname
+    character(len=:), allocatable :: env_path
+
+    external :: io_assign
+
+    fname = "amber.parm"
+
+    ! We first check the environment.
+    call get_environment_variable( "SIESTA_MM_PARM_FILE", length = len, &
+                                   status = status, trim_name = .true. )
+    if ( (status == 0) .and. (len > 0) ) then
+      allocate( character(len) :: env_path )
+      call get_environment_variable( "SIESTA_MM_PARM_FILE", value = env_path &
+                                     , trim_name = .true. )
+
+      fname = trim(env_path)
+      deallocate( env_path )
+    endif
+
+    fname = fdf_get( "MM.ParmFile", fname )
+
+    foundamber = .false.
+    inquire( file = trim(fname), exist = foundamber )
+    if ( .not. foundamber ) then
+      call die( "mm_assign: 'amber.parm' file not found." )
+    else
+      write(6,'(A)') "mm_assign: Using MM parameter file at "//trim(fname)//"."
+
+      call io_assign( funit )
+      open( file = trim(fname), unit = funit )
+    endif
+  end subroutine open_amber_parmfile
 
   subroutine check_ios_mm( ios, bname, iopt, iidx_i )
     use sys, only : die
@@ -504,7 +551,7 @@ contains
   end subroutine check_ios_mm
 
   subroutine paramats( nroaa, resname, atnamea, attypea, &
-                       nataa, na_mm, atxres, mm_atoms )
+                       nataa, na_mm, atxres, mm_atoms, ui )
     !! Returns the atomic types and charges.
     use alloc    , only : re_alloc, de_alloc
     use sys      , only : die
@@ -526,13 +573,13 @@ contains
       !! Number of atoms in each residue.
     type(mm_atom_t) , intent(inout) :: mm_atoms(na_mm)
       !! MM atom types.
+    integer         , intent(in)    :: ui
+      !! File unit for amber parm file.
 
     character(len=12) :: option
-    integer           :: n1, n2, n3, pnaas, ios, ui, iaas, iat, ires, jat
+    integer           :: n1, n2, n3, pnaas, ios, iaas, iat, ires, jat
     logical           :: search
     real(dp), pointer :: qaa(:,:)
-
-    external :: io_assign, io_close
 
     ! These data structures are used to simplify I/O operations.
     type temp_atom
@@ -550,8 +597,7 @@ contains
     endtype temp_residue
     type(temp_residue), allocatable :: ff_residues(:)
 
-    call io_assign( ui )
-    open( unit = ui, file = "amber.parm" )
+    rewind( ui )
 
     ! Reads the number of atoms and the number of residues.
     ! The first line has both magnitudes; then reads each aminoacid and their
@@ -589,7 +635,6 @@ contains
         search = .false.
       endif
     enddo
-    call io_close( ui )
 
     ! Assigns charges and atom types according to the AMBER forcefield.
     nullify( qaa )
@@ -640,7 +685,8 @@ contains
     call de_alloc( qaa, 'qaa', 'paramats' )
   end subroutine paramats
 
-  subroutine read_lj( nroaa, attypea, na_qm, na_mm, qm_atoms, mm_atoms, atxres )
+  subroutine read_lj( nroaa, attypea, na_qm, na_mm, qm_atoms, mm_atoms, atxres,&
+                      ui )
     !! Assigns Lennard-Jones parameters according to the atom types in attypea.
     use alloc    , only : re_alloc, de_alloc
     use mm_units , only : kcal_mol
@@ -662,7 +708,10 @@ contains
       !! QM atoms.
     type(mm_atom_t) , intent(inout)  :: mm_atoms(na_mm)
       !! MM atoms.
-    integer           :: ilj, nlj, ui, ios, ires, iat
+    integer         , intent(in)  :: ui
+      !! File unit for amber parm file.
+
+    integer           :: ilj, nlj, ios, ires, iat
     logical           :: search
     character(len=12) :: option
 
@@ -674,13 +723,10 @@ contains
     end type temp_lj
     type(temp_lj), allocatable :: ff_ljparm(:)
 
-    external :: io_assign, io_close
-
     allocate( ff_ljparm(MAX_TYPE_RES) )
 
     ! Opens and reads the parameter files.
-    call io_assign( ui )
-    open( unit = ui, file = "amber.parm" )
+    rewind( ui )
 
     ios    = 0
     search = .true.
@@ -703,7 +749,6 @@ contains
         search = .false.
       endif
     enddo
-    call io_close( ui )
 
     ! Converts units.
     do ilj = 1, nlj
@@ -812,7 +857,7 @@ contains
 
   subroutine amber_first_ngb( na_mm, nataa, nroaa, atxres, atnu, resname, &
                               mm_connectivity, atnamea, ncon, con, mm_atoms,&
-                              mmcell, lattice_type )
+                              mmcell, lattice_type, ui )
     !! Assigns first neighbours accodring to connectivity.
     use functions, only : norm_v2
     use qmmm_pbc , only : pbc_displ_vector, reccel
@@ -845,16 +890,16 @@ contains
       !! Type of lattice used.
     type(atom_connect_t), intent(inout) :: mm_connectivity(na_mm)
       !! Data structure containing the connectivity data for each MM atom.
+    integer         , intent(in)  :: ui
+      !! File unit for amber parm file.
 
     character(len=12) :: option
     character(len=1)  :: c1
     character(len=2)  :: c2
     character(len=4)  :: c4
-    integer           :: ui, ires, jres, iat, jat, ios, ineig, icon, nresid
+    integer           :: ires, jres, iat, jat, ios, ineig, icon, nresid
     logical           :: search
     real(dp)          :: kcell(3,3), dx, dr(3), rij
-
-    external :: io_assign, io_close
 
     type temp_bond
       integer :: atom1 = 0
@@ -868,8 +913,7 @@ contains
     endtype temp_residue
     type(temp_residue), allocatable :: ff_residues(:)
 
-    call io_assign( ui )
-    open( unit = ui, file = "amber.parm" )
+    rewind( ui )
 
     ios    = 0
     search = .true.
@@ -899,7 +943,6 @@ contains
         search = .false.
       endif
     enddo
-    call io_close(ui)
 
     ! Assigns first neighbours for each atom.
     do jres = 1, nresid
@@ -1003,7 +1046,7 @@ contains
       enddo
     enddo
 
-    ! Assings any additional connections forced in the input.
+    ! Assigns any additional connections forced in the input.
     do icon = 1, ncon
     do iat  = 1, 6
       if ( mm_connectivity(con(1,icon))%bond_at(iat) /= 0 ) cycle
@@ -1025,7 +1068,7 @@ contains
   end subroutine amber_first_ngb
 
   subroutine bon_ang_dih_imp( na_mm, mm_connectivity, atnamea, nroaa, atxres, &
-                              atnu, resname )
+                              atnu, resname, ui )
     ! Assigns all connectivity magnitudes: bonds, angles, dihedrals and
     ! improper torsions. Also, reads impropers data.
     use alloc    , only : re_alloc, de_alloc
@@ -1046,13 +1089,14 @@ contains
       !! Atom types within each residue.
     type(atom_connect_t), intent(inout) :: mm_connectivity(na_mm)
     !! Data structure containing the connectivity data for each MM atom.
+    integer         , intent(in)  :: ui
+      !! File unit for amber parm file.
 
     integer           :: iat, jat, kat, lat, mat, ires, jres, iimp, jimp, &
-                         ios, ui, nresid, ntot, impmax
+                         ios, nresid, ntot, impmax
     logical           :: search
     character(len=10) :: option
     integer, pointer  :: impnum(:,:)
-    external :: io_assign, io_close
 
     type temp_residue
       integer          :: nimpr = 0
@@ -1062,8 +1106,7 @@ contains
     type(temp_residue), allocatable :: ff_residues(:)
 
     ! Reads and calculates improper torsions.
-    call io_assign( ui )
-    open( unit = ui, file = "amber.parm" )
+    rewind( ui )
 
     ios    = 0
     search = .true.
@@ -1094,7 +1137,6 @@ contains
         search = .false.
       endif
     enddo
-    call io_close( ui )
 
     ! Assigns impropers according to atoms, starting from the
     ! second residue.
@@ -1335,7 +1377,7 @@ contains
     enddo
   end subroutine bon_ang_dih_imp
 
-  subroutine atxaa( ntres, aanamea, atomsxaa )
+  subroutine atxaa( ntres, aanamea, atomsxaa, ui )
     !! Returns how many atoms are in each residue, and eaech residue's name.
     use sys      , only : die
 
@@ -1346,16 +1388,15 @@ contains
       !! Name of each residue.
     integer         , intent(out) :: atomsxaa(MAX_TYPE_RES)
       !! Number of atoms per residue.
+    integer         , intent(in)  :: ui
+      !! File unit for amber parm file.
 
     character(len=4)  :: dummychar
     character(len=10) :: option
-    integer           :: ui, ires, iat, ios
+    integer           :: ires, iat, ios
     logical           :: search
 
-    external :: io_assign, io_close
-
-    call io_assign( ui )
-    open( unit = ui, file = "amber.parm" )
+    rewind( ui )
 
     ios    = 0
     search = .true.
@@ -1390,27 +1431,25 @@ contains
         exit
       endif
     enddo
-
-    call io_close( ui )
   end subroutine atxaa
 
-  subroutine amber_union_parms( mm_top )
+  subroutine amber_union_parms( mm_top, ui )
     !! Reads the number, constants and other parameters for bonds,
     !! angles, dihedrals and improper torsions.
     use sys      , only : die
 
     implicit none
     type(fftopology), intent(inout) :: mm_top
+      !! Data structure with topology.
+    integer         , intent(in)    :: ui
+      !! File unit for amber parm file.
 
     character(len=12) :: option
-    integer           :: ui, ios, ipar
+    integer           :: ios, ipar
     logical           :: search
 
-    external :: io_assign, io_close
-
+    rewind( ui )
     ! Bond data.
-    call io_assign( ui )
-    open( unit = ui, file = "amber.parm", status = 'old', action = 'read' )
 
     ios    = 0
     search = .true.
@@ -1518,7 +1557,6 @@ contains
         exit
       endif
     enddo
-    call io_close( ui )
   end subroutine amber_union_parms
 
 

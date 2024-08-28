@@ -2571,7 +2571,7 @@ suitably generated PSML file.
   using a \fdf{PAO!Basis} block) just to check which basis-set shells are identified by
   the built-in heuristics in the program. Then the skeleton \fdf{PAO!Basis}
   produced might be fully fleshed out according to the user's needs.
-  
+
   Some parameters can be set to zero, or left out completely.  In
   these cases the values will be generated from the magnitudes defined
   above, or from the appropriate default values. For example, the
@@ -8817,7 +8817,7 @@ obtain simple STM images in the Tersoff-Hamann approximation (See
 
   For a finer analysis of the chemical bonding, it is advised to
   employ the COOP/COHP curves (see~\ref{sec:coop}).
-  
+
 \end{fdfentry}
 
 
@@ -15459,6 +15459,20 @@ Please see the separate \tbtrans\ manual
 
   Replace \{label\} for the system label you are using in the QMMM driver.
 
+
+  \subsubsection{The MM parameter file}
+  By default, the MM parameter file is taken as an "amber.parm" file residing in
+  the working directory. There are two different ways to specify a different
+  path or filename:
+
+  \begin{itemize}
+    \item Via the SIESTA\_MM\_PARM\_FILE environment variable. It should point
+          to the specific file. ( for example:
+          SIESTA\_MM\_PARM\_FILE=/home/myparm.parm )
+
+    \item Via the \fdf{MM.ParmFile} option within the driver's fdf file.
+  \end{itemize}
+
   \subsubsection{QM/MM driver-specific options}
   The driver inherits from \siesta\ most of the options related to system
   description and molecular dynamics, thus variables such as \fdf{NumberOfAtoms}
@@ -15466,18 +15480,18 @@ Please see the separate \tbtrans\ manual
 
   However, there are a few driver-specific options.
 
-  \begin{fdfentry}{SoluteAtomTypes}[block]
+  \begin{fdfentry}{QM.AtomTypes}[block]
     This block contains the MM identities for atoms in the QM region. This
     is only relevant for Lennard-Jones interactions. Atoms must be in the
     same order as in the \fdf{AtomicCoordinatesAndAtomicSpecies} block. For
     example, for a single water molecule in the QM region:
 
     \begin{shellexample}
-      %block SoluteAtomTypes
+      %block QM.AtomTypes
         OW
         HW
         HW
-      %endblock SoluteAtomTypes
+      %endblock QM.AtomTypes
     \end{shellexample}
 
     The atom types (OW, HW) must coincide with the information available in the
@@ -15485,25 +15499,28 @@ Please see the separate \tbtrans\ manual
 
   \end{fdfentry}
 
+  \begin{fdfentry}{MM.ParmFile}[string]<$'amber.parm'$>
+    File containing the classical (MM) forcefield parameters.
+  \end{fdfentry}
 
-  \begin{fdfentry}{NumberOfSolventAtoms}[integer]<$0$>
+  \begin{fdfentry}{NumberOfMMAtoms}[integer]<$0$>
     The number of classical MM atoms in the system (not counting link atoms).
   \end{fdfentry}
 
-  \begin{fdfentry}{SolventInput}[block]
+  \begin{fdfentry}{MM.Atoms}[block]
     This block contains names and coordinates for MM atoms. It follows a
     structure similar to that of a PDB file, thus making it easier to copy
     from an available PDB:
 
     \begin{shellexample}
-      %block SolventInput
+      %block MM.Atoms
         ATOM      1  O   HOH     1     11.610  15.591  10.441
         ATOM      2  H1  HOH     1     10.681  15.570  10.811
         ATOM      3  H2  HOH     1     11.621  15.201   9.521
         ATOM      4  O   HOH     2     11.560  12.061   0.651
         ATOM      5  H1  HOH     2     11.911  11.890   1.571
         ATOM      6  H2  HOH     2     10.681  11.610   0.530
-      %endblock SolventInput
+      %endblock MM.Atoms
     \end{shellexample}
 
     It begins with a single word, followed by the atom index, then the
