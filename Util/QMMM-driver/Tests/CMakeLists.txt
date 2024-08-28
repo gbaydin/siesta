@@ -269,8 +269,7 @@ add_subdirectory("QMonly-Benzene")
 add_subdirectory("MM-Gly")
 add_subdirectory("MM-Ala")
 add_subdirectory("Restraints")
-#Restraints
-#MMFixed
+add_subdirectory("MM-Fixed")
 #elecfield
 
 # Pop back the test context

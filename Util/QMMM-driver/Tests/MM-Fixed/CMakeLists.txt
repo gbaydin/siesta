@@ -1,0 +1,1 @@
+siestaqmmm_subtest(fixedMM LABELS qmmm EXTRA_FILES amber.parm)

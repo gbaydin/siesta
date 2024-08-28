@@ -1,5 +1,5 @@
-SystemName       1 QM + 215 MM water molecules
-SystemLabel      216-H20
+SystemName       fixedMM
+SystemLabel      fixedMM
 LaunchSiesta     F
 
 # Global system
@@ -23,7 +23,7 @@ WriteDenchar         T
 
 # MD Options
 MD.TypeOfRun             verlet
-MD.FinalTimeStep             50
+MD.FinalTimeStep              5
 MD.LengthTimeStep        0.5 fs
 MD.TargetTemperature    300.0 K
 MD.InitialTemperature   300.0 K
@@ -56,8 +56,8 @@ NumberOfAtoms    3
 NumberOfSpecies  2
 
 %block ChemicalSpeciesLabel
- 1   1  H-pbe
- 2   8  O-pbe-pcec
+ 1   1  H
+ 2   8  O
 %endblock ChemicalSpeciesLabel
 
 AtomicCoordinatesFormat  Ang
@@ -72,21 +72,6 @@ OW
 HW
 HW
 %endblock QM.AtomTypes
-
-%block PAO.Basis
-O-pbe-pcec    3     -0.24233
-  n=2   0   2   E    23.36061     3.39721
-   4.50769     2.64066
-  n=2   1   2   E     2.78334     5.14253
-     6.14996     2.59356
-  n=3   2   1   E    63.98188     0.16104
-    3.54403
-H-pbe    2      0.46527
-  n=1   0   2   E    99.93138     2.59932
-    4.20357     1.84463
-  n=2   1   1   E    24.56504     2.20231
-    3.52816
-%endblock PAO.Basis
 
 # MM-Region  relevant parameters.
 NumberOfMMAtoms 645
