@@ -128,7 +128,8 @@ CONTAINS
     implicit none
     character(len=*),  intent(in) :: label
 
-    character(len=120) :: task, override_command
+    character(len=120) :: override_command
+    character(len=512) :: task
     character(len=512) :: siesta_bin, siesta_bin_rel
     integer            :: resonance_id, siesta_nodes, envstat
     logical            :: lex

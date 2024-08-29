@@ -310,7 +310,8 @@ contains
   subroutine write_siesta_input( siestaslabel, na_qm, qm_atoms, coulombtype, &
                                  rcut_qmmm, rcut_density, rcut_ew )
     !! Writes an additional fdf for SIESTA to read as an interface.
-    use fdf                , only : fdf_deprecated, fdf_get, leqi
+    use fdf                , only : fdf_deprecated, fdf_get, leqi, fdf_defined
+    use fdf_parse          , only : parsed_line, digest, nnames, names, destroy, labeleq
     use linkatoms          , only : numlink, link_atoms, &
                                     num_resonances, resonance
     use mm_topology        , only : qm_atom_t
@@ -333,29 +334,43 @@ contains
     real(dp)         , intent(in) :: rcut_ew
       !! Cut-off radius for Ewald direct summations.
 
-    character(len=10)  :: chsn
-    character(len=11)  :: chsl, chmdx
-    character(len=12)  :: chtr
-    character(len=13)  :: chna
+    character(len=4)   :: isEnd
     character(len=18)  :: selfname
     character(len=80)  :: acf
-    character(len=23)  :: chlv
-    character(len=40)  :: chcas
-    character(len=150) :: lineaux
+    character(len=131) :: lineaux
     character(len=255) :: fileout
-    integer            :: iline, ivec, iat, nlines, unit, iunit, ireson, ios
+    integer            :: iline, ivec, iat, nlines, unit, iunit, ireson, ios, &
+                          tmplen
     logical            :: do_smooth
     real(dp)           :: fscale, electr_l, smooth_l
 
-    character(len=150), allocatable :: line(:)
+    type(parsed_line), pointer :: pline
+
+
+    character(len=131), allocatable :: line(:)
     integer           , allocatable :: length(:)
 
+
     call io_assign( iunit )
+
     open( iunit, file = qmmm_files%input )
-    allocate( line(100000), length(100000) )
 
     iline = 1
     ios   = 0
+    do while ( .true. )
+      read( iunit, fmt = '(a)', iostat = ios ) lineaux
+      if ( ios /= 0 ) exit
+
+      tmplen = len_trim( lineaux )
+      if ( tmplen /= 0 ) iline = iline +1
+    enddo
+
+    nlines = iline -1
+    allocate( line(iline), length(iline) )
+
+    iline = 1
+    ios   = 0
+    rewind( iunit )
     do while ( .true. )
       read( iunit, fmt = '(a)', iostat = ios ) line(iline)
       if ( ios /= 0 ) exit
@@ -363,8 +378,6 @@ contains
       length(iline) = len_trim( line(iline) )
       if ( length(iline) /= 0 ) iline = iline +1
     enddo
-
-    nlines = iline -1
     call io_close( iunit )
 
     ! Format of atomic coordinates
@@ -415,97 +428,149 @@ contains
         if ( iline > nlines ) exit
 
         lineaux = line(iline)
-        chsn = lineaux(1:10) ; chsl  = lineaux(1:11) ; chtr  = lineaux(1:12)
-        chna = lineaux(1:13) ; chmdx = lineaux(1:11) ; chcas = lineaux(1:40)
-        chlv = lineaux(1:21)
+        pline => digest(trim(lineaux))
 
-        if ( chsn == 'SystemName' ) then
+        if ( pline%ntokens < 1 ) cycle
+        if ( nnames(pline) < 1 ) cycle
+
+        if ( labeleq(names(pline,1), 'SystemName') ) then
           write( unit, '(a,2x,a)' ) 'SystemName', siestaslabel
-        elseif ( chsl == 'SystemLabel' ) then
+        elseif ( labeleq(names(pline,1), 'SystemLabel') ) then
           write( unit, '(a,2x,a)' ) 'SystemLabel', siestaslabel
-        elseif ( chtr == 'MD.TypeOfRun' ) then
+        elseif ( labeleq(names(pline,1), 'MD.TypeOfRun') ) then
           write( unit, '(a)' ) 'MD.TypeOfRun qmmm'
-        elseif ( chmdx == 'WriteMDXmol' ) then
+        elseif ( labeleq(names(pline,1), 'WriteMDXmol') ) then
           write( unit, '(a)' ) 'WriteMDXmol .false.'
-        elseif ( chna == 'NumberOfAtoms' ) then
+        elseif ( labeleq(names(pline,1), 'NumberOfAtoms') ) then
           write( unit, '(a,3x,I6)' ) 'NumberOfAtoms ', na_qm+numlink
-        elseif ( chlv == '%block LatticeVectors' ) then
-          write( unit, '(a)' ) '%block LatticeVectors'
-          do ivec = 1,3
-            iline   = iline +1
-            lineaux = line(iline)
-            write( unit, '(a)' ) trim( lineaux )
-          enddo
-          iline = iline +1
-          write( unit, '(a,3x,I6)' ) '%endblock LatticeVectors'
-        elseif ( chcas == '%block AtomicCoordinatesAndAtomicSpecies' ) then
-          write( unit, '(a)' ) lineaux(1:length(iline))
-          do iat = 1, na_qm
-            iline = iline +1
-            write( iunit, '(1X,3F8.3,I4)' ) &
-              fscale * qm_atoms(iat)%r(1:3), qm_atoms(iat)%spec
-          enddo
+        elseif ( leqi(names(pline,1), "%block")) then
+          if ( labeleq(names(pline,2), "LatticeVectors") ) then
+            write( unit, '(a)' ) '%block LatticeVectors'
+            ivec = 0
+            do while (.true.)
+              iline   = iline +1
+              lineaux = line(iline)
 
-          if ( numlink > 0 ) then
-            do iat = 1, numlink
-              write( iunit, '(1X,3F8.3,I4)' ) fscale * &
+              call destroy(pline)
+              pline => digest(trim(lineaux))
+              if ( pline%ntokens < 1 ) cycle
+
+              write( unit, '(a)' ) trim( lineaux )
+              ivec = ivec+1
+              if (ivec == 3) exit
+            enddo
+
+            do while (.true.)
+              iline   = iline +1
+              lineaux = line(iline)
+              isEnd = lineaux(1:4)
+
+              if (leqi(isEnd, "%end")) exit
+            enddo
+            write( unit, '(a,3x,I6)' ) '%endblock LatticeVectors'
+          elseif (labeleq(names(pline,2), "AtomicCoordinatesAndAtomicSpecies")) &
+            then
+
+            write( unit, '(a)' ) '%block AtomicCoordinatesAndAtomicSpecies'
+            do iat = 1, na_qm
+              write( unit, '(1X,3F8.3,I4)' ) &
+                fscale * qm_atoms(iat)%r(1:3), qm_atoms(iat)%spec
+            enddo
+
+            if ( numlink > 0 ) then
+              do iat = 1, numlink
+                write( unit, '(1X,3F8.3,I4)' ) fscale * &
                   link_atoms(iat)%reson(ireson)%r(1:3), &
                   resonance(ireson)%isa(iat)
+              enddo
+            endif
+
+            do while (.true.)
+              iline   = iline +1
+              lineaux = line(iline)
+              isEnd = lineaux(1:4)
+
+              if (leqi(isEnd, "%end")) exit
             enddo
+            write( unit, '(a)' ) '%endblock AtomicCoordinatesAndAtomicSpecies'
+
+          elseif ( labeleq(names(pline,2), "SoluteAtomTypes") .or. &
+                   labeleq(names(pline,2), "QM.AtomTypes")    .or. &
+                   labeleq(names(pline,2), "SolventInput")    .or. &
+                   labeleq(names(pline,2), "MM.Atoms")        .or. &
+                   labeleq(names(pline,2), "CutOffRadius") ) then
+            do while (.true.)
+              iline   = iline +1
+              lineaux = line(iline)
+              isEnd = lineaux(1:4)
+
+              if (leqi(isEnd, "%end")) exit
+            enddo
+          else
+            write( unit, '(a)' ) trim(lineaux)
+
           endif
 
-          iline   = iline +1
-          lineaux = line(iline)
-          write( unit, '(a)' ) lineaux(1:length(iline))
-
-        elseif ( lineaux(1:22) == '%block SoluteAtomTypes' ) then
-          do while ( .true. )
-            iline   = iline +1
-            lineaux = line(iline)
-            if ( lineaux(1:25) == '%endblock SoluteAtomTypes' ) exit
-          enddo
-        elseif ( lineaux(1:19) == '%block SolventInput' ) then
-          do while ( .true. )
-            iline   = iline +1
-            lineaux = line(iline)
-            if ( lineaux(1:22) == '%endblock SolventInput' ) exit
-          enddo
-        elseif ( lineaux(1:19) == '%block CutOffRadius' ) then
-          do while ( .true. )
-            iline   = iline +1
-            lineaux = line(iline)
-            if ( lineaux(1:22) == '%endblock CutOffRadius' ) exit
-          enddo
-        elseif ( lineaux(1:20) == 'NumberOfSolventAtoms' ) then
+          ! This labels are also skipped.
+        elseif ( labeleq(names(pline,1), 'NumberOfSolventAtoms') .or. &
+                 labeleq(names(pline,1), 'NumberOfMMAtoms')      .or. &
+                 labeleq(names(pline,1), 'NumberOfSolventAtoms') .or. &
+                 labeleq(names(pline,1), 'MM.Cutoff')            .or. &
+                 labeleq(names(pline,1), 'Block.Cutoff')         .or. &
+                 labeleq(names(pline,1), 'SolventDebug')         .or. &
+                 labeleq(names(pline,1), 'WriteIniParLas')       .or. &
+                 labeleq(names(pline,1), 'MD.MMxQMsteps')        .or. &
+                 labeleq(names(pline,1), 'LaunchSiesta')         .or. &
+                 labeleq(names(pline,1), 'MPICommand')           .or. &
+                 labeleq(names(pline,1), 'NebListFreq')          .or. &
+                 labeleq(names(pline,1), 'CenterQMSystem')       .or. &
+                 labeleq(names(pline,1), 'SmoothPotential')      .or. &
+                 labeleq(names(pline,1), 'ElectrodeLength')      .or. &
+                 labeleq(names(pline,1), 'DefaultLinkSymbol')    .or. &
+                 labeleq(names(pline,1), 'MM.ParmFile')          .or. &
+                 labeleq(names(pline,1), 'SmoothLength')         .or. &
+                 labeleq(names(pline,1), 'QMMM.SmoothElectrode') .or. &
+                 labeleq(names(pline,1), 'QMMM.SmoothElectrode.Electrode') .or.&
+                 labeleq(names(pline,1), 'QMMM.SmoothElectrode.Smooth') ) then
           ! Do nothing
         else
-          write( unit, '(a)' ) lineaux(1:length(iline))
+          write( unit, '(a)' ) trim(lineaux)
+
         endif
+
+        call destroy(pline)
       enddo
 
-      ! Imprimir los cutoff?
-      write( unit, '(a)') 'QMMM.Enabled T'
-      write( unit, '(a)') 'QMMM.Driver SIESTA_DRIVER'
-      write( unit, '(a)') 'QMMM.Driver.Type pipe'
+      if (.not. fdf_defined('QMMM.Enabled') ) &
+        write( unit, '(a)') 'QMMM.Enabled T'
+      if (.not. fdf_defined('QMMM.Driver') ) &
+        write( unit, '(a)') 'QMMM.Driver SIESTA_DRIVER'
+      if (.not. fdf_defined('QMMM.Driver.Type') ) &
+        write( unit, '(a)') 'QMMM.Driver.Type pipe'
 
-      write( unit, '(a,a)') 'QMMM.Driver.QMRegionFile ', &
-                            trim(siestaslabel)//'.coords'
-      write( unit, '(a,a)') 'QMMM.Driver.MMChargeFile ', &
-                            trim(siestaslabel)//'.pc'
-      write( unit, '(a,a)') 'QMMM.Driver.ForceOutFile ', &
-                            trim(siestaslabel)//'.forces'
+      if (.not. fdf_defined('QMMM.Driver.QMRegionFile') ) &
+        write( unit, '(a,a)') 'QMMM.Driver.QMRegionFile ', &
+                              trim(siestaslabel)//'.coords'
+      if (.not. fdf_defined('QMMM.Driver.MMChargeFile') ) &
+        write( unit, '(a,a)') 'QMMM.Driver.MMChargeFile ', &
+                              trim(siestaslabel)//'.pc'
+      if (.not. fdf_defined('QMMM.Driver.ForceOutFile') ) &
+        write( unit, '(a,a)') 'QMMM.Driver.ForceOutFile ', &
+                              trim(siestaslabel)//'.forces'
 
-      write( unit, '(a,F14.7,a)') &
-        'QMMM.Cutoff      ', rcut_qmmm   , ' Ang'
-      write( unit, '(a,F14.7,a)') &
-        'QMMM.DensityCut  ', rcut_density, ' Ang'
+      if (.not. fdf_defined('QMMM.Cutoff') ) &
+        write( unit, '(a,F14.7,a)') 'QMMM.Cutoff      ', rcut_qmmm   , ' Ang'
+      if (.not. fdf_defined('QMMM.DensityCut') ) &
+        write( unit, '(a,F14.7,a)') 'QMMM.DensityCut  ', rcut_density, ' Ang'
 
-      if ( trim(coulombtype) == 'ewald' ) then
-        write( unit, '(a)') 'QMMM.CoulombType 1'
-        write( unit, '(a,F14.7,a)') &
-          'QMMM.Ewald.rcut', rcut_ew, ' Ang'
-      else
-        write( unit, '(a)') 'QMMM.CoulombType 2'
+      if (.not. fdf_defined('QMMM.CoulombType') ) then
+        if ( trim(coulombtype) == 'ewald' ) then
+          write( unit, '(a)') 'QMMM.CoulombType 1'
+          write( unit, '(a,F14.7,a)') &
+            'QMMM.Ewald.rcut', rcut_ew, ' Ang'
+        else
+          write( unit, '(a)') 'QMMM.CoulombType 2'
+        endif
       endif
 
       if ( do_smooth ) then
@@ -516,7 +581,6 @@ contains
           'QMMM.SmoothElectrode.Smooth'   , smooth_l , ' Bohr'
       endif
 
-      write( unit, '(a)' ) 'WriteXML .false.'
       call io_close( unit )
     enddo
 
