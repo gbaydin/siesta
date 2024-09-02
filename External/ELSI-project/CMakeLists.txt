@@ -40,13 +40,12 @@ set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 #
 set(CMAKE_POLICY_DEFAULT_CMP0144 NEW)
 
-# Note that ELPA2024 does not work on the Mac
-if(APPLE)
-  option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" FALSE)
-else()
-  # And, sadly, does not seem to work properly
-  # Enable this only for testing
-  option(ELSI_WITH_ELPA2024 "Use 2024 ELPA in ELSI" FALSE)
+# Note that ELPA2024 support has been removed from ELSI
+# The 2021 version has been retained, but its use in Siesta has not been tested much,
+# and it does not work on the Mac
+option(ELSI_WITH_ELPA2021 "Use 2021 ELPA in ELSI" FALSE)
+if(APPLE AND ELSI_WITH_ELPA2021)
+   message(FATAL_ERROR "ELPA2021 does not work on the Mac. Remove ELSI_WITH_ELPA2021.")
 endif()
 
 # Should these options be passed to the top level?
@@ -102,10 +101,10 @@ list(APPEND ELSI_EXTERNAL_TARGETS SCALAPACK::SCALAPACK LAPACK::LAPACK)
 # Options for built-in libs
 #
 
-# 2020 and 2024 are the only supported versions
-# Actually, 2020 is recommended (see above)
-if(ELSI_WITH_ELPA2024)
-  set(USE_ELPA_2024 ON)
+# 2020 and 2021 are the only supported versions in ELSI as of now
+# Actually, 2020 is recommended
+if(ELSI_WITH_ELPA2021)
+  set(USE_ELPA_2021 ON)
 endif()
 
 
@@ -178,10 +177,9 @@ else()
 
     find_package(CUDAToolkit REQUIRED)
     list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cublasLt CUDA::cublas CUDA::cudart)
-    if(ELSI_WITH_ELPA2024)
-      list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cusolver)
+    if(ELSI_WITH_ELPA2021)
       set(ELSI_ELPA_GPU_STRING "nvidia-gpu")
-      message(STATUS "Using ELPA2024 within ELSI with GPU support --- NOT recommended")
+      message(STATUS "Using ELPA2021 within ELSI with GPU support")
     else()
       set(ELSI_ELPA_GPU_STRING "gpu")
       message(STATUS "Using ELPA2020 within ELSI with GPU support")
@@ -216,7 +214,7 @@ endif()
 FetchContent_Declare(
   elsi
   GIT_REPOSITORY https://gitlab.com/garalb/elsi_interface.git
-  GIT_TAG        master--subproject
+  GIT_TAG        master--subproject-rebase
   ## For later -- OVERRIDE_FIND_PACKAGE
   )
 
