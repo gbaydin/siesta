@@ -83,7 +83,7 @@ option(SIESTA_WITH_PEXSI "Siesta: Use the PEXSI library (direct interface)" FALS
 option(SIESTA_WITH_WANNIER90 "Siesta: Use the wannier90 interface" FALSE)
 option(SIESTA_WITH_CHESS "Siesta: Use the CheSS linear-scaling library from BigDFT" FALSE)
 option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" TRUE)
-option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library" FALSE)
+option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library" ${SIESTA_WITH_ELSI})
 
 # If SIESTA_WITH_UNIT_CONVENTION is set as a normal variable by a
 # super-project, the normal variable will take precedence in

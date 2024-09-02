@@ -391,21 +391,21 @@ electronic-structure solvers, offering a unified interface.
 The ELSI library interface is now by default compiled on-the-fly. The
 source can be downloaded automatically, or it can reside in a
 submodule (instantiated in the External/ELSI-project/elsi_interface
-directory). The submodule and the automatic download use a forked
+directory). The submodule and the automatic download use for now a forked
 ELSI repository with minor changes to support sub-project operation.
 These changes will be sent upstream soon.
 
 The compilation options are controlled by the following variables
 (default values are in parenthesis):
 
-   - `SIESTA_WITH_ELSI_PEXSI`: Enable PEXSI support in ELSI (OFF)
+   - `SIESTA_WITH_ELSI_PEXSI`: Enable PEXSI support in ELSI (ON by default)
    
    - `ELSI_WITH_GPU`: Enable GPU support in ELSI (OFF)
    
    - `ELSI_WITH_EXTERNAL_ELPA`: Use an external ELPA library in ELSI.
       (ON if an ELPA library is available. Highly recommended)
       
-   - `ELSI_WITH_ELPA2024`: Use ELPA 2024 (NOT recommended, OFF).
+   - `ELSI_WITH_ELPA2021`: Use ELPA 2021 (NOT as well tested as the default ELPA2020, OFF).
    
    - `ELSI_WITH_TESTS`: Compile (Fortran) tests in ELSI (ON)
    
