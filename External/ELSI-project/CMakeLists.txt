@@ -42,7 +42,8 @@ set(CMAKE_POLICY_DEFAULT_CMP0144 NEW)
 
 # Note that ELPA2024 support has been removed from ELSI
 # The 2021 version has been retained, but its use in Siesta has not been tested much,
-# and it does not work on the Mac
+# and it does not work on the Mac.
+# It might not work for GPU either (missing .cu files -- to be reported upstream)
 option(ELSI_WITH_ELPA2021 "Use 2021 ELPA in ELSI" FALSE)
 if(APPLE AND ELSI_WITH_ELPA2021)
    message(FATAL_ERROR "ELPA2021 does not work on the Mac. Remove ELSI_WITH_ELPA2021.")
@@ -179,7 +180,8 @@ else()
     list(APPEND ELSI_EXTERNAL_TARGETS CUDA::cublasLt CUDA::cublas CUDA::cudart)
     if(ELSI_WITH_ELPA2021)
       set(ELSI_ELPA_GPU_STRING "nvidia-gpu")
-      message(STATUS "Using ELPA2021 within ELSI with GPU support")
+      message(STATUS "** Using ELPA2021 within ELSI with GPU support")
+      message(STATUS "** Note that it might not have all the needed files...")
     else()
       set(ELSI_ELPA_GPU_STRING "gpu")
       message(STATUS "Using ELPA2020 within ELSI with GPU support")
