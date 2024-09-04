@@ -541,6 +541,11 @@ siesta_print_feature_info(
     "ELPA support is controlled in fdf via:"
     "  Diag.Algorithm ELPA-2stage|ELPA-1stage # former is preferred"
   VARIABLES
+    SIESTA_HAS_ELPA_THROUGH_ELSI
+    SIESTA_ELPA_HAS_GPU_SUPPORT
+    SIESTA_ELPA_GPU_STRING
+    SIESTA_ELPA_REAL_GPU_KERNEL
+    SIESTA_ELPA_COMPLEX_GPU_KERNEL
     ELPA_LIBDIR
     ELPA_LIBRARIES
     ELPA_LINK_LIBRARIES
@@ -549,6 +554,28 @@ siesta_print_feature_info(
     ELPA_FCFLAGS
   DEPENDENCIES "MPI" "ScaLAPACK"
   TARGETS Elpa::elpa
+  )
+
+siesta_print_feature_info(
+  NAME ELSI
+  OPTION SIESTA_WITH_ELSI
+  FOUND ELSI_FOUND
+  MSGOFF
+    "ELSI provides a common interface to various solvers,"
+    "including ELPA and PEXSI. Compiled on-the-fly by default."
+  MSGON
+    "ELSI support is controlled in fdf via:"
+    "  solution-method ELSI"
+    "  elsi-solver [ELPA, PEXSI, NTPoly, OMM]"
+  VARIABLES
+    ELSI_ELPA_HAS_GPU_SUPPORT
+    ELSI_HAS_EXTERNAL_ELPA
+    ELSI_HAS_PEXSI
+    ELSI_ELPA_GPU_STRING
+    ELSI_ELPA_REAL_GPU_KERNEL
+    ELSI_ELPA_COMPLEX_GPU_KERNEL
+  DEPENDENCIES "MPI" "ScaLAPACK"
+  TARGETS elsi::elsi
   )
 
 siesta_print_end_section()

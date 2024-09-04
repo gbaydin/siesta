@@ -43,6 +43,9 @@ elseif(CMAKE_Fortran_COMPILER_ID MATCHES Intel)
 elseif(CMAKE_Fortran_COMPILER_ID MATCHES GNU)
   set(_toolchain "gnu")
 
+elseif(CMAKE_Fortran_COMPILER_ID MATCHES Cray)
+  set(_toolchain "cray")
+
 else()
   set(_toolchain "generic")
 endif()

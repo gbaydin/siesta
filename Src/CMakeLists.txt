@@ -555,10 +555,10 @@ target_compile_definitions(${PROJECT_NAME}.libsiesta
   $<$<BOOL:${SIESTA_WITH_PEXSI}>:SIESTA__PEXSI>
   $<$<BOOL:${SIESTA_WITH_CHESS}>:SIESTA__CHESS>
   $<$<BOOL:${SIESTA_WITH_ELSI}>:SIESTA__ELSI>
-  $<$<BOOL:${ELSI_WITH_PEXSI}>:ELSI_WITH_PEXSI>
-  $<$<BOOL:${ELSI_WITH_MAGMA}>:ELSI_WITH_MAGMA>
-  $<$<BOOL:${ELSI_WITH_EIGENEXA}>:ELSI_WITH_EIGENEXA>
-  $<$<BOOL:${ELSI_WITH_SIPS}>:ELSI_WITH_SIPS>
+  $<$<BOOL:${ELSI_HAS_PEXSI}>:ELSI_HAS_PEXSI>
+  $<$<BOOL:${ELSI_HAS_MAGMA}>:ELSI_HAS_MAGMA>
+  $<$<BOOL:${ELSI_HAS_EIGENEXA}>:ELSI_HAS_EIGENEXA>
+  $<$<BOOL:${ELSI_HAS_SIPS}>:ELSI_HAS_SIPS>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
   $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF NCDF_4>
   $<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
@@ -582,6 +582,13 @@ target_compile_definitions(${PROJECT_NAME}.libsiesta
 # 'include/gfortran/<version-number>' directory. Putting the MPI dependency first seems to fix
 # the issue.
 #
+if(SIESTA_WITH_ELPA AND (NOT SIESTA_HAS_ELPA_THROUGH_ELSI))
+    set(SIESTA_NEEDS_ELPA_TARGET TRUE)
+else()
+    set(SIESTA_NEEDS_ELPA_TARGET FALSE)
+endif()
+message(STATUS "SIESTA_NEEDS_ELPA_TARGET: ${SIESTA_NEEDS_ELPA_TARGET}")
+
 target_link_libraries(${PROJECT_NAME}.libsiesta
   PUBLIC
   $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
@@ -601,7 +608,7 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
   $<$<BOOL:${SIESTA_WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
   $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
-  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
   $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${SIESTA_WITH_PEXSI}>:MPI::MPI_CXX>
   $<$<BOOL:${SIESTA_WITH_CHESS}>:CheSS::CheSS>
   $<$<BOOL:${SIESTA_WITH_ELSI}>:elsi::elsi>
@@ -610,11 +617,10 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
   LAPACK::LAPACK
   $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   # To link properly the C++ runtime
-  $<$<BOOL:${ELSI_WITH_PEXSI}>:${PROJECT_NAME}.cxx_dummy_lib>
+  $<$<BOOL:${ELSI_HAS_PEXSI}>:${PROJECT_NAME}.cxx_dummy_lib>
   # Profiling
   $<$<BOOL:${SIESTA_WITH_PROFILE_NVTX}>:${PROJECT_NAME}.nvtx-c>
 )
-
 ## For stuff that depends on libsiesta, add its include directory
 target_include_directories(${PROJECT_NAME}.libsiesta
   PUBLIC
@@ -664,6 +670,17 @@ set_property(
     simple-version.F90
   APPEND PROPERTY COMPILE_DEFINITIONS
   $<$<BOOL:${BLAS_HAS_GEMM3M}>:USE_GEMM3M>
+  )
+
+set_property(
+  SOURCE
+    siesta_version_info.F90
+  APPEND PROPERTY COMPILE_DEFINITIONS
+  $<$<BOOL:${ELSI_HAS_EXTERNAL_ELPA}>:ELSI_HAS_EXTERNAL_ELPA>
+  $<$<BOOL:${ELSI_HAS_PEXSI}>:ELSI_HAS_PEXSI>
+  $<$<BOOL:${ELSI_HAS_CUDA}>:ELSI_HAS_CUDA>
+  $<$<BOOL:${ELPA_HAS_GPU_SUPPORT}>:ELPA_HAS_GPU_SUPPORT>
+
   )
 
 
