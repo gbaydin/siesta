@@ -9,11 +9,16 @@ grouped under headings representing past (and upcoming) releases.
   have been made compatible with the variable-nsm redistribution scheme
   by Federico Pedron.
 
+* New on-the-fly compilation of ELSI with automatic handling of its
+  dependencies.
+
 * Interface to the ELSI library of solvers, in "DM mode" (i.e.,
   calling directly the integrated solvers that take H and S and return
   DM and the EDM). Support for collinear spin and k-point sampling is
   available (in fully parallel mode). The non-collinear spin case is
   not yet supported.
+
+* Added new toolchain to fix Intel LLVM-based compilations (ifx).
 
 # 5.0.X versions
 

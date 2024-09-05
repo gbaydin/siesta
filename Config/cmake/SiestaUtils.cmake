@@ -54,7 +54,7 @@ function(siesta_get_multiline)
   endif()
 
 
-  string(REPLACE ";" " " _sgm_tmp "${${_sgm_VARIABLE}}")
+  list(JOIN ${_sgm_VARIABLE} " " _sgm_tmp)
   string(REPEAT "." ${_sgm_LENGTH} _sgm_manydots)
   string(CONCAT _sgm_manydots_regex_pattern "(" "${_sgm_manydots}" ")")
   string(REGEX REPLACE "${_sgm_manydots_regex_pattern}" "\\1\&\n\&"

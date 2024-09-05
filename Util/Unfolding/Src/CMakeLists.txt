@@ -103,6 +103,15 @@ siesta_add_executable(${PROJECT_NAME}.unfold
   NAMESPACE_TARGET unfold
   )
 
+# This seems to be necessary for Ninja, but only
+# when SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA is true...
+
+target_include_directories(
+  ${PROJECT_NAME}.unfold
+  PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}
+  )
+
 # Putting the MPI dependency first seems to fix some issues (see Src/CMakeLists).
 target_link_libraries(
   ${PROJECT_NAME}.unfold
@@ -116,7 +125,8 @@ target_link_libraries(
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
-  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA}>:elsi::elsi>
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
   $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>

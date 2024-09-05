@@ -32,6 +32,7 @@ include(GNUInstallDirs)
 
 # Include Siesta specific utility functions
 include(SiestaUtils)
+include(SiestaConda)
 siesta_util_ensure_out_of_source_build()
 
 if(PROJECT_IS_TOP_LEVEL)
@@ -82,7 +83,8 @@ option(SIESTA_BUILD_DOCS "Siesta: Create Doxygen-based documentation (WIP)" FALS
 option(SIESTA_WITH_PEXSI "Siesta: Use the PEXSI library (direct interface)" FALSE)
 option(SIESTA_WITH_WANNIER90 "Siesta: Use the wannier90 interface" FALSE)
 option(SIESTA_WITH_CHESS "Siesta: Use the CheSS linear-scaling library from BigDFT" FALSE)
-option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" FALSE)
+option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" TRUE)
+option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library" ${SIESTA_WITH_ELSI})
 
 # If SIESTA_WITH_UNIT_CONVENTION is set as a normal variable by a
 # super-project, the normal variable will take precedence in
@@ -433,19 +435,74 @@ if( SIESTA_WITH_MPI )
   find_package(CustomElpa)
   option(SIESTA_WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
   if (ELPA_FOUND)
-    message(DEBUG "Need to pick up ELPA_LIBDIR from the ELPA search!")
-    message(MESSAGE "ELPA lib directory (maybe for ELSI linking): ${ELPA_LIBDIR}")
+    set(SIESTA_ELPA_HAS_GPU_SUPPORT ${ELPA_HAS_GPU_SUPPORT})
+    message(STATUS "SIESTA_ELPA_HAS_GPU_SUPPORT:  ${SIESTA_ELPA_HAS_GPU_SUPPORT}")
+    set(SIESTA_ELPA_GPU_STRING ${ELPA_GPU_STRING})
+    set(SIESTA_ELPA_REAL_GPU_KERNEL ${ELPA_REAL_GPU_KERNEL})
+    set(SIESTA_ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL})
   endif()
 endif()
 
 if( SIESTA_WITH_ELSI )
- include(search_for_elsi)
- if( ELSI_WITH_PEXSI )
-   # To link properly the C++ runtime, create a small dummy C++ library
-   message(STATUS "Compiling dummy C++ library")
-   add_subdirectory(Src/stubs)
+
+ if(SIESTA_WITH_ELPA)
+   set(ELSI_WITH_EXTERNAL_ELPA TRUE)
  endif()
+
+ if(SIESTA_WITH_ELSI_PEXSI)
+   # Languages can only be declared at the top level
+   enable_language(CXX)
+   set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
+   set(ELSI_WITH_PEXSI TRUE)
+ endif()
+
+ # Use subordinate directory context to encapsulate ELSI variables
+ # ELSI_FOUND and ELSI_HAS_PEXSI et al are passed upwards from the ELSI context
+
+ list(APPEND CMAKE_MESSAGE_CONTEXT elsi-subproject)
+ add_subdirectory("External/ELSI-project")
+
+ if (NOT ELSI_FOUND)
+  message(FATAL_ERROR
+    "ELSI support has been requested, but the ELSI library cannot be found nor compiled.")
+ endif()
+
+ if( ELSI_HAS_PEXSI )
+   if (NOT TARGET cxx_dummy_lib)
+     # To link properly the C++ runtime, create a small dummy C++ library
+     message(STATUS "Compiling dummy C++ library")
+     add_subdirectory(Src/stubs)
+   endif()
+ endif()
+ list(POP_BACK CMAKE_MESSAGE_CONTEXT)
 endif()
+
+if (SIESTA_WITH_ELSI AND NOT SIESTA_WITH_ELPA)
+  set(SIESTA_HAS_ELPA_THROUGH_ELSI TRUE)
+  set(SIESTA_WITH_ELPA TRUE)
+  message(STATUS "ELSI can provide ELPA: ${SIESTA_WITH_ELPA}")
+
+  set(SIESTA_ELPA_HAS_GPU_SUPPORT ${ELSI_ELPA_HAS_GPU_SUPPORT})
+  message(STATUS "SIESTA_ELPA_HAS_GPU_SUPPORT:  ${SIESTA_ELPA_HAS_GPU_SUPPORT}")
+  set(SIESTA_ELPA_GPU_STRING ${ELSI_ELPA_GPU_STRING})
+  set(SIESTA_ELPA_REAL_GPU_KERNEL ${ELSI_ELPA_REAL_GPU_KERNEL})
+  set(SIESTA_ELPA_COMPLEX_GPU_KERNEL ${ELSI_ELPA_COMPLEX_GPU_KERNEL})
+
+endif()
+
+set(SIESTA_NEEDS_ELPA_TARGET FALSE)
+set(SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA FALSE)
+
+if(SIESTA_WITH_ELPA)
+    if(SIESTA_HAS_ELPA_THROUGH_ELSI)
+        set(SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA TRUE)
+    else()
+        set(SIESTA_NEEDS_ELPA_TARGET TRUE)
+    endif()
+endif()
+
+message(STATUS "SIESTA_NEEDS_ELPA_TARGET: ${SIESTA_NEEDS_ELPA_TARGET}")
+message(STATUS "SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA: ${SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA}")
 
 # Improve messages here
 if( SIESTA_WITH_CHESS )
