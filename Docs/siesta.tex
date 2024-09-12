@@ -2571,7 +2571,7 @@ suitably generated PSML file.
   using a \fdf{PAO!Basis} block) just to check which basis-set shells are identified by
   the built-in heuristics in the program. Then the skeleton \fdf{PAO!Basis}
   produced might be fully fleshed out according to the user's needs.
-  
+
   Some parameters can be set to zero, or left out completely.  In
   these cases the values will be generated from the magnitudes defined
   above, or from the appropriate default values. For example, the
@@ -7584,7 +7584,7 @@ Note that the native interface in \siesta\ for an older version of the
 PEXSI solver is still available (\texttt{-DWITH\_PEXSI=ON}).
 
 There is also native support for the ELPA library (\texttt{-DWITH\_ELPA=ON}), which
-can coexist with the ELSI interface if ELSI has been compiled with (the same) 
+can coexist with the ELSI interface if ELSI has been compiled with (the same)
 external ELPA library.  The native OMM interface in
 \siesta\ (enabled by default) has no coexistence problems with ELSI.
 
@@ -7630,7 +7630,7 @@ ELSI manual:
   precision, with only a final one or two in double precision, to
   achieve the standard results. The use of this option increases
   performance significantly.
-  
+
 \end{fdfentry}
 
 \begin{fdfentry}{ELSI!ELPA!Autotune}[integer]<0>
@@ -7729,7 +7729,7 @@ to many thousands of cores.
 It can be downloaded and installed freely from
 \url{https://launchpad.net/chess} (but note that this version might
 not be compatible with the latest versions of the BigDFT lower-level libraries
-on which it depends. 
+on which it depends.
 
 Note that this is still an experimental feature. Feedback is welcome.
 
@@ -8817,7 +8817,7 @@ obtain simple STM images in the Tersoff-Hamann approximation (See
 
   For a finer analysis of the chemical bonding, it is advised to
   employ the COOP/COHP curves (see~\ref{sec:coop}).
-  
+
 \end{fdfentry}
 
 
@@ -11256,13 +11256,13 @@ implemented, selected by
     \option[Anneal]%
     \fdfindex*{MD.TypeOfRun:Anneal}%
     Constant temperature and/or pressure MD (see the variable
-    \fdf{MD.AnnealOption} below), using a very simple velocity
-    rescaling method. It should be used to quickly equilibrate a system
-    to a desired temperature and pressure; however, atomic velocities
-    resulting from this option are non-canonical and thus tend to
-    produce physically-inaccurate results. Therefore, it is strongly
-    recommended to change to the Nos\'e and/or ParrinelloRahman options
-    for production MD runs after the equilibration is done.
+    \fdf{MD.AnnealOption} below), using a very simple velocity rescaling method
+    (i.e. Berendsen thermostat and/or barostat \cite{Berendsen84}). It can be
+    used to quickly equilibrate a system to a desired temperature and pressure.
+    However, atomic velocities resulting from this option are non-canonical and
+    thus tend to produce physically-inaccurate results. Therefore, one must
+    rely on the Nos\'e and/or ParrinelloRahman options for production MD runs
+    after the equilibration is done.
 
     \option[FC]%
     \fdfindex*{MD.TypeOfRun:FC}%
@@ -11865,7 +11865,8 @@ coordinates will not be updated.
 
   Type of annealing MD to perform. The target temperature or pressure
   are achieved by velocity and unit cell rescaling, in a given time
-  determined by the variable \fdf{MD.TauRelax} below.
+  determined by the variable \fdf{MD.TauRelax} below. These are based on
+  the Berendsen thermostat and barostats, respectively \cite{Berendsen84}.
   \begin{fdfoptions}
     \option[Temperature]%
     Reach a target temperature by velocity rescaling
@@ -11890,6 +11891,10 @@ coordinates will not be updated.
   targets. As a normal simulation also exhibits oscillations, the
   actual time needed to reach the \emph{averaged} targets will be
   significantly longer.
+
+  When using the barostat, the actual time required to reach the target
+  pressure will depend on the ratio between \fdf{MD.TauRelax} and
+  \fdf{MD.BulkModulus}.
 
   Only applicable for \fdf{MD.TypeOfRun:Anneal}.
 
