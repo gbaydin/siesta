@@ -122,9 +122,9 @@ elseif(NOT ELPA_AVOID_PRINT_KERNELS)
   execute_process(
     COMMAND ${ELPA_PRINT_KERNELS}
     COMMAND grep GPU
-    RESULT_VARIABLE _RESULT)
+    RESULT_VARIABLE _RESULT_SEARCH_GPU)
 
-  if(_RESULT EQUAL "0")
+  if(_RESULT_SEARCH_GPU EQUAL "0")
     # There is compiled GPU support
     set(ELPA_HAS_GPU_SUPPORT TRUE)
     
@@ -166,13 +166,22 @@ elseif(NOT ELPA_AVOID_PRINT_KERNELS)
     endif()
     message(STATUS "ELPA_GPU_STRING: ${ELPA_GPU_STRING}")
 
-  endif() 
+  else(_RESULT_SEARCH_GPU EQUAL "0")
+
+    # Default values if "GPU" was not in the output of elpa2_print_kernels
+
+    set(ELPA_HAS_GPU_SUPPORT FALSE)
+    set(ELPA_GPU_STRING "no-gpu")
+    set(ELPA_REAL_GPU_KERNEL -1)
+    set(ELPA_COMPLEX_GPU_KERNEL -1)
+
+  endif(_RESULT_SEARCH_GPU EQUAL "0") 
 
 else()
   # Default values if we do not find information
 
   set(ELPA_HAS_GPU_SUPPORT FALSE)
-  set(ELPA_GPU_STRING "")
+  set(ELPA_GPU_STRING "no-gpu")
   set(ELPA_REAL_GPU_KERNEL -1)
   set(ELPA_COMPLEX_GPU_KERNEL -1)
 
