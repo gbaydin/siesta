@@ -137,6 +137,8 @@ if(ELSI_WITH_EXTERNAL_ELPA)
     list(APPEND ELSI_EXTERNAL_TARGETS Elpa::elpa)
     set(USE_EXTERNAL_ELPA ON)
     set(ELSI_HAS_EXTERNAL_ELPA ON)
+  else()
+    set(ELSI_HAS_EXTERNAL_ELPA OFF)
   endif()
 endif()
 
@@ -155,14 +157,13 @@ if(ELSI_HAS_EXTERNAL_ELPA)
     if(ELSI_WITH_GPU)
       message(WARNING "External ELPA library in use for ELSI has NO GPU support")
     endif()
-  endif()
-else()
-  if(NOT ELSI_WITH_GPU)
     set(ELSI_ELPA_HAS_GPU_SUPPORT FALSE)
     set(ELSI_ELPA_GPU_STRING "no-gpu")
     set(ELSI_ELPA_REAL_GPU_KERNEL -1)
     set(ELSI_ELPA_COMPLEX_GPU_KERNEL -1)
-  elseif(ELSI_WITH_GPU)
+  endif()
+else(ELSI_HAS_EXTERNAL_ELPA)
+  if(ELSI_WITH_GPU)
     # We will compile ELSI with GPU support. Currently, only CUDA
     set(USE_GPU_CUDA ON)
 
@@ -192,8 +193,14 @@ else()
     set(ELSI_ELPA_REAL_GPU_KERNEL "ELPA_2STAGE_REAL_GPU")
     set(ELSI_ELPA_COMPLEX_GPU_KERNEL "ELPA_2STAGE_COMPLEX_GPU")
     message(STATUS "ELSI_ELPA_HAS_GPU_SUPPORT: ${ELSI_ELPA_HAS_GPU_SUPPORT}")
-  endif()
-endif()
+  else(ELSI_WITH_GPU)
+    set(ELSI_HAS_CUDA OFF)
+    set(ELSI_ELPA_HAS_GPU_SUPPORT FALSE)
+    set(ELSI_ELPA_GPU_STRING "no-gpu")
+    set(ELSI_ELPA_REAL_GPU_KERNEL -1)
+    set(ELSI_ELPA_COMPLEX_GPU_KERNEL -1)
+  endif(ELSI_WITH_GPU)
+endif(ELSI_HAS_EXTERNAL_ELPA)
 
 message(STATUS " ** External targets passed to ELSI:")
 
@@ -202,6 +209,9 @@ foreach(_tgt ${ELSI_EXTERNAL_TARGETS})
 endforeach()
 
 # Pass this to the LIBS variable, which in ELSI will actually end up holding target names
+# Note that it is important that this variable is not a cache variable in ELSI
+# (It is not a cache variable when we use our patched version. Patch to be sent upstream)
+
 set(LIBS ${ELSI_EXTERNAL_TARGETS})
 
 include(FetchContent)
@@ -223,7 +233,6 @@ FetchContent_Declare(
   )
 
 FetchContent_MakeAvailable(elsi)
-
 
 set(ELSI_FOUND TRUE)
 
