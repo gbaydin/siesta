@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -6,7 +6,7 @@
 ! See Docs/Contributors.txt for a list of contributors.
 !
 
-      
+
       module m_dynamics
 
       use precision
@@ -34,9 +34,9 @@
 ! We can define kelvin_over_eV = 8.617e-5
 ! And have a module-wide definition for conversion factors within ifdefs,
 ! and avoid them elsewhere.
-      
+
 ! We should make sure that any variables here are never public,
-! and never changed inside the module      
+! and never changed inside the module
 #ifdef SIESTA__UNITS_ORIGINAL
       real(dp), parameter :: kelvin_over_eV = 8.617e-5
       real(dp), parameter :: fovermp_1 = 0.009579038d0
@@ -45,8 +45,8 @@
       real(dp)            :: kelvin_over_eV = Kelvin/eV
       real(dp)            :: fovermp_1 = 1._dp / amu / Ang ** 2 * eV
       real(dp)            :: fovermp_2 = 1._dp / amu
-#endif      
-      
+#endif
+
 
       CONTAINS
 
@@ -59,12 +59,12 @@ C The temperature is controlled with a NOSE thermostat.
 C The Pressure is controlled with the PARRINELLO-RAHMAN method.
 C (See Allen-Tildesley, Computer Simulations of Liquids, pp 227-238
 C (Oxford Science Publications), and references therein).
-C It allows for VARIABLE CELL SHAPE to accomodate the external        
+C It allows for VARIABLE CELL SHAPE to accomodate the external
 C pressure.
-C The combined use of Nose and Parrinello-Rahman dynamics provide 
+C The combined use of Nose and Parrinello-Rahman dynamics provide
 C trajectories which sample the isothermal-isobaric ensamble.
-C The equations of motion are integrated with a modified Verlet 
-C algorithm, with a selfconsistent set of equations for the 
+C The equations of motion are integrated with a modified Verlet
+C algorithm, with a selfconsistent set of equations for the
 C Nose and Parrinello-Rahman variables.
 C
 C Written by P.Ordejon, November'96
@@ -81,7 +81,7 @@ C     Energies are in eV
 C     Distances are in Angstrom
 C     Nose and PR masses in eV * fs**2
 C   Option iunit = 2:
-C     Pressures are in Ry/Bohr**3 
+C     Pressures are in Ry/Bohr**3
 C     Energies are in Ry
 C     Distances are in Bohr
 C     Nose and PR masses in Ry * fs**2
@@ -200,7 +200,7 @@ C  calculate cell volume at current time
 C ........................
 
 C Compute Parrinello-Rahman variables (H and scaled coordinates) ............
-C Compute G=HtH at current time 
+C Compute G=HtH at current time
 
 !      g = matmul(transpose(h),h)
       do i= 1, 3
@@ -213,7 +213,7 @@ C Compute G=HtH at current time
         enddo
       enddo
 
-C Compute Inverse of H and G at current time 
+C Compute Inverse of H and G at current time
       call inver(h,hi,3,3,info)
       if (info .ne. 0) call die('npr: INVER failed')
       call inver(g,gi,3,3,info)
@@ -315,7 +315,7 @@ C Compute uncorrected next positions .....................................
       if (debug .and. IOnode)
      $          print *, 'Uncorrected new reduced coordinates'
       do ia = 1,natoms
-!       xdum       =  (dt2*fovermp/ma(ia)) * matmul(hi,fa(1:3,ia))     
+!       xdum       =  (dt2*fovermp/ma(ia)) * matmul(hi,fa(1:3,ia))
         xdum = 0.0
         do k= 1, 3
           rr = fa(k,ia)
@@ -329,7 +329,7 @@ C Compute uncorrected next positions .....................................
       enddo
 C ...................
 
-C Compute initial guess for Nose and Parrinello-Rahman 
+C Compute initial guess for Nose and Parrinello-Rahman
 C   variables at next time step ...........................................
       xnew = 2.0_dp * x - xold
       hnew = 2.0_dp * h - hold
@@ -343,7 +343,7 @@ C Start selfconsistency loop to calculate Nose and P-R variables ..........
 
       xlast = xnew
       hlast = hnew
-        
+
 C xdot and hdot (time derivatives at current time), and related stuff
       xdot = (xnew - xold) / twodt
       hdot = (hnew - hold)/twodt
@@ -417,8 +417,8 @@ C Compute internal pressure  (pressin = 1/3 Tr (press))   at current time
       enddo
       pressin = pressin / 3.0d0
 
-C  Compute Nose and Parrinello-Rahman variables for next time step 
-      xnew = 2.0d0 * x - xold 
+C  Compute Nose and Parrinello-Rahman variables for next time step
+      xnew = 2.0d0 * x - xold
      .       + (dt2 / mn) * (3.0d0 * vol * pgas - 2.0d0 * tekin)
 
       aux1 = 0.0_dp
@@ -489,7 +489,7 @@ C Calculate corrected atomic coordinates at next time step ................
 !         va(:,ia) = matmul(h,sdot(:,ia))
 !      enddo
 !      call add_to_md_file(xa,va,cell=h,vcell=hdot,nose=x,nosedot=xdot)
-C Save current atomic positions as old ones, 
+C Save current atomic positions as old ones,
 C   and next positions as current ones
       sold = s
       s    = snew
@@ -498,7 +498,7 @@ C   and next positions as current ones
       xold = x
       x    = xnew
 
-C Transform back to absolute coordinates 
+C Transform back to absolute coordinates
       xa= 0.0
       do ia = 1,natoms
 !       xa(:,ia) = matmul(h,s(:,ia))
@@ -526,7 +526,7 @@ C Transform back to absolute coordinates
         call io_assign(iacc)
         open(unit=iacc,file=restart_file, form='formatted',
      $       status='unknown', action= 'write', position='rewind')
-        write(iacc,*) x, xold 
+        write(iacc,*) x, xold
         do i = 1,3
            write(iacc,*) (hold(j,i),j=1,3)
         enddo
@@ -584,7 +584,7 @@ C Deallocate local memory
       call de_alloc( s, 's', 'npr' )
 
       end subroutine npr
-    
+
       subroutine pr(istep,iunit,iquench,natoms,fa,stress,tp,dt,
      .               ma,mpr,ntcon,va,xa,hdot,h,kin,kpr,vpr,
      .               temp,pressin)
@@ -595,10 +595,10 @@ C (See Allen-Tildesley, Computer Simulations of Liquids, pp 227-238
 C (Oxforf Science Publications), and references therein).
 C It allows for VARIABLE CELL SHAPE to accomodate the external
 C pressure.
-C The use of Parrinello-Rahman dynamics provide 
+C The use of Parrinello-Rahman dynamics provide
 C trajectories which sample the constant NPE ensamble.
-C The equations of motion are integrated with a modified Verlet 
-C algorithm, with a selfconsistent set of equations for the 
+C The equations of motion are integrated with a modified Verlet
+C algorithm, with a selfconsistent set of equations for the
 C Parrinello-Rahman variables.
 C
 C Written by P.Ordejon, November'96
@@ -615,22 +615,22 @@ C     Energies are in eV
 C     Distances are in Angstrom
 C     PR mass in eV * fs**2
 C   Option iunit = 2:
-C     Pressures are in Ry/Bohr**3 
+C     Pressures are in Ry/Bohr**3
 C     Energies are in Ry
 C     Distances are in Bohr
 C     PR mass in Ry * fs**2
 C ************************* INPUT *********************************************
 C integer istep         : Number of time step during simulation
 C integer iunit         : Units option: 1 or 2 (see UNITS above)
-C integer iquench       : Option for quenching:   
+C integer iquench       : Option for quenching:
 C                              0 = no quenching (standard dynamics)
-C                              1 = power quenching (set to cero velocity 
+C                              1 = power quenching (set to cero velocity
 C                                 components opposite to force)
 C integer natoms        : Number of atoms in the simulation cell
-C real*8 fa(3,natoms)   : Atomic forces 
-C real*8 stress(3,3)    : Stress tensor components 
+C real*8 fa(3,natoms)   : Atomic forces
+C real*8 stress(3,3)    : Stress tensor components
 C real*8 tp             : Target pressure
-C real*8 dt             : Length of the time step 
+C real*8 dt             : Length of the time step
 C real*8 ma(natoms)     : Atomic masses
 C real*8 mpr            : Mass of Parrinello-Rahman variables
 C integer ntcon         : Total number of position constraints imposed
@@ -641,15 +641,15 @@ C                        (input: current time step; output: next time step)
 C real*8 hdot(3,3)      : Matrix of time derivatives of
 C                         the vectors defining the unit cell
 C real*8 h(3,3)         : Matrix of the vectors defining the unit
-C                         cell at the current time step 
+C                         cell at the current time step
 C                         h(i,j) is the ith component of jth basis vector
 C                        (input: current time step; output: next time step)
 C ************************* OUTPUT *******************************************
-C real*8 kin            : Kinetic energy of the atomic system 
-C real*8 kpr            : Kinetic energy of Parrinello-Rahman var 
-C real*8 vpr            : Potential energy of P-R variables 
-C real*8 temp           : Instantaneous system temperature 
-C real*8 pressin        : Instantaneous system pressure 
+C real*8 kin            : Kinetic energy of the atomic system
+C real*8 kpr            : Kinetic energy of Parrinello-Rahman var
+C real*8 vpr            : Potential energy of P-R variables
+C real*8 temp           : Instantaneous system temperature
+C real*8 pressin        : Instantaneous system pressure
 C *****************************************************************************
 
       implicit none
@@ -662,7 +662,7 @@ C *****************************************************************************
      $                           va(3,natoms),xa(3,natoms)
       real(dp), intent(out)   :: kin, kpr, vpr, temp, pressin
 
-C Internal variables 
+C Internal variables
 
       logical :: found
 
@@ -684,13 +684,13 @@ C Internal variables
       real(dp) :: volcel
       external :: volcel
 C ...............................................................................
-      
+
       restart_file = trim(slabel) // '.PR_RESTART'
 
       if (iunit .ne. 1 .and. iunit .ne. 2)
      $   call die('pr: Wrong iunit option;  must be 1 or 2')
       ct = 3 + ntcon             ! center-of-mass constraint
-      if (natoms .eq. 1) ct = 0 
+      if (natoms .eq. 1) ct = 0
 
 C Allocate local memory
       call re_alloc( sold, 1, 3, 1, natoms, 'sold', 'pr' )
@@ -728,11 +728,11 @@ C  calculate cell volume at current time
 C ........................
 
 C Compute Parrinello-Rahman variables (H and scaled coordinates) ............
-C Compute G=HtH at current time 
+C Compute G=HtH at current time
 
       g = matmul(transpose(h),h)
 
-C Compute Inverse of H and G at current time 
+C Compute Inverse of H and G at current time
       call inver(h,hi,3,3,info)
       if (info .ne. 0) call die('pr: INVER failed')
       call inver(g,gi,3,3,info)
@@ -828,7 +828,7 @@ C Compute uncorrected next positions .....................................
       if (debug .and. IOnode)
      $          print *, 'Uncorrected new reduced coordinates'
       do ia = 1,natoms
-!       raux = matmul(hi,fa(1:3,ia)) 
+!       raux = matmul(hi,fa(1:3,ia))
         raux = 0.0
         do i= 1, 3
           do k= 1, 3
@@ -836,13 +836,13 @@ C Compute uncorrected next positions .....................................
           enddo
         enddo
 
-        xdum =  (dt2*fovermp/ma(ia)) *raux    
+        xdum =  (dt2*fovermp/ma(ia)) *raux
         sunc(1:3,ia) = -sold(1:3,ia) + 2.0_dp*s(1:3,ia) + xdum
         if (debug .and. IOnode) print *, sunc(:,ia)
       enddo
 C ...................
 
-C Compute initial guess for Parrinello-Rahman 
+C Compute initial guess for Parrinello-Rahman
 C   variables at next time step ...........................................
 
       hnew = 2.0_dp * h - hold
@@ -852,7 +852,7 @@ C Start selfconsistency loop to calculate P-R variables ..........
 10    continue
 
       hlast = hnew
-        
+
 C hdot (time derivatives at current time), and related stuff
 
       hdot = (hnew - hold)/twodt
@@ -924,7 +924,7 @@ C Compute internal pressure  (pressin = 1/3 Tr (press))   at current time
       enddo
       pressin = pressin / 3.0d0
 
-C  Compute Parrinello-Rahman variables for next time step 
+C  Compute Parrinello-Rahman variables for next time step
       aux1 = 0.0_dp
       aux2 = 0.0_dp
       do i = 1,3
@@ -984,7 +984,7 @@ C Quench velocity components going uphill
             a1 = 0.0d0
             a2 = 0.0d0
             do j = 1,3
-              a1 = a1 + hi(i,j) * fovermp * fa(j,ia) / ma(ia) 
+              a1 = a1 + hi(i,j) * fovermp * fa(j,ia) / ma(ia)
               a2 = a2 - f(i,j) * sdot(j,ia) / dtby2
             enddo
             dot = a1 * sdot(i,ia)
@@ -994,7 +994,7 @@ C Quench velocity components going uphill
             endif
           enddo
         enddo
-  
+
         do i = 1,3
           do j = 1,3
             dot = hdot(i,j) * aux2(i,j)
@@ -1004,7 +1004,7 @@ C Quench velocity components going uphill
             endif
           enddo
         enddo
-            
+
 C Compute gas pressure again, in case quench has happened
         press = 0.0_dp
         do ia = 1,natoms
@@ -1029,7 +1029,7 @@ C Compute gas pressure again, in case quench has happened
 
       endif  ! quench
 C ....................
-          
+
 !     This is the place to store the current magnitudes
 !
 !      do ia = 1,natoms
@@ -1038,7 +1038,7 @@ C ....................
 !      enddo
 !      call add_to_md_file(xa,va,cell=h,vcell=hdot)
 
-C Save current atomic positions as old ones, 
+C Save current atomic positions as old ones,
 C   and next positions as current ones
 
       sold = s
@@ -1046,7 +1046,7 @@ C   and next positions as current ones
       hold = h
       h    = hnew
 
-C Transform back to absolute coordinates 
+C Transform back to absolute coordinates
       xa= 0.0
       do ia = 1,natoms
 !       xa(:,ia) = matmul(h,s(:,ia))
@@ -1125,16 +1125,16 @@ C Deallocate local memory
       call de_alloc( s, 's', 'pr' )
 
       end subroutine pr
-    
+
       subroutine nose( istep, iunit, natoms, fa, tt, dt, ma, mn, ntcon,
      .                 va, xa, kin, kn, vn, temp )
 C *************************************************************************
 C Subroutine for MD simulations with CONTROLLED TEMPERATURE.
 C The temperature is controlled with a NOSE thermostat.
-C The use of Nose dynamics provides trajectories which sample the 
+C The use of Nose dynamics provides trajectories which sample the
 C isothermal ensamble.
-C The equations of motion are integrated with a modified Verlet 
-C algorithm, with a selfconsistent set of equations for the 
+C The equations of motion are integrated with a modified Verlet
+C algorithm, with a selfconsistent set of equations for the
 C Nose variables.
 C
 C Written by P.Ordejon, November'96
@@ -1159,7 +1159,7 @@ C integer iunit         : Units option: 1 or 2 (see UNITS above)
 C integer natoms        : Number of atoms in the simulation cell
 C real*8 fa(3,natoms)   : Atomic forces
 C real*8 tt             : Target temperature
-C real*8 dt             : Length of the time step 
+C real*8 dt             : Length of the time step
 C real*8 ma(natoms)     : Atomic masses
 C real*8 mn             : Mass of Nose thermostat
 C integer ntcon         : Total number of position constraints imposed
@@ -1170,13 +1170,13 @@ C real*8 xa(3,natoms)   : Atomic coordinates
 C                        (input: current time step; output: next time step)
 C ************************* OUTOPUT *******************************************
 C real*8 kin            : Kinetic energy of the atomic system
-C real*8 kn             : Kinetic energy of Nose variable 
+C real*8 kn             : Kinetic energy of Nose variable
 C real*8 vn             : Potential energyy of Nose var
-C real*8 temp           : Instantaneous system temperature 
+C real*8 temp           : Instantaneous system temperature
 C *****************************************************************************
 C
 
-      integer 
+      integer
      .   natoms,ntcon,istep,iunit
 
       real(dp)
@@ -1256,7 +1256,7 @@ C Initialize variables if current time step is the first of the simulation
          if (.not. found) then
 
 C     Compute old positions in terms of current positions and velocities
-C     if the time step is the first of the simulation 
+C     if the time step is the first of the simulation
 !     and we start from x(t), v(t) *at the same time*.
 !     (e.g., when the velocities are constructed from
 !      the Boltzmann distribution).
@@ -1275,7 +1275,7 @@ C     if the time step is the first of the simulation
 
          else
 
-!         For restarts, we need information about the old 
+!         For restarts, we need information about the old
 !         positions, and the Nose variables
 !
            if (Node .eq. 0) then
@@ -1299,7 +1299,7 @@ C     if the time step is the first of the simulation
                write(6,*) '**WARNING: Timestep has changed. Old: ',
      $              old_dt, ' New: ', dt
                write(6,*) '**WARNING: Approximating old positions.'
-                  ! First order, using the positions and velocities 
+                  ! First order, using the positions and velocities
                   ! at t-old_dt (positions from NOSE_RESTART, velocities
                   !              from XV file)
                xaold(1:3,1:natoms) = xaold(1:3,1:natoms) -
@@ -1307,7 +1307,7 @@ C     if the time step is the first of the simulation
             endif               ! dt /= old_dt
 
            endif                  ! IONode
-          
+
             call broadcast(x)
             call broadcast(xold)
             call broadcast(xaold(1:3,1:natoms))
@@ -1343,13 +1343,13 @@ C Start selfconsistency loop to calculate Nose variable ..................
 10    continue
 
       xlast = xnew
-        
+
 C xdot and hdot (time derivatives at current time), and related stuff
       xdot = (xnew - xold) / twodt
       fact = (1.0_dp/(1.0_dp+xdot*dtby2))
 
 C  Compute Nose variable for next iteration
-      xnew = 2.0_dp * x - xold 
+      xnew = 2.0_dp * x - xold
      .       + (dt2/mn) * 2.0_dp * (fact**2 * kin - tekin)
 
 C Check if selfconsistency has been reached
@@ -1361,7 +1361,7 @@ C Check if selfconsistency has been reached
       endif
 C ...................
 
-C Calculate corrected atomic coordinates at next time step, 
+C Calculate corrected atomic coordinates at next time step,
 C and corrected velocities and kinetic energy at current time step .........
       do ia = 1,natoms
         do i = 1,3
@@ -1370,12 +1370,12 @@ C and corrected velocities and kinetic energy at current time step .........
           va(i,ia) = fact * va(i,ia)
         enddo
       enddo
-      kin = kin * fact**2 
+      kin = kin * fact**2
 C ...................
 !     Here we can save x, xa, va for MD  (experimental)
 !
 !     call add_to_md_file(xa,va,nose=x,nosedot=xdot)
-C Save current atomic positions as old ones, 
+C Save current atomic positions as old ones,
 C   and next positions as current ones
 
       xaold(1:3,1:natoms) = xa(1:3,1:natoms)
@@ -1416,7 +1416,7 @@ C Instantaneous temperature (Kelvin)
          write(iacc,*) natoms, dt
          write(iacc,*) x, xold
          do ia = 1, natoms
-            write(iacc,*) iza(ia), (xaold(i,ia),i=1,3) 
+            write(iacc,*) iza(ia), (xaold(i,ia),i=1,3)
          enddo
          call io_close(iacc)
       endif
@@ -1453,7 +1453,7 @@ C     Energies are in eV
 C     Distances are in Angstrom
 C     Bulk modulus in eV/A**3
 C   Option iunit = 2:
-C     Pressures are in Ry/Bohr**3 
+C     Pressures are in Ry/Bohr**3
 C     Energies are in Ry
 C     Distances are in Bohr
 C     Bulk modulus in Ry/Bohr**3
@@ -1467,32 +1467,32 @@ C                       3 = reach target temperature and pressure
 C real*8 taurelax     : Relaxation time to reach desired T and P
 C real*8 bulkm        : Estimate of the Bulk Modulus of the system
 C integer natoms      : Number of atoms in the simulation cell
-C real*8 fa(3,natoms) : Atomic forces 
-C real*8 stress(3,3)  : Stress tensor components 
-C real*8 tp           : Target pressure 
-C real*8 tt           : Target temperature 
-C real*8 dt           : Length of the time step 
-C real*8 ma(natoms)   : Atomic masses 
+C real*8 fa(3,natoms) : Atomic forces
+C real*8 stress(3,3)  : Stress tensor components
+C real*8 tp           : Target pressure
+C real*8 tt           : Target temperature
+C real*8 dt           : Length of the time step
+C real*8 ma(natoms)   : Atomic masses
 C integer ntcon         : Total number of position constraints imposed
 C real*8 va(3,natoms) : Atomic velocities
 C                       (used only if istep = 1)
 C ******************* INPUT AND OUTPUT ****************************************
-C real*8 xa(3,natoms) : Atomic coordinates 
+C real*8 xa(3,natoms) : Atomic coordinates
 C                      (input: current time step; output: next time step)
 C real*8 h(3,3)       : Matrix of the vectors defining the unit
-C                       cell at the current time step 
+C                       cell at the current time step
 C                       h(i,j) is the ith component of jth basis vector
 C                      (input: current time step; output: next time step)
 C ************************* OUTPUT *******************************************
-C real*8 kin            : Kinetic energy of the atomic system 
-C real*8 temp           : Instantaneous system temperature 
-C real*8 pressin        : Instantaneous system pressure 
+C real*8 kin            : Kinetic energy of the atomic system
+C real*8 temp           : Instantaneous system temperature
+C real*8 pressin        : Instantaneous system pressure
 C *****************************************************************************
 
       logical
      .   found
 
-      integer 
+      integer
      .   natoms,ntcon,istep,ianneal,iunit,iacc
 
       real(dp)
@@ -1504,8 +1504,8 @@ C Internal variables ...........................................................
 
       integer  :: ct, i, ia, info, j, k
       real(dp) :: dt2, fovermp, hi(3,3), hs(3), pgas, press(3,3),
-     &            pressin, rfac, rfac2, tekin, temp, twodt, vol, volcel
-
+     &            pressin, rfac, rfac2, tekin, temp, twodt, vol, volcel,
+     &            pfac(3,3)
       real(dp), pointer :: s(:,:)=>null(), sdot(:,:)=>null(),
      $                     snew(:,:)=>null(), sunc(:,:)=>null()
       real(dp), pointer, save :: sold(:,:)=>null()
@@ -1574,7 +1574,7 @@ C  calculate cell volume at current time
 C ........................
 
 C Compute Parrinello-Rahman variables (H and scaled coordinates) ............
-C Compute Inverse of H at current time 
+C Compute Inverse of H at current time
       call inver(h,hi,3,3,info)
       if (info .ne. 0) call die('anneal: INVER failed')
 
@@ -1726,23 +1726,20 @@ C Correct new possitions according to corrected velocities
       snew = sold + twodt * sdot
 
       if (have_p_target) then
-
-C Correct cell shape to reach target pressure
-      do i = 1,3
-        do j = 1,3
-          if (i .ne. j) then
-            rfac2 = 1.0 + (dt / taurelax) * press(i,j) 
-     .                    / (0.5 * bulkm)
-          else
-            rfac2 = 1.0 + (dt / taurelax) * (press(i,i) - tp) 
-     .                    / (0.5 * bulkm)
-          endif
-          if (rfac2 .le. 0.0) call die('Wrong anneal parameter')
-          rfac = sqrt(rfac2)
-          h(i,j) = rfac * h(i,j)
+        ! Correct cell shape to reach target pressure
+        rfac = (dt / taurelax) / bulkm
+        pfac(:,:) = rfac * press(:,:)
+        do i = 1,3
+          pfac(i,i) = pfac(i,i) + 1.0_dp - rfac *  tp
         enddo
-      enddo
-      if (IOnode)  write(*,*) 'Anneal: Cell scale factor = ', rfac
+
+        h = matmul( pfac, h )
+        ! if (IOnode) then
+        !   write(6,'(A)') 'Anneal: Cell scale factor = '
+        !   write(6,'(6x,3F14.7)') pfac(:,1)
+        !   write(6,'(6x,3F14.7)') pfac(:,2)
+        !   write(6,'(6x,3F14.7)') pfac(:,3)
+        ! endif
       endif
 
 
@@ -1755,13 +1752,13 @@ C Correct cell shape to reach target pressure
 !      call add_to_md_file(xa,va,cell=h)
 
 
-C Save current atomic positions as old ones, 
+C Save current atomic positions as old ones,
 C   and next positions as current ones
 
       sold = s
       s = snew
 
-C Transform back to absolute coordinates 
+C Transform back to absolute coordinates
       xa= 0.0
       do ia = 1,natoms
 !       xa(:,ia) = matmul(h,s(:,ia))
@@ -1785,7 +1782,7 @@ C Transform back to absolute coordinates
 C ....................
 
 C Calculate Kinetic and potential energies ................................
-C Kinetic energy of atoms 
+C Kinetic energy of atoms
       kin = (3.0d0 / 2.0d0) * pgas * vol
 
 C Instantaneous temperature (Kelvin)
@@ -1848,26 +1845,26 @@ C     Distances are in Bohr
 C ************************* INPUT *********************************************
 C integer istep         : Number of time step during the simulation
 C integer iunit         : Units option: 1 or 2 (see UNITS above)
-C integer iquench       : Option for quenching:   
+C integer iquench       : Option for quenching:
 C                              0 = no quenching (standard dynamics)
-C                              1 = power quenching (set to cero velocity 
+C                              1 = power quenching (set to cero velocity
 C                                 components opposite to force)
 C integer natoms        : Number of atoms in the simulation cell
-C real*8 fa(3,natoms)   : Atomic forces 
+C real*8 fa(3,natoms)   : Atomic forces
 C real*8 dt             : Length of the time step
-C real*8 ma(natoms)     : Atomic masses 
+C real*8 ma(natoms)     : Atomic masses
 C integer ntcon         : Total number of position constraints imposed
-C real*8 va(3,natoms)   : Atomic velocities 
+C real*8 va(3,natoms)   : Atomic velocities
 C                         (used only if istep = 1)
 C ******************* INPUT AND OUTPUT ****************************************
-C real*8 xa(3,natoms)   : Atomic coordinates 
+C real*8 xa(3,natoms)   : Atomic coordinates
 C                        (input: current time step; output: next time step)
 C ************************* OUTOPUT *******************************************
-C real*8 kin            : Kinetic energy at current time step 
-C real*8 temp           : Instantaneous system temperature 
+C real*8 kin            : Kinetic energy at current time step
+C real*8 temp           : Instantaneous system temperature
 C *****************************************************************************
 C
-      integer 
+      integer
      .   natoms,ntcon,istep,iquench,iunit
 
       real(dp)
@@ -1876,7 +1873,7 @@ C
 
 
 C Internal variables ..........................................................
- 
+
       integer
      .  ct,i,ia
 
@@ -1970,7 +1967,7 @@ C Quench velocity components going uphill
 C......................
 
 
-C Save current atomic positions as old ones, 
+C Save current atomic positions as old ones,
 C   and next positions as current ones .....................................
       do i = 1,3
         do ia = 1,natoms
@@ -2010,7 +2007,7 @@ C Deallocate local memory
       call de_alloc( xanew, 'xanew', 'verlet1' )
 
       end subroutine verlet1
-    
+
       subroutine verlet2(istep,iunit,iquench,natoms,fa,dt,ma,ntcon,va,
      .                   xa,kin,temp)
 C *************************************************************************
@@ -2041,21 +2038,21 @@ C                                 components opposite to force)
 C                              2 = 'fire' quenching, as in
 C                                  Bitzek et al, PRL 97, 170201 (2006)
 C integer natoms        : Number of atoms in the simulation cell
-C real*8 fa(3,natoms)   : Atomic forces 
+C real*8 fa(3,natoms)   : Atomic forces
 C real*8 dt             : Length of the time step
-C real*8 ma(natoms)     : Atomic masses 
+C real*8 ma(natoms)     : Atomic masses
 C integer ntcon         : Total number of position constraints imposed
 C real*8 va(3,natoms)   : Atomic velocities
 C                         (used only if istep = 1)
 C ******************* INPUT AND OUTPUT ****************************************
-C real*8 xa(3,natoms)   : Atomic coordinates 
+C real*8 xa(3,natoms)   : Atomic coordinates
 C                        (input: current time step; output: next time step)
 C ************************** OUTPUT *******************************************
-C real*8 kin            : Kinetic energy at current time step 
+C real*8 kin            : Kinetic energy at current time step
 C real*8 temp           : Instantaneous system temperature
 C *****************************************************************************
 
-      integer 
+      integer
      .   natoms,ntcon,istep,iquench,iunit
 
       real(dp)
@@ -2064,7 +2061,7 @@ C *****************************************************************************
 
 
 C Internal variables ..........................................................
- 
+
       logical
      .  found
 
@@ -2129,7 +2126,7 @@ C  convert F/m in (Ry/Bohr)/amu  to  Bohr/fs**2
       endif
 C ........................
 
-      
+
       if (istep .eq. 1) then
 
 C Initialise FIRE quench if that is the option
@@ -2148,7 +2145,7 @@ C Initialise FIRE quench if that is the option
 
          if (.not. found) then
 
-C     Compute old accelerations and velocities 
+C     Compute old accelerations and velocities
 C     if the time step is the first of the simulation ...........................
 !     and we start from x(t), v(t) *at the same time*.
 !     (e.g., when the velocities are constructed from
@@ -2164,7 +2161,7 @@ C     if the time step is the first of the simulation ..........................
 
          else
 
-!         For restarts, we need information about the old 
+!         For restarts, we need information about the old
 !         forces, in order to match the velocities
 !         correctly (the velocities in the XV file are
 !         one time step behind, so they are already the
@@ -2179,7 +2176,7 @@ C     if the time step is the first of the simulation ..........................
      $          call die('Wrong number of atoms in VERLET_RESTART')
            do ia = 1, natoms
               read(iacc,*) dummy_iza, (accold(i,ia),i=1,3) ! forces
-              if (dummy_iza .ne. iza(ia)) 
+              if (dummy_iza .ne. iza(ia))
      $             call die('Wrong species number in VERLET_RESTART')
               accold(:,ia) = fovermp * accold(:,ia) / ma(ia)
               vold(:,ia)  = va(:,ia)
@@ -2202,28 +2199,28 @@ C     if the time step is the first of the simulation ..........................
       endif    ! first step
 
 C ....................
-C Compute velocities at current time step, 
+C Compute velocities at current time step,
 ! using the previous step's velocities and the previous and current forces.
 
       if ((istep .eq. 1) .and. xv_file_read) then
 !
-!        Use old time step in case it is different, only in 
+!        Use old time step in case it is different, only in
 !        the first step.
 !
          do ia = 1,natoms
             va(:,ia) = vold(:,ia) + 0.5_dp * old_dt
      .           * (accold(:,ia) + fovermp * fa(:,ia) / ma(ia))
          enddo
-         
+
       else
 !
 !        Current timestep.
 !
          do ia = 1,natoms
-            va(:,ia) = vold(:,ia) + dtby2 
+            va(:,ia) = vold(:,ia) + dtby2
      .           * (accold(:,ia) + fovermp * fa(:,ia) / ma(ia))
          enddo
-      endif    
+      endif
 
 C Quench option if iquench = 1 ..............................................
       if (iquench .eq. 1) then
@@ -2259,7 +2256,7 @@ C If uphill: quench, reduce time step & go back to initial damping alpha
 ! FIXME:
 ! Need to set magv and magf to avoid writing undef values.
 ! Set to zero here - but does it make more sense to do the
-! double summation below for both uphill and downhill cases? 
+! double summation below for both uphill and downhill cases?
 ! AMW - 3 / 7 / 2008.
             magv = 0.0
             magf = 0.0
@@ -2278,7 +2275,7 @@ C If downhill: Compute magnitudes of v and F, and ...
 C ... damp velocities, and ...
             do ia = 1,natoms
               do i = 1,3
-                va(i,ia) = (1.0_dp - firealf)*va(i,ia) + 
+                va(i,ia) = (1.0_dp - firealf)*va(i,ia) +
      .                     firealf * magv * fa(i,ia) / magf
               enddo
             enddo
@@ -2309,7 +2306,7 @@ C ................
 C Compute positions at next time step.....................................
       do ia = 1,natoms
         do i = 1,3
-          xa(i,ia) = xa(i,ia) + dt * va(i,ia) 
+          xa(i,ia) = xa(i,ia) + dt * va(i,ia)
      .                  + dt2 / 2.0_dp * fovermp * fa(i,ia) / ma(ia)
         enddo
       enddo
@@ -2325,7 +2322,7 @@ C Save current velocities and accelerations as old ones .....................
 C ....................
 
 C Calculate kinetic energy and temperature at current time ...................
-C Kinetic energy of atoms 
+C Kinetic energy of atoms
       kin = 0.0d0
       do ia = 1,natoms
         do i = 1,3
@@ -2368,4 +2365,4 @@ C .....................
 
       end module m_dynamics
 
-    
+
