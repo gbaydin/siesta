@@ -660,6 +660,13 @@ set_property(
   $<$<BOOL:${BLAS_HAS_GEMM3M}>:USE_GEMM3M>
   )
 
+set_property(
+  SOURCE
+    siesta_version_info.F90
+  APPEND PROPERTY COMPILE_DEFINITIONS
+  $<$<BOOL:${ELPA_HAS_GPU_SUPPORT}>:ELPA_HAS_GPU_SUPPORT>
+  )
+
 
 if( LIBPSML_USES_PROCEDURE_POINTER )
   # Deal correctly with libpsml support

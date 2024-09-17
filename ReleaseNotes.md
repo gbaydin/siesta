@@ -6,6 +6,9 @@ grouped under headings representing past (and upcoming) releases.
 
 # 5.0.X versions
 
+* Improvements to the handling of the GPU set-string and kernel names
+  for ELPA.
+  
 * Fixed bug in pressure annealing scaling factor which resulted in incorrect
   behaviour of the method, as presented in
   https://gitlab.com/siesta-project/siesta/-/issues/30.
