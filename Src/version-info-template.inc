@@ -58,7 +58,6 @@ write(6,'(2a)') 'Compiler flags  : ', trim(adjustl(siesta_fflags))
 
 header_printed = .false.
 call process_env_var("SIESTA_PS_PATH",header_printed)
-call process_env_var("SIESTA_ELPA_GPU_STRING",header_printed)
 
 has_parallel(:) = .false.
 write(6,'(a)',ADVANCE='NO') 'Parallelisations: '
@@ -107,9 +106,9 @@ write(6,'(a)') 'Native PEXSI support'
 #endif
 #ifdef SIESTA__ELPA
 write(6,'(a)') 'Native ELPA support'
-if (len_trim("@SIESTA_ELPA_GPU_STRING@") /= 0) then
-   write(6,'(a,a)') " --- ELPA GPU support: ", trim("@SIESTA_ELPA_GPU_STRING@")
-endif
+#ifdef ELPA_HAS_GPU_SUPPORT
+   write(6,'(a,a)') " --- ELPA GPU support: ", trim("@ELPA_GPU_STRING@")
+#endif
 #endif
 #ifdef SIESTA__DFTD3
 write(6,'(a)') 'DFT-D3 support'

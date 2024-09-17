@@ -10,7 +10,9 @@
 # undef SIESTA__ELPA
 #endif
 module m_diag_option
-
+#ifdef SIESTA__ELPA
+  use configured_values_m, only: elpa_gpu_string
+#endif
   use precision, only: dp
 
   implicit none
@@ -78,7 +80,6 @@ module m_diag_option
   logical :: ParallelOverK = .false.
 #ifdef SIESTA__ELPA
   logical :: elpa_use_gpu = .false.
-  character(len=128) :: elpa_gpu_string
 #endif
 
 contains
@@ -125,27 +126,6 @@ contains
     elpa_use_gpu = fdf_get( 'Diag.ELPA.UseGPU', .false.      )
     elpa_use_gpu = fdf_get( 'Diag.ELPA.GPU'   , elpa_use_gpu )
 
-    block
-      ! Allow user-selection of key string to be used in ELPA's GPU setting
-      ! (e.g. elpa%set("nvidia-gpu",1)
-      ! The string could also be "amd-gpu", and others
-
-      use configured_values_m, only: get_configured_elpa_gpu_string
-      integer :: status, len
-      character(len=128) :: elpa_gpu_string_default
-
-      call get_configured_elpa_gpu_string(elpa_gpu_string_default)
-
-      ! Allow gpu-string to be specified in the fdf file with a default...
-      elpa_gpu_string = fdf_get("diag-elpa-gpu-string",elpa_gpu_string_default)
-
-      ! ... but maybe override with an environment variable
-      call get_environment_variable("SIESTA_ELPA_GPU_STRING",status=status,length=len)
-      if ((status == 0) .and. (len > 0)) then
-         call get_environment_variable("SIESTA_ELPA_GPU_STRING",value=elpa_gpu_string)
-      end if
-
-    end block
 #endif
 
     ! Determine whether we should default a 2D block-cyclic

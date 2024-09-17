@@ -364,13 +364,24 @@ direct eigensolvers for symmetric (hermitian) matrices.
 This refers to the native interface to ELPA in Siesta.
 
 - `SIESTA_WITH_ELPA=ON|OFF` to enable, disable support respectively.
-  Defaults to `OFF`.
+  A search for an ELPA library is carried out, and the option set
+  to `ON` if found.
 
 The ELPA library must be pre-compiled, and it will be found if its root
 installation directory is in `CMAKE_PREFIX_PATH`.  See
 `Config/cmake/Modules/FindCustomElpa.cmake` for further details if problems
 arise, particularly with older versions of ELPA.
 
+The ELPA library can be compiled for an appropriate GPU architecture,
+i.e. nvidia, amd, etc. The build system can check for the availability
+of GPU support and set the appropriate operational details, but in
+special cases (e.g. when cross-compiling) it might be necessary to
+supply extra information through the use of CMake variables (see
+the file `Config/cmake/Modules/FindCustomElpa.cmake`):
+
+- ELPA_SET_GPU_STRING
+- ELPA_SET_REAL_GPU_KERNEL
+- ELPA_SET_COMPLEX_GPU_KERNEL
 
 #### PEXSI (native interface)
 
