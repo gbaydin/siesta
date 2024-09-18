@@ -132,7 +132,7 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES NVHPC)
 
   # This is needed so that nvfortran does not interpret "\" in strings as
   # an escape character (mostly for DFTD3).
-  set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -Mbackslash")
+  set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -Mbackslash -Mnoinline")
 endif()
 
 # For tagging in version-info.inc

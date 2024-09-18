@@ -228,7 +228,7 @@ FetchContent_Declare(
   GIT_REPOSITORY https://gitlab.com/garalb/elsi_interface.git
   # Keep this in sync with submodule commit reference
   # branch master--subproject for now
-  GIT_TAG        9b60ebfb1741857ee0ed2f68
+  GIT_TAG        9e9e371341fd39c3e18a3
   ## For later -- OVERRIDE_FIND_PACKAGE
   )
 
