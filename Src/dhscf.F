@@ -404,6 +404,7 @@ C     Create Rhoatm using UNIFORM distr, in sequential form
       !! density points.
       if ( mm_charges%n > 0 ) then
         call timer( 'QMMM Potential', 1 )
+        call QMMM_set_ewald_grid( cell )
 
         if ( QMMM_does_pcpot() )
      &    call QMMM_pcpot( cell, ntpl, ntml, ntm, rhoatm )
