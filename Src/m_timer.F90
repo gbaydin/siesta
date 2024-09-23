@@ -265,6 +265,8 @@ subroutine print_report( prog )   ! Write a report of counted times
 #ifdef MPI
   use mpi_siesta
 #endif
+!$ use omp_lib, only: omp_get_max_threads
+
 ! Arguments
   implicit none
   character(len=*),intent(in):: prog   ! Name of program or code section
@@ -393,11 +395,14 @@ subroutine print_report( prog )   ! Write a report of counted times
         call io_assign( iu )
         open( unit=iu, file=myReportFile, form='formatted', status='unknown' )
          
-        write(iu,'(/,a,i6)') &
+        write(iu,'(/,a,i0)') &
          'timer: Number of nodes = ', nNodes
-        write(iu,'(a,i6)') &
+
+!$      write(iu,'(a,i0)') &
+!$       'timer: Number of threads per node = ', omp_get_max_threads()
+        write(iu,'(a,i0)') &
          'timer: Busiest calculating node was node = ', busyNode
-        write(iu,'(a,i6)') &
+        write(iu,'(a,i0)') &
          'timer: Times refer to node = ', writerNode
         write(iu,'(a,f12.3)') &
          'timer: Total elapsed wall-clock time (sec) = ', wallTime
