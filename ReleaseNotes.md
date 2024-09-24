@@ -20,6 +20,10 @@ grouped under headings representing past (and upcoming) releases.
 
 * Added new toolchain to fix Intel LLVM-based compilations (ifx).
 
+* Fixed bug in pressure annealing scaling factor which resulted in incorrect
+  behaviour of the method, as presented in
+  https://gitlab.com/siesta-project/siesta/-/issues/30.
+
 # 5.0.X versions
 
 ### 5.0.1 (2024-06-25) Bugfix Release

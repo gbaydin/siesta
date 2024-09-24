@@ -125,7 +125,7 @@ write(6,'(a)') '   ELPA (external) '
 #else
 
 #ifdef ELSI_HAS_CUDA
-write(6,'(a)') '   ELPA (internal, GPU support: nvidia-gpu) '
+write(6,'(a)') '   ELPA (internal, GPU support: ' // trim("@ELSI_ELPA_GPU_STRING@") // ')'
 #else
 write(6,'(a)') '   ELPA (internal) '
 #endif
