@@ -27,8 +27,8 @@ fdf_v=0.5.1
 fdf_url=https://gitlab.com/siesta-project/libraries/libfdf/uploads/e1774d1bd63db5edfdcadbe3972bbfcc/libfdf-$fdf_v.tar.gz
 xc_v=6.2.2
 xc_url=https://www.tddft.org/programs/libxc/down.php?file=$xc_v/libxc-$xc_v.tar.gz
-gridxc_v=2.0.0
-gridxc_url=https://gitlab.com/siesta-project/libraries/libgridxc/uploads/fa74e9d54b32ae06bb7258761af9d0d9/libgridxc-${gridxc_v}.tar.gz
+gridxc_v=2.0.2
+gridxc_url=https://gitlab.com/-/project/11928876/uploads/7896893a5d2197a75d4722c665859abb/libgridxc-2.0.2.tar.gz
 xml_v=1.6.3
 xml_url=https://gitlab.com/siesta-project/libraries/xmlf90/uploads/8153db06dece1c0b9c38dcda31918fbf/xmlf90-${xml_v}.tar.gz
 psml_v=2.0.1
