@@ -19,6 +19,8 @@ grouped under headings representing past (and upcoming) releases.
   behaviour of the method, as presented in
   https://gitlab.com/siesta-project/siesta/-/issues/30.
 
+* Fixed ioeig being called from all nodes, thus producing an I/O bottleneck.
+
 # 5.0.X versions
 
 ### 5.0.1 (2024-06-25) Bugfix Release
