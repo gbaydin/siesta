@@ -21,6 +21,8 @@ grouped under headings representing past (and upcoming) releases.
 
 * Fixed ioeig being called from all nodes, thus producing an I/O bottleneck.
 
+* Fixed a bug introduced in 5.0 that prevented the printing of the TDEIG file.
+
 # 5.0.X versions
 
 ### 5.0.1 (2024-06-25) Bugfix Release
