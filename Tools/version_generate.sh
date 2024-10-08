@@ -54,7 +54,8 @@ elif [ "$in_git_dir" ] &&
       # Only follow first parents (required given our recurring merges).
       # Only consider regular (v[0-9]*, [0-9].[0-9]*) and MaX tags,
       # irrespective of whether they are annotated or not.
-      Vnew=$(git describe --tags --first-parent --abbrev=9 \
+      Vnew=$(git describe --always
+              --tags --first-parent --abbrev=9 \
               --match "v[0-9]*" \
               --match "[0-9].[0-9]*" \
               --match "MaX-*" \
