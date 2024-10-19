@@ -23,8 +23,7 @@ contains
     type(mm_atom_t), intent(inout) :: mm_atoms(nac)
 
     integer  :: iCrd, iat, jWat, kCrd, nk, shift
-    real(dp) :: rnk, kcell(3,3), icell(3,3)
-
+    real(dp) :: rnk, kcell(3,3)
 
     iat = 0
     shift = 0
@@ -40,8 +39,8 @@ contains
 
         if ( iat <= na_qm ) then
           do iCrd = 1, 3
-
             rnk = qm_atoms(iat)%r(iCrd) / cell(iCrd,iCrd)
+
             nk = INT( rnk )
             if ( rnk < 0.0_dp ) nk = INT(rnk-1.0_dp)
 
@@ -53,6 +52,7 @@ contains
 
           do iCrd = 1, 3
             rnk = mm_atoms(iat-na_qm)%r(iCrd) / cell(iCrd,iCrd)
+
             nk = INT( rnk )
             if ( rnk < 0.0_dp ) nk = INT(rnk-1.0_dp)
 
@@ -65,8 +65,7 @@ contains
       enddo ! atoms
 
     else  ! lattice type
-      call reccel( 3, cell, icell, 0 )
-      kcell = transpose(icell)
+      call reccel( 3, cell, kcell, 0 )
 
       do
         iat = iat + shift +1
@@ -88,7 +87,7 @@ contains
 
             if ( nk == 0 ) cycle
             do iCrd = 1, 3
-              qm_atoms(iat)%r(iCrd) = qm_atoms(iat)%r(iCrd) - cell(kCrd,iCrd)*nk
+              qm_atoms(iat)%r(iCrd) = qm_atoms(iat)%r(iCrd) - cell(iCrd,kCrd)*nk
             enddo
           enddo
 
@@ -111,7 +110,7 @@ contains
             do jWat = 0, shift
             do iCrd = 1, 3
               mm_atoms(iat+jWat-na_qm)%r(iCrd) = &
-                mm_atoms(iat+jWat-na_qm)%r(iCrd) - cell(kCrd,iCrd) * nk
+                mm_atoms(iat+jWat-na_qm)%r(iCrd) - cell(iCrd,kCrd) * nk
             enddo
             enddo
           enddo

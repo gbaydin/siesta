@@ -91,11 +91,11 @@ contains
     else
       ! Here it is assumed that kcell is matrix of the
       ! reciprocal vectors without 2*pi factor.
-      nr_r(1) = ANINT( drij(1) * kcell(1,1) + drij(2) * kcell(1,2) + &
-                       drij(3) * kcell(1,3) )
-      nr_r(2) = ANINT( drij(1) * kcell(2,1) + drij(2) * kcell(2,2) + &
-                       drij(3) * kcell(2,3) )
-      nr_r(3) = ANINT( drij(1) * kcell(3,1) + drij(2) * kcell(3,2) + &
+      nr_r(1) = ANINT( drij(1) * kcell(1,1) + drij(2) * kcell(2,1) + &
+                       drij(3) * kcell(3,1) )
+      nr_r(2) = ANINT( drij(1) * kcell(1,2) + drij(2) * kcell(2,2) + &
+                       drij(3) * kcell(3,2) )
+      nr_r(3) = ANINT( drij(1) * kcell(1,3) + drij(2) * kcell(2,3) + &
                        drij(3) * kcell(3,3) )
     endif
     nr(:) = - INT( nr_r(:) )
@@ -127,8 +127,8 @@ contains
       do iCrd = 1, 3
         ! Here it is assumed that kcell is matrix of the reciprocal vectors
         ! without 2*pi factor.
-        nk = INT( ANINT( drij(1) * kcell(iCrd,1) + drij(2) * kcell(iCrd,2) &
-                  + drij(3) * kcell(iCrd,3) ) )
+        nk = INT( ANINT( drij(1) * kcell(1,iCrd) + drij(2) * kcell(2,iCrd) &
+                  + drij(3) * kcell(3,iCrd) ) )
         if ( nk == 0 ) cycle
 
         do iVec = 1,3
