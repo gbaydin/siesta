@@ -4,12 +4,11 @@
 %  Nick R. Papior, 2016 (nickpapior <at> gmail.com)
 %
 
-\NewDocumentCommand\program{m}{\texttt{#1}}
-\NewDocumentCommand\shell{m}{\texttt{#1}}
-\NewDocumentCommand\code{m}{\texttt{#1}}
+\newcommand{\program}[1]{\texttt{#1}}
+\newcommand{\shell}[1]{\texttt{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
 
-\NewDocumentCommand\method{m}{\textsc{#1}}
-
+\newcommand{\method}[1]{\textsc{#1}}
 
 \NewDocumentCommand\siesta{}{\method{SIESTA}}
 \NewDocumentCommand\tsiesta{}{\method{TranSIESTA}}
@@ -18,8 +17,14 @@
 \NewDocumentCommand\sisl{}{\method{sisl}}
 \NewDocumentCommand\fdflib{}{\method{fdf}}
 
+\newcommand{\note}{\textbf{NOTE:} }
 
-\NewDocumentCommand\note{}{\textbf{NOTE:} }
+% % Enable a non-active | char in the output
+\newcommand{\pipe}{\siesta@bar}
+
+% ------- ___PANDOC_IGNORE___ ------------
+% The following latex code is too complex for PANDOC,
+% so it must be cut before converting with pandoc.
 
 % Enable macros as shorthands for specific 
 % characters
@@ -57,9 +62,6 @@
     \endgroup%
 }
 
-
-% Enable a non-active | char in the output
-\NewDocumentCommand\pipe{}{\siesta@bar}
 
 % Specific routine for collecting input from the | | segment
 \def\siesta@verb{%
