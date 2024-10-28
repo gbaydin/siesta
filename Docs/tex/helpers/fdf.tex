@@ -266,7 +266,7 @@
 
 
 % Create new fdf input of type logical
-\NewDocumentEnvironment{fdflogicalT}{ m }
+\newenvironment{fdflogicalT}[1]
 {%
     \begin{fdfentry}{#1}[logical]<true>%
 }
@@ -274,7 +274,7 @@
   \end{fdfentry}
 }
 % Create new fdf input of type logical
-\NewDocumentEnvironment{fdflogicalF}{ m }
+\newenvironment{fdflogicalF}[1]
 {%
     \begin{fdfentry}{#1}[logical]<false>%
 }

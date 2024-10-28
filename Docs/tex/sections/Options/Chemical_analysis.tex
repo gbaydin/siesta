@@ -1,0 +1,231 @@
+
+\subsubsection{Mulliken charges and overlap populations}
+
+\begin{fdfentry}{WriteMullikenPop}[integer]<0>
+  \index{Mulliken population analysis}%
+  \index{output!Mulliken analysis}
+
+  It determines the level of Mulliken analysis performed. This
+  uses the density-matrix (which by definition contains information
+  integrated up to the Fermi level) and the overlap matrix. Values
+  accepted are:
+  \begin{fdfoptions}
+    \option[0]%
+    none
+
+    \option[1]%
+    Prints the atomic and orbital charges.
+
+    \option[2]%
+    In addition to the Mulliken charges, it prints the Mulliken overlap
+    populations, grouped by atom.
+
+    \option[3]%
+    In addition to the Mulliken charges, and the atom-grouped overlaps,
+    it prints the overlaps orbital by orbital (this can be quite verbose).
+
+  \end{fdfoptions}
+  The order of the orbitals in the population lists is defined by the
+  order of atoms. For each atom, populations for PAO orbitals and
+  double-$z$, triple-$z$, etc... derived from them are displayed first
+  for all the angular momenta. Then, populations for perturbative
+  polarization orbitals are written.  Within a $l$-shell be aware that
+  the order is not conventional, being $y$, $z$, $x$ for $p$ orbitals,
+  and $xy$, $yz$, $z^2$, $xz$, and $x^2-y^2$ for $d$ orbitals.
+
+  Mulliken charges are sometimes used to estimate the ``net charge''
+  on an atom, which is an ill-defined concept to begin with. In
+  addition, this method gives results that depend on the basis set
+  used. For alternative ways to estimate the atomic charges,
+  see~\ref{sec:voronoi-hirshfeld} on Voronoi and Hirshfeld charges.
+
+  Atom-based Mulliken overlaps are useful to estimate the level of chemical
+  interaction among two atoms.
+
+  For a finer analysis of the chemical bonding, it is advised to
+  employ the COOP/COHP curves (see~\ref{sec:coop}).
+
+\end{fdfentry}
+
+
+\begin{fdflogicalF}{MullikenInSCF}
+
+  If \fdftrue, the Mulliken analysis will be carried out for every SCF
+  step at the level of detail specified in
+  \fdf{WriteMullikenPop}. Useful when dealing with SCF problems,
+  otherwise too verbose.
+
+\end{fdflogicalF}
+
+
+\begin{fdflogicalT}{SpinInSCF}
+
+If true, the size and components of the (total) spin polarization will
+be printed at every SCF step.  This is analogous to the
+\fdf{MullikenInSCF} feature.  Enabled by default for calculations
+involving spin.
+
+\end{fdflogicalT}
+
+\subsubsection{Voronoi and Hirshfeld atomic population analysis}
+\label{sec:voronoi-hirshfeld}
+
+\begin{fdflogicalF}{Write!HirshfeldPop}
+  \index{Hirshfeld population analysis}%
+  \index{output!Hirshfeld analysis}
+
+  If \fdftrue, the program calculates and prints the Hirshfeld ``net''
+  atomic populations on each atom in the system. For a definition of
+  the Hirshfeld charges, see Hirshfeld, Theo Chem Acta \textbf{44},
+  129 (1977) and Fonseca et al, J. Comp. Chem. \textbf{25}, 189
+  (2003). Hirshfeld charges are more reliable than Mulliken charges,
+  specially for large basis sets. Value (\code{dQatom}) is the total net
+  charge of the atom: the variation from the neutral charge, in units
+  of $|e|$: positive (negative) values indicate deficiency (excess) of
+  electrons in the atom.
+
+  The output (here shown for a non-collinear calculation) looks like
+  this:
+\begin{output}[fontsize=\footnotesize]
+Hirshfeld Atomic Populations:
+Atom #     dQatom  Atom pop         S        Sx        Sy        Sz  Species
+     1    0.01003   7.98997   3.04744   0.18550   0.00000   3.04179  fe_nc
+     2   -0.02008   8.02008   1.41240   1.41240   0.00000  -0.00000  fe_nc
+     3    0.01003   7.98997   3.04744   0.18550   0.00000  -3.04179  fe_nc
+-------------------------------------------------------------------
+ Total                        1.78340   1.78340   0.00000   0.00000
+\end{output}
+
+Where the column \code{dQatom} is the net atomic charge as noted
+above. Column \code{Atom pop} is the number of electrons on the atom
+(comparable to Mulliken charges). Columns \code{S}, \code{Sx},
+\code{Sy} and \code{Sz} are the accumulated spin components for the atom.
+
+\end{fdflogicalF}
+
+\begin{fdflogicalF}{Write!VoronoiPop}
+  \index{Voronoi population analysis}%
+  \index{output!Voronoi analysis}
+
+  If \fdftrue, the program calculates and prints the Voronoi ``net''
+  atomic populations on each atom in the system. For a definition of
+  the Voronoi charges, see Bickelhaupt et al, Organometallics
+  \textbf{15}, 2923 (1996) and Fonseca et al,
+  J. Comp. Chem. \textbf{25}, 189 (2003).  Voronoi charges are more
+  reliable than Mulliken charges, specially for large basis
+  sets. Value (\code{dQatom}) is the total net charge of the atom: the
+  variation from the neutral charge, in units of $|e|$: positive
+  (negative) values indicate deficiency (excess) of electrons in the
+  atom.
+
+  See \fdf{Write!HirshfeldPop} for detailed output explanation.
+
+\end{fdflogicalF}
+
+The Hirshfeld and Voronoi populations (partial charges) are computed
+by default only at the end of the program (i.e., for the final
+geometry, after self-consistency). The following options allow more
+control:
+
+\begin{fdflogicalF}{PartialChargesAtEveryGeometry}
+  \index{Voronoi population analysis}%
+  \index{output!Voronoi analysis} %
+  \index{Hirshfeld population analysis} %
+  \index{output!Hirshfeld analysis}
+
+  The Hirshfeld and Voronoi populations are computed after
+  self-consistency is achieved, for all the geometry steps.
+
+\end{fdflogicalF}
+
+\begin{fdflogicalF}{PartialChargesAtEverySCFStep}
+  \index{Voronoi population analysis}%
+  \index{output!Voronoi analysis}%
+  \index{Hirshfeld population analysis}%
+  \index{output!Hirshfeld analysis}
+
+  The Hirshfeld and Voronoi populations are computed for every step of
+  the self-consistency process.
+
+\end{fdflogicalF}
+
+\textbf{Performance note:}
+The default behavior (computing at the end of the program) involves
+an extra calculation of the charge density.
+
+
+
+\subsubsection{Crystal-Orbital overlap and hamilton populations (COOP/COHP)}
+\label{sec:coop}
+\index{COOP/COHP curves}
+
+These curves are quite useful to analyze the electronic structure to
+get insight about bonding characteristics. See the \program{Util/COOP}
+directory for more details. The \fdf{COOP.Write} option must be
+activated to get the information needed.
+
+References:
+\begin{itemize}
+  \item%
+  Original COOP reference:
+  Hughbanks, T.; Hoffmann, R., J. Am. Chem. Soc., 1983, 105, 3528.
+
+  \item%
+  Original COHP reference: Dronskowski, R.; Blöchl, P. E., J. Phys. Chem., 1993, 97, 8617.
+
+  \item%
+  A tutorial introduction: Dronskowski, R. Computational Chemistry of Solid State
+  Materials; Wiley-VCH: Weinheim, 2005.
+
+  \item%
+  Online material maintained by R. Dronskowski's group: \url{http://www.cohp.de/}
+\end{itemize}
+
+
+\begin{fdflogicalF}{COOP.Write}
+  \index{output!Information for COOP/COHP curves}
+
+  Instructs the program to generate \sysfile{fullBZ.WFSX} (packed
+  wavefunction file) and  \sysfile{HSX} (H, S and X\_~{ij} file),
+  to be processed by \program{Util/COOP/mprop} to generate COOP/COHP curves,
+  (projected) densities of states, etc.
+
+  The \sysfile*{WFSX} file is in a more compact form than the usual
+  \sysfile*{WFS}, and the wavefunctions are output in single
+  precision. The \program{Util/wfsx2wfs} program can be used to
+  convert to the old format.  The HSX file is in a more compact form
+  than the usual HS, and the Hamiltonian, overlap matrix, and
+  relative-positions array (which is always output, even for
+  gamma-point only calculations) are in single precision.
+
+  The user can narrow the energy-range used (and save some file space)
+  by using the \fdf{WFS.Energy.Min} and \fdf{WFS.Energy.Max} options
+  (both take an energy (with units) as extra argument), and/or the
+  \fdf{WFS.Band.Min} and \fdf{WFS.Band.Max} options. Care should be
+  taken to make sure that the actual values of the options make sense.
+
+  Note that the band range options could also affect the output of
+  wave-functions associated to bands (see section~\ref{sec:wf-bands}),
+  and that the energy range options could also affect the output of
+  user-selected wave-functions with the \fdf{WaveFuncKPoints} block
+  (see section~\ref{sec:wf-output-user}).
+
+\end{fdflogicalF}
+
+
+\begin{fdfentry}{WFS.Energy.Min}[energy]<$-\infty$>
+
+  Specifies the lowest value of the energy (eigenvalue) of the
+  wave-functions to be written to the file
+  \sysfile{fullBZ.WFSX} for each $k$-point (all $k$-points in
+  the BZ sampling are affected).
+
+\end{fdfentry}
+
+\begin{fdfentry}{WFS.Energy.Max}[energy]<$\infty$>
+
+  Specifies the highest value of the energy (eigenvalue) of the
+  wave-functions to be written to the file \sysfile{fullBZ.WFSX} for
+  each $k$-point (all $k$-points in the BZ sampling are affected).
+
+\end{fdfentry}
