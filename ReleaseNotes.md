@@ -15,15 +15,42 @@ grouped under headings representing past (and upcoming) releases.
 
 * Added new toolchain to fix Intel LLVM-based compilations (ifx).
 
-* Fixed bug in pressure annealing scaling factor which resulted in incorrect
-  behaviour of the method, as presented in
-  https://gitlab.com/siesta-project/siesta/-/issues/30.
+* Added -Monline option for NVHPC compilations.
+
+* Added profiling support for NVTX.
+
+* Bumped DFT-D3 version to avoid issues with Cray compilers.
+
+* Added workaround on flook interface for Cray compilers.
+
+* Fixed total energy output in MD.nc output.
 
 * Fixed ioeig being called from all nodes, thus producing an I/O bottleneck.
 
+* Fixed a bug introduced in 5.0 that prevented the printing of the TDEIG file.
+
+* Removed references to k-cutoff in test suite.
+
+* Removed m_hs_matrix, which was never used.
+
+* Modularized manual to use in tandem with the Siesta Docs webpage.
+
+* Added thread-count to times file.
+
+* Expanded information offered in the build info.
+
 * Denchar now prints dummy atom for compatibility with VMD and XCrysden.
 
-* Fixed a bug introduced in 5.0 that prevented the printing of the TDEIG file.
+
+# 5.0.X versions
+
+### 5.0.2 (2024-10-29) Bugfix Release
+
+* Improvements to the handling of the GPU set-string and kernel names for ELPA.
+
+* Fixed bug in pressure annealing scaling factor which resulted in incorrect
+  behaviour of the method, as presented in
+  https://gitlab.com/siesta-project/siesta/-/issues/30.
 
 * Fixed the version generation script to print proper version numbers.
 
@@ -32,8 +59,6 @@ grouped under headings representing past (and upcoming) releases.
 * Improved documentation for GF file options.
 
 * Bumped libgridxc version to 2.0.2 to prevent issues with VdW functionals.
-
-# 5.0.X versions
 
 ### 5.0.1 (2024-06-25) Bugfix Release
 
