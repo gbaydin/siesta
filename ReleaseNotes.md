@@ -6,12 +6,22 @@ grouped under headings representing past (and upcoming) releases.
 
 # 5.0.X versions
 
+### 5.0.2 (2024-10-29) Bugfix Release
+
 * Improvements to the handling of the GPU set-string and kernel names
   for ELPA.
-  
+
 * Fixed bug in pressure annealing scaling factor which resulted in incorrect
   behaviour of the method, as presented in
   https://gitlab.com/siesta-project/siesta/-/issues/30.
+
+* Fixed the version generation script to print proper version numbers.
+
+* Fixed missing rcore initialization in atom.F.
+
+* Improved documentation for GF file options.
+
+* Bumped libgridxc version to 2.0.2 to prevent issues with VdW functionals.
 
 ### 5.0.1 (2024-06-25) Bugfix Release
 
