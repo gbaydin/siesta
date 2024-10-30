@@ -187,11 +187,11 @@ contains
         krecip(2) = n2 * twopi * kcell(2,2)
         krecip(3) = n3 * twopi * kcell(3,3)
       else
-        krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(2,1) &
-                            + n3 * kcell(3,1) )
-        krecip(2) = twopi * ( n1 * kcell(1,2) + n2 * kcell(2,2) &
-                            + n3 * kcell(3,2) )
-        krecip(3) = twopi * ( n1 * kcell(1,3) + n2 * kcell(2,3) &
+        krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(1,2) &
+                            + n3 * kcell(1,3) )
+        krecip(2) = twopi * ( n1 * kcell(2,1) + n2 * kcell(2,2) &
+                            + n3 * kcell(2,3) )
+        krecip(3) = twopi * ( n1 * kcell(3,1) + n2 * kcell(3,2) &
                             + n3 * kcell(3,3) )
       endif
       kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
