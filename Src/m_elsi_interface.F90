@@ -165,8 +165,6 @@ subroutine elsi_getdm(iscf, no_s, nspin, no_l, no_u, &
 
       integer :: iuo, ispin, j, ind, ind_u, nnz_u
 
-      external die
-
       gamma = ((nkpnt == 1) .and. (sum(abs(kpoint(:,1))) == 0.0_dp))
       using_aux_cell =  (no_s /= no_u)
 
@@ -256,6 +254,8 @@ subroutine elsi_get_opts()
   use fdf,         only: fdf_get
 
   integer             ::  enabled
+
+  external            ::  die
 
   solver_string        = fdf_get("ELSI-Solver", "elpa")
   out_level            = fdf_get("ELSI-Output-Level", 0)
@@ -427,6 +427,7 @@ subroutine elsi_real_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, nnz_g_in, &
 
   external :: timer
   external :: ioeig
+  external :: die
 
 #ifndef MPI
   call die("This ELSI solver interface needs MPI")
@@ -893,7 +894,7 @@ subroutine elsi_kpoints_dispatcher(iscf, no_s, nspin, no_l, maxnh, no_u,  &
 
       logical :: Get_EDM_Only
 
-      external die
+      external :: die
 
       ! Split the global communicator
       ! Re-distribute H and S to the k-point (and spin) teams
@@ -1497,6 +1498,7 @@ subroutine elsi_complex_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, numh, ro
   logical :: Get_EDM_Only
 
   external :: timer
+  external :: die
 
 #ifndef MPI
   call die("This ELSI solver interface needs MPI")

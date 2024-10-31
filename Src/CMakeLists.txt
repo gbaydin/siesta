@@ -719,6 +719,15 @@ if( CMAKE_Fortran_COMPILER_ID MATCHES Intel )
   )
 endif()
 
+if( CMAKE_Fortran_COMPILER_ID MATCHES NVHPC )
+
+  set_property(
+    SOURCE
+    m_ts_electrode.F90
+    APPEND PROPERTY COMPILE_OPTIONS
+    "-Mnoinline"
+  )
+endif()
 
 # Create string with line breaks and continuations in order to not exceed
 # the maximum line length (132 characters) of Fortran 2003.
