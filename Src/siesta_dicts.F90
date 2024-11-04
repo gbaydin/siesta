@@ -77,11 +77,17 @@ contains
     options = options // &
          ('Write.DenChar'.kvp.dumpcharge)
     options = options // &
-         ('Write.MullikenPop'.kvp.mullipop)
+         ('Write.MullikenPop'.kvp.option_charges%mulliken%format)
     options = options // &
-         ('Write.HirshfeldPop'.kvp.hirshpop)
+         ('Write.Mulliken'.kvp.option_charges%mulliken%format)
     options = options // &
-         ('Write.VoronoiPop'.kvp.voropop)
+         ('Write.HirshfeldPop'.kvp.option_charges%hirshfeld%format)
+    options = options // &
+         ('Write.Hirshfeld'.kvp.option_charges%hirshfeld%format)
+    options = options // &
+         ('Write.VoronoiPop'.kvp.option_charges%voronoi%format)
+    options = options // &
+         ('Write.Voronoi'.kvp.option_charges%voronoi%format)
 
     ! SCF options
     options = options // &
@@ -185,11 +191,6 @@ contains
          ('Write.Forces'.kvp.writeF)
     options = options // & ! DM.UseSaveDM
          ('Use.DM'.kvp.UseSaveDM)
-
-    options = options // & ! WriteHirshfeldPop
-         ('Write.Hirshfeld'.kvp.hirshpop)
-    options = options // & ! WriteVoronoiPop
-         ('Write.Voronoi'.kvp.voropop)
 
     ! Options related to the mesh!
     options = options // & ! Required minimum meshcutoff

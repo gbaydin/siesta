@@ -628,8 +628,8 @@ C     Modules
       use moreMeshSubs,   only : setMeshDistr, distMeshData
       use moreMeshSubs,   only : UNIFORM, QUADRATIC, LINEAR
       use moreMeshSubs,   only : TO_SEQUENTIAL, TO_CLUSTER, KEEP
-      use m_partial_charges, only: compute_partial_charges
-      use m_partial_charges, only: want_partial_charges
+      use partial_charges_m, only: compute_partial_charges
+      use partial_charges_m, only: want_partial_charges
 
       use gridXC, only : cellXC=>gridxc_cellXC       ! Finds xc energy and potential
 
@@ -987,7 +987,7 @@ C       Set the UNIFORM distribution again and copy DRho to it
 !     Proper place to integrate Hirshfeld and Voronoi code,
 !     since we have just computed rhoatm and Rho.
 
-      if (want_partial_charges) then
+      if (want_partial_charges > 0) then
         call timer( 'partial-charges' , 1 )
         ! The endpht array is in the quadratic distribution, so
         ! we need to use it for this...
@@ -1907,13 +1907,20 @@ C ----------------------------------------------------------------------
       subroutine setup_analysis_options()
       !! For the analyze-charge-density-only case,
       !! avoiding any diagonalization
-      
-      use siesta_options, only: hirshpop, voropop
+
+      use siesta_options, only: option_charges
       use siesta_options, only: saverho, savedrho, saverhoxc
       use siesta_options, only: savevh, savevt, savevna
       use siesta_options, only: savepsch, savetoch
-      
-      want_partial_charges = (hirshpop .or. voropop) 
+     
+      want_partial_charges = 0
+      if ( option_charges%hirshfeld%run() ) then
+         want_partial_charges = option_charges%hirshfeld%step
+      end if
+      if ( option_charges%voronoi%run() ) then
+         want_partial_charges =
+     &      ior(want_partial_charges,option_charges%voronoi%step)
+      end if
 
       if (saverho)   filesOut%rho   = trim(slabel)//'.RHO' 
       if (savedrho)  filesOut%drho  = trim(slabel)//'.DRHO'

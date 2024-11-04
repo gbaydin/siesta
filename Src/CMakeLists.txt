@@ -282,7 +282,7 @@ set(libsiesta_sources
   m_orderbands.F
   m_os.F90
   m_overkkneig.F90
-  m_partial_charges.F90
+  partial_charges.F90
   m_pivot.F90
   m_pivot_array.f90
   m_pivot_methods.F90
@@ -457,7 +457,7 @@ set(libsiesta_sources
   shaper.f
   show_distribution.f
   siesta2wannier90.F90
-  siesta_analysis.F
+  siesta_analysis.F90
   siesta_cml.f90
   siesta_cmlsubs.F90
   siesta_dicts.F90
@@ -469,6 +469,7 @@ set(libsiesta_sources
   siesta_master.f90
   siesta_move.F
   siesta_options.F90
+  option_charges.f90
   siesta_tddft.F90
   siesta_version_info.F90
   sockets.c

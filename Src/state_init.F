@@ -20,6 +20,7 @@
       use m_os,              only: file_exist
       use m_new_dm,          only: new_dm
       use m_proximity_check, only: proximity_check
+      use option_charges_m, only: OPT_CHARGE_INIT
       use siesta_options
       use units, only: Ang
       use sparse_matrices, only: maxnh, numh, listh, listhptr
@@ -40,6 +41,7 @@
       use sparse_matrices, only: DM_history
       use sparse_matrices, only: nnz_g
 
+      use dm_charge_m, only: dm_charge
 
       use create_Sparsity_SC, only: crtSparsity_SC
       use m_sparsity_handling, only: SpOrb_to_SpAtom
@@ -770,7 +772,20 @@
 
       Dscf => val(DM_2D)
       Escf => val(EDM_2D)
-      if (spin%H > 1) call print_spin(dummy_qspin)
+      if ( option_charges%spin%run(OPT_CHARGE_INIT) ) then
+          call dm_charge(spin, no_l, numh, listhptr,
+     &             S, Dscf, dummy_qspin)
+          call print_spin(dummy_qspin)
+      end if
+      
+      if ( option_charges%mulliken%run(OPT_CHARGE_INIT) ) then
+          
+        call mulliken( option_charges%mulliken%format, 
+     &                 na_u, no_u, maxnh,
+     &                 numh, listhptr, listh, S, Dscf, isa,
+     &                 lasto, iaorb, iphorb )
+        if(IONode) write(6,*) ! empty line
+      end if
 
 !     The number of old supercells is used in new_DM. Hence we may first
 !     update the oldnsc here.
