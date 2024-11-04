@@ -366,7 +366,7 @@ contains
              call compute_max_diff(Hold, H, dHmax)
                           
              call compute_DM( iscf )
-             
+
              call compute_max_diff(Dold, Dscf, dDmax)
              if ( converge_EDM ) &
                   call compute_max_diff(Eold, Escf, dEmax)

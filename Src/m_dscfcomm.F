@@ -63,7 +63,6 @@
 
       public :: dscfComm
       public :: resetdscfComm
-      public :: CommWaitAll
       public :: CommWaitSnd
       public :: CommWaitRcv
 
@@ -77,16 +76,12 @@
         !!
         !! We count the number of orbitals that we should receive from every
         !! process. Then we create a list of communications that every process
-        !! should do. The process 0 receives all the communications and calls
-        !! scheduleComm to organize the communication schedule. The rest of
-        !! the processes then receive the schedule from process 0.
+        !! should do. 
       use parallel    , only : NODE, NODES
-      use parallelsubs, only : GlobalToLocalOrb, WhichNodeOrb
+      use parallelsubs, only : WhichNodeOrb
       use alloc       , only : de_alloc, re_alloc
-      use scheComm    , only : scheduleComm
 #ifdef MPI
       use mpi_siesta
-      use m_mpi_utils, only: globalize_sum
 #endif
       implicit none
       integer, intent(in) :: nuotot
