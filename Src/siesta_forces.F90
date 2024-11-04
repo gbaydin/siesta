@@ -67,7 +67,7 @@ contains
     use m_iodm_old,    only: write_spmatrix
 
     use atomlist,      only: no_u, lasto, Qtot
-    use m_dm_charge, only: dm_charge
+    use dm_charge_m, only: dm_charge
 
 #ifdef SIESTA__PEXSI
     use m_pexsi_solver,        only: pexsi_prevDmax
@@ -138,7 +138,7 @@ contains
     logical               :: time_is_up
     character(len=40)     :: tmp_str
 
-    real(dp) :: Qcur
+    real(dp) :: Qcur(spin%Grid)
 #ifdef NCDF_4
     type(dictionary_t) :: d_sav
 #endif
@@ -281,7 +281,8 @@ contains
             call get_H_from_file()
           else
             ! first iscf call
-            call setup_hamiltonian( 1 )
+            ! signal this is a *pre-step*
+            call setup_hamiltonian( 0 )
           end if
         end if
 
@@ -375,7 +376,10 @@ contains
 
           ! Calculate current charge based on the density matrix
           call dm_charge(spin, DM_2D, S_1D, Qcur)
-          dQ = Qcur - Qtot
+          if ( spin%Grid > 1 ) then
+             Qcur(1) = Qcur(1) + Qcur(2)
+          end if
+          dQ = Qcur(1) - Qtot
           call compute_energies( iscf )
           if ( mix_charge ) then
              call compute_charge_diff( drhog )

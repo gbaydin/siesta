@@ -52,6 +52,7 @@ C
       use siesta_cml
       use m_spin,       only : spin
       use intrinsic_missing, only: MODP
+      use partial_charges_m, only: write_partial_charges
 #ifdef MPI
       use mpi_siesta
 #endif
@@ -89,6 +90,7 @@ C Number of columns in printout.  Must be smaller than 20
       real(dp) :: dm_aux(4)
 
       real(dp), pointer :: qo(:)=>null(), qos(:,:)=>null()
+      real(dp), pointer :: partial_qa(:,:)=>null()
 
       character sym_label(ncol)*7, atm_label*20
 
@@ -269,6 +271,10 @@ C ....................
 
 C Compute and print Mulliken Orbital and Atomic Populations ..........
       if (iopt .ge. 1) then
+        call re_alloc(partial_qa, 1, spin%Grid, 1, natoms, "partial_qa",
+     &                "mulliken")
+        partial_qa(:,:) = 0._dp
+
         if (ionode) then
           write(6,*) 
           write(6,"(a)")'mulliken: Atomic and Orbital Populations:'
@@ -346,6 +352,8 @@ C             Compute charge in each orbital of atom ia
                      do in = 1,numh(itot)
                        ind = listhptr(itot) + in
                        qo(nao) = qo(nao) + dm(ind,is) * s(ind)
+                       partial_qa(is,ia) = partial_qa(is,ia) +
+     &                                     dm(ind,is) * s(ind)
                      enddo
                      qa = qa + qo(nao)
                    endif
@@ -416,6 +424,7 @@ C Global sum of total charge
           enddo
           do io = 1,nbasis
              call LocalToGlobalOrb(io,Node, Nodes, itot)
+             ia = iaorb(itot)
              do in = 1,numh(io)
                 ind = listhptr(io)+in
                 ! superfluous:  jo = listh(ind)
@@ -426,6 +435,8 @@ C Global sum of total charge
                 endif
                 do is = 1,spin%Grid
                    qos(is,itot) = qos(is,itot) + dm_aux(is)*s(ind)
+                   partial_qa(is,ia) = partial_qa(is,ia) + 
+     &                  dm_aux(is)*s(ind)
                 enddo
              enddo
           enddo 
@@ -516,6 +527,22 @@ C DSP, Orbitals with a 'P' belong to the polarization shell
           call de_alloc( qos, 'qos', 'mulliken' )
           
         end if ! spin%DM .ge. 4
+
+#ifdef MPI
+        ! Reduce the partial_qa
+        call re_alloc(qos,1,spin%grid,1,natoms, "p_qa_mpi", "mulliken")
+        call MPI_Reduce(partial_qa(1,1),qos(1,1),spin%Grid*natoms,
+     &                  MPI_double_precision,MPI_sum,
+     &                  0,MPI_Comm_World,MPIerror)
+        partial_qa(:,:) = qos(:,:)
+        call de_alloc(qos, "p_qa_mpi", "mulliken")
+#endif
+        ! now print out
+        call write_partial_charges(spin%Grid, natoms, 
+     &                             partial_qa, method=3)
+          
+        call de_alloc(partial_qa, "partial_qa", "mulliken")
+        
       end if
 
 C ...................

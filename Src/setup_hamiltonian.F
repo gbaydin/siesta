@@ -12,6 +12,7 @@
 
       subroutine setup_hamiltonian( iscf )
 
+      use option_charges_m, only: OPT_CHARGE_SCF
       USE siesta_options
       use sparse_matrices, only: H_2D, S_1D, xij_2D
       use sparse_matrices, only: H_kin_1D, H_vkb_1D
@@ -50,7 +51,7 @@
       use alloc, only: re_alloc, de_alloc
       use io_hsx_m, only: write_hsx
       use sys, only: die, bye
-      use m_partial_charges, only: want_partial_charges
+      use partial_charges_m, only: want_partial_charges
       use files, only : filesOut_t    ! derived type for output file names
       use m_rhog, only: rhog_in, rhog
       use m_dftu_so, only: dftu_so_hamil
@@ -337,10 +338,14 @@
       ifa  = 0
       istr = 0
       ihmat = 1
-      if ((hirshpop .or. voropop)
-     $     .and. partial_charges_at_every_scf_step) then
-         want_partial_charges = .true.
-      endif
+
+      want_partial_charges = 0
+      if ( option_charges%hirshfeld%run(OPT_CHARGE_SCF) ) then
+         want_partial_charges = OPT_CHARGE_SCF
+      end if
+      if ( option_charges%voronoi%run(OPT_CHARGE_SCF) ) then
+         want_partial_charges = OPT_CHARGE_SCF
+      end if
       use_rhog_in =  (mix_charge .and. iscf > 1)
   
       call dhscf( spin%Grid, no_s, iaorb, iphorb, no_l,
@@ -350,6 +355,8 @@
      .            maxnh, H, Enaatm, Enascf, Uatm, Uscf, DUscf, DUext,
      .            Exc, Dxc, dipol, stress, fal, stressl,
      .            use_rhog_in)
+
+      want_partial_charges = 0
 
       if ( spin%SO_offsite ) then
 
@@ -443,7 +450,6 @@
       ! build H, that is, rhog_in.
       if (mix_charge) rhog_in = rhog
 
-      want_partial_charges = .false.
       call de_alloc( fal, 'fal', 'setup_hamiltonian' ) 
 
       call timer('setup_H',2)

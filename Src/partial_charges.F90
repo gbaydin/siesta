@@ -5,13 +5,14 @@
 !  or http://www.gnu.org/copyleft/gpl.txt .
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
-module m_partial_charges
+module partial_charges_m
 
   implicit none
   
   public :: compute_partial_charges
-  
-  logical, public :: want_partial_charges = .false.
+  public :: write_partial_charges
+ 
+  integer, public :: want_partial_charges = 0
 
   private
 
@@ -45,10 +46,10 @@ contains
     use precision, only:  dp, grid_p
     use parallel
     use atomlist, only: indxua, indxuo, no_s, no_u, Datm
-    use siesta_geom, only: na_u, na_s
     use atmfuncs, only: zvalfis
+    use siesta_geom, only: na_u, na_s
     use sys
-    use siesta_options, only: hirshpop, voropop
+    use siesta_options, only: option_charges
 #ifdef MPI
     use mpi_siesta
 #endif
@@ -70,47 +71,41 @@ contains
     real(dp), dimension(:,:), allocatable :: qtmp
 #endif
 
-    character(len=20) ::  atm_label
-
-    external :: memory
-
-! ----------------------------------------------------------------------
-! General initialisation
-! ----------------------------------------------------------------------
-    allocate(q(nspin,na_u))
-    call memory('A','D',na_u,'hirsh')
-#ifdef MPI
-    allocate(qtmp(nspin,na_u))
-    call memory('A','D',na_u,'hirsh')
-#endif
-
 ! ----------------------------------------------------------------------
 ! Find Hirshfeld charges
 ! ----------------------------------------------------------------------
-    if (hirshpop) then
+    if ( option_charges%hirshfeld%run(want_partial_charges) ) then
+
+      call alloc_q()
+
       call hirshfeld(no_s, na_s, na_u, nspin, indxuo, indxua, &
           nmpl, datm, rhoatm, DRho, iaorb, iphorb, isa, dvol, q)
 
 #ifdef MPI
-      call MPI_AllReduce(q(1,1),qtmp(1,1),nspin*na_u, &
-          MPI_double_precision,MPI_sum,MPI_Comm_World,MPIerror)
+      call MPI_Reduce(q(1,1), qtmp(1,1),nspin*na_u, &
+          MPI_double_precision,MPI_sum,0,MPI_Comm_World,MPIerror)
       q(:,:) = qtmp(:,:)
 #endif
 
       call write_partial_charges(nspin, na_u, q, method=1)
+
+      call dealloc_q()
 
     end if
 
 ! ----------------------------------------------------------------------
 ! Find Voronoi charges
 ! ----------------------------------------------------------------------
-    if (voropop) then
+    if ( option_charges%voronoi%run(want_partial_charges) ) then
+
+      call alloc_q()
+
       call voronoi(no_s, na_s, na_u, nspin, indxua, &
           nmpl, rhoatm, DRho, iaorb, dvol, q)
 
 #ifdef MPI
-      call MPI_AllReduce(q(1,1),qtmp(1,1),nspin*na_u, &
-          MPI_double_precision,MPI_sum,MPI_Comm_World,MPIerror)
+      call MPI_Reduce(q(1,1),qtmp(1,1),nspin*na_u, &
+          MPI_double_precision,MPI_sum,0,MPI_Comm_World,MPIerror)
       q(:,:) = qtmp(:,:)
 #endif
 
@@ -139,177 +134,224 @@ contains
 
       call write_partial_charges(nspin, na_u, q, method=2)
 
+      call dealloc_q()
+
     end if
 
-    ! Add new-line
-    if ( Node == 0 ) write(6, *) ''
-
-#ifdef MPI
-    call memory('D','D',size(qtmp),'hirsh')
-    deallocate(qtmp)
-#endif
-    call memory('D','D',size(q),'hirsh')
-    deallocate(q)
 
   contains
 
-    subroutine write_partial_charges(nspin, na_u, q, method)
-      use atmfuncs, only: labelfis
-      use siesta_cml
+    subroutine alloc_q()
+    
+       external :: memory
 
-      integer, intent(in) :: nspin, na_u
-      ! On entry number of electrons for each spin-component.
-      ! Note that this array sums up to the total number of electrons
-      real(dp), intent(in) :: q(nspin,na_u)
-      integer, intent(in) :: method ! 1 == Hirshfeld, 2 == Voronoi
+       allocate(q(nspin,na_u))
+       call memory('A','D',na_u,'partial_charge')
+#ifdef MPI
+       allocate(qtmp(nspin,na_u))
+       call memory('A','D',na_u,'partial_charge')
+#endif
 
-      character(len=20) :: atm_label
-      character(len=64) :: fmt
-      integer :: ia, is
-      real(dp) :: S, Stot, Svec(3)
-      real(dp), allocatable :: qout(:,:)
+    end subroutine
+    
+    subroutine dealloc_q()
+       
+       external :: memory
 
-      if ( Node /= 0 ) return
+#ifdef MPI
+       call memory('D','D',size(qtmp),'partial_charge')
+       deallocate(qtmp)
+#endif
+       call memory('D','D',size(q),'partial_charge')
+       deallocate(q)
+    
+    end subroutine
 
-      ! Now write
-      if ( method == 1 ) then
-        write(6,"(/,a)") 'Hirshfeld Atomic Populations:'
-        if ( cml_p ) then
-          call cmlStartPropertyList(xf=mainXML, dictRef='siesta:hirshfeld', &
-              title='Hirshfeld populations')
-        end if
-      else if ( method == 2 ) then
-        write(6,"(/,a)") 'Voronoi Atomic Populations:'
-        if ( cml_p ) then
-          call cmlStartPropertyList(xf=mainXML, dictRef='siesta:voronoi', &
-              title='Voronoi populations')
-        end if
-      end if
+  end subroutine
 
-      ! Note that the first column is the net charge on the atom.
-      ! Hence we do:
-      !    zvalfis - q
-      ! which amounts to a positive number for electron deficiency.
-      ! The 2nd column is the total number of electrons on the atom.
-      ! With both columns present it is clear how they relate to the
-      ! number of electrons.
+  subroutine write_partial_charges(nspin, na_u, q, method)
+    use precision, only:  dp
+    use parallel, only: IONode
+    use siesta_geom, only: isa
+    use atmfuncs, only: labelfis, zvalfis
+    use siesta_cml
 
-      select case ( nspin )
-      case ( 1 )
-        write(6,'(a6,1x,2(tr1,a9),2x,a)') 'Atom #', 'dQatom', 'Atom pop', 'Species'
-        fmt = "(i6,1x,2(tr1,f9.5),2x,a)"
+    integer, intent(in) :: nspin, na_u
+    ! On entry number of electrons for each spin-component.
+    ! Note that this array sums up to the total number of electrons
+    real(dp), intent(in) :: q(nspin,na_u)
+    !< Which origin of the charges is it?
+    !!
+    !! 1 == Hirshfeld
+    !! 2 == Voronoi
+    !! 3 == Mulliken
+    integer, intent(in) :: method
 
-        allocate(qout(2,na_u))
-        do ia = 1, na_u
-          is = isa(ia)
-          qout(1,ia) = zvalfis(is) - q(1,ia)
-          qout(2,ia) = q(1,ia)
-        end do
+    character(len=1) :: spin_label
+    character(len=20) :: atm_label
+    character(len=64) :: fmt
+    integer :: ia, is
+    real(dp) :: dqtot, S, Stot, Svec(3)
+    real(dp), allocatable :: qout(:,:)
 
-      case ( 2 )
-        write(6,'(a6,1x,3(tr1,a9),2x,a)') 'Atom #', 'dQatom', 'Atom pop', 'Sz', 'Species'
-        fmt = "(i6,1x,3(tr1,f9.5),2x,a)"
+    ! quick-return if not io-node
+    if ( .not. IONode ) return
 
-        allocate(qout(3,na_u))
+    spin_label = "S"
 
-        Stot = 0._dp
-        do ia = 1, na_u
-          is = isa(ia)
-          ! this needs to be reversed (compared to mulliken)
-          ! since the charges are with respect to atomic charge
-          qout(1,ia) = zvalfis(is) - (q(1,ia) + q(2,ia))
-          qout(2,ia) = q(1,ia) + q(2,ia)
-          qout(3,ia) = q(1,ia) - q(2,ia)
-          Stot = Stot + qout(3,ia)
-        end do
-
-        if ( cml_p ) then
-          call cmlAddProperty(xf=mainXML, title="Atomic spin z", &
-              dictRef='siesta:spin_z', value=qout(3,:), &
-              units="siestaUnits:spin")
-          call cmlAddProperty(xf=mainXML, title="Total atomic spin z", &
-              dictRef='siesta:spin_z_tot', value=Stot, &
-              units="siestaUnits:spin")
-        end if
-
-      case ( 4 )
-        write(6,'(a6,1x,6(tr1,a9),2x,a)') 'Atom #', 'dQatom', 'Atom pop', &
-            'S', 'Sx', 'Sy', 'Sz', 'Species'
-        fmt = "(i6,1x,6(tr1,f9.5),2x,a)"
-
-        ! Convert to spin-out
-        allocate(qout(6,na_u))
-
-        Svec(:) = 0._dp
-        do ia = 1, na_u
-          call spnvec(nspin, q(:,ia), qout(2,ia), qout(3,ia), qout(4:6,ia))
-          is = isa(ia)
-          qout(1,ia) = zvalfis(is) - qout(2,ia)
-          Svec(:) = Svec(:) + qout(4:6,ia)
-        end do
-        Stot = sum(Svec(:) * Svec(:)) ** 0.5_dp
-
-        if ( cml_p ) then
-          call cmlAddProperty(xf=mainXML, title="Atomic spin", &
-              dictRef='siesta:spin', value=qout(3,:), &
-              units="siestaUnits:spin")
-          call cmlAddProperty(xf=mainXML, title="Atomic spin x", &
-              dictRef='siesta:spin_x', value=qout(4,:), &
-              units="siestaUnits:spin")
-          call cmlAddProperty(xf=mainXML, title="Atomic spin y", &
-              dictRef='siesta:spin_y', value=qout(5,:), &
-              units="siestaUnits:spin")
-          call cmlAddProperty(xf=mainXML, title="Atomic spin z", &
-              dictRef='siesta:spin_z', value=qout(6,:), &
-              units="siestaUnits:spin")
-          call cmlAddProperty(xf=mainXML, title="Total atomic spin", &
-              dictRef='siesta:spin_tot', value=Stot, &
-              units="siestaUnits:spin")
-          call cmlAddProperty(xf=mainXML, title="Total atomic spin_xyz", &
-              dictRef='siesta:spin_xyz_tot', value=Svec, &
-              units="siestaUnits:spin")
-        end if
-
-      case default
-        call die("partial_charges: could not figure out the spin configuration")
-      end select
-
+    ! Now write
+    if ( method == 1 ) then
+      write(6,"(/,a)") 'Hirshfeld Atomic Populations:'
       if ( cml_p ) then
-        call cmlAddProperty(xf=mainXML, title="Atomic net charge", &
-            dictRef='siesta:atom_net_charge', value=qout(1,:), &
-            units="siestaUnits:|e|")
-        call cmlAddProperty(xf=mainXML, title="Atomic population", &
-            dictRef='siesta:atom_charge', value=qout(2,:), &
-            units="siestaUnits:e")
+        call cmlStartPropertyList(xf=mainXML, dictRef='siesta:hirshfeld', &
+            title='Hirshfeld populations')
       end if
+    else if ( method == 2 ) then
+      write(6,"(/,a)") 'Voronoi Atomic Populations:'
+      if ( cml_p ) then
+        call cmlStartPropertyList(xf=mainXML, dictRef='siesta:voronoi', &
+            title='Voronoi populations')
+      end if
+    else if ( method == 3 ) then
+      write(6,"(/,a)") 'Mulliken Atomic Populations:'
+      if ( cml_p ) then
+        call cmlStartPropertyList(xf=mainXML, dictRef='siesta:mulliken', &
+            title='Mulliken populations')
+      end if
+    else
+      call die("Unknown method for write_partial_charges")
+    end if
 
-      ! Write out to std-out
-      do ia = 1,na_u
+    ! Note that the first column is the net charge on the atom.
+    ! Hence we do:
+    !    zvalfis - q
+    ! which amounts to a positive number for electron deficiency.
+    ! The 2nd column is the total number of electrons on the atom.
+    ! With both columns present it is clear how they relate to the
+    ! number of electrons.
+    ! The sum of them == charge-neutral!
+    write(6,'(a6,1x,2(tr1,a11))', advance='no') &
+       'Atom #', 'charge [q]', 'valence [e]'
+
+    select case ( nspin )
+    case ( 1 )
+      write(6,'(tr2,a)') 'Species'
+      fmt = "(i6,1x,2(tr1,f11.6),2x,a)"
+
+      allocate(qout(2,na_u))
+      do ia = 1, na_u
         is = isa(ia)
-        atm_label = labelfis(is)
-        write(6,fmt) ia, qout(:,ia), trim(atm_label)
+        qout(1,ia) = zvalfis(is) - q(1,ia)
+        qout(2,ia) = q(1,ia)
       end do
 
-      deallocate(qout)
+    case ( 2 )
+      write(6,'(tr1,a11,2x,a)') spin_label // 'z [e]', 'Species'
+      fmt = "(i6,1x,3(tr1,f11.6),2x,a)"
+
+      allocate(qout(3,na_u))
+
+      Stot = 0._dp
+      do ia = 1, na_u
+        is = isa(ia)
+        ! this needs to be reversed (compared to mulliken)
+        ! since the charges are with respect to atomic charge
+        qout(1,ia) = zvalfis(is) - (q(1,ia) + q(2,ia))
+        qout(2,ia) = q(1,ia) + q(2,ia)
+        qout(3,ia) = q(1,ia) - q(2,ia)
+        Stot = Stot + qout(3,ia)
+      end do
 
       if ( cml_p ) then
-        ! Close property
-        call cmlEndPropertyList(xf=mainXML)
+        call cmlAddProperty(xf=mainXML, title="Atomic spin z", &
+            dictRef='siesta:spin_z', value=qout(3,:), &
+            units="siestaUnits:spin")
+        call cmlAddProperty(xf=mainXML, title="Total atomic spin z", &
+            dictRef='siesta:spin_z_tot', value=Stot, &
+            units="siestaUnits:spin")
       end if
 
-      ! finaly print out total spin
-      select case ( nspin )
-      case ( 2 )
-        write(6,'(a)') repeat('-',6+1+3*10)
-        write(6,'(a6,22x,f9.5)') 'Total', Stot
-      case ( 4 )
-        write(6,'(a)') repeat('-',6+1+6*10)
-        write(6,'(a6,21x,4(tr1,f9.5))') 'Total', Stot, Svec
-      end select
+    case ( 4 )
+      write(6,'(4(tr1,a11),2x,a)') & 
+          spin_label, spin_label//'x [e]', spin_label//'y [e]', spin_label//'z [e]', 'Species'
+      fmt = "(i6,1x,6(tr1,f11.6),2x,a)"
 
-    end subroutine write_partial_charges
+      ! Convert to spin-out
+      allocate(qout(6,na_u))
 
-  end subroutine compute_partial_charges
+      Svec(:) = 0._dp
+      do ia = 1, na_u
+        call spnvec(nspin, q(:,ia), qout(2,ia), qout(3,ia), qout(4:6,ia))
+        is = isa(ia)
+        qout(1,ia) = zvalfis(is) - qout(2,ia)
+        Svec(:) = Svec(:) + qout(4:6,ia)
+      end do
+      Stot = sum(Svec(:) * Svec(:)) ** 0.5_dp
+
+      if ( cml_p ) then
+        call cmlAddProperty(xf=mainXML, title="Atomic spin", &
+            dictRef='siesta:spin', value=qout(3,:), &
+            units="siestaUnits:spin")
+        call cmlAddProperty(xf=mainXML, title="Atomic spin x", &
+            dictRef='siesta:spin_x', value=qout(4,:), &
+            units="siestaUnits:spin")
+        call cmlAddProperty(xf=mainXML, title="Atomic spin y", &
+            dictRef='siesta:spin_y', value=qout(5,:), &
+            units="siestaUnits:spin")
+        call cmlAddProperty(xf=mainXML, title="Atomic spin z", &
+            dictRef='siesta:spin_z', value=qout(6,:), &
+            units="siestaUnits:spin")
+        call cmlAddProperty(xf=mainXML, title="Total atomic spin", &
+            dictRef='siesta:spin_tot', value=Stot, &
+            units="siestaUnits:spin")
+        call cmlAddProperty(xf=mainXML, title="Total atomic spin_xyz", &
+            dictRef='siesta:spin_xyz_tot', value=Svec, &
+            units="siestaUnits:spin")
+      end if
+
+    case default
+      call die("partial_charges: could not figure out the spin configuration")
+    end select
+
+    if ( cml_p ) then
+      call cmlAddProperty(xf=mainXML, title="Atomic net charge", &
+          dictRef='siesta:atom_net_charge', value=qout(1,:), &
+          units="siestaUnits:|e|")
+      call cmlAddProperty(xf=mainXML, title="Atomic valence population", &
+          dictRef='siesta:atom_valence_population', value=qout(2,:), &
+          units="siestaUnits:e")
+    end if
+
+    ! Write out to std-out
+    dqtot = 0._dp
+    do ia = 1,na_u
+      is = isa(ia)
+      atm_label = labelfis(is)
+      write(6,fmt) ia, qout(:,ia), trim(atm_label)
+      dqtot = dqtot + qout(1, ia)
+    end do
+
+    deallocate(qout)
+
+    if ( cml_p ) then
+      ! Close property
+      call cmlEndPropertyList(xf=mainXML)
+    end if
+
+    ! finaly print out total spin
+    select case ( nspin )
+    case ( 1 )
+      write(6,'(a)') repeat('-',6+2+12)
+      write(6,'(a6,2x,f11.6)') 'Total', dqtot
+    case ( 2 )
+      write(6,'(a)') repeat('-',6+1+3*12)
+      write(6,'(a6,2x,f11.6,12x,tr1,f11.6)') 'Total', dqtot, Stot
+    case ( 4 )
+      write(6,'(a)') repeat('-',6+1+6*12)
+      write(6,'(a6,2x,f11.6,12x,4(tr1,f11.6))') 'Total', dqtot, Stot, Svec
+    end select
+
+  end subroutine write_partial_charges
 
 
   subroutine hirshfeld( no_s, na_s, na_u, nspin, indxuo, indxua, np, &
@@ -561,4 +603,4 @@ contains
 
   end subroutine voronoi
 
-end module m_partial_charges
+end module partial_charges_m
