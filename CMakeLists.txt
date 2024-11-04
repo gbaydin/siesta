@@ -83,8 +83,6 @@ option(SIESTA_BUILD_DOCS "Siesta: Create Doxygen-based documentation (WIP)" FALS
 option(SIESTA_WITH_PEXSI "Siesta: Use the PEXSI library (direct interface)" FALSE)
 option(SIESTA_WITH_WANNIER90 "Siesta: Use the wannier90 interface" FALSE)
 option(SIESTA_WITH_CHESS "Siesta: Use the CheSS linear-scaling library from BigDFT" FALSE)
-option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" TRUE)
-option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library" ${SIESTA_WITH_ELSI})
 
 # If SIESTA_WITH_UNIT_CONVENTION is set as a normal variable by a
 # super-project, the normal variable will take precedence in
@@ -204,6 +202,7 @@ if( SIESTA_WITH_MPI )
   endif()
 
 endif()
+option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" ${SIESTA_WITH_MPI})
 
 # Now we can check for linear algebra stuff
 include(SiestaCheckLinalg)
@@ -338,7 +337,7 @@ if(NOT LIBPSML_USES_PROCEDURE_POINTER )
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/psml_wrappers.F90"
   )
-  
+
   siesta_suffix_uninstall()
 
   # One cannot use OBJECT libraries as their objects are not
@@ -374,7 +373,7 @@ if (NOT TARGET libgridxc::libgridxc)
   find_package(CustomLibGridxc REQUIRED)
 endif()
 if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
-  
+
   siesta_suffix_install()
 
   siesta_add_library(
@@ -383,7 +382,7 @@ if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/gridxc_wrappers.F90"
   )
-    
+
   siesta_suffix_uninstall()
 
   target_link_libraries(libgridxc::libgridxc
@@ -442,6 +441,29 @@ if( SIESTA_WITH_MPI )
     set(SIESTA_ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL})
   endif()
 endif()
+
+find_package(BISON)
+find_package(FLEX)
+if( BISON_FOUND )
+  if( FLEX_FOUND )
+    option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
+           ${SIESTA_WITH_ELSI})
+  else()
+    option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
+           FALSE )
+    if( SIESTA_WITH_ELSI )
+      message(WARNING "Cannot add PEXSI functionality to ELSI due to missing `flex`.")
+    endif()
+  endif()
+
+else()
+  option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
+         FALSE )
+  if( SIESTA_WITH_ELSI )
+    message(WARNING "Cannot add PEXSI functionality to ELSI due to missing `bison`.")
+  endif()
+endif()
+
 
 if( SIESTA_WITH_ELSI )
 
