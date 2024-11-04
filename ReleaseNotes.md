@@ -5,9 +5,12 @@ regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
 * Improve the performance of grid-related communications by using
-  asynchronous techniques (by Rogeli Grima, BSC). The BSC modifications
-  have been made compatible with the variable-nsm redistribution scheme
-  by Federico Pedron.
+  asynchronous techniques (by Rogeli Grima, BSC). The BSC
+  modifications have been made compatible with the variable-nsm
+  redistribution scheme by Federico Pedron, who also added documentation.
+  Also, replace the algorithm for pre-computation of the communication
+  pattern for the redistribution of orbital-based matrices from
+  block-cyclic to grid-based for better scalability.
 
 * New on-the-fly compilation of ELSI with automatic handling of its
   dependencies.
