@@ -7,7 +7,6 @@
 
   CONTAINS
   subroutine pexsi_local_dos( )
-  
     use sparse_matrices
     USE siesta_options
     use siesta_geom

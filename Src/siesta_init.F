@@ -25,6 +25,7 @@
       use timer_options,      only: use_tree_timer, use_parallel_timer
       use timer_options,      only: time_mpi_calls
       use timer_options,      only: use_walltime
+      use timer_options,      only: use_inbalance
       use sparse_matrices,    only: dm_history
       use class_Fstack_Pair_Geometry_dSpData2D, only: new, max_size
       use siesta_geom
@@ -141,17 +142,18 @@ C     Initialise MPI and set processor number
       call MPI_Initialized( initialized, MPIerror )
       if (.not.initialized) then
 #ifdef _OPENMP
-         call MPI_Init_Thread(MPI_Thread_Funneled, i, MPIerror)
-         if ( MPI_Thread_Funneled /= i ) then
-            ! the requested threading level cannot be asserted
-            ! Notify the user
-           write(*,'(a)') '!!! Could not assert funneled threads'
-         end if
+        call MPI_Init_Thread(MPI_Thread_Funneled, i, MPIerror)
+        if ( MPI_Thread_Funneled /= i ) then
+          ! the requested threading level cannot be asserted
+          ! Notify the user
+          write(*,'(a)') '!!! Could not assert funneled threads'
+        end if
 #else
-         call MPI_Init( MPIerror )
+        call MPI_Init( MPIerror )
 #endif
 #ifdef _TRACE_
-        call MPItrace_shutdown( )
+        call Extrae_init( )
+        call Extrae_Restart( )
 #endif
       endif ! (.not.initialized)
 
@@ -316,6 +318,9 @@ C     Initialise MPI and set processor number
          use_tree_timer = fdf_get('UseTreeTimer', .true.)
       endif
       use_walltime = fdf_get('use-walltime', use_tree_timer)
+      ! Whether to print min/ave/max timings across MPI processes
+      ! in certain sections
+      use_inbalance = fdf_get('timer-use-inbalance', .false.)
 
 !     Start time counter
 !     Note new placement of this first use, so that
