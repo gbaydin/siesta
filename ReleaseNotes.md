@@ -4,6 +4,10 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+# 5.2.X versions
+
+### 5.2.0 (2024-11-05) Feature release
+
 * Improve the performance of grid-related communications by using
   asynchronous techniques (by Rogeli Grima, BSC). The BSC
   modifications have been made compatible with the variable-nsm
@@ -20,6 +24,14 @@ grouped under headings representing past (and upcoming) releases.
   DM and the EDM). Support for collinear spin and k-point sampling is
   available (in fully parallel mode). The non-collinear spin case is
   not yet supported.
+
+* Streamlined atomic charge output: now Mulliken, Voronoi and Hirshfeld
+  charges exhibit the same behaviour across different parts of the code,
+  with the possibility of printing any of the three during, before or after the
+  SCF cycle. In this regard, new options are available for atomic charge
+  printing.
+
+* Prettified atomic charge output, while also making it easier to post-process.
 
 * Added new toolchain to fix Intel LLVM-based compilations (ifx).
 
