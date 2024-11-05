@@ -394,7 +394,7 @@ if generic:
 
     # Obtain list of "packages" in this version.
     r = requests.get( \
-        url = base_url + '/packages', \
+        url = base_url + '/packages?package_version=%s' % nov_version, \
         headers = token_header)
 
     # Check status code.
