@@ -207,221 +207,15 @@ parts are most welcome!
 
 \section{Compilation}
 
-\tbtrans\ may be compiled in the \shell{Util/TS/TBtrans} directory.
+\tbtrans\ will be compiled when together with \siesta\ when issuing
+\shell{cmake}.
 
-To compile \tbtrans\ simply go to the directory and type:
+If only the \tbtrans/\phtrans\ executables are desired, say for tight-binding
+calculations, one should execute the \shell{cmake} build like this:
 \begin{shellexample}
-  $ make
-\end{shellexample}
-%$
-This will default to use the \file{arch.make} file in the \shell{Obj}
-directory. To use a different directory you may do:
-\begin{shellexample}
-  $ make OBJDIR=AnotherObjDir
-\end{shellexample}
-%$
-
-\tbtrans\ is tightly intertwined with the \siesta\ source to reduce
-code duplication.
-
-Please see the \siesta\ manual for installing NetCDF easily.
-
-\subsection{The \texttt{arch.make}\ file}
-\label{sec:arch-make}
-
-The compilation is done using a \shell{Makefile} that is provided with
-the code\index{Makefile}. This \shell{Makefile} will generate the
-executable for any of several architectures, with a minimum of tuning
-required from the user and encapsulated in a separate file called
-\file{arch.make}.
-
-\tbtrans\ relies on the following libraries
-\begin{description}
-  \item[BLAS] %
-  it is recommended to use a high-performance library
-  (\href{https://github.com/xianyi/OpenBLAS}{OpenBLAS} or the MKL
-  library from Intel)
-  
-  \begin{itemize}
-    \item If you use your *nix distribution package manager to install
-    BLAS you are bound to have a poor performance. Please try and use
-    performance libraries.
-  \end{itemize}
-
-  To add BLAS to the \file{arch.make} file you need to add the
-  required linker flags to the \shell{LIBS} variable in the
-  \file{arch.make} file.
-
-  Example variables
-\begin{shellexample}
-  # OpenBLAS:
-  LIBS += -L/opt/openblas/lib -lopenblas
-  # or for MKL
-  LIBS += -L/opt/intel/.../mkl/lib/intel64 -lmkl_blas95_lp64 ...
+  cmake -B _build --target SIESTA.tbtrans SIESTA.phtrans
 \end{shellexample}
 
-  \item[LAPACK]%
-  it is recommended to use a high-performance library
-  (\href{https://github.com/xianyi/OpenBLAS}{OpenBLAS}\footnote{OpenBLAS
-      enables the inclusion of the LAPACK routines. This is advised.}
-  or the MKL library from Intel)
-
-  Example variables
-\begin{shellexample}
-  # OpenBLAS (OpenBLAS will default to build in LAPACK 3.6)
-  LIBS += -L/opt/openblas/lib -lopenblas
-  # or for MKL
-  LIBS += -L/opt/intel/.../mkl/lib/intel64 -lmkl_lapack95_lp64 ...
-\end{shellexample}
-
-\end{description}
-
-The above are the minimally required libraries. 
-
-Highly encouraged libraries
-\begin{description}
-  \item[\href{https://www.unidata.ucar.edu/software/netcdf}{NetCDF}] %
-  Note that it should a NetCDF4 compliant compiled
-  library\footnote{Remark that a NetCDF-3 compliant library is not
-      sufficient for \tbtrans.}. This library is required for a
-  multitude of advanced analysis methods such as orbital resolved DOS,
-  bond-currents, $\delta \mathbf H$, eigenstate projections, etc.
-
-  To use this library add these variables to your \file{arch.make}
-  file
-\begin{shellexample}
-  COMP_LIBS += libncdf.a
-  FPPFLAGS += -DCDF -DNCDF -DNCDF_4
-  LIBS += -lnetcdff -lnetcdf -lhdf5_fortran -lhdf5 -lz
-\end{shellexample}
-
-  If you have compiled NetCDF4 with parallel IO you may benefit from
-  parallel IO by adding this compilation flag:
-\begin{shellexample}
-  FPPFLAGS += -DNCDF_PARALLEL
-\end{shellexample}
-
-  To easily install \program{NetCDF} please see the installation file:
-  \shell{Docs/install\_netcdf4.bash}.
-  
-\end{description}
-
-Importantly, \tbtrans\ is compatible with hybrid parallelism using MPI
-and OpenMP or either of them alone. 
-
-\paragraph{MPI}
-To compile using MPI add this to your \file{arch.make} file
-\begin{shellexample}
- FPPFLAGS += -DMPI
-\end{shellexample}
-
-\paragraph{OpenMP}
-To compile using OpenMP add this to your \file{arch.make} file
-\begin{shellexample}
- FFLAGS += -fopenmp
- LIBS += -fopenmp
-\end{shellexample}
-change the corresponding flag according to your compiler.
-
-The minimum required version of OpenMP is 3.0
-(internally identified by the YYYYMM date string \shell{200805}).
-
-\paragraph{Running Hybrid parallel \tbtrans}
-%
-Running \tbtrans\ using hybrid parallelism is difficult due to the
-complexity of controlling the threads and processors.
-
-To achieve good performance one \emph{must} ensure that the threads
-and processors are not oversubscribe and are not overlapping.
-For instance if using OpenMPI $\ge1.8.4$ one may run \tbtrans\
-using this command:
-\begin{shellexample}
- mpirun -np $((PBS_NP/OMP_NUM_THREADS)) \
-   -x OMP_NUM_THREADS \
-   -x OMP_PROC_BIND=true \
-   --map-by ppr:1:socket:pe=$OMP_NUM_THREADS
-\end{shellexample}
-where \shell{PBS\_NP} is the total number of processors,
-\shell{OMP\_NUM\_THREADS} is the number of threads per processor. The
-above command assumes using 1 MPI processor per socket with each
-socket having \shell{OMP\_NUM\_THREADS} cores.
-
-\subsubsection{BLAS GEMM3M kernel}
-
-Several modern BLAS implementations allow the use of GEMM3M kernels
-for complex linear algebra. They should provide a performance
-enhancement for large matrices. To use these routines add this to your
-\file{arch.make} file:
-\begin{shellexample}
-  FPPFLAGS += -DUSE_GEMM3M
-\end{shellexample}
-Note that OpenMP threaded BLAS libraries are known to fail with the
-GEMM3M kernels. 
-
-
-\subsubsection{Intel MKL libraries}
-
-The MKL libraries are very efficient, but may be difficult to obtain a
-correct linking. Here is a short tutorial for linking the MKL BLAS and
-LAPACK libraries correctly.
-
-In the following assume that \shell{MKL\_ROOT} points to the root of
-the MKL installation directory, for instance one may install MKL into
-\shell{/opt/intel/mkl}:
-\begin{shellexample}
-  MKL_ROOT = /opt/intel/mkl
-\end{shellexample}
-where \shell{MKL\_ROOT/lib/intel64} contains the libraries.
-
-The linking depends on the used compiler:
-\begin{description}
-
-  \item[Intel compiler] %
-  \index{compile!Intel}
-
-  The MKL libraries are parallelized using threads and you may also
-  enable threads in \tbtrans:
-  \begin{description}
-    \item[No threading] \mbox{}%
-
-\begin{shellexample}
-  LIBS += -L$(MKL_ROOT)/lib/intel64 -lmkl_lapack95_lp64
-  -lmkl_blas95_lp64 -lmkl_intel_lp64 -lmkl_core -lmkl_sequential
-\end{shellexample}
-%$
-    \item[OpenMP threading] \mbox{}%
-    \index{OpenMP!Intel}
-
-\begin{shellexample}
-  LIBS += -openmp -L$(MKL_ROOT)/lib/intel64 -lmkl_lapack95_lp64
-  -lmkl_blas95_lp64 -lmkl_intel_lp64 -lmkl_core -lmkl_intel_thread
-\end{shellexample}
-  %$  
-  \end{description}
-
-  \item[GNU compiler] %
-  \index{compile!GNU}
-  The MKL libraries are parallelized using threads and you may also
-  enable threads in \tbtrans:
-  \begin{description}
-    \item[No threading] \mbox{}%
-
-\begin{shellexample}
-  LIBS += -L$(MKL_ROOT)/lib/intel64 -lmkl_lapack95_lp64
-  -lmkl_blas95_lp64 -lmkl_gf_lp64 -lmkl_core -lmkl_sequential
-\end{shellexample}
-%$
-    \item[OpenMP threading] \mbox{}%
-    \index{OpenMP!GNU}
-
-\begin{shellexample}
-  LIBS += -fopenmp -L$(MKL_ROOT)/lib/intel64 -lmkl_lapack95_lp64
-  -lmkl_blas95_lp64 -lmkl_gf_lp64 -lmkl_core -lmkl_gnu_thread
-\end{shellexample}
-  %$  
-  \end{description}
-  
-\end{description}
 
 \section{Execution of the Program}
 
@@ -497,7 +291,7 @@ defaults to \fdf*{TS.Voltage} if not supplied.
 \end{fdfentry}
 
 \begin{fdfentry}{TBT.Voltage}[energy]<$0\,\mathrm{eV}$>
-  
+
   Define the applied bias in the scattering region. 
 
 \end{fdfentry}
