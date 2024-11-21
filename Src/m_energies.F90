@@ -154,7 +154,7 @@ contains
     if ( TSrun ) then
       NEGF_Etot = Ena + NEGF_Ekin + NEGF_Enl - Eions + &
           DEna + DUscf + DUext + Exc + Ecorrec + Emad + Emm + Emeta + &
-          Edftu
+          Edftu + Evdw_d3
     end if
 
   end subroutine update_Etot
