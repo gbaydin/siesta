@@ -66,6 +66,7 @@ OpenMP.
 \subsubsection{MPI}
 \index{External library!MPI}
 \index{compile!MPI}
+\index{compile!cmake!-DSIESTA\_WITH\_MPI}
 
 MPI is a message-passing interface which enables communication between
 equivalently executed binaries. This library will thus duplicate all
@@ -75,7 +76,7 @@ MPI is compiled-in by default in \siesta\ , as long as the appropriate libraries
 can be found. If MPI is not desired, simply set
 
 \begin{shellexample}
-  -DWITH_MPI=OFF
+  -DSIESTA_WITH_MPI=OFF
 \end{shellexample}
 \index{compile!pre-processor!-DMPI}
 
@@ -92,6 +93,7 @@ where \shell{<>} is the number of cores used. Note that the actual commands and 
 \subsubsection{OpenMP}
 \index{External library!OpenMP}
 \index{compile!OpenMP}
+\index{compile!cmake!-DSIESTA\_WITH\_OPENMP}
 
 OpenMP is shared memory parallelism. It typically does not incur any
 memory overhead and may be used if memory is scarce and the regular
@@ -100,7 +102,7 @@ efficient due to the communication overhead.
 
 To enable OpenMP, simply add this to your CMake invocation
 \begin{shellexample}
-  -DWITH_OPENMP=ON
+  -DSIESTA_WITH_OPENMP=ON
 \end{shellexample}
 
 The above will yield the most basic parallelism using OpenMP. However,
@@ -222,6 +224,7 @@ systems. In that case their installation paths can be added to
 
   \item[ScaLAPACK]%
   \index{External library!ScaLAPACK}%
+  \index{compile!cmake!-DSIESTA\_WITH\_MPI}
   \emph{Only required for MPI compilation.}
 
   Here one may rely on the NetLIB\footnote{ScaLAPACK's
@@ -241,6 +244,7 @@ libraries
   \item[\href{https://www.unidata.ucar.edu/software/netcdf}{NetCDF}] %
   \index{NetCDF format}%
   \index{External library!NetCDF}%
+  \index{compile!cmake!-DSIESTA\_WITH\_NETCDF}
   \index{compile!pre-processor!-DCDF}
   It is advised to compile NetCDF in CDF4 compliant mode (thus
   also linking with HDF5) as this enables more advanced IO. If you
@@ -259,16 +263,20 @@ Fortran.
 
   \item[\href{https://github.com/zerothi/ncdf}{ncdf}] %
   \index{External library!ncdf}%
+  \index{compile!cmake!-DSIESTA\_WITH\_NCDF}
+  \index{compile!pre-processor!-DCDF4}
+  \index{compile!pre-processor!-DNCDF}
   This library is shipped with \siesta\ and is compiled automatically
-  if NetCDF (v4) is enabled, unless the user sets \program{-DWITH\_NCDF=OFF}.
+  if NetCDF (v4) is enabled, unless the user sets \program{-DSIESTA\_WITH\_NCDF=OFF}.
 
   If the NetCDF library is compiled with parallel support one may
-  take advantage of parallel IO by \program{-DWITH\_NCDF\_PARALLEL=ON}
+  take advantage of parallel IO by \program{-DSIESTA\_WITH\_NCDF\_PARALLEL=ON}
 
 
   \item[\href{http://elpa.mpcdf.mpg.de}{ELPA}]%
   \index{ELPA}%
   \index{External library!ELPA}%
+  \index{compile!cmake!-DSIESTA\_WITH\_ELPA}
   The ELPA\cite{ELPA,ELPA-1} library provides faster diagonalization routines.
 
   The version of ELPA \emph{must} be 2017.05.003 or later, since the
@@ -312,6 +320,7 @@ Fortran.
   \item[\href{http://pexsi.org}{PEXSI}]%
   \index{PEXSI}%
   \index{External library!PEXSI}%
+  \index{compile!cmake!-DSIESTA\_WITH\_PEXSI}
   The PEXSI library may be used with this version of \siesta\ for massively-parallel
   calculations, see Sec.~\ref{SolverPEXSI}.
 
@@ -347,18 +356,20 @@ Fortran.
   \item[\href{http://elsi-interchange.org}{ELSI}]%
   \index{ELSI}%
   \index{External library!ELSI}%
+  \index{compile!cmake!-DSIESTA\_WITH\_ELSI}
   The ELSI library may be used with \siesta\ for access to a range of
   solvers, see Sec.~\ref{SolverELSI}. Currently the interface is
   implemented (tested) for ELSI 2.2.0 to 2.10. If
   newer versions retain the same interface they may also be used.
 
-  To enable ELSI support, add \texttt{-DWITH\_ELSI=ON} in the CMake
+  To enable ELSI support, add \shell{-DSIESTA\_WITH\_ELSI=ON} in the CMake
   configuration step. More details in \file{INSTALL.md} and in
   the documentation in \file{External/ELSI}.
 
   \item[CheSS]%
   \index{CheSS}%
   \index{External library!CheSS}%
+  \index{compile!cmake!-DSIESTA\_WITH\_CHESS}
 
   \siesta\ allows calculation of the electronic structure through the
   use of the Order-N method \program{CheSS}\footnote{See
@@ -367,7 +378,7 @@ Fortran.
   \program{CheSS}-suite and subsequently use:
 
 \begin{shellexample}
-  cmake [.....] -DWITH_CHESS=ON
+  cmake [.....] -DSIESTA_WITH_CHESS=ON
 \end{shellexample}
 
   \note This feature is experimental, and the developers are working
@@ -388,10 +399,11 @@ Fortran.
   \item[\href{https://github.com/awvwgk/simple-dftd3}{DFT-D3}]%
   \index{DFT-D3}%
   \index{External library!dft-d3}
+  \index{compile!cmake!-DSIESTA\_WITH\_DFTD3}
   %
   This library is required in order to add Grimme's D3 dispersion
   corrections to \siesta. It is compiled on the fly (controlled by
-  \program{-DWITH\_DFTD3=ON/OFF}) if the directories
+  \program{-DSIESTA\_WITH\_DFTD3=ON/OFF}) if the directories
   under \program{External/DFTD3} are populated (through the use of git
   submodules or otherwise).
 
