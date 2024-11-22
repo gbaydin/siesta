@@ -6,6 +6,19 @@ grouped under headings representing past (and upcoming) releases.
 
 # 5.2.X versions
 
+### 5.2.1 (YYYY-MM-DD) Bugfix release
+
+* improved documentation in many aspects
+
+* removed legacy build instructions for tbtrans
+
+* Fixed bug for parallel runs where a seg-fault would occur
+
+* Added the vdw_D3 energy to TranSiesta energy
+
+* Further removal of backspace calls in utilities
+
+
 ### 5.2.0 (2024-11-05) Feature release
 
 * Improve the performance of grid-related communications by using
