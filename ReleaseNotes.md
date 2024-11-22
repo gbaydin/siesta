@@ -4,6 +4,11 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+
+* enabled writing multiple Hamiltonians in a single HSX
+  file (required for later methods)
+
+
 # 5.2.X versions
 
 ### 5.2.1 (YYYY-MM-DD) Bugfix release
