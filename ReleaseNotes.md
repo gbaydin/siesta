@@ -18,6 +18,8 @@ grouped under headings representing past (and upcoming) releases.
 
 * Further removal of backspace calls in utilities
 
+* Reworked D3 periodicity guessing to rely on cell_periodic.
+  Now it should cover most cases.
 
 ### 5.2.0 (2024-11-05) Feature release
 

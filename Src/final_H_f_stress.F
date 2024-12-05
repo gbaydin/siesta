@@ -297,8 +297,9 @@
 
       if (want_dftd3_dispersion) then
          if (IOnode) then
-            call dftd3_energy_forces( na_u, xa, iza, isa, ucell,
-     &                            Evdw_d3, fal, stressl )
+            call dftd3_energy_forces( na_u, xa, iza, ucell,
+     &                                cell_periodic, Evdw_d3, fal,
+     &                                stressl )
          endif
 #ifdef MPI
          ! Global reduction of D3 energy terms
