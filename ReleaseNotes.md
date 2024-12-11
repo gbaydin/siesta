@@ -6,20 +6,21 @@ grouped under headings representing past (and upcoming) releases.
 
 # 5.2.X versions
 
-### 5.2.1 (YYYY-MM-DD) Bugfix release
+### 5.2.1 (2024-12-11) Bugfix release
 
-* improved documentation in many aspects
+* Fixed bug for parallel runs where a segmentation fault would occur.
 
-* removed legacy build instructions for tbtrans
-
-* Fixed bug for parallel runs where a seg-fault would occur
-
-* Added the vdw_D3 energy to TranSiesta energy
-
-* Further removal of backspace calls in utilities
+* Added the vdw_D3 energy to TranSiesta energy.
 
 * Reworked D3 periodicity guessing to rely on cell_periodic.
   Now it should cover most cases.
+
+* Further removal of backspace calls in utilities.
+
+* Removed legacy build instructions for tbtrans.
+
+* Improved documentation in many aspects.
+
 
 ### 5.2.0 (2024-11-05) Feature release
 
