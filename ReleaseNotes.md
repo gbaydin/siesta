@@ -7,6 +7,8 @@ grouped under headings representing past (and upcoming) releases.
 
 * enabled writing multiple Hamiltonians in a single HSX
   file (required for later methods)
+* enabled writing multiple density matrices in a single DM
+  file (required for later methods)
 
 
 # 5.2.X versions
