@@ -521,8 +521,10 @@ C     Initialise MPI and set processor number
       ! choice is rather arbitrary. If the system is large it is likely
       ! to have many states "close" to the Fermi level, and then the
       ! number of extra states should be higher. See below
+      ! Note that we need at least one more state in order for the
+      ! Fermi-level-determination routines to work
 
-      neigmin = neigmin + ceiling((temp / Kelvin) / 200._dp)
+      neigmin = neigmin + max(1, ceiling((temp / Kelvin) / 200._dp))
 
       ! Correct the number of calculated eigenstates
       if ( neigwanted < 0 ) then
@@ -603,12 +605,21 @@ C     Initialise MPI and set processor number
       ! as the ground-state solver
       if (isolve == SOLVE_DIAGON) call print_diag()
 
-      if ( diag_recognizes_neigwanted() ) then
-        if ( IONode .and. neigwanted /= no_u )
+      if ( diag_recognizes_neigwanted() .or. isolve == SOLVE_ELSI ) then
+         if ( IONode .and. neigwanted /= no_u )
      &      write(6,"(a,t53,'= ',i0,' / ',i0)")
      &      'diag: Number of calculated states [no_calc / no_u]',
      &      neigwanted, no_u
       else
+         if ( IONode .and. isolve == SOLVE_DIAGON .and.
+     $        neigwanted /= no_u) then
+            write(6,"(a)")
+     &      'diag: The diagonalization method chosen ' //
+     $      'cannot compute a reduced number ' //
+     $      'of eigenvectors.'
+            write(6,"(a,i0,a,i0)")
+     &           'diag: Resetting neigwanted ', neigwanted, ' to ', no_u
+         endif
         neigwanted = no_u
       end if
 
