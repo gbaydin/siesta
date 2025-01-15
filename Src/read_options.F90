@@ -1013,9 +1013,12 @@ subroutine read_options( na, ns, nspin )
 #endif
 
   ! Electronic temperature for Fermi Smearing ...
-  temp = fdf_get('ElectronicTemperature',1.9e-3_dp,'Ry')
-  if (ionode .and. isolve.eq.SOLVE_DIAGON) then
+  temp = fdf_get('ElectronicTemperature',300.0_dp*Kelvin,'Ry')
+  if (ionode .and. (isolve.eq.SOLVE_DIAGON .or. isolve.eq.SOLVE_ELSI)) then
      write(6,6) 'redata: Electronic Temperature',temp/Kelvin,' K'
+  endif
+  if (temp == 0.0 .and. isolve.eq.SOLVE_ELSI) then
+       call die('redata: ELSI needs a positive Electronic Temperature')
   endif
 
   if (cml_p) then
