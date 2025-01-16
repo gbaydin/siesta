@@ -4,9 +4,12 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
-* Bugfix: fixed ELSI not respecting "Number-of-Eigenstates" option.
 
 # 5.2.X versions
+
+* added documentation for TBT.k.File for completeness.
+
+* Bugfix: fixed ELSI not respecting "Number-of-Eigenstates" option.
 
 ### 5.2.1 (2024-12-11) Bugfix release
 
