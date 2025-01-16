@@ -5,6 +5,8 @@ regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
 
+* added documentation for TBT.k.File for completeness.
+
 * enabled writing multiple Hamiltonians in a single HSX
   file (required for later methods)
 * enabled writing multiple density matrices in a single DM
