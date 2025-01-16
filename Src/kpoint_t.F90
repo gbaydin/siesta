@@ -128,12 +128,12 @@ contains
   !! 2. kgrid.Cutoff
   !!    The k_cell is specified using a cutoff parameter and automatically
   !!    calculated.
-  !! 3. kgrid.file
+  !! 3. kgrid.File
   !!    The k-points are user-supplied. In this case the k-points *must*
   !!    be provided in units of the reciprocal lattice vectors (i.e. in ]-0.5 ; 0.5])
   subroutine kpoint_read(this, prefix, cell, trs, process_k_cell)
     use fdf
-    
+
     type(kpoint_t), intent(inout) :: this
     character(len=*), intent(in) :: prefix
     real(dp), intent(in) :: cell(3,3)
@@ -169,7 +169,6 @@ contains
     ! and/or non-collinear calculations
     this%trs = fdf_get("TimeReversalSymmetryForKpoints", (.not. spiral) .and. trs)
 
-
     call kpoint_fdf_name(prefix, 'kgrid.MonkhorstPack', name_fdf)
     if ( fdf_block(name_fdf, bfdf) ) then
 
@@ -192,18 +191,18 @@ contains
 
         if ( nvals == 1 ) then
           this%k_cell(i,i) = fdf_bintegers(pline,1)
-          
+
         else if ( nvals == 2 ) then
           this%k_cell(i,i) = fdf_bintegers(pline,1)
           this%k_displ(i) = mod(fdf_bvalues(pline,2), 1._dp)
-          
+
         else
           this%k_cell(1,i) = fdf_bintegers(pline,1)
           this%k_cell(2,i) = fdf_bintegers(pline,2)
           this%k_cell(3,i) = fdf_bintegers(pline,3)
-          
+
         end if
-        
+
       end do
 
       call fdf_bclose(bfdf)
@@ -221,12 +220,14 @@ contains
       if ( i /= 3 ) then
         call die('kpoint_read: ERROR in ' // trim(name_fdf) // ' list (have to have 3 numbers)')
       end if
-      
+
       ! Initialize MP
       this%k_cell = 0
       this%k_displ = 0._dp
+
+      ! Read in content from the list
       call fdf_list(name_fdf, i, this%k_cell(:, 1))
-      
+
       ! Re-arange the elements
       this%k_cell(2,2) = this%k_cell(2,1)
       this%k_cell(2,1) = 0
@@ -277,7 +278,7 @@ contains
 
     subroutine setup_mp()
       use m_find_kgrid, only: find_kgrid
-      
+
       if ( present(process_k_cell) ) then
         call process_k_cell(this%k_cell, this%k_displ)
       end if
@@ -286,9 +287,9 @@ contains
       call find_kgrid(cell, this%k_cell, this%k_displ, .true., &
           this%trs, &
           this%N, this%k, this%w, this%cutoff)
-      
+
     end subroutine setup_mp
-    
+
     subroutine setup_cutoff()
       use m_minvec, only : minvec
       use m_find_kgrid, only: find_kgrid
@@ -299,27 +300,27 @@ contains
 
       ! Find equivalent rounded unit-cell
       call minvec( cell, scmin, ctransf )
-      
+
       expansion_factor = 1
       do i = 1 , 3
-        
+
         vmod = sqrt( dot_product(scmin(:,i),scmin(:,i)) )
         factor = int(2.0_dp * cutoff / vmod) + 1
         expansion_factor = expansion_factor * factor
-        
+
         ! Generate actual supercell skeleton
         this%k_cell(:,i) = ctransf(:,i) * factor
-        
+
       end do
 
       ! Avoid confusing permutations, revert to identity
       if ( expansion_factor == 1 ) then
-        
+
         this%k_cell(:,:) = 0
         do i = 1, 3
           this%k_cell(i,i) = 1
         end do
-        
+
       end if
 
       if ( present(process_k_cell) ) then
@@ -330,7 +331,7 @@ contains
       call find_kgrid(cell,this%k_cell, this%k_displ, .false., &
           this%trs, &
           this%N, this%k, this%w, this%cutoff)
-      
+
     end subroutine setup_cutoff
 
     subroutine setup_file()
@@ -353,7 +354,7 @@ contains
       do i = 1, 3
         this%k_cell(i,i) = 1
       end do
-      
+
     end subroutine setup_gamma
 
   end subroutine kpoint_read
@@ -411,7 +412,7 @@ contains
       ! Read in the k-points
       wsum = 0._dp
       do ik = 1 , this%N
-        
+
         ! read current k-point
         read(iu,*,iostat=stat) ix, k(:), this%w(ik) ! see kpoint_write_file
         call kpoint_convert(rcell, k, this%k(:,ik), -2)
@@ -475,7 +476,7 @@ contains
     use siesta_cml
     use m_char, only: lcase
     use units, only: Ang
-    
+
     type(kpoint_t), intent(inout) :: this
     character(len=*), intent(in), optional :: prefix
     character(len=64) :: lcase_prefix
@@ -486,7 +487,7 @@ contains
 
     if ( present(prefix) ) then
       lcase_prefix = lcase(prefix)
-      
+
       call cmlStartPropertyList(xf=mainXML, title=trim(prefix)//".k-points", &
           dictRef="siesta:"//trim(lcase_prefix)//".kpoints")
       call cmlAddProperty(xf=mainXML, value=this%N, &
@@ -506,7 +507,7 @@ contains
         call cmlAddProperty(xf=mainXML, value=this%k_displ, &
             dictref='siesta:'//trim(lcase_prefix)//'.kdispl')
       end select
-           
+
     else
       call cmlStartPropertyList(xf=mainXML, title="k-points", &
           dictRef="siesta:kpoints")
@@ -532,7 +533,7 @@ contains
     call cmlEndPropertyList(mainXML)
 
   end subroutine kpoint_write_xml
-  
+
   !< Write to std-out the k-points and some information regarding the generation of the k-list
   !!
   !! The k-points are only written if `all` is `.true.`.
@@ -579,7 +580,7 @@ contains
     case ( K_METHOD_LIST )
       write(*,'(3a)')  'siesta: ', trim(name), 'points from user-defined list'
     end select
-    
+
   end subroutine kpoint_write_stdout
 
   !< Write to a file the k-point information
@@ -595,16 +596,16 @@ contains
 
     call io_assign( iu )
     open( iu, file=fname, form='formatted', status='unknown' )      
-    
+
     write(iu,'(i12)') this%N
     do ik = 1, this%N
       write(iu,'(i12,3(tr1,e13.6),tr3,e12.6)') ik, this%k(:,ik), this%w(ik)
     end do
-      
+
     call io_close( iu )
-    
+
   end subroutine kpoint_write_file
-  
+
   subroutine kpoint_fdf_name(prefix, suffix, name)
     character(len=*), intent(in) :: prefix, suffix
     character(len=256), intent(out) :: name
