@@ -988,7 +988,10 @@ currents may only be calculated in the selected device region.
 Brillouin zone. 
 
 \begin{fdfentry}{TBT.k}[list/block]<\nonvalue{kgrid\_Monkhorst\_Pack}>
-  
+  \fdfdepend{TBT.k.File}
+
+  If \fdf{TBT.k.File} is present, that will have precedence.
+
   Specify how to perform Brillouin zone integrations.
 
   This may be given as a list like this:
@@ -1165,6 +1168,20 @@ Brillouin zone.
 
   \end{fdfoptions}
   
+\end{fdfentry}
+
+\begin{fdfentry}{TBT.k.File}[string]<NONE>
+
+  If provided, it is a (relative) path to a file containing
+  $k$-points in the filename containing points in units of the
+  reciprocal lattice vectors. I.e. in the range of $]-1/2 ; 1/2]$.
+  See e.g. \fdf{TBT.k!list} for details, or see \fdf*{kgrid.File} in the \siesta\ manual
+  for more details about the exact file layout.
+
+  The only exception is that the weights need not sum to $1$ as is the case for \siesta.
+  This is because \tbtrans\ can do reduced Brillouin zone calculations. Hence,
+  be careful about what you pass.
+
 \end{fdfentry}
 
 
