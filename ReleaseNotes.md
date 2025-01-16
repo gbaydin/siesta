@@ -10,6 +10,8 @@ grouped under headings representing past (and upcoming) releases.
 * enabled writing multiple density matrices in a single DM
   file (required for later methods)
 
+* Bugfix: fixed ELSI not respecting "Number-of-Eigenstates" option.
+
 
 # 5.2.X versions
 
