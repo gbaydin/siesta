@@ -1082,6 +1082,13 @@ C Sanity checks on values
                   ls%shell(ind)%shell_being_polarized =>
      $                 polarized_shell_ptr
 
+                  if ( ls%shell(ind)%n <
+     &                 ls%shell(ind)%shell_being_polarized%n ) then
+                    ls%shell(ind)%n =
+     &                 ls%shell(ind)%shell_being_polarized%n
+                  endif
+
+
                   ! rc's, lambdas, etc, will remain as in s.
 
                   ! ... except that we honor any explicit charge-confinement settings

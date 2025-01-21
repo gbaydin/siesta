@@ -14,6 +14,8 @@ grouped under headings representing past (and upcoming) releases.
 
 * Bugfix: fixed ELSI not respecting "Number-of-Eigenstates" option.
 
+* Bugfix: Now the N of a polarization orbital is bumped if it's lower than the
+  one of the orbital generating it.
 
 # 5.2.X versions
 
