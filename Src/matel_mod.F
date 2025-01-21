@@ -67,7 +67,7 @@
       integer           :: num_kb  ! Number of different KB projectors
       integer           :: num_dftu ! Number of different DFT+U functions
       integer           :: num_va  ! Number of different Vna functions
-      integer           :: num_wannier_projs  ! Number of different Wannier trial orbitals
+      integer           :: total_num_wannier_projs = 0  ! Number of different Wannier trial orbitals
 
       !> k-space spherical-harmonic decomposition of registered
       !> functions and composite functions (such as x*Orb, y*KB, etc)
@@ -277,8 +277,17 @@
 
       ! Local Variables
       integer :: top_vna
-      
-      if (wannier_initialized) RETURN
+
+      ! Since there can be several manifolds with their
+      ! own wannier projectors, we re-create the table
+      ! each time, enlarging it
+
+      ! This variable is an accumulator
+      ! It is set to zero at the start of the program, at
+      ! declaration time
+      ! Should it be reset at some other time? **CLARIFY
+      total_num_wannier_projs  = total_num_wannier_projs +
+     $                              numproj
       
       call check_for_main_tables()
 
@@ -290,15 +299,18 @@
       ! Wannier trial functions, which are registered in the
       ! pool after every other function
 
-      num_wannier_projs = numproj ! set module variable
       top_vna = num_orb + num_kb + num_dftu + num_va
 
       call ylmk_val_wannier_projs%compute_spha(top_vna+1,
-     $                           top_vna+numproj, EVALUATE, 0)
+     $                           top_vna+total_num_wannier_projs,
+     $                           EVALUATE, 0)
 
       call tab_S_wann%init(MODE_S, ylmk_val_all, 1, num_orb,
-     $                     ylmk_val_wannier_projs, 1, numproj)
+     $                     ylmk_val_wannier_projs,
+     $                     1, total_num_wannier_projs)
 
+      ! This is not really used to avoid re-computation, since
+      ! we *do* recreate the table each time (see above)
       wannier_initialized = .true.
 
       ! Restore allocation defaults
@@ -465,8 +477,9 @@ C If |R12| > RCUT(IS1,IO1) + RCUT(IS2,IO2), returns exactly zero.
       integer :: top_vna
 
       top_vna = num_orb + num_kb + num_dftu + num_va
-      
-      res = ( ig > top_vna .and. ig <= (top_vna + num_wannier_projs))
+
+      res = ( ig > top_vna .and.
+     $        ig <= (top_vna + total_num_wannier_projs))
       end function is_wannier_proj
       
       end module matel_mod

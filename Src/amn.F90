@@ -420,7 +420,8 @@ subroutine amn( ispin, index_manifold )
     endif
 
     w90man%projectors_are_registered = .true.
-    !!!! (For modern branches: remember to initialize the matel tables)
+    ! (re)initialize the matel tables for orbital-wannier matrix elements
+    call init_matel_wannier( numproj )
   endif
   
 ! Find reciprocal unit cell vectors (without 2*pi factor)
@@ -614,7 +615,6 @@ Band_loop2:                                                             &
 !   all the bands...  In this way we will save the globalization of
 !   band data.
 !
-    call init_matel_wannier( numproj )
 #ifdef MPI
     do iproj = 1+Node, numproj, Nodes
 #else
