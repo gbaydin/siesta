@@ -20,13 +20,16 @@
       use m_wallclock,   only : wallclock
       use zmatrix,       only : lUseZmatrix, iofaZmat,
      &                          CartesianForce_to_ZmatForce
-      use atomlist,      only : iaorb, iphorb, amass, no_u, lasto
-      use atomlist,      only : indxuo, Qtot
+      use atomlist,      only : iaorb, iphorb, amass, no_l, no_u
+      use atomlist,      only : lasto, indxuo, Qtot
       use m_spin,        only : spin
       use m_fixed,       only : fixed
       use sparse_matrices
       use siesta_geom
 
+      use dm_charge_m, only: dm_charge
+
+      use option_charges_m, only: OPT_CHARGE_GEOMETRY
       USE siesta_options
       use units, only: amu, eV
       use m_stress
@@ -106,7 +109,11 @@
 
       call update_FreeE( Temp )
       call update_FreeEHarris( Temp )
-      call print_spin(qspin)
+      if ( option_charges%spin%run(OPT_CHARGE_GEOMETRY) ) then
+         call dm_charge(spin, no_l, numh, listhptr,
+     &               S, Dscf, qspin)
+         call print_spin(qspin)
+      end if
       
       if (cml_p) call cmlEndPropertyList( mainXML )
 
@@ -179,10 +186,13 @@
      .           listh, S, Dscf, isa, lasto, iaorb, iphorb,
      .           indxuo )
       endif
-      ! Call this unconditionally
-      call mulliken( mullipop, na_u, no_u, maxnh,
-     &               numh, listhptr, listh, S, Dscf, isa,
-     &               lasto, iaorb, iphorb )
+
+      if ( option_charges%mulliken%run(OPT_CHARGE_GEOMETRY) ) then
+         call mulliken( option_charges%mulliken%format, 
+     &                  na_u, no_u, maxnh,
+     &                  numh, listhptr, listh, S, Dscf, isa,
+     &                  lasto, iaorb, iphorb )
+      end if
 
       ! Also write TS charges
       if ( TSrun ) then

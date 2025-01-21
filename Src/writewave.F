@@ -460,7 +460,7 @@ C
 #ifdef MPI
       use parallelsubs, only : GetNodeOrbs
 #endif
-      use m_diag_option, only: Serial, ParallelOverK
+      use m_diag_option, only: Serial, ParallelOverK, print_diag
       use m_diag, only: diag_init
 
       implicit          none
@@ -569,6 +569,7 @@ c fixspin and qs are not used in diagk, since getD=.false. ...
       qs(1) = 0.0d0
       qs(2) = 0.0d0
 
+         call print_diag()
 C Handle parallel over K points option which is not allowed for here
       SaveParallelOverK = ParallelOverK
       if ( ParallelOverK ) then
@@ -581,7 +582,7 @@ C Handle parallel over K points option which is not allowed for here
         Serial = (Nodes == 1)
         call diag_init()
       end if
-
+         call print_diag()
 C Call appropriate diagonalization routine
 
       if ( spin%none .or. spin%Col ) then
@@ -604,6 +605,7 @@ C Call appropriate diagonalization routine
        endif
 
       elseif ( spin%NCol) then
+        call print_diag()
         if (gamma) then
           call diag2g( nuo, no, maxnh, maxnh, maxo, numh,
      .                 listhptr, listh, numh, listhptr, listh,
@@ -621,6 +623,7 @@ C Call appropriate diagonalization routine
      .                 nuotot, occtol, 1, nuotot )
         endif
       elseif ( spin%SO ) then
+        call print_diag()
         if (gamma) then
           call diag3g( nuo, no, maxnh, maxnh, maxo, numh,
      .                 listhptr, listh, numh, listhptr, listh,

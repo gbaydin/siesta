@@ -57,6 +57,8 @@
       character(len=60) :: restart_file
       logical :: found_restart, step_back
 
+      external :: die
+
 !------------------------------------------------------------------------- BEGIN
 #ifdef DEBUG
       call write_debug( '  PRE struct_init' )
@@ -79,6 +81,7 @@
       call re_alloc( va, 1, 3, 1, na_u, 'va', 'struct_init' )
 
       ! Options read here instead of in siesta_options
+      usesaveddata = fdf_get('UseSaveData',.false.)
       usesavexv = fdf_get('MD.UseSaveXV', usesaveddata)
       usesavezm = fdf_get('MD.UseSaveZM', usesaveddata)
       writic    = fdf_get('WriteCoorInitial', .true.)

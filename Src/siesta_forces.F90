@@ -67,7 +67,7 @@ contains
     use m_iodm_old,    only: write_spmatrix
 
     use atomlist,      only: no_u, lasto, Qtot
-    use m_dm_charge, only: dm_charge
+    use dm_charge_m, only: dm_charge
 
 #ifdef SIESTA__PEXSI
     use m_pexsi_solver,        only: pexsi_prevDmax
@@ -85,6 +85,9 @@ contains
     use fdf
 #ifdef SIESTA__PEXSI
     use m_pexsi, only: pexsi_finalize_scfloop
+#endif
+#ifdef SIESTA__ELSI
+    use m_elsi_interface, only: elsi_finalize_scfloop
 #endif
     use m_check_walltime
 
@@ -135,7 +138,7 @@ contains
     logical               :: time_is_up
     character(len=40)     :: tmp_str
 
-    real(dp) :: Qcur
+    real(dp) :: Qcur(spin%Grid)
 #ifdef NCDF_4
     type(dictionary_t) :: d_sav
 #endif
@@ -150,11 +153,11 @@ contains
 #endif
 
     call timer('geom_init', 1)
-
-#ifdef SIESTA__PEXSI
+    
+#if defined (SIESTA__PEXSI) || defined (SIESTA__ELSI)
     ! Broadcast relevant things for program logic
     ! These were set in read_options, called only by "SIESTA_workers".
-    call broadcast(nscf, comm=true_MPI_Comm_World)
+    call broadcast(nscf, comm=mpi_comm_dft)
 #endif
 
     if ( SIESTA_worker )  then
@@ -278,7 +281,8 @@ contains
             call get_H_from_file()
           else
             ! first iscf call
-            call setup_hamiltonian( 1 )
+            ! signal this is a *pre-step*
+            call setup_hamiltonian( 0 )
           end if
         end if
 
@@ -296,7 +300,7 @@ contains
       !
       ! -- At the change to a TranSiesta GF run the variable "first_scf"
       !    is implicitly reset to "true".
-      
+
       ! Start of SCF loop
       iscf = 0
       do while ( iscf < nscf )
@@ -361,9 +365,9 @@ contains
 
              call setup_hamiltonian( iscf )
              call compute_max_diff(Hold, H, dHmax)
-             
+                          
              call compute_DM( iscf )
-             
+
              call compute_max_diff(Dold, Dscf, dDmax)
              if ( converge_EDM ) &
                   call compute_max_diff(Eold, Escf, dEmax)
@@ -372,11 +376,15 @@ contains
 
           ! Calculate current charge based on the density matrix
           call dm_charge(spin, DM_2D, S_1D, Qcur)
-          dQ = Qcur - Qtot
+          if ( spin%Grid > 1 ) then
+             Qcur(1) = Qcur(1) + Qcur(2)
+          end if
+          dQ = Qcur(1) - Qtot
           call compute_energies( iscf )
           if ( mix_charge ) then
              call compute_charge_diff( drhog )
           end if
+
 
           ! Note: For DM and H convergence checks. At this point:
           ! If mixing the DM:
@@ -551,9 +559,9 @@ contains
           
        end if
 
-#ifdef SIESTA__PEXSI
-       call broadcast(iscf, comm=true_MPI_Comm_World)
-       call broadcast(SCFconverged, comm=true_MPI_Comm_World)
+#if defined (SIESTA__PEXSI) || defined (SIESTA__ELSI)
+       call broadcast(iscf, comm=mpi_comm_dft)
+       call broadcast(SCFconverged, comm=mpi_comm_dft)
 #endif
 
        ! Exit if converged
@@ -570,8 +578,8 @@ contains
     ! Clean up the charge correction object
     call ts_dq%delete()
 
-    if ( .not. SIESTA_worker ) return
-
+    if ( SIESTA_worker ) then
+!===
     call end_of_cycle_save_operations(SCFconverged)
 
     if ( .not. SCFconverged ) then
@@ -617,11 +625,18 @@ contains
     ! Clean-up here to limit memory usage
     call mixers_scf_history_init( )
     
+!===
+    endif  ! Siesta_Worker
+
     ! End of standard SCF loop.
     ! Do one more pass to compute forces and stresses
     
     ! Note that this call will no longer overwrite H while computing the
     ! final energies, forces and stresses...
+
+    ! If we want to preserve the "Siesta_Worker" subset implementation for ELSI,
+    ! this block needs to be executed by everybody
+    ! as it contains a call to the ELSI interface to get the EDM
     
     if ( fdf_get("compute-forces",.true.) ) then
        call post_scf_work( istep, iscf , SCFconverged )
@@ -629,6 +644,15 @@ contains
        if (ionode) call memory_snapshot("after post_scf_work")
 #endif
     end if
+
+#ifdef SIESTA__ELSI
+    ! Recall that there could be an extra call after the scf loop to get the EDM
+    if ( isolve == SOLVE_ELSI ) then
+       call elsi_finalize_scfloop()
+    end if
+#endif
+
+    if (.not. Siesta_Worker) RETURN
     
     ! ... so H at this point is the latest generator of the DM, except
     ! if mixing H beyond self-consistency or terminating the scf loop

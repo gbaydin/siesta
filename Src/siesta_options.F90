@@ -10,6 +10,7 @@ MODULE siesta_options
 #ifdef SIESTA__FLOOK
   use flook, only : luaState
 #endif
+  use option_charges_m, only: option_charges_t
 
   implicit none
   
@@ -144,8 +145,6 @@ MODULE siesta_options
 
   logical :: atmonly       ! Set up pseudoatom information only?
   logical :: harrisfun     ! Use Harris functional?
-  logical :: muldeb        ! Write Mulliken populations at every SCF step?
-  logical :: spndeb        ! Write spin-polarization information at every SCF step?
   logical :: orbmoms       ! Write orbital moments?
   logical :: split_sr_so   ! Cosmetic: split full lj NL energies into SR and SO parts
 
@@ -173,10 +172,6 @@ MODULE siesta_options
   logical :: GeometryMustConverge ! Do we *have to* converge the relaxation?
   logical :: want_domain_decomposition ! Use domain decomposition for orbitals 
   logical :: want_spatial_decomposition ! Use spatial decomposition for orbitals
-  logical :: hirshpop        ! Perform Hirshfeld population analysis?
-  logical :: voropop         ! Perform Voronoi population analysis?
-  logical :: partial_charges_at_every_geometry
-  logical :: partial_charges_at_every_scf_step
   logical :: monitor_forces_in_scf ! Compute forces and stresses at every step
 
   logical :: minim_calc_eigenvalues ! Use diagonalization at the end of each MD step to find eigenvalues for OMM
@@ -216,7 +211,6 @@ MODULE siesta_options
   integer :: DM_history_depth ! Number of previous density matrices used in extrapolation and reuse
   integer :: maxsav        ! Number of previous density matrices used in Pulay mixing
   integer :: broyden_maxit ! Max. iterations in Broyden geometry relaxation
-  integer :: mullipop      ! Option for Mulliken population level of detail
   integer :: ncgmax        ! Max. number of conjugate gradient steps in order-N minim.
   integer :: nkick         ! Period between 'kick' steps in SCF iteration
   integer :: nmove         ! Number of geometry iterations
@@ -265,7 +259,11 @@ MODULE siesta_options
   integer,  parameter :: SOLVE_PEXSI  = 4
   integer,  parameter :: MATRIX_WRITE = 5
   integer,  parameter :: SOLVE_CHESS  = 6
+  integer,  parameter :: SOLVE_ELSI   = 7
   integer,  parameter :: SOLVE_DUMMY  = 10
+
+  ! Charge output options
+  type(option_charges_t) :: option_charges
   
 #ifdef SIESTA__FLOOK
   ! LUA-handle

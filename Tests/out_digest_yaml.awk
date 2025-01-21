@@ -19,12 +19,6 @@ BEGIN{
     print "%YAML 1.2"; print "---";
     print ""; print "unsorted:"
 }
-/k-grid: Cutoff / {kgrid_cut = $6}
-# New outputs use a different string for this. Note that they may also contain
-# a prefix, so the number of columns in these lines varies, and we need to
-# identify the numerical value by counting columns starting from the last one.
-/: k-cutoff \(effective\)/ {kgrid_cut = $(NF-1)}
-/PDOS k-cutoff \(effective\)/ {kgrid_cut = $(NF-1)}
 #
 # basic geometry
 #
@@ -58,8 +52,8 @@ BEGIN{
 #
 # polarization
 #
-/Along the lattice vectors / {printf "  %-20s [%20.6f,%20.6f,%20.6f]\n", "Pol-latt:", $6, $7, $8}
-/Along cartesian / {printf "  %-20s [%20.6f,%20.6f,%20.6f]\n", "Pol-cart:", $5, $6, $7}
+/Along the lattice vectors / { haspoll=1; pollatt1=$6; pollat2=$7; pollat3=$8 }
+/Along cartesian / { haspolc=1; polcart1=$6; polcart2=$7; polcart3=$8}
 #
 # optical
 #
@@ -95,17 +89,19 @@ END{
     print "forces:"
     printf "  %-20s %20.6f\n", "Res_force:", Res_force
     printf "  %-20s %20.6f\n", "Max_force:", Max_force
+
     if (spin)  print "spin:"
     if (spin) printf "  %-20s %20.6f\n", "Spin_pol:", Spin_pol
     if (mulliken) print "mulliken:"
     if (mulliken) printf "  %-20s %20.6f\n", "Qtot:", Qtot
     if (optical) print "optical:"
     if (optical) printf "  %-20s %20.6f\n", "f_sum_rule:", f_sum_rule
-    print "kgrid:"
-    printf "  %-20s %20.6f\n", "kgrid_cut:", kgrid_cut
-    printf "  %-20s %20.6f\n", "kgrid_cut_pdos:", kgrid_cut_pdos
+
     print "geometry:"
     printf "  %-20s [%10.6f,%10.6f,%10.6f]\n", "Cellvec:", cellvx, cellvy, cellvz
     printf "  %-20s [%10.4f,%10.4f,%10.4f]\n", "Cellang:", cellaa, cellab, cellac
     printf "  %-20s [%10.2f,%10.2f,%10.2f,%10.2f,%10.2f,%10.2f]\n", "Stress:", stress1, stress2, stress3, stress4, stress5, stress6
+
+    if (haspoll) printf "  %-20s [%20.6f,%20.6f,%20.6f]\n", "Pol-latt:", pollat1, pollat2, pollat3
+    if (haspolc) printf "  %-20s [%20.6f,%20.6f,%20.6f]\n", "Pol-cart:", polcar1, polcar2, polcar3
 }

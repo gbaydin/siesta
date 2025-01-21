@@ -1,4 +1,3 @@
-
 # Define the root folder of flook
 set(FLOOK_ROOT "$ENV{FLOOK_ROOT}" CACHE FILEPATH "flook installation path")
 
@@ -53,6 +52,20 @@ macro(flook_add_dependencies)
   target_link_libraries(flook::flook INTERFACE ${_flook_lib_readline})
   message(CHECK_PASS "Found library [readline]: ${_flook_lib_readline}")
 
+  # If the environment variable LUA_DIR is defined, flook will not compile
+  # lua, and will not include it in libflookall. Therefore, we need to
+  # explicitly include it.
+  if(DEFINED ENV{LUA_DIR})
+    message(CHECK_START "Searching for library [lua]")
+    find_library(_flook_lib_lua lua
+      DOC "Searching for lua library (dependency on flook)"
+      REQUIRED
+      PATHS ENV LUA_DIR
+      PATH_SUFFIXES lib lib64
+    )
+    target_link_libraries(flook::flook INTERFACE ${_flook_lib_lua})
+    message(CHECK_PASS "Found library [lua]: ${_flook_lib_lua}")
+  endif()
 endmacro()
 
 
@@ -132,7 +145,7 @@ endif()
 
 configure_file(
   setup.make.in
-  ${CMAKE_CURRENT_BINARY_DIR}/setup.make
+  "${CMAKE_CURRENT_BINARY_DIR}/setup.make"
   @ONLY
   )
 
@@ -162,11 +175,11 @@ else()
 
     message(WARNING
       "flook: Trying to download the sources directly from:"
-      "  ${url_default}"
-      "If this is not possible (no access to internet) then please define the"
-      "environment variable FLOOK_PACKAGE pointing to a flook tarball with the sources."
-      "The easiest solution would be to check-out the submodule with the following command:"
-      "  cd <siesta-top-directory>"
+      "  ${url_default} "
+      "If this is not possible (no access to internet) then please define the "
+      "environment variable FLOOK_PACKAGE pointing to a flook tarball with the sources. "
+      "The easiest solution would be to check-out the submodule with the following commands:\n"
+      "  cd <siesta-top-directory>\n"
       "  git submodule update --init External/Lua-Engine/flook"
       )
 endif()
@@ -183,6 +196,7 @@ ExternalProject_Add(flook
  URL "${url}"
  UPDATE_DISCONNECTED true
  ##CONFIGURE_HANDLED_BY_BUILD true
+ DOWNLOAD_EXTRACT_TIMESTAMP TRUE
  CONFIGURE_COMMAND ""
  BUILD_COMMAND ${MAKE_EXECUTABLE} -j liball
  ## We avoid installing until we know how to specify the prefix...

@@ -102,7 +102,7 @@ list(POP_BACK CMAKE_MESSAGE_INDENT)
 
 
 ### CHECK ScaLAPACK
-if(NOT WITH_MPI)
+if(NOT SIESTA_WITH_MPI)
   return()
 endif()
 

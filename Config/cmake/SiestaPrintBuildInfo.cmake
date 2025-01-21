@@ -9,6 +9,8 @@ set(_pi_section_package "|")
 set(_pi_section_delims "+" "*" "O" "@")
 # create an empty list to deal with nested sections
 set(_pi_section_headers)
+  
+set(_mode "STATUS")
 
 # Global function for siesta_printing stuff
 # When using the SIESTA_FIND_PACKAGE option it tells the printer
@@ -25,8 +27,9 @@ function(siesta_print_feature_info)
     TARGETS)
   cmake_parse_arguments(_pi "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
+
   # add an empty line
-  message(NOTICE "")
+  message(${_mode} "")
 
   if( NOT DEFINED _pi_NAME )
     message(FATAL_ERROR "NAME argument to print_feature_info is required")
@@ -38,6 +41,17 @@ function(siesta_print_feature_info)
       set(_pi_TARGETS "${_pi_NAME}::${_pi_NAME}")
     endif()
   endif()
+
+  set(targets_exist TRUE)
+  foreach(tgt ${_pi_TARGETS})
+    if(NOT TARGET ${tgt})
+      set(targets_exist FALSE)
+      message(DEBUG "Target ${tgt} does not exist")
+    else()
+      message(DEBUG "Target ${tgt} exists")
+    endif()
+  endforeach()
+
   
   set(_pi_used "${_pi_REQUIRED}")
   set(_pi_available "${_pi_REQUIRED}")
@@ -45,7 +59,13 @@ function(siesta_print_feature_info)
     set(_pi_used ${${_pi_OPTION}})
   endif()
   if(DEFINED _pi_FOUND)
-    set(_pi_available ${${_pi_FOUND}})
+    if( ${_pi_FOUND} OR ${targets_exist})
+      # Bypass the case where the user did FOUND TRUE
+      # instead of FOUND SIESTA_WITH_?
+      set(_pi_available TRUE)
+    else()
+      set(_pi_available ${${_pi_FOUND}})
+    endif()
     if(NOT DEFINED _pi_OPTION)
       set(_pi_used "${_pi_available}")
     endif()
@@ -63,21 +83,21 @@ function(siesta_print_feature_info)
   # Add the header print-out
   if(DEFINED _pi_HEADER)
     foreach(line IN LISTS _pi_HEADER)
-      message(NOTICE "${line}")
+      message(${_mode} "${line}")
     endforeach()
   endif()
-  list(APPEND CMAKE_MESSAGE_INDENT "  ")
+  list(APPEND CMAKE_MESSAGE_INDENT " ")
 
   if( _pi_used )
     if( _pi_REQUIRED )
-      message(NOTICE "Required feature (cannot be disabled)")
-    else()
-      message(NOTICE "Feature is turned ON and controlled by '${_pi_OPTION}'")
+      message(${_mode} "Required feature (cannot be disabled)")
+    elseif(NOT "${_pi_OPTION}" STREQUAL "")
+      message(${_mode} "Feature is turned ON and controlled by '${_pi_OPTION}'")
     endif()
   elseif( _pi_available )
-    message(NOTICE "Feature is turned OFF but can be turned ON (controlled by '${_pi_OPTION}')")
+    message(${_mode} "Feature is turned OFF but can be turned ON (controlled by '${_pi_OPTION}')")
   else()
-    message(NOTICE "Feature is turned OFF and requires additional information to be available")
+    message(${_mode} "Feature is turned OFF and requires additional information to be available")
   endif()
 
 
@@ -101,33 +121,33 @@ function(siesta_print_feature_info)
   # Print out information if on
   if(DEFINED _pi_MSG)
     foreach(line IN LISTS _pi_MSG)
-      message(NOTICE "${line}")
+      message(${_mode} "${line}")
     endforeach()
   endif()
 
   if( ${_pi_used} )
     if(DEFINED _pi_MSGON)
       foreach(line IN LISTS _pi_MSGON)
-        message(NOTICE "${line}")
+        message(${_mode} "${line}")
       endforeach()
     endif()
   elseif(DEFINED _pi_MSGOFF)
     foreach(line IN LISTS _pi_MSGOFF)
-      message(NOTICE "${line}")
+      message(${_mode} "${line}")
     endforeach()
   endif()
 
 
   if(DEFINED _pi_DEPENDENCIES)
-    message(NOTICE "The following dependencies are required to use this feature:")
+    message(${_mode} "The following dependencies are required to use this feature:")
     foreach(dep IN LISTS _pi_DEPENDENCIES)
-      message(NOTICE " - ${dep}")
+      message(${_mode} " - ${dep}")
     endforeach()
   endif()
   if(DEFINED _pi_OPTIONAL_DEPENDENCIES)
-    message(NOTICE "The following dependencies are optional when using this feature:")
+    message(${_mode} "The following dependencies are optional when using this feature:")
     foreach(dep IN LISTS _pi_OPTIONAL_DEPENDENCIES)
-      message(NOTICE " - ${dep}")
+      message(${_mode} " - ${dep}")
     endforeach()
   endif()
 
@@ -141,25 +161,37 @@ function(siesta_print_feature_info)
       )
   endif()
 
+  macro(create_post_header header)
+    macro(post_header)
+      list(POP_BACK CMAKE_MESSAGE_INDENT _tmp_not_used)
+      message(${_mode} "${header}")
+      list(APPEND CMAKE_MESSAGE_INDENT ${_tmp_not_used})
+      macro(post_header)
+      endmacro()
+    endmacro()
+  endmacro()
+
   if(DEFINED _pi_VARIABLES)
 
     if( ${_pi_used} )
 
       # We have enabled the feature, so the user has supplied enough information
-      message(NOTICE "Variables used to enable feature:")
-      list(APPEND CMAKE_MESSAGE_INDENT "  - ")
+      create_post_header("Variables used to enable feature:")
+      list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
         if(NOT "${${var}}" STREQUAL "")
-          message(NOTICE "${var}=${${var}}")
+          post_header()
+          message(${_mode} "${var}=${${var}}")
         endif()
       endforeach()
       list(POP_BACK CMAKE_MESSAGE_INDENT)
       
-      message(NOTICE "Empty or undefined variables (only useful for developers!):")
-      list(APPEND CMAKE_MESSAGE_INDENT "  - ")
+      create_post_header("Empty or undefined variables (only useful for developers!):")
+      list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
         if("${${var}}" STREQUAL "")
-          message(NOTICE "${var}")
+          post_header()
+          message(${_mode} "${var}")
         endif()
       endforeach()
       list(POP_BACK CMAKE_MESSAGE_INDENT)
@@ -167,20 +199,22 @@ function(siesta_print_feature_info)
     else( ${_pi_used} )
       
       # We have not enabled the feature, so the user may have some missing information
-      message(NOTICE "Variables used but the feature is NOT enabled still:")
-      list(APPEND CMAKE_MESSAGE_INDENT "  - ")
+      create_post_header("Variables used but the feature is NOT enabled still:")
+      list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
         if(NOT "${${var}}" STREQUAL "")
-          message(NOTICE "${var}=${${var}}")
+          post_header()
+          message(${_mode} "${var}=${${var}}")
         endif()
       endforeach()
       list(POP_BACK CMAKE_MESSAGE_INDENT)
-      
-      message(NOTICE "Empty or undefined variables (possibly some are needed to enable the feature):")
-      list(APPEND CMAKE_MESSAGE_INDENT "  - ")
+
+      create_post_header("Empty or undefined variables (possibly some are needed to enable the feature):")
+      list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
         if("${${var}}" STREQUAL "")
-          message(NOTICE "${var}")
+          post_header()
+          message(${_mode} "${var}")
         endif()
       endforeach()
       list(POP_BACK CMAKE_MESSAGE_INDENT)
@@ -189,8 +223,17 @@ function(siesta_print_feature_info)
 
   endif()
 
+  macro(_print_property_list)
+    foreach(prop IN LISTS ${ARGV})
+      get_target_property(out "${_target}" ${prop})
+      if(NOT "${out}" STREQUAL "out-NOTFOUND")
+        message(DEBUG "${prop}=${out}")
+      endif()
+    endforeach()
+  endmacro()
+
   if(DEFINED _pi_TARGETS)
-    message(DEBUG "Defined targets")
+    message(DEBUG "Defined targets:")
 
     function(_print_target _target _printed_targets)
 
@@ -200,31 +243,61 @@ function(siesta_print_feature_info)
       if("${_target}" IN_LIST "${_printed_targets}")
         return()
       endif()
+
       list(APPEND "${_printed_targets}" "${_target}")
       # we need to propagate it up
       set(${_printed_targets} "${${_printed_targets}}" PARENT_SCOPE)
 
-      message(DEBUG "- ${_target} information:")
-      list(APPEND CMAKE_MESSAGE_INDENT " * ")
+      message(DEBUG " - [${_target}]")
+      list(APPEND CMAKE_MESSAGE_INDENT "  * ")
 
       # Get the type to check which variables are available
+      set(_props
+        NAME
+        TYPE
+        VERSION
+        )
+      _print_property_list(_props)
+
       get_target_property(type ${_target} TYPE)
-      message(DEBUG "TYPE=${type}")
 
       # global properties
       set(_props
+          ALIAS_GLOBAL
+          ALIASED_TARGET
+          C_EXTENSIONS
+          C_STANDARD
+          COMPILE_DEFINITIONS
+          COMPILE_FLAGS
+          CXX_EXTENSIONS
+          CXX_MODULE_DIRS
+          CXX_STANDARD
+          Fortran_MODULE_DIRECTORY
           IMPORTED
           IMPORTED_GLOBAL
           IMPORTED_LIBNAME
+          IMPORTED_LINK_INTERFACE_LIBRARIES
+          INCLUDE_DIRECTORIES
+          INTERFACE_COMPILE_DEFINITIONS
+          INTERFACE_LINK_DEPENDS
+          INTERFACE_LINK_DIRECTORIES
+          INTERFACE_LINK_LIBRARIES
+          INTERFACE_LINK_LIBRARIES_DIRECT
+          INTERFACE_LINK_OPTIONS
+          INTERFACE_POSITION_INDEPENDENT_CODE
+          INTERFACE_SOURCES
+          INTERPROCEDURAL_OPTIMIZATION
+          INSTALL_RPATH
+          INSTALL_RPATH_USE_LINK_PATH
+          LINK_INTERFACE_LIBRARIES
+          LINK_LIBRARIES
+          POSITION_INDEPENDENT_CODE
         )
       if("${type}" STREQUAL "INTERFACE_LIBRARY")
 
         # interface library properties
         get_target_property(_interface_libraries ${_target} INTERFACE_LINK_LIBRARIES)
         list(APPEND _props
-          INTERFACE_COMPILE_DEFINITIONS
-          INTERFACE_LINK_DIRECTORIES
-          INTERFACE_LINK_LIBRARIES
           )
 
       else()
@@ -233,30 +306,21 @@ function(siesta_print_feature_info)
         get_target_property(_interface_libraries ${_target} LINK_INTERFACE_LIBRARIES)
         list(APPEND _props
           BINARY_DIR
-          C_STANDARD
-          COMPILE_DEFINITIONS
-          CXX_EXTENSIONS
-          CXX_MODULE_DIRS
-          CXX_STANDARD
-          Fortran_MODULE_DIRECTORY
+          EXCLUDE_FROM_ALL
+          IMPORTED_LIBNAME
           IMPORTED_LINK_DEPENDENT_LIBRARIES
           IMPORTED_LINK_INTERFACE_LIBRARIES
           IMPORTED_LOCATION
-          INCLUDE_DIRECTORIES
+          IMPORTED_OBJECTS
           LINK_DEPENDS
-          LINK_INTERFACE_LIBRARIES
-          LINK_LIBRARIES
-          VERSION
+          LINK_OPTIONS
+          OUTPUT_NAME
           )
 
       endif()
 
-      foreach(prop IN LISTS _props)
-        get_target_property(out "${_target}" ${prop})
-        if(NOT "${out}" STREQUAL "out-NOTFOUND")
-          message(DEBUG "${prop}=${out}")
-        endif()
-      endforeach()
+      list(SORT _props)
+      _print_property_list(_props)
 
       # prepare next target (nested)
       list(POP_BACK CMAKE_MESSAGE_INDENT)
@@ -282,7 +346,7 @@ function(siesta_print_feature_info)
 
   if(DEFINED _pi_FOOTER)
     foreach(line IN LISTS _pi_FOOTER)
-      message(NOTICE "${line}")
+      message(${_mode} "${line}")
     endforeach()
   endif()
 
@@ -290,6 +354,10 @@ function(siesta_print_feature_info)
   list(POP_BACK CMAKE_MESSAGE_INDENT)
 
   siesta_print_section_line("-" 0 "" ${_pi_width})
+  
+  # add an empty line
+  message(${_mode} "")
+
 endfunction()
 
 # Section handlers
@@ -303,7 +371,7 @@ function(siesta_print_section_line delim delim_pre_count msg delim_total_count)
   # Calculate POST
   math(EXPR delim_post_count "${delim_total_count} - ${msg_length} - ${delim_pre_count}")
   string(REPEAT "${delim}" ${delim_post_count} delim_post)
-  message(NOTICE "${delim_pre}${msg}${delim_post}")
+  message(${_mode} "${delim_pre}${msg}${delim_post}")
 endfunction()
 
 
@@ -314,9 +382,11 @@ macro(siesta_print_start_section _pi_msg)
 
   # Append the section msg to the headers
   list(APPEND _pi_section_headers "${_pi_msg}")
+  
+  # add an empty line
+  message(${_mode} "")
 
   # Print new section
-  message(NOTICE "")
   siesta_print_section_line("${_pi_section_delim}" 4 " ${_pi_msg} >>> " ${_pi_width})
 
   list(APPEND CMAKE_MESSAGE_INDENT "${_pi_section_delim} ")
@@ -324,7 +394,6 @@ endmacro()
 
 macro(siesta_print_end_section)
   # new line, and then header
-  message(NOTICE "")
   list(POP_BACK CMAKE_MESSAGE_INDENT)
 
   # create the final section line
@@ -343,9 +412,11 @@ endmacro()
 
 
 
-message(NOTICE "")
-message(NOTICE
-  "Printing out information related to the build about to proceed.\n"
+message(${_mode} "")
+message(${_mode}
+  "Printing out information related to the build about to proceed. "
+)
+message(${_mode}
   "Please carefully go through the following lines to assert that the "
   "options are as expected, some default fall-backs may disable features "
   "depending on how variables are passed."
@@ -353,22 +424,50 @@ message(NOTICE
 
 siesta_print_start_section("Compiler information")
 
+foreach(c IN ITEMS Fortran C CXX)
+  if( CMAKE_${c}_COMPILER )
+    siesta_print_feature_info(
+      NAME "Compiler ${c}"
+      MSGON
+        "Using '${CMAKE_BUILD_TYPE}' build type"
+      VARIABLES
+        CMAKE_${c}_COMPILER_ID
+        CMAKE_${c}_COMPILER_VERSION
+        CMAKE_${c}_COMPILER
+        CMAKE_${c}_FLAGS
+        CMAKE_${c}_FLAGS_RELEASE
+        CMAKE_${c}_FLAGS_DEBUG
+        CMAKE_${c}_FLAGS_MINSIZEREL
+        CMAKE_${c}_FLAGS_CHECK
+        CMAKE_${c}_FLAGS_RELWITHDEBINFO
+
+      REQUIRED
+     )
+ endif()
+endforeach()
+
 siesta_print_feature_info(
-  NAME Compiler 
+  NAME "Linking/building"
   MSGON
-    "Using '${CMAKE_BUILD_TYPE}' build type"
+    "How libraries and executables are linked"
   VARIABLES
-    CMAKE_Fortran_COMPILER_ID
-    CMAKE_Fortran_COMPILER_VERSION
-    CMAKE_Fortran_COMPILER
-    CMAKE_Fortran_FLAGS
-    CMAKE_Fortran_FLAGS_RELEASE
-    CMAKE_Fortran_FLAGS_DEBUG
-    CMAKE_Fortran_FLAGS_MINSIZEREL
-    CMAKE_Fortran_FLAGS_CHECK
-    CMAKE_Fortran_FLAGS_RELWITHDEBINFO
+  CMAKE_EXE_LINKER_FLAGS_INIT
+  CMAKE_EXE_LINKER_FLAGS
+  CMAKE_BUILD_WITH_INSTALL_RPATH
+  CMAKE_INSTALL_RPATH
+  CMAKE_INSTALL_RPATH_USE_LINK_PATH
+  CMAKE_LIBRARY_PATH_FLAG
+  CMAKE_LINK_LIBRARY_FILE_FLAG
+  CMAKE_LINK_LIBRARY_FLAG
+  CMAKE_MODULE_LINKER_FLAGS
+  CMAKE_POSITION_INDEPENDENT_CODE
+  CMAKE_SHARED_LINKER_FLAGS
+  CMAKE_STATIC_LINKER_FLAGS
+  CMAKE_LINK_DEPENDS_NO_SHARED
+
   REQUIRED
- )
+  )
+
 siesta_print_end_section()
 
 siesta_print_start_section("Parallel")
@@ -379,15 +478,17 @@ siesta_print_feature_info(
     "Can be used for extremely large systems to reduce memory requirements"
     "at the cost of some overhead since only some parts of the code is parallelized with OpenMP"
   MSGON
-    "Carefully analyze your typicals runs for whether this makes sense (performance wise)"
+    "Carefully analyze your typical runs for whether this makes sense (performance wise)"
     "It might be that the overhead of using OpenMP is very high in which case it should not be used."
     "Users are encouraged to have both a non-OpenMP AND an OpenMP executable to easily switch on a case-by-case"
-  OPTION WITH_OPENMP
+  VARIABLES
+    SIESTA_EXECUTABLE_SUFFIX
+  OPTION SIESTA_WITH_OPENMP
   )
 
 siesta_print_feature_info(
   NAME MPI
-  OPTION WITH_MPI
+  OPTION SIESTA_WITH_MPI
   FOUND MPI_Fortran_FOUND
   MSGOFF "Parallel support is highly advised to allow scalable and faster calculations"
   DEPENDENCIES "ScaLAPACK"
@@ -442,7 +543,7 @@ siesta_print_start_section("Parallel")
 
 siesta_print_feature_info(
   NAME ScaLAPACK
-  OPTION WITH_MPI
+  OPTION SIESTA_WITH_MPI
   FOUND SCALAPACK_FOUND
   DEPENDENCIES "MPI"
   VARIABLES
@@ -458,7 +559,7 @@ siesta_print_feature_info(
 
 siesta_print_feature_info(
   NAME ELPA
-  OPTION WITH_ELPA
+  OPTION SIESTA_WITH_ELPA
   FOUND ELPA_FOUND
   MSGOFF
     "ELPA provides a significant speedup for diagonalizations, users are "
@@ -467,6 +568,11 @@ siesta_print_feature_info(
     "ELPA support is controlled in fdf via:"
     "  Diag.Algorithm ELPA-2stage|ELPA-1stage # former is preferred"
   VARIABLES
+    SIESTA_HAS_ELPA_THROUGH_ELSI
+    SIESTA_ELPA_HAS_GPU_SUPPORT
+    SIESTA_ELPA_GPU_STRING
+    SIESTA_ELPA_REAL_GPU_KERNEL
+    SIESTA_ELPA_COMPLEX_GPU_KERNEL
     ELPA_LIBDIR
     ELPA_LIBRARIES
     ELPA_LINK_LIBRARIES
@@ -475,6 +581,28 @@ siesta_print_feature_info(
     ELPA_FCFLAGS
   DEPENDENCIES "MPI" "ScaLAPACK"
   TARGETS Elpa::elpa
+  )
+
+siesta_print_feature_info(
+  NAME ELSI
+  OPTION SIESTA_WITH_ELSI
+  FOUND ELSI_FOUND
+  MSGOFF
+    "ELSI provides a common interface to various solvers,"
+    "including ELPA and PEXSI. Compiled on-the-fly by default."
+  MSGON
+    "ELSI support is controlled in fdf via:"
+    "  solution-method ELSI"
+    "  elsi-solver [ELPA, PEXSI, NTPoly, OMM]"
+  VARIABLES
+    ELSI_ELPA_HAS_GPU_SUPPORT
+    ELSI_HAS_EXTERNAL_ELPA
+    ELSI_HAS_PEXSI
+    ELSI_ELPA_GPU_STRING
+    ELSI_ELPA_REAL_GPU_KERNEL
+    ELSI_ELPA_COMPLEX_GPU_KERNEL
+  DEPENDENCIES "MPI" "ScaLAPACK"
+  TARGETS elsi::elsi
   )
 
 siesta_print_end_section()
@@ -548,7 +676,7 @@ siesta_print_feature_info(
     LIBXC_F90_LINK_LIBRARIES
     LIBXC_F90_INCLUDEDIR
     LIBXC_F90_INCLUDE_DIRS
-  OPTION WITH_LIBXC
+  OPTION SIESTA_WITH_LIBXC
   FOUND LIBXC_Fortran_FOUND
   TARGETS Libxc::xc Libxc::xc_Fortran
   )
@@ -570,7 +698,7 @@ siesta_print_feature_info(
     NetCDF_Fortran_INCLUDE_DIR
     NetCDF_Fortran_INCLUDE_DIRS
 
-  OPTION WITH_NETCDF
+  OPTION SIESTA_WITH_NETCDF
   FOUND NetCDF_FOUND 
   )
 
@@ -590,13 +718,33 @@ siesta_print_feature_info(
     FLOOK_LINK_LIBRARIES
     FLOOK_INCLUDE_DIRS
     FLOOK_SOURCE_DIR # if a submodule or fetch
-  OPTION WITH_FLOOK
+  OPTION SIESTA_WITH_FLOOK
   FOUND FLOOK_FOUND
   )
 
 siesta_print_feature_info(
+  NAME pexsi
+  MSGON "The native PEXSI interface can be requested by"
+  "  Solution.Method PEXSI"
+  VARIABLES
+    PEXSI_ROOT
+    PEXSI_LINK_LIBRARIES
+    PEXSI_INCLUDE_DIRS
+  OPTION SIESTA_WITH_PEXSI
+  FOUND PEXSI_FOUND
+  TARGETS ${PROJECT_NAME}::pexsi
+  )
+
+siesta_print_feature_info(
+  NAME wannier90
+  MSGON "The on-the-fly wrapper interface to wannier90"
+  OPTION SIESTA_WITH_WANNIER90
+  TARGETS wrapper-wannier90::wrapper-wannier90
+  )
+
+siesta_print_feature_info(
   NAME DFTD3
-  OPTION WITH_DFTD3
+  OPTION SIESTA_WITH_DFTD3
   MSGOFF
     "Adding support for DFT-D3 can improve force descriptions"
     "using simple but heuristically determined corrections to forces"
@@ -609,16 +757,40 @@ siesta_print_feature_info(
   NAME FFTW
   MSGON
     "Only the STM/ol-stm utility will currently benefit from FFTW"
-  OPTION WITH_FFTW
+  OPTION SIESTA_WITH_FFTW
   FOUND FFTW_DOUBLE_LIB_FOUND
   )
 
 
 siesta_print_end_section()
 
+siesta_print_start_section("Siesta specific options")
+
+siesta_print_feature_info(
+  NAME Suffixes
+  MSGON
+    "Handling the suffixes of the executables and libraries"
+  VARIABLES
+    SIESTA_SUFFIX
+    SIESTA_EXECUTABLE_SUFFIX
+    SIESTA_SHARED_LIBRARY_SUFFIX
+    SIESTA_STATIC_LIBRARY_SUFFIX
+  REQUIRED
+  )
+
+siesta_print_feature_info(
+  NAME Kinds
+  MSGON
+    "Cross-compiling and specification for kinds"
+  VARIABLES
+    SIESTA_INTEGER_KINDS
+    SIESTA_REAL_KINDS
+  REQUIRED
+  )
+
+siesta_print_end_section()
 
 # Empty line
-message(NOTICE "")
-message(NOTICE "Done with build information")
-message(NOTICE "")
+message(${_mode} "Done with build information")
+message(${_mode} "")
 

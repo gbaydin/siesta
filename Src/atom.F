@@ -16,7 +16,7 @@
       module atom
 
       use precision, only: dp
-      use sys,       only: die
+      use sys,       only: die, message
       use atmparams
       use interpolation, only: spline  ! set spline interpolation
       use interpolation, only: polint  ! polynomial interpolation
@@ -63,7 +63,7 @@
         logical :: split_tail_norm
         logical :: fix_split_table
         logical :: new_split_code
-        
+
 !! --------
         character(len=1)     :: sym(0:4) = (/ 's','p','d','f','g' /)
         character(len=20)    :: global_label
@@ -1844,6 +1844,7 @@ C
 
         spp%there_is_core = .true.
 
+        Rcore=0.0_dp
         nrcore=0
         chcore(1)=0.d0
         do ir=nrval,2,-1
@@ -5421,22 +5422,35 @@ C
                  EXIT
               endif
            enddo
-!!          nsm_valence = nsemic(l)+1 -(cnfigtb(l,nsemic(l)+1,is)-config(l))
 
           if (nsm_valence < 0) then
             ! Possible error in input of 'n' quantum number
-             write(6,'(/,a)') 'WARNING: ------'
-             write(6,'(a,i1,a)') 'atm_pop: For l=',l,
-     $            " I cannot find a PAO with the valence 'n':"
-             write(6,'(a,i2)') 'atm_pop: ' //
-     $            'GS n quantum number: ', config(l)
-             write(6,'(a,8i2)') 'atm_pop: ' //
-     $            'PAOs quantum numbers: ',  cnfigtb(l,1:nsemic(l)+1,is)
-             write(6,'(a,/)') '---------------'
-             if (qatm(l) > 0.0_dp) then
-                ! Shell is occupied in the ground state
-                call die('atm_pop: No PAO for shell occupied in GS')
-             endif
+            write(6,'(/,a)') 'WARNING: ------'
+            write(6,'(a,a)') 'atm_pop: Possible issue in PAO.Basis'
+     $           // ' for species ' // trim(basp%label) // ':'
+            write(6,'(2a,i1,2a)') 'atm_pop: Expected to find a PAO ',
+     &      'for the ', config(l), sym(l), ' shell.'
+            write(6,'(2a)', advance='no') 'atm_pop: Only found ',
+     &      'PAO(s) for the shells:'
+            do i = 1, nsemic(l)+1
+              write(6,'(tr1,i1,a)', advance='no') cnfigtb(l,i,is),
+     &        sym(l)
+            end do
+            if (qatm(l) > 0.0_dp) then
+               ! Shell is occupied in the ground state
+               write(6,'(/,a)') 'The missing orbital is occupied.'
+               call die('atm_pop: No PAO for shell occupied in GS')
+            else
+            write(6,'(/,a)')
+     $           'atm_pop: The missing PAO is not occupied in the GS,'
+            write(6,'(a)') 'atm_pop: ' //
+     $          'but there might be a loss of variational freedom'
+            endif
+            write(6,'(a,/)') '---------------'
+            ! Assign a virtual slot to the missing PAO with n=n(GS valence)
+            nsm_valence = nsemic(l) + 2
+            call message("WARNING",
+     $           "Possible missing PAO for unoccupied valence shell")
           endif
 
           if (nsm_valence.gt.nsemx) then
@@ -5451,10 +5465,14 @@ C
              ! This is incomplete. It might be that the shell
              ! was not among those used in the generation of the pseudopotential
              ! Then, it will be artificially occupied.
-             if (cnfigtb(l,nsm,is) .lt. cnfigtb(l,nsm_valence,is)) then
-                if (.not. semic) then
-                   write(6,'(/,a)') 'WARNING: PAO with n<n_valence,' //
-     $                  ' without semicore in PS'
+
+             if (cnfigtb(l,nsm,is) .lt. config(l)) then
+                if (basp%nsemic_shells(l) == 0) then
+                   write(6,'(/,a,i1,a)') 'ERROR: PAO ',
+     $                  cnfigtb(l,nsm,is), sym(l) //
+     $                  ' with n<n_valence' //
+     $                  ' should not be in PAO.Basis'
+                   call die("Wrong semicore state in PAO.Basis")
                 endif
                 qPAO(l,nsm)=2*(2*l+1)
              endif
@@ -5594,8 +5612,13 @@ C
         ! pseudopotential was generated) See 'atm_pop' code.
         eps=0.4
         if (abs(chval-zval).gt.eps) then
-           write(6,"(a)")
-     $          "You might have an extra low-lying basis orbital"
+           if (chval < zval) then
+              write(6,"(a)")
+     $             "You might be missing a low-lying (semicore) PAO"
+           else
+              write(6,"(a)")
+     $             "You might have an extra low-lying basis orbital"
+           endif
            call die("Total charge in occupied basis " //
      $              "states different from valence charge")
         endif
@@ -7548,7 +7571,7 @@ c    .              ,'        # scaleFactor(izeta=1,Nzeta)'
        split_table_raw(2) = split_table_raw(3)
        split_table_raw(1) = split_table_raw(2)
        split_table_raw(nrc) = split_table_raw(nrc-1)
-       
+
        if (fix_split_table) then
           jr = nrc - 20         ! heuristic
           rmin = rofi(jr)
@@ -7723,7 +7746,7 @@ c    .              ,'        # scaleFactor(izeta=1,Nzeta)'
       subroutine set_split_valence_options()
 
       logical :: old_defaults
-      
+
       old_defaults = fdf_boolean('PAO.SplitValence.Legacy',.false.)
 
       if (old_defaults) then
@@ -7739,7 +7762,7 @@ c    .              ,'        # scaleFactor(izeta=1,Nzeta)'
       else
          split_tail_norm=fdf_boolean('PAO.SplitTailNorm',.true.)
          if (split_tail_norm) write(6,"(a)") 'Using PAO.SplitTailNorm'
-         ! 
+         !
          ! Even if we do not use SplitTailNorm, set these options now
          fix_split_table= .true.
          new_split_code = .true.

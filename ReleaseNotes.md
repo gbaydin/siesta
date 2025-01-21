@@ -4,10 +4,181 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+
+* added documentation for TBT.k.File for completeness.
+
+* enabled writing multiple Hamiltonians in a single HSX
+  file (required for later methods)
+* enabled writing multiple density matrices in a single DM
+  file (required for later methods)
+
+* Bugfix: fixed ELSI not respecting "Number-of-Eigenstates" option.
+
+
+# 5.2.X versions
+
+### 5.2.1 (2024-12-11) Bugfix release
+
+* Fixed bug for parallel runs where a segmentation fault would occur.
+
+* Added the vdw_D3 energy to TranSiesta energy.
+
+* Reworked D3 periodicity guessing to rely on cell_periodic.
+  Now it should cover most cases.
+
+* Further removal of backspace calls in utilities.
+
+* Removed legacy build instructions for tbtrans.
+
+* Improved documentation in many aspects.
+
+
+### 5.2.0 (2024-11-05) Feature release
+
+* Improve the performance of grid-related communications by using
+  asynchronous techniques (by Rogeli Grima, BSC). The BSC
+  modifications have been made compatible with the variable-nsm
+  redistribution scheme by Federico Pedron, who also added documentation.
+  Also, replace the algorithm for pre-computation of the communication
+  pattern for the redistribution of orbital-based matrices from
+  block-cyclic to grid-based for better scalability.
+
+* New on-the-fly compilation of ELSI with automatic handling of its
+  dependencies.
+
+* Interface to the ELSI library of solvers, in "DM mode" (i.e.,
+  calling directly the integrated solvers that take H and S and return
+  DM and the EDM). Support for collinear spin and k-point sampling is
+  available (in fully parallel mode). The non-collinear spin case is
+  not yet supported.
+
+* Streamlined atomic charge output: now Mulliken, Voronoi and Hirshfeld
+  charges exhibit the same behaviour across different parts of the code,
+  with the possibility of printing any of the three during, before or after the
+  SCF cycle. In this regard, new options are available for atomic charge
+  printing.
+
+* Prettified atomic charge output, while also making it easier to post-process.
+
+* Added new toolchain to fix Intel LLVM-based compilations (ifx).
+
+* Added -Monline option for NVHPC compilations.
+
+* Added profiling support for NVTX.
+
+* Bumped DFT-D3 version to avoid issues with Cray compilers.
+
+* Added workaround on flook interface for Cray compilers.
+
+* Fixed total energy output in MD.nc output.
+
+* Fixed ioeig being called from all nodes, thus producing an I/O bottleneck.
+
+* Fixed a bug introduced in 5.0 that prevented the printing of the TDEIG file.
+
+* Removed references to k-cutoff in test suite.
+
+* Removed m_hs_matrix, which was never used.
+
+* Modularized manual to use in tandem with the Siesta Docs webpage.
+
+* Added thread-count to times file.
+
+* Expanded information offered in the build info.
+
+* Denchar now prints dummy atom for compatibility with VMD and XCrysden.
+
+
 # 5.0.X versions
 
+### 5.0.2 (2024-10-29) Bugfix Release
 
-### Changes
+* Improvements to the handling of the GPU set-string and kernel names for ELPA.
+
+* Fixed bug in pressure annealing scaling factor which resulted in incorrect
+  behaviour of the method, as presented in
+  https://gitlab.com/siesta-project/siesta/-/issues/30.
+
+* Fixed the version generation script to print proper version numbers.
+
+* Fixed missing rcore initialization in atom.F.
+
+* Improved documentation for GF file options.
+
+* Bumped libgridxc version to 2.0.2 to prevent issues with VdW functionals.
+
+### 5.0.1 (2024-06-25) Bugfix Release
+
+* Further improvements to the cmake infrastructure:
+  * Enabled compatibility with shared projects (Note that building SIESTA as a
+    shared library is not compatible with FLOOK yet).
+  * Enabled manual integer and real kind especification for MPI interfaces.
+  * Fixed libhsx name (previously "liblibhsx").
+  * Fixed Scalapack/MPI priorities, now CMake will not look for Scalapack if a
+    serial compilation was asked for.
+
+* Added detection of missing valence PAO:
+  * When users fail to provide a valence orbital in the PAO.Basis block that
+    should be occupied, SIESTA will print an error.
+  * If the shell is empty, SIESTA will print a warning and populate the existing
+    orbitals accordingly.
+  * This also includes checks for the presence of semicore states that might be
+    required by the pseudopotential.
+
+* Fixed the fallback mechanism for polarization orbital generation when extra
+  semicore states are present ("pol_ptr not associated" error).
+
+* Further fixes for CODATA standardization in Wannier-related routines.
+
+* Added clarifications on Spin magnetic moment definition and units.
+
+* Added further clarifications on backwards compatibility for basis set
+  generation defaults.
+
+* Fixed TSHS version determination errors with certain compilers.
+
+* Increased robustness for ION file read, without relying on iostat to see
+  if some piece of information is present in the file.
+
+* Fixed SiestaAsSubroutine examples and updated test scripts.
+
+* Removed E_bs debug printing.
+
+* Fixed involuntary printing of the output EPSIMG file.
+
+### 5.0.0 (2024-05-18) Feature Release
+
+* Use new, prefixed, names for the CMake options and variables, e.g.
+  SIESTA_WITH_MPI instead of WITH_MPI.  Old-style variables
+  **are not accepted** by default.
+
+* Enabled custom linker flags:
+
+    SIESTA_LINKER_FLAGS_PRE
+    SIESTA_LINKER_FLAGS_POST
+    SIESTA_LINKER_FLAGS (same as the above flag)
+
+  These may be used to pass additional flags to the linker stage of the
+  binaries (currently required for Metis and MUMPS support).
+
+  They can be used together with a new scheme that wraps the definition
+  of targets and their dependencies.
+
+  Some target names are now prefixed with SIESTA_, and some other variables
+  are also prefixed.
+
+  Improvements in CMake messages and summary information.
+
+* Corrected an issue where the XV files were not read when only UseSaveData
+  was set, #361
+
+* Correct an issue that resulted in slightly inaccurate Mulliken
+  overlap populations.
+
+* Bring more up-to-date the interface to the CheSS library (experimental).
+
+* Add support for profiling with the NVTX tools by nVidia. The calls
+  are overloaded on the timing interface.
 
 * Updated the native PEXSI interface to use new (post 1.2.0) routine names.
   A custom interface file allows using both standalone PEXSI (>= 2.0) and ELSI
@@ -16,6 +187,8 @@ grouped under headings representing past (and upcoming) releases.
 * fixed serial writing/reading of NetCDF files, basically all .grid.nc files
   in spin calculations was stored wrong, only affecting serial compilations.
   Fixes #310
+
+* fixed denchar bug for non-allocated arrays, #321
 
 ## 5.0.0-beta1 (2023-09-29) Beta Feature Release
 
@@ -49,7 +222,7 @@ grouped under headings representing past (and upcoming) releases.
 
 * Bring the stand-alone PEXSI interface up to date with versions 2.X of the PEXSI library.
 
-* Removed legacy makefile-based building system. CMake can be used for configuration and building.
+* Removed legacy makefile-based building system. CMake (>=3.20) can be used for configuration and building.
 
 * New "wrapper-library" interface to Wannier90, allowing Siesta to drive Wannier90 on-the-fly
   instead of using the customary workflow of preparing the inputs, running Wannier90, and re-running

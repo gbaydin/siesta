@@ -23,7 +23,6 @@ set(sources
  m_tbt_trik.F90
  m_tbtrans.F90
  m_verbosity.f90
- simple-version.F90
  sorted_search.F90
  tbt_end.F90
  tbt_init.F90
@@ -41,7 +40,7 @@ list(
   ${top_srcdir}/basic_func.inc
   ${top_srcdir}/basic_type.inc
   ${top_srcdir}/bloch_unfold.F90
-   ${top_srcdir}/broadcast_fdf_struct.F90
+  ${top_srcdir}/broadcast_fdf_struct.F90
   ${top_srcdir}/byte_count.F90
   ${top_srcdir}/cellsubs.f
   ${top_srcdir}/class_Data1D.F90
@@ -58,6 +57,7 @@ list(
   ${top_srcdir}/class_TriMat.F90
   ${top_srcdir}/class_TriMat.T90
   ${top_srcdir}/cli_m.f90
+  ${PROJECT_BINARY_DIR}/Src/configured_values_m.F90
   ${top_srcdir}/create_Sparsity_SC.F90
   ${top_srcdir}/create_Sparsity_Union.F90
   ${top_srcdir}/cross.f
@@ -151,6 +151,7 @@ list(
   ${top_srcdir}/reclat.f
   ${top_srcdir}/runinfo_m.F90
   ${top_srcdir}/siesta_geom.F90
+  ${top_srcdir}/siesta_version_info.F90
   ${top_srcdir}/sorting.f
   ${top_srcdir}/spin_subs.F90
   ${top_srcdir}/timer.F90
@@ -160,52 +161,96 @@ list(
 )
 
 
-add_executable(tbtrans ${sources})
-
-configure_file(
-  version-info-template.inc
-  ${CMAKE_CURRENT_BINARY_DIR}/generated/version-info.inc
-  @ONLY
+siesta_add_executable(${PROJECT_NAME}.tbtrans
+    ${sources}
+  NAMESPACE_TARGET tbtrans
   )
-
-target_include_directories(
-  tbtrans
-  PRIVATE
-    ${CMAKE_CURRENT_BINARY_DIR}/generated
-  )
-
-target_compile_definitions(
-  tbtrans
-  PRIVATE
-  TBTRANS # Notify about TBTRANS
-  $<$<BOOL:${WITH_MPI}>:MPI>
-  $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
-  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
-  $<$<BOOL:${WITH_NETCDF}>:CDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF_4>
-  $<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
-)
-
 target_link_libraries(
-  tbtrans
+  ${PROJECT_NAME}.tbtrans
   PRIVATE
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   libfdf::libfdf
-  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
-  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
-  $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
-  ${PROJECT_NAME}-libfdict     # Even if not using NCDF
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
-  $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
-  $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>
+  ${PROJECT_NAME}.libfdict     # Even if not using NCDF
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
+  $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA}>:elsi::elsi>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
 )
 
-
-install(
-  TARGETS tbtrans 
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+# Ensure the version specification can find the auto-generated file
+target_include_directories(
+  ${PROJECT_NAME}.tbtrans
+  PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}
   )
 
+target_compile_definitions(
+  ${PROJECT_NAME}.tbtrans
+  PRIVATE
+  TBTRANS # Notify about TBTRANS
+  $<$<BOOL:${SIESTA_WITH_MPI}>:MPI>
+  $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF NCDF_4>
+  $<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
+)
+
+if( CMAKE_Fortran_COMPILER_ID MATCHES NVHPC )
+
+  set_property(
+    SOURCE
+    ${top_srcdir}/m_ts_electrode.F90
+    APPEND PROPERTY COMPILE_OPTIONS
+    "-Mnoinline"
+  )
+endif()
+
+
+# Create string with line breaks and continuations in order to not exceed
+# the maximum line length (132 characters) of Fortran 2003.
+# There is not check that the maximum number of continuation lines
+# (255 in Fortran 2003) is not exceeded.
+siesta_conda_fix(Fortran_FLAGS_CURRENT)
+siesta_get_multiline(LENGTH 128
+  Fortran_FLAGS_CURRENT
+  OUTPUT Fortran_FLAGS_CURRENT_multiline
+  )
+
+# This isn't used since it may contain generator
+# expressions, and the multiline method can cut it
+# at bad positions.
+get_target_property(
+  Fortran_PPFLAGS_CURRENT
+  ${PROJECT_NAME}.tbtrans
+  COMPILE_DEFINITIONS
+  )
+
+siesta_conda_fix(Fortran_PPFLAGS_CURRENT)
+siesta_get_multiline(LENGTH 128
+  Fortran_PPFLAGS_CURRENT
+  OUTPUT Fortran_PPFLAGS_CURRENT_multiline
+  )
+
+# Create version file with the version string implemented
+# TODO this will only be generated at cmake generation, i.e.
+#  git pull | cmake --build_build -- siesta-siesta
+# will not regenerate the version information.
+configure_file(
+  "${PROJECT_SOURCE_DIR}/Src/version-info-template.inc"
+  version-info.inc
+  @ONLY
+  )
+
+
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.tbtrans
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

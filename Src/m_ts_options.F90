@@ -1139,7 +1139,7 @@ contains
     end if
 
     if ( ts_tidx < 1 .and. len_trim(Hartree_fname) == 0 .and. IsVolt ) then
-       write(*,'(a)') 'Hartree potiental correction is the box solution &
+       write(*,'(a)') 'Hartree potential correction is the box solution &
             &which is not advised. Please supply your own Poisson solution.'
     end if
 

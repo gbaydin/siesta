@@ -1,4 +1,5 @@
-cmake_minimum_required(VERSION 3.17)
+cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
+
 
 # CMAKE_MODULE_PATH is locally searched for *.cmake files
 # before CMAKE_PREFIX_PATH.
@@ -12,6 +13,8 @@ list(APPEND
   )
 
 # Define project details
+# Add [siesta] to the output
+list(APPEND CMAKE_MESSAGE_CONTEXT siesta)
 project(
   SIESTA
   LANGUAGES Fortran C
@@ -21,35 +24,134 @@ project(
 
 set(SIESTA_AUTHOR  "Siesta group")
 set(SIESTA_LICENSE "GPLv3")
-
-# Include Siesta specific utility functions
-include(SiestaUtils)
-siesta_util_ensure_out_of_source_build()
-
-# Compiler flags
-include(SiestaFlags)
-
-# -- Options ----------------------------------------
-option(WITH_GRID_SP "Use single-precision for grid magnitudes" FALSE)
-
-option(BUILD_DOCS "Create Doxygen-based documentation (WIP)" FALSE)
-option(WITH_PEXSI "Use the PEXSI library (direct interface)" FALSE)
-option(WITH_WANNIER90 "Use the wannier90 interface" FALSE)
-
-set(WITH_UNIT_CONVENTION
-  "CODATA2018"
-  CACHE STRING
-  "Decide which units ${PROJECT_NAME} should be compiled with [original,legacy,codata2018]"
-  )
+#-----
 
 # Follow GNU conventions for installing directories
 # This will use the bin/ include/ etc. folder structure
 include(GNUInstallDirs)
 
+# Include Siesta specific utility functions
+include(SiestaUtils)
+include(SiestaConda)
+siesta_util_ensure_out_of_source_build()
+
+if(PROJECT_IS_TOP_LEVEL)
+  if(SIESTA_ALLOW_LEGACY_OPTION_NAMES) # Please try to avoid this
+    include(SiestaEnableLegacyOptions)
+  else()
+    include(SiestaBlockLegacyOptions)
+  endif()
+else()
+  message(STATUS "*** Siesta is being configured as a subproject***")
+  message(STATUS "CMAKE_SOURCE_DIR: ${CMAKE_SOURCE_DIR}")
+  message(STATUS "PROJECT_SOURCE_DIR: ${PROJECT_SOURCE_DIR}")
+  include(SiestaBlockLegacyOptions)
+endif()
+
+# Compiler flags
+include(SiestaFlags)
+
+# -- Options ----------------------------------------
+
+# This is just to have the user choose how to do the build
+# generally they don't need to be touched, but it can be useful
+# when siesta is used as a submodule.
+option(SIESTA_TESTS "Siesta: Build test-suite" ${PROJECT_IS_TOP_LEVEL})
+option(BUILD_SHARED_LIBS "Siesta: Build using shared libraries" FALSE)
+option(SIESTA_SHARED_LIBS "Siesta: Build as a shared library" "${BUILD_SHARED_LIBS}")
+if( SIESTA_SHARED_LIBS )
+  include(CheckPIESupported)
+  check_pie_supported()
+  message(STATUS "Enabling position independent code")
+  # Ensure BUILD_SHARED_LIBS is set
+  set(BUILD_SHARED_LIBS ON CACHE BOOL "Building shared libs" FORCE)
+elseif( BUILD_SHARED_LIBS )
+  set(BUILD_SHARED_LIBS OFF CACHE BOOL "Building shared libs" FORCE)
+endif()
+
+
+option(SIESTA_INSTALL "Siesta: Install project" ${PROJECT_IS_TOP_LEVEL})
+
+# this should be advanced, as it is primarily useful for users of Siesta as a
+# sub-project.
+mark_as_advanced(BUILD_SHARED_LIBS)
+mark_as_advanced(SIESTA_INSTALL SIESTA_TESTS SIESTA_SHARED_LIBS)
+
+option(SIESTA_WITH_GRID_SP "Siesta: Use single-precision for grid magnitudes" FALSE)
+
+option(SIESTA_BUILD_DOCS "Siesta: Create Doxygen-based documentation (WIP)" FALSE)
+option(SIESTA_WITH_PEXSI "Siesta: Use the PEXSI library (direct interface)" FALSE)
+option(SIESTA_WITH_WANNIER90 "Siesta: Use the wannier90 interface" FALSE)
+option(SIESTA_WITH_CHESS "Siesta: Use the CheSS linear-scaling library from BigDFT" FALSE)
+
+# If SIESTA_WITH_UNIT_CONVENTION is set as a normal variable by a
+# super-project, the normal variable will take precedence in
+# principle, but versions of CMake older than 3.21 will *remove* the
+# normal variable when executing the set(...CACHE...) statement...  So
+# this must be wrapped
+
+if(PROJECT_IS_TOP_LEVEL)
+ # Command-line options take precedence over this, since the 'force' option is not
+ # given, for obvious reasons
+ set(SIESTA_WITH_UNIT_CONVENTION "CODATA2018"
+   CACHE STRING
+   "Decide which units ${PROJECT_NAME} should be compiled with [original,legacy,codata2018]"
+   )
+ # Define the available options for cmake-gui
+ set_property(CACHE SIESTA_WITH_UNIT_CONVENTION
+   PROPERTY STRINGS
+   "original" "legacy" "CODATA2018"
+ )
+# Do not make this public
+ mark_as_advanced(SIESTA_WITH_UNIT_CONVENTION)
+
+else()
+ if (NOT DEFINED SIESTA_WITH_UNIT_CONVENTION)
+  set(SIESTA_WITH_UNIT_CONVENTION "CODATA2018")
+ endif()
+endif()
+
+# ------------------------------------------------
+
+
 # Use Pkg-Config if available
 # Many of our sub-inclusions requires this one, so we will catch errors here
 # To not confuse users!
 find_package(PkgConfig REQUIRED)
+
+
+# -- Version information
+message(CHECK_START "Checking Siesta version")
+list(APPEND CMAKE_MESSAGE_INDENT "  ")
+
+# Before searching for any versions, we create the required version files
+# that can be used to track version information
+execute_process(COMMAND sh "${PROJECT_SOURCE_DIR}/Tools/version_generate.sh"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+  OUTPUT_VARIABLE SIESTA_VERSION
+  RESULT_VARIABLE VERSION_RESULT
+  ERROR_VARIABLE VERSION_STDERR)
+
+# fix omission from vgen which sometimes has a newline
+string(REGEX REPLACE "\n" " " SIESTA_VERSION "${SIESTA_VERSION}")
+string(STRIP "${SIESTA_VERSION}" SIESTA_VERSION)
+message(STATUS "SIESTA_VERSION: ${SIESTA_VERSION} (err=${VERSION_RESULT})")
+# Pretty print the error content
+if(VERSION_RESULT EQUAL 2)
+  set(tmp CHECK_FAIL)
+  set(tmp_msg "not found")
+elseif(VERSION_RESULT EQUAL 3)
+  set(tmp CHECK_PASS)
+  set(tmp_msg "found development version")
+else()
+  set(tmp CHECK_PASS)
+  set(tmp_msg "found release version")
+endif()
+
+message(STATUS "${VERSION_STDERR}")
+list(POP_BACK CMAKE_MESSAGE_INDENT)
+message(${tmp} "${tmp_msg}")
+
 
 # Look for blas, if needed, it is not required if LAPACK ships BLAS
 find_package(CustomBlas)
@@ -62,26 +164,31 @@ if(NOT TARGET MPI::MPI_Fortran)
  find_package(MPI OPTIONAL_COMPONENTS Fortran C)
 endif()
 
+# AG: Scalapack-related logic should perhaps be updated
+
 if(MPI_Fortran_FOUND)
-  find_package(CustomScalapack)
-  if( NOT SCALAPACK_FOUND )
-    message(WARNING
-      "MPI is found, but ScaLAPACK library cannot be found (or compiled against).\n"
-      "If parallel support is required please supply the ScaLAPACK library with appropriate "
-      "flags:\n"
-      " -DSCALAPACK_LIBRARY=<lib>")
-    set(MPI_Fortran_FOUND FALSE)
+  if (NOT DEFINED SIESTA_WITH_MPI)
+    find_package(CustomScalapack)
+    if( NOT SCALAPACK_FOUND )
+      message(WARNING
+        "MPI is found, but ScaLAPACK library cannot be found (or compiled against).\n"
+        "If parallel support is required please supply the ScaLAPACK library with appropriate "
+        "flags:\n"
+        " -DSCALAPACK_LIBRARY=<lib>")
+      set(MPI_Fortran_FOUND FALSE)
+    endif()
+  elseif( SIESTA_WITH_MPI )
+    find_package(CustomScalapack)
   endif()
 endif()
 
-option(WITH_MPI "Build Siesta with MPI support" ${MPI_Fortran_FOUND})
-if( WITH_MPI )
-
+option(SIESTA_WITH_MPI "Build Siesta with MPI support" ${MPI_Fortran_FOUND})
+if( SIESTA_WITH_MPI )
   if(NOT MPI_Fortran_FOUND)
     message(WARNING
       "MPI could not be found by CMake"
       "Try setting MPI_Fortran_COMPILER to an MPI wrapper, or the MPI_HOME env variable"
-      "If unsuccessful, set -DWITH_MPI=OFF")
+      "If unsuccessful, set -DSIESTA_WITH_MPI=OFF")
     message(FATAL_ERROR "MPI was requested, but could not be found by CMake")
   endif()
   if( NOT SCALAPACK_FOUND )
@@ -89,12 +196,13 @@ if( WITH_MPI )
       "ScaLAPACK could not be found by CMake"
       "Try adding SCALAPACK_LIBRARIES with appropriate flags"
       "If ScaLAPACK is not present MPI needs to be turned off:\n"
-      "  -DWITH_MPI=OFF"
+      "  -DSIESTA_WITH_MPI=OFF"
       )
     message(FATAL_ERROR "MPI was requested, but ScaLAPACK could not be found by CMake")
   endif()
 
 endif()
+option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" ${SIESTA_WITH_MPI})
 
 # Now we can check for linear algebra stuff
 include(SiestaCheckLinalg)
@@ -105,8 +213,8 @@ include(SiestaCheckLinalgFeatures)
 # overhead. We should also, for consistency check whether the LAPACK
 # and/or BLAS libraries support OpenMP in some form.
 # There is little gain when using OpenMP and BLAS libraries are not threaded.
-option(WITH_OPENMP "Build with OpenMP support (very few utilities will benefit)" FALSE)
-if( WITH_OPENMP )
+option(SIESTA_WITH_OPENMP "Build with OpenMP support (very few utilities will benefit)" FALSE)
+if( SIESTA_WITH_OPENMP )
 
   if(NOT TARGET OpenMP::OpenMP_Fortran)
     find_package(OpenMP COMPONENTS Fortran C)
@@ -116,16 +224,15 @@ if( WITH_OPENMP )
       if(NOT OpenMP_Fortran_HAVE_OMPLIB_MODULE)
         message(ERROR_FATAL "OpenMP does not have the 'omp_lib' module used by Siesta OpenMP")
       endif()
-      
+
     else()
       message(ERROR_FATAL "OpenMP support requested but could not find any OpenMP flags")
     endif()
   endif()
-  
+
 endif()
 
-
-# First, a fault check for case-sensitive arguments
+# NETCDF -- First, a fault check for case-sensitive arguments
 # Instead of relying on multiple variants, we should just
 # kill the build.
 # The problem is that NetCDF *may* require additional
@@ -146,22 +253,19 @@ foreach(name IN ITEMS "PATH" "ROOT")
     message(FATAL_ERROR "Wrong case-notation of NetCDF search variables.")
   endif()
 endforeach()
+
 find_package(NetCDF 4.0.0 COMPONENTS Fortran C)
 
+message(DEBUG "NetCDF_Fortran_INCLUDE_DIRS: ${NetCDF_Fortran_INCLUDE_DIRS}")
+message(DEBUG "NetCDF_C_INCLUDE_DIRS: ${NetCDF_C_INCLUDE_DIRS}")
 
-# TODO catch WITH_NetCDF
-option(WITH_NETCDF "Build Siesta with NetCDF support" ${NetCDF_Fortran_FOUND})
-if( WITH_NETCDF )
-  # One should not be able to request NCDF without NetCDF
-  # either they should be fault-checked, or WITH_NETCDF enabled if WITH_NCDF is true
-  option(WITH_NCDF "Use the NCDF library" ${WITH_NETCDF})
-  # Only if netcdf-supports it will we add it.
-  option(WITH_NCDF_PARALLEL "Use NCDF_PARALLEL" ${NetCDF_PARALLEL})
-else()
-  set(WITH_NCDF FALSE CACHE BOOL "Use the NCDF library" FORCE)
-  set(WITH_NCDF_PARALLEL FALSE CACHE BOOL "Use parallel NCDF library" FORCE)
+if (DEFINED SIESTA_WITH_NetCDF AND (NOT DEFINED SIESTA_WITH_NETCDF))
+  message(FATAL_ERROR "Please use SIESTA_WITH_NETCDF and not SIESTA_WITH_NetCDF as the option name")
 endif()
-if (WITH_NETCDF AND (NOT NetCDF_Fortran_FOUND))
+
+option(SIESTA_WITH_NETCDF "Build Siesta with NetCDF support" ${NetCDF_Fortran_FOUND})
+
+if (SIESTA_WITH_NETCDF AND (NOT NetCDF_Fortran_FOUND))
   message(WARNING
     "NetCDF_Fortran is requested but could not be found by CMake.\n"
     "Try setting variables these variables for searching:\n"
@@ -173,8 +277,32 @@ if (WITH_NETCDF AND (NOT NetCDF_Fortran_FOUND))
     "  CMAKE_PREFIX_PATH\n"
     "for automatic discovery."
     "If still unsuccessful, please disable NetCDF support with:\n"
-    "  -DWITH_NETCDF=OFF\n")
+    "  -DSIESTA_WITH_NETCDF=OFF\n")
   message(FATAL_ERROR "NetCDF could not be found by CMake")
+endif()
+
+option(SIESTA_WITH_NCDF "Use the NCDF library" ${SIESTA_WITH_NETCDF})
+
+
+if( SIESTA_WITH_NETCDF )
+
+  if (SIESTA_WITH_MPI)
+    # Note that MPI must be enabled for this to make sense
+    option(SIESTA_WITH_NCDF_PARALLEL "Use NCDF_PARALLEL" ${NetCDF_PARALLEL})
+  else()
+    option(SIESTA_WITH_NCDF_PARALLEL "Use NCDF_PARALLEL" FALSE)
+  endif()
+
+else()
+
+  # We "shadow" any cache values of SIESTA_WITH_NCDF and
+  # SIESTA_WITH_NCDF_PARALLEL with the values of normal variables.
+  # Avoid modifying any cache values, which might not have the desired
+  # effect in all versions of CMake (see policy 0126)
+
+  set(SIESTA_WITH_NCDF FALSE)
+  set(SIESTA_WITH_NCDF_PARALLEL FALSE)
+
 endif()
 
 
@@ -192,7 +320,9 @@ if (NOT TARGET libpsml::libpsml)
   find_package(Customlibpsml REQUIRED)
 endif()
 # ensure libpsml links with xmlf90
-target_link_libraries(libpsml::libpsml INTERFACE xmlf90::xmlf90)
+target_link_libraries(libpsml::libpsml
+  INTERFACE
+  xmlf90::xmlf90)
 
 if(NOT LIBPSML_USES_PROCEDURE_POINTER )
 
@@ -201,7 +331,9 @@ if(NOT LIBPSML_USES_PROCEDURE_POINTER )
   # Work around bug in shared library linking
   # This should only temporarily be a hack since future
   # psml versions will always rely on procedure pointers
-  add_library(${PROJECT_NAME}-psml_wrappers
+  siesta_add_library(
+    ${PROJECT_NAME}.psml_wrappers
+    NO_LINKER_FLAGS
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/psml_wrappers.F90"
   )
@@ -213,7 +345,7 @@ if(NOT LIBPSML_USES_PROCEDURE_POINTER )
   # name-collisions for static libraries.
   target_link_libraries(libpsml::libpsml
     INTERFACE
-    ${PROJECT_NAME}-psml_wrappers
+    ${PROJECT_NAME}.psml_wrappers
   )
 
 endif()
@@ -223,13 +355,17 @@ if (NOT TARGET Libxc::xc_Fortran)
   if (TARGET Libxc::xc_Fortran)
     message(VERBOSE "Defining new target libxc::XC_Fortran...")
     add_library(libxc::XC_Fortran INTERFACE IMPORTED)
-    target_link_libraries(libxc::XC_Fortran INTERFACE Libxc::xc_Fortran)
+    target_link_libraries(libxc::XC_Fortran
+      INTERFACE
+      Libxc::xc_Fortran)
   endif()
 endif()
-option(WITH_LIBXC "Include libxc support" ${LIBXC_Fortran_FOUND})
-if( WITH_LIBXC AND (NOT LIBXC_Fortran_FOUND) )
+
+option(SIESTA_WITH_LIBXC "Include libxc support" ${LIBXC_Fortran_FOUND})
+
+if( SIESTA_WITH_LIBXC AND (NOT LIBXC_Fortran_FOUND) )
   message(WARNING
-    "Libxc support has been requested ${WITH_LIBXC} : ${LIBXC_Fortran_FOUND}, but the fortran libxc library cannot be found.")
+    "Libxc support has been requested ${SIESTA_WITH_LIBXC} : ${LIBXC_Fortran_FOUND}, but the fortran libxc library cannot be found.")
   message(FATAL_ERROR "Libxc could not be found by CMake")
 endif()
 
@@ -240,7 +376,9 @@ if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
 
   siesta_suffix_install()
 
-  add_library(${PROJECT_NAME}-gridxc_wrappers
+  siesta_add_library(
+    ${PROJECT_NAME}.gridxc_wrappers
+    NO_LINKER_FLAGS
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/gridxc_wrappers.F90"
   )
@@ -249,54 +387,162 @@ if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
 
   target_link_libraries(libgridxc::libgridxc
     INTERFACE
-    ${PROJECT_NAME}-gridxc_wrappers
+    ${PROJECT_NAME}.gridxc_wrappers
   )
 
 endif()
 
-option(WITH_DFTD3 "Support for DFT-D3 corrections" TRUE)
-if(WITH_DFTD3)
+option(SIESTA_WITH_DFTD3 "Support for DFT-D3 corrections" TRUE)
+if(SIESTA_WITH_DFTD3)
   add_subdirectory("External/DFTD3")
   if(NOT TARGET s-dftd3::s-dftd3)
     message(WARNING "Cannot configure DFT-D3 module. Check sources in External/DFTD3")
-    set(WITH_DFTD3  FALSE CACHE BOOL "Support for DFT-D3 corrections" FORCE)
+    #  Shadow the cache variable with a normal variable
+    set(SIESTA_WITH_DFTD3  FALSE)
   endif()
 endif()
 
-# Search for DFTD3
-# TODO use the utility for locating it, but then revert here
-#### siesta_add_subdirectory_option(
-####   DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/External/DFTD3/"
-####   HELP "Include support for DFT-D3 corrections"
-####   NITEMS 2
-####   OPTION WITH_DFTD3
-####   )
-# TODO add a fallback for failure in DFTD3
+# Search for flook ------
+# We make it ON by default, except if using the NVHPC compiler
+# ... this is a bit convoluted
+#
+if(CMAKE_Fortran_COMPILER_ID MATCHES NVHPC)
+  set(_enable_flook_default False)
+  message(STATUS "SIESTA_WITH_FLOOK will be set to OFF by default as some NVHPC compiler versions have trouble with it.")
+  message(STATUS "You can still override the setting if it actually works, or if you have a working compiled library.")
+else()
+  set(_enable_flook_default True)
+endif()
 
-# Search for flook
 siesta_add_subdirectory_option(
   DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/External/Lua-Engine/"
   HELP "Include support for Lua engine through flook (custom MD + SCF interaction)"
   NITEMS 2
-  OPTION WITH_FLOOK
+  DEFAULT ${_enable_flook_default}
+  OPTION SIESTA_WITH_FLOOK
   )
+#------
 
 # Search for wannier90 code
-if (WITH_WANNIER90)
+if( SIESTA_WITH_WANNIER90 )
   add_subdirectory("External/Wannier")
 endif()
 
 
-if( WITH_MPI )
+if( SIESTA_WITH_MPI )
   # no need to search for ELPA in non-mpi environments
   find_package(CustomElpa)
-  option(WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
+  option(SIESTA_WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
+  if (ELPA_FOUND)
+    set(SIESTA_ELPA_HAS_GPU_SUPPORT ${ELPA_HAS_GPU_SUPPORT})
+    message(STATUS "SIESTA_ELPA_HAS_GPU_SUPPORT:  ${SIESTA_ELPA_HAS_GPU_SUPPORT}")
+    set(SIESTA_ELPA_GPU_STRING ${ELPA_GPU_STRING})
+    set(SIESTA_ELPA_REAL_GPU_KERNEL ${ELPA_REAL_GPU_KERNEL})
+    set(SIESTA_ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL})
+  endif()
 endif()
 
-if (WITH_PEXSI)
+find_package(BISON)
+find_package(FLEX)
+if( BISON_FOUND )
+  if( FLEX_FOUND )
+    option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
+           ${SIESTA_WITH_ELSI})
+  else()
+    option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
+           FALSE )
+    if( SIESTA_WITH_ELSI )
+      message(WARNING "Cannot add PEXSI functionality to ELSI due to missing `flex`.")
+    endif()
+  endif()
 
-   if (NOT WITH_MPI)
-      message(FATAL_ERROR "PEXSI support is only available with MPI")
+else()
+  option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
+         FALSE )
+  if( SIESTA_WITH_ELSI )
+    message(WARNING "Cannot add PEXSI functionality to ELSI due to missing `bison`.")
+  endif()
+endif()
+
+
+if( SIESTA_WITH_ELSI )
+
+ if(SIESTA_WITH_ELPA)
+   set(ELSI_WITH_EXTERNAL_ELPA TRUE)
+ endif()
+
+ if(SIESTA_WITH_ELSI_PEXSI)
+   # Languages can only be declared at the top level
+   enable_language(CXX)
+   set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
+   set(ELSI_WITH_PEXSI TRUE)
+ endif()
+
+ # Use subordinate directory context to encapsulate ELSI variables
+ # ELSI_FOUND and ELSI_HAS_PEXSI et al are passed upwards from the ELSI context
+
+ list(APPEND CMAKE_MESSAGE_CONTEXT elsi-subproject)
+ add_subdirectory("External/ELSI-project")
+
+ if (NOT ELSI_FOUND)
+  message(FATAL_ERROR
+    "ELSI support has been requested, but the ELSI library cannot be found nor compiled.")
+ endif()
+
+ if( ELSI_HAS_PEXSI )
+   if (NOT TARGET cxx_dummy_lib)
+     # To link properly the C++ runtime, create a small dummy C++ library
+     message(STATUS "Compiling dummy C++ library")
+     add_subdirectory(Src/stubs)
+   endif()
+ endif()
+ list(POP_BACK CMAKE_MESSAGE_CONTEXT)
+
+ if (SIESTA_WITH_ELPA)
+   set(SIESTA_HAS_ELPA_THROUGH_ELSI FALSE)
+ else()
+   set(SIESTA_HAS_ELPA_THROUGH_ELSI TRUE)
+   set(SIESTA_WITH_ELPA TRUE)
+   message(STATUS "ELSI can provide ELPA: ${SIESTA_WITH_ELPA}")
+
+   set(SIESTA_ELPA_HAS_GPU_SUPPORT ${ELSI_ELPA_HAS_GPU_SUPPORT})
+   message(STATUS "SIESTA_ELPA_HAS_GPU_SUPPORT:  ${SIESTA_ELPA_HAS_GPU_SUPPORT}")
+   set(SIESTA_ELPA_GPU_STRING ${ELSI_ELPA_GPU_STRING})
+   set(SIESTA_ELPA_REAL_GPU_KERNEL ${ELSI_ELPA_REAL_GPU_KERNEL})
+   set(SIESTA_ELPA_COMPLEX_GPU_KERNEL ${ELSI_ELPA_COMPLEX_GPU_KERNEL})
+ endif()
+
+endif()
+
+set(SIESTA_NEEDS_ELPA_TARGET FALSE)
+set(SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA FALSE)
+
+if(SIESTA_WITH_ELPA)
+    if(SIESTA_HAS_ELPA_THROUGH_ELSI)
+        set(SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA TRUE)
+    else()
+        set(SIESTA_NEEDS_ELPA_TARGET TRUE)
+    endif()
+else()
+    set(SIESTA_ELPA_HAS_GPU_SUPPORT FALSE)
+    message(STATUS "SIESTA_ELPA_HAS_GPU_SUPPORT:  ${SIESTA_ELPA_HAS_GPU_SUPPORT}")
+    set(SIESTA_ELPA_GPU_STRING "no-gpu")
+    set(SIESTA_ELPA_REAL_GPU_KERNEL -1)
+    set(SIESTA_ELPA_COMPLEX_GPU_KERNEL -1)
+endif()
+
+message(STATUS "SIESTA_NEEDS_ELPA_TARGET: ${SIESTA_NEEDS_ELPA_TARGET}")
+message(STATUS "SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA: ${SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA}")
+
+# Improve messages here
+if( SIESTA_WITH_CHESS )
+  find_package(CustomCHESS)
+endif()
+
+if( SIESTA_WITH_PEXSI )
+
+   if( NOT SIESTA_WITH_MPI )
+     message(FATAL_ERROR "PEXSI support is only available with MPI")
    endif()
 
    enable_language(CXX)
@@ -309,23 +555,19 @@ if (WITH_PEXSI)
 
    include(search_for_native_PEXSI_provider)
 
-endif(WITH_PEXSI)
+endif(SIESTA_WITH_PEXSI)
 
 # For STM/ol-stm only for now
 find_package(FFTW QUIET COMPONENTS DOUBLE_LIB)
-option(WITH_FFTW "FFTW support (currently only STM/ol-stm utility)" ${FFTW_DOUBLE_LIB_FOUND})
+option(SIESTA_WITH_FFTW "FFTW support (currently only STM/ol-stm utility)" ${FFTW_DOUBLE_LIB_FOUND})
 
 
 # install the suffix mechanism
 siesta_suffix_install()
 
-if( WITH_MPI )
+if( SIESTA_WITH_MPI )
   # optional mpi-siesta library
   add_subdirectory("Src/MPI")
-  # This is the safest to have a simple unified approach
-  # I.e. namespaces for modules
-  # To be done for all
-  add_library(Siesta::MPI ALIAS mpi_siesta)
 endif()
 
 add_subdirectory("Src/libsys")
@@ -335,8 +577,17 @@ add_subdirectory("Src/libxc-compat")
 add_subdirectory("Src/ncps/src")
 add_subdirectory("Src/psoplib/src")
 add_subdirectory("Src/MatrixSwitch/src")
-if (WITH_NCDF)
+if( SIESTA_WITH_NCDF )
   add_subdirectory("Src/easy-ncdf")
+endif()
+
+if( SIESTA_WITH_PROFILE_NVTX )
+  add_library(${PROJECT_NAME}.nvtx-c INTERFACE IMPORTED)
+  target_link_libraries(${PROJECT_NAME}.nvtx-c INTERFACE ${CMAKE_DL_LIBS})
+  set_target_properties(${PROJECT_NAME}.nvtx-c
+       PROPERTIES
+       INTERFACE_LINK_LIBRARIES
+       "${PROFILE_NVTX_LIBRARY}")
 endif()
 
 # Siesta sources
@@ -347,11 +598,13 @@ add_subdirectory("Util")
 add_subdirectory("Pseudo")
 
 # Package license files
-install(
-  FILES
-  "COPYING"
-  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME}"
-)
+if( SIESTA_INSTALL )
+  install(
+    FILES
+    "COPYING"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME}"
+  )
+endif()
 
 # Docs
 # Enable BUILD_DOCS to create Doxygen-based documentation (wip)
@@ -359,18 +612,80 @@ add_subdirectory(Docs)
 
 # add a few very basic tests for now
 
-enable_testing()
 
-include(SiestaTestMPIConfig)
+if( SIESTA_TESTS )
 
-if(WITH_MPI)
-  add_subdirectory("Util/MPI_test")
+  enable_testing()
+
+  include(SiestaTestMPIConfig)
+
+  if( SIESTA_WITH_MPI )
+    add_subdirectory("Util/MPI_test")
+  endif()
+
+  add_subdirectory(Tests)
+
 endif()
 
-add_subdirectory(Tests)
-
+# Print out build information for end-users
 include(SiestaPrintBuildInfo)
 
-#add_subdirectory("Src/ncps/examples")
+# Print information about siesta and libsiesta
+siesta_print_start_section("Siesta build")
+
+siesta_print_feature_info(
+  NAME ${PROJECT_NAME}
+  TARGETS
+    ${PROJECT_NAME}::siesta
+    ${PROJECT_NAME}::libsiesta
+    ${PROJECT_NAME}::libhsx
+  VARIABLES
+    SIESTA_WITH_UNIT_CONVENTION
+    SIESTA_WITH_MPI
+    SIESTA_WITH_OPENMP
+    SIESTA_WITH_NETCDF
+    SIESTA_WITH_NCDF
+    SIESTA_WITH_NETCDF_PARALLEL
+    SIESTA_WITH_LIBXC
+    SIESTA_WITH_PEXSI
+    SIESTA_WITH_DFTD3
+    SIESTA_WITH_WANNIER90
+    SIESTA_WITH_CHESS
+    SIESTA_WITH_ELSI
+    SIESTA_WITH_ELPA
+    SIESTA_WITH_FLOOK
+    SIESTA_INSTALL
+    BUILD_SHARED_LIBS
+    SIESTA_SHARED_LIBS
+    SIESTA_LINKER_FLAGS_PRE
+    SIESTA_LINKER_FLAGS_POST
+    SIESTA_LINKER_FLAGS
+    SIESTA_TESTS
+    SIESTA_TESTS_VERIFY
+    SIESTA_WITH_NO_MPI_INTERFACES
+    SIESTA_TESTS_MPI_MIN_NUMPROCS
+    SIESTA_TESTS_MPI_NUMPROCS
+    SIESTA_TESTS_MPI_MAX_NUMPROCS
+    SIESTA_TOOLCHAIN
+    SIESTA_SUFFIX
+    SIESTA_EXECUTABLE_SUFFIX
+    SIESTA_SHARED_LIBRARY_SUFFIX
+    SIESTA_STATIC_LIBRARY_SUFFIX
+    SIESTA_INTEGER_KINDS # for cross-compilation
+    SIESTA_REAL_KINDS # for cross-compilation
+    SIESTA_WITH_PROFILE_NVTX
+    SIESTA_PROFILE_NVTX_LIBRARY
+  MSGON
+    "The ${PROJECT_NAME} build information will be listed here."
+    "In particular how the targets and the variables affecting binaries are interpreted."
+    "It can be used to debug how the final linker lines for siesta "
+    "is handled."
+  REQUIRED
+  )
+
+siesta_print_end_section()
 
 siesta_suffix_uninstall()
+
+# Ensure we remove the Siesta context
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

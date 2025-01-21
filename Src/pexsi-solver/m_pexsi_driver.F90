@@ -119,7 +119,7 @@ real(dp), save :: previous_pexsi_temperature
 !
 ! Our global communicator is a duplicate of the passed communicator
 !
-call MPI_Comm_Dup(true_MPI_Comm_World, World_Comm, ierr)
+call MPI_Comm_Dup(MPI_Comm_DFT, World_Comm, ierr)
 call mpi_comm_rank( World_Comm, mpirank, ierr )
 
 ! NOTE:  fdf calls will assign values to the whole processor set,
@@ -416,6 +416,7 @@ call check_info(info,"load_real_sym_hs_matrix")
 
 
 if (scf_step == 1) then
+   call timer( "pexsi-symb", 1 )
    ! This is only needed for inertia-counting
    call f_ppexsi_symbolic_factorize_real_symmetric_matrix(&
         plan, &
@@ -428,6 +429,7 @@ if (scf_step == 1) then
         options,&
         info)
    call check_info(info,"symbolic_factorize_complex_symmetric_matrix")
+   call timer( "pexsi-symb", 2 )
 endif
 options%isSymbolicFactorize = 0 ! We do not need it anymore
 !

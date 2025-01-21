@@ -210,7 +210,7 @@ C ......................
 
 !     Determine whether this is the first SCF step for a 
 !     given atomic configuration
-      first = (iscf == 1)
+      first = (iscf <= 1)
       ! Reset population iteration
       if ( first ) DFTU_pop_iter = 0
          

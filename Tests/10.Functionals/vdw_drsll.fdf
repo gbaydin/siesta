@@ -4,4 +4,4 @@ SystemLabel     vdw_drsll
 xc.functional   VDW
 xc.authors      DRSLL
 
-ReparametrizePseudos F
+ReparametrizePseudos T
