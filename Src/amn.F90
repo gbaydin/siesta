@@ -381,6 +381,15 @@ subroutine amn( ispin, index_manifold )
 ! Assign a global index to the trial functions
 ! The same global index is assigned to a given trial function in all the nodes
 
+  ! The projectors are registered manifold by manifold,
+  ! and it is not clear whether, once the wannierization has been
+  ! carried out, the previous manifolds's matel-related data are still needed.
+  ! Just in case, now the wannier projectors are added to the registry cumulatively,
+  ! and the wannier-related matel tables are re-generated afresh with progressively
+  ! larger sizes. If later on it is decided that the previous manifold(s)' data can
+  ! be removed, calls to the 'reset_wannier_tables' and
+  ! 'remove_wannier_projectors_from_registry' routines can be added.
+  
   if (.not. w90man%projectors_are_registered ) then 
     if (allocated(w90man%projector_gindex)) deallocate(w90man%projector_gindex)
     allocate ( w90man%projector_gindex(numproj) )
