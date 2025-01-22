@@ -87,6 +87,13 @@ module m_matel_registry
   !
   public :: peek_at_registered_radfunc
   public :: is_registered_radfunc
+  public :: cleanup_matel_registry     
+  public :: remove_wannier_projectors_from_registry
+  public :: lock_system_functions, unlock_system_functions
+  public :: is_system_locked        
+
+  logical, private, save :: system_locked = .false.
+  ! True after basic system functions (orbitals, KB, etc) have been registered
 
 CONTAINS
 
@@ -416,6 +423,112 @@ CONTAINS
     type(ext_radfunc_t), intent(in) :: rf
     print "(a15,i3,i3,f8.4)", trim(rf%id%func_type), rf%l, rf%m, rf%func%cutoff
   end subroutine print_rf
+
+  !------------- Cleanup
+
+  subroutine cleanup_pool_entry(entry)
+    !! Helper routine to clean up a single matel_pool entry
+    !! Only deallocates registry-owned data structures and nullifies 
+    !! pointers to external data
+    type(registered_function_t), intent(inout) :: entry
+
+    if (associated(entry%rf)) then
+      ! For radfuncs, just nullify the function pointer
+      ! since the data is owned elsewhere
+      if (associated(entry%rf%func)) then
+         nullify(entry%rf%func)
+      endif
+      deallocate(entry%rf)  ! deallocate ancillary data
+      nullify(entry%rf)
+    endif
+    if (associated(entry%tf)) then
+      deallocate(entry%tf)
+      nullify(entry%tf)
+    endif
+    
+  end subroutine cleanup_pool_entry
+
+  subroutine cleanup_matel_registry()
+    !! Cleans up the matel registry by deallocating memory and resetting counters
+    implicit none
+    
+    integer :: i
+
+    ! First clean up any existing registered functions
+    if (allocated(matel_pool)) then
+      do i = 1, nfuncs
+        call cleanup_pool_entry(matel_pool(i))
+      enddo
+      deallocate(matel_pool)
+    endif
+
+    ! Reset counters and sizes
+    nfuncs = 0
+    nmax_funcs = 0
+
+    call unlock_system_functions()
+    
+  end subroutine cleanup_matel_registry
+
+  subroutine remove_wannier_projectors_from_registry()
+    !! Removes Wannier trial functions from the registry by cleaning up their entries
+    !! and adjusting the total number of functions. Handles both trial orbital
+    !! Wanniers and radial function based Wanniers (identified by "wann_" prefix
+    !! in their func_type)
+    implicit none
+    
+    integer :: i
+    logical :: is_wannier
+    character(len=5), parameter :: wann_prefix = "wann_"
+    
+    if (.not. allocated(matel_pool)) return
+
+    ! Process functions from the end, removing Wannier functions 
+    ! which are guaranteed to be at the end of the registry
+    do i = nfuncs, 1, -1
+      is_wannier = .false.
+      
+      ! Check if it's a trial orbital
+      if (associated(matel_pool(i)%tf)) then
+        is_wannier = .true.
+      ! Check if it's a radial function with wann_ prefix
+      else if (associated(matel_pool(i)%rf)) then
+        if (matel_pool(i)%rf%id%func_type(1:5) == wann_prefix) then
+          is_wannier = .true.
+        endif
+      endif
+
+      if (is_wannier) then
+        call cleanup_pool_entry(matel_pool(i))
+        nfuncs = nfuncs - 1
+      else
+        ! Found first non-Wannier function, we're done
+        exit
+      endif
+    enddo
+
+  end subroutine remove_wannier_projectors_from_registry
+
+  subroutine lock_system_functions()
+    !! Marks that the basic functions have been registered.
+    !! Can only be called once. 
+    use sys, only: die
+    
+    if (system_locked) then
+      call die("matel registry: Basic functions are already registered")
+    endif
+    system_locked = .true.
+  end subroutine lock_system_functions
+
+  subroutine unlock_system_functions()
+    !! Unlocks the system functions state, allowing re-registration
+    system_locked = .false.
+  end subroutine unlock_system_functions
+  
+  logical function is_system_locked()
+    !! Returns whether the basic system functions have been registered
+    is_system_locked = system_locked
+  end function is_system_locked
 
 end module m_matel_registry
   
