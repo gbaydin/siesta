@@ -73,14 +73,13 @@
         CONTAINS
         procedure :: INIT
         procedure :: GET_MATEL
+        procedure :: DELETE   
         ! called only internally
         procedure :: COMPUTE_RADEXP
         procedure :: REDUCE_RADEXP
 
       END TYPE MATEL
 
-      public :: delete_matel_table
-      
       real(dp),         parameter :: EXPAND    =  1.20_dp
       integer,          parameter :: MINEXPAND =  32
       real(dp),         parameter :: FFTOL     =  1.e-8_dp
@@ -578,52 +577,52 @@ C           Interpolate radial functions and obtain SH expansion
       ENDIF
       end subroutine get_matel
 
-      subroutine delete_matel_table(this)
-      use alloc, only: de_alloc
+      SUBROUTINE DELETE( this )
+C
+C     Deallocates all allocatable arrays in the MATEL type
+C     Note: SpHa1 and SpHa2 are just pointed to, not owned
+C
       implicit none
+      class(MATEL)               :: this
       
-      type(MATEL), intent(inout) :: this
+C     Local variables
+      CHARACTER(LEN=*), PARAMETER :: MYNAME = 'MATEL_DELETE'
 
-      ! First clean up the FFR, FFY arrays and associated index arrays
-      if (associated(this%FFR)) then
-         call de_alloc(this%FFR, 'FFR', 'delete_matel_table')
+C     Deallocate FFR, FFY arrays and associated index arrays
+      if (associated(this%FFR))    then
+        call de_alloc( this%FFR, 'FFR', MYNAME )
       endif
       
-      if (associated(this%FFY)) then
-         call de_alloc(this%FFY, 'FFY', 'delete_matel_table')
+      if (associated(this%FFY))    then
+        call de_alloc( this%FFY, 'FFY', MYNAME )
       endif
       
-      if (associated(this%ILMFF)) then
-         call de_alloc(this%ILMFF, 'ILMFF', 'delete_matel_table')
+      if (associated(this%ILMFF))  then
+        call de_alloc( this%ILMFF, 'ILMFF', MYNAME )
       endif
       
       if (associated(this%INDFFR)) then
-         call de_alloc(this%INDFFR, 'INDFFR', 'delete_matel_table')
+        call de_alloc( this%INDFFR, 'INDFFR', MYNAME )
       endif
       
       if (associated(this%INDFFY)) then
-         call de_alloc(this%INDFFY, 'INDFFY', 'delete_matel_table')
+        call de_alloc( this%INDFFY, 'INDFFY', MYNAME )
       endif
 
-      ! Clean up workspace arrays
-      if (associated(this%Y)) then
-         call de_alloc(this%Y, 'Y', 'delete_matel_table')
+C     Clean up workspace arrays
+      if (associated(this%Y))    then
+        call de_alloc( this%Y, 'Y', MYNAME )
       endif
       
       if (associated(this%DYDR)) then
-         call de_alloc(this%DYDR, 'DYDR', 'delete_matel_table')
+        call de_alloc( this%DYDR, 'DYDR', MYNAME )
       endif
 
-      ! Clean up the associated spherical harmonic expansions
-      if (associated(this%SpHa1)) then
-         nullify(this%SpHa1)
-      endif
-      
-      if (associated(this%SpHa2)) then
-         nullify(this%SpHa2)
-      endif
+C     Just nullify pointers to spherical harmonic objects
+      nullify(this%SpHa1)
+      nullify(this%SpHa2)
 
-      ! Reset scalars
+C     Reset scalars
       this%MODE = 0
       this%min_ig1 = 0 
       this%max_ig1 = 0
@@ -639,7 +638,6 @@ C           Interpolate radial functions and obtain SH expansion
       this%NFFY = 0
       this%MILM = 0
 
-      end subroutine delete_matel_table
-
+      END SUBROUTINE DELETE
 
       end module matel_table

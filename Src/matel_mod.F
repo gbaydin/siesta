@@ -23,9 +23,6 @@
       use matel_table, only: matel
       use matel_table, only: MODE_S, MODE_T, MODE_XYZ
       
-      use matel_table, only: delete_matel_table
-      use matel_ylm, only: delete_spher_harm
-
       use precision, only : dp
       use alloc,     only : alloc_default, allocDefaults
 
@@ -294,20 +291,20 @@
 
       ! First clean up previous table if it exists
       if (wannier_initialized) then
-         call delete_matel_table(tab_S_wann)
+         call tab_S_wann%delete()
    
          ! The ylmk_val_wannier_projs structure might be referenced by
          ! the table we just deleted, but we also need to clean it up
          ! directly since we're about to recompute it
          if (associated(ylmk_val_wannier_projs%F)) then
-            call delete_spher_harm(ylmk_val_wannier_projs)
+            call ylmk_val_wannier_projs%delete()
          endif
       endif
 
       ! This variable is an accumulator
       ! It is set to zero at the start of the program, at
-      ! declaration time
-      ! Should it be reset at some other time? **CLARIFY
+      ! declaration time, and can be reset using the
+      ! 'reset_wannier_tables' routine
       total_num_wannier_projs  = total_num_wannier_projs +
      $                              numproj
       
@@ -344,9 +341,9 @@
       ! structures when required
       subroutine reset_wannier_tables()
       if (wannier_initialized) then
-         call delete_matel_table(tab_S_wann)
+         call tab_S_wann%delete()
          if (associated(ylmk_val_wannier_projs%F)) then
-            call delete_spher_harm(ylmk_val_wannier_projs)
+            call ylmk_val_wannier_projs%delete()
          endif
          total_num_wannier_projs = 0
          wannier_initialized = .false.
@@ -523,34 +520,28 @@ C If |R12| > RCUT(IS1,IO1) + RCUT(IS2,IO2), returns exactly zero.
       
       if (orb_XYZ_orb_initialized) then
       ! Clean up orbital position operator tables
-         call delete_matel_table(tab_X)
-         call delete_matel_table(tab_Y)
-         call delete_matel_table(tab_Z)
+         call tab_X%delete()
+         call tab_Y%delete()
+         call tab_Z%delete()
       
       ! Clean up associated spherical harmonic expansions
-         if (associated(ylmk_x_orbs%F))
-     $        call delete_spher_harm(ylmk_x_orbs)
-         if (associated(ylmk_y_orbs%F))
-     $        call delete_spher_harm(ylmk_y_orbs)
-         if (associated(ylmk_z_orbs%F))
-     $        call delete_spher_harm(ylmk_z_orbs)
+         if (associated(ylmk_x_orbs%F)) call ylmk_x_orbs%delete()
+         if (associated(ylmk_y_orbs%F)) call ylmk_y_orbs%delete()
+         if (associated(ylmk_z_orbs%F)) call ylmk_z_orbs%delete()
          orb_XYZ_orb_initialized = .false.
       endif
 
       if (optical_P_initialized) then
       ! Clean up optical tables
-         call delete_matel_table(tab_S_opt)
-         call delete_matel_table(tab_X_opt)
-         call delete_matel_table(tab_Y_opt)
-         call delete_matel_table(tab_Z_opt)
+         call tab_S_opt%delete()
+         call tab_X_opt%delete()
+         call tab_Y_opt%delete()
+         call tab_Z_opt%delete()
       
       ! Clean up associated spherical harmonic expansions
-         if (associated(ylmk_x_kbs%F))
-     $        call delete_spher_harm(ylmk_x_kbs)
-         if (associated(ylmk_y_kbs%F))
-     $        call delete_spher_harm(ylmk_y_kbs)
-         if (associated(ylmk_z_kbs%F))
-     $     call delete_spher_harm(ylmk_z_kbs)
+         if (associated(ylmk_x_kbs%F)) call ylmk_x_kbs%delete()
+         if (associated(ylmk_y_kbs%F)) call ylmk_y_kbs%delete()
+         if (associated(ylmk_z_kbs%F)) call ylmk_z_kbs%delete()
          optical_P_initialized = .false.
       endif
 
@@ -558,14 +549,12 @@ C If |R12| > RCUT(IS1,IO1) + RCUT(IS2,IO2), returns exactly zero.
 
       if (main_tables_initialized) then
       ! Clean up main overlap and kinetic energy tables
-         call delete_matel_table(tab_S)
-         call delete_matel_table(tab_T)
-         call delete_matel_table(tab_TA)
+         call tab_S%delete()
+         call tab_T%delete()
+         call tab_TA%delete()
       
          ! Clean up the associated spherical harmonic expansion
-         if (associated(ylmk_val_all%F)) then
-            call delete_spher_harm(ylmk_val_all)
-         endif
+         if (associated(ylmk_val_all%F)) call ylmk_val_all%delete()
          main_tables_initialized = .false.
       endif
 

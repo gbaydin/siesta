@@ -66,12 +66,11 @@ C     parameters
           procedure :: GET_DIM
           procedure :: HARM2ORB
           procedure :: INDF
+          procedure :: DELETE
           ! now called internally by 'compute_spha'
           procedure, private :: REDUCE_SPHA
       END TYPE SPHER_HARM_t
 
-      public :: delete_spher_harm
-      
       contains
 
       subroutine COMPUTE_SPHA( this, first_gindex, last_gindex,
@@ -333,34 +332,38 @@ C *******************************************************************
       SIZE = LAST - FIRST + 1
       end function GET_LOOP_LIMITS
 
-      ! Helper subroutine to clean up SPHER_HARM_t type
-      ! Maybe it should be a method in the type definition...
-      subroutine delete_spher_harm(this)
-      use alloc, only: de_alloc
+
+      SUBROUTINE DELETE( this )
+C *******************************************************************
+C  Deallocates all arrays in the SPHER_HARM_t type and resets scalars
+C *******************************************************************
       implicit none
-      type(SPHER_HARM_t), intent(inout) :: this
+      class(SPHER_HARM_t)        :: this
+      
+C     Local variables
+      CHARACTER(LEN=*), PARAMETER :: MYNAME = 'SPHER_HARM_DELETE'
 
-      ! Clean up arrays
+C     Deallocate all pointer arrays
       if (associated(this%F)) then
-         call de_alloc(this%F, 'F', 'delete_spher_harm')
-      endif
-      
-      if (associated(this%ILM)) then
-         call de_alloc(this%ILM, 'ILM', 'delete_spher_harm')
-      endif
-      
-      if (associated(this%IND)) then
-         call de_alloc(this%IND, 'IND', 'delete_spher_harm')
-      endif
-      
-      if (associated(this%INVP)) then
-         call de_alloc(this%INVP, 'INVP', 'delete_spher_harm')
+        call de_alloc( this%F, 'F', MYNAME )
       endif
 
-      ! Reset scalars
+      if (associated(this%ILM)) then
+        call de_alloc( this%ILM, 'ILM', MYNAME )
+      endif
+
+      if (associated(this%IND)) then
+        call de_alloc( this%IND, 'IND', MYNAME )
+      endif
+
+      if (associated(this%INVP)) then
+        call de_alloc( this%INVP, 'INVP', MYNAME )
+      endif
+
+C     Reset scalars
       this%N = 0
       this%BASE = 0
 
-      end subroutine delete_spher_harm
+      END SUBROUTINE DELETE
 
       end module matel_ylm
