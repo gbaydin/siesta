@@ -145,7 +145,7 @@ set(libsiesta_sources
   find_kgrid.F
   fire_optim.F
   flook_siesta.F90
-  fold_auxcell.f90 
+  fold_auxcell.f90
   forhar.F
   fsiesta_mpi.F90
   fsockets.f90
@@ -206,7 +206,7 @@ set(libsiesta_sources
   m_char.f90
   m_charge_add.F90
   m_check_walltime.f90
-  m_chempotwann.F90 
+  m_chempotwann.F90
   m_chess.F90
   m_cite.F90
   m_convergence.f90
@@ -300,7 +300,7 @@ set(libsiesta_sources
   m_stress.F90
   m_supercell.F90
   m_svd.F90
-  m_switch_local_proj.F90 
+  m_switch_local_proj.F90
   m_target_stress.F90
   m_test_io.F90
   m_timer.F90
@@ -502,7 +502,7 @@ set(libsiesta_sources
   vmb.F
   volcel.f
   wannier90_types.f
-  w90_wrapper_types.f 
+  w90_wrapper_types.f
   wavefunctions.F90
   write_inp_wannier.F90
   write_md_record.F
@@ -526,8 +526,8 @@ if( SIESTA_WITH_PROFILE_NVTX )
      message(WARNING "SIESTA_PROFILE_NVTX_LIBRARY is not defined. Will not profile")
      list(APPEND libsiesta_sources nvtx-profiling/dummy_nvtx.c)
   endif()
-  
-endif()	 
+
+endif()
 
 if( SIESTA_WITH_PEXSI )
   list(APPEND libsiesta_sources

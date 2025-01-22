@@ -376,9 +376,9 @@
       subroutine Globalize_sum_long(local,global,comm)
       integer(i8b), intent(in) :: local
       integer(i8b), intent(out) :: global
-      integer, intent(in), optional :: comm
+      MPI_COMM_TYPE, intent(in), optional :: comm
 
-      integer :: mpi_comm
+      MPI_COMM_TYPE :: mpi_comm
 #ifdef MPI
       mpi_comm = mpi_comm_world
       if (present(comm)) then

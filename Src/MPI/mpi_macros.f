@@ -16,6 +16,8 @@
 #define USE_MPI_ONLY_GROUP      use mpi_siesta, only: MPI_Group
 
 #define ALLOC_MPI_STATUS_2D(x,n) allocate(x(n))
+#define MPI_STATUS_SOURCE(X)    X%mpi_source
+
 #else
 #define MPI_COMM_TYPE           INTEGER
 #define MPI_REQUEST_TYPE        INTEGER
@@ -34,6 +36,7 @@
 #define USE_MPI_ONLY_GROUP
 
 #define ALLOC_MPI_STATUS_2D(x,n) allocate(x(MPI_STATUS_SIZE,n))
+#define MPI_STATUS_SOURCE(X)    X(MPI_SOURCE)
 #endif
 
 

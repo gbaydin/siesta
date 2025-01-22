@@ -8,6 +8,7 @@
 #include "mpi_macros.f"
 
       module m_dscfComm
+        use MPI_SIESTA
         !! This module stores arrays and sizes used when communicating matrices
         !! between an orbital-based distribution and a meshpoint-based
         !! distribution.
@@ -53,7 +54,7 @@
       integer, public, pointer :: DCpid(:)
         !! Unique ID for each communication involving this node. This is
         !! required for the non-blocking send/recv operations (size: DCncom).
-      integer, public, pointer :: DCreq(:,:)
+      MPI_REQUEST_TYPE, public, pointer :: DCreq(:,:)
         !! MPI handles (requests) for non-blocking communications. This ID is
         !! stored to check whether the communications are done or not. The first
         !! index is 1 if the node is the sender, and 2 if it is the receiver
@@ -96,7 +97,6 @@
       integer            :: ii, ind, io, oNode, ncom
 #ifdef MPI
       integer              :: MPIerr
-      MPI_STATUS_TYPE      :: Status
 #endif
       integer, pointer   :: send(:), recv(:), tinv(:), tsrc(:), xnei(:),
      &                      invp(:)
@@ -181,7 +181,7 @@
       call re_alloc( DCrcv, 1, DCncom, 'DCrcv', 'dscfComm' )
       call re_alloc( DCsne, 1, DCncom, 'DCsne', 'dscfComm' )
       call re_alloc( DCrce, 1, DCncom, 'DCrce', 'dscfComm' )
-      call re_alloc( DCreq, 1, 2, 1, DCncom, 'DCreq', 'dscfComm' )
+      allocate( DCreq(1:2,1:DCncom) )
 
       ! Here onode becomes a sort of "communication ID" for the current node.
       ! We store then for each communication: its ID, receiving node, and
@@ -245,10 +245,11 @@
         !! Waits for all communications done by this node to finish.
         !! Uses the handles stored in DCreq.
 #ifdef MPI
-      use mpi_siesta, only: MPI_Wait, MPI_Status_Size
+      use mpi_siesta
 
       implicit none
-      integer :: ii, MPIerr, Status(MPI_Status_Size)
+      integer :: ii, MPIerr
+      MPI_STATUS_TYPE :: status
 
       do ii= 1, DCncom
         if (DCrcv(ii)/=0) call MPI_Wait( DCreq(1,ii), status, MPIerr )
@@ -261,10 +262,11 @@
         !! Waits for all SEND communications done by this node to finish.
         !! Uses the handles stored in DCreq.
 #ifdef MPI
-      use mpi_siesta, only: MPI_Wait, MPI_Status_Size
+      use mpi_siesta
 
       implicit none
-      integer :: ii, MPIerr, Status(MPI_Status_Size)
+      integer :: ii, MPIerr
+      MPI_STATUS_TYPE :: status
 
       do ii= 1, DCncom
         if (DCsnd(ii)/=0) call MPI_Wait( DCreq(2,ii), status, MPIerr )
@@ -276,10 +278,11 @@
         !! Waits for all RECV communications done by this node to finish.
         !! Uses the handles stored in DCreq.
 #ifdef MPI
-      use mpi_siesta, only: MPI_Wait, MPI_Status_Size
+      use mpi_siesta
 
       implicit none
-      integer :: ii, MPIerr, Status(MPI_Status_Size)
+      integer :: ii, MPIerr
+      MPI_STATUS_TYPE :: status
 
       do ii= 1, DCncom
         if (DCrcv(ii)/=0) call MPI_Wait( DCreq(1,ii), status, MPIerr )
