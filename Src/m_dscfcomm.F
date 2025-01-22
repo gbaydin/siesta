@@ -8,7 +8,9 @@
 #include "mpi_macros.f"
 
       module m_dscfComm
+#ifdef MPI
         use MPI_SIESTA
+#endif
         !! This module stores arrays and sizes used when communicating matrices
         !! between an orbital-based distribution and a meshpoint-based
         !! distribution.
