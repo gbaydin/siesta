@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../water_box.fdf
 SystemLabel         ghost_atom
 NumberOfAtoms       5
 NumberOfSpecies     3

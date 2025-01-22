@@ -97,11 +97,11 @@ subroutine writemmn( ispin )
   mmnfilename = trim( seedname )// ".mmn"
 
 ! Open the output file where the Mmn matrices will be written
-  open( unit=mmnunit, err=1984, file=mmnfilename, status="replace", &
+  open( unit=mmnunit, file=mmnfilename, status="replace", &
  &      iostat=eof)
 
 ! The first line of the mmn file is a user comment
-  write( unit=mmnunit, fmt="(a38)", err=1984 )                      &
+  write( unit=mmnunit, fmt="(a38)")                      &
  &  "siesta2wannier90: Siesta for Wannier90"
 
 ! The second line includes three integers:
@@ -110,7 +110,7 @@ subroutine writemmn( ispin )
 !      periodic part of the wavefunction with a neighbour k-point will be 
 !      computed
 !   nncount:     the number of neighbour k-points 
-  write( unit=mmnunit, fmt="(i5,1x,i5,1x,i2)", err=1984 )             &
+  write( unit=mmnunit, fmt="(i5,1x,i5,1x,i2)")             &
  &  numincbands(ispin),numkpoints,nncount
 
 ! Then, there are numkpoints x nncount blocks of data.
@@ -131,7 +131,7 @@ subroutine writemmn( ispin )
 !        the second integer, and that this lives inside the first BZ zone,
 !        to the actual \vec{k} + \vec{b} that we need.
 
-      write( unit=mmnunit, fmt="(i5,i5,3x,3i4)", err=1984 )         &
+      write( unit=mmnunit, fmt="(i5,i5,3x,3i4)")         &
  &      ik, nnlist_neig(ik,inn), g
 
 !     Subsequent numincbands x numincbands lines of each block: 
@@ -141,10 +141,9 @@ subroutine writemmn( ispin )
 !     $m, n \in [1, numincbands].
 !     The order of these elements is such that the first index $m$ is fastest
 
-      do nband = 1,numincbands(ispin)
+      do nband = 1,numincbands(ispin)  
         do mband = 1,numincbands(ispin)
-!        write( unit=mmnunit, fmt="(f12.5,2x,f12.5)", err=1984 )     &
-        write( unit=mmnunit, fmt="(f24.16,2x,f24.16)", err=1984 )   &
+        write( unit=mmnunit, fmt="(f24.16,2x,f24.16)")   &
  &         real(  Mmnkb(mband,nband,ik,inn),dp ),                   &
  &         aimag( Mmnkb(mband,nband,ik,inn) )
         enddo  ! End loop on bands      (mband)
@@ -161,8 +160,6 @@ subroutine writemmn( ispin )
  &  'mmn: written in ' // trim(seedname) // '.mmn file'
 
   return
-
-1984 call die("writemmn: Error writing to .mmn file")
 
 end subroutine writemmn
 
@@ -236,11 +233,11 @@ subroutine writeamn( ispin )
   amnfilename = trim( seedname )// ".amn"
 
 ! Open the output file where the Amn matrices will be written
-  open( unit=amnunit, err=1992, file=amnfilename, status="replace", &
+  open( unit=amnunit, file=amnfilename, status="replace", &
  &      iostat=eof)
 
 ! The first line of the amn file is a user comment
-  write( unit=amnunit, fmt="(a38)", err=1992 )                      &
+  write( unit=amnunit, fmt="(a38)" )                      &
  &  "siesta2wannier90: Siesta for Wannier90"
 
 ! The second line includes three integers:
@@ -249,7 +246,7 @@ subroutine writeamn( ispin )
 !      periodic part of the wavefunction with a neighbour k-point will be 
 !      computed
 !   numproj:     the number of projections
-  write( unit=amnunit, fmt="(i5,1x,i5,1x,i5)", err=1992 )             &
+  write( unit=amnunit, fmt="(i5,1x,i5,1x,i5)")             &
  &  numincbands(ispin), numkpoints, numproj
 
 ! Subsequent numincbands x numproj x numkpoint lines:  
@@ -263,8 +260,7 @@ subroutine writeamn( ispin )
   do ik = 1, numkpoints
     do iproj = 1, numproj
       do mband = 1, numincbands(ispin)
-!        write(unit=amnunit,fmt="(3i5,1x,f12.5,2x,f12.5)",err=1992)      &
-        write(unit=amnunit,fmt="(3i5,1x,f24.16,2x,f24.16)",err=1992)   &
+        write(unit=amnunit,fmt="(3i5,1x,f24.16,2x,f24.16)")   &
  &         mband, iproj, ik,                                           &
  &         real(Amnmat(mband,iproj,ik),dp),aimag(Amnmat(mband,iproj,ik))
       enddo
@@ -280,8 +276,6 @@ subroutine writeamn( ispin )
  &  'amn: written in ' // trim(seedname) // '.amn file'
 
   return
-
-1992 call die("writeamn: Error writing to .amn file")
 
 end subroutine writeamn
 
@@ -354,7 +348,7 @@ subroutine writeeig( ispin )
   eigfilename = trim(seedname)// ".eigW"
 
 ! Open the output file where the eigenvalues will be written
-  open( unit=eigunit, err=1983, file=eigfilename, status="replace", &
+  open( unit=eigunit, file=eigfilename, status="replace", &
  &      iostat=eof )
 
 ! Each line consists of two integers and a real number.
@@ -364,7 +358,7 @@ subroutine writeeig( ispin )
 ! The real number is the eigenvalue (in eV).
   do ik = 1, numkpoints
     do iband = 1,numincbands(ispin)
-      write( unit=eigunit, fmt="(i5,i5,3x,f12.5)", err=1983 )       &
+      write( unit=eigunit, fmt="(i5,i5,3x,f12.5)")       &
  &      iband, ik, eo(iband,ik)
     enddo
   enddo
@@ -379,7 +373,6 @@ subroutine writeeig( ispin )
 
   return
 
-  1983 call die("writeeig: Error writing to .eigW file")
 end subroutine writeeig
 
 !
@@ -635,10 +628,10 @@ kpoints:                 &
       write(unkfilename,"('UNK',i5.5,'.',i1)") ik, ispin
       call io_assign(unkfileunit)
       if( .not. unk_format ) then
-        open( unit=unkfileunit, err=1992, file=unkfilename,          &
+        open( unit=unkfileunit, file=unkfilename,          &
  &            status='replace', form='formatted', iostat=eof )
       else
-        open( unit=unkfileunit, err=1992, file=unkfilename,          &
+        open( unit=unkfileunit, file=unkfilename,          &
  &            status='replace', form='unformatted', iostat=eof )
       endif
     endif
@@ -785,8 +778,6 @@ enddo  BAND_LOOP
   call timer('writeunk',2)
   return
 
-  1992 call die('swan: Error creating UNK files')
-
 CONTAINS
 
   ! This subroutine will see the relevant variables by
@@ -839,6 +830,7 @@ CONTAINS
   real(dp)     :: distance
   complex(dp)  :: exponential  ! Value of the previous exponential
 
+  external     :: die
 
             rvector(:) = ( latvec(:,1) * (ix-1) ) / unk_nx             &
  &                     + ( latvec(:,2) * (iy-1) ) / unk_ny             &

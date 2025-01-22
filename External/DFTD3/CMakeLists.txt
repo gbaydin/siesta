@@ -12,13 +12,28 @@
 
 # Configuration of sub-project variables ----------------
 
-set(WITH_TESTS "${WITH_DFTD3_TESTS}" CACHE BOOL "Perform s-dftd3 tests")
+# (Will be set to "" if the SIESTA option is not defined, thus
+#  turning the 'option' setting inside DFTD3 into a no-op,
+#  and effectively disabling the tests.)
+# (If quotes are not used, the behavior might change.)
+# set(WITH_TESTS "${SIESTA_WITH_DFTD3_TESTS}")
+#
+# It is clearer to put this here to set a default
+#
+option(SIESTA_WITH_DFTD3_TESTS "DFT-D3 tests" OFF)
+set(WITH_TESTS ${SIESTA_WITH_DFTD3_TESTS})
+
+#
+# (How do we turn off the auxiliary tests for toml-f et al?)
+#
+
 # We need to forcefully disable OpenMP, s-dftd3 is defaulting to true for this.
-set(WITH_OpenMP "${WITH_OPENMP}")
+set(WITH_OpenMP "${SIESTA_WITH_OPENMP}")
+
+# -------------------------------------------------------
 
 ### Re-use information already found by Siesta itself
 ### and skip BLAS search in s-dftd3
-
 
 if (TARGET BLAS::BLAS)
   # Re-use target
@@ -30,29 +45,6 @@ elseif(TARGET LAPACK::LAPACK)
   set(BLAS_FOUND "TRUE")
 endif()
 
-#
-# How do we turn off the auxiliary tests for toml-f et al?
-# 
-
-#-----------------------------------------
-
-# These were the old-style pre-configurations steps for the dependencies
-
-#### if(NOT TARGET "mctc-lib::mctc-lib")
-####   find_package("mctc-lib" REQUIRED)
-#### endif()
-
-#### if(NOT TARGET "mstore::mstore" AND WITH_TESTS)
-####   find_package("mstore" REQUIRED)
-#### endif()
-
-#### if(NOT TARGET "test-drive::test-drive")
-####   find_package("test-drive" REQUIRED)
-#### endif()
-
-#### if(NOT TARGET "toml-f::toml-f")
-####   find_package("toml-f" REQUIRED)
-#### endif()
 
 # Just search for s-dftd3 ----------------------------------
 #

@@ -76,6 +76,7 @@ set(libsiesta_sources
   compute_max_diff.F90
   compute_norm.F
   compute_pw_matrix.F90
+  ${PROJECT_BINARY_DIR}/Src/configured_values_m.F90
   conjgr.f
   conjgr_old.f
   constr.f
@@ -135,7 +136,6 @@ set(libsiesta_sources
   extrae_module.f90
   extrapolateSpData2D.F90
   extrapolon.f
-  f_ppexsi_interface.F90
   fdf_extra.F90
   fermid.F
   fft.F
@@ -146,6 +146,7 @@ set(libsiesta_sources
   find_kgrid.F
   fire_optim.F
   flook_siesta.F90
+  fold_auxcell.f90
   forhar.F
   fsiesta_mpi.F90
   fsockets.f90
@@ -217,6 +218,7 @@ set(libsiesta_sources
   m_dminim.F90
   m_dscfcomm.F
   m_efield.F90
+  m_elsi_interface.F90
   m_energies.F90
   m_eo.F90
   m_evolve.F90
@@ -248,7 +250,6 @@ set(libsiesta_sources
   m_getopts.f90
   m_handle_sparse.F90
   m_hartree_add.F90
-  m_hs_matrix.f90
   io_hsx.F90
   m_initwf.F90
   m_integrate.f90
@@ -282,11 +283,7 @@ set(libsiesta_sources
   m_orderbands.F
   m_os.F90
   m_overkkneig.F90
-  m_partial_charges.F90
-  m_pexsi.F90
-  m_pexsi_dos.F90
-  m_pexsi_driver.F90
-  m_pexsi_local_dos.F90
+  partial_charges.F90
   m_pivot.F90
   m_pivot_array.f90
   m_pivot_methods.F90
@@ -461,7 +458,7 @@ set(libsiesta_sources
   shaper.f
   show_distribution.f
   siesta2wannier90.F90
-  siesta_analysis.F
+  siesta_analysis.F90
   siesta_cml.f90
   siesta_cmlsubs.F90
   siesta_dicts.F90
@@ -473,8 +470,9 @@ set(libsiesta_sources
   siesta_master.f90
   siesta_move.F
   siesta_options.F90
+  option_charges.f90
   siesta_tddft.F90
-  simple-version.F90
+  siesta_version_info.F90
   sockets.c
   sorting.f
   sparse_matrices.F90
@@ -517,37 +515,60 @@ set(libsiesta_sources
   zm_broyden_optim.F
   zm_fire_optim.F
   zmatrix.F
-
 )
 
-add_library(${PROJECT_NAME}-libsiesta "${libsiesta_sources}")
-# this makes it easier to build using cmake --target libsiesta
-add_library(libsiesta ALIAS ${PROJECT_NAME}-libsiesta)
-# Add to namespace
-add_library(${PROJECT_NAME}::libsiesta ALIAS ${PROJECT_NAME}-libsiesta)
+if( SIESTA_WITH_PROFILE_NVTX )
+  list(APPEND libsiesta_sources nvtx-profiling/nvtx_wrapper.F90)
+  set_source_files_properties(
+             timer.F90
+	     nvtx-profiling/nvtx_wrapper.F90
+             PROPERTIES  COMPILE_DEFINITIONS "__PROFILE_NVTX")
+  if ("${SIESTA_PROFILE_NVTX_LIBRARY}" STREQUAL "")
+     message(WARNING "SIESTA_PROFILE_NVTX_LIBRARY is not defined. Will not profile")
+     list(APPEND libsiesta_sources nvtx-profiling/dummy_nvtx.c)
+  endif()
 
-set_target_properties(${PROJECT_NAME}-libsiesta
-  PROPERTIES
-  OUTPUT_NAME "SiestaForces"
-)
+endif()
 
-target_compile_definitions(${PROJECT_NAME}-libsiesta
+if( SIESTA_WITH_PEXSI )
+  list(APPEND libsiesta_sources
+
+    pexsi-solver/m_pexsi.F90
+    pexsi-solver/m_pexsi_dos.F90
+    pexsi-solver/m_pexsi_driver.F90
+    pexsi-solver/m_pexsi_local_dos.F90
+    pexsi-solver/siesta_pexsi_interface.F90
+ )
+endif()
+
+# Create libsiesta target.
+siesta_add_library(${PROJECT_NAME}.libsiesta
+    ${libsiesta_sources}
+  EXPORT_NAME libsiesta
+  OUTPUT_NAME siesta
+  CUSTOM_TARGET libsiesta
+  NAMESPACE_TARGET libsiesta)
+
+target_compile_definitions(${PROJECT_NAME}.libsiesta
   PUBLIC
-  $<$<BOOL:${WITH_MPI}>:MPI>
-  $<$<BOOL:${WITH_GRID_SP}>:GRID_SP>
-  $<$<BOOL:${WITH_ELPA}>:SIESTA__ELPA>
-  $<$<BOOL:${WITH_NETCDF}>:CDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF>
-  $<$<BOOL:${WITH_NCDF}>:NCDF_4>
-  $<$<BOOL:${WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
-  $<$<BOOL:${WITH_FFTW}>:_FFTW_>
-  $<$<BOOL:${WITH_FLOOK}>:SIESTA__FLOOK>
-  $<$<BOOL:${WITH_DFTD3}>:SIESTA__DFTD3>
-  $<$<BOOL:${WITH_WANNIER90}>:SIESTA__WANNIER90>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:MPI>
+  $<$<BOOL:${SIESTA_WITH_GRID_SP}>:GRID_SP>
+  $<$<BOOL:${SIESTA_WITH_ELPA}>:SIESTA__ELPA>
+  $<$<BOOL:${SIESTA_WITH_PEXSI}>:SIESTA__PEXSI>
+  $<$<BOOL:${SIESTA_WITH_CHESS}>:SIESTA__CHESS>
+  $<$<BOOL:${SIESTA_WITH_ELSI}>:SIESTA__ELSI>
+  $<$<BOOL:${ELSI_HAS_PEXSI}>:ELSI_HAS_PEXSI>
+  $<$<BOOL:${ELSI_HAS_MAGMA}>:ELSI_HAS_MAGMA>
+  $<$<BOOL:${ELSI_HAS_EIGENEXA}>:ELSI_HAS_EIGENEXA>
+  $<$<BOOL:${ELSI_HAS_SIPS}>:ELSI_HAS_SIPS>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF NCDF_4>
+  $<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
+  $<$<BOOL:${SIESTA_WITH_FFTW}>:_FFTW_>
+  $<$<BOOL:${SIESTA_WITH_FLOOK}>:SIESTA__FLOOK>
+  $<$<BOOL:${SIESTA_WITH_DFTD3}>:SIESTA__DFTD3>
+  $<$<BOOL:${SIESTA_WITH_WANNIER90}>:SIESTA__WANNIER90>
 )
-
-#get_target_property(out SCALAPACK::SCALAPACK INTERFACE_LINK_LIBRARIES)
-#message(FATAL_ERROR "scalapc ${WITH_MPI} ${WITH_ELPA} ${out}")
 
 # CMake linking order I do not understand
 # The xmlf90 order seems important, but it shouldn't be since
@@ -556,56 +577,74 @@ target_compile_definitions(${PROJECT_NAME}-libsiesta
 # 2. xmlf90 after libpsml works
 # 3. removing xmlf90 works, since libpsml depends on xmlf90 (see top-level CMakeLists.txt)
 # Huh..?
-target_link_libraries(${PROJECT_NAME}-libsiesta
+#
+# A similar issue arises when the NetCDF installation is compiled with MPI capability. The
+# order of the mpi_siesta (or MPI::MPI_Fortran in general) and the NetCDF targets is significant.
+# For example, in CINECA with intel-oneapi-mpi and the GNU compiler, if NetCDF comes first the
+# intel-specific 'include' directory is put first in the '-I' list by CMake, instead of the
+# 'include/gfortran/<version-number>' directory. Putting the MPI dependency first seems to fix
+# the issue.
+#
+if(SIESTA_WITH_ELPA AND (NOT SIESTA_HAS_ELPA_THROUGH_ELSI))
+    set(SIESTA_NEEDS_ELPA_TARGET TRUE)
+else()
+    set(SIESTA_NEEDS_ELPA_TARGET FALSE)
+endif()
+message(STATUS "SIESTA_NEEDS_ELPA_TARGET: ${SIESTA_NEEDS_ELPA_TARGET}")
+
+target_link_libraries(${PROJECT_NAME}.libsiesta
   PUBLIC
-  $<$<BOOL:${WITH_NCDF}>:${PROJECT_NAME}-libncdf>
-  $<$<BOOL:${WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
+  $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>
+  $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   # Internal projects
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libms
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libms
+  ${PROJECT_NAME}.libunits
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
-  $<$<BOOL:${WITH_MPI}>:mpi_siesta>
   # Optional dependencies
-  $<$<BOOL:${WITH_FLOOK}>:flook::flook>
-  $<$<BOOL:${WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
-  $<$<OR:$<BOOL:${WITH_NCDF}>,$<BOOL:${WITH_FLOOK}>>:${PROJECT_NAME}-libfdict>
-  $<$<BOOL:${WITH_DFTD3}>:s-dftd3::s-dftd3>
-  $<$<BOOL:${WITH_FFTW}>:FFTW::Double>
-  $<$<BOOL:${WITH_ELPA}>:Elpa::elpa>
-  $<$<BOOL:${WITH_MPI}>:SCALAPACK::SCALAPACK>
+  $<$<BOOL:${SIESTA_WITH_FLOOK}>:flook::flook>
+  $<$<BOOL:${SIESTA_WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
+  $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
+  $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
+  $<$<BOOL:${SIESTA_WITH_FFTW}>:FFTW::Double>
+  $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${SIESTA_WITH_PEXSI}>:MPI::MPI_CXX>
+  $<$<BOOL:${SIESTA_WITH_CHESS}>:CheSS::CheSS>
+  $<$<BOOL:${SIESTA_WITH_ELSI}>:elsi::elsi>
+  $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   # Forced external dependencies
   LAPACK::LAPACK
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  # To link properly the C++ runtime
+  $<$<BOOL:${ELSI_HAS_PEXSI}>:${PROJECT_NAME}.cxx_dummy_lib>
+  # Profiling
+  $<$<BOOL:${SIESTA_WITH_PROFILE_NVTX}>:${PROJECT_NAME}.nvtx-c>
 )
-
-#get_target_property(out ${PROJECT_NAME}-libsiesta INTERFACE_LINK_LIBRARIES)
-#message(FATAL_ERROR "siesta ${WITH_MPI} ${WITH_ELPA} ${out}")
-
 ## For stuff that depends on libsiesta, add its include directory
-target_include_directories(${PROJECT_NAME}-libsiesta
+target_include_directories(${PROJECT_NAME}.libsiesta
   PUBLIC
 	"${CMAKE_CURRENT_BINARY_DIR}"
   )
 
 
-add_executable(${PROJECT_NAME}-siesta siesta.F)
-# for target
-add_executable(siesta ALIAS ${PROJECT_NAME}-siesta)
-add_executable(${PROJECT_NAME}::siesta ALIAS ${PROJECT_NAME}-siesta)
+# Now create the actual siesta executable
+siesta_add_executable(${PROJECT_NAME}.siesta
+    siesta.F
+  EXPORT_NAME siesta
+  # Having an output-name also creates the *target* which can confuse
+  # Ninja. Hence we don't create CUSTOM_TARGET in the siesta_add_executable
+  # invocation.
+  OUTPUT_NAME siesta
+  NAMESPACE_TARGET siesta)
 
-target_link_libraries(${PROJECT_NAME}-siesta
+target_link_libraries(${PROJECT_NAME}.siesta
   PRIVATE
-    ${PROJECT_NAME}-libsiesta
-  )
-
-set_target_properties(${PROJECT_NAME}-siesta
-  PROPERTIES
-  OUTPUT_NAME "siesta"
+    ${PROJECT_NAME}.libsiesta
   )
 
 # Add diagonalization options
@@ -616,8 +655,8 @@ set_property(
     diag_option.F90
   APPEND PROPERTY COMPILE_DEFINITIONS
   $<$<BOOL:${HAS_MRRR}>:SIESTA__MRRR>
-  $<$<BOOL:${HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
-  "$<$<BOOL:${WITH_WANNIER90}>:SIESTA__WANNIER90>"
+  $<$<BOOL:${LAPACK_HAS_2STAGE}>:SIESTA__DIAG_2STAGE>
+  "$<$<BOOL:${SIESTA_WITH_WANNIER90}>:SIESTA__WANNIER90>"
   )
 
 # Add 3m options
@@ -635,6 +674,17 @@ set_property(
     simple-version.F90
   APPEND PROPERTY COMPILE_DEFINITIONS
   $<$<BOOL:${BLAS_HAS_GEMM3M}>:USE_GEMM3M>
+  )
+
+set_property(
+  SOURCE
+    siesta_version_info.F90
+  APPEND PROPERTY COMPILE_DEFINITIONS
+  $<$<BOOL:${ELSI_HAS_EXTERNAL_ELPA}>:ELSI_HAS_EXTERNAL_ELPA>
+  $<$<BOOL:${ELSI_HAS_PEXSI}>:ELSI_HAS_PEXSI>
+  $<$<BOOL:${ELSI_HAS_CUDA}>:ELSI_HAS_CUDA>
+  $<$<BOOL:${ELPA_HAS_GPU_SUPPORT}>:ELPA_HAS_GPU_SUPPORT>
+
   )
 
 
@@ -659,7 +709,7 @@ endif()
 #
 #  Compile some files with no optimization for the Intel compiler
 #
-if(CMAKE_Fortran_COMPILER_ID MATCHES Intel)
+if( CMAKE_Fortran_COMPILER_ID MATCHES Intel )
 
   set(DEBUG_OPTIONS_LIST "${Fortran_FLAGS_DEBUG}")  # Should set this
   separate_arguments(DEBUG_OPTIONS_LIST)   # Turns empty space to ';'
@@ -673,26 +723,40 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES Intel)
   )
 endif()
 
-# -- Version information
-execute_process(COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/SIESTA_cmake_vgen.sh"
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  OUTPUT_VARIABLE SIESTA_VERSION
-  ERROR_VARIABLE VERSION_STDERR)
+if( CMAKE_Fortran_COMPILER_ID MATCHES NVHPC )
 
-# fix omission from vgen which sometimes has a newline
-string(REGEX REPLACE "\n" " " SIESTA_VERSION "${SIESTA_VERSION}")
-string(STRIP "${SIESTA_VERSION}" SIESTA_VERSION)
-message(STATUS "SIESTA_VERSION: ${SIESTA_VERSION}")
-message(VERBOSE " --- stderr from version script:  ${VERSION_STDERR}")
+  set_property(
+    SOURCE
+    m_ts_electrode.F90
+    APPEND PROPERTY COMPILE_OPTIONS
+    "-Mnoinline"
+  )
+endif()
 
 # Create string with line breaks and continuations in order to not exceed
 # the maximum line length (132 characters) of Fortran 2003.
 # There is not check that the maximum number of continuation lines
 # (255 in Fortran 2003) is not exceeded.
-string(REPEAT "." 128 manydots)
-string(CONCAT manydots_regex_pattern "(" "${manydots}" ")")
-string(REGEX REPLACE "${manydots_regex_pattern}" "\\1\&\n\&"
-  "Fortran_FLAGS_CURRENT_multiline" "${Fortran_FLAGS_CURRENT}")
+siesta_conda_fix(Fortran_FLAGS_CURRENT)
+siesta_get_multiline(LENGTH 128
+  Fortran_FLAGS_CURRENT
+  OUTPUT Fortran_FLAGS_CURRENT_multiline
+  )
+
+# This isn't used since it may contain generator
+# expressions, and the multiline method can cut it
+# at bad positions.
+get_target_property(
+  Fortran_PPFLAGS_CURRENT
+  ${PROJECT_NAME}.libsiesta
+  COMPILE_DEFINITIONS
+  )
+
+siesta_conda_fix(Fortran_PPFLAGS_CURRENT)
+siesta_get_multiline(LENGTH 128
+  Fortran_PPFLAGS_CURRENT
+  OUTPUT Fortran_PPFLAGS_CURRENT_multiline
+  )
 
 # Create version file with the version string implemented
 # TODO this will only be generated at cmake generation, i.e.
@@ -704,13 +768,22 @@ configure_file(
   @ONLY
   )
 
+# Configure file with defaults determined at build configuration time
+# (e.g. SIESTA_ELPA_GPU_STRING)
+configure_file(
+  configured_values_m.F90.in
+  "${PROJECT_BINARY_DIR}/Src/configured_values_m.F90"
+  @ONLY
+  )
 
-install(
-  TARGETS ${PROJECT_NAME}-libsiesta
-  RUNTIME DESTINATION "${CMAKE_INSTALL_LIBDIR}"
-  )
-install(
-  TARGETS ${PROJECT_NAME}-siesta
-  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.libsiesta
+    RUNTIME DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    )
+  install(
+    TARGETS ${PROJECT_NAME}.siesta
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    )
+endif()
 

@@ -1,4 +1,4 @@
-%include ../../basejob.fdf
+%include ../../base_si8.fdf
 SystemLabel     si_on
 
 SolutionMethod  OrderN

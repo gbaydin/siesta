@@ -291,6 +291,8 @@
       CONTAINS
       
       subroutine siesta_write_energies( iscf, dDmax, dHmax )
+      use option_charges_m, only: OPT_CHARGE_SCF
+      use option_charges_m, only: OPT_CHARGE_SCF_AFTER_MIX
       USE siesta_options
       use siesta_cml
       use precision, only: dp
@@ -308,7 +310,7 @@
       character(len=64) :: fmt
       character(len=17) :: enl_str, eso_str
 
-      logical              :: first_scf_step
+      logical              :: first_scf, mulliken_in_scf
       integer              :: i
 
       if (spin%SO .and. (.not. split_sr_so)) then
@@ -327,9 +329,12 @@
          Edftu_write = Edftu
       endif
       
-      first_scf_step = (iscf == 1)
+      first_scf = (iscf == 1)
+      mulliken_in_scf = 
+     &      option_charges%mulliken%run(OPT_CHARGE_SCF) .or.
+     &      option_charges%mulliken%run(OPT_CHARGE_SCF_AFTER_MIX)
       ! Only print out full decomposition at very beginning and end.
-      if ((istp==1.and.first_scf_step).or.final) then
+      if ((istp==1.and.first_scf).or.final) then
         write(6,'(/,a,/,(a,f17.6))')
      .     'siesta: Program''s energy decomposition (eV):',
      .     'siesta: Ebs     =', Ebs/eV, 
@@ -490,6 +495,7 @@
           write(6,"(/a,f14.6,/)") 'siesta: Eharris(eV) = ', Eharrs/eV
 !         No need for further cml output
         elseif ((isolve==SOLVE_DIAGON) .or. (isolve==SOLVE_PEXSI)
+     .                              .or. (isolve==SOLVE_ELSI)
      .                              .or. (isolve==SOLVE_CHESS)
      .                              .or. (isolve==SOLVE_DUMMY)
      .                              .or. (isolve==SOLVE_TRANSI)) then
@@ -527,7 +533,7 @@
 
           if ( TSrun ) then
             if ( fixspin ) then
-              if ( (iscf == 1) .or. muldeb ) then
+              if ( first_scf .or. mulliken_in_scf ) then
                 write(6,'(/,a12,3a16,4a10)')
      .              'iscf', 'Eharris(eV)', 'E_KS(eV)', 'FreeEng(eV)',
      .              'dDmax', 'Ef_up', 'Ef_dn(eV)','dHmax(eV)'
@@ -537,7 +543,7 @@
      .            NEGF_FreeE/eV,
      &            dDmax, Efs(1:2)/eV, dHmax/eV
             else                ! fixspin
-              if ( (iscf == 1) .or. muldeb ) then
+              if ( first_scf .or. mulliken_in_scf ) then
                 write(6,'(/,a12,3a16,3a10)')
      .              'iscf', 'Eharris(eV)', 'E_KS(eV)','FreeEng(eV)',
      .              'dDmax','Ef(eV)','dHmax(eV)'
@@ -549,7 +555,7 @@
             end if              ! fixspin
           else ! not NEGF
             if ( fixspin ) then
-              if ( (iscf == 1) .or. muldeb ) then
+              if ( first_scf .or. mulliken_in_scf ) then
                 write(6,'(/,a12,3a16,4a10)')
      .              'iscf', 'Eharris(eV)', 'E_KS(eV)', 'FreeEng(eV)', 
      .              'dDmax', 'Ef_up', 'Ef_dn(eV)','dHmax(eV)'
@@ -558,7 +564,7 @@
      .            'scf: ',iscf, Eharrs/eV, Etot/eV,
      &            FreeE/eV,dDmax, Efs(1:2)/eV, dHmax/eV
             else                ! fixspin
-              if ( (iscf == 1) .or. muldeb ) then
+              if ( first_scf .or. mulliken_in_scf ) then
                 write(6,'(/,a12,3a16,3a10)')
      .              'iscf', 'Eharris(eV)', 'E_KS(eV)', 'FreeEng(eV)', 
      .              'dDmax','Ef(eV)','dHmax(eV)'

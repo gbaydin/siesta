@@ -79,20 +79,25 @@ list(
   ${top_srcdir}/class_Fstack_Pair_Data1D.F90
 )
 
-add_executable(denchar "${sources}")
+siesta_add_executable(${PROJECT_NAME}.denchar
+    ${sources}
+  NAMESPACE_TARGET denchar
+  )
 
 target_link_libraries(
-  denchar
+  ${PROJECT_NAME}.denchar
   PRIVATE
   libfdf::libfdf
   libpsml::libpsml
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
   )
 
 
-install(
-  TARGETS denchar
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.denchar
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

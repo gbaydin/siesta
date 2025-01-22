@@ -20,6 +20,7 @@
       use m_os,              only: file_exist
       use m_new_dm,          only: new_dm
       use m_proximity_check, only: proximity_check
+      use option_charges_m, only: OPT_CHARGE_INIT
       use siesta_options
       use units, only: Ang
       use sparse_matrices, only: maxnh, numh, listh, listhptr
@@ -38,7 +39,9 @@
       use sparse_matrices, only: sparse_pattern
       use sparse_matrices, only: block_dist, single_dist
       use sparse_matrices, only: DM_history
+      use sparse_matrices, only: nnz_g
 
+      use dm_charge_m, only: dm_charge
 
       use create_Sparsity_SC, only: crtSparsity_SC
       use m_sparsity_handling, only: SpOrb_to_SpAtom
@@ -131,7 +134,7 @@
 
       implicit none
 
-      integer            :: istep, nnz
+      integer            :: istep
       real(dp)           :: veclen      ! Length of a unit-cell vector
       real(dp)           :: rmax
       logical            :: cell_can_change
@@ -408,7 +411,7 @@
 !         for CheSS
           chess_value = get_chess_parameter('chess_buffer_kernel')
           call hsparse( negl, scell, nsc, na_s, isa, xa, lasto,
-     &              lastkb, iphorb, iphKB, maxnh, gamma, 
+     &              lastkb, iphorb, iphKB, maxnh, 
      &              set_xijo=.true., folding=folding1,
      $              diagonal_folding=diag_folding1,
      $              buffer=chess_value)
@@ -421,7 +424,7 @@
     
           chess_value = get_chess_parameter('chess_buffer_mult')
           call hsparse( negl, scell, nsc, na_s, isa, xa, lasto,
-     &                  lastkb, iphorb, iphKB, maxnh, gamma,
+     &                  lastkb, iphorb, iphKB, maxnh,
      &                  set_xijo=.true., folding=folding1,
      $                  diagonal_folding=diag_folding1,
      $                  buffer=chess_value)
@@ -443,7 +446,7 @@
       call delete(xij_2D) ! as xijo will be reallocated
       nullify(xijo)
       call hsparse( negl, scell, nsc, na_s, isa, xa, lasto,
-     &              lastkb, iphorb, iphKB, maxnh, .not. use_aux_cell,
+     &              lastkb, iphorb, iphKB, maxnh,
      $              set_xijo=.true., folding=folding1,
      $              diagonal_folding=diag_folding1,
      $              debug_folding=fdf_get('debug-folding',.false.))
@@ -477,13 +480,13 @@
          endif
       endif
 !
-      call globalize_sum(maxnh,nnz)
+      call globalize_sum(maxnh,nnz_g)
       if (cml_p) then
          call cmlStartPropertyList(mainXML,title='Orbital info')
          call cmlAddProperty(xf=mainXML, value=no_u,
      $        title='Number of orbitals in unit cell',
      $        dictref='siesta:no_u', units="cmlUnits:countable")
-         call cmlAddProperty(xf=mainXML, value=nnz,
+         call cmlAddProperty(xf=mainXML, value=nnz_g,
      $        title='Number of non-zeros',
      $        dictref='siesta:nnz', units="cmlUnits:countable")
          call cmlEndPropertyList(mainXML)
@@ -769,7 +772,20 @@
 
       Dscf => val(DM_2D)
       Escf => val(EDM_2D)
-      if (spin%H > 1) call print_spin(dummy_qspin)
+      if ( option_charges%spin%run(OPT_CHARGE_INIT) ) then
+          call dm_charge(spin, no_l, numh, listhptr,
+     &             S, Dscf, dummy_qspin)
+          call print_spin(dummy_qspin)
+      end if
+      
+      if ( option_charges%mulliken%run(OPT_CHARGE_INIT) ) then
+          
+        call mulliken( option_charges%mulliken%format, 
+     &                 na_u, no_u, maxnh,
+     &                 numh, listhptr, listh, S, Dscf, isa,
+     &                 lasto, iaorb, iphorb )
+        if(IONode) write(6,*) ! empty line
+      end if
 
 !     The number of old supercells is used in new_DM. Hence we may first
 !     update the oldnsc here.
@@ -842,6 +858,10 @@
       endif
 #endif
       call timer( 'state_init', 2 )
+
+!     Call BLACS setup here if needed (all solvers except PEXSI)
+!     Setup S in 2d Scalapack distribution if needed (ELSI ELPA solver)
+!     Initialize ELSI
 
       END subroutine state_init
 

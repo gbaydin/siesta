@@ -60,6 +60,11 @@ module m_diag
   use precision
   use parallel, only : Node, Nodes, IONode
   
+# ifdef SIESTA__ELPA
+  use configured_values_m, only: elpa_gpu_string
+  use configured_values_m, only: SIESTA_ELPA_REAL_GPU_KERNEL, SIESTA_ELPA_COMPLEX_GPU_KERNEL
+# endif
+
   implicit none
 
   private
@@ -99,6 +104,8 @@ contains
 # ifdef SIESTA__ELPA
     use m_diag_option, only: algorithm, ELPA_1stage, ELPA_2stage
     use elpa, only: elpa_initialized, elpa_init, ELPA_OK
+    use configured_values_m, only: elpa_gpu_string
+    use configured_values_m, only: SIESTA_ELPA_REAL_GPU_KERNEL, SIESTA_ELPA_COMPLEX_GPU_KERNEL
 # endif
 #endif
 
@@ -565,10 +572,10 @@ contains
           call elpa_check(info, 'setup')
 
           if (elpa_use_gpu) then
-             call ELPAt%set('nvidia-gpu', 1, info)
+             call ELPAt%set(trim(elpa_gpu_string), 1, info)
              call elpa_check(info, 'gpu set')
              if ( algorithm == ELPA_2stage ) then
-                call ELPAt%set("complex_kernel",ELPA_2STAGE_COMPLEX_GPU,info) 
+                call ELPAt%set("complex_kernel",SIESTA_ELPA_COMPLEX_GPU_KERNEL,info)
                 call elpa_check(info, 'complex kernel gpu')
              endif
           endif
@@ -1361,7 +1368,7 @@ contains
     use mpi_siesta, only: MPI_Comm_World
     use elpa
 #endif
-
+    implicit none
     ! Passed variables
     integer, intent(out) :: ierror
     integer, intent(in) :: iscf
@@ -1427,7 +1434,6 @@ contains
 
     ! Local variables for loops etc.
     integer :: i
-
     integer, external :: numroc
 
     ! Start time count
@@ -1555,10 +1561,10 @@ contains
           call elpa_check(info, 'setup')
 
           if (elpa_use_gpu) then
-             call ELPAt%set('nvidia-gpu', 1, info)
+             call ELPAt%set(trim(elpa_gpu_string), 1, info)
              call elpa_check(info, 'gpu set')
              if ( algorithm == ELPA_2stage ) then
-                call ELPAt%set("real_kernel",ELPA_2STAGE_REAL_GPU,info) 
+                call ELPAt%set("real_kernel",SIESTA_ELPA_REAL_GPU_KERNEL,info)
                 call elpa_check(info, 'real kernel gpu')
              endif
           endif
@@ -2284,7 +2290,7 @@ subroutine rdiag( H, S, n, nm, nml, w, Z, neig, iscf, ierror, BlockSize)
   integer, intent(in) :: iscf
   integer, intent(out) :: ierror
   integer, intent(in) :: BlockSize
-  
+
   call diag_r(H, S, N, nm, nml, w, Z, neig, iscf, ierror, BlockSize)
   
 end subroutine rdiag

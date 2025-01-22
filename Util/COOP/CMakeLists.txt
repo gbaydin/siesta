@@ -7,7 +7,7 @@
 #
 set(top_srcdir "${PROJECT_SOURCE_DIR}/Src")
 
-add_library(coop_common_objs OBJECT
+add_library(${PROJECT_NAME}.coop_common_objs OBJECT
         ${top_srcdir}/alloc.F90
         ${top_srcdir}/parallel.F
         ${top_srcdir}/m_io.f
@@ -22,14 +22,12 @@ add_library(coop_common_objs OBJECT
         read_curves.f90
 	local_timer.f90
 )
-target_link_libraries(coop_common_objs
-  PUBLIC ${PROJECT_NAME}-libunits)
-
-target_link_libraries(
-   coop_common_objs
-   PRIVATE
-   ${PROJECT_NAME}-libsys
-   )
+target_link_libraries(${PROJECT_NAME}.coop_common_objs
+  PUBLIC
+    ${PROJECT_NAME}.libunits
+  PRIVATE
+    ${PROJECT_NAME}.libsys
+  )
 
 set(sources_fat
         fat.f90
@@ -40,64 +38,79 @@ set(sources_mprop
 set(sources_spin_texture
         spin_texture.f90
 )
+
+set(sources_read_spin_texture
+        read_spin_texture.f90
+)
+
 set(sources_dm_creator
         iodm_netcdf.F90
         write_dm.f
         dm_creator.F90
 )
 
-add_executable(
-   fat
+siesta_add_executable(${PROJECT_NAME}.fat
    ${sources_fat}
 )
-target_link_libraries(fat
-   coop_common_objs
-   ${PROJECT_NAME}-libsys
+target_link_libraries(${PROJECT_NAME}.fat
+  PRIVATE
+   ${PROJECT_NAME}.coop_common_objs
+   ${PROJECT_NAME}.libsys
    )
-   
-add_executable(
-   mprop
+
+siesta_add_executable(${PROJECT_NAME}.mprop
    ${sources_mprop}
 )
-target_link_libraries(mprop
+target_link_libraries(${PROJECT_NAME}.mprop
    PRIVATE
-   coop_common_objs
-   ${PROJECT_NAME}-libsys
+   ${PROJECT_NAME}.coop_common_objs
+   ${PROJECT_NAME}.libsys
    )
 
-add_executable(
-   spin_texture
+siesta_add_executable(${PROJECT_NAME}.spin_texture
    ${sources_spin_texture}
 )
-target_link_libraries(spin_texture
+target_link_libraries(${PROJECT_NAME}.spin_texture
    PRIVATE
-   coop_common_objs
-   ${PROJECT_NAME}-libsys
+   ${PROJECT_NAME}.coop_common_objs
+   ${PROJECT_NAME}.libsys
    )
 
-add_executable(
-   dm_creator
+siesta_add_executable(${PROJECT_NAME}.read_spin_texture
+   ${sources_read_spin_texture}
+)
+
+siesta_add_executable(${PROJECT_NAME}.dm_creator
    ${sources_dm_creator}
 )
-target_link_libraries(dm_creator
+
+target_link_libraries(${PROJECT_NAME}.dm_creator
    PRIVATE
-   ${PROJECT_NAME}-libsys
-   coop_common_objs
+   ${PROJECT_NAME}.coop_common_objs
+   ${PROJECT_NAME}.libsys
    )
 
-if(WITH_NETCDF)
- target_link_libraries(dm_creator
+if(SIESTA_WITH_NETCDF)
+  target_link_libraries(${PROJECT_NAME}.dm_creator
    PRIVATE
    NetCDF::NetCDF_Fortran
  )
-  target_compile_definitions(
-    dm_creator
+  target_compile_definitions(${PROJECT_NAME}.dm_creator
     PRIVATE
     CDF
   )
 endif()
 
-install(
-  TARGETS fat mprop spin_texture dm_creator
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+
+
+if( SIESTA_INSTALL )
+  install(
+    TARGETS 
+      ${PROJECT_NAME}.fat
+      ${PROJECT_NAME}.mprop
+      ${PROJECT_NAME}.spin_texture
+      ${PROJECT_NAME}.dm_creator
+      ${PROJECT_NAME}.read_spin_texture
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()

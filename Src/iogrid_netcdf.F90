@@ -188,11 +188,9 @@ integer  :: cell_id, n1_id, n2_id, n3_id, gridfunc_id
 
 #else
 
-   do ispin = 1, nspin
-      iret = nf90_put_var(ncid, gridfunc_id, gridfunc, start = (/1, 1, 1, ispin /), &
-           count = (/mesh(1), mesh(2), mesh(3), 1/) )
-      call check(iret)
-   enddo
+   iret = nf90_put_var(ncid, gridfunc_id, gridfunc, start = (/1, 1, 1, 1 /), &
+        count = (/mesh(1), mesh(2), mesh(3), nspin/) )
+   call check(iret)
 
 #endif
 
@@ -310,11 +308,9 @@ character(len=40)  :: filename
 
 #else
 
-   do ispin = 1, nspin
-      iret = nf90_get_var(ncid, gridfunc_id, gridfunc, start = (/1, 1, 1, ispin /), &
-           count = (/mesh(1), mesh(2), mesh(3), 1/) )
-      call check(iret)
-   enddo
+   iret = nf90_get_var(ncid, gridfunc_id, gridfunc, start = (/1, 1, 1, 1/), &
+        count = (/mesh(1), mesh(2), mesh(3), nspin/) )
+   call check(iret)
 
 #endif
 

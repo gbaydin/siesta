@@ -25,6 +25,7 @@
       use timer_options,      only: use_tree_timer, use_parallel_timer
       use timer_options,      only: time_mpi_calls
       use timer_options,      only: use_walltime
+      use timer_options,      only: use_inbalance
       use sparse_matrices,    only: dm_history
       use class_Fstack_Pair_Geometry_dSpData2D, only: new, max_size
       use siesta_geom
@@ -102,7 +103,7 @@
 
       use reinit_m, only: reinit, parse_command_line
       use runinfo_m, only: runinfo
-      use version_info, only: prversion
+      use siesta_version_info, only: siesta_print_version
 
       implicit none
 
@@ -120,8 +121,6 @@
       integer :: nstates_spin(2)  ! dummy intermediate variable
       integer :: World_Group
       integer :: npSIESTA
-      external :: read_options
-      external :: reset_messages_file
 
       integer :: nf, nXCfunc
       integer, parameter :: MaxFunc = 10
@@ -131,7 +130,9 @@
       real(dp) :: XCweightC(MaxFunc)
       character(len=2) :: idx_string
 
-!---------------------------------------------------------------------- BEGIN
+      external :: read_options
+
+!----------------------------------------------------------------------BEGIN
 ! Initialise MPI unless siesta is running as a subroutine
 ! of a driver program that may have initialized MPI already
 
@@ -141,17 +142,18 @@ C     Initialise MPI and set processor number
       call MPI_Initialized( initialized, MPIerror )
       if (.not.initialized) then
 #ifdef _OPENMP
-         call MPI_Init_Thread(MPI_Thread_Funneled, i, MPIerror)
-         if ( MPI_Thread_Funneled /= i ) then
-            ! the requested threading level cannot be asserted
-            ! Notify the user
-           write(*,'(a)') '!!! Could not assert funneled threads'
-         end if
+        call MPI_Init_Thread(MPI_Thread_Funneled, i, MPIerror)
+        if ( MPI_Thread_Funneled /= i ) then
+          ! the requested threading level cannot be asserted
+          ! Notify the user
+          write(*,'(a)') '!!! Could not assert funneled threads'
+        end if
 #else
-         call MPI_Init( MPIerror )
+        call MPI_Init( MPIerror )
 #endif
 #ifdef _TRACE_
-        call MPItrace_shutdown( )
+        call Extrae_init( )
+        call Extrae_Restart( )
 #endif
       endif ! (.not.initialized)
 
@@ -169,12 +171,16 @@ C     Initialise MPI and set processor number
       PEXSINodes = Nodes
 #endif
 
-      call reset_messages_file()
+      !!! now done in next block...  call reset_messages_file()
 
       if (Node==0) then
          ! Make sure we delete this sentinel file
          open(unit=1,file="0_NORMAL_EXIT",status="unknown")
          close(unit=1,status="delete")
+         ! reset_messages_file
+         open(unit=1,file="MESSAGES",status="replace",
+     $        position="rewind",action="write")
+         close(unit=1)
       endif
 
       ! Initialize the output file
@@ -192,7 +198,7 @@ C     Initialise MPI and set processor number
       if ( Node == 0 ) then
 
          ! Print version and other compilation information.
-         call prversion
+         call siesta_print_version
 
          ! Print parallelisation runtime information.
          call runinfo
@@ -205,8 +211,11 @@ C     Initialise MPI and set processor number
       call reinit( sname )
 
 #ifdef MPI
+      
+#ifdef SIESTA__PEXSI
       ! Optionally, restrict the number of processors that SIESTA uses, out
-      ! of the total pool
+      ! of the total pool (but only for PEXSI, not yet for other solvers)
+      
       npSIESTA  = fdf_get("MPI.Nprocs.SIESTA",Nodes)
       call MPI_Comm_Group(MPI_Comm_World, World_Group, MPIerror)
       call MPI_Group_incl(World_Group, npSIESTA,
@@ -216,8 +225,16 @@ C     Initialise MPI and set processor number
      $                     SIESTA_Comm, MPIerror)
 
       SIESTA_worker = (Node < npSIESTA)
-
-      ! Swap communicator
+#else
+      SIESTA_Comm = MPI_Comm_World
+      SIESTA_worker = .true.
+#endif
+      ! Swap communicators
+      ! This is needed in case that the whole program is run with
+      ! a subset of the global processes. In that case, the DFT instance
+      ! communicator (a better name than 'true world' communicator)
+      ! is at this point MPI_COMM_WORLD
+      MPI_COMM_DFT = MPI_COMM_WORLD
       ! This is needed since MPI_COMM_WORLD is used implicitly by
       ! Siesta for all operations.
       MPI_COMM_WORLD = SIESTA_Comm
@@ -225,7 +242,7 @@ C     Initialise MPI and set processor number
          call MPI_Comm_Rank( MPI_Comm_World, Node, MPIerror )
          call MPI_Comm_Size( MPI_Comm_World, Nodes, MPIerror )
       endif
-#else
+#else /* not MPI */
       SIESTA_worker = .true.
       Node = 0
       Nodes = 1
@@ -301,6 +318,9 @@ C     Initialise MPI and set processor number
          use_tree_timer = fdf_get('UseTreeTimer', .true.)
       endif
       use_walltime = fdf_get('use-walltime', use_tree_timer)
+      ! Whether to print min/ave/max timings across MPI processes
+      ! in certain sections
+      use_inbalance = fdf_get('timer-use-inbalance', .false.)
 
 !     Start time counter
 !     Note new placement of this first use, so that
@@ -501,8 +521,10 @@ C     Initialise MPI and set processor number
       ! choice is rather arbitrary. If the system is large it is likely
       ! to have many states "close" to the Fermi level, and then the
       ! number of extra states should be higher. See below
+      ! Note that we need at least one more state in order for the
+      ! Fermi-level-determination routines to work
 
-      neigmin = neigmin + ceiling((temp / Kelvin) / 200._dp)
+      neigmin = neigmin + max(1, ceiling((temp / Kelvin) / 200._dp))
 
       ! Correct the number of calculated eigenstates
       if ( neigwanted < 0 ) then
@@ -551,7 +573,14 @@ C     Initialise MPI and set processor number
 !     auxiliary supercell for the calculation of matrix elements.
       call setup_kpoint_scf( ucell )
       not_using_auxcell = gamma_scf
-
+#ifdef SIESTA__ELSI
+      if (isolve == SOLVE_ELSI) then
+         if (mod(Nodes,kpoint_scf%N*spin%spinor) /=0) then
+            call die("The number of MPI processes " //
+     $           "must be a multiple of nk*nspin")
+         endif
+      endif
+#endif
 !     Call initialisation of PDOS here since we need to check if
 !     the auxiliary supercell is needed for a non-gamma calculation
       call init_projected_DOS( ucell )
@@ -566,19 +595,31 @@ C     Initialise MPI and set processor number
         not_using_auxcell = not_using_auxcell .and. gamma_ldos
       endif
 
-      ! Read in diagonalization routines
-      ! Note that only the sampled BZ is responsible for
-      ! ParallelOverK option, the remaning options are
-      ! taking care of this option
+      ! Read in diagonalization options
+      ! Note that only the sampled BZ determines the value of
+      ! ParallelOverK. Oother routines performing diagonalization
+      ! (i.e., pdos, bands...) might reset this option.
       call read_diag(Gamma_scf, spin%H)
-      call print_diag()
 
-      if ( diag_recognizes_neigwanted() ) then
-        if ( IONode .and. neigwanted /= no_u )
+      ! Do not print option values now unless we are using diagonalization
+      ! as the ground-state solver
+      if (isolve == SOLVE_DIAGON) call print_diag()
+
+      if ( diag_recognizes_neigwanted() .or. isolve == SOLVE_ELSI ) then
+         if ( IONode .and. neigwanted /= no_u )
      &      write(6,"(a,t53,'= ',i0,' / ',i0)")
      &      'diag: Number of calculated states [no_calc / no_u]',
      &      neigwanted, no_u
       else
+         if ( IONode .and. isolve == SOLVE_DIAGON .and.
+     $        neigwanted /= no_u) then
+            write(6,"(a)")
+     &      'diag: The diagonalization method chosen ' //
+     $      'cannot compute a reduced number ' //
+     $      'of eigenvectors.'
+            write(6,"(a,i0,a,i0)")
+     &           'diag: Resetting neigwanted ', neigwanted, ' to ', no_u
+         endif
         neigwanted = no_u
       end if
 

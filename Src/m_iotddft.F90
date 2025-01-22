@@ -126,7 +126,7 @@
 SUBROUTINE ioeigenvalues (totime, eigen, lastistp, rstart_time, &
                            maxo, nspin, nk)
 
- INTEGER            :: maxo, nspin, nk, ik, ispin, ie
+ INTEGER            :: maxo, nspin, nk, ik, ispin, ie, dtot
  INTEGER            :: nocc(nk,nspin)
  INTEGER, SAVE      :: iu
  DOUBLE PRECISION   :: totime, rstart_time
@@ -147,7 +147,12 @@ SUBROUTINE ioeigenvalues (totime, eigen, lastistp, rstart_time, &
    END IF
      WRITE(iu,"(f12.8,/)") totime
      DO ik = 1, nk
-       IF ( (wavef_ms(ik,ispin)%dim2 * nspin) == 10 ) then
+       dtot = 0
+       do ispin = 1, nspin
+         dtot = dtot + wavef_ms(ik,ispin)%dim2
+       enddo
+
+       IF ( dtot == 10 ) then
         WRITE(iu,"(i5,10f12.5)")               &
             ik, ((eigen(ie,ispin,ik)/eV,ie=1,(wavef_ms(ik,ispin)%dim2)), &
             ispin=1,nspin)

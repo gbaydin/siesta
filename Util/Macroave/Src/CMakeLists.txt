@@ -21,20 +21,24 @@ list(
 
   ${top_srcdir}/interpolation.f90
   ${top_srcdir}/m_fft_gpfa.F
+  ${top_srcdir}/precision.F
 
 )
 
-add_executable(macroave "${sources}")
-add_executable(permute permute.F)
+siesta_add_executable(${PROJECT_NAME}.macroave ${sources})
+siesta_add_executable(${PROJECT_NAME}.permute permute.F)
 
-target_link_libraries(macroave
+target_link_libraries(${PROJECT_NAME}.macroave
                       PRIVATE
-		      ${PROJECT_NAME}-libsys
-		      ${PROJECT_NAME}-libunits)
-		      
-install(
-  TARGETS macroave
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+		      ${PROJECT_NAME}.libsys
+		      ${PROJECT_NAME}.libunits)
 
+if( SIESTA_INSTALL )
+  install(
+    TARGETS
+    ${PROJECT_NAME}.macroave
+    ${PROJECT_NAME}.permute
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 

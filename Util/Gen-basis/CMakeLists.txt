@@ -1,10 +1,7 @@
 set(top_srcdir "${PROJECT_SOURCE_DIR}/Src")
 
-set(sources
+set(sources)
 
-  gen-basis.F
-  
-)
 list(
     APPEND
     sources
@@ -62,30 +59,79 @@ if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
   list(APPEND sources  local_timer.f90)
 endif()
 
-add_executable(
-   gen-basis
-   ${sources}
-)
-
-install(
-  TARGETS gen-basis
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-  )
+siesta_add_library(${PROJECT_NAME}.aux-lib-basis OBJECT ${sources})
 
 #
 # lapack is needed for m_filter...
-#
- target_link_libraries(
-  gen-basis
+target_link_libraries(
+  ${PROJECT_NAME}.aux-lib-basis
   PRIVATE
   libfdf::libfdf
   libgridxc::libgridxc
   libpsml::libpsml
-  ${PROJECT_NAME}-libncps
-  ${PROJECT_NAME}-libpsop
-  ${PROJECT_NAME}-libsys
-  ${PROJECT_NAME}-libunits
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
   LAPACK::LAPACK
  )
 
 
+siesta_add_executable(${PROJECT_NAME}.gen-basis gen-basis.F)
+target_link_libraries(
+  ${PROJECT_NAME}.gen-basis
+  PRIVATE
+  ${PROJECT_NAME}.aux-lib-basis
+  libfdf::libfdf
+  libgridxc::libgridxc
+  libpsml::libpsml
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
+  LAPACK::LAPACK
+ )
+
+
+siesta_add_executable(${PROJECT_NAME}.ioncat ioncat.f
+
+     ${top_srcdir}/atmfuncs.f
+     ${top_srcdir}/spher_harm.f
+     ${top_srcdir}/m_getopts.f90
+     ${top_srcdir}/chkdim.f
+)
+
+target_link_libraries(
+  ${PROJECT_NAME}.ioncat
+  PRIVATE
+  ${PROJECT_NAME}.aux-lib-basis
+  libfdf::libfdf
+  libgridxc::libgridxc
+  libpsml::libpsml
+  ${PROJECT_NAME}.libncps
+  ${PROJECT_NAME}.libpsop
+  ${PROJECT_NAME}.libsys
+  ${PROJECT_NAME}.libunits
+  LAPACK::LAPACK
+ )
+
+
+
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.gen-basis ${PROJECT_NAME}.ioncat
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+
+  #
+  # Copy also ionplot.sh (with executable bits?)
+  #
+  install(
+    FILES
+    "ionplot.sh"
+    PERMISSIONS OWNER_EXECUTE OWNER_READ OWNER_WRITE
+                GROUP_EXECUTE GROUP_READ
+                WORLD_EXECUTE WORLD_READ
+    DESTINATION ${CMAKE_INSTALL_BINDIR}
+  )
+endif()

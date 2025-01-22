@@ -1,7 +1,8 @@
 #
 set(top_src_dir "${PROJECT_SOURCE_DIR}/Src")
 
-add_executable(pvtsp
+siesta_add_executable(${PROJECT_NAME}.pvtsp
+  NAMESPACE_TARGET pvtsp
 
    ${top_src_dir}/precision.F
    ${top_src_dir}/parallel.F
@@ -36,10 +37,16 @@ add_executable(pvtsp
    local_timer.f90
 )
 
-target_link_libraries(pvtsp PRIVATE ${PROJECT_NAME}-libsys)
-
-install(
-  TARGETS pvtsp
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+target_link_libraries(${PROJECT_NAME}.pvtsp
+  PRIVATE
+    ${PROJECT_NAME}.libsys
   )
+
+
+if( SIESTA_INSTALL )
+  install(
+    TARGETS ${PROJECT_NAME}.pvtsp
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
 

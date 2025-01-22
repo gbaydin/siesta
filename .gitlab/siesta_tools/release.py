@@ -303,7 +303,7 @@ if fix_description:
 # Files:
 # (Note: release links will have the order of release_files).
 siesta_tarball = 'siesta-%s.tar.gz' % nov_version
-manuals = [ 'siesta.pdf', 'tbtrans.pdf']
+manuals = [ 'siesta-%s.pdf' % nov_version , 'tbtrans-%s.pdf' % nov_version]
 #    'siesta-screen.pdf', 'tbtrans-screen.pdf' ]
 checksums = 'checksums.txt'
 release_files = [ siesta_tarball ] + manuals + [ checksums ]
@@ -311,8 +311,8 @@ signatures = [ g + '.asc' for g in release_files ]
 
 # Manual names
 manual_name = { \
-    'siesta.pdf'         : 'Siesta manual (pdf)', \
-    'tbtrans.pdf'        : 'Tbtrans manual (pdf)' }
+    manuals[0]           : 'Siesta manual (pdf)', \
+    manuals[1]           : 'Tbtrans manual (pdf)' }
 #    'siesta-screen.pdf'  : 'Siesta manual (screen-friendly pdf)', \
 #    'tbtrans-screen.pdf' : 'Tbtrans manual (screen-friendly pdf)' }
 
@@ -394,7 +394,7 @@ if generic:
 
     # Obtain list of "packages" in this version.
     r = requests.get( \
-        url = base_url + '/packages', \
+        url = base_url + '/packages?package_version=%s' % nov_version, \
         headers = token_header)
 
     # Check status code.

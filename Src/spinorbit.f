@@ -270,16 +270,12 @@ C *********************************************************************
 
       implicit none
 
-      integer, intent(in)  :: li, mi, mj
+      integer, intent(in) :: li, mi, mj
       real(dp),intent(out) :: L(3)
 
-      real(dp) ::  La, Lb, Lc
-      real(dp), parameter :: one = 1._dp, two = 2._dp
-      real(dp), parameter :: six = 6._dp
+      real(dp) :: La, Lb, Lc
 
-
-
-      L(1:3)= 0.0_dp
+      L(1:3) = 0.0_dp
 
       La = sqrt(li*(li+1._dp)/2._dp)
       Lb = sqrt(li*(li+1._dp)-2._dp)/2._dp

@@ -92,9 +92,9 @@ C
       use alloc,     only : re_alloc, de_alloc
       use siesta_options, only: g2cut
       use siesta_geom,    only: mscell
-      use siesta_options, only: hirshpop, voropop
-      use siesta_options, only: partial_charges_at_every_geometry
-      use m_partial_charges, only: want_partial_charges
+      use siesta_options, only: option_charges
+      use option_charges_m, only: OPT_CHARGE_GEOMETRY
+      use partial_charges_m, only: want_partial_charges
       
       use m_spin, only: h_spin_dim
 
@@ -297,10 +297,13 @@ c first (normal) call to DHSCF, ihmat=1 --------------------------------------
 !     and can compute the partial charges if desired in this call to
 !     dhscf.
 !
-      if ((hirshpop .or. voropop)
-     $    .and. partial_charges_at_every_geometry) then
-         want_partial_charges = .true.
-      endif
+      want_partial_charges = 0
+      if ( option_charges%hirshfeld%run(OPT_CHARGE_GEOMETRY) ) then
+         want_partial_charges = OPT_CHARGE_GEOMETRY
+      end if
+      if ( option_charges%voronoi%run(OPT_CHARGE_GEOMETRY) ) then
+         want_partial_charges = OPT_CHARGE_GEOMETRY
+      end if
 
       call dhscf( nspin, norb, iaorb, iphorb, nuo, nuotot, nua,
      &            na, isa, xa, indxua, ntm,
@@ -308,7 +311,8 @@ c first (normal) call to DHSCF, ihmat=1 --------------------------------------
      &            maxnd, numh, listhptr, listh, Dscf, Datm,
      &            maxnh, Hmat, Enaatm, Enascf, Uatm, Uscf, DUscf, DUext,
      &            Exc, Dxc, dipol, stress, fal, stressl)
-      want_partial_charges = .false.
+
+      want_partial_charges = 0
 
 c Sampling ------------------------------------------------------------------
 
