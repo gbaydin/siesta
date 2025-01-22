@@ -73,7 +73,7 @@
       use m_cite,          only : announce_citations
       use siesta_version_info,    only : siesta_version_str
       use atomlist,        only : reset_atomlists
-!!    use matel_mod,       only : Some_Routine_to_Release_Memory FIXME
+      use matel_mod,       only : cleanup_matel_tables
       use listsc_module,   only : LISTSC_RESET
 
       implicit none
@@ -101,9 +101,8 @@
 
 !     Free allocated memory
       ! Reset matrix element tables
-      ! ToDO
+      call cleanup_matel_tables()
       R12 = 0._dp
-      !!! call new_MATEL('S', 0, 0, R12, S12, DSDR)
       call LISTSC_reset()
       call reset_atomlists()
       call resetSparseMatrices( )

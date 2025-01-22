@@ -23,6 +23,9 @@
       use matel_table, only: matel
       use matel_table, only: MODE_S, MODE_T, MODE_XYZ
       
+      use matel_table, only: delete_matel_table
+      use matel_ylm, only: delete_spher_harm
+
       use precision, only : dp
       use alloc,     only : alloc_default, allocDefaults
 
@@ -45,6 +48,13 @@
       ! Main routine that evaluates matrix elements, keeping the old interface
       public :: new_matel
 
+      ! Specific routine for wannier data, as the structures are more dynamic
+      ! and might need to be reset at specific points of the program
+      public :: reset_wannier_tables
+
+      ! Global matel cleanup
+      public :: cleanup_matel_tables
+      
       ! These variables allow to call the initialization routines repeatedly 
 
       logical :: main_tables_initialized = .false.
@@ -282,6 +292,18 @@
       ! own wannier projectors, we re-create the table
       ! each time, enlarging it
 
+      ! First clean up previous table if it exists
+      if (wannier_initialized) then
+         call delete_matel_table(tab_S_wann)
+   
+         ! The ylmk_val_wannier_projs structure might be referenced by
+         ! the table we just deleted, but we also need to clean it up
+         ! directly since we're about to recompute it
+         if (associated(ylmk_val_wannier_projs%F)) then
+            call delete_spher_harm(ylmk_val_wannier_projs)
+         endif
+      endif
+
       ! This variable is an accumulator
       ! It is set to zero at the start of the program, at
       ! declaration time
@@ -318,6 +340,19 @@
 
       end subroutine init_matel_wannier
 
+      ! Convenience subroutine to reset wannier
+      ! structures when required
+      subroutine reset_wannier_tables()
+      if (wannier_initialized) then
+         call delete_matel_table(tab_S_wann)
+         if (associated(ylmk_val_wannier_projs%F)) then
+            call delete_spher_harm(ylmk_val_wannier_projs)
+         endif
+         total_num_wannier_projs = 0
+         wannier_initialized = .false.
+      endif
+      end subroutine reset_wannier_tables
+      
       subroutine check_for_main_tables()
       if (.not. main_tables_initialized) then
          call init_matel_main_tables()
@@ -481,5 +516,59 @@ C If |R12| > RCUT(IS1,IO1) + RCUT(IS2,IO2), returns exactly zero.
       res = ( ig > top_vna .and.
      $        ig <= (top_vna + total_num_wannier_projs))
       end function is_wannier_proj
+
+      subroutine cleanup_matel_tables()
+      ! This routine cleans up all matel tables and associated data structures
+      ! Should be called during program termination in siesta_end
+      
+      if (orb_XYZ_orb_initialized) then
+      ! Clean up orbital position operator tables
+         call delete_matel_table(tab_X)
+         call delete_matel_table(tab_Y)
+         call delete_matel_table(tab_Z)
+      
+      ! Clean up associated spherical harmonic expansions
+         if (associated(ylmk_x_orbs%F))
+     $        call delete_spher_harm(ylmk_x_orbs)
+         if (associated(ylmk_y_orbs%F))
+     $        call delete_spher_harm(ylmk_y_orbs)
+         if (associated(ylmk_z_orbs%F))
+     $        call delete_spher_harm(ylmk_z_orbs)
+         orb_XYZ_orb_initialized = .false.
+      endif
+
+      if (optical_P_initialized) then
+      ! Clean up optical tables
+         call delete_matel_table(tab_S_opt)
+         call delete_matel_table(tab_X_opt)
+         call delete_matel_table(tab_Y_opt)
+         call delete_matel_table(tab_Z_opt)
+      
+      ! Clean up associated spherical harmonic expansions
+         if (associated(ylmk_x_kbs%F))
+     $        call delete_spher_harm(ylmk_x_kbs)
+         if (associated(ylmk_y_kbs%F))
+     $        call delete_spher_harm(ylmk_y_kbs)
+         if (associated(ylmk_z_kbs%F))
+     $     call delete_spher_harm(ylmk_z_kbs)
+         optical_P_initialized = .false.
+      endif
+
+      call reset_wannier_tables()
+
+      if (main_tables_initialized) then
+      ! Clean up main overlap and kinetic energy tables
+         call delete_matel_table(tab_S)
+         call delete_matel_table(tab_T)
+         call delete_matel_table(tab_TA)
+      
+         ! Clean up the associated spherical harmonic expansion
+         if (associated(ylmk_val_all%F)) then
+            call delete_spher_harm(ylmk_val_all)
+         endif
+         main_tables_initialized = .false.
+      endif
+
+      end subroutine cleanup_matel_tables
       
       end module matel_mod

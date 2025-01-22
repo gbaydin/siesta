@@ -70,6 +70,8 @@ C     parameters
           procedure, private :: REDUCE_SPHA
       END TYPE SPHER_HARM_t
 
+      public :: delete_spher_harm
+      
       contains
 
       subroutine COMPUTE_SPHA( this, first_gindex, last_gindex,
@@ -330,5 +332,35 @@ C *******************************************************************
       endif
       SIZE = LAST - FIRST + 1
       end function GET_LOOP_LIMITS
+
+      ! Helper subroutine to clean up SPHER_HARM_t type
+      ! Maybe it should be a method in the type definition...
+      subroutine delete_spher_harm(this)
+      use alloc, only: de_alloc
+      implicit none
+      type(SPHER_HARM_t), intent(inout) :: this
+
+      ! Clean up arrays
+      if (associated(this%F)) then
+         call de_alloc(this%F, 'F', 'delete_spher_harm')
+      endif
+      
+      if (associated(this%ILM)) then
+         call de_alloc(this%ILM, 'ILM', 'delete_spher_harm')
+      endif
+      
+      if (associated(this%IND)) then
+         call de_alloc(this%IND, 'IND', 'delete_spher_harm')
+      endif
+      
+      if (associated(this%INVP)) then
+         call de_alloc(this%INVP, 'INVP', 'delete_spher_harm')
+      endif
+
+      ! Reset scalars
+      this%N = 0
+      this%BASE = 0
+
+      end subroutine delete_spher_harm
 
       end module matel_ylm

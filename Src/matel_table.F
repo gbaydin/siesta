@@ -79,7 +79,8 @@
 
       END TYPE MATEL
 
-
+      public :: delete_matel_table
+      
       real(dp),         parameter :: EXPAND    =  1.20_dp
       integer,          parameter :: MINEXPAND =  32
       real(dp),         parameter :: FFTOL     =  1.e-8_dp
@@ -127,6 +128,8 @@
       this%min_ig2 = lo2 + spha2%base
       this%max_ig2 = hi2 + spha2%base
 
+      ! Note simple pointing, without allocation
+      ! The SpHa objects should be already allocated and configured
       this%SpHa1 => SpHa1
       this%SpHa2 => SpHa2
 
@@ -574,5 +577,69 @@ C           Interpolate radial functions and obtain SH expansion
         ENDDO
       ENDIF
       end subroutine get_matel
+
+      subroutine delete_matel_table(this)
+      use alloc, only: de_alloc
+      implicit none
+      
+      type(MATEL), intent(inout) :: this
+
+      ! First clean up the FFR, FFY arrays and associated index arrays
+      if (associated(this%FFR)) then
+         call de_alloc(this%FFR, 'FFR', 'delete_matel_table')
+      endif
+      
+      if (associated(this%FFY)) then
+         call de_alloc(this%FFY, 'FFY', 'delete_matel_table')
+      endif
+      
+      if (associated(this%ILMFF)) then
+         call de_alloc(this%ILMFF, 'ILMFF', 'delete_matel_table')
+      endif
+      
+      if (associated(this%INDFFR)) then
+         call de_alloc(this%INDFFR, 'INDFFR', 'delete_matel_table')
+      endif
+      
+      if (associated(this%INDFFY)) then
+         call de_alloc(this%INDFFY, 'INDFFY', 'delete_matel_table')
+      endif
+
+      ! Clean up workspace arrays
+      if (associated(this%Y)) then
+         call de_alloc(this%Y, 'Y', 'delete_matel_table')
+      endif
+      
+      if (associated(this%DYDR)) then
+         call de_alloc(this%DYDR, 'DYDR', 'delete_matel_table')
+      endif
+
+      ! Clean up the associated spherical harmonic expansions
+      if (associated(this%SpHa1)) then
+         nullify(this%SpHa1)
+      endif
+      
+      if (associated(this%SpHa2)) then
+         nullify(this%SpHa2)
+      endif
+
+      ! Reset scalars
+      this%MODE = 0
+      this%min_ig1 = 0 
+      this%max_ig1 = 0
+      this%min_ig2 = 0
+      this%max_ig2 = 0
+      this%MAT_ROWS = 0
+      this%MAT_COLS = 0
+      this%BASE_SPHA1 = 0
+      this%BASE_SPHA2 = 0
+      this%MFFR = 0
+      this%NFFR = 0
+      this%MFFY = 0
+      this%NFFY = 0
+      this%MILM = 0
+
+      end subroutine delete_matel_table
+
 
       end module matel_table
