@@ -140,7 +140,7 @@ set(libsiesta_sources
   fermid.F
   fft.F
   fft1d.F
-  fftw3.F90
+  fftw3_wrapper.F90
   files.f
   final_H_f_stress.F
   find_kgrid.F

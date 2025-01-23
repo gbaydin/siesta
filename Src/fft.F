@@ -64,7 +64,7 @@
       use mpi_siesta
 #endif
 #ifdef _FFTW_
-      use fftw3
+      use fftw3_siesta_wrapper
 #endif
 
       implicit none
