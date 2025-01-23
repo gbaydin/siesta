@@ -9,7 +9,7 @@ set(_pi_section_package "|")
 set(_pi_section_delims "+" "*" "O" "@")
 # create an empty list to deal with nested sections
 set(_pi_section_headers)
-  
+
 set(_mode "STATUS")
 
 # Global function for siesta_printing stuff
@@ -52,7 +52,7 @@ function(siesta_print_feature_info)
     endif()
   endforeach()
 
-  
+
   set(_pi_used "${_pi_REQUIRED}")
   set(_pi_available "${_pi_REQUIRED}")
   if(DEFINED _pi_OPTION)
@@ -185,7 +185,7 @@ function(siesta_print_feature_info)
         endif()
       endforeach()
       list(POP_BACK CMAKE_MESSAGE_INDENT)
-      
+
       create_post_header("Empty or undefined variables (only useful for developers!):")
       list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
@@ -197,7 +197,7 @@ function(siesta_print_feature_info)
       list(POP_BACK CMAKE_MESSAGE_INDENT)
 
     else( ${_pi_used} )
-      
+
       # We have not enabled the feature, so the user may have some missing information
       create_post_header("Variables used but the feature is NOT enabled still:")
       list(APPEND CMAKE_MESSAGE_INDENT " - ")
@@ -354,7 +354,7 @@ function(siesta_print_feature_info)
   list(POP_BACK CMAKE_MESSAGE_INDENT)
 
   siesta_print_section_line("-" 0 "" ${_pi_width})
-  
+
   # add an empty line
   message(${_mode} "")
 
@@ -382,7 +382,7 @@ macro(siesta_print_start_section _pi_msg)
 
   # Append the section msg to the headers
   list(APPEND _pi_section_headers "${_pi_msg}")
-  
+
   # add an empty line
   message(${_mode} "")
 
@@ -623,7 +623,7 @@ siesta_print_feature_info(REQUIRED
   FOUND XMLF90_FOUND
   SIESTA_FIND_PACKAGE XMLF90
   )
-  
+
 siesta_print_feature_info(REQUIRED
   NAME LibGridXC
   OPTIONAL_DEPENDENCIES Libxc MPI
@@ -699,7 +699,7 @@ siesta_print_feature_info(
     NetCDF_Fortran_INCLUDE_DIRS
 
   OPTION SIESTA_WITH_NETCDF
-  FOUND NetCDF_FOUND 
+  FOUND NetCDF_FOUND
   )
 
 siesta_print_end_section()
@@ -755,8 +755,6 @@ siesta_print_feature_info(
 
 siesta_print_feature_info(
   NAME FFTW
-  MSGON
-    "Only the STM/ol-stm utility will currently benefit from FFTW"
   OPTION SIESTA_WITH_FFTW
   FOUND FFTW_DOUBLE_LIB_FOUND
   )
