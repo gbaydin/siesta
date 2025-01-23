@@ -365,7 +365,7 @@ C **********************************************************************
       endif
 #else
       lbox(1,1:3) = 1
-      lbox(2,1:3) = gMehs(1:3)
+      lbox(2,1:3) = gmesh(1:3)
 #endif
       end subroutine getFFTLims
 
@@ -726,7 +726,7 @@ C
       if (isn.gt.0) then
         scale=1.0_dp/dble(n)
         do i=1,2*n
-          f(i)=f(i)*scale
+          f1(i)=f1(i)*scale
         enddo
       endif
 #endif /* MPI */
