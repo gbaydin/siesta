@@ -702,7 +702,7 @@ C
           call fftw_execute_dft( plan(2), in, in )
         else
 #endif
-        call gpfa(f1(IOffSet:2*n),f1(IOffSet:2*n),trigs(:,2),
+        call gpfa(f1(IOffSet:2*n),f1(IOffSet+1:n),trigs(:,2),
      .             2*n1,2,n2,n1,-isn)
 #ifdef _FFTW_
         endif ! use_fftw
