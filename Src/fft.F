@@ -165,18 +165,19 @@ C **********************************************************************
         nullify(trigs)
         call re_alloc( trigs, 1, maxtrigs, 1, 3, 'trigs', 'fft' )
 #endif
-#ifdef MPI
         ProcessorZ = NODES/ProcessorY
         PY = mod(Node,ProcessorY)+1
         PZ = Node/ProcessorY+1
+#ifdef MPI
         call MPI_Comm_Split( MPI_Comm_World, PZ, PY, COMM_Y, ierr )
         call MPI_Comm_Split( MPI_Comm_World, PY, PZ, COMM_Z, ierr )
+#endif
         call re_alloc( xdispl, 1, ProcessorY+1, 'xdispl', 'fft' )
         call re_alloc( ydispl, 1, ProcessorY+1, 'ydispl', 'fft' )
         call re_alloc( zdispl, 1, ProcessorZ+1, 'zdispl', 'fft' )
         call re_alloc( xzdisp, 1, ProcessorZ+1, 'xzdisp', 'fft' )
         yzdisp => xzdisp
-#endif
+
         frsttime = .false.
       endif
 #ifdef MPI
@@ -407,7 +408,6 @@ C **********************************************************************
       n1 = gmesh(1)
       n2 = gmesh(2)
       n3 = gmesh(3)
-#ifdef MPI
 #ifdef _FFTW_
       if (isn<0) then
         plan => plan_fw
@@ -415,6 +415,7 @@ C **********************************************************************
         plan => plan_bw
       endif
 #endif
+#ifdef MPI
       if (k_ori_distr) then
         n2a = ydispl(py+1)-ydispl(py)
         n3a = zdispl(pz+1)-zdispl(pz)
@@ -672,7 +673,8 @@ C
           endif
         endif
       endif
-#else
+#else /* NOT MPI */
+
         n = n1*n2*n3
 C
 C       FFT in X direction
