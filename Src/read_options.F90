@@ -1975,6 +1975,13 @@ subroutine read_options( na, ns, nspin )
   if ( leqi(ctmp, 'Internal') ) tBool = .false.
   call fft_set_fftw( tBool )
 #else
+   ctmp = fdf_get( 'FFT.Method', 'Internal' )
+   if ( leqi(ctmp, 'FFTW') .and. IOnode ) then
+     write(6,'(A)') "WARNING: FFTW was requested as the FFT backend,"//&
+                    " but SIESTA was not compiled with FFTW support."
+     write(6,'(A)') "Defaulting to internal FFT implementation."
+   endif
+
   call fft_set_fftw( .false. )
 #endif
 
