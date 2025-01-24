@@ -4,6 +4,7 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+* Added FFTW support for SIESTA ffts.
 
 * added documentation for TBT.k.File for completeness.
 
