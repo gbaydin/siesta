@@ -251,13 +251,13 @@ subroutine read_options( na, ns, nspin )
   if (cml_p) then
      call cmlAddParameter( xf=mainXML, name='WriteDenChar', value=dumpcharge)
   endif
-  
+
   ! <L> output
   orbmoms = fdf_get('WriteOrbMom', .false.)
-  
+
 
   ! Fallback options
-  charge_options: block 
+  charge_options: block
   logical :: muldeb, spndeb, tBool
   integer :: itmp
 
@@ -288,7 +288,7 @@ subroutine read_options( na, ns, nspin )
   if (itmp == 0 .and. outlng) then
      itmp = 1
   end if
-  
+
   ! First check if the user already set something
   if ( fdf_defined("Charge.Mulliken") .and. itmp == 0 ) then
      ! Explicit setting things, without using the old flag.
@@ -318,9 +318,9 @@ subroutine read_options( na, ns, nspin )
   ! Perform Hirshfeld and/or Voronoi Population Analysis.
   tBool = fdf_get('WriteHirshfeldPop',.false.)
   call fdf_deprecated("WriteHirshfeldPop", "Charge.Hirshfeld")
-     
+
   if ( tBool ) then
-     ! Requested charge, default to a the end. 
+     ! Requested charge, default to a the end.
      call option_charges%hirshfeld%enable_run(OPT_CHARGE_END)
 
      if ( partial_charges_at_every_geometry ) then
@@ -343,7 +343,7 @@ subroutine read_options( na, ns, nspin )
   tBool = fdf_get('WriteVoronoiPop',.false.)
   call fdf_deprecated("WriteVoronoiPop", "Charge.Voronoi")
   if ( tBool ) then
-     ! Requested charge, default to a the end. 
+     ! Requested charge, default to a the end.
      call option_charges%voronoi%enable_run(OPT_CHARGE_END)
 
      if ( partial_charges_at_every_geometry ) then
@@ -376,7 +376,7 @@ subroutine read_options( na, ns, nspin )
      call option_charges%spin%enable_run(ctmp)
   end if
 
-  
+
   ! Try and make the options a bit more stringent
   if (ionode) then
      write(6,3) 'redata: Write Mulliken charges (when)', &
@@ -425,7 +425,7 @@ subroutine read_options( na, ns, nspin )
      call cmlAddParameter(xf=mainXML, name='Charge.Voronoi.Format', &
           value=option_charges%voronoi%format, &
           units="cmlUnits:dimensionless" )
-     
+
      call cmlAddParameter(xf=mainXML, name='Charge.Spin', &
         value=option_charges%spin%run_string())
      call cmlAddParameter(xf=mainXML, name='Charge.Spin.Format', &
@@ -1969,8 +1969,14 @@ subroutine read_options( na, ns, nspin )
   nobdown    = fdf_get( 'Siesta2Wannier90.NumberOfBandsDown', 0)
   nob        = fdf_get( 'Siesta2Wannier90.NumberOfBands',     0)
 
-  tBool = fdf_get( 'FFT.UseFFTW', .true. )
+#ifdef _FFTW_
+  ctmp = fdf_get( 'FFT.Method', 'FFTW' )
+  if ( leqi(ctmp, 'FFTW') )     tBool = .true.
+  if ( leqi(ctmp, 'Internal') ) tBool = .false.
   call fft_set_fftw( tBool )
+#else
+  call fft_set_fftw( .false. )
+#endif
 
 #ifdef NCDF_4
   write_cdf = fdf_get('CDF.Save', .false.)
