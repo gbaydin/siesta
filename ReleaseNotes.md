@@ -6,6 +6,7 @@ grouped under headings representing past (and upcoming) releases.
 
 
 # 5.2.X versions
+* Make Fortran required in the find_package() call for MPI
 
 * added documentation for TBT.k.File for completeness.
 

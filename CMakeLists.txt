@@ -161,7 +161,7 @@ find_package(CustomLapack REQUIRED)
 
 if(NOT TARGET MPI::MPI_Fortran)
  # Find MPI
- find_package(MPI OPTIONAL_COMPONENTS Fortran C)
+ find_package(MPI COMPONENTS Fortran)
 endif()
 
 # AG: Scalapack-related logic should perhaps be updated
