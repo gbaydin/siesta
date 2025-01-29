@@ -46,7 +46,7 @@ C *********************************************************************
       use matel_mod,   only : new_matel
       use parallel,    only : Node, Nodes
 #ifdef MPI
-      use m_mpi_inplace, only : globalize_sum
+      use m_mpi_utils, only : globalize_sum
       use mpi_siesta,  only : MPI_Comm_World
 #endif      
       implicit none
@@ -120,6 +120,7 @@ C     Free local memory
       if (Nodes.gt.1) then
         call globalize_sum( Ena, MPI_Comm_World )
         if (forces_and_stress) then
+          ! (no need to globalize)
           !          call globalize_sum( stress, MPI_Comm_World )
           !          call globalize_sum( fa, MPI_Comm_World )
         endif

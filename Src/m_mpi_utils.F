@@ -34,6 +34,10 @@
        module procedure globalize_sum_v_dp
        module procedure globalize_sum_vv_dp
        module procedure globalize_sum_vv_cmplx
+       ! in-place versions
+       module procedure globalize_sum_inplace_dp
+       module procedure globalize_sum_inplace_v_dp
+       module procedure globalize_sum_inplace_vv_dp
       end interface
       interface broadcast
        module procedure broadcast_dp, broadcast_int, broadcast_logical
@@ -461,5 +465,51 @@
 #endif
       end subroutine Globalize_min_int
 
+!--------------------------------------------------------------
+!     In-place versions of 'dp' interfaces for Globalize_sum
+!     Note that 'comm' is mandatory
+!     They need to import MPI_IN_PLACE and MPI_AllReduce
+!     from the mpi module since this particular form is not in
+!     the legacy interfaces
+      
+      subroutine Globalize_sum_inplace_dp(var,comm)
+      use mpi, only: MPI_IN_PLACE, MPI_AllReduce
+      real(dp), intent(inout) :: var
+      integer, intent(in)     :: comm
+
+#ifdef MPI
+      call MPI_AllReduce(MPI_IN_PLACE,var,1,MPI_double_precision,
+     &     MPI_sum,comm,MPIerror)
+#else
+      ! do nothing
+#endif
+      end subroutine Globalize_sum_inplace_dp
+
+      subroutine Globalize_sum_inplace_v_dp(var,comm)
+      use mpi, only: MPI_IN_PLACE, MPI_AllReduce
+      real(dp), intent(inout), dimension(:)  :: var
+      integer, intent(in)                    :: comm
+
+#ifdef MPI
+      call MPI_AllReduce(MPI_IN_PLACE,var(1),size(var),
+     &     MPI_double_precision, MPI_sum,comm,MPIerror)
+#else
+      ! do nothing
+#endif
+      end subroutine Globalize_sum_inplace_v_dp
+
+      subroutine Globalize_sum_inplace_vv_dp(var,comm)
+      use mpi, only: MPI_IN_PLACE, MPI_AllReduce
+      real(dp), intent(inout), dimension(:,:)  :: var
+      integer, intent(in)                      :: comm
+
+#ifdef MPI
+      call MPI_AllReduce(MPI_IN_PLACE,var(1,1),size(var),
+     &     MPI_double_precision, MPI_sum,comm,MPIerror)
+#else
+      ! do nothing
+#endif
+      end subroutine Globalize_sum_inplace_vv_dp
+      
       end module m_mpi_utils
 

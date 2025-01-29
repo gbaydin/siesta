@@ -46,7 +46,7 @@ C *********************************************************************
 
       use parallel,    only : Node, Nodes
 #ifdef MPI
-      use m_mpi_inplace, only : globalize_sum
+      use m_mpi_utils, only : globalize_sum
       use mpi_siesta,  only : MPI_Comm_World
 #endif      
       implicit none

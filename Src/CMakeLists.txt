@@ -271,7 +271,6 @@ set(libsiesta_sources
   m_mesh_node.F90
   m_mixing.F90
   m_mixing_scf.F90
-  m_mpi_inplace.F90
   m_monitor.F90
   m_mpi_utils.F
   m_ncdf_siesta.F90
