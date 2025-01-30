@@ -19,6 +19,8 @@ grouped under headings representing past (and upcoming) releases.
 * Bugfix: Now the N of a polarization orbital is bumped if it's lower than the
   one of the orbital generating it.
 
+* Bugfix: IntDos2Eig util expecting integers instead of reals in intdos file.
+
 # 5.2.X versions
 
 ### 5.2.1 (2024-12-11) Bugfix release
