@@ -224,10 +224,10 @@ endif()
 
 FetchContent_Declare(
   elsi
-  GIT_REPOSITORY https://gitlab.com/garalb/elsi_interface.git
+  GIT_REPOSITORY https://gitlab.com/siesta-project/ecosystem/elsi_interface.git
   # Keep this in sync with submodule commit reference
-  # branch master--subproject for now
-  GIT_TAG        85b7d14560c990ad9af9469d
+  GIT_TAG   512532a42c5e
+  ## GIT_TAG  siesta-adaptations
   ## For later -- OVERRIDE_FIND_PACKAGE
   )
 
