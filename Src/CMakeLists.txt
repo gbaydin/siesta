@@ -610,7 +610,7 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
   $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
   $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
-  $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${SIESTA_WITH_PEXSI}>:MPI::MPI_CXX>
+  $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>
   $<$<BOOL:${SIESTA_WITH_CHESS}>:CheSS::CheSS>
   $<$<BOOL:${SIESTA_WITH_ELSI}>:elsi::elsi>
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>

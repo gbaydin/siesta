@@ -8,6 +8,7 @@ grouped under headings representing past (and upcoming) releases.
   more standard 300 K (changed from default in Ry to default in K).
 
 # 5.2.X versions
+* Make Fortran required in the find_package() call for MPI
 
 * Fixed memory leaks for molecular dynamics simulations that
   came from the new mesh algorithm.

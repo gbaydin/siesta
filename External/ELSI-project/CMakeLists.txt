@@ -112,7 +112,6 @@ endif()
 if(ELSI_WITH_PEXSI)
   set(ENABLE_PEXSI ON)
   set(ELSI_HAS_PEXSI ON)
-  ## list(APPEND ELSI_EXTERNAL_TARGETS MPI::MPI_CXX)
 endif()
 #
 # Direct transcription of wrapper options to ELSI options via variables
