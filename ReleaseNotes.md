@@ -9,6 +9,9 @@ grouped under headings representing past (and upcoming) releases.
 
 # 5.2.X versions
 
+* Fixed memory leaks for molecular dynamics simulations that
+  came from the new mesh algorithm.
+
 * added documentation for TBT.k.File for completeness.
 
 * Bugfix: fixed ELSI not respecting "Number-of-Eigenstates" option.
