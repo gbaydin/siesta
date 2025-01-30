@@ -170,14 +170,14 @@
       if (isolve .eq. SOLVE_DUMMY) then
          !
          ! Return a slightly perturbed DM
-         Dscf = Dold
+         Dscf(:,:) = Dold(:,:)
          call random_number(Escf)
-         Dscf = Dscf + 0.01 * (Escf - 0.5_dp)
+         Dscf(:,:) = Dscf(:,:) + (Escf - 0.5_dp) / (2 ** iscf * 3000)
          call dm_norm(qsol)
          ! Normalize Tr(DM*S) to total number of electrons
          ! Normalize Tr(EDM*S) to band-structure energy
-         Dscf = Dscf * (qtot/qsol)
-         Escf = Dscf * (Ebs/qtot)
+         Dscf(:,:) = Dscf(:,:) * (qtot/qsol)
+         Escf(:,:) = Dscf(:,:) * (Ebs/qtot)
 
       else if (isolve .eq. MATRIX_WRITE) then
 !             write(indexstr,'(I15)') iscf
