@@ -4,6 +4,8 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+* Add CI support for automatic generation of .rst files for siesta-docs
+
 * Enabled GPU activation in ELSI build DM/EDM operations with external ELPAs
 
 * Bumped default electronic temperature from 299.9863 K to a
