@@ -1,22 +1,45 @@
-Siesta Version  : 4.0-root-349-g4d4519165-dirty
-Architecture    : ----
-Compiler version: GNU-12.3.0
-Compiler flags  : -fallow-argument-mismatch;-g -O0
-PP flags        : ----
-Libraries       : ----
-Parallelisations: MPI
+Executable      : /home/fnpedron/Siesta/siesta-dev/_build/Src/siesta
+Version         : 5.2.0-17-gad84d481e
+Architecture    : x86_64
+Compiler version: GNU-11.4.0
+Compiler flags  : -fallow-argument-mismatch -O3 -march=native
+Environment variables: 
+  SIESTA_PS_PATH: /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos
+Parallelisations: MPI, OpenMP
+* OpenMP version: 201511
 NetCDF support
 NetCDF-4 support
 Lua support
+Native ELPA support
+ELSI support. Solvers:
+   ELPA (internal) 
+   NTPoly
+   OMM
+   PEXSI
+DFT-D3 support
+Wannier90 wrapper support
 
 Runtime information:
-* Directory : /Users/albertog/code/GITLAB/Siesta/garalb/Linked/elsi/_newelsi/Tests/12.Solvers/si-qdot-elsi-pexsi_mpi_np4/work
+* Directory : /home/fnpedron/Siesta/siesta-dev/_build/Tests/12.Solvers/si-qdot-elsi-pexsi_mpi4_omp1/work
 * Running on 4 nodes in parallel.
->> Start of run:  16-NOV-2023  10:58:59
+* Running 1 OpenMP threads.
+* Running 4 processes.
+* OpenMP NOT bound (please bind threads!)
+* OpenMP runtime schedule DYNAMIC, chunks 1
+** Changing chunk size:
+** OpenMP runtime schedule DYNAMIC, chunks 32
+** OpenMP (trying to FORCE nesting)
+* OpenMP allows 255 nested levels.
+>> Start of run:  17-JAN-2025  14:35:43
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
+
+ NOTE: Siesta V5 introduces some new defaults for basis-set generation
+ NOTE: which might lead to slightly different numerical results.
+ NOTE: Please see the manual for full details and compatibility measures.
+
 
 reinit: Reading from file ../../si-qdot-elsi-pexsi.fdf
 
@@ -30,16 +53,16 @@ initatom: Reading input for the pseudopotentials and atomic orbitals ----------
 Species number:   1 Atomic number:   14 Label: Si
 Species number:   2 Atomic number:    1 Label: H
 
+Ground state valence configuration (from tables):   3s02  3p02  3d00  4f00
+Ground state valence configuration (from tables):   1s01  2p00  3d00  4f00
 
 ---- Processing specs for species: Si
-Ground state valence configuration:   3s02  3p02
 Reading pseudopotential information in formatted form from:
-  /Users/albertog/G/Siesta/garalb/Linked/elsi/Tests/Pseudos/Si.psf
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/Si.psf
 
 ---- Processing specs for species: H
-Ground state valence configuration:   1s01
 Reading pseudopotential information in formatted form from:
-  /Users/albertog/G/Siesta/garalb/Linked/elsi/Tests/Pseudos/H.psf
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/H.psf
 
 ---- Pseudopotential check for Si
 
@@ -119,7 +142,7 @@ atom: Estimated core radius    2.58045
 atom: Including non-local core corrections could be a good idea
 Fit of Vlocal with continuous 2nd derivative
 Fitting vlocal at       1.8805
-Choosing vlocal chloc cutoff:***  2.821566
+Choosing vlocal chloc cutoff:  5647  2.821566
 qtot up to nchloc:    4.00020436
 atom: Maximum radius for chlocal:    2.82157
 atom: Maximum radius for r*vlocal+2*Zval:    2.82157
@@ -1666,12 +1689,16 @@ redata: Spin spiral                                 = F
 redata: Long output                                 =   F
 redata: Number of Atomic Species                    =        2
 redata: Charge density info will appear in .RHO file
+redata: Write Mulliken charges (when)               = none
 redata: Write Mulliken Pop.                         = NO
+redata: Write Hirshfeld charges (when)              = none
+redata: Write Voronoi charges (when)                = none
+redata: Write spin charge (when)                    = none
 redata: Matel table size (NRTAB)                    =     1024
 redata: Mesh Cutoff                                 =   150.0000 Ry
 redata: Net charge of the system                    =     0.0000 |e|
 redata: Min. number of SCF Iter                     =        0
-redata: Max. number of SCF Iter                     =        3
+redata: Max. number of SCF Iter                     =        1
 redata: SCF mix quantity                            = Hamiltonian
 redata: Mix DM or H after convergence               =   F
 redata: Recompute H after scf cycle                 =   F
@@ -1695,6 +1722,7 @@ redata: Using Saved Data (generic)                  =   F
 redata: Use continuation files for DM               =   T
 redata: Neglect nonoverlap interactions             =   F
 redata: Method of Calculation                       = ELSI solvers
+redata: Electronic Temperature                      =   290.1130 K
 redata: Fix the spin of the system                  =   F
 redata: Max. number of TDED Iter                    =        1
 redata: Number of TDED substeps                     =        3
@@ -1817,13 +1845,13 @@ Setting up quadratic distribution...
       Deallocating perm
       Deallocating col_recv
   Finished matrix redistribution
-  | Time :     0.033 s
+  | Time :     0.044 s
       Allocating      3.650 MB for dm_real_sp
   Starting PEXSI density matrix solver
   Finished loading matrices
-  | Time :     0.012 s
+  | Time :     0.019 s
   Finished symbolic factorization
-  | Time :     0.377 s
+  | Time :     0.525 s
       Allocating      0.000 MB for shifts
       Allocating      0.000 MB for inertias
       Allocating      0.000 MB for ne_lower
@@ -1833,11 +1861,11 @@ Setting up quadratic distribution...
       Deallocating ne_lower
       Deallocating ne_upper
   Finished inertia counting
-  | Time :     2.216 s
+  | Time :     5.628 s
       Allocating      0.000 MB for send_buf
       Deallocating send_buf
   Finished Fermi operator calculation
-  | Time :    35.535 s
+  | Time :    62.261 s
       Allocating      3.650 MB for tmp
       Allocating      0.000 MB for shifts
       Allocating      3.650 MB for send_buf
@@ -1851,7 +1879,7 @@ Setting up quadratic distribution...
       Deallocating tmp
       Deallocating shifts
   Finished density matrix correction
-  | Time :     0.002 s
+  | Time :     0.007 s
       Allocating      3.650 MB for val_send
       Allocating      1.825 MB for row_send
       Allocating      1.825 MB for col_send
@@ -1877,206 +1905,42 @@ Setting up quadratic distribution...
       Deallocating col_recv
       Deallocating val_recv
   Finished matrix redistribution
-  | Time :     0.057 s
+  | Time :     0.043 s
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =    -56145.006325
-siesta: Eions   =    239702.476077
+siesta: Ebs     =    -56145.006362
+siesta: Eions   =    239702.476076
 siesta: Ena     =     97538.858357
-siesta: Ekin    =     43507.671597
-siesta: Enl     =     17086.126274
+siesta: Ekin    =     43507.671624
+siesta: Enl     =     17086.126286
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =      4852.458266
-siesta: DUscf   =       299.047035
+siesta: DEna    =      4852.458262
+siesta: DUscf   =       299.047036
 siesta: DUext   =         0.000000
 siesta: Ex      =    -29138.742930
 siesta: Ec      =     -5440.491597
-siesta: Exc     =    -34579.234526
+siesta: Exc     =    -34579.234527
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =   -111738.111568
-siesta: Etot    =   -110997.549075
-siesta: FreeEng =   -110997.549917
+siesta: Eharris =   -111738.111498
+siesta: Etot    =   -110997.549039
+siesta: FreeEng =   -110997.549880
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1  -111738.111568  -110997.549075  -110997.549917  1.174197 -3.454455  6.050749
+   scf:    1  -111738.111498  -110997.549039  -110997.549880  1.174197 -3.454455  6.050749
              Section          Calls    Walltime % sect.
- IterSCF                          1      53.138  100.00
-  compute_dm                      1      38.259   72.00
-  setup_H                         1      14.860   27.96
-  MIXER                           1       0.003    0.01
-timer: Routine,Calls,Time,% = IterSCF        1      53.138  63.63
- *-- current mu_min, mu_max:  -3.6393829341341193       -3.4154209074181727     
- *-- updated mu_min, mu_max:  -3.6393829341341193       -3.4154209074181727     
-      Deallocating row_ind_sp2
-      Deallocating col_ptr_sp2
-      Allocating      0.866 MB for row_ind_sp2
-      Allocating      0.009 MB for col_ptr_sp2
-      Allocating      1.732 MB for h_val_send
-      Allocating      0.866 MB for row_send
-      Allocating      0.866 MB for col_send
-      Allocating      0.000 MB for send_count
-      Allocating      0.000 MB for recv_count
-      Allocating      0.000 MB for send_displ
-      Allocating      0.000 MB for recv_displ
-      Deallocating row_send
-      Allocating      1.825 MB for col_recv
-      Deallocating col_send
-      Deallocating h_val_send
-      Deallocating send_count
-      Deallocating recv_count
-      Deallocating send_displ
-      Deallocating recv_displ
-      Allocating      3.650 MB for gid
-      Allocating      3.650 MB for perm
-      Deallocating gid
-      Deallocating perm
-      Deallocating col_recv
-  Finished matrix redistribution
-  | Time :     0.031 s
-  Starting PEXSI density matrix solver
-  Finished loading matrices
-  | Time :     0.009 s
-      Allocating      0.000 MB for send_buf
-      Deallocating send_buf
-  Finished Fermi operator calculation
-  | Time :    35.197 s
-      Allocating      3.650 MB for tmp
-      Allocating      0.000 MB for shifts
-      Allocating      3.650 MB for send_buf
-      Deallocating send_buf
-      Deallocating tmp
-      Deallocating shifts
-      Allocating      3.650 MB for tmp
-      Allocating      0.000 MB for shifts
-      Allocating      3.650 MB for send_buf
-      Deallocating send_buf
-      Deallocating tmp
-      Deallocating shifts
-  Finished density matrix correction
-  | Time :     0.003 s
-      Allocating      3.650 MB for val_send
-      Allocating      1.825 MB for row_send
-      Allocating      1.825 MB for col_send
-      Allocating      0.000 MB for send_count
-      Allocating      3.650 MB for dest
-      Allocating      3.650 MB for perm
-      Deallocating dest
-      Deallocating perm
-      Allocating      0.000 MB for recv_count
-      Allocating      0.000 MB for send_displ
-      Allocating      0.000 MB for recv_displ
-      Allocating      0.866 MB for row_recv
-      Deallocating row_send
-      Allocating      0.866 MB for col_recv
-      Deallocating col_send
-      Allocating      1.732 MB for val_recv
-      Deallocating val_send
-      Deallocating send_count
-      Deallocating recv_count
-      Deallocating send_displ
-      Deallocating recv_displ
-      Deallocating row_recv
-      Deallocating col_recv
-      Deallocating val_recv
-  Finished matrix redistribution
-  | Time :     0.052 s
-  * (dhscf) min and max Delta-V:   -1.9659840636581283        8.4335730177909838     
-   scf:    2  -111063.911814  -111071.591217  -111071.587996  0.176854 -4.860603  4.235181
- *-- current mu_min, mu_max:  -3.6393829341341193       -3.5647289252288039     
- *-- updated mu_min, mu_max:  -5.6053669977922471        4.8688440925621803     
-      Deallocating row_ind_sp2
-      Deallocating col_ptr_sp2
-      Allocating      0.866 MB for row_ind_sp2
-      Allocating      0.009 MB for col_ptr_sp2
-      Allocating      1.732 MB for h_val_send
-      Allocating      0.866 MB for row_send
-      Allocating      0.866 MB for col_send
-      Allocating      0.000 MB for send_count
-      Allocating      0.000 MB for recv_count
-      Allocating      0.000 MB for send_displ
-      Allocating      0.000 MB for recv_displ
-      Deallocating row_send
-      Allocating      1.825 MB for col_recv
-      Deallocating col_send
-      Deallocating h_val_send
-      Deallocating send_count
-      Deallocating recv_count
-      Deallocating send_displ
-      Deallocating recv_displ
-      Allocating      3.650 MB for gid
-      Allocating      3.650 MB for perm
-      Deallocating gid
-      Deallocating perm
-      Deallocating col_recv
-  Finished matrix redistribution
-  | Time :     0.032 s
-  Starting PEXSI density matrix solver
-  Finished loading matrices
-  | Time :     0.009 s
-      Allocating      0.000 MB for shifts
-      Allocating      0.000 MB for inertias
-      Allocating      0.000 MB for ne_lower
-      Allocating      0.000 MB for ne_upper
-      Deallocating shifts
-      Deallocating inertias
-      Deallocating ne_lower
-      Deallocating ne_upper
-  Finished inertia counting
-  | Time :     2.241 s
-      Allocating      0.000 MB for send_buf
-      Deallocating send_buf
-  Finished Fermi operator calculation
-  | Time :    35.536 s
-      Allocating      3.650 MB for tmp
-      Allocating      0.000 MB for shifts
-      Allocating      3.650 MB for send_buf
-      Deallocating send_buf
-      Deallocating tmp
-      Deallocating shifts
-      Allocating      3.650 MB for tmp
-      Allocating      0.000 MB for shifts
-      Allocating      3.650 MB for send_buf
-      Deallocating send_buf
-      Deallocating tmp
-      Deallocating shifts
-  Finished density matrix correction
-  | Time :     0.002 s
-      Allocating      3.650 MB for val_send
-      Allocating      1.825 MB for row_send
-      Allocating      1.825 MB for col_send
-      Allocating      0.000 MB for send_count
-      Allocating      3.650 MB for dest
-      Allocating      3.650 MB for perm
-      Deallocating dest
-      Deallocating perm
-      Allocating      0.000 MB for recv_count
-      Allocating      0.000 MB for send_displ
-      Allocating      0.000 MB for recv_displ
-      Allocating      0.866 MB for row_recv
-      Deallocating row_send
-      Allocating      0.866 MB for col_recv
-      Deallocating col_send
-      Allocating      1.732 MB for val_recv
-      Deallocating val_send
-      Deallocating send_count
-      Deallocating recv_count
-      Deallocating send_displ
-      Deallocating recv_displ
-      Deallocating row_recv
-      Deallocating col_recv
-      Deallocating val_recv
-  Finished matrix redistribution
-  | Time :     0.053 s
-  * (dhscf) min and max Delta-V:   -6.8912226879247349       0.90767567924370929     
-   scf:    3  -111078.760686  -111086.946048  -111086.944607  0.034883 -4.742083  3.572380
+ IterSCF                          1      76.265  100.00
+  compute_dm                      1      68.551   89.89
+  setup_H                         1       7.694   10.09
+  MIXER                           1       0.003    0.00
+timer: Routine,Calls,Time,% = IterSCF        1      76.265  80.93
 SCF_NOT_CONV: SCF did not converge  in maximum number of steps.
-Geom step, scf iteration, dmax:    0     3     0.262565
+Geom step, scf iteration, dDmax, dHmax:    0     1      1.174197     0.444722
       Deallocating ham_real_sp
       Deallocating ovlp_real_sp
       Deallocating dm_real_sp
@@ -2086,9 +1950,9 @@ Geom step, scf iteration, dmax:    0     3     0.262565
       Deallocating col_ptr_sp2
       Deallocating pexsi_ne_vec
 
-siesta: E_KS(eV) =          -111086.9460
+siesta: E_KS(eV) =          -110997.5490
 
-siesta: E_KS - E_eggbox =   -111086.9460
+siesta: E_KS - E_eggbox =   -110997.5490
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
@@ -2099,72 +1963,72 @@ siesta: Atomic forces (eV/Ang):
 ----------------------------------------
    Max    0.000000    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):    -2437.35    -2437.35    -2437.35        0.00        0.00        0.00
-(Free)E + p*V (eV/cell)    27539.3085
-Target enthalpy (eV/cell)  -111086.9446
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):    -1221.80    -1221.80    -1221.80        0.00        0.00        0.00
+(Free)E + p*V (eV/cell)   -41506.4951
+Target enthalpy (eV/cell)  -110997.5499
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =    -47148.140444
-siesta: Eions   =    239702.476077
+siesta: Ebs     =    -56145.006362
+siesta: Eions   =    239702.476076
 siesta: Ena     =     97538.858357
-siesta: Ekin    =     43392.195841
-siesta: Enl     =     17482.443801
+siesta: Ekin    =     43507.671624
+siesta: Enl     =     17086.126286
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =      4606.934948
-siesta: DUscf   =       161.175074
+siesta: DEna    =      4852.458262
+siesta: DUscf   =       299.047036
 siesta: DUext   =         0.000000
-siesta: Ex      =    -29125.188133
-siesta: Ec      =     -5440.889859
-siesta: Exc     =    -34566.077993
+siesta: Ex      =    -29138.742930
+siesta: Ec      =     -5440.491597
+siesta: Exc     =    -34579.234527
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =   -111078.760686
-siesta: Etot    =   -111086.946048
-siesta: FreeEng =   -111086.944607
+siesta: Eharris =   -111738.111498
+siesta: Etot    =   -110997.549039
+siesta: FreeEng =   -110997.549880
 
 siesta: Final energy (eV):
-siesta:  Band Struct. =  -47148.140444
-siesta:       Kinetic =   43392.195841
-siesta:       Hartree = 1903278.218098
+siesta:  Band Struct. =  -56145.006362
+siesta:       Kinetic =   43507.671624
+siesta:       Hartree = 1894196.355559
 siesta:         Edftu =       0.000000
 siesta:       Eso     =       0.000000
 siesta:    Ext. field =       0.000000
-siesta:         Exch. =  -29125.188133
-siesta:         Corr. =   -5440.889859
+siesta:         Exch. =  -29138.742930
+siesta:         Corr. =   -5440.491597
 siesta:     Bulk bias =       0.000000
-siesta:   Exch.-corr. =  -34566.077993
-siesta:  Ion-electron =-3852028.985630
-siesta:       Ion-ion = 1828837.703635
+siesta:   Exch.-corr. =  -34579.234527
+siesta:  Ion-electron =-3842960.045330
+siesta:       Ion-ion = 1828837.703636
 siesta:       Ekinion =       0.000000
 siesta: D3 dispersion =       0.000000
-siesta:         Total = -111086.946048
-siesta:         Fermi =      -4.742083
+siesta:         Total = -110997.549039
+siesta:         Fermi =      -3.454455
 
 siesta: Stress tensor (static) (eV/Ang**3):
-siesta:    -1.521276    0.000000    0.000000
-siesta:     0.000000   -1.521276    0.000000
-siesta:     0.000000    0.000000   -1.521276
+siesta:    -0.762590    0.000000    0.000000
+siesta:     0.000000   -0.762590    0.000000
+siesta:     0.000000    0.000000   -0.762590
 
 siesta: Cell volume =      91125.000000 Ang**3
 
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
-siesta:           0.01656879          0.01656879  Ry/Bohr**3
-siesta:           1.52127575          1.52127575  eV/Ang**3
-siesta:        2437.35246744       2437.35246744  kBar
-(Free)E+ p_basis*V_orbitals  =     -110794.708937
-(Free)Eharris+ p_basis*V_orbitals  =     -110786.523574
+siesta:           0.00830566          0.00830566  Ry/Bohr**3
+siesta:           0.76259045          0.76259045  eV/Ang**3
+siesta:        1221.80460152       1221.80460152  kBar
+(Free)E+ p_basis*V_orbitals  =     -110705.314210
+(Free)Eharris+ p_basis*V_orbitals  =     -111445.876669
 
-siesta: Electric dipole (a.u.)  =   -0.000000   -0.000000    0.000000
-siesta: Electric dipole (Debye) =   -0.000000   -0.000000    0.000000
+siesta: Electric dipole (a.u.)  =   -0.000000    0.000000    0.000000
+siesta: Electric dipole (Debye) =   -0.000000    0.000000    0.000000
 
 cite: Please see "si-qdot-elsi-pexsi.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 4.0-root-349-g4d4519165-dirty
+cite: Please clearly indicate Siesta version in published work: 5.2.0-17-gad84d481e
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
@@ -2178,67 +2042,75 @@ cite: which are encouraged to be cited in a published work.
 
 
              Section          Calls    Walltime       %
- global_section                   1     186.485  100.00
-  siesta                          1     186.485  100.00
-   Setup                          1       0.228    0.12
-    bands                         1       0.001    0.00
+ global_section                   1      94.263  100.00
+  siesta                          1      94.263  100.00
+   Setup                          1       0.185    0.20
+    bands                         1       0.000    0.00
     KSV_init                      1       0.000    0.00
-   IterGeom                       1     186.229   99.86
-    geom_init                     1      30.141   16.16
-     state_init                   1       0.255    0.14
-      hsparse                     1       0.155    0.08
-      overlap                     1       0.054    0.03
-     Setup_H0                     1      16.072    8.62
-      naefs                       1       0.018    0.01
+   IterGeom                       1      94.059   99.78
+    geom_init                     1      17.785   18.87
+     state_init                   1       0.110    0.12
+      hsparse                     1       0.053    0.06
+      overlap                     1       0.024    0.03
+     Setup_H0                     1       9.754   10.35
+      naefs                       1       0.010    0.01
+      dnaefs                      1       0.005    0.01
       MolMec                      1       0.000    0.00
-      kinefsm                     1       0.052    0.03
-      nlefsm                      1       0.316    0.17
-      DHSCF_Init                  1      15.674    8.41
-       DHSCF1                     1       0.087    0.05
-        INITMESH                  1       0.000    0.00
-       DHSCF2                     1      15.578    8.35
-        REMESH                    1       1.312    0.70
-         INITMESH                 2       0.020    0.01
-          SPLOAD                  2       0.019    0.01
-        REORD                     1       0.059    0.03
-        PHION                     1       6.951    3.73
-        COMM_BSC                  1       0.319    0.17
-        POISON                    1       4.659    2.50
-         fft                      2       4.174    2.24
-     setup_H                      1      13.814    7.41
-      DHSCF                       1      13.807    7.40
-       DHSCF3                     1      13.807    7.40
-        rhoofd                    1       4.627    2.48
-        COMM_BSC                  2       0.132    0.07
-        POISON                    1       4.389    2.35
-         fft                      2       3.982    2.14
-        XC                        1       0.768    0.41
-         COMM_BSC                 2       0.131    0.07
-         GXC-CellXC               1       0.612    0.33
-          gridxc@cellXC           1       0.612    0.33
-        vmat                      1       3.450    1.85
-    IterSCF                       3     156.015   83.66
-     compute_dm                   3     111.449   59.76
-      elsi                        3     111.427   59.75
-       find nnz_g                 3       0.000    0.00
-       elsi-solver                3     111.416   59.75
-     setup_H                      3      44.468   23.85
-      DHSCF                       3      44.413   23.82
-       DHSCF3                     3      44.413   23.82
-        rhoofd                    3      13.969    7.49
-        COMM_BSC                  6       0.676    0.36
-        POISON                    3      14.473    7.76
-         fft                      6      12.509    6.71
-        XC                        3       2.260    1.21
-         COMM_BSC                 6       0.336    0.18
-         GXC-CellXC               3       1.853    0.99
-          gridxc@cellXC           3       1.853    0.99
-        vmat                      3      10.878    5.83
-     MIXER                        3       0.023    0.01
-    state_analysis                1       0.004    0.00
+      kinefsm                     1       0.025    0.03
+      nlefsm                      1       0.148    0.16
+      DHSCF_Init                  1       9.567   10.15
+       DHSCF1                     1       0.038    0.04
+        InitMesh                  1       0.033    0.03
+         INITMESH                 1       0.000    0.00
+       DHSCF2                     1       9.524   10.10
+        REMESH                    1       0.355    0.38
+         INITMESH                 2       0.052    0.06
+          BuildDISTR              2       0.052    0.06
+           meshCom-Ca             3       0.000    0.00
+        REORD                     1       0.025    0.03
+        PHION                     1       2.621    2.78
+        dscfComm                  1       0.069    0.07
+        COMM_BSC                  1       0.134    0.14
+        POISON                    1       5.337    5.66
+         fft                      2       5.048    5.35
+     setup_H                      1       7.920    8.40
+      DHSCF                       1       7.917    8.40
+       DHSCF3                     1       7.917    8.40
+        rhoofd                    1       0.668    0.71
+         OtoM                     1       0.023    0.02
+        COMM_BSC                  2       0.238    0.25
+        POISON                    1       5.294    5.62
+         fft                      2       5.019    5.32
+        XC                        1       0.668    0.71
+         COMM_BSC                 2       0.129    0.14
+         GXC-CellXC               1       0.483    0.51
+          gridxc@cellXC           1       0.483    0.51
+        vmat                      1       0.534    0.57
+         MtoO                     1       0.043    0.05
+    IterSCF                       1      76.265   80.91
+     compute_dm                   1      68.551   72.72
+      elsi                        1      68.549   72.72
+       find nnz_g                 1       0.000    0.00
+       elsi-solver                1      68.546   72.72
+     setup_H                      1       7.694    8.16
+      DHSCF                       1       7.690    8.16
+       DHSCF3                     1       7.690    8.16
+        rhoofd                    1       0.638    0.68
+         OtoM                     1       0.037    0.04
+        COMM_BSC                  2       0.235    0.25
+        POISON                    1       5.155    5.47
+         fft                      2       4.869    5.17
+        XC                        1       0.621    0.66
+         COMM_BSC                 2       0.099    0.10
+         GXC-CellXC               1       0.466    0.49
+          gridxc@cellXC           1       0.466    0.49
+        vmat                      1       0.488    0.52
+         MtoO                     1       0.051    0.05
+     MIXER                        1       0.003    0.00
+    state_analysis                1       0.003    0.00
     siesta_move                   1       0.000    0.00
-   Analysis                       1       0.019    0.01
-    optical                       1       0.001    0.00
+   Analysis                       1       0.015    0.02
+    optical                       1       0.000    0.00
 
->> End of run:  16-NOV-2023  11:02:06
+>> End of run:  17-JAN-2025  14:37:18
 Job completed
