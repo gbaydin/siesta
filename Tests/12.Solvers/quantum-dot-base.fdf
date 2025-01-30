@@ -9,6 +9,7 @@ compute-forces F
 # CSIRO quantum dot
 %include ../../coords.Si987H372.fdf
 
+number-of-eigenstates 2300
 use-tree-timer T
 
 WriteDMHS.NetCDF F
