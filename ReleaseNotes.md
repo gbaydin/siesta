@@ -4,6 +4,8 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+* Bumped default electronic temperature from 299.9863 K to a
+  more standard 300 K (changed from default in Ry to default in K).
 
 * Make Fortran required in the find_package() call for MPI
 

@@ -1,22 +1,45 @@
-Siesta Version  : 4.0-root-345-g67246b9d8-dirty
-Architecture    : ----
-Compiler version: GNU-12.3.0
-Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
-PP flags        : ----
-Libraries       : ----
-Parallelisations: MPI
+Executable      : /home/fnpedron/Siesta/siesta-dev/_build/Src/siesta
+Version         : 5.2.0-17-gad84d481e
+Architecture    : x86_64
+Compiler version: GNU-11.4.0
+Compiler flags  : -fallow-argument-mismatch -O3 -march=native
+Environment variables: 
+  SIESTA_PS_PATH: /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos
+Parallelisations: MPI, OpenMP
+* OpenMP version: 201511
 NetCDF support
 NetCDF-4 support
 Lua support
+Native ELPA support
+ELSI support. Solvers:
+   ELPA (internal) 
+   NTPoly
+   OMM
+   PEXSI
+DFT-D3 support
+Wannier90 wrapper support
 
 Runtime information:
-* Directory : /Users/albertog/code/GITLAB/Siesta/garalb/Linked/streamline-build/_elsi/Tests/12.Solvers/sih-elsi_mpi_np4/work
+* Directory : /home/fnpedron/Siesta/siesta-dev/_build/Tests/12.Solvers/sih-elsi_mpi4_omp1/work
 * Running on 4 nodes in parallel.
->> Start of run:  27-SEP-2023  11:25:12
+* Running 1 OpenMP threads.
+* Running 4 processes.
+* OpenMP NOT bound (please bind threads!)
+* OpenMP runtime schedule DYNAMIC, chunks 1
+** Changing chunk size:
+** OpenMP runtime schedule DYNAMIC, chunks 32
+** OpenMP (trying to FORCE nesting)
+* OpenMP allows 255 nested levels.
+>> Start of run:  17-JAN-2025  14:35:33
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
+
+ NOTE: Siesta V5 introduces some new defaults for basis-set generation
+ NOTE: which might lead to slightly different numerical results.
+ NOTE: Please see the manual for full details and compatibility measures.
+
 
 reinit: Reading from file ../../sih-elsi.fdf
 
@@ -30,16 +53,16 @@ initatom: Reading input for the pseudopotentials and atomic orbitals ----------
 Species number:   1 Atomic number:   14 Label: Si
 Species number:   2 Atomic number:    1 Label: H
 
+Ground state valence configuration (from tables):   3s02  3p02  3d00  4f00
+Ground state valence configuration (from tables):   1s01  2p00  3d00  4f00
 
 ---- Processing specs for species: Si
-Ground state valence configuration:   3s02  3p02
 Reading pseudopotential information in formatted form from:
-  /Users/albertog/G/Siesta/garalb/Linked/streamline-build/Tests/Pseudos/Si.psf
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/Si.psf
 
 ---- Processing specs for species: H
-Ground state valence configuration:   1s01
 Reading pseudopotential information in formatted form from:
-  /Users/albertog/G/Siesta/garalb/Linked/streamline-build/Tests/Pseudos/H.psf
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/H.psf
 
 ---- Pseudopotential check for H 
 
@@ -72,8 +95,8 @@ Lmxo=2 Lmxkb= 3    BasisType=split      Semic=F
 L=0  Nsemic=0  Cnfigmx=3
           i=1  nzeta=2  polorb=0  (3s)
             splnorm:   0.15000    
-               vcte:    0.0000    
-               rinn:    0.0000    
+               vcte:    40.000    
+               rinn:  -0.90000    
                qcoe:    0.0000    
                qyuk:    0.0000    
                qwid:   0.10000E-01
@@ -82,8 +105,8 @@ L=0  Nsemic=0  Cnfigmx=3
 L=1  Nsemic=0  Cnfigmx=3
           i=1  nzeta=2  polorb=1  (3p)  (to be polarized perturbatively)
             splnorm:   0.15000    
-               vcte:    0.0000    
-               rinn:    0.0000    
+               vcte:    40.000    
+               rinn:  -0.90000    
                qcoe:    0.0000    
                qyuk:    0.0000    
                qwid:   0.10000E-01
@@ -99,7 +122,9 @@ L=3  Nkbl=1  erefs: 0.17977+309
 ===============================================================================
 </basis_specs>
 
+Using PAO.SplitTailNorm
 atom: Called for Si                    (Z =  14)
+Maximum radius (at nrval) set to   50.00000 8518
 
 read_vps: Pseudopotential generation method:
 read_vps: ATM3      Troullier-Martins                       
@@ -107,34 +132,34 @@ Valence charge in pseudo generation:    4.00000
 
 xc_check: Exchange-correlation functional:
 xc_check: Ceperley-Alder
-V l=0 = -2*Zval/r beyond r=  2.5494
-V l=1 = -2*Zval/r beyond r=  2.5494
-V l=2 = -2*Zval/r beyond r=  2.5494
-V l=3 = -2*Zval/r beyond r=  2.5494
-All V_l potentials equal beyond r=  1.8652
+V l=0 = -2*Zval/r beyond r=  2.5804
+V l=1 = -2*Zval/r beyond r=  2.5804
+V l=2 = -2*Zval/r beyond r=  2.5804
+V l=3 = -2*Zval/r beyond r=  2.5804
+All V_l potentials equal beyond r=  1.8729
 This should be close to max(r_c) in ps generation
-All pots = -2*Zval/r beyond r=  2.5494
+All pots = -2*Zval/r beyond r=  2.5804
 Using large-core scheme (fit) for Vlocal
 
-atom: Estimated core radius    2.54944
+atom: Estimated core radius    2.58045
 
 atom: Including non-local core corrections could be a good idea
 Fit of Vlocal with continuous 2nd derivative
-Fitting vlocal at       1.9364
-Choosing vlocal chloc cutoff:776  2.853027
-qtot up to nchloc:    3.99976076
-atom: Maximum radius for chlocal:    2.85303
-atom: Maximum radius for r*vlocal+2*Zval:    2.85303
+Fitting vlocal at       1.8786
+Choosing vlocal chloc cutoff:  5647  2.821566
+qtot up to nchloc:    4.00020356
+atom: Maximum radius for chlocal:    2.82157
+atom: Maximum radius for r*vlocal+2*Zval:    2.82157
 
 KBgen: Kleinman-Bylander projectors: 
 GHOST: No ghost state for L =  0
-   l= 0   rc=  1.936440   el= -0.796617   Ekb=  4.661340   kbcos=  0.299756
+   l= 0   rc=  1.872931   el= -0.796617   Ekb=  5.353935   kbcos=  0.317881
 GHOST: No ghost state for L =  1
-   l= 1   rc=  1.936440   el= -0.307040   Ekb=  1.494238   kbcos=  0.301471
+   l= 1   rc=  1.886158   el= -0.307040   Ekb=  2.204864   kbcos=  0.299917
 GHOST: No ghost state for L =  2
-   l= 2   rc=  1.936440   el=  0.002313   Ekb= -2.808672   kbcos= -0.054903
+   l= 2   rc=  1.909049   el=  0.013097   Ekb= -2.473633   kbcos= -0.044292
 GHOST: No ghost state for L =  3
-   l= 3   rc=  1.936440   el=  0.003402   Ekb= -0.959059   kbcos= -0.005513
+   l= 3   rc=  1.951736   el=  0.019538   Ekb= -1.407727   kbcos= -0.001862
 
 KBgen: Total number of Kleinman-Bylander projectors:  16
 atom: -------------------------------------------------------------------------
@@ -148,22 +173,23 @@ SPLIT: Basis orbitals for state 3s
 
 SPLIT: PAO cut-off radius determined from an
 SPLIT: energy shift=  0.022050 Ry
+Split based on tail norm
 
    izeta = 1
                  lambda =    1.000000
-                     rc =    4.883716
-                 energy =   -0.773554
-                kinetic =    0.585471
-    potential(screened) =   -1.359025
-       potential(ionic) =   -3.840954
+                     rc =    4.917490
+                 energy =   -0.771719
+                kinetic =    0.594730
+    potential(screened) =   -1.366449
+       potential(ionic) =   -3.854235
 
    izeta = 2
-                 rmatch =    4.418952
+                 rmatch =    3.658672
               splitnorm =    0.150000
-                 energy =   -0.679782
-                kinetic =    0.875998
-    potential(screened) =   -1.555780
-       potential(ionic) =   -4.137081
+                 energy =   -0.444941
+                kinetic =    1.278283
+    potential(screened) =   -1.723224
+       potential(ionic) =   -4.356109
 
 SPLIT: Orbitals with angular momentum L= 1
 
@@ -171,33 +197,35 @@ SPLIT: Basis orbitals for state 3p
 
 SPLIT: PAO cut-off radius determined from an
 SPLIT: energy shift=  0.022050 Ry
+Split based on tail norm
 
    izeta = 1
                  lambda =    1.000000
-                     rc =    6.116033
-                 energy =   -0.285742
-                kinetic =    0.892202
-    potential(screened) =   -1.177944
-       potential(ionic) =   -3.446720
+                     rc =    6.081107
+                 energy =   -0.282170
+                kinetic =    0.913728
+    potential(screened) =   -1.195898
+       potential(ionic) =   -3.478408
 
    izeta = 2
-                 rmatch =    4.945148
+                 rmatch =    4.584362
               splitnorm =    0.150000
-                 energy =   -0.200424
-                kinetic =    1.256022
-    potential(screened) =   -1.456447
-       potential(ionic) =   -3.904246
+                 energy =   -0.136607
+                kinetic =    1.418652
+    potential(screened) =   -1.555259
+       potential(ionic) =   -4.057700
 
 POLgen: Perturbative polarization orbital with L=  2
 
 POLgen: Polarization orbital for state 3p
+Split based on tail norm
 
    izeta = 1
-                     rc =    6.116033
-                 energy =    0.448490
-                kinetic =    1.330466
-    potential(screened) =   -0.881975
-       potential(ionic) =   -2.962224
+                     rc =    6.081107
+                 energy =    0.384234
+                kinetic =    1.702613
+    potential(screened) =   -1.318379
+       potential(ionic) =   -3.513180
 atom: Total number of Sankey-type orbitals: 13
 
 atm_pop: Valence configuration (for local Pseudopot. screening):
@@ -206,7 +234,7 @@ atm_pop: Valence configuration (for local Pseudopot. screening):
  3d( 0.00)                                                            
 Vna: chval, zval:    4.00000   4.00000
 
-Vna:  Cut-off radius for the neutral-atom potential:   6.116033
+Vna:  Cut-off radius for the neutral-atom potential:   6.081107
 
 atom: _________________________________________________________________________
 
@@ -217,20 +245,22 @@ Lmxo=0 Lmxkb= 1    BasisType=split      Semic=F
 L=0  Nsemic=0  Cnfigmx=1
           i=1  nzeta=1  polorb=0  (1s)
             splnorm:   0.15000    
-               vcte:    0.0000    
-               rinn:    0.0000    
+               vcte:    40.000    
+               rinn:  -0.90000    
                qcoe:    0.0000    
                qyuk:    0.0000    
                qwid:   0.10000E-01
                 rcs:    0.0000    
-            lambdas:   0.80000    
+            lambdas:    0.0000    
 -------------------------------------------------------------------------------
 L=0  Nkbl=1  erefs: 0.17977+309
 L=1  Nkbl=1  erefs: 0.17977+309
 ===============================================================================
 </basis_specs>
 
+Using PAO.SplitTailNorm
 atom: Called for H                     (Z =   1)
+Maximum radius (at nrval) set to   50.00000 8518
 
 read_vps: Pseudopotential generation method:
 read_vps: ATM3      Troullier-Martins                       
@@ -238,23 +268,23 @@ Valence charge in pseudo generation:    1.00000
 
 xc_check: Exchange-correlation functional:
 xc_check: Ceperley-Alder
-V l=0 = -2*Zval/r beyond r=  1.2343
-V l=1 = -2*Zval/r beyond r=  1.2189
-All V_l potentials equal beyond r=  1.2343
+V l=0 = -2*Zval/r beyond r=  1.2384
+V l=1 = -2*Zval/r beyond r=  1.2321
+All V_l potentials equal beyond r=  1.2371
 This should be close to max(r_c) in ps generation
-All pots = -2*Zval/r beyond r=  1.2343
+All pots = -2*Zval/r beyond r=  1.2384
 Using small-core scheme (local charge) for Vlocal
 
-VLOCAL_FROM_CHLOCAL: 99.0% of the norm of Vloc inside     28.493 Ry
-VLOCAL_FROM_CHLOCAL: 99.9% of the norm of Vloc inside     64.935 Ry
-atom: Maximum radius for chlocal:    1.45251
-atom: Maximum radius for r*vlocal+2*Zval:    1.31405
+VLOCAL_FROM_CHLOCAL: 99.0% of the norm of Vloc inside     28.363 Ry
+VLOCAL_FROM_CHLOCAL: 99.9% of the norm of Vloc inside     64.639 Ry
+atom: Maximum radius for chlocal:    1.44620
+atom: Maximum radius for r*vlocal+2*Zval:    1.31026
 
 KBgen: Kleinman-Bylander projectors: 
 GHOST: No ghost state for L =  0
-   l= 0   rc=  1.364359   el= -0.467325   Ekb= -2.005361   kbcos= -0.336422
+   l= 0   rc=  1.364142   el= -0.467325   Ekb= -2.009475   kbcos= -0.336680
 GHOST: No ghost state for L =  1
-   l= 1   rc=  1.434438   el=  0.001430   Ekb= -0.501708   kbcos= -0.021697
+   l= 1   rc=  1.430269   el=  0.007562   Ekb= -0.503817   kbcos= -0.022554
 
 KBgen: Total number of Kleinman-Bylander projectors:   4
 atom: -------------------------------------------------------------------------
@@ -267,21 +297,22 @@ SPLIT: Basis orbitals for state 1s
 
 SPLIT: PAO cut-off radius determined from an
 SPLIT: energy shift=  0.022050 Ry
+Split based on tail norm
 
    izeta = 1
-                 lambda =    0.800000
-                     rc =    4.718242
-                 energy =   -0.396561
-                kinetic =    1.341628
-    potential(screened) =   -1.738188
-       potential(ionic) =   -2.295884
+                 lambda =    1.000000
+                     rc =    4.667809
+                 energy =   -0.443242
+                kinetic =    0.962817
+    potential(screened) =   -1.406058
+       potential(ionic) =   -1.945613
 atom: Total number of Sankey-type orbitals:  1
 
 atm_pop: Valence configuration (for local Pseudopot. screening):
  1s( 1.00)                                                            
 Vna: chval, zval:    1.00000   1.00000
 
-Vna:  Cut-off radius for the neutral-atom potential:   4.708991
+Vna:  Cut-off radius for the neutral-atom potential:   4.667809
 
 atom: _________________________________________________________________________
 
@@ -298,15 +329,15 @@ PAO.BasisType split
 # WARNING: This information might be incomplete!
 Si                    2                    # Species label, number of l-shells
  n=3   0   2                         # n, l, Nzeta 
-   4.884      4.419   
+   4.917      3.659   
    1.000      1.000   
  n=3   1   2 P   1                   # n, l, Nzeta, Polarization, NzetaPol
-   6.116      4.945   
+   6.081      4.584   
    1.000      1.000   
 H                     1                    # Species label, number of l-shells
  n=1   0   1                         # n, l, Nzeta 
-   4.718   
-   0.800   
+   4.668   
+   1.000   
 %endblock PAO.Basis
 
 prinput: ----------------------------------------------------------------------
@@ -400,7 +431,11 @@ redata: Spin spiral                                 = F
 redata: Long output                                 =   F
 redata: Number of Atomic Species                    =        2
 redata: Charge density info will appear in .RHO file
+redata: Write Mulliken charges (when)               = none
 redata: Write Mulliken Pop.                         = NO
+redata: Write Hirshfeld charges (when)              = none
+redata: Write Voronoi charges (when)                = none
+redata: Write spin charge (when)                    = none
 redata: Matel table size (NRTAB)                    =     1024
 redata: Mesh Cutoff                                 =   100.0000 Ry
 redata: Net charge of the system                    =     0.0000 |e|
@@ -430,6 +465,7 @@ redata: Using Saved Data (generic)                  =   F
 redata: Use continuation files for DM               =   T
 redata: Neglect nonoverlap interactions             =   F
 redata: Method of Calculation                       = ELSI solvers
+redata: Electronic Temperature                      =   290.1130 K
 redata: Fix the spin of the system                  =   F
 redata: Max. number of TDED Iter                    =        1
 redata: Number of TDED substeps                     =        3
@@ -499,8 +535,8 @@ Gamma-point calculation with multiply-connected orbital pairs
 Folding of H and S implicitly performed
 <dSpData1D:S at geom step 0
   <sparsity:sparsity for geom step 0
-    nrows_g=833 nrows=256 sparsity=.2278 nnzs=158095, refcount: 7>
-  <dData1D:(new from dSpData1D) n=158095, refcount: 1>
+    nrows_g=833 nrows=256 sparsity=.2240 nnzs=155437, refcount: 7>
+  <dData1D:(new from dSpData1D) n=155437, refcount: 1>
 refcount: 1>
 new_DM -- step:     1
 Initializing Density Matrix...
@@ -509,8 +545,8 @@ Attempting to read DM from file... Failed...
 DM filled with atomic data:
 <dSpData2D:DM initialized from atoms
   <sparsity:sparsity for geom step 0
-    nrows_g=833 nrows=256 sparsity=.2278 nnzs=158095, refcount: 8>
-  <dData2D:DM n=158095 m=1, refcount: 1>
+    nrows_g=833 nrows=256 sparsity=.2240 nnzs=155437, refcount: 8>
+  <dData2D:DM n=155437 m=1, refcount: 1>
 refcount: 1>
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      65     162
 
@@ -520,29 +556,29 @@ New grid distribution [1]: sub = 2
 New grid distribution [2]: sub = 2
 New grid distribution [3]: sub = 2
 Setting up quadratic distribution...
-      Allocating      0.632 MB for row_ind_sp2
+      Allocating      0.622 MB for row_ind_sp2
       Allocating      0.002 MB for col_ptr_sp2
       Allocating      1.391 MB for ham_real_den
       Allocating      1.391 MB for ovlp_real_den
-      Allocating      1.265 MB for s_val_send
-      Allocating      1.265 MB for dest
-      Allocating      1.265 MB for perm
-      Allocating      1.265 MB for h_val_send
-      Allocating      0.632 MB for row_send
-      Allocating      0.632 MB for col_send
+      Allocating      1.243 MB for s_val_send
+      Allocating      1.243 MB for dest
+      Allocating      1.243 MB for perm
+      Allocating      1.243 MB for h_val_send
+      Allocating      0.622 MB for row_send
+      Allocating      0.622 MB for col_send
       Allocating      0.000 MB for send_count
       Deallocating dest
       Deallocating perm
       Allocating      0.000 MB for recv_count
       Allocating      0.000 MB for send_displ
       Allocating      0.000 MB for recv_displ
-      Allocating      0.514 MB for row_recv
+      Allocating      0.506 MB for row_recv
       Deallocating row_send
-      Allocating      0.514 MB for col_recv
+      Allocating      0.506 MB for col_recv
       Deallocating col_send
-      Allocating      1.028 MB for h_val_recv
+      Allocating      1.011 MB for h_val_recv
       Deallocating h_val_send
-      Allocating      1.028 MB for s_val_recv
+      Allocating      1.011 MB for s_val_recv
       Deallocating s_val_send
       Deallocating send_count
       Deallocating recv_count
@@ -553,24 +589,24 @@ Setting up quadratic distribution...
       Deallocating row_recv
       Deallocating col_recv
   Finished matrix redistribution
-  | Time :     0.009 s
+  | Time :     0.017 s
       Allocating      0.007 MB for eval
       Allocating      1.391 MB for evec_real
       Allocating      1.391 MB for dm_real_den
       Allocating      0.007 MB for occ
   Starting ELPA eigensolver
   Finished Cholesky decomposition
-  | Time :     0.007 s
+  | Time :     0.016 s
       Allocating      1.605 MB for tmp
       Deallocating tmp
   Finished transformation to standard eigenproblem
-  | Time :     0.009 s
+  | Time :     0.024 s
   Finished solving standard eigenproblem
-  | Time :     0.123 s
+  | Time :     0.158 s
       Allocating      1.391 MB for tmp
       Deallocating tmp
   Finished back-transformation of eigenvectors
-  | Time :     0.007 s
+  | Time :     0.013 s
       Allocating      0.007 MB for eval_all
       Allocating      0.000 MB for k_wt
       Deallocating eval_all
@@ -580,7 +616,7 @@ Setting up quadratic distribution...
       Deallocating tmp
       Deallocating tmp
   Finished density matrix calculation
-  | Time :     0.004 s
+  | Time :     0.019 s
       Allocating      1.391 MB for dest
       Allocating      1.391 MB for perm
       Allocating      1.391 MB for val_send
@@ -606,55 +642,55 @@ Setting up quadratic distribution...
       Deallocating col_recv
       Deallocating val_recv
   Finished matrix redistribution
-  | Time :     0.107 s
+  | Time :     0.056 s
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =     -2362.698688
-siesta: Eions   =     12205.279401
-siesta: Ena     =      3677.530116
-siesta: Ekin    =      2670.286670
-siesta: Enl     =       929.055322
+siesta: Ebs     =     -2294.862652
+siesta: Eions   =     15761.627089
+siesta: Ena     =      6818.808921
+siesta: Ekin    =      2698.863535
+siesta: Enl     =      1261.930552
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =       124.739113
-siesta: DUscf   =        10.800472
+siesta: DEna    =       177.432730
+siesta: DUscf   =        10.613499
 siesta: DUext   =         0.000000
-siesta: Ex      =     -1774.890088
-siesta: Ec      =      -327.539628
-siesta: Exc     =     -2102.429715
+siesta: Ex      =     -1777.097840
+siesta: Ec      =      -327.671783
+siesta: Exc     =     -2104.769623
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =     -6918.462169
-siesta: Etot    =     -6895.297423
-siesta: FreeEng =     -6895.380733
+siesta: Eharris =     -6952.305065
+siesta: Etot    =     -6898.747475
+siesta: FreeEng =     -6898.828177
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1    -6918.462169    -6895.297423    -6895.380733  1.813733 -3.550301  3.781869
-timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
+   scf:    1    -6952.305065    -6898.747475    -6898.828177  1.546484 -3.361436  2.260314
+timer: Routine,Calls,Time,% = IterSCF        1       0.695  30.19
       Deallocating row_ind_sp2
       Deallocating col_ptr_sp2
-      Allocating      0.632 MB for row_ind_sp2
+      Allocating      0.622 MB for row_ind_sp2
       Allocating      0.002 MB for col_ptr_sp2
-      Allocating      1.265 MB for dest
-      Allocating      1.265 MB for perm
-      Allocating      1.265 MB for h_val_send
-      Allocating      0.632 MB for row_send
-      Allocating      0.632 MB for col_send
+      Allocating      1.243 MB for dest
+      Allocating      1.243 MB for perm
+      Allocating      1.243 MB for h_val_send
+      Allocating      0.622 MB for row_send
+      Allocating      0.622 MB for col_send
       Allocating      0.000 MB for send_count
       Deallocating dest
       Deallocating perm
       Allocating      0.000 MB for recv_count
       Allocating      0.000 MB for send_displ
       Allocating      0.000 MB for recv_displ
-      Allocating      0.514 MB for row_recv
+      Allocating      0.506 MB for row_recv
       Deallocating row_send
-      Allocating      0.514 MB for col_recv
+      Allocating      0.506 MB for col_recv
       Deallocating col_send
-      Allocating      1.028 MB for h_val_recv
+      Allocating      1.011 MB for h_val_recv
       Deallocating h_val_send
       Deallocating send_count
       Deallocating recv_count
@@ -664,18 +700,18 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating row_recv
       Deallocating col_recv
   Finished matrix redistribution
-  | Time :     0.008 s
+  | Time :     0.010 s
   Starting ELPA eigensolver
       Allocating      1.605 MB for tmp
       Deallocating tmp
   Finished transformation to standard eigenproblem
-  | Time :     0.010 s
+  | Time :     0.017 s
   Finished solving standard eigenproblem
-  | Time :     0.120 s
+  | Time :     0.141 s
       Allocating      1.391 MB for tmp
       Deallocating tmp
   Finished back-transformation of eigenvectors
-  | Time :     0.007 s
+  | Time :     0.014 s
       Allocating      0.007 MB for eval_all
       Allocating      0.000 MB for k_wt
       Deallocating eval_all
@@ -685,7 +721,7 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating tmp
       Deallocating tmp
   Finished density matrix calculation
-  | Time :     0.003 s
+  | Time :     0.025 s
       Allocating      1.391 MB for dest
       Allocating      1.391 MB for perm
       Allocating      1.391 MB for val_send
@@ -711,28 +747,28 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating col_recv
       Deallocating val_recv
   Finished matrix redistribution
-  | Time :     0.107 s
-   scf:    2    -6894.312472    -6895.696239    -6895.771007  0.036249 -3.589942  2.066816
+  | Time :     0.055 s
+   scf:    2    -6898.020089    -6898.973260    -6899.047393  0.075999 -3.395599  2.172059
       Deallocating row_ind_sp2
       Deallocating col_ptr_sp2
-      Allocating      0.632 MB for row_ind_sp2
+      Allocating      0.622 MB for row_ind_sp2
       Allocating      0.002 MB for col_ptr_sp2
-      Allocating      1.265 MB for dest
-      Allocating      1.265 MB for perm
-      Allocating      1.265 MB for h_val_send
-      Allocating      0.632 MB for row_send
-      Allocating      0.632 MB for col_send
+      Allocating      1.243 MB for dest
+      Allocating      1.243 MB for perm
+      Allocating      1.243 MB for h_val_send
+      Allocating      0.622 MB for row_send
+      Allocating      0.622 MB for col_send
       Allocating      0.000 MB for send_count
       Deallocating dest
       Deallocating perm
       Allocating      0.000 MB for recv_count
       Allocating      0.000 MB for send_displ
       Allocating      0.000 MB for recv_displ
-      Allocating      0.514 MB for row_recv
+      Allocating      0.506 MB for row_recv
       Deallocating row_send
-      Allocating      0.514 MB for col_recv
+      Allocating      0.506 MB for col_recv
       Deallocating col_send
-      Allocating      1.028 MB for h_val_recv
+      Allocating      1.011 MB for h_val_recv
       Deallocating h_val_send
       Deallocating send_count
       Deallocating recv_count
@@ -742,18 +778,18 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating row_recv
       Deallocating col_recv
   Finished matrix redistribution
-  | Time :     0.007 s
-  Starting ELPA eigensolver
-      Allocating      1.605 MB for tmp
-      Deallocating tmp
-  Finished transformation to standard eigenproblem
   | Time :     0.011 s
+  Starting ELPA eigensolver
+      Allocating      1.605 MB for tmp
+      Deallocating tmp
+  Finished transformation to standard eigenproblem
+  | Time :     0.017 s
   Finished solving standard eigenproblem
-  | Time :     0.126 s
+  | Time :     0.140 s
       Allocating      1.391 MB for tmp
       Deallocating tmp
   Finished back-transformation of eigenvectors
-  | Time :     0.008 s
+  | Time :     0.016 s
       Allocating      0.007 MB for eval_all
       Allocating      0.000 MB for k_wt
       Deallocating eval_all
@@ -763,7 +799,7 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating tmp
       Deallocating tmp
   Finished density matrix calculation
-  | Time :     0.004 s
+  | Time :     0.023 s
       Allocating      1.391 MB for dest
       Allocating      1.391 MB for perm
       Allocating      1.391 MB for val_send
@@ -789,28 +825,28 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating col_recv
       Deallocating val_recv
   Finished matrix redistribution
-  | Time :     0.110 s
-   scf:    3    -6896.157427    -6896.146052    -6896.223811  0.013970 -3.553939  0.287224
+  | Time :     0.057 s
+   scf:    3    -6899.322131    -6899.291397    -6899.368408  0.044289 -3.368735  0.361224
       Deallocating row_ind_sp2
       Deallocating col_ptr_sp2
-      Allocating      0.632 MB for row_ind_sp2
+      Allocating      0.622 MB for row_ind_sp2
       Allocating      0.002 MB for col_ptr_sp2
-      Allocating      1.265 MB for dest
-      Allocating      1.265 MB for perm
-      Allocating      1.265 MB for h_val_send
-      Allocating      0.632 MB for row_send
-      Allocating      0.632 MB for col_send
+      Allocating      1.243 MB for dest
+      Allocating      1.243 MB for perm
+      Allocating      1.243 MB for h_val_send
+      Allocating      0.622 MB for row_send
+      Allocating      0.622 MB for col_send
       Allocating      0.000 MB for send_count
       Deallocating dest
       Deallocating perm
       Allocating      0.000 MB for recv_count
       Allocating      0.000 MB for send_displ
       Allocating      0.000 MB for recv_displ
-      Allocating      0.514 MB for row_recv
+      Allocating      0.506 MB for row_recv
       Deallocating row_send
-      Allocating      0.514 MB for col_recv
+      Allocating      0.506 MB for col_recv
       Deallocating col_send
-      Allocating      1.028 MB for h_val_recv
+      Allocating      1.011 MB for h_val_recv
       Deallocating h_val_send
       Deallocating send_count
       Deallocating recv_count
@@ -820,18 +856,18 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating row_recv
       Deallocating col_recv
   Finished matrix redistribution
-  | Time :     0.006 s
+  | Time :     0.011 s
   Starting ELPA eigensolver
       Allocating      1.605 MB for tmp
       Deallocating tmp
   Finished transformation to standard eigenproblem
-  | Time :     0.010 s
+  | Time :     0.017 s
   Finished solving standard eigenproblem
-  | Time :     0.114 s
+  | Time :     0.146 s
       Allocating      1.391 MB for tmp
       Deallocating tmp
   Finished back-transformation of eigenvectors
-  | Time :     0.006 s
+  | Time :     0.015 s
       Allocating      0.007 MB for eval_all
       Allocating      0.000 MB for k_wt
       Deallocating eval_all
@@ -841,7 +877,7 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating tmp
       Deallocating tmp
   Finished density matrix calculation
-  | Time :     0.003 s
+  | Time :     0.023 s
       Allocating      1.391 MB for dest
       Allocating      1.391 MB for perm
       Allocating      1.391 MB for val_send
@@ -867,28 +903,28 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating col_recv
       Deallocating val_recv
   Finished matrix redistribution
-  | Time :     0.107 s
-   scf:    4    -6896.187330    -6896.170559    -6896.247500  0.011052 -3.548803  0.068422
+  | Time :     0.057 s
+   scf:    4    -6899.326792    -6899.311254    -6899.388209  0.054311 -3.364818  0.238064
       Deallocating row_ind_sp2
       Deallocating col_ptr_sp2
-      Allocating      0.632 MB for row_ind_sp2
+      Allocating      0.622 MB for row_ind_sp2
       Allocating      0.002 MB for col_ptr_sp2
-      Allocating      1.265 MB for dest
-      Allocating      1.265 MB for perm
-      Allocating      1.265 MB for h_val_send
-      Allocating      0.632 MB for row_send
-      Allocating      0.632 MB for col_send
+      Allocating      1.243 MB for dest
+      Allocating      1.243 MB for perm
+      Allocating      1.243 MB for h_val_send
+      Allocating      0.622 MB for row_send
+      Allocating      0.622 MB for col_send
       Allocating      0.000 MB for send_count
       Deallocating dest
       Deallocating perm
       Allocating      0.000 MB for recv_count
       Allocating      0.000 MB for send_displ
       Allocating      0.000 MB for recv_displ
-      Allocating      0.514 MB for row_recv
+      Allocating      0.506 MB for row_recv
       Deallocating row_send
-      Allocating      0.514 MB for col_recv
+      Allocating      0.506 MB for col_recv
       Deallocating col_send
-      Allocating      1.028 MB for h_val_recv
+      Allocating      1.011 MB for h_val_recv
       Deallocating h_val_send
       Deallocating send_count
       Deallocating recv_count
@@ -898,18 +934,18 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating row_recv
       Deallocating col_recv
   Finished matrix redistribution
-  | Time :     0.006 s
+  | Time :     0.011 s
   Starting ELPA eigensolver
       Allocating      1.605 MB for tmp
       Deallocating tmp
   Finished transformation to standard eigenproblem
-  | Time :     0.008 s
+  | Time :     0.016 s
   Finished solving standard eigenproblem
-  | Time :     0.111 s
+  | Time :     0.140 s
       Allocating      1.391 MB for tmp
       Deallocating tmp
   Finished back-transformation of eigenvectors
-  | Time :     0.007 s
+  | Time :     0.014 s
       Allocating      0.007 MB for eval_all
       Allocating      0.000 MB for k_wt
       Deallocating eval_all
@@ -919,7 +955,7 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating tmp
       Deallocating tmp
   Finished density matrix calculation
-  | Time :     0.004 s
+  | Time :     0.022 s
       Allocating      1.391 MB for dest
       Allocating      1.391 MB for perm
       Allocating      1.391 MB for val_send
@@ -945,28 +981,28 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating col_recv
       Deallocating val_recv
   Finished matrix redistribution
-  | Time :     0.106 s
-   scf:    5    -6896.188441    -6896.180271    -6896.256662  0.012039 -3.541367  0.095274
+  | Time :     0.055 s
+   scf:    5    -6899.327858    -6899.320261    -6899.397121  0.054458 -3.359967  0.105424
       Deallocating row_ind_sp2
       Deallocating col_ptr_sp2
-      Allocating      0.632 MB for row_ind_sp2
+      Allocating      0.622 MB for row_ind_sp2
       Allocating      0.002 MB for col_ptr_sp2
-      Allocating      1.265 MB for dest
-      Allocating      1.265 MB for perm
-      Allocating      1.265 MB for h_val_send
-      Allocating      0.632 MB for row_send
-      Allocating      0.632 MB for col_send
+      Allocating      1.243 MB for dest
+      Allocating      1.243 MB for perm
+      Allocating      1.243 MB for h_val_send
+      Allocating      0.622 MB for row_send
+      Allocating      0.622 MB for col_send
       Allocating      0.000 MB for send_count
       Deallocating dest
       Deallocating perm
       Allocating      0.000 MB for recv_count
       Allocating      0.000 MB for send_displ
       Allocating      0.000 MB for recv_displ
-      Allocating      0.514 MB for row_recv
+      Allocating      0.506 MB for row_recv
       Deallocating row_send
-      Allocating      0.514 MB for col_recv
+      Allocating      0.506 MB for col_recv
       Deallocating col_send
-      Allocating      1.028 MB for h_val_recv
+      Allocating      1.011 MB for h_val_recv
       Deallocating h_val_send
       Deallocating send_count
       Deallocating recv_count
@@ -976,96 +1012,18 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating row_recv
       Deallocating col_recv
   Finished matrix redistribution
-  | Time :     0.007 s
-  Starting ELPA eigensolver
-      Allocating      1.605 MB for tmp
-      Deallocating tmp
-  Finished transformation to standard eigenproblem
-  | Time :     0.008 s
-  Finished solving standard eigenproblem
-  | Time :     0.116 s
-      Allocating      1.391 MB for tmp
-      Deallocating tmp
-  Finished back-transformation of eigenvectors
-  | Time :     0.007 s
-      Allocating      0.007 MB for eval_all
-      Allocating      0.000 MB for k_wt
-      Deallocating eval_all
-      Deallocating k_wt
-      Allocating      1.391 MB for tmp
-      Allocating      1.605 MB for tmp
-      Deallocating tmp
-      Deallocating tmp
-  Finished density matrix calculation
-  | Time :     0.004 s
-      Allocating      1.391 MB for dest
-      Allocating      1.391 MB for perm
-      Allocating      1.391 MB for val_send
-      Allocating      0.696 MB for row_send
-      Allocating      0.696 MB for col_send
-      Allocating      0.000 MB for send_count
-      Deallocating dest
-      Deallocating perm
-      Allocating      0.000 MB for recv_count
-      Allocating      0.000 MB for send_displ
-      Allocating      0.000 MB for recv_displ
-      Allocating      0.853 MB for row_recv
-      Deallocating row_send
-      Allocating      0.853 MB for col_recv
-      Deallocating col_send
-      Allocating      1.706 MB for val_recv
-      Deallocating val_send
-      Deallocating send_count
-      Deallocating recv_count
-      Deallocating send_displ
-      Deallocating recv_displ
-      Deallocating row_recv
-      Deallocating col_recv
-      Deallocating val_recv
-  Finished matrix redistribution
-  | Time :     0.106 s
-   scf:    6    -6896.183364    -6896.181938    -6896.258240  0.007370 -3.536454  0.023961
-      Deallocating row_ind_sp2
-      Deallocating col_ptr_sp2
-      Allocating      0.632 MB for row_ind_sp2
-      Allocating      0.002 MB for col_ptr_sp2
-      Allocating      1.265 MB for dest
-      Allocating      1.265 MB for perm
-      Allocating      1.265 MB for h_val_send
-      Allocating      0.632 MB for row_send
-      Allocating      0.632 MB for col_send
-      Allocating      0.000 MB for send_count
-      Deallocating dest
-      Deallocating perm
-      Allocating      0.000 MB for recv_count
-      Allocating      0.000 MB for send_displ
-      Allocating      0.000 MB for recv_displ
-      Allocating      0.514 MB for row_recv
-      Deallocating row_send
-      Allocating      0.514 MB for col_recv
-      Deallocating col_send
-      Allocating      1.028 MB for h_val_recv
-      Deallocating h_val_send
-      Deallocating send_count
-      Deallocating recv_count
-      Deallocating send_displ
-      Deallocating recv_displ
-      Deallocating h_val_recv
-      Deallocating row_recv
-      Deallocating col_recv
-  Finished matrix redistribution
-  | Time :     0.007 s
-  Starting ELPA eigensolver
-      Allocating      1.605 MB for tmp
-      Deallocating tmp
-  Finished transformation to standard eigenproblem
   | Time :     0.009 s
+  Starting ELPA eigensolver
+      Allocating      1.605 MB for tmp
+      Deallocating tmp
+  Finished transformation to standard eigenproblem
+  | Time :     0.015 s
   Finished solving standard eigenproblem
-  | Time :     0.115 s
+  | Time :     0.174 s
       Allocating      1.391 MB for tmp
       Deallocating tmp
   Finished back-transformation of eigenvectors
-  | Time :     0.007 s
+  | Time :     0.014 s
       Allocating      0.007 MB for eval_all
       Allocating      0.000 MB for k_wt
       Deallocating eval_all
@@ -1075,7 +1033,7 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating tmp
       Deallocating tmp
   Finished density matrix calculation
-  | Time :     0.004 s
+  | Time :     0.023 s
       Allocating      1.391 MB for dest
       Allocating      1.391 MB for perm
       Allocating      1.391 MB for val_send
@@ -1101,28 +1059,28 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating col_recv
       Deallocating val_recv
   Finished matrix redistribution
-  | Time :     0.105 s
-   scf:    7    -6896.182136    -6896.182046    -6896.258343  0.002032 -3.535157  0.005176
+  | Time :     0.057 s
+   scf:    6    -6899.322449    -6899.321441    -6899.398276  0.022434 -3.357616  0.013022
       Deallocating row_ind_sp2
       Deallocating col_ptr_sp2
-      Allocating      0.632 MB for row_ind_sp2
+      Allocating      0.622 MB for row_ind_sp2
       Allocating      0.002 MB for col_ptr_sp2
-      Allocating      1.265 MB for dest
-      Allocating      1.265 MB for perm
-      Allocating      1.265 MB for h_val_send
-      Allocating      0.632 MB for row_send
-      Allocating      0.632 MB for col_send
+      Allocating      1.243 MB for dest
+      Allocating      1.243 MB for perm
+      Allocating      1.243 MB for h_val_send
+      Allocating      0.622 MB for row_send
+      Allocating      0.622 MB for col_send
       Allocating      0.000 MB for send_count
       Deallocating dest
       Deallocating perm
       Allocating      0.000 MB for recv_count
       Allocating      0.000 MB for send_displ
       Allocating      0.000 MB for recv_displ
-      Allocating      0.514 MB for row_recv
+      Allocating      0.506 MB for row_recv
       Deallocating row_send
-      Allocating      0.514 MB for col_recv
+      Allocating      0.506 MB for col_recv
       Deallocating col_send
-      Allocating      1.028 MB for h_val_recv
+      Allocating      1.011 MB for h_val_recv
       Deallocating h_val_send
       Deallocating send_count
       Deallocating recv_count
@@ -1132,96 +1090,252 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating row_recv
       Deallocating col_recv
   Finished matrix redistribution
-  | Time :     0.006 s
+  | Time :     0.011 s
   Starting ELPA eigensolver
       Allocating      1.605 MB for tmp
       Deallocating tmp
   Finished transformation to standard eigenproblem
+  | Time :     0.017 s
+  Finished solving standard eigenproblem
+  | Time :     0.141 s
+      Allocating      1.391 MB for tmp
+      Deallocating tmp
+  Finished back-transformation of eigenvectors
+  | Time :     0.015 s
+      Allocating      0.007 MB for eval_all
+      Allocating      0.000 MB for k_wt
+      Deallocating eval_all
+      Deallocating k_wt
+      Allocating      1.391 MB for tmp
+      Allocating      1.605 MB for tmp
+      Deallocating tmp
+      Deallocating tmp
+  Finished density matrix calculation
+  | Time :     0.024 s
+      Allocating      1.391 MB for dest
+      Allocating      1.391 MB for perm
+      Allocating      1.391 MB for val_send
+      Allocating      0.696 MB for row_send
+      Allocating      0.696 MB for col_send
+      Allocating      0.000 MB for send_count
+      Deallocating dest
+      Deallocating perm
+      Allocating      0.000 MB for recv_count
+      Allocating      0.000 MB for send_displ
+      Allocating      0.000 MB for recv_displ
+      Allocating      0.853 MB for row_recv
+      Deallocating row_send
+      Allocating      0.853 MB for col_recv
+      Deallocating col_send
+      Allocating      1.706 MB for val_recv
+      Deallocating val_send
+      Deallocating send_count
+      Deallocating recv_count
+      Deallocating send_displ
+      Deallocating recv_displ
+      Deallocating row_recv
+      Deallocating col_recv
+      Deallocating val_recv
+  Finished matrix redistribution
+  | Time :     0.055 s
+   scf:    7    -6899.321720    -6899.321585    -6899.398363  0.004575 -3.357285  0.003869
+      Deallocating row_ind_sp2
+      Deallocating col_ptr_sp2
+      Allocating      0.622 MB for row_ind_sp2
+      Allocating      0.002 MB for col_ptr_sp2
+      Allocating      1.243 MB for dest
+      Allocating      1.243 MB for perm
+      Allocating      1.243 MB for h_val_send
+      Allocating      0.622 MB for row_send
+      Allocating      0.622 MB for col_send
+      Allocating      0.000 MB for send_count
+      Deallocating dest
+      Deallocating perm
+      Allocating      0.000 MB for recv_count
+      Allocating      0.000 MB for send_displ
+      Allocating      0.000 MB for recv_displ
+      Allocating      0.506 MB for row_recv
+      Deallocating row_send
+      Allocating      0.506 MB for col_recv
+      Deallocating col_send
+      Allocating      1.011 MB for h_val_recv
+      Deallocating h_val_send
+      Deallocating send_count
+      Deallocating recv_count
+      Deallocating send_displ
+      Deallocating recv_displ
+      Deallocating h_val_recv
+      Deallocating row_recv
+      Deallocating col_recv
+  Finished matrix redistribution
+  | Time :     0.011 s
+  Starting ELPA eigensolver
+      Allocating      1.605 MB for tmp
+      Deallocating tmp
+  Finished transformation to standard eigenproblem
+  | Time :     0.016 s
+  Finished solving standard eigenproblem
+  | Time :     0.140 s
+      Allocating      1.391 MB for tmp
+      Deallocating tmp
+  Finished back-transformation of eigenvectors
+  | Time :     0.014 s
+      Allocating      0.007 MB for eval_all
+      Allocating      0.000 MB for k_wt
+      Deallocating eval_all
+      Deallocating k_wt
+      Allocating      1.391 MB for tmp
+      Allocating      1.605 MB for tmp
+      Deallocating tmp
+      Deallocating tmp
+  Finished density matrix calculation
+  | Time :     0.024 s
+      Allocating      1.391 MB for dest
+      Allocating      1.391 MB for perm
+      Allocating      1.391 MB for val_send
+      Allocating      0.696 MB for row_send
+      Allocating      0.696 MB for col_send
+      Allocating      0.000 MB for send_count
+      Deallocating dest
+      Deallocating perm
+      Allocating      0.000 MB for recv_count
+      Allocating      0.000 MB for send_displ
+      Allocating      0.000 MB for recv_displ
+      Allocating      0.853 MB for row_recv
+      Deallocating row_send
+      Allocating      0.853 MB for col_recv
+      Deallocating col_send
+      Allocating      1.706 MB for val_recv
+      Deallocating val_send
+      Deallocating send_count
+      Deallocating recv_count
+      Deallocating send_displ
+      Deallocating recv_displ
+      Deallocating row_recv
+      Deallocating col_recv
+      Deallocating val_recv
+  Finished matrix redistribution
+  | Time :     0.055 s
+   scf:    8    -6899.321670    -6899.321629    -6899.398379  0.001426 -3.357236  0.003858
+      Deallocating row_ind_sp2
+      Deallocating col_ptr_sp2
+      Allocating      0.622 MB for row_ind_sp2
+      Allocating      0.002 MB for col_ptr_sp2
+      Allocating      1.243 MB for dest
+      Allocating      1.243 MB for perm
+      Allocating      1.243 MB for h_val_send
+      Allocating      0.622 MB for row_send
+      Allocating      0.622 MB for col_send
+      Allocating      0.000 MB for send_count
+      Deallocating dest
+      Deallocating perm
+      Allocating      0.000 MB for recv_count
+      Allocating      0.000 MB for send_displ
+      Allocating      0.000 MB for recv_displ
+      Allocating      0.506 MB for row_recv
+      Deallocating row_send
+      Allocating      0.506 MB for col_recv
+      Deallocating col_send
+      Allocating      1.011 MB for h_val_recv
+      Deallocating h_val_send
+      Deallocating send_count
+      Deallocating recv_count
+      Deallocating send_displ
+      Deallocating recv_displ
+      Deallocating h_val_recv
+      Deallocating row_recv
+      Deallocating col_recv
+  Finished matrix redistribution
+  | Time :     0.011 s
+  Starting ELPA eigensolver
+      Allocating      1.605 MB for tmp
+      Deallocating tmp
+  Finished transformation to standard eigenproblem
+  | Time :     0.017 s
+  Finished solving standard eigenproblem
+  | Time :     0.140 s
+      Allocating      1.391 MB for tmp
+      Deallocating tmp
+  Finished back-transformation of eigenvectors
+  | Time :     0.014 s
+      Allocating      0.007 MB for eval_all
+      Allocating      0.000 MB for k_wt
+      Deallocating eval_all
+      Deallocating k_wt
+      Allocating      1.391 MB for tmp
+      Allocating      1.605 MB for tmp
+      Deallocating tmp
+      Deallocating tmp
+  Finished density matrix calculation
+  | Time :     0.025 s
+      Allocating      1.391 MB for dest
+      Allocating      1.391 MB for perm
+      Allocating      1.391 MB for val_send
+      Allocating      0.696 MB for row_send
+      Allocating      0.696 MB for col_send
+      Allocating      0.000 MB for send_count
+      Deallocating dest
+      Deallocating perm
+      Allocating      0.000 MB for recv_count
+      Allocating      0.000 MB for send_displ
+      Allocating      0.000 MB for recv_displ
+      Allocating      0.853 MB for row_recv
+      Deallocating row_send
+      Allocating      0.853 MB for col_recv
+      Deallocating col_send
+      Allocating      1.706 MB for val_recv
+      Deallocating val_send
+      Deallocating send_count
+      Deallocating recv_count
+      Deallocating send_displ
+      Deallocating recv_displ
+      Deallocating row_recv
+      Deallocating col_recv
+      Deallocating val_recv
+  Finished matrix redistribution
+  | Time :     0.054 s
+   scf:    9    -6899.321660    -6899.321645    -6899.398382  0.000115 -3.357307  0.001054
+      Deallocating row_ind_sp2
+      Deallocating col_ptr_sp2
+      Allocating      0.622 MB for row_ind_sp2
+      Allocating      0.002 MB for col_ptr_sp2
+      Allocating      1.243 MB for dest
+      Allocating      1.243 MB for perm
+      Allocating      1.243 MB for h_val_send
+      Allocating      0.622 MB for row_send
+      Allocating      0.622 MB for col_send
+      Allocating      0.000 MB for send_count
+      Deallocating dest
+      Deallocating perm
+      Allocating      0.000 MB for recv_count
+      Allocating      0.000 MB for send_displ
+      Allocating      0.000 MB for recv_displ
+      Allocating      0.506 MB for row_recv
+      Deallocating row_send
+      Allocating      0.506 MB for col_recv
+      Deallocating col_send
+      Allocating      1.011 MB for h_val_recv
+      Deallocating h_val_send
+      Deallocating send_count
+      Deallocating recv_count
+      Deallocating send_displ
+      Deallocating recv_displ
+      Deallocating h_val_recv
+      Deallocating row_recv
+      Deallocating col_recv
+  Finished matrix redistribution
   | Time :     0.010 s
-  Finished solving standard eigenproblem
-  | Time :     0.116 s
-      Allocating      1.391 MB for tmp
-      Deallocating tmp
-  Finished back-transformation of eigenvectors
-  | Time :     0.007 s
-      Allocating      0.007 MB for eval_all
-      Allocating      0.000 MB for k_wt
-      Deallocating eval_all
-      Deallocating k_wt
-      Allocating      1.391 MB for tmp
-      Allocating      1.605 MB for tmp
-      Deallocating tmp
-      Deallocating tmp
-  Finished density matrix calculation
-  | Time :     0.004 s
-      Allocating      1.391 MB for dest
-      Allocating      1.391 MB for perm
-      Allocating      1.391 MB for val_send
-      Allocating      0.696 MB for row_send
-      Allocating      0.696 MB for col_send
-      Allocating      0.000 MB for send_count
-      Deallocating dest
-      Deallocating perm
-      Allocating      0.000 MB for recv_count
-      Allocating      0.000 MB for send_displ
-      Allocating      0.000 MB for recv_displ
-      Allocating      0.853 MB for row_recv
-      Deallocating row_send
-      Allocating      0.853 MB for col_recv
-      Deallocating col_send
-      Allocating      1.706 MB for val_recv
-      Deallocating val_send
-      Deallocating send_count
-      Deallocating recv_count
-      Deallocating send_displ
-      Deallocating recv_displ
-      Deallocating row_recv
-      Deallocating col_recv
-      Deallocating val_recv
-  Finished matrix redistribution
-  | Time :     0.106 s
-   scf:    8    -6896.182045    -6896.182047    -6896.258356  0.000335 -3.534893  0.003264
-      Deallocating row_ind_sp2
-      Deallocating col_ptr_sp2
-      Allocating      0.632 MB for row_ind_sp2
-      Allocating      0.002 MB for col_ptr_sp2
-      Allocating      1.265 MB for dest
-      Allocating      1.265 MB for perm
-      Allocating      1.265 MB for h_val_send
-      Allocating      0.632 MB for row_send
-      Allocating      0.632 MB for col_send
-      Allocating      0.000 MB for send_count
-      Deallocating dest
-      Deallocating perm
-      Allocating      0.000 MB for recv_count
-      Allocating      0.000 MB for send_displ
-      Allocating      0.000 MB for recv_displ
-      Allocating      0.514 MB for row_recv
-      Deallocating row_send
-      Allocating      0.514 MB for col_recv
-      Deallocating col_send
-      Allocating      1.028 MB for h_val_recv
-      Deallocating h_val_send
-      Deallocating send_count
-      Deallocating recv_count
-      Deallocating send_displ
-      Deallocating recv_displ
-      Deallocating h_val_recv
-      Deallocating row_recv
-      Deallocating col_recv
-  Finished matrix redistribution
-  | Time :     0.007 s
   Starting ELPA eigensolver
       Allocating      1.605 MB for tmp
       Deallocating tmp
   Finished transformation to standard eigenproblem
-  | Time :     0.008 s
+  | Time :     0.018 s
   Finished solving standard eigenproblem
-  | Time :     0.104 s
+  | Time :     0.137 s
       Allocating      1.391 MB for tmp
       Deallocating tmp
   Finished back-transformation of eigenvectors
-  | Time :     0.007 s
+  | Time :     0.014 s
       Allocating      0.007 MB for eval_all
       Allocating      0.000 MB for k_wt
       Deallocating eval_all
@@ -1231,7 +1345,7 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating tmp
       Deallocating tmp
   Finished density matrix calculation
-  | Time :     0.003 s
+  | Time :     0.024 s
       Allocating      1.391 MB for dest
       Allocating      1.391 MB for perm
       Allocating      1.391 MB for val_send
@@ -1257,100 +1371,22 @@ timer: Routine,Calls,Time,% = IterSCF        1       0.783  36.81
       Deallocating col_recv
       Deallocating val_recv
   Finished matrix redistribution
-  | Time :     0.104 s
-   scf:    9    -6896.182066    -6896.182057    -6896.258359  0.000075 -3.534877  0.001164
-      Deallocating row_ind_sp2
-      Deallocating col_ptr_sp2
-      Allocating      0.632 MB for row_ind_sp2
-      Allocating      0.002 MB for col_ptr_sp2
-      Allocating      1.265 MB for dest
-      Allocating      1.265 MB for perm
-      Allocating      1.265 MB for h_val_send
-      Allocating      0.632 MB for row_send
-      Allocating      0.632 MB for col_send
-      Allocating      0.000 MB for send_count
-      Deallocating dest
-      Deallocating perm
-      Allocating      0.000 MB for recv_count
-      Allocating      0.000 MB for send_displ
-      Allocating      0.000 MB for recv_displ
-      Allocating      0.514 MB for row_recv
-      Deallocating row_send
-      Allocating      0.514 MB for col_recv
-      Deallocating col_send
-      Allocating      1.028 MB for h_val_recv
-      Deallocating h_val_send
-      Deallocating send_count
-      Deallocating recv_count
-      Deallocating send_displ
-      Deallocating recv_displ
-      Deallocating h_val_recv
-      Deallocating row_recv
-      Deallocating col_recv
-  Finished matrix redistribution
-  | Time :     0.007 s
-  Starting ELPA eigensolver
-      Allocating      1.605 MB for tmp
-      Deallocating tmp
-  Finished transformation to standard eigenproblem
-  | Time :     0.008 s
-  Finished solving standard eigenproblem
-  | Time :     0.111 s
-      Allocating      1.391 MB for tmp
-      Deallocating tmp
-  Finished back-transformation of eigenvectors
-  | Time :     0.006 s
-      Allocating      0.007 MB for eval_all
-      Allocating      0.000 MB for k_wt
-      Deallocating eval_all
-      Deallocating k_wt
-      Allocating      1.391 MB for tmp
-      Allocating      1.605 MB for tmp
-      Deallocating tmp
-      Deallocating tmp
-  Finished density matrix calculation
-  | Time :     0.005 s
-      Allocating      1.391 MB for dest
-      Allocating      1.391 MB for perm
-      Allocating      1.391 MB for val_send
-      Allocating      0.696 MB for row_send
-      Allocating      0.696 MB for col_send
-      Allocating      0.000 MB for send_count
-      Deallocating dest
-      Deallocating perm
-      Allocating      0.000 MB for recv_count
-      Allocating      0.000 MB for send_displ
-      Allocating      0.000 MB for recv_displ
-      Allocating      0.853 MB for row_recv
-      Deallocating row_send
-      Allocating      0.853 MB for col_recv
-      Deallocating col_send
-      Allocating      1.706 MB for val_recv
-      Deallocating val_send
-      Deallocating send_count
-      Deallocating recv_count
-      Deallocating send_displ
-      Deallocating recv_displ
-      Deallocating row_recv
-      Deallocating col_recv
-      Deallocating val_recv
-  Finished matrix redistribution
-  | Time :     0.106 s
-   scf:   10    -6896.182066    -6896.182062    -6896.258361  0.000071 -3.534825  0.000722
+  | Time :     0.060 s
+   scf:   10    -6899.321671    -6899.321658    -6899.398384  0.000323 -3.357347  0.000298
 
 SCF Convergence by DM+H criterion
-max |DM_out - DM_in|         :     0.0000714153
-max |H_out - H_in|      (eV) :     0.0007215572
+max |DM_out - DM_in|         :     0.0003225226
+max |H_out - H_in|      (eV) :     0.0002980273
 SCF cycle converged after 10 iterations
       Deallocating row_ind_sp2
       Deallocating col_ptr_sp2
-      Allocating      0.632 MB for row_ind_sp2
+      Allocating      0.622 MB for row_ind_sp2
       Allocating      0.002 MB for col_ptr_sp2
       Allocating      0.007 MB for factor
       Allocating      1.391 MB for tmp
       Deallocating tmp
   Finished energy density matrix calculation
-  | Time :     0.011 s
+  | Time :     0.046 s
       Deallocating factor
       Allocating      1.391 MB for dest
       Allocating      1.391 MB for perm
@@ -1377,10 +1413,9 @@ SCF cycle converged after 10 iterations
       Deallocating col_recv
       Deallocating val_recv
   Finished matrix redistribution
-  | Time :     0.099 s
+  | Time :     0.054 s
 
 Using DM_out to compute the final energy and forces
- E_bs from EDM:  -2368.3874568002520     
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      65     162
       Deallocating ham_real_den
       Deallocating ovlp_real_den
@@ -1391,151 +1426,151 @@ No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:      65    
       Deallocating col_ptr_sp2
       Deallocating occ
 
-siesta: E_KS(eV) =            -6896.1821
+siesta: E_KS(eV) =            -6899.3217
 
-siesta: E_KS - E_eggbox =     -6896.1821
+siesta: E_KS - E_eggbox =     -6899.3217
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
-   Tot    0.000000    0.000000   -0.000000
+   Tot   -0.000000   -0.000000   -0.000000
 ----------------------------------------
-   Max    8.125465
-   Res    1.427635    sqrt( Sum f_i^2 / 3N )
+   Max    8.093994
+   Res    1.422160    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    8.125465    constrained
+   Max    8.093994    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -6.41       -6.41       -6.41      -13.74      -13.74      -13.74
-(Free)E + p*V (eV/cell)    -6891.1311
-Target enthalpy (eV/cell)    -6896.2584
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       11.98       11.98       11.98      -13.69      -13.69      -13.69
+(Free)E + p*V (eV/cell)    -6908.9747
+Target enthalpy (eV/cell)    -6899.3984
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =     -2368.381657
-siesta: Eions   =     12205.279401
-siesta: Ena     =      3677.530116
-siesta: Ekin    =      2659.985813
-siesta: Enl     =       927.978934
+siesta: Ebs     =     -2300.056333
+siesta: Eions   =     15761.627089
+siesta: Ena     =      6818.808921
+siesta: Ekin    =      2689.070530
+siesta: Enl     =      1261.319567
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =       133.791026
-siesta: DUscf   =         9.194401
+siesta: DEna    =       185.719765
+siesta: DUscf   =         9.459302
 siesta: DUext   =         0.000000
-siesta: Ex      =     -1772.047347
-siesta: Ec      =      -327.335604
-siesta: Exc     =     -2099.382951
+siesta: Ex      =     -1774.576992
+siesta: Ec      =      -327.495662
+siesta: Exc     =     -2102.072654
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =     -6896.182066
-siesta: Etot    =     -6896.182062
-siesta: FreeEng =     -6896.258361
+siesta: Eharris =     -6899.321671
+siesta: Etot    =     -6899.321658
+siesta: FreeEng =     -6899.398384
 
 siesta: Final energy (eV):
-siesta:  Band Struct. =   -2368.381657
-siesta:       Kinetic =    2659.985813
-siesta:       Hartree =     493.653348
+siesta:  Band Struct. =   -2300.056333
+siesta:       Kinetic =    2689.070530
+siesta:       Hartree =     501.523445
 siesta:         Edftu =       0.000000
 siesta:       Eso     =       0.000000
 siesta:    Ext. field =       0.000000
-siesta:         Exch. =   -1772.047347
-siesta:         Corr. =    -327.335604
+siesta:         Exch. =   -1774.576992
+siesta:         Corr. =    -327.495662
 siesta:     Bulk bias =       0.000000
-siesta:   Exch.-corr. =   -2099.382951
-siesta:  Ion-electron =   -3278.193463
-siesta:       Ion-ion =   -4672.244808
+siesta:   Exch.-corr. =   -2102.072654
+siesta:  Ion-electron =   -3251.156327
+siesta:       Ion-ion =   -4736.686652
 siesta:       Ekinion =       0.000000
 siesta: D3 dispersion =       0.000000
-siesta:         Total =   -6896.182062
-siesta:         Fermi =      -3.534825
+siesta:         Total =   -6899.321658
+siesta:         Fermi =      -3.357347
 
 siesta: Atomic forces (eV/Ang):
-siesta:      1    0.007904    0.007904    0.007904
-siesta:      2   -0.007904   -0.007904   -0.007904
-siesta:      3    0.039179    0.008329    0.008329
-siesta:      4   -0.026915   -0.000925   -0.000925
-siesta:      5    0.008329    0.039179    0.008329
-siesta:      6   -0.000925   -0.026915   -0.000925
-siesta:      7    0.008329    0.008329    0.039179
-siesta:      8   -0.000925   -0.000925   -0.026915
-siesta:      9   -0.069598   -0.003381   -0.003381
-siesta:     10    0.069598    0.003381    0.003381
-siesta:     11   -0.204910    0.038787    0.038787
-siesta:     12    0.354629    0.043488    0.043488
-siesta:     13    0.055032   -0.016690    0.021044
-siesta:     14   -0.021044    0.016690   -0.055032
-siesta:     15    0.055032    0.021044   -0.016690
-siesta:     16   -0.021044   -0.055032    0.016690
-siesta:     17   -0.003381   -0.069598   -0.003381
-siesta:     18    0.003381    0.069598    0.003381
-siesta:     19   -0.016690    0.055032    0.021044
-siesta:     20    0.016690   -0.021044   -0.055032
-siesta:     21    0.038787   -0.204910    0.038787
-siesta:     22    0.043488    0.354629    0.043488
-siesta:     23    0.021044    0.055032   -0.016690
-siesta:     24   -0.055032   -0.021044    0.016690
-siesta:     25   -0.003381   -0.003381   -0.069598
-siesta:     26    0.003381    0.003381    0.069598
-siesta:     27   -0.016690    0.021044    0.055032
-siesta:     28    0.016690   -0.055032   -0.021044
-siesta:     29    0.021044   -0.016690    0.055032
-siesta:     30   -0.055032    0.016690   -0.021044
-siesta:     31    0.038787    0.038787   -0.204910
-siesta:     32    0.043488    0.043488    0.354629
-siesta:     33    0.033913    0.033913    0.015436
-siesta:     34   -0.033913   -0.033913   -0.015436
-siesta:     35    0.110000    0.009975   -0.006668
-siesta:     36   -0.110000    0.006668   -0.009975
-siesta:     37    0.009975    0.110000   -0.006668
-siesta:     38    0.006668   -0.110000   -0.009975
-siesta:     39    0.000925    0.000925    0.026915
-siesta:     40   -0.008329   -0.008329   -0.039179
-siesta:     41    0.033913    0.015436    0.033913
-siesta:     42   -0.033913   -0.015436   -0.033913
-siesta:     43    0.110000   -0.006668    0.009975
-siesta:     44   -0.110000   -0.009975    0.006668
-siesta:     45    0.000925    0.026915    0.000925
-siesta:     46   -0.008329   -0.039179   -0.008329
-siesta:     47    0.009975   -0.006668    0.110000
-siesta:     48    0.006668   -0.009975   -0.110000
-siesta:     49    0.015436    0.033913    0.033913
-siesta:     50   -0.015436   -0.033913   -0.033913
-siesta:     51    0.026915    0.000925    0.000925
-siesta:     52   -0.039179   -0.008329   -0.008329
-siesta:     53   -0.006668    0.110000    0.009975
-siesta:     54   -0.009975   -0.110000    0.006668
-siesta:     55   -0.006668    0.009975    0.110000
-siesta:     56   -0.009975    0.006668   -0.110000
-siesta:     57   -8.125465   -8.125465   -8.125465
-siesta:     58    8.125465    8.125465    8.125465
-siesta:     59   -0.354629   -0.043488   -0.043488
-siesta:     60    0.204910   -0.038787   -0.038787
-siesta:     61   -0.043488   -0.354629   -0.043488
-siesta:     62   -0.038787    0.204910   -0.038787
-siesta:     63   -0.043488   -0.043488   -0.354629
-siesta:     64   -0.038787   -0.038787    0.204910
-siesta:     65   -0.000000    0.000000   -0.000000
+siesta:      1    0.012537    0.012537    0.012537
+siesta:      2   -0.012537   -0.012537   -0.012537
+siesta:      3    0.044423    0.003516    0.003516
+siesta:      4   -0.035183    0.000346    0.000346
+siesta:      5    0.003516    0.044423    0.003516
+siesta:      6    0.000346   -0.035183    0.000346
+siesta:      7    0.003516    0.003516    0.044423
+siesta:      8    0.000346    0.000346   -0.035183
+siesta:      9   -0.065604    0.004221    0.004221
+siesta:     10    0.065604   -0.004221   -0.004221
+siesta:     11   -0.215835    0.030619    0.030619
+siesta:     12    0.336015    0.088293    0.088293
+siesta:     13    0.049454   -0.014958    0.018184
+siesta:     14   -0.018184    0.014958   -0.049454
+siesta:     15    0.049454    0.018184   -0.014958
+siesta:     16   -0.018184   -0.049454    0.014958
+siesta:     17    0.004221   -0.065604    0.004221
+siesta:     18   -0.004221    0.065604   -0.004221
+siesta:     19   -0.014958    0.049454    0.018184
+siesta:     20    0.014958   -0.018184   -0.049454
+siesta:     21    0.030619   -0.215835    0.030619
+siesta:     22    0.088293    0.336015    0.088293
+siesta:     23    0.018184    0.049454   -0.014958
+siesta:     24   -0.049454   -0.018184    0.014958
+siesta:     25    0.004221    0.004221   -0.065604
+siesta:     26   -0.004221   -0.004221    0.065604
+siesta:     27   -0.014958    0.018184    0.049454
+siesta:     28    0.014958   -0.049454   -0.018184
+siesta:     29    0.018184   -0.014958    0.049454
+siesta:     30   -0.049454    0.014958   -0.018184
+siesta:     31    0.030619    0.030619   -0.215835
+siesta:     32    0.088293    0.088293    0.336015
+siesta:     33    0.043392    0.043392    0.026616
+siesta:     34   -0.043392   -0.043392   -0.026616
+siesta:     35    0.110526    0.001945   -0.009394
+siesta:     36   -0.110526    0.009394   -0.001945
+siesta:     37    0.001945    0.110526   -0.009394
+siesta:     38    0.009394   -0.110526   -0.001945
+siesta:     39   -0.000346   -0.000346    0.035183
+siesta:     40   -0.003516   -0.003516   -0.044423
+siesta:     41    0.043392    0.026616    0.043392
+siesta:     42   -0.043392   -0.026616   -0.043392
+siesta:     43    0.110526   -0.009394    0.001945
+siesta:     44   -0.110526   -0.001945    0.009394
+siesta:     45   -0.000346    0.035183   -0.000346
+siesta:     46   -0.003516   -0.044423   -0.003516
+siesta:     47    0.001945   -0.009394    0.110526
+siesta:     48    0.009394   -0.001945   -0.110526
+siesta:     49    0.026616    0.043392    0.043392
+siesta:     50   -0.026616   -0.043392   -0.043392
+siesta:     51    0.035183   -0.000346   -0.000346
+siesta:     52   -0.044423   -0.003516   -0.003516
+siesta:     53   -0.009394    0.110526    0.001945
+siesta:     54   -0.001945   -0.110526    0.009394
+siesta:     55   -0.009394    0.001945    0.110526
+siesta:     56   -0.001945    0.009394   -0.110526
+siesta:     57   -8.093994   -8.093994   -8.093994
+siesta:     58    8.093994    8.093994    8.093994
+siesta:     59   -0.336015   -0.088293   -0.088293
+siesta:     60    0.215835   -0.030619   -0.030619
+siesta:     61   -0.088293   -0.336015   -0.088293
+siesta:     62   -0.030619    0.215835   -0.030619
+siesta:     63   -0.088293   -0.088293   -0.336015
+siesta:     64   -0.030619   -0.030619    0.215835
+siesta:     65    0.000000   -0.000000   -0.000000
 siesta: ----------------------------------------
-siesta:    Tot    0.000000    0.000000   -0.000000
+siesta:    Tot   -0.000000   -0.000000   -0.000000
 
 siesta: Stress tensor (static) (eV/Ang**3):
-siesta:    -0.004003   -0.008576   -0.008576
-siesta:    -0.008576   -0.004003   -0.008576
-siesta:    -0.008576   -0.008576   -0.004003
+siesta:     0.007477   -0.008548   -0.008548
+siesta:    -0.008548    0.007477   -0.008548
+siesta:    -0.008548   -0.008548    0.007477
 
 siesta: Cell volume =       1280.824056 Ang**3
 
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
-siesta:           0.00004360         -0.00004802  Ry/Bohr**3
-siesta:           0.00400309         -0.00440929  eV/Ang**3
-siesta:           6.41365595         -7.06446407  kBar
-(Free)E+ p_basis*V_orbitals  =       -6857.434938
-(Free)Eharris+ p_basis*V_orbitals  =       -6857.434942
+siesta:          -0.00008143         -0.00016978  Ry/Bohr**3
+siesta:          -0.00747670         -0.01558850  eV/Ang**3
+siesta:         -11.97899653        -24.97552601  kBar
+(Free)E+ p_basis*V_orbitals  =       -6863.912947
+(Free)Eharris+ p_basis*V_orbitals  =       -6863.912959
 
 cite: Please see "sih-elsi.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 4.0-root-345-g67246b9d8-dirty
+cite: Please clearly indicate Siesta version in published work: 5.2.0-17-gad84d481e
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
@@ -1546,5 +1581,5 @@ cite: which are encouraged to be cited in a published work.
           DOI: www.doi.org/10.1088/0953-8984/26/21/213201
 
 
->> End of run:  27-SEP-2023  11:25:24
+>> End of run:  17-JAN-2025  14:35:43
 Job completed

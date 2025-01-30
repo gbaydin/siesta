@@ -40,6 +40,7 @@ tolerances:
   Qtot:     0.001
   Stress:   0.001
   Cellvec:  0.002
+  Cellang:  0.002
 
 # Values from tolerances that are not yet incorporated:
 # siesta:I-e    0.018
