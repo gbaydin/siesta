@@ -4,6 +4,8 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+* Enabled GPU activation in ELSI build DM/EDM operations with external ELPAs
+
 * Bumped default electronic temperature from 299.9863 K to a
   more standard 300 K (changed from default in Ry to default in K).
 
@@ -14,12 +16,13 @@ grouped under headings representing past (and upcoming) releases.
 
 * added documentation for TBT.k.File for completeness.
 
+* Bugfix: fixed ELSI not respecting "Number-of-Eigenstates" option.
+
 * enabled writing multiple Hamiltonians in a single HSX
   file (required for later methods)
+
 * enabled writing multiple density matrices in a single DM
   file (required for later methods)
-
-* Bugfix: fixed ELSI not respecting "Number-of-Eigenstates" option.
 
 * Bugfix: Now the N of a polarization orbital is bumped if it's lower than the
   one of the orbital generating it.
