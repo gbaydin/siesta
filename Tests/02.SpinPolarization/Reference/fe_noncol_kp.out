@@ -1,37 +1,31 @@
-Siesta Version  : 5.0.0-alpha-123-gfb8fd7d02
-Architecture    : ----
+Executable      : /home/fnpedron/Siesta/siesta-dev/_build_serial/Src/siesta
+Version         : 5.2.0-15-g8c00451d2
+Architecture    : x86_64
 Compiler version: GNU-11.4.0
-Compiler flags  : -fallow-argument-mismatch;-O3 -march=native
-PP flags        : ----
-Libraries       : ----
+Compiler flags  : -fallow-argument-mismatch -O3 -march=native
+Environment variables: 
+  SIESTA_PS_PATH: /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos
 Parallelisations: none
-GEMM3M support
 NetCDF support
 NetCDF-4 support
 Lua support
+DFT-D3 support
 
 Runtime information:
-* Directory : /home/fnpedron/Siesta/siesta-dev/Tests/02.SpinPolarization/work/fe_noncol_kp
+* Directory : /home/fnpedron/Siesta/siesta-dev/_build_serial/Tests/02.SpinPolarization/fe_noncol_kp/work
 * Running in serial mode.
->> Start of run:  28-SEP-2023  15:35:22
+>> Start of run:  17-JAN-2025  12:35:03
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
                            *********************** 
 
-reinit: Reading from standard input
-reinit: Dumping input in INPUT_TMP.16590
-************************** Dump of input data file ****************************
-%include ../../basejob.fdf
-SystemLabel         fe_noncol_kp
-Spin non-collinear
-%block kgrid_Monkhorst_Pack
-   2  0  0  0.5
-   0  2  0  0.5
-   0  0  2  0.5
-%endblock kgrid_Monkhorst_Pack
-Diag.ParallelOverK True
-************************** End of input data file *****************************
+ NOTE: Siesta V5 introduces some new defaults for basis-set generation
+ NOTE: which might lead to slightly different numerical results.
+ NOTE: Please see the manual for full details and compatibility measures.
+
+
+reinit: Reading from file ../../fe_noncol_kp.fdf
 
 reinit: -----------------------------------------------------------------------
 reinit: System Name: Linear Fe3 cluster
@@ -39,12 +33,19 @@ reinit: -----------------------------------------------------------------------
 reinit: System Label: fe_noncol_kp
 reinit: -----------------------------------------------------------------------
 
+NOTE on units for spin output: 
+{S} is the spin magnetic moment, in units of the Bohr magneton,
+assuming a g-factor for the electron spin of exactly 2.
+The spin magnetic moment is then numerically equal to the charge inbalance,
+in units of electrons, between the spin-up and -down channels.
+
+
 initatom: Reading input for the pseudopotentials and atomic orbitals ----------
 Species number:   1 Atomic number:   26 Label: Fe_nc
 
+Ground state valence configuration (from tables):   4s02  4p00  3d06  4f00
 
 ---- Processing specs for species: Fe_nc
-Ground state valence configuration:   4s02  3d06
 Reading pseudopotential information in formatted form from:
   /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/Fe_nc.psf
 
@@ -119,7 +120,7 @@ Using large-core scheme (fit) for Vlocal
 atom: Estimated core radius    2.84716
 Fit of Vlocal with continuous 2nd derivative
 Fitting vlocal at       1.9954
-Choosing vlocal chloc cutoff:***  3.100644
+Choosing vlocal chloc cutoff:  5741  3.100644
 qtot up to nchloc:    8.00000259
 atom: Maximum radius for chlocal:    3.10064
 atom: Maximum radius for r*vlocal+2*Zval:    3.10064
@@ -242,7 +243,11 @@ redata: Spin spiral                                 = F
 redata: Long output                                 =   F
 redata: Number of Atomic Species                    =        1
 redata: Charge density info will appear in .RHO file
+redata: Write Mulliken charges (when)               = geometry+end
 redata: Write Mulliken Pop.                         = Atomic and Orbital charges
+redata: Write Hirshfeld charges (when)              = none
+redata: Write Voronoi charges (when)                = none
+redata: Write spin charge (when)                    = scf
 redata: Matel table size (NRTAB)                    =     1024
 redata: Mesh Cutoff                                 =   100.0000 Ry
 redata: Net charge of the system                    =     0.0000 |e|
@@ -268,10 +273,10 @@ redata: Require (free) Energy convergence for SCF   =   F
 redata: (free) Energy tolerance for SCF             =     0.000100 eV
 redata: Using DFT-D3 dispersion                     =   F
 redata: Using Saved Data (generic)                  =   F
-redata: Use continuation files for DM               =   F
+redata: Use continuation files for DM               =   T
 redata: Neglect nonoverlap interactions             =   F
 redata: Method of Calculation                       = Diagonalization
-redata: Electronic Temperature                      =   299.9863 K
+redata: Electronic Temperature                      =   300.0000 K
 redata: Fix the spin of the system                  =   F
 redata: Max. number of TDED Iter                    =        1
 redata: Number of TDED substeps                     =        3
@@ -358,13 +363,14 @@ outcell: Cell volume (Ang**3)        :    426.7720
 refcount: 1>
 new_DM -- step:     1
 Initializing Density Matrix...
+
+Attempting to read DM from file... Failed...
 DM filled with atomic data (user-defined):
 <dSpData2D:DM initialized from atoms
   <sparsity:sparsity for geom step 0
     nrows_g=27 nrows=27 sparsity=1.8340 nnzs=1337, refcount: 8>
   <dData2D:DM n=1337 m=4, refcount: 1>
 refcount: 1>
-     spin moment: {S} , |S| = {    1.50000    0.00000    0.00000 }     1.50000
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      27
 
 InitMesh: MESH = 40 x 40 x 64 = 102400
@@ -374,94 +380,93 @@ New grid distribution [1]: sub = 2
 stepf: Fermi-Dirac step function
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =       231.872459
+siesta: Ebs     =       231.872519
 siesta: Eions   =      2102.576618
 siesta: Ena     =        92.089899
-siesta: Ekin    =      2811.181314
-siesta: Enl     =     -1816.257824
+siesta: Ekin    =      2811.181294
+siesta: Enl     =     -1816.257807
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =      -117.060814
-siesta: DUscf   =        54.851615
+siesta: DEna    =      -117.060811
+siesta: DUscf   =        54.851635
 siesta: DUext   =         0.000000
-siesta: Ex      =     -1117.220375
+siesta: Ex      =     -1117.220372
 siesta: Ec      =       -97.964858
-siesta: Exc     =     -1215.185233
+siesta: Exc     =     -1215.185230
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =     -2223.725713
-siesta: Etot    =     -2292.957660
-siesta: FreeEng =     -2293.047194
+siesta: Eharris =     -2223.725650
+siesta: Etot    =     -2292.957638
+siesta: FreeEng =     -2293.047178
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1    -2223.725713    -2292.957660    -2293.047194  0.994063 -9.357469 34.232462
-     spin moment: {S} , |S| = {    1.61645    0.00000   -0.00000 }     1.61645
-timer: Routine,Calls,Time,% = IterSCF        1       0.047  13.21
-   scf:    2    -2300.224239    -2296.773717    -2296.855102  0.088827 -9.209847 31.378315
+   scf:    1    -2223.725650    -2292.957638    -2293.047178  0.994063 -9.357470 34.232474
+     spin moment: {S} , |S| = {    1.61644    0.00000   -0.00000 }     1.61644
+timer: Routine,Calls,Time,% = IterSCF        1       0.050  13.63
+   scf:    2    -2300.224219    -2296.773695    -2296.855085  0.088827 -9.209847 31.378335
      spin moment: {S} , |S| = {    1.50920   -0.00000    0.00000 }     1.50920
-   scf:    3    -2268.329695    -2299.951266    -2300.009310  0.346712 -7.594244 21.742022
-     spin moment: {S} , |S| = {    3.34263    0.00000   -0.00000 }     3.34263
-   scf:    4    -2107.751134    -2257.418757    -2257.459154  0.856362 -9.049967 50.369579
-     spin moment: {S} , |S| = {    0.70199   -0.00000    0.00000 }     0.70199
-   scf:    5    -2162.857575    -2225.005655    -2225.005655  0.603965 -3.042549 44.763502
-     spin moment: {S} , |S| = {    0.62515   -0.00000    0.00000 }     0.62515
-   scf:    6    -2336.197680    -2328.269996    -2328.270082  0.363168 -3.459605  3.006669
-     spin moment: {S} , |S| = {    1.45096   -0.00000   -0.00000 }     1.45096
-   scf:    7    -2118.716699    -2258.311602    -2258.311870  0.463420 -4.183671 38.876525
-     spin moment: {S} , |S| = {    1.01231    0.00000    0.00000 }     1.01231
-   scf:    8    -2277.980616    -2268.332015    -2268.332564  0.035766 -4.222557 36.036171
-     spin moment: {S} , |S| = {    1.14146   -0.00000    0.00000 }     1.14146
-   scf:    9    -2289.469662    -2279.206677    -2279.241580  0.063022 -4.502658 31.349459
-     spin moment: {S} , |S| = {    1.55488    0.00000    0.00000 }     1.55488
-   scf:   10    -2324.594620    -2304.154607    -2304.155831  0.156035 -3.611937 24.267942
-     spin moment: {S} , |S| = {    1.60040   -0.00000   -0.00000 }     1.60040
-   scf:   11    -2303.439540    -2307.172170    -2307.173180  0.433842 -5.080847 15.136222
-     spin moment: {S} , |S| = {    2.12733   -0.00000   -0.00000 }     2.12733
-   scf:   12    -2297.845015    -2320.951845    -2321.033555  0.435117 -4.764457 15.499055
-     spin moment: {S} , |S| = {    1.16328   -0.00000   -0.00000 }     1.16328
-   scf:   13    -2298.581955    -2313.857636    -2313.857636  0.385762 -2.981421 14.059361
-     spin moment: {S} , |S| = {    0.88463   -0.00000    0.00000 }     0.88463
-   scf:   14    -2333.228607    -2327.159530    -2327.159547  0.120499 -3.203490  5.341711
-     spin moment: {S} , |S| = {    1.26319   -0.00000    0.00000 }     1.26319
-   scf:   15    -2317.036893    -2322.964311    -2322.964323  0.062701 -4.057594  9.587079
-     spin moment: {S} , |S| = {    1.06018   -0.00000    0.00000 }     1.06018
-   scf:   16    -2328.624561    -2326.131921    -2326.131930  0.040362 -3.830784  5.320888
-     spin moment: {S} , |S| = {    1.18920   -0.00000    0.00000 }     1.18920
-   scf:   17    -2322.580633    -2324.452090    -2324.452092  0.025155 -3.298749  6.787810
-     spin moment: {S} , |S| = {    1.13401   -0.00000    0.00000 }     1.13401
-   scf:   18    -2328.415324    -2326.602309    -2326.602321  0.044844 -3.863190  4.622084
-     spin moment: {S} , |S| = {    1.14465    0.00000   -0.00000 }     1.14465
-   scf:   19    -2270.699219    -2312.729294    -2312.729580  0.349834 -4.130741 19.505540
-     spin moment: {S} , |S| = {    1.19172    0.00000   -0.00000 }     1.19172
-   scf:   20    -2333.098167    -2327.985630    -2327.985813  0.214490 -3.909626  5.243834
-     spin moment: {S} , |S| = {    1.35618    0.00000   -0.00000 }     1.35618
+   scf:    3    -2268.328957    -2299.951268    -2300.009315  0.346715 -7.594235 21.742000
+     spin moment: {S} , |S| = {    3.34266   -0.00000   -0.00000 }     3.34266
+   scf:    4    -2107.749258    -2257.418297    -2257.458700  0.856365 -9.050067 50.369839
+     spin moment: {S} , |S| = {    0.70194   -0.00000    0.00000 }     0.70194
+   scf:    5    -2162.839344    -2224.997794    -2224.997794  0.603963 -3.043019 44.765669
+     spin moment: {S} , |S| = {    0.62512   -0.00000    0.00000 }     0.62512
+   scf:    6    -2336.210751    -2328.269926    -2328.270012  0.363172 -3.459675  3.007681
+     spin moment: {S} , |S| = {    1.45088   -0.00000   -0.00000 }     1.45088
+   scf:    7    -2118.613431    -2258.280559    -2258.280826  0.463562 -4.183621 38.884866
+     spin moment: {S} , |S| = {    1.01193    0.00000    0.00000 }     1.01193
+   scf:    8    -2277.972021    -2268.312554    -2268.313103  0.035800 -4.222541 36.041798
+     spin moment: {S} , |S| = {    1.14121   -0.00000    0.00000 }     1.14121
+   scf:    9    -2289.460019    -2279.192198    -2279.227079  0.062975 -4.502606 31.354988
+     spin moment: {S} , |S| = {    1.55443   -0.00000    0.00000 }     1.55443
+   scf:   10    -2324.628839    -2304.169743    -2304.170967  0.156130 -3.611140 24.262184
+     spin moment: {S} , |S| = {    1.60056   -0.00000   -0.00000 }     1.60056
+   scf:   11    -2303.379913    -2307.146197    -2307.147205  0.433865 -5.079343 15.139835
+     spin moment: {S} , |S| = {    2.12770   -0.00000   -0.00000 }     2.12770
+   scf:   12    -2297.791024    -2320.959437    -2321.041362  0.436487 -4.763273 15.496227
+     spin moment: {S} , |S| = {    1.16292   -0.00000   -0.00000 }     1.16292
+   scf:   13    -2298.532774    -2313.819549    -2313.819549  0.384711 -2.988116 14.096869
+     spin moment: {S} , |S| = {    0.88384   -0.00000    0.00000 }     0.88384
+   scf:   14    -2333.241964    -2327.159603    -2327.159619  0.120642 -3.207619  5.335824
+     spin moment: {S} , |S| = {    1.26305   -0.00000    0.00000 }     1.26305
+   scf:   15    -2317.036009    -2322.962798    -2322.962810  0.062680 -4.056054  9.584481
+     spin moment: {S} , |S| = {    1.06014   -0.00000    0.00000 }     1.06014
+   scf:   16    -2328.555394    -2326.084778    -2326.084786  0.039608 -3.826961  5.383102
+     spin moment: {S} , |S| = {    1.18692    0.00000    0.00000 }     1.18692
+   scf:   17    -2321.827256    -2324.084802    -2324.084804  0.029094 -3.234538  7.056429
+     spin moment: {S} , |S| = {    1.12075   -0.00000    0.00000 }     1.12075
+   scf:   18    -2329.006531    -2326.823292    -2326.823308  0.055191 -3.842321  4.510930
+     spin moment: {S} , |S| = {    1.16872   -0.00000   -0.00000 }     1.16872
+   scf:   19    -2259.841798    -2309.220620    -2309.220914  0.371932 -4.131801 21.397662
+     spin moment: {S} , |S| = {    1.18258    0.00000   -0.00000 }     1.18258
+   scf:   20    -2334.768022    -2327.436276    -2327.436525  0.221924 -3.894769  6.644641
+     spin moment: {S} , |S| = {    1.40403    0.00000   -0.00000 }     1.40403
 SCF_NOT_CONV: SCF did not converge  in maximum number of steps.
-Geom step, scf iteration, dmax:    0    20     0.385415
+Geom step, scf iteration, dDmax, dHmax:    0    20      0.221924     0.488372
 
 Using DM_out to compute the final energy and forces
 No. of atoms with KB's overlaping orbs in proc 0. Max # of overlaps:       3      27
 
-siesta: E_KS(eV) =            -2327.9856
+siesta: E_KS(eV) =            -2327.4363
 
-siesta: E_KS - E_eggbox =     -2327.9856
-     spin moment: {S} , |S| = {    1.35618    0.00000   -0.00000 }     1.35618
+siesta: E_KS - E_eggbox =     -2327.4363
 
 siesta: Atomic forces (eV/Ang):
 ----------------------------------------
-   Tot    0.000000   -0.000000    0.000000
+   Tot   -0.000000   -0.000000    0.000000
 ----------------------------------------
-   Max    0.452271
-   Res    0.213203    sqrt( Sum f_i^2 / 3N )
+   Max    0.159080
+   Res    0.074991    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    0.452271    constrained
+   Max    0.159080    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -2.20       -2.20       13.45       -0.00       -0.00        0.00
-(Free)E + p*V (eV/cell)    -2328.7895
-Target enthalpy (eV/cell)    -2327.9858
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -2.24       -2.24       17.70        0.00        0.00       -0.00
+(Free)E + p*V (eV/cell)    -2328.6096
+Target enthalpy (eV/cell)    -2327.4365
 
 mulliken: Atomic and Orbital Populations:
 
@@ -469,170 +474,231 @@ Species: Fe_nc
 
 Atom      Orb        Charge      Spin       Svec
 ----------------------------------------------------------------
-    1  1 4s         1.38044   0.07536     -0.012  -0.000   0.074
-    1  2 3dxy       1.30932   0.68259      0.048  -0.000   0.681
-    1  3 3dyz       1.30842   0.49309     -0.009   0.000   0.493
-    1  4 3dz2       1.37981   0.47108      0.001  -0.000   0.471
-    1  5 3dxz       1.30842   0.49309     -0.009  -0.000   0.493
-    1  6 3dx2-y2    1.30896   0.68297      0.048  -0.000   0.681
-    1  7 4Ppy       0.02264   0.00377      0.001   0.000  -0.004
-    1  8 4Ppz       0.03195   0.01616      0.002  -0.000   0.016
-    1  9 4Ppx       0.02264   0.00377      0.001   0.000  -0.004
-    1     Total     8.07262   2.90321      0.072  -0.000   2.902
+    1  1 4s         1.38290   0.07421     -0.012   0.000   0.073
+    1  2 3dxy       1.32951   0.66195      0.046   0.000   0.660
+    1  3 3dyz       1.31157   0.48946     -0.009   0.000   0.489
+    1  4 3dz2       1.38265   0.46739      0.000   0.000   0.467
+    1  5 3dxz       1.31157   0.48946     -0.009   0.000   0.489
+    1  6 3dx2-y2    1.32916   0.66232      0.046   0.000   0.661
+    1  7 4Ppy       0.02263   0.00380      0.001   0.000  -0.004
+    1  8 4Ppz       0.03189   0.01626      0.002   0.000   0.016
+    1  9 4Ppx       0.02263   0.00380      0.001   0.000  -0.004
+    1     Total     8.12450   2.84987      0.066   0.000   2.849
 
-    2  1 4s         0.95992   0.02669      0.027   0.000   0.000
-    2  2 3dxy       1.38136   0.42235      0.422   0.000   0.000
-    2  3 3dyz       1.22843   0.10721      0.107  -0.000   0.000
-    2  4 3dz2       1.21887   0.10394      0.104   0.000   0.000
-    2  5 3dxz       1.22843   0.10721      0.107   0.000   0.000
-    2  6 3dx2-y2    1.38208   0.42231      0.422   0.000   0.000
-    2  7 4Ppy       0.11136   0.00915      0.009  -0.000  -0.000
-    2  8 4Ppz       0.23295   0.00484      0.005  -0.000   0.000
-    2  9 4Ppx       0.11136   0.00915      0.009  -0.000  -0.000
-    2     Total     7.85476   1.21287      1.213   0.000   0.000
+    2  1 4s         0.95686   0.02707      0.027  -0.000   0.000
+    2  2 3dxy       1.34098   0.44997      0.450  -0.000   0.000
+    2  3 3dyz       1.22181   0.10826      0.108   0.000   0.000
+    2  4 3dz2       1.21277   0.10481      0.105  -0.000   0.000
+    2  5 3dxz       1.22181   0.10826      0.108   0.000   0.000
+    2  6 3dx2-y2    1.34169   0.45000      0.450   0.000   0.000
+    2  7 4Ppy       0.11172   0.00920      0.009   0.000  -0.000
+    2  8 4Ppz       0.23164   0.00489      0.005  -0.000   0.000
+    2  9 4Ppx       0.11172   0.00920      0.009   0.000  -0.000
+    2     Total     7.75100   1.27166      1.272  -0.000   0.000
 
-    3  1 4s         1.38044   0.07536     -0.012   0.000  -0.074
-    3  2 3dxy       1.30932   0.68259      0.048  -0.000  -0.681
-    3  3 3dyz       1.30842   0.49309     -0.009  -0.000  -0.493
-    3  4 3dz2       1.37981   0.47108      0.001  -0.000  -0.471
-    3  5 3dxz       1.30842   0.49309     -0.009   0.000  -0.493
-    3  6 3dx2-y2    1.30896   0.68297      0.048  -0.000  -0.681
-    3  7 4Ppy       0.02264   0.00377      0.001  -0.000   0.004
-    3  8 4Ppz       0.03195   0.01616      0.002   0.000  -0.016
-    3  9 4Ppx       0.02264   0.00377      0.001   0.000   0.004
-    3     Total     8.07262   2.90321      0.072  -0.000  -2.902
+    3  1 4s         1.38290   0.07421     -0.012  -0.000  -0.073
+    3  2 3dxy       1.32951   0.66195      0.046   0.000  -0.660
+    3  3 3dyz       1.31157   0.48946     -0.009   0.000  -0.489
+    3  4 3dz2       1.38265   0.46739      0.000   0.000  -0.467
+    3  5 3dxz       1.31157   0.48946     -0.009   0.000  -0.489
+    3  6 3dx2-y2    1.32916   0.66232      0.046   0.000  -0.661
+    3  7 4Ppy       0.02263   0.00380      0.001  -0.000   0.004
+    3  8 4Ppz       0.03189   0.01626      0.002   0.000  -0.016
+    3  9 4Ppx       0.02263   0.00380      0.001   0.000   0.004
+    3     Total     8.12450   2.84987      0.066   0.000  -2.849
 
 ----------------------------------------------------------------
-Total              24.00000   1.35618      1.356   0.000  -0.000
+Total              24.00000   1.40403      1.404   0.000  -0.000
 
+
+Mulliken Atomic Populations:
+Atom #   charge [q] valence [e]           S      Sx [e]      Sy [e]      Sz [e]  Species
+     1    -0.124502    8.124502    2.849867    0.066188    0.000000    2.849098  Fe_nc
+     2     0.249003    7.750997    1.271657    1.271657   -0.000000    0.000000  Fe_nc
+     3    -0.124502    8.124502    2.849867    0.066188    0.000000   -2.849098  Fe_nc
+-------------------------------------------------------------------------------
+ Total    -0.000000                1.404034    1.404034    0.000000   -0.000000
 
 siesta: Program's energy decomposition (eV):
-siesta: Ebs     =      -186.645381
+siesta: Ebs     =      -188.793500
 siesta: Eions   =      2102.576618
 siesta: Ena     =        92.089899
-siesta: Ekin    =      2283.091864
-siesta: Enl     =     -1441.356584
+siesta: Ekin    =      2282.670410
+siesta: Enl     =     -1441.101781
 siesta: Eso     =         0.000000
 siesta: Edftu   =         0.000000
-siesta: DEna    =       -24.650715
-siesta: DUscf   =         2.595430
+siesta: DEna    =       -24.496832
+siesta: DUscf   =         3.002080
 siesta: DUext   =         0.000000
-siesta: Ex      =     -1042.970700
-siesta: Ec      =       -94.208208
-siesta: Exc     =     -1137.178908
+siesta: Ex      =     -1042.793902
+siesta: Ec      =       -94.229534
+siesta: Exc     =     -1137.023435
 siesta: EbV     =         0.000000
 siesta: eta*DQ  =         0.000000
 siesta: Emadel  =         0.000000
 siesta: Emeta   =         0.000000
 siesta: Emolmec =         0.000000
 siesta: Ekinion =         0.000000
-siesta: Eharris =     -2333.098167
-siesta: Etot    =     -2327.985630
-siesta: FreeEng =     -2327.985813
+siesta: Eharris =     -2334.768022
+siesta: Etot    =     -2327.436276
+siesta: FreeEng =     -2327.436525
 
 siesta: Final energy (eV):
-siesta:  Band Struct. =    -186.645381
-siesta:       Kinetic =    2283.091864
-siesta:       Hartree =    1360.318206
+siesta:  Band Struct. =    -188.793500
+siesta:       Kinetic =    2282.670410
+siesta:       Hartree =    1357.550137
 siesta:         Edftu =       0.000000
 siesta:       Eso     =       0.000000
 siesta:    Ext. field =       0.000000
-siesta:         Exch. =   -1042.970700
-siesta:         Corr. =     -94.208208
+siesta:         Exch. =   -1042.793902
+siesta:         Corr. =     -94.229534
 siesta:     Bulk bias =       0.000000
-siesta:   Exch.-corr. =   -1137.178908
-siesta:  Ion-electron =   -4642.529414
+siesta:   Exch.-corr. =   -1137.023435
+siesta:  Ion-electron =   -4638.946009
 siesta:       Ion-ion =    -191.687379
 siesta:       Ekinion =       0.000000
 siesta: D3 dispersion =       0.000000
-siesta:         Total =   -2327.985630
-siesta:         Fermi =      -3.909626
+siesta:         Total =   -2327.436276
+siesta:         Fermi =      -3.894769
 
 siesta: Atomic forces (eV/Ang):
-siesta:      1    0.000000   -0.000000    0.452271
+siesta:      1    0.000000   -0.000000    0.159080
 siesta:      2    0.000000    0.000000   -0.000000
-siesta:      3   -0.000000   -0.000000   -0.452271
+siesta:      3   -0.000000   -0.000000   -0.159080
 siesta: ----------------------------------------
-siesta:    Tot    0.000000   -0.000000    0.000000
+siesta:    Tot   -0.000000   -0.000000    0.000000
 
 siesta: Stress tensor (static) (eV/Ang**3):
-siesta:    -0.001374    0.000000   -0.000000
-siesta:     0.000000   -0.001374   -0.000000
-siesta:    -0.000000   -0.000000    0.008397
+siesta:    -0.001399   -0.000000   -0.000000
+siesta:    -0.000000   -0.001399    0.000000
+siesta:     0.000000    0.000000    0.011045
 
 siesta: Cell volume =        426.771969 Ang**3
 
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
-siesta:          -0.00002051         -0.00003535  Ry/Bohr**3
-siesta:          -0.00188315         -0.00324550  eV/Ang**3
-siesta:          -3.01713094         -5.19986950  kBar
-(Free)E+ p_basis*V_orbitals  =       -2325.911608
-(Free)Eharris+ p_basis*V_orbitals  =       -2331.024145
-     spin moment: {S} , |S| = {    1.35618    0.00000   -0.00000 }     1.35618
+siesta:          -0.00002994         -0.00003516  Ry/Bohr**3
+siesta:          -0.00274882         -0.00322801  eV/Ang**3
+siesta:          -4.40409792         -5.17184409  kBar
+(Free)E+ p_basis*V_orbitals  =       -2325.362320
+(Free)Eharris+ p_basis*V_orbitals  =       -2332.694066
+
+mulliken: Atomic and Orbital Populations:
+
+Species: Fe_nc               
+
+Atom      Orb        Charge      Spin       Svec
+----------------------------------------------------------------
+    1  1 4s         1.38290   0.07421     -0.012   0.000   0.073
+    1  2 3dxy       1.32951   0.66195      0.046   0.000   0.660
+    1  3 3dyz       1.31157   0.48946     -0.009   0.000   0.489
+    1  4 3dz2       1.38265   0.46739      0.000   0.000   0.467
+    1  5 3dxz       1.31157   0.48946     -0.009   0.000   0.489
+    1  6 3dx2-y2    1.32916   0.66232      0.046   0.000   0.661
+    1  7 4Ppy       0.02263   0.00380      0.001   0.000  -0.004
+    1  8 4Ppz       0.03189   0.01626      0.002   0.000   0.016
+    1  9 4Ppx       0.02263   0.00380      0.001   0.000  -0.004
+    1     Total     8.12450   2.84987      0.066   0.000   2.849
+
+    2  1 4s         0.95686   0.02707      0.027  -0.000   0.000
+    2  2 3dxy       1.34098   0.44997      0.450  -0.000   0.000
+    2  3 3dyz       1.22181   0.10826      0.108   0.000   0.000
+    2  4 3dz2       1.21277   0.10481      0.105  -0.000   0.000
+    2  5 3dxz       1.22181   0.10826      0.108   0.000   0.000
+    2  6 3dx2-y2    1.34169   0.45000      0.450   0.000   0.000
+    2  7 4Ppy       0.11172   0.00920      0.009   0.000  -0.000
+    2  8 4Ppz       0.23164   0.00489      0.005  -0.000   0.000
+    2  9 4Ppx       0.11172   0.00920      0.009   0.000  -0.000
+    2     Total     7.75100   1.27166      1.272  -0.000   0.000
+
+    3  1 4s         1.38290   0.07421     -0.012  -0.000  -0.073
+    3  2 3dxy       1.32951   0.66195      0.046   0.000  -0.660
+    3  3 3dyz       1.31157   0.48946     -0.009   0.000  -0.489
+    3  4 3dz2       1.38265   0.46739      0.000   0.000  -0.467
+    3  5 3dxz       1.31157   0.48946     -0.009   0.000  -0.489
+    3  6 3dx2-y2    1.32916   0.66232      0.046   0.000  -0.661
+    3  7 4Ppy       0.02263   0.00380      0.001  -0.000   0.004
+    3  8 4Ppz       0.03189   0.01626      0.002   0.000  -0.016
+    3  9 4Ppx       0.02263   0.00380      0.001   0.000   0.004
+    3     Total     8.12450   2.84987      0.066   0.000  -2.849
+
+----------------------------------------------------------------
+Total              24.00000   1.40403      1.404   0.000  -0.000
+
+
+Mulliken Atomic Populations:
+Atom #   charge [q] valence [e]           S      Sx [e]      Sy [e]      Sz [e]  Species
+     1    -0.124502    8.124502    2.849867    0.066188    0.000000    2.849098  Fe_nc
+     2     0.249003    7.750997    1.271657    1.271657   -0.000000    0.000000  Fe_nc
+     3    -0.124502    8.124502    2.849867    0.066188    0.000000   -2.849098  Fe_nc
+-------------------------------------------------------------------------------
+ Total    -0.000000                1.404034    1.404034    0.000000   -0.000000
 
 cite: Please see "fe_noncol_kp.bib" for an exhaustive BiBTeX file.
-cite: Please clearly indicate Siesta version in published work: 5.0.0-alpha-123-gfb8fd7d02
+cite: Please clearly indicate Siesta version in published work: 5.2.0-15-g8c00451d2
 cite: This calculation has made use of the following articles
 cite: which are encouraged to be cited in a published work.
         Primary SIESTA paper
           DOI: www.doi.org/10.1088/0953-8984/14/11/302
 
 
-timer: Elapsed wall time (sec) =       1.377
+timer: Elapsed wall time (sec) =       1.431
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       1.377       1.377   100.00
-Setup                  1       0.037       0.037     2.69
+siesta                 1       1.430       1.430   100.00
+Setup                  1       0.039       0.039     2.71
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               1       1.339       1.339    97.28
-geom_init              1       0.272       0.272    19.78
-state_init             1       0.024       0.024     1.76
+IterGeom               1       1.391       1.391    97.24
+geom_init              1       0.275       0.275    19.26
+state_init             1       0.025       0.025     1.78
 hsparse                1       0.000       0.000     0.01
-overlap                1       0.023       0.023     1.67
-Setup_H0               1       0.203       0.203    14.71
+overlap                1       0.024       0.024     1.69
+Setup_H0               1       0.206       0.206    14.43
 naefs                  2       0.000       0.000     0.01
+dnaefs                 2       0.000       0.000     0.00
 MolMec                 2       0.000       0.000     0.00
-kinefsm                2       0.011       0.022     1.61
-nlefsm                 2       0.064       0.129     9.36
-DHSCF_Init             1       0.052       0.052     3.81
+kinefsm                2       0.011       0.022     1.56
+nlefsm                 2       0.065       0.131     9.13
+DHSCF_Init             1       0.054       0.054     3.79
 DHSCF1                 1       0.006       0.006     0.40
+InitMesh               1       0.006       0.006     0.40
 INITMESH               1       0.000       0.000     0.00
-DHSCF2                 1       0.047       0.047     3.40
+DHSCF2                 1       0.049       0.049     3.39
 REMESH                 1       0.004       0.004     0.30
-REORD                196       0.000       0.017     1.22
-PHION                  1       0.033       0.033     2.36
-COMM_BSC             358       0.000       0.023     1.68
-POISON                23       0.002       0.050     3.63
-fft                   46       0.001       0.038     2.73
-setup_H               21       0.042       0.891    64.71
-DHSCF                 22       0.045       0.997    72.41
-DHSCF3                22       0.042       0.929    67.46
-rhoofd                22       0.012       0.256    18.60
-XC                    22       0.014       0.313    22.70
-GXC-CellXC            22       0.013       0.296    21.50
-gridxc@cellXC         22       0.013       0.296    21.50
-vmat                  22       0.011       0.246    17.88
-IterSCF               20       0.048       0.955    69.37
-compute_dm            20       0.005       0.104     7.56
-diagon                20       0.005       0.104     7.54
-cdiag                320       0.000       0.075     5.48
-cdiag1               320       0.000       0.004     0.26
-cdiag2               320       0.000       0.017     1.26
-cdiag3               320       0.000       0.051     3.67
-cdiag4               160       0.000       0.002     0.17
-MIXER                 20       0.000       0.003     0.19
-PostSCF                1       0.111       0.111     8.09
-DHSCF4                 1       0.068       0.068     4.95
-dfscf                  1       0.058       0.058     4.21
+REORD                196       0.000       0.018     1.26
+PHION                  1       0.034       0.034     2.35
+COMM_BSC             358       0.000       0.025     1.76
+POISON                23       0.002       0.050     3.47
+fft                   46       0.001       0.037     2.59
+setup_H               21       0.042       0.878    61.35
+DHSCF                 22       0.045       0.984    68.77
+DHSCF3                22       0.042       0.914    63.92
+rhoofd                22       0.011       0.245    17.15
+XC                    22       0.014       0.315    22.05
+GXC-CellXC            22       0.014       0.297    20.78
+gridxc@cellXC         22       0.014       0.297    20.77
+vmat                  22       0.011       0.238    16.64
+IterSCF               20       0.050       1.002    70.08
+compute_dm            20       0.008       0.162    11.36
+diagon                20       0.008       0.162    11.34
+cdiag                320       0.000       0.133     9.32
+cdiag1               320       0.000       0.016     1.15
+cdiag2               320       0.000       0.026     1.81
+cdiag3               320       0.000       0.083     5.82
+cdiag4               160       0.000       0.006     0.43
+MIXER                 20       0.000       0.003     0.20
+PostSCF                1       0.112       0.112     7.87
+FINAL_HF               1       0.112       0.112     7.86
+DHSCF4                 1       0.069       0.069     4.85
+dfscf                  1       0.059       0.059     4.11
 overfsm                1       0.000       0.000     0.02
 state_analysis         1       0.000       0.000     0.02
 siesta_move            1       0.000       0.000     0.00
-Analysis               1       0.000       0.000     0.02
+Analysis               1       0.000       0.000     0.03
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  28-SEP-2023  15:35:24
+>> End of run:  17-JAN-2025  12:35:04
 Job completed
