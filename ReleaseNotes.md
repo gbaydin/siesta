@@ -4,9 +4,20 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+* Enabled writing multiple Hamiltonians in a single HSX
+  file (required for later methods)
+
+* Enabled writing multiple density matrices in a single DM
+  file (required for later methods)
+
+
+# 5.2.X versions
+
+### 5.2.2 (2025-02-04) Bugfix release
+
 * Clarify the conditions under which PEXSI support in ELSI is compiled
 
-* Refactor citation support. Add more references
+* Refactor citation support. Added more references.
 
 * Add CI support for automatic generation of .rst files for siesta-docs
 
@@ -17,25 +28,18 @@ grouped under headings representing past (and upcoming) releases.
 
 * Make Fortran required in the find_package() call for MPI
 
-* Fixed memory leaks for molecular dynamics simulations that
+* Added documentation for TBT.k.File for completeness.
+
+* Bugfix: Fixed memory leaks for molecular dynamics simulations that
   came from the new mesh algorithm.
 
-* added documentation for TBT.k.File for completeness.
-
 * Bugfix: fixed ELSI not respecting "Number-of-Eigenstates" option.
-
-* enabled writing multiple Hamiltonians in a single HSX
-  file (required for later methods)
-
-* enabled writing multiple density matrices in a single DM
-  file (required for later methods)
 
 * Bugfix: Now the N of a polarization orbital is bumped if it's lower than the
   one of the orbital generating it.
 
 * Bugfix: IntDos2Eig util expecting integers instead of reals in intdos file.
 
-# 5.2.X versions
 
 ### 5.2.1 (2024-12-11) Bugfix release
 
