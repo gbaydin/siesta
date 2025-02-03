@@ -4,6 +4,8 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+* Clarify the conditions under which PEXSI support in ELSI is compiled
+
 * Refactor citation support. Add more references
 
 * Add CI support for automatic generation of .rst files for siesta-docs

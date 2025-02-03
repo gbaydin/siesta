@@ -442,28 +442,13 @@ if( SIESTA_WITH_MPI )
   endif()
 endif()
 
-find_package(BISON)
-find_package(FLEX)
-if( BISON_FOUND )
-  if( FLEX_FOUND )
-    option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
-           ${SIESTA_WITH_ELSI})
-  else()
-    option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
-           FALSE )
-    if( SIESTA_WITH_ELSI )
-      message(WARNING "Cannot add PEXSI functionality to ELSI due to missing `flex`.")
-    endif()
-  endif()
-
+# For ELSI-PEXSI, we want it ON by default if ELSI is ON, but need to track if user explicitly set it
+if(NOT DEFINED SIESTA_WITH_ELSI_PEXSI)
+    set(SIESTA_WITH_ELSI_PEXSI ${SIESTA_WITH_ELSI} CACHE BOOL "Siesta: Compile PEXSI support in ELSI")
+    set(ELSI_PEXSI_USER_SET FALSE CACHE INTERNAL "Tracks if PEXSI was explicitly set by user")
 else()
-  option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
-         FALSE )
-  if( SIESTA_WITH_ELSI )
-    message(WARNING "Cannot add PEXSI functionality to ELSI due to missing `bison`.")
-  endif()
+    set(ELSI_PEXSI_USER_SET TRUE CACHE INTERNAL "Tracks if PEXSI was explicitly set by user")
 endif()
-
 
 if( SIESTA_WITH_ELSI )
 
@@ -472,10 +457,43 @@ if( SIESTA_WITH_ELSI )
  endif()
 
  if(SIESTA_WITH_ELSI_PEXSI)
+    find_package(BISON)
+    find_package(FLEX 2.6.4)
+    if(NOT BISON_FOUND OR NOT FLEX_FOUND OR NOT "${FLEX_VERSION}" STREQUAL "2.6.4")
+       if(ELSI_PEXSI_USER_SET)
+           # User explicitly wanted PEXSI, so fail if dependencies not found
+           if(NOT BISON_FOUND)
+              message(FATAL_ERROR "ELSI-PEXSI support explicitly requested but bison not found")
+           endif()
+           if(NOT FLEX_FOUND)
+              message(FATAL_ERROR "ELSI-PEXSI support explicitly requested but flex not found")
+           endif()
+	   if(NOT "${FLEX_VERSION}" STREQUAL "2.6.4")
+              message(FATAL_ERROR "To compile ELSI-PEXSI you need flex 2.6.4")
+           endif()
+       else()
+           # Dependencies not found but user didn't explicitly request PEXSI,
+           # so disable it with a warning
+           set(SIESTA_WITH_ELSI_PEXSI FALSE CACHE BOOL "Siesta: Compile PEXSI support in ELSI" FORCE)
+           message(WARNING "Disabling PEXSI support in ELSI due to missing dependencies:")
+           if(NOT BISON_FOUND)
+              message(WARNING "  - bison not found")
+           endif()
+           if(NOT FLEX_FOUND)
+              message(WARNING "  - flex not found")
+           endif()
+	   if(NOT "${FLEX_VERSION}" STREQUAL "2.6.4")
+              message(WARNING "  - flex version 2.6.4 not found")
+           endif()
+       endif()
+    endif()
+ endif()
+
+ if(SIESTA_WITH_ELSI_PEXSI)
+   set(ELSI_WITH_PEXSI TRUE)
    # Languages can only be declared at the top level
    enable_language(CXX)
    set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
-   set(ELSI_WITH_PEXSI TRUE)
  endif()
 
  # Use subordinate directory context to encapsulate ELSI variables
