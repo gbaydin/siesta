@@ -800,6 +800,9 @@ subroutine read_options( na, ns, nspin )
      call cmlAddParameter( xf=mainXML, name='DFTD3',   &
           value=want_dftd3_dispersion, dictRef='siesta:dftd3')
   end if
+  if (want_dftd3_dispersion .and. IONode) then
+     call add_citation("10.21105/joss.07169")
+  endif
 #else
   if (want_dftd3_dispersion) then
      call die("Need to compile with DFTD3 support")
@@ -890,7 +893,7 @@ subroutine read_options( na, ns, nspin )
   else if (leqi(method,"pexsi")) then
 #ifdef SIESTA__PEXSI     
      isolve = SOLVE_PEXSI
-     if (ionode) then
+     if (IONode) then
         call add_citation("10.1088/0953-8984/26/30/305503")
         call add_citation("projecteuclid.org/euclid.cms/12565628222")
         write(*,3) 'redata: Method of Calculation', 'PEXSI-builtin'
