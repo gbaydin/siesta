@@ -399,6 +399,9 @@ The compilation options are controlled by the following variables
 (default values are in parenthesis):
 
    - `SIESTA_WITH_ELSI_PEXSI`: Enable PEXSI support in ELSI (ON by default)
+     It might be deactivated at configuration time if proper versions of
+     bison/flex are not found. Specifically, the compilation of the
+     scotch library dependency needs flex 2.6.4.
    
    - `ELSI_WITH_GPU`: Enable GPU support in ELSI (OFF)
    
