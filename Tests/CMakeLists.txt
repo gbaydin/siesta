@@ -296,6 +296,7 @@ add_subdirectory(16.TranSiesta)
 
 add_subdirectory(17.Wannier90)
 add_subdirectory(Dependency_Tests)
+add_subdirectory(Unit_Tests)
 
 # Pop back the test context
 list(POP_BACK CMAKE_MESSAGE_CONTEXT)

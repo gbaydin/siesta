@@ -130,7 +130,8 @@
         use m_psml, only: ps_HasProjectors
         use basis_specs, only: restricted_grid
         use aux_proj, only: is, a, b
-
+        use m_cite, only: add_citation
+        
         implicit none
 
         type(basis_def_t), pointer   :: basp
@@ -546,6 +547,7 @@ c    .          'atom: The above configuration will be used ',
              vlocal_on_file = .false.
              kb_projs_on_file = .false.
              if (basp%has_psml_ps) then
+                call add_citation("10.1016/j.cpc.2018.02.011")
                 ! We could instrument the reading routines to
                 ! return a logical value in query mode
                 vlocal_on_file = ps_HasLocalPotential(basp%psml_handle)
