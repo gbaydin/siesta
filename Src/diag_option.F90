@@ -137,6 +137,10 @@ contains
     call fdf_deprecated( 'Diag.ELPA.UseGPU', 'Diag.ELPA.GPU' )
     elpa_use_gpu = fdf_get( 'Diag.ELPA.UseGPU', .false.      )
     elpa_use_gpu = fdf_get( 'Diag.ELPA.GPU'   , elpa_use_gpu )
+    if (elpa_use_gpu .and. IONode) then
+       call add_citation("10.1007/978-3-319-96415-7")
+       call add_citation("10.1016/j.cpc.2020.107808")
+    endif
 
 #endif
 
@@ -259,6 +263,7 @@ contains
 #ifdef SIESTA__ELPA
     else if ( leqi(algo, 'elpa-1') .or. leqi(algo, 'elpa-1stage') ) then
        algorithm = ELPA_1stage
+       call add_citation("10.1016/j.parco.2011.05.002")
        call add_citation("10.1088/0953-8984/26/21/213201")
        ! The current ELPA implementation requires non-serial
        Serial = .false.
@@ -267,6 +272,7 @@ contains
     else if ( leqi(algo, 'elpa') .or. &
          leqi(algo, 'elpa-2stage') .or. leqi(algo, 'elpa-2') ) then
        algorithm = ELPA_2stage
+       call add_citation("10.1016/j.parco.2011.05.002")
        call add_citation("10.1088/0953-8984/26/21/213201")
        ! The current ELPA implementation requires non-serial
        Serial = .false.
