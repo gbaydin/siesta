@@ -27,7 +27,7 @@ module m_diag_option
   ! These two variables can be reset from outside the module, hence they are 'public'
   ! and not 'protected'. In addition, these variables are coupled.
   ! This issue needs to be revisited.
-  
+
   !> Whether diagonalization calls are made via LAPACK (true) or ScaLAPACK (false)
   logical, public :: Serial = .true.
 
@@ -36,7 +36,7 @@ module m_diag_option
   logical, public :: ParallelOverK = .false.
 
   !-----------------------------------------------------------------------------
-  
+
   !> Whether ScaLAPACK uses a 2D distribution
   logical, protected :: Use2D = .true.
   !> Number of processors on the columns for the 2D distribution
@@ -101,7 +101,7 @@ contains
     use fdf, only: fdf_get, fdf_deprecated, leqi
     use m_cite, only: add_citation
     use sys, only: message
-    
+
     logical, intent(in) :: Gamma
     integer, intent(in) :: nspin
 
@@ -263,8 +263,8 @@ contains
 #ifdef SIESTA__ELPA
     else if ( leqi(algo, 'elpa-1') .or. leqi(algo, 'elpa-1stage') ) then
        algorithm = ELPA_1stage
-       call add_citation("10.1016/j.parco.2011.05.002")
-       call add_citation("10.1088/0953-8984/26/21/213201")
+       if (IOnode) call add_citation("10.1016/j.parco.2011.05.002")
+       if (IOnode) call add_citation("10.1088/0953-8984/26/21/213201")
        ! The current ELPA implementation requires non-serial
        Serial = .false.
        ParallelOverK = .false.
@@ -272,8 +272,8 @@ contains
     else if ( leqi(algo, 'elpa') .or. &
          leqi(algo, 'elpa-2stage') .or. leqi(algo, 'elpa-2') ) then
        algorithm = ELPA_2stage
-       call add_citation("10.1016/j.parco.2011.05.002")
-       call add_citation("10.1088/0953-8984/26/21/213201")
+       if (IOnode) call add_citation("10.1016/j.parco.2011.05.002")
+       if (IOnode) call add_citation("10.1088/0953-8984/26/21/213201")
        ! The current ELPA implementation requires non-serial
        Serial = .false.
        ParallelOverK = .false.
@@ -440,7 +440,7 @@ contains
       write(*,'(a,t53,''= '',a)') 'diag: ELPA GPU string key', trim(elpa_gpu_string)
 #endif
    end subroutine
-    
+
   end subroutine print_diag
 
 #ifdef SIESTA__ELPA
