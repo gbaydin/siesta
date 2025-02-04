@@ -8,18 +8,18 @@ grouped under headings representing past (and upcoming) releases.
 
 ### 5.2.2 (2025-02-04) Bugfix release
 
-* Clarify the conditions under which PEXSI support in ELSI is compiled
+* Clarify the conditions under which PEXSI support in ELSI is compiled.
 
 * Refactor citation support. Added more references.
 
-* Add CI support for automatic generation of .rst files for siesta-docs
+* Add CI support for automatic generation of .rst files for siesta-docs.
 
-* Enabled GPU activation in ELSI build DM/EDM operations with external ELPAs
+* Enabled GPU activation in ELSI build DM/EDM operations with external ELPAs.
 
 * Bumped default electronic temperature from 299.9863 K to a
   more standard 300 K (changed from default in Ry to default in K).
 
-* Make Fortran required in the find_package() call for MPI
+* Make Fortran required in the find_package() call for MPI.
 
 * Added documentation for TBT.k.File for completeness.
 
