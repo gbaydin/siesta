@@ -32,6 +32,7 @@ list(
    ${top_srcdir}/class_SpData1D.F90
    ${top_srcdir}/io_sparse.F90
    ${top_srcdir}/m_iodm.F90
+   ${top_srcdir}/option_charges.f90
    ${top_srcdir}/siesta_options.F90
    ${top_srcdir}/interpolation.f90
    ${top_srcdir}/xml.f

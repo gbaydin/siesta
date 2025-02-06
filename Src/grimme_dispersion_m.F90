@@ -28,9 +28,9 @@ module grimme_dispersion_m
   !! data is set up, since it only requires coordinates and atom identities.
   !! This is a post-SCF correction, so it does not enter the SCF loop.
   !!
-  !! dftd3_get_periodic is an internal-only subroutine that attempts to guess
-  !! system periodicity shape in order to send this information to the D3
-  !! library. It relies on the shaper subroutine.
+  !! dftd3_get_periodic attemps to read the DFTD3.Periodic input variable to
+  !! get the periodicity for D3. Otherwise, it relies on the periodicity
+  !! guessed by SIESTA.
   !!
   !!
   !! THEORY BACKGROUND
@@ -110,6 +110,11 @@ module grimme_dispersion_m
       !! Cut-off for 2-body interactions.
     real(dp) :: cutoff_3b = 40.0_dp
       !! Cut-off for 3-body interactions.
+    logical  :: periodic(3) = .true.
+      !! Whether the cell is periodic in the direction of each of the lattice
+      !! vectors.
+    logical :: override_periodic = .false.
+      !! Whether we set the periodicity directions from the FDF options.
   end type dftd3_data_t
 
   type(d3_param)               :: grimme_d3_dat
@@ -121,6 +126,9 @@ module grimme_dispersion_m
     !! Contains damping information in the case of zero damping.
   type(dftd3_data_t)           :: siesta_d3_dat
     !! All of the SIESTA input data that is passed to the D3 library.
+
+  logical :: first_call = .true.
+    !! Used mainly to print warning messages.
 
 contains
 
@@ -134,6 +142,7 @@ contains
     use mctc_env , only : error_type
     use gridXC   , only : getXC=>gridxc_getXC
     use sys      , only : message
+    use m_cite   , only : add_citation
 
     implicit none
     integer           :: n_xc
@@ -176,9 +185,11 @@ contains
 
       siesta_d3_dat%s9 = fdf_get( 'DFTD3.s9', siesta_d3_dat%s9 )
       if ( siesta_d3_dat%BJ_damp ) then
+        call add_citation("10.1002/jcc.21759")
         call get_rational_damping( grimme_d3_dat, fun_author(1), d3_error, &
                                    s9 = siesta_d3_dat%s9 )
       else
+        call add_citation("10.1063/1.3382344")
         call get_zero_damping( grimme_d3_dat, fun_author(1), d3_error, &
                                s9 = siesta_d3_dat%s9 )
       endif
@@ -230,8 +241,8 @@ contains
 
   end subroutine dftd3_initialize
 
-  subroutine dftd3_energy_forces( natoms, atm_crd, iza, isa, lattice_vecs, &
-                                  Edisp, Frc, stress )
+  subroutine dftd3_energy_forces( natoms, atm_crd, iza, lattice_vecs, &
+                                  periodic_i, Edisp, Frc, stress )
     !! Calculates D3 corrections to energies, forces and stress.
     use alloc         , only : re_alloc, de_alloc
     use dftd3         , only : new_d3_model, get_dispersion, d3_model, &
@@ -246,10 +257,10 @@ contains
       !! Atom coordinates.
     integer , intent(in)    :: iza(natoms)
       !! Atomic numbers.
-    integer , intent(in)    :: isa(natoms)
-      !! Atomic species index.
     real(dp), intent(in)    :: lattice_vecs(3,3)
       !! Cell vectors.
+    logical , intent(in)    :: periodic_i(3)
+      !! Cell vectors that are periodic, as detected by SIESTA.
     real(dp), intent(out)   :: Edisp
       !! Dispersion correction to energies.
     real(dp), intent(inout) :: Frc(3, natoms)
@@ -261,7 +272,6 @@ contains
     real(dp), external            :: volcel
 
     integer                       :: ii, jj
-    logical                       :: isperiodic(3)
     real(dp)                      :: cell_vol
     real(dp), pointer, contiguous :: Gdisp(:,:), Gstress(:,:)
     character(len=4), pointer     :: atsyms(:)
@@ -288,9 +298,13 @@ contains
       atsyms(jj) = adjustl( symbol( iza(jj) ) )
     enddo
 
-    call dftd3_get_periodic( natoms, isa, atm_crd, lattice_vecs, isperiodic )
+
+    if ( .not. siesta_d3_dat%override_periodic ) &
+      siesta_d3_dat%periodic = periodic_i
+    call dftd3_get_periodic( siesta_d3_dat%periodic, &
+                             siesta_d3_dat%override_periodic )
     call new_structure( molec, iza, atsyms, atm_crd, lattice = lattice_vecs, &
-                        periodic = isperiodic )
+                        periodic = siesta_d3_dat%periodic )
 
     call new_d3_model( grimme_d3_model, molec )
 
@@ -330,31 +344,24 @@ contains
     call timer( 'dftd3', 2 )
   end subroutine dftd3_energy_forces
 
-  subroutine dftd3_get_periodic( natoms, isa, at_crd, lat_vec, is_periodic )
-    !! Attempts to guess system periodicity using the shaper routine.
-    !! Possible results are molecule (i.e. non-periodic), chain (1D),
-    !! slab (2D) and bulk (3D). This can also be manually set up via the
-    !! DFTD3.Periodic input variable; in that case, periodicity guess is
-    !! completely skipped.
+  subroutine dftd3_get_periodic( is_periodic, fdfoverride )
+    !! Sets system periodicity from the one guessed by SIESTA. This can also be
+    !! manually set up via the DFTD3.Periodic input variable.
     use fdf      , only : fdf_list, fdf_islist
-    use precision, only : dp
+    use m_io     , only : io_getout
     use sys      , only : message, die
 
     implicit none
-    integer , intent(in)  :: natoms
-      !! Total number of atoms.
-    integer , intent(in)  :: isa(*)
-      !! Atomic species index.
-    real(dp), intent(in)  :: at_crd(3,natoms)
-      !! Atomic coordinates.
-    real(dp), intent(in)  :: lat_vec(3,3)
-      !! Cell lattice vectors.
-    logical , intent(out) :: is_periodic(3)
+    logical, intent(inout) :: is_periodic(3)
+      !! Whether a given lattice vector is a periodic direction.
+    logical, intent(inout) :: fdfoverride
+      !! Whether we get the periodicity from the fdf.
+    integer          :: nvec, ivec, per_list(3), stdout
 
-    external :: shaper
-    character(len=8) :: cell_shape
-    integer          :: nvec, ivec, jvec, per_list(3)
-    real(dp)         :: per_vec(3,3), tmp_cellv(3,3), norm, vdiff, currv(3)
+    if (.not. first_call ) return
+    first_call = .false.
+
+    call io_getout( stdout )
 
     if ( fdf_islist('DFTD3.Periodic') ) then
       nvec = -1
@@ -362,9 +369,10 @@ contains
 
       if ( nvec > 3 ) then
         call message( 'WARNING', 'DFTD3.Periodic has more than 3 elements.'//&
-                      ' Only the first 3 elements will be read.')
+                        ' Only the first 3 elements will be read.')
         nvec = 3
       endif
+      fdfoverride = .true.
 
       if ( nvec > 0 ) then
         is_periodic(1:3) = .false.
@@ -383,91 +391,15 @@ contains
       endif
 
     else
-      nvec = 0
-      per_vec(1:3,1:3) = 0.0_dp
-      call shaper( lat_vec, natoms, isa, at_crd, cell_shape, nvec, per_vec )
-
-      if ( nvec < 3 ) then
-        call message( 'WARNING', 'System symmetry is of type '//&
-                      trim(cell_shape)//&
-                      ' but no DFTD3.Periodic list was found.'//&
-                      ' Attempting to guess symmetry for D3.')
-
-        is_periodic(1:3) = .false.
-        if ( nvec == 0 ) then
-          call message( 'INFO', 'System symmetry is of type '//&
-                                trim(cell_shape)//'.')
-          call message( 'INFO', 'Turning off periodicity for D3.')
-          return
-        endif
-
-        ! Here the real guesswork starts: We'll try to see if any of the
-        ! vectors provided by shaper() coincides with the cell vector,
-        ! at least in direction.
-
-        ! Normalize cell vectors.
-        do ivec = 1, 3
-          norm = lat_vec(1,ivec) ** 2 + lat_vec(2,ivec) ** 2 + &
-                 lat_vec(3,ivec) ** 2
-          norm = sqrt( norm )
-
-          tmp_cellv(:,ivec) = lat_vec(:,ivec) / norm
-        enddo
-
-        do ivec = 1, nvec
-          norm = per_vec(1,ivec) ** 2 + per_vec(2,ivec) ** 2 + &
-                 per_vec(3,ivec) ** 2
-          norm = sqrt( norm )
-          per_vec(:,ivec) = per_vec(:,ivec) / norm
-
-          ! We see the difference between the (normalized) periodicity
-          ! vector and
-          do jvec = 1, 3
-            currv(:) = tmp_cellv(:,jvec)
-
-            ! Here we check the sign of the scalar product. If
-            ! currv == per_vec, then the scalar product is always positive.
-            ! It might happen that currv == (- per_vec), in which case it
-            ! is always negative, so we need to correct the sign.
-            ! Lastly, if currv /= per_vec or -per_vec, this check changes
-            ! nothing.
-            norm = per_vec(1,ivec) * currv(1) + per_vec(2,ivec) * currv(2) +&
-                   per_vec(3,ivec) * currv(3)
-
-            if ( abs(norm) < 1e-6_dp ) cycle ! They are orthogonal...
-            if ( norm < 0.0_dp ) currv(:) = - currv(:)
-
-            vdiff = ( ( per_vec(1,ivec) - currv(1) ) ** 2 +&
-                      ( per_vec(2,ivec) - currv(2) ) ** 2 +&
-                      ( per_vec(3,ivec) - currv(3) ) ** 2 )
-            vdiff = sqrt( vdiff )
-
-            if ( vdiff < 1e-6_dp ) then
-              ! Vectors are the same.
-              is_periodic(jvec) = .true.
-            endif
-
-          enddo
-        enddo
-
-        ! We verify if we guessed the correct amount of
-        ! periodicity vectors.
-        if ( count( is_periodic(:) .eqv. .true. ) /= nvec ) then
-          call message( 'INFO', 'Could not guess the right amount of'//&
-                        ' periodicity directions for D3.')
-          call message( 'INFO', &
-                        'Enabling periodicity on all directions.')
-          is_periodic(1:3) = .true.
-        else
-          call message( 'INFO', 'Periodicity direction guess succeeded.')
-        endif
-
-      else ! Gremlins were here
-        is_periodic(1:3) = .true.
-
-      endif
+      call message( 'INFO', 'Using SIESTA-detected periodicity for D3.'//&
+                            ' Use DFTD3.Periodic to override.' )
+      if (is_periodic(1)) &
+        write(stdout,'(A)') 'Periodicity found for lattice vector 1.'
+      if (is_periodic(2)) &
+        write(stdout,'(A)') 'Periodicity found for lattice vector 2.'
+      if (is_periodic(3)) &
+        write(stdout,'(A)') 'Periodicity found for lattice vector 3.'
     endif
-
   end subroutine dftd3_get_periodic
 #endif
 end module grimme_dispersion_m

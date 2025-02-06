@@ -109,7 +109,7 @@ endfunction()
 function(siesta_subtest)
   set(options SERIAL)
   set(oneValueArgs NAME MPI_NPROC PSEUDO_DIR NAME_ALTER EXEC)
-  set(multiValueArgs EXTRA_FILES LABELS)
+  set(multiValueArgs EXTRA_FILES LABELS EXTRA_ARGS)
   cmake_parse_arguments(_stest "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
   # Check for bad arguments
@@ -243,10 +243,12 @@ function(siesta_subtest)
   endif()
   set(_stest_FULL_NAME "${_stest_EXEC_name}-${_stest_parent_dir}-${_stest_test}")
 
+  # Join arguments of EXTRA_ARGS into a string
+  list(JOIN _stest_EXTRA_ARGS " " EXTRA_ARGS_STR)
   add_test(
     NAME "${_stest_FULL_NAME}"
     COMMAND sh -c "SIESTA_PS_PATH='${_stest_PSEUDO_DIR}' ${_stest_pre} \
-        '$<TARGET_FILE:${_stest_EXEC}>' -out ${_stest_test}.out \
+        '$<TARGET_FILE:${_stest_EXEC}>' -out ${_stest_test}.out ${EXTRA_ARGS_STR} \
         ../../${_stest_NAME}.fdf ${_stest_post}"
     WORKING_DIRECTORY "${_stest_wdir}"  )
 
@@ -294,6 +296,7 @@ add_subdirectory(16.TranSiesta)
 
 add_subdirectory(17.Wannier90)
 add_subdirectory(Dependency_Tests)
+add_subdirectory(Unit_Tests)
 
 # Pop back the test context
 list(POP_BACK CMAKE_MESSAGE_CONTEXT)

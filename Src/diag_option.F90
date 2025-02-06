@@ -10,7 +10,9 @@
 # undef SIESTA__ELPA
 #endif
 module m_diag_option
-
+#ifdef SIESTA__ELPA
+  use configured_values_m, only: elpa_gpu_string
+#endif
   use precision, only: dp
 
   implicit none
@@ -25,7 +27,7 @@ module m_diag_option
   ! These two variables can be reset from outside the module, hence they are 'public'
   ! and not 'protected'. In addition, these variables are coupled.
   ! This issue needs to be revisited.
-  
+
   !> Whether diagonalization calls are made via LAPACK (true) or ScaLAPACK (false)
   logical, public :: Serial = .true.
 
@@ -34,7 +36,7 @@ module m_diag_option
   logical, public :: ParallelOverK = .false.
 
   !-----------------------------------------------------------------------------
-  
+
   !> Whether ScaLAPACK uses a 2D distribution
   logical, protected :: Use2D = .true.
   !> Number of processors on the columns for the 2D distribution
@@ -89,7 +91,6 @@ module m_diag_option
   !  logical, protected :: diag_options_printed = .false.
 #ifdef SIESTA__ELPA
   logical :: elpa_use_gpu = .false.
-  character(len=128) :: elpa_gpu_string
 #endif
 
 contains
@@ -100,7 +101,7 @@ contains
     use fdf, only: fdf_get, fdf_deprecated, leqi
     use m_cite, only: add_citation
     use sys, only: message
-    
+
     logical, intent(in) :: Gamma
     integer, intent(in) :: nspin
 
@@ -136,28 +137,11 @@ contains
     call fdf_deprecated( 'Diag.ELPA.UseGPU', 'Diag.ELPA.GPU' )
     elpa_use_gpu = fdf_get( 'Diag.ELPA.UseGPU', .false.      )
     elpa_use_gpu = fdf_get( 'Diag.ELPA.GPU'   , elpa_use_gpu )
+    if (elpa_use_gpu .and. IONode) then
+       call add_citation("10.1007/978-3-319-96415-7")
+       call add_citation("10.1016/j.cpc.2020.107808")
+    endif
 
-    block
-      ! Allow user-selection of key string to be used in ELPA's GPU setting
-      ! (e.g. elpa%set("nvidia-gpu",1)
-      ! The string could also be "amd-gpu", and others
-
-      use configured_values_m, only: get_configured_elpa_gpu_string
-      integer :: status, len
-      character(len=128) :: elpa_gpu_string_default
-
-      call get_configured_elpa_gpu_string(elpa_gpu_string_default)
-
-      ! Allow gpu-string to be specified in the fdf file with a default...
-      elpa_gpu_string = fdf_get("diag-elpa-gpu-string",elpa_gpu_string_default)
-
-      ! ... but maybe override with an environment variable
-      call get_environment_variable("SIESTA_ELPA_GPU_STRING",status=status,length=len)
-      if ((status == 0) .and. (len > 0)) then
-         call get_environment_variable("SIESTA_ELPA_GPU_STRING",value=elpa_gpu_string)
-      end if
-
-    end block
 #endif
 
     ! Determine whether we should default a 2D block-cyclic
@@ -279,7 +263,8 @@ contains
 #ifdef SIESTA__ELPA
     else if ( leqi(algo, 'elpa-1') .or. leqi(algo, 'elpa-1stage') ) then
        algorithm = ELPA_1stage
-       call add_citation("10.1088/0953-8984/26/21/213201")
+       if (IOnode) call add_citation("10.1016/j.parco.2011.05.002")
+       if (IOnode) call add_citation("10.1088/0953-8984/26/21/213201")
        ! The current ELPA implementation requires non-serial
        Serial = .false.
        ParallelOverK = .false.
@@ -287,7 +272,8 @@ contains
     else if ( leqi(algo, 'elpa') .or. &
          leqi(algo, 'elpa-2stage') .or. leqi(algo, 'elpa-2') ) then
        algorithm = ELPA_2stage
-       call add_citation("10.1088/0953-8984/26/21/213201")
+       if (IOnode) call add_citation("10.1016/j.parco.2011.05.002")
+       if (IOnode) call add_citation("10.1088/0953-8984/26/21/213201")
        ! The current ELPA implementation requires non-serial
        Serial = .false.
        ParallelOverK = .false.
@@ -454,7 +440,7 @@ contains
       write(*,'(a,t53,''= '',a)') 'diag: ELPA GPU string key', trim(elpa_gpu_string)
 #endif
    end subroutine
-    
+
   end subroutine print_diag
 
 #ifdef SIESTA__ELPA

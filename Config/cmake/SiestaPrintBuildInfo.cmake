@@ -424,22 +424,49 @@ message(${_mode}
 
 siesta_print_start_section("Compiler information")
 
+foreach(c IN ITEMS Fortran C CXX)
+  if( CMAKE_${c}_COMPILER )
+    siesta_print_feature_info(
+      NAME "Compiler ${c}"
+      MSGON
+        "Using '${CMAKE_BUILD_TYPE}' build type"
+      VARIABLES
+        CMAKE_${c}_COMPILER_ID
+        CMAKE_${c}_COMPILER_VERSION
+        CMAKE_${c}_COMPILER
+        CMAKE_${c}_FLAGS
+        CMAKE_${c}_FLAGS_RELEASE
+        CMAKE_${c}_FLAGS_DEBUG
+        CMAKE_${c}_FLAGS_MINSIZEREL
+        CMAKE_${c}_FLAGS_CHECK
+        CMAKE_${c}_FLAGS_RELWITHDEBINFO
+
+      REQUIRED
+     )
+ endif()
+endforeach()
+
 siesta_print_feature_info(
-  NAME Compiler 
+  NAME "Linking/building"
   MSGON
-    "Using '${CMAKE_BUILD_TYPE}' build type"
+    "How libraries and executables are linked"
   VARIABLES
-    CMAKE_Fortran_COMPILER_ID
-    CMAKE_Fortran_COMPILER_VERSION
-    CMAKE_Fortran_COMPILER
-    CMAKE_Fortran_FLAGS
-    CMAKE_Fortran_FLAGS_RELEASE
-    CMAKE_Fortran_FLAGS_DEBUG
-    CMAKE_Fortran_FLAGS_MINSIZEREL
-    CMAKE_Fortran_FLAGS_CHECK
-    CMAKE_Fortran_FLAGS_RELWITHDEBINFO
+  CMAKE_EXE_LINKER_FLAGS_INIT
+  CMAKE_EXE_LINKER_FLAGS
+  CMAKE_BUILD_WITH_INSTALL_RPATH
+  CMAKE_INSTALL_RPATH
+  CMAKE_INSTALL_RPATH_USE_LINK_PATH
+  CMAKE_LIBRARY_PATH_FLAG
+  CMAKE_LINK_LIBRARY_FILE_FLAG
+  CMAKE_LINK_LIBRARY_FLAG
+  CMAKE_MODULE_LINKER_FLAGS
+  CMAKE_POSITION_INDEPENDENT_CODE
+  CMAKE_SHARED_LINKER_FLAGS
+  CMAKE_STATIC_LINKER_FLAGS
+  CMAKE_LINK_DEPENDS_NO_SHARED
+
   REQUIRED
- )
+  )
 
 siesta_print_end_section()
 
@@ -451,7 +478,7 @@ siesta_print_feature_info(
     "Can be used for extremely large systems to reduce memory requirements"
     "at the cost of some overhead since only some parts of the code is parallelized with OpenMP"
   MSGON
-    "Carefully analyze your typicals runs for whether this makes sense (performance wise)"
+    "Carefully analyze your typical runs for whether this makes sense (performance wise)"
     "It might be that the overhead of using OpenMP is very high in which case it should not be used."
     "Users are encouraged to have both a non-OpenMP AND an OpenMP executable to easily switch on a case-by-case"
   VARIABLES
@@ -541,6 +568,11 @@ siesta_print_feature_info(
     "ELPA support is controlled in fdf via:"
     "  Diag.Algorithm ELPA-2stage|ELPA-1stage # former is preferred"
   VARIABLES
+    SIESTA_HAS_ELPA_THROUGH_ELSI
+    SIESTA_ELPA_HAS_GPU_SUPPORT
+    SIESTA_ELPA_GPU_STRING
+    SIESTA_ELPA_REAL_GPU_KERNEL
+    SIESTA_ELPA_COMPLEX_GPU_KERNEL
     ELPA_LIBDIR
     ELPA_LIBRARIES
     ELPA_LINK_LIBRARIES
@@ -549,6 +581,28 @@ siesta_print_feature_info(
     ELPA_FCFLAGS
   DEPENDENCIES "MPI" "ScaLAPACK"
   TARGETS Elpa::elpa
+  )
+
+siesta_print_feature_info(
+  NAME ELSI
+  OPTION SIESTA_WITH_ELSI
+  FOUND ELSI_FOUND
+  MSGOFF
+    "ELSI provides a common interface to various solvers,"
+    "including ELPA and PEXSI. Compiled on-the-fly by default."
+  MSGON
+    "ELSI support is controlled in fdf via:"
+    "  solution-method ELSI"
+    "  elsi-solver [ELPA, PEXSI, NTPoly, OMM]"
+  VARIABLES
+    ELSI_ELPA_HAS_GPU_SUPPORT
+    ELSI_HAS_EXTERNAL_ELPA
+    ELSI_HAS_PEXSI
+    ELSI_ELPA_GPU_STRING
+    ELSI_ELPA_REAL_GPU_KERNEL
+    ELSI_ELPA_COMPLEX_GPU_KERNEL
+  DEPENDENCIES "MPI" "ScaLAPACK"
+  TARGETS elsi::elsi
   )
 
 siesta_print_end_section()

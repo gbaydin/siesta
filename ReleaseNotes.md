@@ -4,13 +4,132 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
+* Enabled writing multiple Hamiltonians in a single HSX
+  file (required for later methods).
+
+* Enabled writing multiple density matrices in a single DM
+  file (required for later methods).
+
+
+# 5.2.X versions
+
+### 5.2.2 (2025-02-04) Bugfix release
+
+* Clarify the conditions under which PEXSI support in ELSI is compiled.
+
+* Refactor citation support. Added more references.
+
+* Add CI support for automatic generation of .rst files for siesta-docs.
+
+* Enabled GPU activation in ELSI build DM/EDM operations with external ELPAs.
+
+* Bumped default electronic temperature from 299.9863 K to a
+  more standard 300 K (changed from default in Ry to default in K).
+
+* Make Fortran required in the find_package() call for MPI.
+
+* Added documentation for TBT.k.File for completeness.
+
+* Bugfix: Fixed memory leaks for molecular dynamics simulations that
+  came from the new mesh algorithm.
+
+* Bugfix: fixed ELSI not respecting "Number-of-Eigenstates" option.
+
+* Bugfix: Now the N of a polarization orbital is bumped if it's lower than the
+  one of the orbital generating it.
+
+* Bugfix: IntDos2Eig util expecting integers instead of reals in intdos file.
+
+
+### 5.2.1 (2024-12-11) Bugfix release
+
+* Fixed bug for parallel runs where a segmentation fault would occur.
+
+* Added the vdw_D3 energy to TranSiesta energy.
+
+* Reworked D3 periodicity guessing to rely on cell_periodic.
+  Now it should cover most cases.
+
+* Further removal of backspace calls in utilities.
+
+* Removed legacy build instructions for tbtrans.
+
+* Improved documentation in many aspects.
+
+
+### 5.2.0 (2024-11-05) Feature release
+
+* Improve the performance of grid-related communications by using
+  asynchronous techniques (by Rogeli Grima, BSC). The BSC
+  modifications have been made compatible with the variable-nsm
+  redistribution scheme by Federico Pedron, who also added documentation.
+  Also, replace the algorithm for pre-computation of the communication
+  pattern for the redistribution of orbital-based matrices from
+  block-cyclic to grid-based for better scalability.
+
+* New on-the-fly compilation of ELSI with automatic handling of its
+  dependencies.
+
 * Interface to the ELSI library of solvers, in "DM mode" (i.e.,
   calling directly the integrated solvers that take H and S and return
   DM and the EDM). Support for collinear spin and k-point sampling is
   available (in fully parallel mode). The non-collinear spin case is
   not yet supported.
 
+* Streamlined atomic charge output: now Mulliken, Voronoi and Hirshfeld
+  charges exhibit the same behaviour across different parts of the code,
+  with the possibility of printing any of the three during, before or after the
+  SCF cycle. In this regard, new options are available for atomic charge
+  printing.
+
+* Prettified atomic charge output, while also making it easier to post-process.
+
+* Added new toolchain to fix Intel LLVM-based compilations (ifx).
+
+* Added -Monline option for NVHPC compilations.
+
+* Added profiling support for NVTX.
+
+* Bumped DFT-D3 version to avoid issues with Cray compilers.
+
+* Added workaround on flook interface for Cray compilers.
+
+* Fixed total energy output in MD.nc output.
+
+* Fixed ioeig being called from all nodes, thus producing an I/O bottleneck.
+
+* Fixed a bug introduced in 5.0 that prevented the printing of the TDEIG file.
+
+* Removed references to k-cutoff in test suite.
+
+* Removed m_hs_matrix, which was never used.
+
+* Modularized manual to use in tandem with the Siesta Docs webpage.
+
+* Added thread-count to times file.
+
+* Expanded information offered in the build info.
+
+* Denchar now prints dummy atom for compatibility with VMD and XCrysden.
+
+
 # 5.0.X versions
+
+### 5.0.2 (2024-10-29) Bugfix Release
+
+* Improvements to the handling of the GPU set-string and kernel names for ELPA.
+
+* Fixed bug in pressure annealing scaling factor which resulted in incorrect
+  behaviour of the method, as presented in
+  https://gitlab.com/siesta-project/siesta/-/issues/30.
+
+* Fixed the version generation script to print proper version numbers.
+
+* Fixed missing rcore initialization in atom.F.
+
+* Improved documentation for GF file options.
+
+* Bumped libgridxc version to 2.0.2 to prevent issues with VdW functionals.
 
 ### 5.0.1 (2024-06-25) Bugfix Release
 

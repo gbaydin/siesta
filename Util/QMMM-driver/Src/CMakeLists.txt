@@ -208,7 +208,6 @@ target_link_libraries(
   $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
   $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
-  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
   LAPACK::LAPACK

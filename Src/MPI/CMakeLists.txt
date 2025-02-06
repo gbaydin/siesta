@@ -46,7 +46,7 @@ siesta_add_executable(${PROJECT_NAME}.mpi_int_explorer
   )
 
 
-string(REPLACE ";" " " SIESTA_INTEGER_KINDS_STR "${SIESTA_INTEGER_KINDS}")
+list(JOIN SIESTA_INTEGER_KINDS " " SIESTA_INTEGER_KINDS_STR)
 add_custom_command(
   OUTPUT Interfaces_integer.f90
   # Dependency targets
@@ -63,7 +63,7 @@ siesta_add_executable(${PROJECT_NAME}.mpi_kind_explorer
   kind_explorer.f90
   )
 
-string(REPLACE ";" " " SIESTA_REAL_KINDS_STR "${SIESTA_REAL_KINDS}")
+list(JOIN SIESTA_REAL_KINDS " " SIESTA_REAL_KINDS_STR)
 add_custom_command(
   OUTPUT Interfaces.f90
   DEPENDS ${PROJECT_NAME}.mpi_kind_explorer

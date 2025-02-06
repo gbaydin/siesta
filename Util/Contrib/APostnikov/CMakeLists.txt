@@ -41,11 +41,19 @@ siesta_add_executable(${PROJECT_NAME}.rho2xsf
    rho2xsf.f
    $<TARGET_OBJECTS:${PROJECT_NAME}.aux_contrib_ap>
 )
+target_link_libraries(${PROJECT_NAME}.rho2xsf
+                      PRIVATE
+		      ${PROJECT_NAME}.libsys
+		      ${PROJECT_NAME}.libunits)
 
 siesta_add_executable(${PROJECT_NAME}.vib2xsf
    vib2xsf.f
    $<TARGET_OBJECTS:${PROJECT_NAME}.aux_contrib_ap>
 )
+target_link_libraries(${PROJECT_NAME}.vib2xsf
+                      PRIVATE
+		      ${PROJECT_NAME}.libsys
+		      ${PROJECT_NAME}.libunits)
 
 siesta_add_executable(${PROJECT_NAME}.fmpdos fmpdos.f)
 

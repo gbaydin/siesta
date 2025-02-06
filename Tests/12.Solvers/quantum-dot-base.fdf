@@ -1,6 +1,6 @@
 #--------
 # For a quicker test. Remove if full test is desired
-MaxSCFIterations     3
+MaxSCFIterations     1
 scf-must-converge F
 compute-forces F
 ##   DirectPhi T # To save memory if needed
@@ -9,6 +9,7 @@ compute-forces F
 # CSIRO quantum dot
 %include ../../coords.Si987H372.fdf
 
+number-of-eigenstates 2300
 use-tree-timer T
 
 WriteDMHS.NetCDF F

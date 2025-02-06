@@ -25,6 +25,7 @@
       use timer_options,      only: use_tree_timer, use_parallel_timer
       use timer_options,      only: time_mpi_calls
       use timer_options,      only: use_walltime
+      use timer_options,      only: use_inbalance
       use sparse_matrices,    only: dm_history
       use class_Fstack_Pair_Geometry_dSpData2D, only: new, max_size
       use siesta_geom
@@ -146,17 +147,18 @@ C     Initialise MPI and set processor number
       call MPI_Initialized( initialized, MPIerror )
       if (.not.initialized) then
 #ifdef _OPENMP
-         call MPI_Init_Thread(MPI_Thread_Funneled, i, MPIerror)
-         if ( MPI_Thread_Funneled /= i ) then
-            ! the requested threading level cannot be asserted
-            ! Notify the user
-           write(*,'(a)') '!!! Could not assert funneled threads'
-         end if
+        call MPI_Init_Thread(MPI_Thread_Funneled, i, MPIerror)
+        if ( MPI_Thread_Funneled /= i ) then
+          ! the requested threading level cannot be asserted
+          ! Notify the user
+          write(*,'(a)') '!!! Could not assert funneled threads'
+        end if
 #else
-         call MPI_Init( MPIerror )
+        call MPI_Init( MPIerror )
 #endif
 #ifdef _TRACE_
-        call MPItrace_shutdown( )
+        call Extrae_init( )
+        call Extrae_Restart( )
 #endif
       endif ! (.not.initialized)
 
@@ -321,6 +323,9 @@ C     Initialise MPI and set processor number
          use_tree_timer = fdf_get('UseTreeTimer', .true.)
       endif
       use_walltime = fdf_get('use-walltime', use_tree_timer)
+      ! Whether to print min/ave/max timings across MPI processes
+      ! in certain sections
+      use_inbalance = fdf_get('timer-use-inbalance', .false.)
 
 !     Start time counter
 !     Note new placement of this first use, so that
@@ -521,8 +526,10 @@ C     Initialise MPI and set processor number
       ! choice is rather arbitrary. If the system is large it is likely
       ! to have many states "close" to the Fermi level, and then the
       ! number of extra states should be higher. See below
+      ! Note that we need at least one more state in order for the
+      ! Fermi-level-determination routines to work
 
-      neigmin = neigmin + ceiling((temp / Kelvin) / 200._dp)
+      neigmin = neigmin + max(1, ceiling((temp / Kelvin) / 200._dp))
 
       ! Correct the number of calculated eigenstates
       if ( neigwanted < 0 ) then
@@ -603,12 +610,21 @@ C     Initialise MPI and set processor number
       ! as the ground-state solver
       if (isolve == SOLVE_DIAGON) call print_diag()
 
-      if ( diag_recognizes_neigwanted() ) then
-        if ( IONode .and. neigwanted /= no_u )
+      if ( diag_recognizes_neigwanted() .or. isolve == SOLVE_ELSI ) then
+         if ( IONode .and. neigwanted /= no_u )
      &      write(6,"(a,t53,'= ',i0,' / ',i0)")
      &      'diag: Number of calculated states [no_calc / no_u]',
      &      neigwanted, no_u
       else
+         if ( IONode .and. isolve == SOLVE_DIAGON .and.
+     $        neigwanted /= no_u) then
+            write(6,"(a)")
+     &      'diag: The diagonalization method chosen ' //
+     $      'cannot compute a reduced number ' //
+     $      'of eigenvectors.'
+            write(6,"(a,i0,a,i0)")
+     &           'diag: Resetting neigwanted ', neigwanted, ' to ', no_u
+         endif
         neigwanted = no_u
       end if
 

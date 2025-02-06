@@ -181,7 +181,8 @@ target_link_libraries(
   ${PROJECT_NAME}.libfdict
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
-  $<$<BOOL:${SIESTA_WITH_ELPA}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
+  $<$<BOOL:${SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA}>:elsi::elsi>
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
 )
@@ -206,11 +207,21 @@ target_compile_definitions(
   $<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
 )
 
+if( CMAKE_Fortran_COMPILER_ID MATCHES NVHPC )
+
+  set_property(
+    SOURCE
+    ${top_srcdir}/m_ts_electrode.F90
+    APPEND PROPERTY COMPILE_OPTIONS
+    "-Mnoinline"
+  )
+endif()
 
 # Create string with line breaks and continuations in order to not exceed
 # the maximum line length (132 characters) of Fortran 2003.
 # There is not check that the maximum number of continuation lines
 # (255 in Fortran 2003) is not exceeded.
+siesta_conda_fix(Fortran_FLAGS_CURRENT)
 siesta_get_multiline(LENGTH 128
   Fortran_FLAGS_CURRENT
   OUTPUT Fortran_FLAGS_CURRENT_multiline
@@ -225,6 +236,7 @@ get_target_property(
   COMPILE_DEFINITIONS
   )
 
+siesta_conda_fix(Fortran_PPFLAGS_CURRENT)
 siesta_get_multiline(LENGTH 128
   Fortran_PPFLAGS_CURRENT
   OUTPUT Fortran_PPFLAGS_CURRENT_multiline

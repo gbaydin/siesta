@@ -32,6 +32,7 @@ include(GNUInstallDirs)
 
 # Include Siesta specific utility functions
 include(SiestaUtils)
+include(SiestaConda)
 siesta_util_ensure_out_of_source_build()
 
 if(PROJECT_IS_TOP_LEVEL)
@@ -82,7 +83,6 @@ option(SIESTA_BUILD_DOCS "Siesta: Create Doxygen-based documentation (WIP)" FALS
 option(SIESTA_WITH_PEXSI "Siesta: Use the PEXSI library (direct interface)" FALSE)
 option(SIESTA_WITH_WANNIER90 "Siesta: Use the wannier90 interface" FALSE)
 option(SIESTA_WITH_CHESS "Siesta: Use the CheSS linear-scaling library from BigDFT" FALSE)
-option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" FALSE)
 
 # If SIESTA_WITH_UNIT_CONVENTION is set as a normal variable by a
 # super-project, the normal variable will take precedence in
@@ -161,7 +161,7 @@ find_package(CustomLapack REQUIRED)
 
 if(NOT TARGET MPI::MPI_Fortran)
  # Find MPI
- find_package(MPI OPTIONAL_COMPONENTS Fortran C)
+ find_package(MPI COMPONENTS Fortran)
 endif()
 
 # AG: Scalapack-related logic should perhaps be updated
@@ -202,6 +202,7 @@ if( SIESTA_WITH_MPI )
   endif()
 
 endif()
+option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" ${SIESTA_WITH_MPI})
 
 # Now we can check for linear algebra stuff
 include(SiestaCheckLinalg)
@@ -336,7 +337,7 @@ if(NOT LIBPSML_USES_PROCEDURE_POINTER )
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/psml_wrappers.F90"
   )
-  
+
   siesta_suffix_uninstall()
 
   # One cannot use OBJECT libraries as their objects are not
@@ -372,7 +373,7 @@ if (NOT TARGET libgridxc::libgridxc)
   find_package(CustomLibGridxc REQUIRED)
 endif()
 if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
-  
+
   siesta_suffix_install()
 
   siesta_add_library(
@@ -381,7 +382,7 @@ if(NOT LIBGRIDXC_USES_PROCEDURE_POINTER)
     STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/gridxc_wrappers.F90"
   )
-    
+
   siesta_suffix_uninstall()
 
   target_link_libraries(libgridxc::libgridxc
@@ -433,19 +434,123 @@ if( SIESTA_WITH_MPI )
   find_package(CustomElpa)
   option(SIESTA_WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
   if (ELPA_FOUND)
-    message(DEBUG "Need to pick up ELPA_LIBDIR from the ELPA search!")
-    message(MESSAGE "ELPA lib directory (maybe for ELSI linking): ${ELPA_LIBDIR}")
+    set(SIESTA_ELPA_HAS_GPU_SUPPORT ${ELPA_HAS_GPU_SUPPORT})
+    message(STATUS "SIESTA_ELPA_HAS_GPU_SUPPORT:  ${SIESTA_ELPA_HAS_GPU_SUPPORT}")
+    set(SIESTA_ELPA_GPU_STRING ${ELPA_GPU_STRING})
+    set(SIESTA_ELPA_REAL_GPU_KERNEL ${ELPA_REAL_GPU_KERNEL})
+    set(SIESTA_ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL})
   endif()
 endif()
 
-if( SIESTA_WITH_ELSI )
- include(search_for_elsi)
- if( ELSI_WITH_PEXSI )
-   # To link properly the C++ runtime, create a small dummy C++ library
-   message(STATUS "Compiling dummy C++ library")
-   add_subdirectory(Src/stubs)
- endif()
+# For ELSI-PEXSI, we want it ON by default if ELSI is ON, but need to track if user explicitly set it
+if(NOT DEFINED SIESTA_WITH_ELSI_PEXSI)
+    set(SIESTA_WITH_ELSI_PEXSI ${SIESTA_WITH_ELSI} CACHE BOOL "Siesta: Compile PEXSI support in ELSI")
+    set(ELSI_PEXSI_USER_SET FALSE CACHE INTERNAL "Tracks if PEXSI was explicitly set by user")
+else()
+    set(ELSI_PEXSI_USER_SET TRUE CACHE INTERNAL "Tracks if PEXSI was explicitly set by user")
 endif()
+
+if( SIESTA_WITH_ELSI )
+
+ if(SIESTA_WITH_ELPA)
+   set(ELSI_WITH_EXTERNAL_ELPA TRUE)
+ endif()
+
+ if(SIESTA_WITH_ELSI_PEXSI)
+    find_package(BISON)
+    find_package(FLEX 2.6.4)
+    if(NOT BISON_FOUND OR NOT FLEX_FOUND OR NOT "${FLEX_VERSION}" STREQUAL "2.6.4")
+       if(ELSI_PEXSI_USER_SET)
+           # User explicitly wanted PEXSI, so fail if dependencies not found
+           if(NOT BISON_FOUND)
+              message(FATAL_ERROR "ELSI-PEXSI support explicitly requested but bison not found")
+           endif()
+           if(NOT FLEX_FOUND)
+              message(FATAL_ERROR "ELSI-PEXSI support explicitly requested but flex not found")
+           endif()
+	   if(NOT "${FLEX_VERSION}" STREQUAL "2.6.4")
+              message(FATAL_ERROR "To compile ELSI-PEXSI you need flex 2.6.4")
+           endif()
+       else()
+           # Dependencies not found but user didn't explicitly request PEXSI,
+           # so disable it with a warning
+           set(SIESTA_WITH_ELSI_PEXSI FALSE CACHE BOOL "Siesta: Compile PEXSI support in ELSI" FORCE)
+           message(WARNING "Disabling PEXSI support in ELSI due to missing dependencies:")
+           if(NOT BISON_FOUND)
+              message(WARNING "  - bison not found")
+           endif()
+           if(NOT FLEX_FOUND)
+              message(WARNING "  - flex not found")
+           endif()
+	   if(NOT "${FLEX_VERSION}" STREQUAL "2.6.4")
+              message(WARNING "  - flex version 2.6.4 not found")
+           endif()
+       endif()
+    endif()
+ endif()
+
+ if(SIESTA_WITH_ELSI_PEXSI)
+   set(ELSI_WITH_PEXSI TRUE)
+   # Languages can only be declared at the top level
+   enable_language(CXX)
+   set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
+ endif()
+
+ # Use subordinate directory context to encapsulate ELSI variables
+ # ELSI_FOUND and ELSI_HAS_PEXSI et al are passed upwards from the ELSI context
+
+ list(APPEND CMAKE_MESSAGE_CONTEXT elsi-subproject)
+ add_subdirectory("External/ELSI-project")
+
+ if (NOT ELSI_FOUND)
+  message(FATAL_ERROR
+    "ELSI support has been requested, but the ELSI library cannot be found nor compiled.")
+ endif()
+
+ if( ELSI_HAS_PEXSI )
+   if (NOT TARGET cxx_dummy_lib)
+     # To link properly the C++ runtime, create a small dummy C++ library
+     message(STATUS "Compiling dummy C++ library")
+     add_subdirectory(Src/stubs)
+   endif()
+ endif()
+ list(POP_BACK CMAKE_MESSAGE_CONTEXT)
+
+ if (SIESTA_WITH_ELPA)
+   set(SIESTA_HAS_ELPA_THROUGH_ELSI FALSE)
+ else()
+   set(SIESTA_HAS_ELPA_THROUGH_ELSI TRUE)
+   set(SIESTA_WITH_ELPA TRUE)
+   message(STATUS "ELSI can provide ELPA: ${SIESTA_WITH_ELPA}")
+
+   set(SIESTA_ELPA_HAS_GPU_SUPPORT ${ELSI_ELPA_HAS_GPU_SUPPORT})
+   message(STATUS "SIESTA_ELPA_HAS_GPU_SUPPORT:  ${SIESTA_ELPA_HAS_GPU_SUPPORT}")
+   set(SIESTA_ELPA_GPU_STRING ${ELSI_ELPA_GPU_STRING})
+   set(SIESTA_ELPA_REAL_GPU_KERNEL ${ELSI_ELPA_REAL_GPU_KERNEL})
+   set(SIESTA_ELPA_COMPLEX_GPU_KERNEL ${ELSI_ELPA_COMPLEX_GPU_KERNEL})
+ endif()
+
+endif()
+
+set(SIESTA_NEEDS_ELPA_TARGET FALSE)
+set(SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA FALSE)
+
+if(SIESTA_WITH_ELPA)
+    if(SIESTA_HAS_ELPA_THROUGH_ELSI)
+        set(SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA TRUE)
+    else()
+        set(SIESTA_NEEDS_ELPA_TARGET TRUE)
+    endif()
+else()
+    set(SIESTA_ELPA_HAS_GPU_SUPPORT FALSE)
+    message(STATUS "SIESTA_ELPA_HAS_GPU_SUPPORT:  ${SIESTA_ELPA_HAS_GPU_SUPPORT}")
+    set(SIESTA_ELPA_GPU_STRING "no-gpu")
+    set(SIESTA_ELPA_REAL_GPU_KERNEL -1)
+    set(SIESTA_ELPA_COMPLEX_GPU_KERNEL -1)
+endif()
+
+message(STATUS "SIESTA_NEEDS_ELPA_TARGET: ${SIESTA_NEEDS_ELPA_TARGET}")
+message(STATUS "SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA: ${SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA}")
 
 # Improve messages here
 if( SIESTA_WITH_CHESS )

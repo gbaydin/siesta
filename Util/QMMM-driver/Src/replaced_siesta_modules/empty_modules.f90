@@ -57,3 +57,74 @@ contains
   subroutine read_velocity_shift()
   end subroutine read_velocity_shift
 end module velocity_shift_m
+
+module option_charges_m
+  implicit none
+  integer, parameter, public :: OPT_CHARGE_NONE = 0
+  integer, parameter, public :: OPT_CHARGE_INIT = int(b'1')
+  integer, parameter, public :: OPT_CHARGE_GEOMETRY = int(b'10')
+  integer, parameter, public :: OPT_CHARGE_SCF = int(b'100')
+  integer, parameter, public :: OPT_CHARGE_SCF_AFTER_MIX = int(b'1000')
+  integer, parameter, public :: OPT_CHARGE_END = int(b'10000')
+
+  type :: option_charge_t
+    integer :: STEPS_ALLOWED
+    integer :: step = 0
+    integer :: format = 0
+  contains
+    procedure, public :: run_string => charge_t_char
+    procedure, public :: run => charge_t_run
+    procedure, public :: can_run => charge_t_can_run
+    procedure, private :: charge_t_enable_run, charge_t_enable_run_string
+    generic, public :: enable_run => charge_t_enable_run, charge_t_enable_run_string
+    procedure, public :: disable_run => charge_t_disable_run
+  end type
+  public :: option_charge_t
+
+  type :: option_charges_t
+    type(option_charge_t) :: hirshfeld
+    type(option_charge_t) :: voronoi
+    type(option_charge_t) :: mulliken
+    type(option_charge_t) :: spin
+  end type
+  public :: option_charges_t
+
+  contains
+
+  subroutine charge_t_enable_run_string(this, step)
+    class(option_charge_t), intent(inout) :: this
+    character(len=*)      , intent(in)    :: step
+  end subroutine charge_t_enable_run_string
+
+  subroutine charge_t_disable_run(this, step)
+    class(option_charge_t), intent(inout) :: this
+    integer, intent(in), optional :: step
+  end subroutine charge_t_disable_run
+
+  subroutine charge_t_enable_run(this, step)
+    class(option_charge_t), intent(inout) :: this
+    integer, intent(in) :: step
+  end subroutine charge_t_enable_run
+
+  elemental function charge_t_run(this, step) result(run)
+    class(option_charge_t), intent(in) :: this
+    integer, intent(in), optional :: step
+    logical :: run
+    run = .false.
+  end function charge_t_run
+
+  elemental function charge_t_can_run(this, step) result(run)
+    class(option_charge_t), intent(in) :: this
+    integer, intent(in) :: step
+    logical :: run
+    run = .false.
+  end function charge_t_can_run
+
+  elemental function charge_t_char(this) result(chr)
+    class(option_charge_t), intent(in) :: this
+    character(len=56) :: chr
+
+    chr = ' '
+  end function charge_t_char
+
+end module option_charges_m

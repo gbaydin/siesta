@@ -107,25 +107,43 @@ write(6,'(a)') 'Native PEXSI support'
 #endif
 #ifdef SIESTA__ELPA
 write(6,'(a)') 'Native ELPA support'
-if (len_trim("@SIESTA_ELPA_GPU_STRING@") /= 0) then
-   write(6,'(a,a)') " --- ELPA GPU support: ", trim("@SIESTA_ELPA_GPU_STRING@")
-endif
+#ifdef ELPA_HAS_GPU_SUPPORT
+   write(6,'(a,a)') " --- ELPA GPU support: ", trim("@ELPA_GPU_STRING@")
+#endif
 #endif
 #ifdef SIESTA__ELSI
 write(6,'(a)') 'ELSI support. Solvers:'
-write(6,'(a)') '   ELPA'
+
+#ifdef ELSI_HAS_EXTERNAL_ELPA
+
+#ifdef ELPA_HAS_GPU_SUPPORT
+write(6,'(a)') '   ELPA (external, GPU support: ' // trim("@ELPA_GPU_STRING@") // ')'
+#else
+write(6,'(a)') '   ELPA (external) '
+#endif
+
+#else
+
+#ifdef ELSI_HAS_CUDA
+write(6,'(a)') '   ELPA (internal, GPU support: ' // trim("@ELSI_ELPA_GPU_STRING@") // ')'
+#else
+write(6,'(a)') '   ELPA (internal) '
+#endif
+
+#endif
+
 write(6,'(a)') '   NTPoly'
 write(6,'(a)') '   OMM'
-#ifdef ELSI_WITH_PEXSI
+#ifdef ELSI_HAS_PEXSI
 write(6,'(a)') '   PEXSI'
 #endif
-#ifdef ELSI_WITH_MAGMA
+#ifdef ELSI_HAS_MAGMA
 write(6,'(a)') '   MAGMA'
 #endif
-#ifdef ELSI_WITH_EIGENEXA
+#ifdef ELSI_HAS_EIGENEXA
 write(6,'(a)') '   EIGENEXA'
 #endif
-#ifdef ELSI_WITH_SIPS
+#ifdef ELSI_HAS_SIPS
 write(6,'(a)') '   SIPS'
 #endif
 #endif

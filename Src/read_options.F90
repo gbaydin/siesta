@@ -16,7 +16,7 @@ subroutine read_options( na, ns, nspin )
   ! Modified for introduction of dynamic memory in SIESTA by JDG Sept 99
   ! Wrapping of most fdf and broadcast calls: A. Garcia, June 2005
   !
-
+  use option_charges_m
   use siesta_options
   use precision, only : dp, grid_p
   use parallel,  only : IOnode, Nodes
@@ -139,7 +139,6 @@ subroutine read_options( na, ns, nspin )
   !                              from disk
   ! logical usesavecg        : True = try to use continuation CG files
   !                              from disk
-  ! integer mullipop         : Option for Mulliken Pop. analysis
   ! logical init_anti_ferro  : Spin initialization for spin-polarized
   !                              .true.  -> Antiferro
   !                              .false. -> Ferro
@@ -172,9 +171,12 @@ subroutine read_options( na, ns, nspin )
 
   character(len=22) :: annop, dyntyp
   character(len=13) :: lwfopt
-  character(len=30) :: ctmp
+  character(len=64) :: ctmp, ctmp2
   character(len=6) :: method
+  logical :: partial_charges_at_every_geometry
+  logical :: partial_charges_at_every_scf_step
 
+  integer :: itmp
   logical :: qnch, qnch2
   logical :: tBool
 
@@ -248,17 +250,137 @@ subroutine read_options( na, ns, nspin )
   if (cml_p) then
      call cmlAddParameter( xf=mainXML, name='WriteDenChar', value=dumpcharge)
   endif
+  
+  ! <L> output
+  orbmoms = fdf_get('WriteOrbMom', .false.)
+  
+
+  ! Fallback options
+  charge_options: block 
+  logical :: muldeb, spndeb, tBool
+  integer :: itmp
+
+  ! Read all default options, that affects the most charge
+  ! print-out options.
+
+  muldeb = fdf_get('MullikenInSCF', .false.)
+  call fdf_deprecated("MullikenInSCF", "Charge.Mulliken")
+  spndeb = fdf_get('SpinInSCF', nspin>1 )
+  call fdf_deprecated("SpinInSCF", "Charge.Spin")
+
+  partial_charges_at_every_geometry =  &
+       fdf_get('PartialChargesAtEveryGeometry',.false.)
+  call fdf_deprecated("PartialChargesAtEveryGeometry", "Charge.Hirshfeld|Voronoi")
+  partial_charges_at_every_scf_step =  &
+       fdf_get('PartialChargesAtEveryScfStep',.false.)
+  call fdf_deprecated('PartialChargesAtEveryScfStep', "Charge.Hirshfeld|Voronoi")
 
   ! Perform Mulliken Population Analysis
-  mullipop = fdf_get('WriteMullikenPop', 0)
-  if (mullipop == 0 .and. outlng) then
-     mullipop = 1
-  endif
-  ! <L> output
-  orbmoms                = fdf_get( 'WriteOrbMom'   , .false. )
+  ! It allows a few formats:
+  !  0: nothing
+  !  1: atomic + orbital charges
+  !  2: atom-atom charges
+  !  3: orbital-orbital charges
+  itmp = fdf_get('WriteMullikenPop', 0)
+  call fdf_deprecated("WriteMullikenPop", "Charge.Mulliken")
+  call fdf_deprecated("WriteMullikenPop", "Charge.Mulliken.Format")
+  if (itmp == 0 .and. outlng) then
+     itmp = 1
+  end if
+  
+  ! First check if the user already set something
+  if ( fdf_defined("Charge.Mulliken") .and. itmp == 0 ) then
+     ! Explicit setting things, without using the old flag.
+     itmp = 1
+  end if
+  if ( itmp == 1 ) then
+     ctmp = "geometry+end"
+  else
+     ctmp = ""
+  end if
+  if ( muldeb ) then
+     ! add scf step
+     ctmp = trim(ctmp) // "+scf"
+  end if
+  ctmp = fdf_get("Charge.Mulliken", trim(ctmp))
+  call option_charges%mulliken%disable_run()
+  call option_charges%mulliken%enable_run(ctmp)
+  if ( option_charges%mulliken%run() ) then
+     itmp = 1
+  end if
 
+  ! Note, this is an INTEGER input
+  itmp = fdf_get("Charge.Mulliken.Format", itmp)
+  option_charges%mulliken%format = itmp
+
+
+  ! Perform Hirshfeld and/or Voronoi Population Analysis.
+  tBool = fdf_get('WriteHirshfeldPop',.false.)
+  call fdf_deprecated("WriteHirshfeldPop", "Charge.Hirshfeld")
+     
+  if ( tBool ) then
+     ! Requested charge, default to a the end. 
+     call option_charges%hirshfeld%enable_run(OPT_CHARGE_END)
+
+     if ( partial_charges_at_every_geometry ) then
+        call option_charges%hirshfeld%enable_run(OPT_CHARGE_GEOMETRY)
+     end if
+     if ( partial_charges_at_every_scf_step ) then
+        call option_charges%hirshfeld%enable_run(OPT_CHARGE_SCF)
+     end if
+  end if
+  if ( fdf_defined("Charge.Hirshfeld") ) then
+     ! We won't obey any of the other options
+     ctmp = option_charges%hirshfeld%run_string()
+
+     ctmp = fdf_get("Charge.Hirshfeld", trim(ctmp))
+     call option_charges%hirshfeld%disable_run()
+     call option_charges%hirshfeld%enable_run(ctmp)
+  end if
+
+
+  tBool = fdf_get('WriteVoronoiPop',.false.)
+  call fdf_deprecated("WriteVoronoiPop", "Charge.Voronoi")
+  if ( tBool ) then
+     ! Requested charge, default to a the end. 
+     call option_charges%voronoi%enable_run(OPT_CHARGE_END)
+
+     if ( partial_charges_at_every_geometry ) then
+        call option_charges%voronoi%enable_run(OPT_CHARGE_GEOMETRY)
+     end if
+     if ( partial_charges_at_every_scf_step ) then
+        call option_charges%voronoi%enable_run(OPT_CHARGE_SCF)
+     end if
+  end if
+  if ( fdf_defined("Charge.Voronoi") ) then
+     ! We won't obey any of the other options
+     ctmp = option_charges%voronoi%run_string()
+
+     ctmp = fdf_get("Charge.Voronoi", trim(ctmp))
+     call option_charges%voronoi%disable_run()
+     call option_charges%voronoi%enable_run(ctmp)
+  end if
+
+
+  ! Spin-output
+  if ( spndeb ) then
+     call option_charges%spin%enable_run(OPT_CHARGE_SCF)
+  end if
+  if ( fdf_defined("Charge.Spin") ) then
+     ! We won't obey any of the other options
+     ctmp = option_charges%spin%run_string()
+
+     ctmp = fdf_get("Charge.Spin", trim(ctmp))
+     call option_charges%spin%disable_run()
+     call option_charges%spin%enable_run(ctmp)
+  end if
+
+  
+  ! Try and make the options a bit more stringent
   if (ionode) then
-     select case (mullipop)
+     write(6,3) 'redata: Write Mulliken charges (when)', &
+        trim(option_charges%mulliken%run_string())
+     select case (option_charges%mulliken%format)
      case(0)
         write(6,3) 'redata: Write Mulliken Pop.','NO'
      case(1)
@@ -271,22 +393,47 @@ subroutine read_options( na, ns, nspin )
         write(6,10) 'plus Atomic Overlap Populations'
         write(6,10) 'plus Orbital Overlap Populations'
      case default
-        call die( 'redata: Invalid value for WriteMullikenPop' )
+        call die('redata: Invalid value for Charge.Mulliken.Format|WriteMullikenPop' )
      end select
+
+     write(6,3) 'redata: Write Hirshfeld charges (when)', &
+        trim(option_charges%hirshfeld%run_string())
+     write(6,3) 'redata: Write Voronoi charges (when)', &
+        trim(option_charges%voronoi%run_string())
+     write(6,3) 'redata: Write spin charge (when)', &
+        trim(option_charges%spin%run_string())
   endif
 
   if (cml_p) then
-     call cmlAddParameter( xf=mainXML, name='WriteMullikenPop', value=mullipop, &
+     call cmlAddParameter(xf=mainXML, name='WriteMullikenPop', &
+          value=option_charges%mulliken%format, &
           units="cmlUnits:dimensionless" )
+     call cmlAddParameter(xf=mainXML, name='Charge.Mulliken', &
+        value=option_charges%mulliken%run_string())
+     call cmlAddParameter(xf=mainXML, name='Charge.Mulliken.Format', &
+          value=option_charges%mulliken%format, &
+          units="cmlUnits:dimensionless" )
+
+     call cmlAddParameter(xf=mainXML, name='Charge.Hirshfeld', &
+        value=option_charges%hirshfeld%run_string())
+     call cmlAddParameter(xf=mainXML, name='Charge.Hirshfeld.Format', &
+          value=option_charges%hirshfeld%format, &
+          units="cmlUnits:dimensionless" )
+     call cmlAddParameter(xf=mainXML, name='Charge.Voronoi', &
+        value=option_charges%voronoi%run_string())
+     call cmlAddParameter(xf=mainXML, name='Charge.Voronoi.Format', &
+          value=option_charges%voronoi%format, &
+          units="cmlUnits:dimensionless" )
+     
+     call cmlAddParameter(xf=mainXML, name='Charge.Spin', &
+        value=option_charges%spin%run_string())
+     call cmlAddParameter(xf=mainXML, name='Charge.Spin.Format', &
+          value=option_charges%spin%format, &
+          units="cmlUnits:dimensionless" )
+
   endif
 
-  ! Perform Hirshfeld and/or Voronoi Population Analysis
-  hirshpop= fdf_get('WriteHirshfeldPop',.false.)
-  voropop=  fdf_get('WriteVoronoiPop',.false.)
-  partial_charges_at_every_geometry =  &
-       fdf_get('PartialChargesAtEveryGeometry',.false.)
-  partial_charges_at_every_scf_step =  &
-       fdf_get('PartialChargesAtEveryScfStep',.false.)
+  end block charge_options
 
 
   if ( IONode ) then
@@ -653,6 +800,9 @@ subroutine read_options( na, ns, nspin )
      call cmlAddParameter( xf=mainXML, name='DFTD3',   &
           value=want_dftd3_dispersion, dictRef='siesta:dftd3')
   end if
+  if (want_dftd3_dispersion .and. IONode) then
+     call add_citation("10.21105/joss.07169")
+  endif
 #else
   if (want_dftd3_dispersion) then
      call die("Need to compile with DFTD3 support")
@@ -743,7 +893,7 @@ subroutine read_options( na, ns, nspin )
   else if (leqi(method,"pexsi")) then
 #ifdef SIESTA__PEXSI
      isolve = SOLVE_PEXSI
-     if (ionode) then
+     if (IONode) then
         call add_citation("10.1088/0953-8984/26/30/305503")
         call add_citation("projecteuclid.org/euclid.cms/12565628222")
         write(*,3) 'redata: Method of Calculation', 'PEXSI-builtin'
@@ -866,9 +1016,12 @@ subroutine read_options( na, ns, nspin )
 #endif
 
   ! Electronic temperature for Fermi Smearing ...
-  temp = fdf_get('ElectronicTemperature',1.9e-3_dp,'Ry')
-  if (ionode .and. isolve.eq.SOLVE_DIAGON) then
+  temp = fdf_get('ElectronicTemperature',300.0_dp*Kelvin,'Ry')
+  if (ionode .and. (isolve.eq.SOLVE_DIAGON .or. isolve.eq.SOLVE_ELSI)) then
      write(6,6) 'redata: Electronic Temperature',temp/Kelvin,' K'
+  endif
+  if (temp == 0.0 .and. isolve.eq.SOLVE_ELSI) then
+       call die('redata: ELSI needs a positive Electronic Temperature')
   endif
 
   if (cml_p) then
@@ -1774,11 +1927,8 @@ subroutine read_options( na, ns, nspin )
   DM_history_depth       = fdf_get( 'DM.History.Depth', 1)
   dm_normalization_tol   = fdf_get( 'DM.NormalizationTolerance',1.0d-5)
   normalize_dm_during_scf= fdf_get( 'DM.NormalizeDuringSCF',.true.)
-  muldeb                 = fdf_get( 'MullikenInSCF'   , .false.)
-  spndeb                 = fdf_get( 'SpinInSCF'   , (nspin>1) )
 
   ! If no mulliken is requested, set it to false
-  if ( mullipop == 0 ) muldeb = .false.
   rijmin                 = fdf_get( 'WarningMinimumAtomicDistance', &
        1.0_dp, 'Bohr' )
   bornz                  = fdf_get( 'BornCharge'   , .false. )

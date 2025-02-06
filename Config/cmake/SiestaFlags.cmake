@@ -34,11 +34,17 @@ set(SIESTA_LINKER_FLAGS "" CACHE STRING
 
 
 message(STATUS "Using ${CMAKE_Fortran_COMPILER_ID} compiler")
-if(CMAKE_Fortran_COMPILER_ID MATCHES Intel|IntelLLVM)
+if(CMAKE_Fortran_COMPILER_ID MATCHES IntelLLVM)
+  set(_toolchain "intelllvm")
+
+elseif(CMAKE_Fortran_COMPILER_ID MATCHES Intel)
   set(_toolchain "intel")
 
 elseif(CMAKE_Fortran_COMPILER_ID MATCHES GNU)
   set(_toolchain "gnu")
+
+elseif(CMAKE_Fortran_COMPILER_ID MATCHES Cray)
+  set(_toolchain "cray")
 
 else()
   set(_toolchain "generic")
@@ -126,6 +132,10 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES NVHPC)
 
   # This is needed so that nvfortran does not interpret "\" in strings as
   # an escape character (mostly for DFTD3).
+  # The -Mnoinline flag is set only on files that need it, in the appropriate
+  # CMakeLists.txt files
+  
+  ## set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -Mbackslash -Mnoinline")
   set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -Mbackslash")
 endif()
 
@@ -142,6 +152,6 @@ set(Fortran_FLAGS_CURRENT
 # it will automatically add the install-libdir to the rpath
 if( CMAKE_INSTALL_RPATH_USE_LINK_PATH AND CMAKE_INSTALL_PREFIX )
   message(STATUS "Prepending CMAKE_INSTALL_PREFIX/CMAKE_INSTALL_LIBDIR to CMAKE_INSTALL_RPATH")
-  list(PREPEND CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}")
+  list(PREPEND INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}")
 endif()
 
