@@ -12,8 +12,8 @@ module mm_topology
     real(dp)         :: r_eq
 
   contains
-    procedure :: energy => bond_energy
-    procedure :: grad   => bond_gradient
+    procedure, pass :: energy => bond_energy
+    procedure, pass :: grad   => bond_gradient
   end type ffbond_t
 
   type :: ffangle_t
@@ -22,9 +22,9 @@ module mm_topology
     real(dp)         :: r_eq
 
   contains
-    procedure :: energy => angle_energy
-    procedure :: grad_e => angle_gradient_extreme
-    procedure :: grad_m => angle_gradient_middle
+    procedure, pass :: energy => angle_energy
+    procedure, pass :: grad_e => angle_gradient_extreme
+    procedure, pass :: grad_m => angle_gradient_middle
   end type ffangle_t
 
   type :: ffdihedral_t
@@ -35,8 +35,8 @@ module mm_topology
     integer           :: multi
 
   contains
-    procedure :: energy => dihedral_energy
-    procedure :: grad   => dihedral_gradient
+    procedure, pass :: energy => dihedral_energy
+    procedure, pass :: grad   => dihedral_gradient
   end type ffdihedral_t
 
   type, public :: fftopology
@@ -92,7 +92,7 @@ module mm_topology
   end type qm_atom_t
 
   type, public, extends(atom_t) :: mm_atom_t
-    !! Datatype specific for QM atoms.
+    !! Datatype specific for MM atoms.
     character(len=4) :: aaname          = ""
       !! Name of the residue that contains this atom.
     integer          :: aanum           = 0

@@ -52,7 +52,7 @@ contains
 
     character(len=22) :: dyntyp
     character(len=60) :: restart_file
-    integer           :: ia, ix
+    integer           :: ia, ix, istart_tmp, ifinal_tmp
     logical           :: foundxv, foundzm, found_restart, step_back, &
                          use_struct_file, usesavexv, usesavezm, writic
 
@@ -131,13 +131,20 @@ contains
 
     elseif ( usesavexv ) then
       call ioxv('read', ucell, vcell, na_u, isa, iza, xa, va, foundxv)
+      istart_tmp = fdf_get('MD.InitialTimeStep', 1)
+      ifinal_tmp = fdf_get('MD.FinalTimeStep', 1)
+
       if ( (.not. foundxv) .and. IOnode ) &
         write(6,'(/,a)') 'siestaqmmm: XV file not found.'
 
       ! For a Verlet/Nose/PR/NPR run with more than one time step, if
       ! the RESTART file is not found, backward-propagate the atomic
       ! positions by one time step using the Euler method
-      if ( foundxv .and. ( (fincoor - inicoor) > 0 ) ) then
+      if ( foundxv .and. ( (ifinal_tmp - istart_tmp) > 0 ) ) then
+        ! In isa we have first the QM and then the MM. Force the mm isa to
+        ! nspecies.
+        if ( (na_mm > 0) .or. (numlink > 0) ) isa(na_qm+1:na_u) = nspecies
+
         step_back = .true.
         if ( leqi(dyntyp, 'verlet') ) then
           restart_file = trim(slabel) // '.VERLET_RESTART'

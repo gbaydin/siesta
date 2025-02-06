@@ -1,7 +1,6 @@
 module electric_field
   !! This module deals with the interaction between classical atomic
   !! partial charges and an external constant electric field.
-  use mm_topology, only : mm_atom_t
   use precision  , only : dp
 
   implicit none
@@ -24,6 +23,7 @@ contains
     !! then calculates the interaction between the clasiscal
     !! atoms and said electric field, if required.
     use precision , only : dp
+    use mm_topology, only : mm_atom_t
 
     implicit none
     integer , intent(in)    :: nac
@@ -157,6 +157,7 @@ contains
     !! forces.
     use precision, only: dp
     use units    , only: Ang
+    use mm_topology, only : mm_atom_t
 
     implicit none
     integer , intent(in)    :: nac

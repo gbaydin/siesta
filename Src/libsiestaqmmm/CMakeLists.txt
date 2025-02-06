@@ -29,12 +29,12 @@ install(
 target_compile_definitions(
     ${PROJECT_NAME}-libsiestaqmmm
     PUBLIC
-    "$<$<BOOL:${WITH_GRID_SP}>:GRID_SP>"
+    "$<$<BOOL:${SIESTA_WITH_GRID_SP}>:GRID_SP>"
 )
 
 target_link_libraries(
   ${PROJECT_NAME}-libsiestaqmmm
   PRIVATE
-  $<$<BOOL:${WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
+  $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   libfdf::libfdf
 )
