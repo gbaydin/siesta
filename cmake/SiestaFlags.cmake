@@ -60,9 +60,9 @@ set_property(CACHE SIESTA_TOOLCHAIN PROPERTY STRINGS
 
 foreach(_toolchain IN LISTS SIESTA_TOOLCHAIN)
   # Now load the toolchain
-  if(EXISTS "${PROJECT_SOURCE_DIR}/Config/cmake/toolchains/${_toolchain}.cmake")
-    message(STATUS "Using toolchain: Config/cmake/toolchains/${_toolchain}.cmake")
-    include("${PROJECT_SOURCE_DIR}/Config/cmake/toolchains/${_toolchain}.cmake")
+  if(EXISTS "${PROJECT_SOURCE_DIR}/cmake/toolchains/${_toolchain}.cmake")
+    message(STATUS "Using toolchain: cmake/toolchains/${_toolchain}.cmake")
+    include("${PROJECT_SOURCE_DIR}/cmake/toolchains/${_toolchain}.cmake")
   elseif(EXISTS "${_toolchain}.cmake")
     message(STATUS "Using toolchain: ${_toolchain}.cmake")
     include("${_toolchain}.cmake")
@@ -70,7 +70,7 @@ foreach(_toolchain IN LISTS SIESTA_TOOLCHAIN)
     message(STATUS "Using toolchain: ${_toolchain}")
     include("${_toolchain}")
   else()
-    message(FATAL_ERROR "Unknown toolchain searched: Config/cmake/toolchains/${_toolchain}.cmake, ${_toolchain}.cmake and ${_toolchain}.")
+    message(FATAL_ERROR "Unknown toolchain searched: cmake/toolchains/${_toolchain}.cmake, ${_toolchain}.cmake and ${_toolchain}.")
   endif()
 endforeach()
 
