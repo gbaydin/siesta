@@ -10,6 +10,7 @@ grouped under headings representing past (and upcoming) releases.
 * Enabled writing multiple density matrices in a single DM
   file (required for later methods).
 
+* moved Config/cmake to cmake/ for easier development access
 
 # 5.2.X versions
 
