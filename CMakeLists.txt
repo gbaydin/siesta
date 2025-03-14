@@ -7,9 +7,9 @@ cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
 list(APPEND
   CMAKE_MODULE_PATH
   # add the generic configuration cmake directory
-  "${CMAKE_CURRENT_SOURCE_DIR}/Config/cmake"
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake"
   # add the external modules directory
-  "${CMAKE_CURRENT_SOURCE_DIR}/Config/cmake/Modules"
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Modules"
   )
 
 # Define project details
