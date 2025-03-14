@@ -4,14 +4,6 @@ This file contains, in an expanded ChangeLog style, notes
 regarding the evolution of the Siesta code. The changes are
 grouped under headings representing past (and upcoming) releases.
 
-* Enabled writing multiple Hamiltonians in a single HSX
-  file (required for later methods).
-
-* Enabled writing multiple density matrices in a single DM
-  file (required for later methods).
-
-* moved Config/cmake to cmake/ for easier development access
-
 # 5.2.X versions
 
 ### 5.2.2 (2025-02-04) Bugfix release
