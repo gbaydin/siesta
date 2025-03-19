@@ -323,7 +323,7 @@ set(libsiesta_sources
   m_ts_gf.F90
   m_ts_global_vars.f90
   m_ts_hartree.F90
-  m_ts_io.F90
+  ts_io_hs.F90
   m_ts_io_contour.f90
   m_ts_io_ctype.f90
   m_ts_iodm.F90

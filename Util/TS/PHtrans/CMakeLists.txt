@@ -35,10 +35,48 @@ set(sources
 
 list(TRANSFORM sources PREPEND ${tbtrans_srcdir}/)
 
- 
+
 list(
   APPEND
   sources
+
+  # Required (but not used) dependencies
+  ${top_srcdir}/atm_types.f
+  ${top_srcdir}/atmfuncs.f
+  ${top_srcdir}/atmparams.f
+  ${top_srcdir}/atom.F
+  ${top_srcdir}/atomlist.f
+  ${top_srcdir}/atom_options.F90
+  ${top_srcdir}/basis_specs.f
+  ${top_srcdir}/basis_types.f
+  ${top_srcdir}/bessph.f
+  ${top_srcdir}/chkdim.f
+  ${top_srcdir}/class_Geometry.F90
+  ${top_srcdir}/class_Pair_Geometry_SpData2D.F90
+  ${top_srcdir}/class_Fstack_Pair_Geometry_SpData2D.F90
+  ${top_srcdir}/chemical.f
+  ${top_srcdir}/dftu_specs.f
+  ${top_srcdir}/domain_decom.F
+  ${top_srcdir}/hamann.f90
+  ${top_srcdir}/interpolation.f90
+  ${top_srcdir}/mmio.F
+  ${top_srcdir}/m_fft_gpfa.F
+  ${top_srcdir}/m_filter.f90
+  ${top_srcdir}/m_vee_integrals.F90
+  ${top_srcdir}/parallelsubs.F
+  ${top_srcdir}/periodic_table.f
+  ${top_srcdir}/printmatrix.F
+  ${top_srcdir}/pspltm1.F
+  ${top_srcdir}/qsort.F
+  ${top_srcdir}/sparse_matrices.F90
+  ${top_srcdir}/spatial.F
+  ${top_srcdir}/radial.f
+  ${top_srcdir}/radfft.f
+  ${top_srcdir}/spher_harm.f
+  ${top_srcdir}/schecomm.F
+  ${top_srcdir}/xml.f
+
+
 
   ${top_srcdir}/alloc.F90
   ${top_srcdir}/basic_func.inc
@@ -78,6 +116,7 @@ list(
   ${top_srcdir}/intrinsic_missing.F90
   ${top_srcdir}/io.f
   ${top_srcdir}/kpoint_convert.f90
+  ${top_srcdir}/kpoint_t.F90
   ${top_srcdir}/m_char.f90
   ${top_srcdir}/m_cite.F90
   ${top_srcdir}/m_gauss_fermi_17.f90
@@ -127,7 +166,8 @@ list(
   ${top_srcdir}/m_ts_electrode.F90
   ${top_srcdir}/m_ts_method.f90
   ${top_srcdir}/m_ts_gf.F90
-  ${top_srcdir}/m_ts_io.F90
+  ${top_srcdir}/ts_io_hs.F90
+  ${top_srcdir}/io_hsx.F90
   ${top_srcdir}/m_ts_io_contour.f90
   ${top_srcdir}/m_ts_io_ctype.f90
   ${top_srcdir}/m_ts_iodm.F90
@@ -156,6 +196,7 @@ list(
   ${top_srcdir}/runinfo_m.F90
   ${top_srcdir}/siesta_geom.F90
   ${top_srcdir}/siesta_version_info.F90
+  ${top_srcdir}/siesta_cml.f90
   ${top_srcdir}/sorting.f
   ${top_srcdir}/spin_subs.F90
   ${top_srcdir}/timer.F90
@@ -175,6 +216,10 @@ target_link_libraries(
   PRIVATE
   $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
   libfdf::libfdf
+  xmlf90::xmlf90 # required dependency, not used by TBTRANS!
+  ${PROJECT_NAME}.libpsop # required dependency, not used by TBTRANS!
+  ${PROJECT_NAME}.libncps # required dependency, not used by TBTRANS!
+  libgridxc::libgridxc # required dependency, not used by TBTRANS!
   $<$<BOOL:${SIESTA_WITH_MPI}>:${PROJECT_NAME}.mpi>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
   $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>

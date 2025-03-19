@@ -102,11 +102,11 @@ The list of available flags and options is:
   \option[-electrode|-elec]%
   \fdfindex*{Command line options:-electrode}%
   \fdfindex*{Command line options:-elec}%
-  \fdfoverwrite{TS!HS.Save,TS!DE.Save}
+  \fdfoverwrite{Save!HS,TS!HS.Save,TS!DE.Save}
   Denote this as an electrode calculation which forces the
-  \sysfile{TSHS} and \sysfile{TSDE} files to be saved.
+  \sysfile{TS.HSX}, \sysfile{TSHS} and \sysfile{TSDE} files to be saved.
 
-  \note This is equivalent to specifying \fdf{TS!HS.Save:true} and
+  \note This is equivalent to specifying \fdf{Save!HS:true}, \fdf{TS!HS.Save:true} and
   \fdf{TS!DE.Save:true} in the input file.
 
   \option[-V]%

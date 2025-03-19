@@ -197,7 +197,7 @@ contains
     ! Note that there can be modifications to the fdf structure
     call parse_command_line(info=.false.)
 
-#ifdef MPI      
+#ifdef MPI
       call broadcast_fdf_struct(0,mpi_comm_world)
 #endif
 
@@ -398,8 +398,11 @@ contains
 
       case ('electrode', 'elec')
         if (process_fdf) then
-          line = 'TS.HS.Save true'
+          line = 'SaveHS true'
           call fdf_overwrite(line)
+          ! This is deprecated, so lets not force write *another* file
+          !line = 'TS.HS.Save true'
+          !call fdf_overwrite(line)
           line = 'TS.DE.Save true'
           call fdf_overwrite(line)
         end if
@@ -505,7 +508,7 @@ contains
     write(stderr,'(a)')'  -V <value>:<unit>'
     write(stderr,'(a)')'      Short-hand for setting TS.Voltage.'
     write(stderr,'(a)')'  -electrode|-elec'
-    write(stderr,'(a)')'      Force TS.HS.Save and TS.DE.Save to true.'
+    write(stderr,'(a)')'      Force Save.HS and TS.DE.Save to true.'
     write(stderr,'(a)')'  <fdf-file>'
     write(stderr,'(a)')'      Use file as fdf-input, you do not need to pipe it in.'
     write(stderr,'(a)')'      If not provided must be piped in: siesta < RUN.fdf'

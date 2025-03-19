@@ -1918,6 +1918,7 @@ subroutine read_options( na, ns, nspin )
 
 
   writec                 = fdf_get( 'WriteCoorStep', outlng )
+  ! This is always *on*
   savehs                 = fdf_get( 'SaveHS', .true. )
   initdmaux              = fdf_get( 'ReInitialiseDM', .TRUE. )
   allow_dm_reuse         = fdf_get( 'DM.AllowReuse', .TRUE. )
