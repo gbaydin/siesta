@@ -14,9 +14,14 @@
   regions. The coupling terms may or may not be updated in a \tsiesta\
   run, see \fdf{TS!Elec.<>!DM-update}.
 
-  \item[\sysfile{TSHS}]: The Hamiltonian corresponding to
+  \item[\sysfile{TS.HSX}]: The Hamiltonian corresponding to
   \sysfile{TSDE}. This file also contains geometry information
   etc. needed by \tsiesta\ and \tbtrans.
+
+  \item[\sysfile{TSHS}]: The Hamiltonian corresponding to
+  \sysfile{TSDE}. This file also contains geometry information
+    etc. needed by \tsiesta\ and \tbtrans. Deprecated since the \sysfile{TS.HSX} file
+    contains the same information.
 
   \item[\sysfile{TS.KP}]: The $k$-points used in the \tsiesta\ calculation. See
   \siesta\ \sysfile{KP} file for formatting information.

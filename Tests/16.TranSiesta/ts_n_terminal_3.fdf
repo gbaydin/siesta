@@ -86,6 +86,7 @@ WriteMullikenPop                1
 WriteDM                         T
 WriteForces                     T
 SaveHS                          T
+TS.HS.Save
 
 
 # Transiesta options
@@ -160,20 +161,23 @@ TS.Hartree.Fix -C+C
 %endblock TS.Elecs
 
 %block TS.Elec.el-1
-  TSHS ./ts_n_terminal_elec_x.TSHS
+  HS ./ts_n_terminal_elec_x.TSHS
   chemical-potential high
+  # Note this relates to the electrode simulation cell
   semi-inf-direction -a1
   electrode-position 1
 %endblock TS.Elec.el-1
 %block TS.Elec.el-3
-  TSHS ./ts_n_terminal_elec_z.TSHS
+  HS ./ts_n_terminal_elec_z.HSX
   chemical-potential low
+  # Note this relates to the electrode simulation cell
   semi-inf-direction -a1
   electrode-position 13
 %endblock TS.Elec.el-3
 %block TS.Elec.el-4
-  TSHS ./ts_n_terminal_elec_z.TSHS
+  HS ./ts_n_terminal_elec_z.HSX
   chemical-potential high
+  # Note this relates to the electrode simulation cell
   semi-inf-direction +a1
   electrode-position end -8
 %endblock TS.Elec.el-4

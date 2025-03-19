@@ -59,6 +59,7 @@
       use io_hsx_m, only: write_hsx
       use sys, only: die
       use fdf
+      use kpoint_t_m, only: kpoint_t
 #ifdef MPI
       use m_mpi_utils, only: globalize_sum
 #endif
@@ -72,9 +73,11 @@
       use siesta_options, only : idyn, ia1, write_tshs_history
       use sparse_matrices, only: H_2D, S_1D, xij_2D
       use files,        only : label_length
+      use kpoint_scf_m, only: kpoint_scf
+      use ts_kpoint_scf_m, only: ts_kpoint_scf
+      use m_ts_global_vars, only : TSrun
       use m_ts_options, only : TS_HS_save
-      use ts_kpoint_scf_m, only: ts_kpoint_scf, ts_gamma_scf
-      use m_ts_io,      only : ts_write_TSHS,fname_TSHS, FC_index
+      use ts_io_hs_m, only : ts_write_TSHS,fname_TSHS, FC_index
 #ifdef SIESTA__DFTD3
       use grimme_dispersion_m, only : dftd3_energy_forces
 #endif
@@ -375,7 +378,19 @@
           call daxpy(size(S_tmp),Efs(1)-Efs(2),S_tmp(1),1,H_tmp(1,2),1)
           Ef = Efs(1)
         end if
-        call write_hsx(H_2D, S_1D, Ef, Qtot, Temp)
+        block
+           type(kpoint_t), pointer :: kpt
+           character(len=8) :: ext
+           if ( TSrun ) then
+              ext = "TS.HSX"
+              kpt => ts_kpoint_scf
+           else
+              ext = "HSX"
+              kpt => kpoint_scf
+           end if
+           call write_hsx(H_2D, S_1D, Ef, Qtot, Temp, kpt,
+     &          extension=ext)
+        end block
         if ( fixspin ) then
           ! revert
           call daxpy(size(S_tmp),Efs(2)-Efs(1),S_tmp(1),1,H_tmp(1,2),1)
@@ -422,7 +437,7 @@
          ! Together with this you cannot also save FC
          fname = fname_TSHS(slabel, istep = istep )
          call ts_write_tshs(fname, .false., not_using_auxcell,
-     &        ts_Gamma_scf,
+     &        ts_kpoint_scf%is_gamma(),
      &        ucell, nsc, isc_off, na_u, no_s, spin%H,
      &        ts_kpoint_scf%k_cell, ts_kpoint_scf%k_displ,
      &        xa, lasto,
@@ -442,7 +457,7 @@
             call FC_index(istep,ia1,io_istep,io_ia1)
             fname = fname_TSHS(slabel,istep = io_istep, ia1 = io_ia1)
             call ts_write_tshs(fname, .false.,
-     &           not_using_auxcell, ts_Gamma_scf,
+     &           not_using_auxcell, ts_kpoint_scf%is_gamma(),
      &           ucell, nsc, isc_off, na_u, no_s, spin%H,
      &           ts_kpoint_scf%k_cell, ts_kpoint_scf%k_displ,
      &           xa, lasto,
@@ -451,7 +466,7 @@
          else
             fname = fname_TSHS(slabel)
             call ts_write_tshs(fname, .false.,
-     &           not_using_auxcell, ts_Gamma_scf,
+     &           not_using_auxcell, ts_kpoint_scf%is_gamma(),
      &           ucell, nsc, isc_off, na_u, no_s, spin%H,
      &           ts_kpoint_scf%k_cell, ts_kpoint_scf%k_displ,
      &           xa, lasto,

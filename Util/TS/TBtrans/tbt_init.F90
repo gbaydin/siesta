@@ -207,10 +207,10 @@ subroutine tbt_init()
            TSHS%cell,nkpnt,kpoint,kweight, &
            Elecs_xa_Eps, .false. )
      end if
-     
+
      ! clean-up
      call Elecs(iEl)%delete()
-     
+
   end do
 
   if ( IONode ) write(*,*) ! newline

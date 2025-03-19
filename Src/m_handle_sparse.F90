@@ -45,7 +45,7 @@ contains
     use m_os, only: file_exist
     use units, only: Ang
     use m_iodm, only: read_DM
-    use m_ts_io, only: ts_read_TSHS
+    use ts_io_hs_m, only: ts_read_TSHS
 
     ! The input parameters that govern the simulation
     integer, intent(in) :: na_u, lasto(0:na_u)
