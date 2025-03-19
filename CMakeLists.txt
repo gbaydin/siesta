@@ -605,7 +605,7 @@ if( SIESTA_WITH_PROFILE_NVTX )
   set_target_properties(${PROJECT_NAME}.nvtx-c
        PROPERTIES
        INTERFACE_LINK_LIBRARIES
-       "${PROFILE_NVTX_LIBRARY}")
+       "${SIESTA_PROFILE_NVTX_LIBRARY}")
 endif()
 
 # Siesta sources
