@@ -120,7 +120,7 @@ function(siesta_subtest)
   set(oneValueArgs NAME MPI_NPROC PSEUDO_DIR NAME_ALTER EXEC
     TEST_NAME
     TEST_WORKING_DIRECTORY)
-  set(multiValueArgs EXTRA_FILES LABELS EXTRA_ARGS
+  set(multiValueArgs EXTRA_FILES REMOVE_FILES LABELS EXTRA_ARGS
     FIXTURES_SETUP FIXTURES_REQUIRED FIXTURES_CLEANUP)
   cmake_parse_arguments(_stest "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
@@ -310,6 +310,24 @@ function(siesta_subtest)
     OUTDIR "${_stest_wdir}"
     LABELS "${_stest_LABELS}"
     )
+
+  # Cleanup files after run
+  if(DEFINED _stest_REMOVE_FILES)
+    message(DEBUG "test(${_stest_NAME}) removing files: ${_stest_REMOVE_FILES}")
+    set(_rm_name "${_stest_FULL_NAME}-rm-files")
+    list(JOIN _stest_REMOVE_FILES " " _rm_files)
+    add_test(
+      NAME "${_rm_name}"
+      # TODO, this is not explicitly generic for Win
+      COMMAND ${CMAKE_COMMAND} -E rm -f ${_stest_REMOVE_FILES}
+      WORKING_DIRECTORY "${_stest_wdir}"
+    )
+    set_tests_properties("${_rm_name}"
+      PROPERTIES
+        FIXTURES_CLEANUP  "${_rm_name}"
+        FIXTURES_REQUIRED "${_stest_FIXTURES_REQUIRED} ${_stest_FULL_NAME} ${_stest_FULL_NAME}[verify]"
+    )
+  endif()
 
 endfunction()
 

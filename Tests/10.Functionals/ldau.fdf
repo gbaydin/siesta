@@ -34,6 +34,7 @@ Spin             Polarized
 MeshCutoff       50 Ry
 DM.MixingWeight  0.200
 DM.NumberPulay   3
+DM.UseSaveDM     F
 
 %block DM.InitSpin
  1   + 

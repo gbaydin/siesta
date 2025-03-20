@@ -47,6 +47,7 @@ SCF.Mixer.History       10
 SCF.Mixer.Kick          30
 SCF.Mixer.Kick.Weight   1.0
 SCF.MustConverge        .false.
+DM.UseSaveDM            F
 
 ElectronicTemperature   1 K
 

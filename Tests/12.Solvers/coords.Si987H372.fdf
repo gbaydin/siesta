@@ -1,5 +1,6 @@
 number-of-atoms   1359
 number-of-species 2
+DM.UseSaveDM F
 #
 # Si987H372 from CSIRO Silicon Quantum Dot dataset
 # https://doi.org/10.4225/08/5721BB609EDB0

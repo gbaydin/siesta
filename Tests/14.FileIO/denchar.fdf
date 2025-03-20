@@ -2,4 +2,4 @@
 SystemLabel     denchar
 
 Write.Denchar T
-
+DM.UseSaveDM  F

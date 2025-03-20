@@ -24,6 +24,7 @@ PAO.BasisType    split
 PAO.BasisSize    SZ
 MeshCutoff        150.0 Ry
 WriteMullikenPop  1
+DM.UseSaveDM      F
 
 Spin Non-Collinear
 %block DM.InitSpin

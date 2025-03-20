@@ -1,5 +1,6 @@
 SystemName          2 Water molecules
 
+DM.UseSaveDM  F
 PAO.BasisSize SZP
 %block ChemicalSpeciesLabel
  1  8  O

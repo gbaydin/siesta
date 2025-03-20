@@ -38,6 +38,7 @@ MaxSCFIterations   20
 DM.MixingWeight    0.20
 DM.NumberPulay     10
 DM.Tolerance       1.d-5
+DM.UseSaveDM       F
 
 SolutionMethod     diagon
 DivideAndConquer   .false.
