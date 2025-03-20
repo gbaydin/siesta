@@ -24,6 +24,7 @@ MaxSCFIterations    50
 DM.MixingWeight      0.3 
 DM.NumberPulay       3  
 DM.Tolerance         1.d-4
+DM.UseSaveDM         F
  
 kgridcutoff          7. Ang
 

@@ -18,6 +18,7 @@ siesta_subtest(ts_n_terminal_3
   FIXTURES_REQUIRED ts_elec_chain_x ts_elec_chain_z
   # Return values
   TEST_WORKING_DIRECTORY n_terminal_3_WDIR
+  REMOVE_FILES ts_n_terminal_3.TSDE ts_n_terminal_3.TSGFel-1 ts_n_terminal_3.TSGFel-3 ts_n_terminal_3.TSGFel-4
 )
 siesta_subtest(ts_n_terminal_3 NAME_ALTER ts_n_terminal_3_tbt
   EXEC ${PROJECT_NAME}.tbtrans
@@ -28,6 +29,7 @@ siesta_subtest(ts_n_terminal_3 NAME_ALTER ts_n_terminal_3_tbt
     "${n_terminal_3_WDIR}/ts_n_terminal_3.TSHS"
   # This requires the TS test to have runned, but the FIXTURE there depends on another
   FIXTURES_REQUIRED ts_n_terminal_3
+  REMOVE_FILES ts_n_terminal_3.TBT.nc
 )
 
 # TranSiesta run + TBtrans for ts_chain
@@ -37,6 +39,7 @@ siesta_subtest(ts_chain
   FIXTURES_SETUP ts_chain
   FIXTURES_REQUIRED ts_elec_chain_x
   TEST_WORKING_DIRECTORY chain_WDIR
+  REMOVE_FILES ts_chain.TSDE ts_chain.TSGFhigh ts_chain.TSGFlow
 )
 siesta_subtest(ts_chain NAME_ALTER ts_chain_tbt
   EXEC ${PROJECT_NAME}.tbtrans
@@ -45,4 +48,5 @@ siesta_subtest(ts_chain NAME_ALTER ts_chain_tbt
     "${chain_WDIR}/ts_chain.TS.HSX"
   # This requires the TS test to have runned, but the FIXTURE there depends on another
   FIXTURES_REQUIRED ts_chain
+  REMOVE_FILES ts_chain.TBT.nc
 )
