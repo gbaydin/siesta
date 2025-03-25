@@ -375,6 +375,21 @@ installation directory is in `CMAKE_PREFIX_PATH`.  See
 `Config/cmake/Modules/FindCustomElpa.cmake` for further details if problems
 arise, particularly with older versions of ELPA.
 
+The CMake system will try to determine automatically the features of
+the ELPA library found, in particular whether it has GPU support, and
+the names to be used in the interface for GPU kernels and options.
+This is achieved by analyzing the output of the 'elpa2_print_kernels'
+program that is installed together with the ELPA library. If for some
+reason this program cannot be used or trusted, there is the
+possibility of setting the relevant variables automatically. For
+example:
+
+```
+-DELPA_SET_GPU_STRING="nvidia-gpu"
+-DELPA_SET_REAL_GPU_KERNEL="ELPA_2STAGE_REAL_NVIDIA_GPU"
+-DELPA_SET_COMPLEX_GPU_KERNEL="ELPA_2STAGE_COMPLEX_NVIDIA_GPU"
+```
+
 Note that if an external ELPA library is not available, Siesta can
 still use its native ELPA interface through the built-in ELPA library
 in ELSI (see below). This is automatically set by the build system if

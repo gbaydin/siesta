@@ -94,8 +94,8 @@ if (
   # Assume that the user knows the information
 
   set(ELPA_GPU_STRING ${ELPA_SET_GPU_STRING})
-  set(ELPA_REAL_GPU_KERNEL ${ELPA_REAL_GPU_KERNEL})
-  set(ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL})
+  set(ELPA_REAL_GPU_KERNEL ${ELPA_SET_REAL_GPU_KERNEL})
+  set(ELPA_COMPLEX_GPU_KERNEL ${ELPA_SET_COMPLEX_GPU_KERNEL})
 
   message(STATUS "-- GPU kernels and GPU setting string for ELPA set externally to:")
   message(STATUS "     ELPA_GPU_STRING: ${ELPA_GPU_STRING}")
