@@ -111,8 +111,10 @@ contains
     real(dp) , intent(in) :: kcell(3,3)
     character, intent(in) :: lattice_type
 
-    integer  :: n1, n2, n3, n1m, n2m, n3m, npoint
-    real(dp) :: krecip(3), drij(3), twopi, kmod2, kcut2
+    integer  :: n1, n2, n3, n1m, n2m, n3m, npoint, ni
+    logical  :: skip_k
+    real(dp) :: krecip(3), drij(3), twopi, kmod2, kcut2, k_neigh(6,3), &
+                krecip_displaced(3)
 
     kcut2 = this%kcut * this%kcut
     twopi = 2.0_dp * pi
@@ -138,6 +140,15 @@ contains
     this%n_kbox(2) = n2m
     this%n_kbox(3) = n3m
 
+    ! Fix for blindspots when lattice type is not D
+    do ni = 1, 3
+      k_neigh(ni, :) = 2 * twopi * (/ n1m * kcell(ni, 1), &
+                       n2m * kcell(ni, 2), n3m * kcell(ni, 3) /)
+    enddo
+    do ni = 4, 6
+      k_neigh(ni, :) = -k_neigh(ni-3, :)
+    enddo
+
     npoint = 0
     do n1 = -n1m, n1m
     do n2 = -n2m, n2m
@@ -148,6 +159,11 @@ contains
         krecip(1) = n1 * twopi * kcell(1,1)
         krecip(2) = n2 * twopi * kcell(2,2)
         krecip(3) = n3 * twopi * kcell(3,3)
+
+        kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
+              + krecip(3) * krecip(3)
+
+        if ( kmod2 > kcut2 ) cycle
       else
         krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(1,2) &
                             + n3 * kcell(1,3) )
@@ -155,11 +171,27 @@ contains
                             + n3 * kcell(2,3) )
         krecip(3) = twopi * ( n1 * kcell(3,1) + n2 * kcell(3,2) &
                             + n3 * kcell(3,3) )
-      endif
-      kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
-            + krecip(3) * krecip(3)
 
-      if ( kmod2 > kcut2 ) cycle
+        kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
+              + krecip(3) * krecip(3)
+
+        if ( kmod2 > kcut2 ) then
+          ! Fix for "blindspots" in reciprocal space for hexagonal cells.
+          skip_k = .true.
+          do ni = 1, 6
+            krecip_displaced = krecip - k_neigh(ni, :)
+            kmod2 = krecip_displaced(1) * krecip_displaced(1) + &
+                    krecip_displaced(2) * krecip_displaced(2) + &
+                    krecip_displaced(3) * krecip_displaced(3)
+            if ( kmod2 > kcut2 ) cycle
+            krecip = krecip_displaced
+            skip_k = .false.
+            exit
+          enddo
+
+          if ( skip_k ) cycle
+        endif
+      endif
       npoint = npoint +1
     enddo
     enddo
@@ -186,6 +218,11 @@ contains
         krecip(1) = n1 * twopi * kcell(1,1)
         krecip(2) = n2 * twopi * kcell(2,2)
         krecip(3) = n3 * twopi * kcell(3,3)
+
+        kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
+              + krecip(3) * krecip(3)
+
+        if ( kmod2 > kcut2 ) cycle
       else
         krecip(1) = twopi * ( n1 * kcell(1,1) + n2 * kcell(1,2) &
                             + n3 * kcell(1,3) )
@@ -193,11 +230,28 @@ contains
                             + n3 * kcell(2,3) )
         krecip(3) = twopi * ( n1 * kcell(3,1) + n2 * kcell(3,2) &
                             + n3 * kcell(3,3) )
-      endif
-      kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
-            + krecip(3) * krecip(3)
 
-      if ( kmod2 > kcut2 ) cycle
+        kmod2 = krecip(1) * krecip(1) + krecip(2) * krecip(2) &
+              + krecip(3) * krecip(3)
+
+        if ( kmod2 > kcut2 ) then
+          ! Fix for "blindspots" in reciprocal space for hexagonal cells.
+          skip_k = .true.
+          do ni = 1, 6
+            krecip_displaced = krecip - k_neigh(ni, :)
+            kmod2 = krecip_displaced(1) * krecip_displaced(1) + &
+                    krecip_displaced(2) * krecip_displaced(2) + &
+                    krecip_displaced(3) * krecip_displaced(3)
+            if ( kmod2 > kcut2 ) cycle
+            krecip = krecip_displaced
+            skip_k = .false.
+            exit
+          enddo
+
+          if ( skip_k ) cycle
+        endif
+      endif
+
       npoint = npoint +1
       this%point_x(npoint) = n1
       this%point_y(npoint) = n2

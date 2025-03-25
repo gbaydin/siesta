@@ -963,12 +963,13 @@ contains
       !! Coulomb and LJ contributions to cell stress.
 
     integer  :: dimvec, n_pointer, nr_indx(3), n1, n2, n3, n1max, n2max, n3max,&
-                iat, jat, kat, lat, mat, icrd, ivec, inei, nnei
-    logical  :: skip_at
+                iat, jat, kat, lat, mat, icrd, ivec, inei, nnei, ni
+    logical  :: skip_at, skip_k
     real(dp) :: Rij, Eij, drdist, unit_f, E2, dr2, Rij6, dr2_3, fac, ca, cb, &
                 cd, rinn, rout, drij(3), fel, const2, const3, const4, const5,&
                 const6, const7, kmod2, kronij, De, De2, S_real, S_imag, kr,  &
-                SS, krecip(3), stress_fact, lattice_vector_len, vector_len_max
+                k_neigh(6,3), krecip_displaced(3), SS, krecip(3), stress_fact,&
+                lattice_vector_len, vector_len_max
 
     integer , allocatable      :: nglistemp(:), nrtemp(:,:)
     real(dp), allocatable      :: pc_cos_kr(:), pc_sin_kr(:)
@@ -1458,6 +1459,15 @@ contains
         enddo
       else
         ! Reciprocal-space sum
+        ! Fix for "blindspots" in reciprocal space for hexagonal cells.
+        do ni = 1, 3
+          k_neigh(ni, :) = 2 * pi2 * (/ n1max * kcell(ni, 1), &
+                           n2max * kcell(ni, 2), n3max * kcell(ni, 3) /)
+        enddo
+        do ni = 4, 6
+          k_neigh(ni, :) = -k_neigh(ni-3, :)
+        enddo
+
         do n1 = -n1max, n1max
         do n2 = -n2max, n2max
         do n3 = -n3max, n3max
@@ -1472,7 +1482,22 @@ contains
           kmod2     = krecip(1) * krecip(1) + krecip(2) * krecip(2) + &
                       krecip(3) * krecip(3)
 
-          if ( kmod2 > ewald%kcut_sq ) cycle
+          if ( kmod2 > ewald%kcut_sq ) then
+            ! Fix for "blindspots" in reciprocal space for hexagonal cells.
+            skip_k = .true.
+            do ni = 1, 6
+              krecip_displaced = krecip - k_neigh(ni, :)
+              kmod2 = krecip_displaced(1) * krecip_displaced(1) + &
+                      krecip_displaced(2) * krecip_displaced(2) + &
+                      krecip_displaced(3) * krecip_displaced(3)
+              if ( kmod2 > ewald%kcut_sq ) cycle
+              krecip = krecip_displaced
+              skip_k = .false.
+              exit
+            enddo
+
+            if ( skip_k ) cycle
+          endif
 
           S_real = 0.0_dp
           S_imag = 0.0_dp
