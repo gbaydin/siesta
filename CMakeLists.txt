@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.20FATAL_ERROR)
 
 
 # CMAKE_MODULE_PATH is locally searched for *.cmake files
@@ -164,6 +164,7 @@ if(NOT TARGET MPI::MPI_Fortran)
  find_package(MPI COMPONENTS Fortran)
 endif()
 
+
 # AG: Scalapack-related logic should perhaps be updated
 
 if(MPI_Fortran_FOUND)
@@ -305,6 +306,22 @@ else()
 
 endif()
 
+if(SIESTA_WITH_MPI)
+
+  if(MPI_Fortran_HAVE_F08_MODULE)
+    message(STATUS "MPI Fortran 2008 module (mpi_f08) is available.")
+    if (NOT DEFINED SIESTA_WITH_NO_MPI_INTERFACES)
+      message(STATUS "Activating use of mpi_f08 module")
+      set(SIESTA_WITH_NO_MPI_INTERFACES TRUE CACHE BOOL  "Use mpi_f08 module")
+    endif()
+  else()
+    message(STATUS "MPI Fortran 2008 module (mpi_f08) is NOT available.")
+    if (SIESTA_WITH_NO_MPI_INTERFACES)
+      message(WARNING "Falling back to legacy MPI interfaces")
+      set(SIESTA_WITH_NO_MPI_INTERFACES FALSE CACHE BOOL  "Do not use mpi_f08 module")
+    endif()
+  endif()
+endif()
 
 # Handle external dependencies
 # Use proper order for xmlf90 and libpsml dependencies
