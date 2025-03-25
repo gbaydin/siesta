@@ -60,7 +60,7 @@ contains
     use class_OrbitalDistribution
     use class_Sparsity
 
-    use ts_kpoint_scf_m, only : ts_kpoint_scf, ts_gamma_scf
+    use ts_kpoint_scf_m, only : ts_kpoint_scf
 
     use ts_electrode_m
 
@@ -156,7 +156,7 @@ contains
       end if
 
       ! print out estimated memory usage...
-      call ts_print_memory(ts_gamma_scf)
+      call ts_print_memory(ts_kpoint_scf%is_gamma())
 
       call ts_charge_print(N_Elec,Elecs, Qtot, sp_dist, sparse_pattern, &
           nspin, n_nzs, DM, S, TS_Q_INFO_FULL)
@@ -254,7 +254,7 @@ contains
 
       select case ( ts_method )
       case ( TS_FULL )
-        if ( ts_gamma_scf ) then
+        if ( ts_kpoint_scf%is_gamma() ) then
           call ts_fullg(N_Elec,Elecs, &
               nq, uGF, nspin, na_u, lasto, &
               sp_dist, sparse_pattern, &
@@ -269,7 +269,7 @@ contains
               H, S, DM, EDM, Ef, NEGF_DE)
         end if
       case ( TS_BTD )
-        if ( ts_gamma_scf ) then
+        if ( ts_kpoint_scf%is_gamma() ) then
           call ts_trig(N_Elec,Elecs, &
               nq, uGF, nspin, na_u, lasto, &
               sp_dist, sparse_pattern, &
@@ -285,7 +285,7 @@ contains
         end if
 #ifdef SIESTA__MUMPS
       case ( TS_MUMPS )
-        if ( ts_gamma_scf ) then
+        if ( ts_kpoint_scf%is_gamma() ) then
           call ts_mumpsg(N_Elec,Elecs, &
               nq, uGF, nspin, na_u, lasto, &
               sp_dist, sparse_pattern, &

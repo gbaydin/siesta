@@ -26,4 +26,5 @@ AtomicCoordinatesFormat  Ang
 # of the FIRE algorithm.
 MD.TypeOfRun Lua
 MD.TypeOfRun Fire
+DM.UseSaveDM F
 Lua.Script relax.lua

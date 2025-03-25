@@ -36,7 +36,6 @@ module m_elsi_interface
   use m_eo, only: eo, qo, scf_eigenvalues_available
   use elsi
   use class_Distribution
-  use m_cite, only: add_citation
   USE_MPI_ONLY_COMM
   USE_MPI_ONLY_GROUP
 
@@ -61,6 +60,12 @@ module m_elsi_interface
   integer, parameter :: CUBIC             = 3 ! broadening
   integer, parameter :: COLD              = 4 ! broadening
 
+  integer, parameter :: BUILD_DM_UNSET               = 0
+  integer, parameter :: BUILD_DM_RANK_UPDATE         = 1
+  integer, parameter :: BUILD_DM_ELPA_MULTIPLY_AT_A  = 2
+  integer, parameter :: BUILD_DM_ELPA_MULTIPLY       = 3
+  integer, parameter :: BUILD_DM_PDGEMM              = 4
+
   integer, parameter :: ELSI_NOT_SET      = -910910
 
   type(elsi_handle) :: elsi_h
@@ -80,6 +85,7 @@ module m_elsi_interface
 
   integer :: which_solver
   integer :: which_broad
+  integer :: which_build_dm_method
   integer :: out_level
   integer :: out_json
   integer :: mp_order
@@ -117,6 +123,7 @@ module m_elsi_interface
   
   character(len=6) :: solver_string
   character(len=5) :: broad_string
+  character(len=18) :: build_dm_string
 
   real(dp), allocatable :: v_old(:,:)    ! For mu update in PEXSI solver
   real(dp), allocatable :: delta_v(:,:)   ! For mu update in PEXSI solver
@@ -255,7 +262,8 @@ end subroutine elsi_getdm
 subroutine elsi_get_opts()
 
   use fdf,         only: fdf_get
-
+  use m_cite,      only: add_citation
+  use parallel,    only: IONode
   integer             ::  enabled
 
   external            ::  die
@@ -267,6 +275,7 @@ subroutine elsi_get_opts()
   mp_order             = fdf_get("ELSI-Broadening-MPOrder", 1)
   illcond_check        = fdf_get("ELSI-Ill-Condition-Check", 0 )
   illcond_tol          = fdf_get("ELSI-Ill-Condition-Tolerance", 1.0e-5_dp )
+  build_dm_string      = fdf_get("ELSI-Build-DM-Method", "none-preferred")
   
   elpa_flavor          = fdf_get("ELSI-ELPA-Flavor", 2)
   elpa_gpu             = fdf_get("ELSI-ELPA-GPU", 0)
@@ -301,14 +310,25 @@ subroutine elsi_get_opts()
   select case (solver_string)
   case ("elpa", "ELPA")
     which_solver = ELPA_SOLVER
-    call add_citation("10.1088/0953-8984/26/21/213201")
+
+    if (IONode) then
+       call add_citation("10.1088/0953-8984/26/21/213201")
+       call add_citation("10.1016/j.parco.2011.05.002")
+       if (elpa_gpu==1) then
+          call add_citation("10.1007/978-3-319-96415-7")
+          call add_citation("10.1016/j.cpc.2020.107808")
+       endif
+    endif
+
   case ("omm", "OMM")
     which_solver = OMM_SOLVER
   case ("pexsi", "PEXSI")
     call elsi_get_pexsi_enabled(enabled)
     if (enabled == 1) then     
-       call add_citation("10.1088/0953-8984/26/30/305503")
-       call add_citation("projecteuclid.org/euclid.cms/12565628222")
+       if (IONode) then
+          call add_citation("10.1088/0953-8984/26/30/305503")
+          call add_citation("projecteuclid.org/euclid.cms/12565628222")
+       endif
        which_solver = PEXSI_SOLVER
     else
        call die("The ELSI library does not have support for the PEXSI solver")
@@ -322,6 +342,9 @@ subroutine elsi_get_opts()
     endif
   case ("ntpoly", "NTPOLY", "NTPoly")
     which_solver = NTPOLY_SOLVER
+    if (IONode) then
+       call add_citation("10.1016/j.cpc.2017.12.010")
+    endif
   case ("eigenexa", "EigenExa", "EIGENEXA")
     call elsi_get_eigenexa_enabled(enabled)
     if (enabled == 1) then     
@@ -355,7 +378,21 @@ subroutine elsi_get_opts()
     which_broad = FERMI
   end select
 
-end subroutine elsi_get_opts
+  select case (build_dm_string)
+  case ("pdgemm")
+     which_build_dm_method = BUILD_DM_PDGEMM
+  case ("rank-update")
+     which_build_dm_method = BUILD_DM_RANK_UPDATE
+  case ("elpa-multiply-at-a")
+     which_build_dm_method = BUILD_DM_ELPA_MULTIPLY_AT_A
+  case ("elpa-multiply")
+     which_build_dm_method = BUILD_DM_ELPA_MULTIPLY
+  case default
+     which_build_dm_method = BUILD_DM_UNSET
+  end select
+     
+
+  end subroutine elsi_get_opts
 
 !======================================================================================
 ! ELSI takes 1D block-cyclic distributed CSC/CSR matrices as its
@@ -519,6 +556,8 @@ subroutine elsi_real_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, nnz_g_in, &
 ! --- MAGMA
     call elsi_set_magma_solver(elsi_h, magma_solver_type)    
     
+    call elsi_set_build_dm_method(elsi_h, which_build_dm_method)
+
  endif
 
  if ( (which_solver == PEXSI_SOLVER) .and. &
@@ -1584,7 +1623,9 @@ subroutine elsi_complex_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, numh, ro
 
 ! --- MAGMA
     call elsi_set_magma_solver(elsi_h, magma_solver_type)    
-    
+
+    call elsi_set_build_dm_method(elsi_h, which_build_dm_method)
+
  endif   ! iscf == 1
 
  if ( (which_solver == PEXSI_SOLVER) .and. &

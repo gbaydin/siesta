@@ -250,7 +250,7 @@ module m_w90_wrapper
 !!     ... to the paper describing the WANNIER90 code, version 2.x
 !      call add_citation("10.1016/j.cpc.2014.05.003")
 !!     ... to the paper describing the Löwdin orthogonalization
-!      call add_citation("arXiv/cond-mat/0407677")
+      call add_citation("10.1103/PhysRevB.71.180415")
 !!     ... to the paper describing the WANNIER90 code, version 3.x
       call add_citation("10.1088/1361-648x/ab51ff")
 

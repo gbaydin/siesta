@@ -1213,10 +1213,10 @@ C .............................................................................
       if (natoms .eq. 1) ct = 0
 
 C Allocate local memory and initialise
-      nullify(xanew)
-      call re_alloc( xanew, 1, 3, 1, natoms, 'xanew', 'nose' )
+      if (.not.associated(xanew)) then
+         call re_alloc( xanew, 1, 3, 1, natoms, 'xanew', 'nose' )
+      end if
       if (.not.associated(xaold)) then
-        nullify(xaold)
         call re_alloc( xaold, 1, 3, 1, natoms, 'xaold', 'nose' )
         do ia = 1,natoms
           do i = 1,3

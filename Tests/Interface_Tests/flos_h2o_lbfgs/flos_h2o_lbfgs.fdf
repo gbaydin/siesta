@@ -26,4 +26,5 @@ AtomicCoordinatesFormat  Ang
 # of the CG algorithm.
 MD.TypeOfRun Lua
 MD.TypeOfRun CG
+DM.UseSaveDM F
 Lua.Script relax.lua

@@ -281,7 +281,7 @@ contains
     use units, only: eV
     use intrinsic_missing, only: VNORM
     use m_os, only : file_exist
-    use m_ts_io, only : ts_read_TSHS_opt
+    use ts_io_hs_m, only : ts_read_HS_opt
     use m_ts_io_ctype, only : pline_E_parse
 
     character(len=*), intent(in) :: prefix,slabel
@@ -712,14 +712,14 @@ contains
     end if
 
     ! Read in the number of atoms in the HSfile
-    call ts_read_TSHS_opt(this%HSfile,no_u=this%no_u,na_u=this%na_u, &
+    call ts_read_HS_opt(this%HSfile,no_u=this%no_u,na_u=this%na_u, &
          nspin=this%nspin, Ef=this%Ef, ucell=this%cell, Qtot=this%Qtot, &
          nsc = this%nsc , &
          Bcast=.true.)
     this%Ef = this%Ef + this%delta_Ef
 
     allocate(this%xa(3,this%na_u),this%lasto(0:this%na_u))
-    call ts_read_TSHS_opt(this%HSfile,xa=this%xa,lasto=this%lasto, &
+    call ts_read_HS_opt(this%HSfile,xa=this%xa,lasto=this%lasto, &
          Bcast=.true.)
 
     ! in case the number of used atoms has not been set
@@ -1036,7 +1036,7 @@ contains
     use intrinsic_missing, only : VNORM, VEC_PROJ_SCA
     use m_os, only: file_exist
 
-    use m_ts_io, only: ts_read_TSHS_opt
+    use ts_io_hs_m, only: ts_read_HS_opt
 
     ! The electrode that needs to be processed
     class(electrode_t), intent(inout) :: this
@@ -1156,7 +1156,7 @@ contains
     er = .false.
     if ( present(kcell) ) then
 
-      call ts_read_TSHS_opt(this%HSfile, &
+      call ts_read_HS_opt(this%HSfile, &
           kscell=this_kcell,kdispl=this_kdispl, nsc=this_nsc, &
           Gamma=Gamma, Bcast=.true.)
 
@@ -1274,7 +1274,7 @@ contains
       
     else
       
-      call ts_read_TSHS_opt(this%HSfile, Gamma=Gamma, Bcast=.true.)
+      call ts_read_HS_opt(this%HSfile, Gamma=Gamma, Bcast=.true.)
       
     end if
 
@@ -1778,18 +1778,17 @@ contains
     use parallel
 
     use m_handle_sparse, only : reduce_spin_size
-    use m_ts_io
+    use ts_io_hs_m, only: ts_read_HS
 
     class(electrode_t), intent(inout) :: this
     logical, intent(in), optional :: Bcast ! Bcast information
     logical, intent(in), optional :: IO ! Write to STD-out
     integer, intent(in), optional :: ispin ! select one spin-channel
 
-    character(len=FILE_LEN) :: fN
     integer :: fL, kscell(3,3), istep, ia1
     logical :: onlyS, Gamma_file, TSGamma, lio
     real(dp) :: Temp, kdispl(3), Qtot, Ef
-    
+
     ! Sparsity pattern
     integer :: nsc(3)
 
@@ -1800,17 +1799,14 @@ contains
     if ( associated(this%lasto) ) deallocate(this%lasto)
     if ( associated(this%isc_off) ) deallocate(this%isc_off)
 
-    fN = trim(this%HSfile)
-    ! We read in the information
-    fL = len_trim(fN)
-    call ts_read_tshs(fN, &
-         onlyS, Gamma_file, TSGamma, &
+    call ts_read_HS(trim(this%HSfile), &
+         Gamma_file, &
          this%cell, nsc, this%na_u, this%no_u, this%nspin,  &
          kscell, kdispl, &
          this%xa, this%lasto, &
          this%sp, this%H, this%S, this%isc_off, &
          Ef, Qtot, Temp, &
-         istep, ia1, &
+         tag=trim(this%name) // ": "//trim(this%HSfile), &
          Bcast=Bcast)
     ! Correct fermi-level
     Ef = Ef + this%delta_Ef

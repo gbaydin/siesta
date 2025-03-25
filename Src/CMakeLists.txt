@@ -323,7 +323,7 @@ set(libsiesta_sources
   m_ts_gf.F90
   m_ts_global_vars.f90
   m_ts_hartree.F90
-  m_ts_io.F90
+  ts_io_hs.F90
   m_ts_io_contour.f90
   m_ts_io_ctype.f90
   m_ts_iodm.F90
@@ -610,7 +610,7 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
   $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
   $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
-  $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${SIESTA_WITH_PEXSI}>:MPI::MPI_CXX>
+  $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>
   $<$<BOOL:${SIESTA_WITH_CHESS}>:CheSS::CheSS>
   $<$<BOOL:${SIESTA_WITH_ELSI}>:elsi::elsi>
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>

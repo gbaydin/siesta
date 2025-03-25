@@ -30,5 +30,5 @@
 	url = https://github.com/fortran-lang/test-drive.git
 [submodule "External/ELSI-project/elsi_interface"]
 	path = External/ELSI-project/elsi_interface
-	url = https://gitlab.com/garalb/elsi_interface.git
-	branch = master--subproject
+	url = https://gitlab.com/siesta-project/ecosystem/elsi_interface.git
+	branch = siesta-adaptations

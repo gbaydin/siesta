@@ -139,9 +139,9 @@
         !! distribution to another.
         integer          :: ncom
           !! Number of needed communications.
-        integer, pointer :: src(:)
+        integer, pointer :: src(:) => null()
           !! Sources of communications
-        integer, pointer :: dst(:)
+        integer, pointer :: dst(:) => null()
           !! Destination of communications
       end type meshCommType
 
@@ -188,9 +188,9 @@
           !! Total workload of mesh points in the Y direction. (size: nmy)
         integer(i8b),   pointer :: z(:)
           !! Total workload of mesh points in the Z direction. (size: nmz)
-        type(wloadBOX), pointer :: sb1
+        type(wloadBOX), pointer :: sb1 => null()
           !! Sub-box n°1
-        type(wloadBOX), pointer :: sb2
+        type(wloadBOX), pointer :: sb2 => null()
           !! Sub-box n°2
         integer,        pointer :: wload(:)
           !! Workload for each point on the mesh (size nmx*nmy*nmz)
@@ -212,9 +212,9 @@
           !! Total number of processes/nodes.
         integer(i8b)          :: gwload
           !! Total workload for this box.
-        type(recBox), pointer :: sb1
+        type(recBox), pointer :: sb1 => null()
           !! Sub-box n°1
-        type(recBox), pointer :: sb2
+        type(recBox), pointer :: sb2 => null()
           !! Sub-box n°2
       contains
         procedure :: INIT => InitRecBox
@@ -226,6 +226,40 @@
 #endif
 
       CONTAINS
+
+
+      !< Initialization of the meshDistr (global)
+      !<
+      !< Ensures that we are correctly nullifying contained data
+      subroutine init_globalmeshDistr()
+         implicit none
+
+         integer :: i, j
+         logical, save :: skip = .false.
+
+         if ( skip ) return
+         skip = .true.
+         do i= 1, maxDistr
+           nullify(meshDistr(i)%box)
+           nullify(meshDistr(i)%indexp)
+           nullify(meshDistr(i)%idop)
+           nullify(meshDistr(i)%xdop)
+           nullify(meshDistr(i)%ipa)
+         enddo
+         do i= 1, (maxDistr*(maxDistr-1))/2
+           nullify(meshCommu(i)%src)
+           nullify(meshCommu(i)%dst)
+         enddo
+         do i= 1, maxDistr
+           do j= 1, 3
+             nullify(exteCommu(i,j)%src)
+             nullify(exteCommu(i,j)%dst)
+           enddo
+         enddo
+
+         nullify( tSBuff, tRBuff, send_rq, recv_rq )
+         tBuffSize = 0
+      end subroutine
 
       !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
       !! Mesh distribution creations and initializations.            [[MINI]] !!
@@ -266,41 +300,18 @@
      &                               blocY, blocZ, nremY, nremZ,
      &                               iniY, iniZ, dimY, dimZ
       type(meshDisType),  pointer :: distr
-      logical,               save :: firstime=.true.
 !------------------------------------------------------------------------- BEGIN
       call timer( 'INITMESH', 1 )
+
+      ! Reset data if necessary
+      call init_globalmeshDistr()
 
       ! Check the number of mesh distribution
       if (oDistr.gt.maxDistr)
      &  call die( errMsg // 'oDistr.gt.maxDistr' )
 
-      ! Reset data if necessary
-      if (firstime) then
-        do ii= 1, maxDistr
-          nullify(meshDistr(ii)%box)
-          nullify(meshDistr(ii)%indexp)
-          nullify(meshDistr(ii)%idop)
-          nullify(meshDistr(ii)%xdop)
-          nullify(meshDistr(ii)%ipa)
-        enddo
-        do ii= 1, (maxDistr*(maxDistr-1))/2
-          nullify(meshCommu(ii)%src)
-          nullify(meshCommu(ii)%dst)
-        enddo
-        do ii= 1, maxDistr
-          do jj= 1, 3
-            nullify(exteCommu(ii,jj)%src)
-            nullify(exteCommu(ii,jj)%dst)
-          enddo
-        enddo
-        nullify( tSBuff, tRBuff, send_rq, recv_rq )
-        tBuffSize = 0
-        firstime = .false.
-      endif
-
       distr => meshDistr(oDistr)
       ! Allocate memory for the current distribution
-      nullify( distr%box )
       call re_alloc( distr%box, 1, 2, 1, 3, 1, Nodes,
      &               'distr%box', moduName )
 
@@ -402,13 +413,15 @@
 
       call timer( 'INITMESH_EX', 1 )
 
+      ! Reset data if necessary
+      call init_globalmeshDistr()
+
       ! Check the number of mesh distribution
       if (oDistr.gt.maxDistr)
      &  call die( errMsg // 'oDistr.gt.maxDistr' )
       distr => meshDistr(oDistr)
 
       ! Allocate memory for the current distribution
-      nullify( distr%box )
       call re_alloc( distr%box, 1, 2, 1, 3, 1, Nodes,
      &    'distr%box', moduName )
 
@@ -481,7 +494,6 @@
       enddo
 
       ! Allocate memory for asynchronous communications
-      nullify( tSBuff, tRBuff, send_rq, recv_rq )
       call re_alloc( tSBuff, 1, tBuffSize, 'tSBuff', moduName )
       call re_alloc( tRBuff, 1, tBuffSize, 'tRBuff', moduName )
       allocate( send_rq(1:maxncom) )
@@ -2420,7 +2432,7 @@
         !! Initializes a workload-partitioned box.
 
       implicit none
-      class(wloadBOX), intent(out) :: this
+      class(wloadBOX), intent(inout) :: this
         !! Current workload-partitioned box.
       integer        , intent(in)  :: box(2,3)
         !! Global box to be partitioned.
@@ -2472,8 +2484,14 @@
       call de_alloc( this%x, "x", moduName )
       call de_alloc( this%y, "y", moduName )
       call de_alloc( this%z, "z", moduName )
-      if (associated(this%sb1)) call this%sb1%FREE( )
-      if (associated(this%sb2)) call this%sb2%FREE( )
+      if (associated(this%sb1)) then
+         call this%sb1%FREE( )
+         deallocate(this%sb1)
+      end if
+      if (associated(this%sb2)) then
+         call this%sb2%FREE( )
+         deallocate(this%sb2)
+      end if
       end subroutine FreeWload
 
       subroutine SplitWload( this, rwBox, box )
@@ -2543,8 +2561,10 @@
       if (inters( this%box, box ).and.
      &    (.not. contained( this%box, box ))) then
 
-        if (.not. associated(this%sb1)) then
-
+        if ( associated(this%sb1) ) then
+          call this%sb1%CUT( box, cdir )
+          call this%sb2%CUT( box, cdir )
+        else
           ibox = this%box
           ibox(2,cdir) = box(2,cdir)
           allocate(this%sb1)
@@ -2553,10 +2573,6 @@
           ibox(2,cdir) = this%box(2,cdir)
           allocate(this%sb2)
           call this%sb2%SPLIT( this, ibox )
-        else
-
-          call this%sb1%CUT( box, cdir )
-          call this%sb2%CUT( box, cdir )
         endif
       endif
       end subroutine CutWload
@@ -2623,7 +2639,7 @@
         !! Initializes the full-domain-based recursive box.
 
       implicit none
-      class(recBox), intent(out) :: this
+      class(recBox), intent(inout) :: this
         !! Current recursive box.
       integer      , intent(in)  :: box(2,3)
         !! Full box dimensions.
@@ -2643,8 +2659,14 @@
       class(recBox), intent(inout) :: this
         !! Current recursive box.
 
-      if (associated(this%sb1)) call this%sb1%FREE( )
-      if (associated(this%sb2)) call this%sb2%FREE( )
+      if (associated(this%sb1)) then
+         call this%sb1%FREE( )
+         deallocate(this%sb1)
+      end if
+      if (associated(this%sb2)) then
+         call this%sb2%FREE( )
+         deallocate(this%sb2)
+      end if
       end subroutine FreeRecBox
 
       recursive subroutine recSplit( this, wBox, gwload )
@@ -2879,7 +2901,7 @@
         !! Source distribution
       type(meshDisType),   intent(in) :: distr2
         !! Targete distribution.
-      type(meshCommType), intent(out) :: mcomm
+      type(meshCommType), intent(inout) :: mcomm
         !! Stores the communications needed.
 
       integer           :: ii, ib, i2, onode, fac1, fac2, ncom,
@@ -2951,7 +2973,6 @@
 
 
       ! Save data in the comm structure
-      nullify( mcomm%src, mcomm%dst )
       call re_alloc( mcomm%src, 1, ncom, 'mcomm%src', moduName )
       call re_alloc( mcomm%dst, 1, ncom, 'mcomm%dst', moduName )
       mcomm%src = src(:ncom)

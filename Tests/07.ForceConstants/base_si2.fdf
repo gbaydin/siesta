@@ -8,6 +8,7 @@ NumberOfSpecies    1
 
 PAO.BasisSize SZ
 MeshCutoff    130.0 Ry
+DM.UseSaveDM  F
 
 LatticeConstant   10.2612169463  Bohr
 %block LatticeVectors

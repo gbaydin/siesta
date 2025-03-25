@@ -100,7 +100,16 @@ endfunction()
 # MPI_NPROC : number of MPI processors
 # OMP_NPROC : number of OpenMP processors
 # EXTRA_FILES : extra files to be copied in to the run directory
+#               These files may reference files from other test as they are
+#               copied in a setup step (using FIXTURES).
+#               The copying step will FIXTURES_REQUIRED the steps that
+#               this test will also require, to ensure any fixtures are runned before.
 # SERIAL : to skip MPI (regardless of other arguments)
+# FIXTURES_SETUP|REQUIRED : fixture names to assign, or require
+# TEST_* : all these are return values from this script
+#          It will enable one to act on the results of the script it self.
+# TEST_NAME (return): name of test
+# TEST_WORKING_DIRECTORY (return): working directory of test
 # This function uses these external variables:
 #  SIESTA_WITH_MPI
 #  SIESTA_WITH_OPENMP
@@ -108,8 +117,11 @@ endfunction()
 ### SUBTEST
 function(siesta_subtest)
   set(options SERIAL)
-  set(oneValueArgs NAME MPI_NPROC PSEUDO_DIR NAME_ALTER EXEC)
-  set(multiValueArgs EXTRA_FILES LABELS EXTRA_ARGS)
+  set(oneValueArgs NAME MPI_NPROC PSEUDO_DIR NAME_ALTER EXEC
+    TEST_NAME
+    TEST_WORKING_DIRECTORY)
+  set(multiValueArgs EXTRA_FILES REMOVE_FILES LABELS EXTRA_ARGS
+    FIXTURES_SETUP FIXTURES_REQUIRED FIXTURES_CLEANUP)
   cmake_parse_arguments(_stest "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
   # Check for bad arguments
@@ -225,14 +237,6 @@ function(siesta_subtest)
     DESTINATION "${CMAKE_CURRENT_BINARY_DIR}"
     )
 
-  # Copy in extra files
-  if(DEFINED _stest_EXTRA_FILES)
-    message(DEBUG "test(${_stest_NAME}) copying extra files: ${_stest_EXTRA_FILES}")
-    foreach(_extra IN LISTS _stest_EXTRA_FILES)
-      file(COPY "${_extra}" DESTINATION "${_stest_wdir}")
-    endforeach()
-  endif()
-
   # Dirty fix for transiesta test.
   if(NOT DEFINED _stest_EXEC)
     set(_stest_EXEC "${PROJECT_NAME}.siesta")
@@ -243,6 +247,25 @@ function(siesta_subtest)
   endif()
   set(_stest_FULL_NAME "${_stest_EXEC_name}-${_stest_parent_dir}-${_stest_test}")
 
+  # Copy in extra files as separate fixture commands
+  if(DEFINED _stest_EXTRA_FILES)
+    message(DEBUG "test(${_stest_NAME}) copying extra files: ${_stest_EXTRA_FILES}")
+    set(_extra_name "${_stest_FULL_NAME}-extra-files")
+    list(JOIN _stest_EXTRA_FILES " " _extra_files)
+    add_test(
+      NAME "${_extra_name}"
+      # TODO, this is not explicitly generic for Win
+      COMMAND ${CMAKE_COMMAND} -E copy ${_stest_EXTRA_FILES} "${_stest_wdir}"
+      WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    )
+    set_tests_properties("${_extra_name}"
+      PROPERTIES
+        FIXTURES_SETUP "${_extra_name}"
+        FIXTURES_REQUIRED "${_stest_FIXTURES_REQUIRED}"
+    )
+    list(APPEND _stest_FIXTURES_REQUIRED "${_extra_name}")
+  endif()
+
   # Join arguments of EXTRA_ARGS into a string
   list(JOIN _stest_EXTRA_ARGS " " EXTRA_ARGS_STR)
   add_test(
@@ -250,16 +273,32 @@ function(siesta_subtest)
     COMMAND sh -c "SIESTA_PS_PATH='${_stest_PSEUDO_DIR}' ${_stest_pre} \
         '$<TARGET_FILE:${_stest_EXEC}>' -out ${_stest_test}.out ${EXTRA_ARGS_STR} \
         ../../${_stest_NAME}.fdf ${_stest_post}"
-    WORKING_DIRECTORY "${_stest_wdir}"  )
+    WORKING_DIRECTORY "${_stest_wdir}"
+  )
 
   # Add environment variables to the test
-
   set_tests_properties("${_stest_FULL_NAME}"
     PROPERTIES
       ENVIRONMENT "${_stest_env}"
       LABELS "${_stest_LABELS}"
-      SKIP_RETURN_CODE 127)
- 
+      SKIP_RETURN_CODE 127
+  )
+  foreach(fix_name SETUP REQUIRED CLEANUP)
+    if(DEFINED _stest_FIXTURES_${fix_name})
+      set_tests_properties("${_stest_FULL_NAME}"
+        PROPERTIES
+        FIXTURES_${fix_name} "${_stest_FIXTURES_${fix_name}}"
+      )
+    endif()
+  endforeach()
+
+  if(DEFINED _stest_TEST_NAME)
+    set(${_stest_TEST_NAME} "${_stest_FULL_NAME}" PARENT_SCOPE)
+  endif()
+  if(DEFINED _stest_TEST_WORKING_DIRECTORY)
+    set(${_stest_TEST_WORKING_DIRECTORY} "${_stest_wdir}" PARENT_SCOPE)
+  endif()
+
   # Possible way to enforce dependency: FIXTURES_SETUP "${_stest_test}-dep"
   list(POP_BACK CMAKE_MESSAGE_INDENT)
 
@@ -271,6 +310,24 @@ function(siesta_subtest)
     OUTDIR "${_stest_wdir}"
     LABELS "${_stest_LABELS}"
     )
+
+  # Cleanup files after run
+  if(DEFINED _stest_REMOVE_FILES)
+    message(DEBUG "test(${_stest_NAME}) removing files: ${_stest_REMOVE_FILES}")
+    set(_rm_name "${_stest_FULL_NAME}-rm-files")
+    list(JOIN _stest_REMOVE_FILES " " _rm_files)
+    add_test(
+      NAME "${_rm_name}"
+      # TODO, this is not explicitly generic for Win
+      COMMAND ${CMAKE_COMMAND} -E rm -f ${_stest_REMOVE_FILES}
+      WORKING_DIRECTORY "${_stest_wdir}"
+    )
+    set_tests_properties("${_rm_name}"
+      PROPERTIES
+        FIXTURES_CLEANUP  "${_rm_name}"
+        FIXTURES_REQUIRED "${_stest_FIXTURES_REQUIRED} ${_stest_FULL_NAME} ${_stest_FULL_NAME}[verify]"
+    )
+  endif()
 
 endfunction()
 
@@ -296,6 +353,7 @@ add_subdirectory(16.TranSiesta)
 
 add_subdirectory(17.Wannier90)
 add_subdirectory(Dependency_Tests)
+add_subdirectory(Unit_Tests)
 
 # Pop back the test context
 list(POP_BACK CMAKE_MESSAGE_CONTEXT)

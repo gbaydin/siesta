@@ -10,32 +10,40 @@
 
 module io_sparse_m
 
-  use class_OrbitalDistribution
-  use class_Sparsity
-  use precision, only : sp, dp
+   use precision, only: dp
+
+   use class_OrbitalDistribution
+   use class_Sparsity
 #ifdef MPI
   use mpi_siesta
 #endif
 
   implicit none
 
-  private
+   private
 
-  public :: Node_Sp_gncol
-  public :: io_read_Sp
-  public :: io_write_Sp
+   public :: Node_Sp_gncol
+   public :: io_read_Sp
+   public :: io_write_Sp
 
 
-  public :: io_read_d1D, io_read_d2D
-  public :: io_write_d1D, io_write_d2D
-  public :: io_write_r1D, io_write_r2D
+   public :: io_read_d1D, io_read_d2D
+   public :: io_write_d1D, io_write_d2D
+   public :: io_write_r1D, io_write_r2D
 
-  public :: io_read
-  interface io_read
-    module procedure io_read_Sp
-    module procedure io_read_d1D
-    module procedure io_read_d2D
-  end interface io_read
+   public :: io_read
+   interface io_read
+      module procedure io_read_Sp
+      module procedure io_read_d1D
+      module procedure io_read_d2D
+   end interface io_read
+
+   public :: io_read_r
+   interface io_read_r
+      module procedure io_read_Sp
+      module procedure io_read_r1D
+      module procedure io_read_r2D
+  end interface io_read_r
 
   public :: io_write
   interface io_write
@@ -773,6 +781,179 @@ contains
 
   end subroutine io_write_Sp
 
+  subroutine io_read_r1D(iu, sp, dSp1D, tag, dit, Bcast, gncol)
+
+    use precision, only: psp => sp
+    use class_dSpData1D
+
+    ! File handle
+    integer, intent(in) :: iu
+    ! Sparsity pattern
+    type(Sparsity), intent(inout) :: sp
+    ! Data array with sparsity pattern
+    type(dSpData1D), intent(inout) :: dSp1D
+    ! The tag of the sparsity pattern
+    character(len=*), intent(in) :: tag
+    ! distribution if needed to be b-cast in a non-global
+    ! fashion
+    type(OrbitalDistribution), intent(in), optional :: dit
+    ! Bcast the values?
+    logical, intent(in), optional :: Bcast
+    integer, intent(inout), target, optional :: gncol(:)
+
+    ! Local variables for reading the values
+    type(OrbitalDistribution) :: fdit
+    real(dp), pointer :: a(:) => null()
+    integer, pointer :: lgncol(:) => null(), ncol(:)
+
+    integer :: io, lno, no, ind, lind, n_nzs, n, i, nb
+    integer :: comm, lNode
+    logical :: ldit, lBcast
+    real(psp), allocatable :: rbuf(:)
+#ifdef MPI
+    integer :: max_n, gio
+    integer :: MPIerror, BNode, MPIstatus(MPI_STATUS_SIZE)
+#endif
+
+    ! Get default parameters
+    call parallel_default_args(comm, lNode, dit, ldit, Bcast, lBcast)
+
+    call attach(sp,nrows=lno,nrows_g=no, n_col=ncol,nnzs=n_nzs)
+
+    if ( ldit ) then
+      call newdSpData1D(sp,dit,dSp1D,name=trim(tag))
+
+#ifdef MPI
+      if ( present(gncol) ) then
+        lgncol => gncol
+      else
+        allocate(lgncol(no))
+        lgncol(1) = -1
+      end if
+      if ( lgncol(1) < 0 ) then
+        call Node_Sp_gncol(0, sp, dit, no, lgncol)
+      end if
+#else
+      call die('Error in distribution, io_read_r1D')
+#endif
+
+    else
+
+      ! Create the Fake distribution
+#ifdef MPI
+      call newDistribution(no, MPI_Comm_Self, fdit, name='Fake dist')
+#else
+      call newDistribution(no, -1, fdit, name='Fake dist')
+#endif
+      call newdSpData1D(sp, fdit, dSp1D, name=trim(tag))
+      ! Clean up the distribution again
+      call delete(fdit)
+
+    end if
+
+    ! retrieve data placement
+    a => val(dSp1D)
+
+    ! Only read distributed if we are not b-casting
+    if ( ldit ) then
+#ifdef MPI
+
+      max_n = max_consecutive_sum(dit,no,lgncol)
+      nb = count_blocks(dit,no)
+
+      ! Allocate the read and recv buffer
+      ! This has to be duplicated.
+      ! We could have done this only for the IO-node
+      ! but that would require another buffer for the double
+      ! precision array which would then be sent.
+      ! In this way we reduce communication by a factor 2 (single vs. double)
+      allocate(rbuf(max_n*nb))
+
+      ! Loop size
+      gio = 1
+      ind = 0
+      do while ( gio <= no )
+
+        BNode = node_handling_element(dit,gio)
+
+        ! Get number of consecutive orbitals
+        n = count_consecutive(dit,no,gio)
+
+        if ( BNode == lNode ) then
+
+          io = index_global_to_local(dit,gio,lNode)
+
+          if ( lNode == 0 ) then
+
+            do i = io , io - 1 + n
+              read(iu) rbuf(1:ncol(i))
+              a(ind+1:ind+ncol(i)) = real(rbuf(1:ncol(i)), dp)
+              ind = ind + ncol(i)
+            end do
+
+          else
+
+            call MPI_Recv(rbuf(1), size(rbuf), MPI_Real, &
+                0, gio, comm, MPIstatus, MPIerror)
+
+            ! Copy over
+            lind = 0
+            do i = io , io - 1 + n
+              a(ind+1:ind+ncol(i)) = real(rbuf(lind+1:lind+ncol(i)), dp)
+              lind = lind + ncol(i)
+              ind = ind + ncol(i)
+            end do
+
+          end if
+
+        else if ( lNode == 0 ) then
+
+          i = 0
+          do io = gio , gio - 1 + n
+            read(iu) rbuf(i+1:i+lgncol(io))
+            i = i + lgncol(io)
+          end do
+
+          call MPI_Send(rbuf(1), i, MPI_Real, &
+              BNode, gio, comm, MPIerror)
+
+        end if
+
+        gio = gio + n
+
+      end do
+
+      if ( .not. present(gncol) ) deallocate(lgncol)
+#else
+      call die('Error in distribution for, io_read_r1D')
+#endif
+    else if ( lNode == 0 ) then
+
+      allocate(rbuf(maxval(ncol)))
+
+      ind = 0
+      do io = 1 , no
+        read(iu) rbuf(1:ncol(io))
+        a(ind+1:ind+ncol(io)) = real(rbuf(1:ncol(io)), dp)
+        ind = ind + ncol(io)
+      end do
+
+    end if
+
+    deallocate(rbuf)
+
+#ifdef MPI
+    if ( lBcast ) then
+
+      call MPI_Bcast(a(1), n_nzs, MPI_Double_Precision, &
+          0, comm, MPIError)
+
+    end if
+#endif
+
+  end subroutine io_read_r1D
+
+
   subroutine io_read_d1D(iu, sp, dSp1D, tag, dit, Bcast, gncol)
 
     use class_dSpData1D
@@ -1205,6 +1386,284 @@ contains
     end if
 
   end subroutine io_write_r1D
+
+  subroutine io_read_r2D(iu, sp, dSp2D, dim2, tag, &
+      sparsity_dim, dit, Bcast, gncol)
+
+    use precision, only: psp => sp
+    use class_dSpData2D
+
+    ! File handle
+    integer, intent(in) :: iu
+    ! Sparsity pattern
+    type(Sparsity), intent(inout) :: sp
+    ! Data array with sparsity pattern
+    type(dSpData2D), intent(inout) :: dSp2D
+    ! The non-sparse dimension
+    integer, intent(in) :: dim2
+    ! The tag of the sparsity pattern
+    character(len=*), intent(in) :: tag
+    ! This denotes the sparsity dimension (either 1 or 2) 1=default
+    integer, intent(in), optional :: sparsity_dim
+    ! distribution if needed to be b-cast in a non-global
+    ! fashion
+    type(OrbitalDistribution), intent(in), optional :: dit
+    ! Bcast the values?
+    logical, intent(in), optional :: Bcast
+    integer, intent(inout), target, optional :: gncol(:)
+
+    ! Local variables for reading the values
+    type(OrbitalDistribution) :: fdit
+    real(dp), pointer :: a(:,:) => null()
+    integer, pointer :: lgncol(:) => null(), ncol(:)
+
+    integer :: lno, no, n_nzs, sp_dim
+    integer :: lNode, comm
+    logical :: ldit, lBcast
+#ifdef MPI
+    integer :: MPIerror, MPIstatus(MPI_STATUS_SIZE)
+#endif
+
+    ! Get default parameters
+    call parallel_default_args(comm, lNode, dit, ldit, Bcast, lBcast)
+
+    sp_dim = 1
+    if ( present(sparsity_dim) ) sp_dim = sparsity_dim
+
+    call attach(sp,nrows=lno, nrows_g=no, n_col=ncol,nnzs=n_nzs)
+
+    if ( ldit ) then
+      call newdSpData2D(sp,dim2,dit,dSp2D,name=trim(tag), &
+          sparsity_dim=sp_dim)
+
+#ifdef MPI
+      if ( present(gncol) ) then
+        lgncol => gncol
+      else
+        allocate(lgncol(no))
+        lgncol(1) = -1
+      end if
+      if ( lgncol(1) < 0 ) then
+        call Node_Sp_gncol(0, sp, dit, no, lgncol)
+      end if
+#else
+      call die('Error in distribution, io_read_d2D')
+#endif
+
+    else
+      ! Create the Fake distribution
+#ifdef MPI
+      call newDistribution(no, MPI_Comm_Self, fdit, name='Fake dist')
+#else
+      call newDistribution(no, -1, fdit, name='Fake dist')
+#endif
+      call newdSpData2D(sp,dim2,fdit,dSp2D,name=trim(tag), &
+          sparsity_dim=sp_dim)
+      call delete(fdit)
+    end if
+
+    a => val(dSp2D)
+
+    if ( sp_dim == 1 ) then
+      call read_sp_dim1()
+    else
+      call read_sp_dim2()
+    end if
+
+    ! If a distribution is present, then do something
+#ifdef MPI
+    if ( lBcast ) then
+
+      call MPI_Bcast(a(1,1), dim2*n_nzs, MPI_Double_Precision, &
+          0, comm, MPIError)
+
+    end if
+#endif
+
+  contains
+
+    subroutine read_sp_dim1()
+      integer :: io, ind, lind, n, i, nb, s
+      real(psp), allocatable :: rbuf(:)
+#ifdef MPI
+      integer :: gio, max_n
+      integer :: BNode
+#endif
+
+      if ( ldit ) then
+#ifdef MPI
+
+        max_n = max_consecutive_sum(dit,no,lgncol)
+        nb = count_blocks(dit,no)
+
+        ! Allocate the read and recv buffer
+        ! This has to be duplicated.
+        ! We could have done this only for the IO-node
+        ! but that would require another buffer for the double
+        ! precision array which would then be sent.
+        ! In this way we reduce communication by a factor 2 (single vs. double)
+        allocate(rbuf(max_n*nb))
+
+        do s = 1 , dim2
+
+          gio = 1
+          ind = 0
+          do while ( gio <= no )
+
+            BNode = node_handling_element(dit,gio)
+
+            ! Get number of consecutive orbitals
+            n = count_consecutive(dit,no,gio)
+
+            if ( BNode == lNode ) then
+
+              io = index_global_to_local(dit,gio,lNode)
+
+              if ( lNode == 0 ) then
+                do i = io , io - 1 + n
+                  read(iu) rbuf(1:ncol(i))
+                  a(ind+1:ind+ncol(i),s) = real(rbuf(1:ncol(i)), dp)
+                  ind = ind + ncol(i)
+                end do
+              else
+                call MPI_Recv(a(ind+1,s), size(rbuf), MPI_Double_Precision, &
+                    0, gio, comm, MPIstatus, MPIerror)
+
+                ! Copy over
+                lind = 0
+                do i = io , io - 1 + n
+                  a(ind+1:ind+ncol(i),s) = real(rbuf(lind+1:lind+ncol(i)), dp)
+                  lind = lind + ncol(i)
+                  ind = ind + ncol(i)
+                end do
+              end if
+            else if ( lNode == 0 ) then
+              i = 0
+              do io = gio , gio - 1 + n
+                read(iu) rbuf(i+1:i+lgncol(io))
+                i = i + lgncol(io)
+              end do
+              call MPI_Send(rbuf(1), i, MPI_Real, &
+                  BNode, gio, comm, MPIerror)
+            end if
+            gio = gio + n
+          end do
+
+        end do
+
+        if ( .not. present(gncol) ) deallocate(lgncol)
+
+#else
+        call die('Error in distribution for, io_read_r2D[sp=1]')
+#endif
+      else if ( lNode == 0 ) then
+
+        allocate(rbuf(maxval(ncol)))
+
+        do s = 1 , dim2
+          ind = 0
+          do io = 1 , no
+            read(iu) rbuf(1:ncol(io))
+            a(ind+1:ind+ncol(io),s) = real(rbuf(1:ncol(io)), dp)
+            ind = ind + ncol(io)
+          end do
+        end do
+
+      end if
+
+      deallocate(rbuf)
+
+    end subroutine read_sp_dim1
+
+    subroutine read_sp_dim2()
+      integer :: io, ind, lind, n, i, nb
+      real(psp), allocatable :: rbuf(:,:)
+#ifdef MPI
+      integer :: gio, max_n
+      integer :: BNode
+#endif
+
+      if ( ldit ) then
+#ifdef MPI
+
+        max_n = max_consecutive_sum(dit,no,lgncol)
+        nb = count_blocks(dit,no)
+
+        ! Allocate the read and recv buffer
+        ! This has to be duplicated.
+        ! We could have done this only for the IO-node
+        ! but that would require another buffer for the double
+        ! precision array which would then be sent.
+        ! In this way we reduce communication by a factor 2 (single vs. double)
+        allocate(rbuf(dim2,max_n*nb))
+
+        ! Read sparse blocks and distribute
+        gio = 1
+        ind = 0
+        do while ( gio <= no )
+
+          BNode = node_handling_element(dit,gio)
+
+          ! Get number of consecutive orbitals
+          n = count_consecutive(dit,no,gio)
+
+          if ( BNode == lNode ) then
+
+            io = index_global_to_local(dit,gio,lNode)
+
+            if ( lNode == 0 ) then
+              do i = io , io - 1 + n
+                read(iu) rbuf(:,1:ncol(i))
+                a(1:dim2,ind+1:ind+ncol(i)) = real(rbuf(:,1:ncol(i)), dp)
+                ind = ind + ncol(i)
+              end do
+            else
+
+              call MPI_Recv(rbuf(1,1), size(rbuf), MPI_Real, &
+                  0, gio, comm, MPIstatus, MPIerror)
+              lind = 0
+              do i = io , io - 1 + n
+                a(:,ind+1:ind+ncol(i)) = real(rbuf(:,lind+1:lind+ncol(i)), dp)
+                lind = lind + ncol(i)
+                ind = ind + ncol(i)
+              end do
+            end if
+          else if ( lNode == 0 ) then
+            i = 0
+            do io = gio , gio - 1 + n
+              read(iu) rbuf(:,i+1:i+lgncol(io))
+              i = i + lgncol(io)
+            end do
+            call MPI_Send(rbuf(1,1), i*dim2, MPI_Real, &
+                BNode, gio, comm, MPIerror)
+          end if
+          gio = gio + n
+        end do
+
+        if ( .not. present(gncol) ) deallocate(lgncol)
+
+#else
+        call die('Error in distribution for, io_read_r2D[sp=2]')
+#endif
+      else if ( lNode == 0 ) then
+
+        allocate(rbuf(dim2,maxval(ncol)))
+
+        ind = 0
+        do io = 1 , no
+          read(iu) rbuf(:,1:ncol(io))
+          a(1:dim2,ind+1:ind+ncol(io)) = real(rbuf(:,1:ncol(io)), dp)
+          ind = ind + ncol(io)
+        end do
+
+      end if
+
+      deallocate(rbuf)
+
+    end subroutine read_sp_dim2
+
+  end subroutine io_read_r2D
+
 
   subroutine io_read_d2D(iu, sp, dSp2D, dim2, tag, &
       sparsity_dim, dit, Bcast, gncol)
