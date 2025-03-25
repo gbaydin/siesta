@@ -807,12 +807,14 @@ contains
     integer, pointer :: lgncol(:) => null(), ncol(:)
 
     integer :: io, lno, no, ind, lind, n_nzs, n, i, nb
-    integer :: comm, lNode
+    MPI_COMM_TYPE :: comm
+    integer :: Node, lNode
     logical :: ldit, lBcast
     real(psp), allocatable :: rbuf(:)
 #ifdef MPI
     integer :: max_n, gio
-    integer :: MPIerror, BNode, MPIstatus(MPI_STATUS_SIZE)
+    integer :: MPIerror, BNode
+    MPI_STATUS_TYPE :: MPIstatus
 #endif
 
     ! Get default parameters
@@ -1418,10 +1420,12 @@ contains
     integer, pointer :: lgncol(:) => null(), ncol(:)
 
     integer :: lno, no, n_nzs, sp_dim
-    integer :: lNode, comm
+    integer :: lNode
+    MPI_COMM_TYPE :: comm
     logical :: ldit, lBcast
 #ifdef MPI
-    integer :: MPIerror, MPIstatus(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    MPI_STATUS_TYPE :: MPIstatus
 #endif
 
     ! Get default parameters
