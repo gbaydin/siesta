@@ -1,4 +1,28 @@
-if (NOT SIESTA_WITH_NO_MPI_INTERFACES)
+#
+# When to use the legacy interfaces:
+#
+#    When mpi_f08 is not available or wanted and
+#    the compiler is able to process them. If it is not
+#    (e.g. some versions of nvhpc), SIESTA_WITH_MPI_EMPTY_INTERFACES
+#    should be defined.
+#
+#
+set(SIESTA_USES_MPI_LEGACY_INTERFACES
+      (NOT SIESTA_WITH_MPI_F08_INTERFACES)
+       AND
+      (NOT SIESTA_WITH_MPI_EMPTY_INTERFACES)
+   )
+   
+if (NOT SIESTA_USES_MPI_LEGACY_INTERFACES)
+
+  siesta_add_library(${PROJECT_NAME}.mpi
+    NO_LINKER_FLAGS
+    OBJECT
+    mpi_siesta.F90
+  )
+  
+else()
+
   siesta_add_library(${PROJECT_NAME}.mpi
     NO_LINKER_FLAGS
     OBJECT
@@ -10,43 +34,37 @@ if (NOT SIESTA_WITH_NO_MPI_INTERFACES)
     Interfaces_integer.f90
     Interfaces.f90
   )
-else()
-  siesta_add_library(${PROJECT_NAME}.mpi
-    NO_LINKER_FLAGS
-    OBJECT
-    mpi_siesta.F90
-  )
-endif()
+  # We need to find "Interfaces.f90", which is generated in the build
+  #("binary") directory, so we need to add this directory to the list
 
-# We need to find "Interfaces.f90", which is generated in the build
-#("binary") directory, so we need to add this directory to the list
-# The following line will work also, but it is better practice to have
-# target-specific settings
-###set(CMAKE_INCLUDE_CURRENT_DIR ON)
-target_include_directories(${PROJECT_NAME}.mpi PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+  target_include_directories(${PROJECT_NAME}.mpi PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+
+endif()
 
 target_compile_definitions(
   ${PROJECT_NAME}.mpi
   PUBLIC
   "$<$<BOOL:${SIESTA_WITH_GRID_SP}>:GRID_SP>"
-  "$<$<BOOL:${SIESTA_WITH_NO_MPI_INTERFACES}>:NO_MPI_INTERFACES>"
+  "$<$<BOOL:${SIESTA_WITH_MPI_F08_INTERFACES}>:MPI_F08_INTERFACES>"
+  "$<$<BOOL:${SIESTA_WITH_MPI_EMPTY_INTERFACES}>:MPI_EMPTY_INTERFACES>"
 )
 
 target_link_libraries(${PROJECT_NAME}.mpi PUBLIC MPI::MPI_Fortran)
+
 # So that clients of ${PROJECT_NAME}.mpi can find its modules:
 target_include_directories(${PROJECT_NAME}.mpi INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
 
 
-if (NOT SIESTA_WITH_NO_MPI_INTERFACES)
-# Handling of interface-generation script
-# These generation scripts do not work with the suffix for the executables
-siesta_suffix(
-  NEW ""
-  VARIABLES EXECUTABLE)
+if (SIESTA_USES_MPI_LEGACY_INTERFACES)
+  # Handling of interface-generation script
+  # These generation scripts do not work with the suffix for the executables
+  siesta_suffix(
+    NEW ""
+    VARIABLES EXECUTABLE)
 
 
-# Create integer kinds and interfaces
-siesta_add_executable(${PROJECT_NAME}.mpi_int_explorer
+  # Create integer kinds and interfaces
+  siesta_add_executable(${PROJECT_NAME}.mpi_int_explorer
   # Do not default to build this one, it is only
   # a temporary build dependency
   EXCLUDE_FROM_ALL
@@ -54,8 +72,8 @@ siesta_add_executable(${PROJECT_NAME}.mpi_int_explorer
   )
 
 
-list(JOIN SIESTA_INTEGER_KINDS " " SIESTA_INTEGER_KINDS_STR)
-add_custom_command(
+  list(JOIN SIESTA_INTEGER_KINDS " " SIESTA_INTEGER_KINDS_STR)
+  add_custom_command(
   OUTPUT Interfaces_integer.f90
   # Dependency targets
   DEPENDS ${PROJECT_NAME}.mpi_int_explorer
@@ -65,14 +83,14 @@ add_custom_command(
   )
 
 
-# Create real kinds and interfaces
-siesta_add_executable(${PROJECT_NAME}.mpi_kind_explorer
+  # Create real kinds and interfaces
+  siesta_add_executable(${PROJECT_NAME}.mpi_kind_explorer
   EXCLUDE_FROM_ALL
   kind_explorer.f90
   )
 
-list(JOIN SIESTA_REAL_KINDS " " SIESTA_REAL_KINDS_STR)
-add_custom_command(
+  list(JOIN SIESTA_REAL_KINDS " " SIESTA_REAL_KINDS_STR)
+  add_custom_command(
   OUTPUT Interfaces.f90
   DEPENDS ${PROJECT_NAME}.mpi_kind_explorer
   COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/generate_real.sh" ${SIESTA_REAL_KINDS_STR}
@@ -80,8 +98,8 @@ add_custom_command(
   COMMENT "Creating MPI interfaces and modules for real, character and logical"
   )
 
-# Restore the old suffix before using this one.
-siesta_suffix(
+  # Restore the old suffix before using this one.
+  siesta_suffix(
   POP
   VARIABLES EXECUTABLE
   )

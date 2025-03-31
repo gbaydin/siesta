@@ -1,5 +1,5 @@
 ! ---
-! Copyright (C) 1996-2016	The SIESTA group
+! Copyright (C) 1996-2025	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
 !  or http://www.gnu.org/copyleft/gpl.txt .
@@ -16,7 +16,23 @@ MODULE MPI_SIESTA
 !    inside the code.
 !  - Time-profiling of a few key MPI routines
 !
-#ifndef NO_MPI_INTERFACES
+#if defined(MPI_F08_INTERFACES) || defined(MPI_EMPTY_INTERFACES)
+
+#undef MPI_LEGACY_INTERFACES
+
+#ifdef MPI_EMPTY_INTERFACES
+  use mpi, true_MPI_Comm_World => MPI_Comm_World
+#else
+  use mpi_f08, true_MPI_Comm_World => MPI_Comm_World
+#endif
+
+#else   /* LEGACY MPI INTERFACES */
+
+#define MPI_LEGACY_INTERFACES
+
+#endif
+
+#ifdef MPI_LEGACY_INTERFACES
 !
 ! This is an interface to supplant some MPI routines called by siesta,
 ! in order to time-profile them. J.M.Soler. May.2009
@@ -32,11 +48,7 @@ MODULE MPI_SIESTA
     trueMPI_WAITALL    => MPI_WAITALL,    &
     true_MPI_Comm_World => MPI_Comm_World      ! Note
 
-#else /* NO_MPI_INTERFACES */
-! Removed interfaces and timing versions of the MPI routines.
-  !  USE MPI__INCLUDE, true_MPI_Comm_World => MPI_Comm_World
-  use mpi_f08, true_MPI_Comm_World => MPI_Comm_World
-#endif /* NO_MPI_INTERFACES */
+#endif /* MPI_LEGACY_INTERFACES */
 
   ! The reason to define true_MPI_Comm_World as a pointer to the
   ! (inmutable) MPI_Comm_World parameter in the MPI module is to keep
@@ -102,7 +114,8 @@ MODULE MPI_SIESTA
   procedure(timer_mpi_interf), pointer :: timer_mpi => dummy_timer_mpi
   public :: set_mpi_timer_handler
 
-#ifndef NO_MPI_INTERFACES
+#ifdef MPI_LEGACY_INTERFACES
+  
   PUBLIC :: MPI_BARRIER
   INTERFACE MPI_BARRIER
     MODULE PROCEDURE myMPI_BARRIER
@@ -158,7 +171,7 @@ CONTAINS
     ! do nothing
   end subroutine dummy_timer_mpi
 
-#ifndef NO_MPI_INTERFACES
+#ifdef MPI_LEGACY_INTERFACES
   SUBROUTINE myMPI_BARRIER(COMM, IERROR) 
     INTEGER, INTENT(IN)  :: COMM
     INTEGER, INTENT(OUT) :: IERROR 
@@ -244,7 +257,7 @@ CONTAINS
     call timer_mpi('MPI_WAITALL',2)
   END SUBROUTINE myMPI_WAITALL
           
-#endif /* ! NO_MPI_INTERFACES */
+#endif /* ! MPI_LEGACY_INTERFACES */
 END MODULE MPI_SIESTA
 
 !

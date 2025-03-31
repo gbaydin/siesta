@@ -17,16 +17,8 @@ program protoNEB
   use fsiesta, only: siesta_quit   ! Finish siesta process
   use fsiesta, only: siesta_units  ! Set physical units
 #ifdef MPI
-  use mpi_interfaces, only: MPI_AllReduce
-  use mpi_interfaces, only: MPI_Bcast
-  use mpi_interfaces, only: MPI_Comm_World
-  use mpi_interfaces, only: MPI_Comm_Rank
-  use mpi_interfaces, only: MPI_Comm_Size
-  use mpi_interfaces, only: MPI_Comm_Split
-  use mpi_interfaces, only: MPI_Double_Precision
-  use mpi_interfaces, only: MPI_Finalize
-  use mpi_interfaces, only: MPI_Init
-  use mpi_interfaces, only: MPI_Min
+#include "mpi_macros.f"
+  use mpi_siesta
 #endif
 
   implicit none
@@ -36,7 +28,8 @@ program protoNEB
   integer,parameter:: na = 4             ! number of atoms
   integer,parameter:: np = 3             ! number of points (nudges)
   integer:: ia, ih, ip, ix, maxLen, MPIerror, myNode, myPoint, &
-            mySiestaComm, mySiestaNode, nNodes, nSiestaNodes, numLen
+            mySiestaNode, nNodes, nSiestaNodes, numLen
+  MPI_COMM_TYPE :: mySiestaComm
   real(dp):: cell(3,3), cellSize, energy(np), fa(3,na,np), &
              phi, pi, rNH, theta, thetaMax, thetaMin, xa(3,na,np)
   real(dp):: recvBuff(3*na*np), sendBuff(3*na*np)

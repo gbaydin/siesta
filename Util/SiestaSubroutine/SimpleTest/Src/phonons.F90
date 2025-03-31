@@ -14,11 +14,8 @@ program phonons
 ! together with siesta.
 ! A. Garcia (2011)
 
-#ifdef NO_MPI_INTERFACES
-  use mpi_f08
-#else
-  use mpi
-#endif
+  use mpi_siesta
+
   use fsiesta
   use sys, only: die
 

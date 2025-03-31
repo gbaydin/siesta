@@ -310,17 +310,25 @@ if(SIESTA_WITH_MPI)
 
   if(MPI_Fortran_HAVE_F08_MODULE)
     message(STATUS "MPI Fortran 2008 module (mpi_f08) is available.")
-    if (NOT DEFINED SIESTA_WITH_NO_MPI_INTERFACES)
+    if (NOT DEFINED SIESTA_WITH_MPI_F08_INTERFACES)
       message(STATUS "Activating use of mpi_f08 module")
-      set(SIESTA_WITH_NO_MPI_INTERFACES TRUE CACHE BOOL  "Use mpi_f08 module")
+      set(SIESTA_WITH_MPI_F08_INTERFACES TRUE CACHE BOOL  "Use mpi_f08 module")
     endif()
   else()
     message(STATUS "MPI Fortran 2008 module (mpi_f08) is NOT available.")
-    if (SIESTA_WITH_NO_MPI_INTERFACES)
+    if (SIESTA_WITH_MPI_F08_INTERFACES)
       message(WARNING "Falling back to legacy MPI interfaces")
-      set(SIESTA_WITH_NO_MPI_INTERFACES FALSE CACHE BOOL  "Do not use mpi_f08 module")
     endif()
+    set(SIESTA_WITH_MPI_F08_INTERFACES FALSE CACHE BOOL  "Use mpi_f08 module" FORCE)
   endif()
+
+  # This will override all interfaces. It might be needed if a compiler
+  # cannot process the legacy interfaces and does not have the f08 ones
+  if (SIESTA_WITH_MPI_EMPTY_INTERFACES)
+    message(STATUS "Not using any MPI interfaces")
+    set(SIESTA_WITH_MPI_F08_INTERFACES FALSE CACHE BOOL  "Use mpi_f08 module" FORCE)
+  endif()
+  
 endif()
 
 # Handle external dependencies
