@@ -441,7 +441,7 @@ end subroutine siesta_units
 subroutine siesta_forces( label, na, xa, cell, energy, fa, stress )
 #ifdef MPI
   use posix_calls, only: chdir
-  use mpi_siesta,  only: MPI_Comm_Rank
+  use mpi_siesta,  only: MPI_Comm_Rank, MPI_Bcast
 #endif
   implicit none
   character(len=*),   intent(in) :: label
