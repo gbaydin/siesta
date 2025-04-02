@@ -24,13 +24,14 @@
 !
 ! Interfaces of public procedures:
 !
-!   subroutine siesta_launch( label, nnodes, mpi_comm, launcher, localhost )
+!   subroutine siesta_launch( label, nnodes, mpi_comm_int, launcher, localhost )
 !     character(len=*),intent(in) :: label    : Name of siesta process
 !                                               (prefix of its .fdf file)
 !     integer,optional,intent(in) :: nnodes   : Number of MPI processes
 !                                               reserved for each siesta process
-!     integer,optional,intent(in) :: mpi_comm : MPI communicator defined by the
+!     integer,optional,intent(in) :: mpi_comm_int : MPI communicator defined by the
 !                                               calling program for siesta use
+!                                               (Integer for portability)
 !     character(len=*),optional,intent(in):: launcher (not used in this version)
 !     logical,optional,intent(in) :: localhost : will siesta run at localhost?
 !                                                (not used in this version)
@@ -79,9 +80,9 @@
 !     siestaNodes MPI processes. All will read the same file singleLabel.fdf
 !     The MPI processes of any given siesta process have conscutive ranks
 !     so that siestaNode = int(MPInode/siestaNodes)
-!   - call siesta_launch(singleLabel,mpi_comm=siestaComm) => the same as 
+!   - call siesta_launch(singleLabel,mpi_comm_int=siestaComm) => the same as 
 !     previous one, but with more control and flexibility in distributing 
-!     MPI processes among siesta processes (notice: 'mpi_comm=' is mandatory)
+!     MPI processes among siesta processes (notice: 'mpi_comm_int=' is mandatory)
 ! - Using nnodes/mpi_comm AND different labels is possible but care must be
 !   paid to their consistency, i.e. different labels cannot occur within the
 !   same siesta process.
@@ -132,7 +133,8 @@
 !   ! Or equivalently (but not simultaneously)
 !     myNudge = myNode / nNudges
 !     call MPI_Comm_Split( MPI_Comm_World, myNudge, 0, MPI_Comm_Siesta, error )
-!     call siesta_launch( label, mpi_comm=MPI_Comm_Siesta )
+!     call siesta_launch( label, mpi_comm_int=MPI_Comm_Siesta )
+!       !! mpi_f08 form:  call siesta_launch( label, mpi_comm_int=MPI_Comm_Siesta%mpi_val )
 !   call siesta_units( 'bohr', 'Ryd' )
 !   do iStep = relaxSteps
 !     ... find my nudge's new geometry
@@ -159,7 +161,7 @@
 !   different images do not overlap. In this case the stress returned
 !   has no physical meaning.
 ! - The following events result in a stopping error message:
-!   - mpi_comm is not a valid MPI communicator
+!   - mpi_comm_int is not a valid MPI communicator value
 !   - two MPI processes in the same siesta process have a different label
 !   - two different labels are used in any calls within the same MPI process
 !   - siesta_launch is called twice
@@ -203,7 +205,7 @@ MODULE fsiesta
   use mpi_siesta, only: MPI_Character         ! Character data type
   use mpi_siesta, only: MPI_Double_Precision  ! Real double precision type
   use mpi_siesta, only: MPI_Max               ! Maximum-option switch
-  USE_MPI_ONLY_COMM
+  USE_MPI_ONLY_COMM                           ! Declaration for comm type
 #endif
 
   implicit none
@@ -241,7 +243,7 @@ CONTAINS
 
 !---------------------------------------------------
 
-subroutine siesta_launch( label, nNodes, comm, launcher, localhost )
+subroutine siesta_launch( label, nNodes, comm_int, launcher, localhost )
 #ifdef MPI
   use posix_calls, only: system
   use mpi_siesta, only: MPI_Initialized, MPI_Init, MPI_Comm_Size
@@ -251,7 +253,8 @@ subroutine siesta_launch( label, nNodes, comm, launcher, localhost )
   implicit none
   character(len=*),  intent(in) :: label    ! Name of the siesta process
   integer, optional, intent(in) :: nNodes   ! Number of MPI processes to be used
-  MPI_COMM_TYPE, optional, intent(in) :: comm ! MPI communicator to be used
+  integer, optional, intent(in) :: comm_int ! MPI communicator to be used
+                                            ! (Integer for portability)
   character(len=*),optional,intent(in):: launcher  ! Not used in this version
   logical,         optional,intent(in):: localhost ! Not used in this version
 
@@ -261,6 +264,7 @@ subroutine siesta_launch( label, nNodes, comm, launcher, localhost )
             myColor, myLenLabel, myNode, mySiestaNode, &
             nColors, siestaNodes, totNodes
   integer,  allocatable:: color(:)
+  MPI_COMM_TYPE :: comm
   character(len=maxLenLabel):: rootLabel
   character(len=maxLenLabel),allocatable:: colorLabel(:), nodeLabel(:)
 #endif
@@ -302,8 +306,10 @@ subroutine siesta_launch( label, nNodes, comm, launcher, localhost )
     call die('siesta_launch: ERROR: parameter maxLenLabel too small')
 
 ! Start parallel siesta process
-  if (present(comm)) then                   ! Use input MPI communicator
+  if (present(comm_int)) then                   ! Use input MPI communicator
 
+    ! Assign the input value to the communicator
+    MPI_COMM_ID(comm) = comm_int
     ! Check that comm is a valid MPI communicator
     call MPI_Comm_Size( comm, siestaNodes, error )
     if (error/=0) &
@@ -429,6 +435,7 @@ subroutine siesta_forces( label, na, xa, cell, energy, fa, stress )
 #endif
 
 ! Launch siesta, if not yet done
+  ! (This should actually error out)
   if (.not.siesta_launched) call siesta_launch( label )
 
 ! Check label
