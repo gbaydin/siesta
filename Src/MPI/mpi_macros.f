@@ -1,4 +1,4 @@
-#if defined(MPI_F08_INTERFACES)
+#if defined(MPI_INTERFACE_F08)
 #define MPI_COMM_TYPE           TYPE(MPI_Comm)
 #define MPI_REQUEST_TYPE        TYPE(MPI_Request)
 #define MPI_STATUS_TYPE         TYPE(MPI_Status)

@@ -16,23 +16,16 @@ MODULE MPI_SIESTA
 !    inside the code.
 !  - Time-profiling of a few key MPI routines
 !
-#if defined(MPI_F08_INTERFACES) || defined(MPI_EMPTY_INTERFACES)
 
-#undef MPI_LEGACY_INTERFACES
-
-#ifdef MPI_EMPTY_INTERFACES
-  use mpi, true_MPI_Comm_World => MPI_Comm_World
-#else
+#if defined(MPI_INTERFACE_F08)
   use mpi_f08, true_MPI_Comm_World => MPI_Comm_World
 #endif
-
-#else   /* LEGACY MPI INTERFACES */
-
-#define MPI_LEGACY_INTERFACES
-
+#if defined(MPI_INTERFACE_NONE)
+  use mpi, true_MPI_Comm_World => MPI_Comm_World
 #endif
 
-#ifdef MPI_LEGACY_INTERFACES
+
+#ifdef MPI_INTERFACE_LEGACY
 !
 ! This is an interface to supplant some MPI routines called by siesta,
 ! in order to time-profile them. J.M.Soler. May.2009
@@ -48,7 +41,7 @@ MODULE MPI_SIESTA
     trueMPI_WAITALL    => MPI_WAITALL,    &
     true_MPI_Comm_World => MPI_Comm_World      ! Note
 
-#endif /* MPI_LEGACY_INTERFACES */
+#endif /* MPI_INTERFACE_LEGACY */
 
   ! The reason to define true_MPI_Comm_World as a pointer to the
   ! (inmutable) MPI_Comm_World parameter in the MPI module is to keep
@@ -114,7 +107,7 @@ MODULE MPI_SIESTA
   procedure(timer_mpi_interf), pointer :: timer_mpi => dummy_timer_mpi
   public :: set_mpi_timer_handler
 
-#ifdef MPI_LEGACY_INTERFACES
+#ifdef MPI_INTERFACE_LEGACY
   
   PUBLIC :: MPI_BARRIER
   INTERFACE MPI_BARRIER
@@ -171,7 +164,7 @@ CONTAINS
     ! do nothing
   end subroutine dummy_timer_mpi
 
-#ifdef MPI_LEGACY_INTERFACES
+#ifdef MPI_INTERFACE_LEGACY
   SUBROUTINE myMPI_BARRIER(COMM, IERROR) 
     INTEGER, INTENT(IN)  :: COMM
     INTEGER, INTENT(OUT) :: IERROR 
@@ -257,7 +250,7 @@ CONTAINS
     call timer_mpi('MPI_WAITALL',2)
   END SUBROUTINE myMPI_WAITALL
           
-#endif /* ! MPI_LEGACY_INTERFACES */
+#endif /* ! MPI_INTERFACE_LEGACY */
 END MODULE MPI_SIESTA
 
 !
