@@ -163,11 +163,11 @@ implemented in Src/MPI will be used. Full user control can be achieved
 with the variable
 
 ```
-SIESTA_WITH_MPI_INTERFACES [mpi_f08|legacy|none]
+SIESTA_WITH_MPI_INTERFACES [f08|legacy|none]
 ```
 
 The `none` value must be set if the compiler/MPI library combination
-cannot use the mpi_f08 interfaces nor the legacy interfaces.
+cannot use the f08 interfaces nor the legacy interfaces.
 
 #### ScaLAPACK (required for MPI support)
 

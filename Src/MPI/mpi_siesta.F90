@@ -17,10 +17,10 @@ MODULE MPI_SIESTA
 !  - Time-profiling of a few key MPI routines
 !
 
-#if defined(MPI_INTERFACE_F08)
+#ifdef MPI_INTERFACE_F08
   use mpi_f08, true_MPI_Comm_World => MPI_Comm_World
 #endif
-#if defined(MPI_INTERFACE_NONE)
+#ifdef MPI_INTERFACE_NONE
   use mpi, true_MPI_Comm_World => MPI_Comm_World
 #endif
 
