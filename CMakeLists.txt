@@ -308,24 +308,26 @@ endif()
 
 if(SIESTA_WITH_MPI)
 
-  # Define the available options for cmake-gui
+  set(SIESTA_WITH_MPI_INTERFACES "auto" CACHE STRING  "Interface choice undefined")
+
+  # Define the available options
   set_property(CACHE SIESTA_WITH_MPI_INTERFACES
     PROPERTY STRINGS
-   "f08" "legacy" "none"
+   "f08" "legacy" "none" "auto"
    )
 
   if(DEFINED  SIESTA_WITH_MPI_INTERFACES)
     # Add validation
-    if(NOT SIESTA_WITH_MPI_INTERFACES MATCHES "^(f08|legacy|none)$")
-      message(FATAL_ERROR "SIESTA_WITH_MPI_INTERFACES must be one of: f08, legacy, none (got '${SIESTA_WITH_MPI_INTERFACES}')")
+    if(NOT SIESTA_WITH_MPI_INTERFACES MATCHES "^(f08|legacy|none|auto)$")
+      message(FATAL_ERROR "SIESTA_WITH_MPI_INTERFACES must be one of: f08, legacy, none, auto (got '${SIESTA_WITH_MPI_INTERFACES}')")
     endif()
   endif()
 
   if(MPI_Fortran_HAVE_F08_MODULE)
     message(STATUS "MPI Fortran 2008 module (mpi_f08) is available.")
-    if (NOT DEFINED SIESTA_WITH_MPI_INTERFACES)
+    if (SIESTA_WITH_MPI_INTERFACES STREQUAL "auto")
       message(STATUS "Activating use of mpi_f08 module")
-      set(SIESTA_WITH_MPI_INTERFACES "f08" CACHE STRING  "Use mpi_f08 module")
+      set(SIESTA_WITH_MPI_INTERFACES "f08" CACHE STRING  "Use mpi_f08 module" FORCE)
     endif()
   else()
     message(STATUS "MPI Fortran 2008 module (mpi_f08) is NOT available.")

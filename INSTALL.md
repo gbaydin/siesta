@@ -163,11 +163,14 @@ implemented in Src/MPI will be used. Full user control can be achieved
 with the variable
 
 ```
-SIESTA_WITH_MPI_INTERFACES [f08|legacy|none]
+SIESTA_WITH_MPI_INTERFACES [f08|legacy|none|auto]
 ```
 
 The `none` value must be set if the compiler/MPI library combination
-cannot use the f08 interfaces nor the legacy interfaces.
+cannot use the f08 interfaces nor the legacy interfaces. The 'auto'
+choice (that can be omitted) indicates no preference, and exists due
+to a technical issue with older versions of CMake.
+
 
 #### ScaLAPACK (required for MPI support)
 
