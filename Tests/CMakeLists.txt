@@ -271,15 +271,11 @@ function(siesta_subtest)
     )
   endif()
 
-  if(DEFINED _stest_FILES_SETUP)
-    message(DEBUG "test(${_stest_NAME}) copying setup files: ${_stest_FILES_SETUP}")
-  endif()
-
   # Since we are copying files from a specific source-directory,
   # we have to explicitly define the source-dir
   add_test(
     NAME "${_stest_FULL_NAME}-files-setup"
-    COMMAND ${CMAKE_COMMAND} -E copy ${fdf_files} ${_stest_FILES_SETUP} "${CMAKE_CURRENT_BINARY_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E copy ${fdf_files} ${CMAKE_CURRENT_BINARY_DIR}
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     COMMAND_EXPAND_LISTS # expands list of files if they are lists
   )
@@ -294,6 +290,21 @@ function(siesta_subtest)
       # Add it to the -setup fixture
       FIXTURES_SETUP "${_stest_FULL_NAME}-setup"
   )
+
+  if(DEFINED _stest_FILES_SETUP)
+    message(DEBUG "test(${_stest_NAME}) copying setup files: ${_stest_FILES_SETUP}")
+    add_test(
+      NAME "${_stest_FULL_NAME}-extrafiles-setup"
+      COMMAND ${CMAKE_COMMAND} -E copy ${_stest_FILES_SETUP} ${_stest_wdir}
+      WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+      COMMAND_EXPAND_LISTS # expands list of files if they are lists
+    )
+  set_tests_properties("${_stest_FULL_NAME}-extrafiles-setup"
+    PROPERTIES
+      DEPENDS "${_stest_FULL_NAME}-mkdir"
+      FIXTURES_SETUP "${_stest_FULL_NAME}-extrasetup"
+  )
+  endif()
 
   # Cleanup files after run
   if(DEFINED _stest_FILES_CLEANUP)
@@ -336,6 +347,7 @@ function(siesta_subtest)
         ${_stest_FIXTURES_CLEANUP};
         # And also the defined tests for this test
         ${_stest_FULL_NAME}-setup;
+        ${_stest_FULL_NAME}-extrasetup;
         # And also the defined tests for this test
         ${_stest_FULL_NAME}-cleanup;
         "
