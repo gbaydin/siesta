@@ -1,3 +1,5 @@
+<!-- THIS TEMPLATE IS FOR MAINTAINERS ONLY -->
+
 List of software and documentation tasks required to release Siesta (version):
 
 1. [ ] Ensure copyright year in `Docs/Contributors.txt` is up to date.

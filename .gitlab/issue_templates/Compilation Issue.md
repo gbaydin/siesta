@@ -7,36 +7,30 @@ descriptive title for the issue.
 
 **Code version:**
 <!--
-Please indicate which Siesta version you used
-(e.g., 4.1.5, or MaX-1.2.0-2-g598d19617).
-This is vital since some bugs are already fixed in the development
-branch.
+Indicate SIESTA version.
 
-This information can be found in file `SIESTA.version`
-(for recent versions of Siesta) or file `version.info`
-(for older versions of Siesta; in this case,
-if you obtained the source code using git,
-please specify the precise Commit Id hash).
+If you have access to the directories where Siesta was compiled,
+this information can also be found in file `SIESTA.version` (`version.info`
+in older versions). If you obtained the source code using git, please specify
+the precise Commit ID hash).
 -->
 
 
 **System information:**
 <!--
-Please provide:
-- which operating system and version
-- which compiler and version used
-- which libraries and versions used
-- the arch.make file.
-- clarify whether the bug happens in serial or parallel runs
-
-Ideally you should check this using two different compilers to ensure this
-is not compiler/platform bugs.
+Please provide, whenever possible:
+- Operating System and version
+- For parallel runs, the MPI implementation used (IMPI, OpenMPI, etc)
+- Compiler and version used in SIESTA
+- Additional libraries and versions used
+- SIESTA compilation options
 -->
+
 
 
 **Compilation output:**
 <!--
-Is it when compiling Siesta or any of its utilities.
+Is it when compiling SIESTA or any of its utilities.
 
 Either attach here, use gist's or pastebin.
 -->
@@ -46,6 +40,5 @@ Either attach here, use gist's or pastebin.
 If you have any idea how to fix this, please do not hesitate to help us out!
 Code, links etc. are very welcome!
 -->
-
 
 /label ~Bug
