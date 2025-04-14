@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt .
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
+#include "mpi_macros.f"
+
 module iogrid_netcdf
 
 use parallel, only: Node, Nodes, ProcessorY
@@ -149,7 +151,8 @@ integer  :: cell_id, n1_id, n2_id, n3_id, gridfunc_id
 #ifdef MPI
       integer, dimension(:), allocatable  :: npt_node 
       real(grid_p), dimension(:), pointer :: grid_buf  => null()
-      integer  :: MPIerror, stat(MPI_STATUS_SIZE), count, BNode
+      integer  :: MPIerror, count, BNode
+      MPI_STATUS_TYPE :: stat
       integer  :: iNode, max_npt
       integer  :: nel(3), lb(3)
 #endif
@@ -295,7 +298,8 @@ character(len=40)  :: filename
 #ifdef MPI
       integer, dimension(:), allocatable  :: npt_node 
       real(grid_p), dimension(:), pointer :: grid_buf  => null()
-      integer  :: MPIerror, stat(MPI_STATUS_SIZE), count, BNode
+      integer  :: MPIerror, count, BNode
+      MPI_STATUS_TYPE :: stat
       integer  :: iNode, max_npt
       integer  :: nel(3), lb(3)
 #endif

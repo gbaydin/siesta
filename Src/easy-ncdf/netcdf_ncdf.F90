@@ -300,9 +300,6 @@ contains
     this%comp_lvl = 0
   end subroutine h_reset
   subroutine ncdf_init(this,name,mode,parallel,comm,overwrite,compress_lvl)
-#ifdef NCDF_PARALLEL
-    use mpi
-#endif /* NCDF_PARALLEL */
     type(hNCDF), intent(inout) :: this
     character(len=*), optional, intent(in) :: name
     integer, optional, intent(in) :: mode
@@ -312,9 +309,6 @@ contains
     integer, optional, intent(in) :: compress_lvl
     integer :: format
     logical :: exist
-#ifdef NCDF_PARALLEL
-    integer :: MPIerror
-#endif /* NCDF_PARALLEL */
     call h_reset(this)
     if ( present(name) ) this%name = name
     if ( present(compress_lvl) ) this%comp_lvl = compress_lvl

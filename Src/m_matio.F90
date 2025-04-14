@@ -8,6 +8,8 @@
 !     Use of this software constitutes agreement with the full conditions
 !     given in the SIESTA license, as signed by all legitimate users.
 !     
+#include "mpi_macros.f"
+
       module m_matio
 
       implicit none
@@ -51,7 +53,8 @@ CONTAINS
     integer :: base_l, nnzs_bl, nnzs_bg
     integer :: i, j, ptr, nnzsi
 #ifdef MPI
-    integer  :: MPIerror, stat(MPI_STATUS_SIZE)
+    integer  :: MPIerror
+    MPI_STATUS_TYPE :: stat 
     real(dp), dimension(:), pointer :: buffer => null()
     integer,  dimension(:), pointer :: ibuffer => null()
     integer, dimension(:), pointer  :: numdg => null()

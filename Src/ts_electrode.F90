@@ -1779,9 +1779,6 @@ contains
 
     use m_handle_sparse, only : reduce_spin_size
     use ts_io_hs_m, only: ts_read_HS
-#ifdef MPI
-    use mpi_siesta
-#endif
 
     class(electrode_t), intent(inout) :: this
     logical, intent(in), optional :: Bcast ! Bcast information
@@ -1828,9 +1825,6 @@ contains
   subroutine create_sp2sp01(this, IO)
 
     use parallel, only : IONode
-#ifdef MPI
-    use mpi_siesta
-#endif
     use m_os, only: file_exist
     
     use create_Sparsity_SC
@@ -2060,9 +2054,6 @@ contains
 
     use create_Sparsity_SC
     use geom_helper, only : iaorb, ucorb
-#ifdef MPI
-    use mpi_siesta
-#endif
 
     class(electrode_t), intent(inout) :: this
     logical :: good

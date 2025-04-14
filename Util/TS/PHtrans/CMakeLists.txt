@@ -211,6 +211,13 @@ siesta_add_executable(${PROJECT_NAME}.phtrans
     ${sources}
   )
 
+target_include_directories(
+  ${PROJECT_NAME}.phtrans
+  PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}
+    ${PROJECT_SOURCE_DIR}/Src/MPI
+  )
+
 target_link_libraries(
   ${PROJECT_NAME}.phtrans
   PRIVATE
@@ -231,13 +238,6 @@ target_link_libraries(
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   LAPACK::LAPACK
 )
-
-# Ensure the version specification can find the auto-generated file
-target_include_directories(
-  ${PROJECT_NAME}.phtrans
-  PRIVATE
-    ${CMAKE_CURRENT_BINARY_DIR}
-  )
 
 target_compile_definitions(
   ${PROJECT_NAME}.phtrans

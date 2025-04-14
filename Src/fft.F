@@ -44,6 +44,7 @@
 ! timer   : CPU time counter
 !
 !******************************************************************************
+#include "mpi_macros.f"
 
       MODULE m_fft
 
@@ -327,12 +328,12 @@ C
      .  BlockSizeY, BlockSizeYMax, jmin, jmax, jloc, n1lmax, NRemY,
      .  i, j, k, jl, kl, BNode, INode, SNode, jminS, jmaxS
 
-      integer
-     .  MPIerror, RequestR, RequestS, Status(MPI_Status_Size)
-
+      integer MPIerror
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: RequestR, RequestS
+      MPI_COMM_TYPE, save :: ZCommunicator
       integer, save ::
-     .  ProcessorZ, Py, Pz, ZCommunicator, ZNode, ZNodes
-
+     .  ProcessorZ, Py, Pz, ZNode, ZNodes
       logical, save :: firsttimeZ = .true.
 
       real(grid_p), dimension(:,:,:,:), pointer  :: ftmp,ftmp2
@@ -588,10 +589,14 @@ C
      .  INode, n1lmax, SNode, iminS, imaxS, NRemZ, BlockSizeZMax
 
       integer
-     .  MPIerror, RequestR, RequestS, Status(MPI_Status_Size)
+     .  MPIerror
 
       integer, save ::
-     .  ProcessorZ, Py, Pz, YCommunicator, YNode, YNodes
+     .  ProcessorZ, Py, Pz, YNode, YNodes
+
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: RequestR, RequestS
+      MPI_COMM_TYPE, save :: YCommunicator
 
       logical, save :: firsttimeY = .true.
 

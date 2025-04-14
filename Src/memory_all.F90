@@ -1,10 +1,12 @@
+#include "mpi_macros.f"
+
 subroutine memory_all(str,comm)
   use m_rusage, only :  rss_max
 #ifdef MPI  
   use mpi_siesta
 #endif
   character(len=*), intent(in) :: str
-  integer, intent(in)          :: comm
+  MPI_COMM_TYPE, intent(in)   :: comm
 
   integer :: mpierror
   real    :: mem(2), tmem(2)

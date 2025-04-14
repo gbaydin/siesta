@@ -5,6 +5,7 @@
 !  or http://www.gnu.org/copyleft/gpl.txt .
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
+#include "mpi_macros.f"
 module m_dminim
 
 use fdf,            only : fdf_boolean, fdf_integer, fdf_get, fdf_physical
@@ -15,7 +16,11 @@ use units,          only : Pi
 use siesta_options, only : fixspin
 use sys,            only : die
 #ifdef MPI
-use mpi_siesta,     only : mpi_integer, mpi_double_precision, mpi_comm_world, mpi_sum, mpi_status_size
+use mpi_siesta,     only : mpi_integer, mpi_comm_world, mpi_sum
+use mpi_siesta,     only : mpi_double_precision
+use mpi_siesta,     only : mpi_bcast, mpi_send, mpi_recv
+use mpi_siesta,     only : mpi_reduce, mpi_allreduce, mpi_recv
+USE_MPI_ONLY_STATUS
 use parallelsubs,   only : GetNodeOrbs, GlobalToLocalOrb, WhichNodeOrb
 use parallelsubs,   only : set_BlockSizeDefault
 #endif
@@ -450,7 +455,7 @@ subroutine minim_cg(CalcE,PreviousCallDiagon,iscf,h_dim,N_occ,eta,psi,nspin,ispi
   integer, allocatable :: ipiv(:)
 #ifdef MPI
   integer :: liwork
-  integer :: mpi_status(1:mpi_status_size) ! MPI status
+  MPI_STATUS_TYPE :: mpistatus             ! MPI status
   integer, save :: ictxt                   ! handle for main BLACS context (1D or 2D)
   integer, save :: ictxt_1D                ! handle for additional BLACS context (1D)
   integer, save :: ictxt_1D_T              ! handle for additional BLACS context (1D transposed)
@@ -668,7 +673,7 @@ subroutine minim_cg(CalcE,PreviousCallDiagon,iscf,h_dim,N_occ,eta,psi,nspin,ispi
             call mpi_send(psi(1,m,ispin),h_dim,mpi_double_precision,i,k,mpi_comm_world,info)
           end if
         else if (Node==i) then
-          call mpi_recv(work2(1,1),h_dim,mpi_double_precision,l,k,mpi_comm_world,mpi_status,info)
+          call mpi_recv(work2(1,1),h_dim,mpi_double_precision,l,k,mpi_comm_world,mpistatus,info)
           work1(j,1:h_dim)=work2(1:h_dim,1)
         end if
       end do
@@ -1373,7 +1378,7 @@ subroutine minim_cg_sparse(nhmax,numh,listhptr,listh,CalcE,PreviousCallDiagon,is
   integer, allocatable :: ipiv(:)
 #ifdef MPI
   integer :: liwork
-  integer :: mpi_status(1:mpi_status_size) ! MPI status
+  MPI_STATUS_TYPE :: mpistatus             ! MPI status
   integer, save :: ictxt                   ! handle for main BLACS context (1D)
   integer, save :: nhmax_max
   integer, save :: h_dim_loc_max
@@ -1585,7 +1590,7 @@ subroutine minim_cg_sparse(nhmax,numh,listhptr,listh,CalcE,PreviousCallDiagon,is
             call mpi_send(psi(1,m,ispin),h_dim,mpi_double_precision,i,k,mpi_comm_world,info)
           end if
         else if (Node==i) then
-          call mpi_recv(work2(1,1),h_dim,mpi_double_precision,l,k,mpi_comm_world,mpi_status,info)
+          call mpi_recv(work2(1,1),h_dim,mpi_double_precision,l,k,mpi_comm_world,mpistatus,info)
           c(ispin)%mtrx(j,1:h_dim)=work2(1:h_dim,1)
         end if
       end do

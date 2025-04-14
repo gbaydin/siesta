@@ -48,7 +48,7 @@ list(
     "${top_srcdir}/sorting.f"
     "${top_srcdir}/xml.f"
      ${top_srcdir}/m_spin.F90
-     ${top_srcdir}/m_vee_integrals.F90 
+     ${top_srcdir}/m_vee_integrals.F90
 
 )
 
@@ -135,3 +135,5 @@ if( SIESTA_INSTALL )
     DESTINATION ${CMAKE_INSTALL_BINDIR}
   )
 endif()
+
+target_include_directories(${PROJECT_NAME}.aux-lib-basis PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")

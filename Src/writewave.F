@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
       module writewave
 
       USE precision, only : dp
@@ -679,7 +681,8 @@ C This is the only exit point
       implicit          none
 
 #ifdef MPI
-      integer  MPIerror, mpistatus(MPI_STATUS_SIZE), tag
+      integer  MPIerror, tag
+      MPI_STATUS_TYPE :: MPIStatus
 #endif
 
       integer, intent(in)  ::  nuotot, nuo, ispin, ik
@@ -870,7 +873,7 @@ C Pass the wf to the master node
               call MPI_Recv(aux(1,1),size(aux),MPI_real,
      .             BNode,tag,MPI_Comm_World,MPIStatus,MPIerror)
               if (debug) print *, "Got msg with tag ",tag,
-     $             " from node ", BNode, ". status: ", mpistatus
+     $             " from node ", BNode, ". status (FIXME): " !! , mpistatus
            endif
            call MPI_Barrier(MPI_Comm_World, MPIError) ! Just to be safe 
         endif

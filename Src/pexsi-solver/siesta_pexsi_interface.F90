@@ -70,6 +70,7 @@
 ! *********************************************************************
 ! Module for main PEXSI interface routines
 ! *********************************************************************
+#include "mpi_macros.f"
 
 module siesta_pexsi_interface
 use, intrinsic :: iso_c_binding
@@ -129,8 +130,9 @@ interface
       info)&
       bind(C, Name="f_ppexsi_plan_initialize")
     use, intrinsic :: iso_c_binding
+    USE_MPI_ONLY_COMM
     implicit none
-    integer,        intent(in)        :: fcomm
+    MPI_COMM_TYPE,  intent(in)        :: fcomm
     integer(c_int), intent(in), value :: numProcRow
     integer(c_int), intent(in), value :: numProcCol
     integer(c_int), intent(in), value :: outputFileIndex

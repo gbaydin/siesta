@@ -14,7 +14,7 @@ function(setup_test_mpi prog)
           ${MPIEXEC_PREFLAGS}
           $<TARGET_FILE:${prog}>
           ${MPIEXEC_POSTFLAGS})
-	  
+
    add_test( NAME    ${prog}_mpi_np_${SIESTA_TESTS_MPI_NUMPROCS}
              COMMAND ${MPIEXEC_EXECUTABLE} ${mpiexec_args} )
 
@@ -39,6 +39,7 @@ setup_test_mpi(${PROJECT_NAME}.pi3)
 siesta_add_executable(${PROJECT_NAME}.newcomm
   newcomm.F
   )
+target_include_directories(${PROJECT_NAME}.newcomm PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
 
 target_link_libraries(${PROJECT_NAME}.newcomm PRIVATE ${PROJECT_NAME}.mpi)
 setup_test_mpi(${PROJECT_NAME}.newcomm)

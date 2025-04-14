@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt .
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
+#include "mpi_macros.f"
+
       MODULE m_siesta_init
       private
       public :: siesta_init
@@ -119,7 +121,7 @@
       logical :: not_using_auxcell
       real(dp) :: walltime_m, walltime_s
       integer :: nstates_spin(2)  ! dummy intermediate variable
-      integer :: World_Group
+      MPI_GROUP_TYPE :: World_Group
       integer :: npSIESTA
 
       integer :: nf, nXCfunc
@@ -340,7 +342,7 @@ C     Initialise MPI and set processor number
 !     Initialise exchange-correlation functional information
       call read_xc_info()
 #ifdef MPI
-      call gridxc_init(comm=MPI_Comm_World)
+      call gridxc_init(comm=MPI_COMM_ID(MPI_Comm_World))
 #else
       call gridxc_init()
 #endif

@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
 module io_hsx_m
 
   use class_Sparsity
@@ -371,9 +373,11 @@ contains
       integer    ih,hl,nuo,maxnhtot,maxhg
       integer, dimension(:), allocatable :: numhg, hg_ptr
 #ifdef MPI
-      integer    MPIerror, Request, Status(MPI_Status_Size), BNode
+      integer    MPIerror, BNode
       integer,  dimension(:),   allocatable :: ibuffer
       real(dp), dimension(:),   allocatable :: buffer
+      MPI_REQUEST_TYPE :: Request
+      MPI_STATUS_TYPE :: Status
 #endif
 
 

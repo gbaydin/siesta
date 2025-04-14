@@ -157,6 +157,21 @@ the command line:
    cmake  -DSIESTA_WITH_MPI=OFF ...
 ```
 
+If the MPI library supports it, the `mpi_f08` module will be used for
+the MPI interfaces. If not supported, the legacy interfaces
+implemented in Src/MPI will be used. Full user control can be achieved
+with the variable
+
+```
+SIESTA_WITH_MPI_INTERFACES [f08|legacy|none|auto]
+```
+
+The `none` value must be set if the compiler/MPI library combination
+cannot use the f08 interfaces nor the legacy interfaces. The 'auto'
+choice (that can be omitted) indicates no preference, and exists due
+to a technical issue with older versions of CMake.
+
+
 #### ScaLAPACK (required for MPI support)
 
 - `SCALAPACK_LIBRARY=<name of library>|NONE` specifies the library name

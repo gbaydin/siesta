@@ -3,7 +3,7 @@
 # -- Search for ELPA using pkg-config data
 # (This, with further refinemens,
 #  should go in a module in the cmake subdir)
-# 
+#
 # There are several non-standard issues:
 #
 # 1. The pkgconfig filename might be of the form
@@ -29,7 +29,7 @@
 #  one has to enumerate all possibilities.
 #
 # A solution for (2) is encoded below.
-# 
+#
 find_package(PkgConfig REQUIRED QUIET)
 
 message(CHECK_START "Searching for ELPA library")
@@ -65,7 +65,7 @@ message(DEBUG "ELPA_FCFLAGS: ${ELPA_FCFLAGS}")
 if(ELPA_FCFLAGS)
   message(STATUS "Fixing include directories from FCFLAGS")
   list(FILTER ELPA_FCFLAGS INCLUDE REGEX "^-I" )
-  string(REPLACE "-I" "" ELPA_Fortran_INCLUDE_DIRS ${ELPA_FCFLAGS})
+  list(TRANSFORM ELPA_FCFLAGS REPLACE "-I" "" OUTPUT_VARIABLE ELPA_Fortran_INCLUDE_DIRS )
 else()
   message(STATUS "Adding include-directories manually")
   # TODO this should probably be a loop since there may be several include dir's
@@ -102,7 +102,7 @@ if (
   message(STATUS "     ELPA_REAL_GPU_KERNEL ${ELPA_REAL_GPU_KERNEL}")
   message(STATUS "     ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL}")
   message(STATUS "-- without checking the actual library capabilities")
-  
+
   set(ELPA_HAS_GPU_SUPPORT TRUE)  # We must trust the user
 
 elseif(NOT ELPA_AVOID_PRINT_KERNELS)
@@ -112,7 +112,7 @@ elseif(NOT ELPA_AVOID_PRINT_KERNELS)
   find_program(
     ELPA_PRINT_KERNELS elpa2_print_kernels
     PATHS "${ELPA_PREFIX}/bin")
-  
+
   if(NOT ELPA_PRINT_KERNELS)
     message(WARNING "elpa2_print_kernels not found. GPU kernel info will need to be entered manually")
   endif()
@@ -127,9 +127,9 @@ elseif(NOT ELPA_AVOID_PRINT_KERNELS)
   if(_RESULT_SEARCH_GPU EQUAL "0")
     # There is compiled GPU support
     set(ELPA_HAS_GPU_SUPPORT TRUE)
-    
+
     # We now search for the names of the GPU kernels
-    
+
     foreach(_kind REAL COMPLEX)
 
       message(DEBUG "Looking for ${_kind} GPU kernel name...")
@@ -140,7 +140,7 @@ elseif(NOT ELPA_AVOID_PRINT_KERNELS)
         COMMAND grep ${_kind}
         OUTPUT_VARIABLE _var
         RESULT_VARIABLE _RESULT)
-      
+
       if(NOT _RESULT EQUAL "0")
         message(WARNING "Cannot find ${_kind} GPU kernel name. Set ELPA_SET_${_kind}_GPU_KERNEL manually")
       else()
@@ -175,7 +175,7 @@ elseif(NOT ELPA_AVOID_PRINT_KERNELS)
     set(ELPA_REAL_GPU_KERNEL -1)
     set(ELPA_COMPLEX_GPU_KERNEL -1)
 
-  endif(_RESULT_SEARCH_GPU EQUAL "0") 
+  endif(_RESULT_SEARCH_GPU EQUAL "0")
 
 else()
   # Default values if we do not find information
