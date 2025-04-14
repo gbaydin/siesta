@@ -1,4 +1,4 @@
-%include ../../base_wat.fdf
+%include ../base_wat.fdf
 SystemLabel     write_ncdf
 
 WriteDM.NetCDF           T

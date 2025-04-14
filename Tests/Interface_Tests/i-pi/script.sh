@@ -8,6 +8,7 @@ siestarun=h2o-ipi
 rm -r work
 mkdir work
 cd work
+cp -r *.* .
 
 echo "Running script with SIESTA=$SIESTA"
 

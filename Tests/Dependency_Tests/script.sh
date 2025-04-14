@@ -2,6 +2,7 @@
 rm -r work
 mkdir work
 cd work
+cp -r *.* .
 . ../../set_siesta_dir.sh "$1" $2
 echo "Running script with SIESTA=$SIESTA"
 
