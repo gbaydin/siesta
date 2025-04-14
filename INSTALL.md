@@ -872,7 +872,7 @@ will show more internal steps.
 To build the project in parallel simply add the `-j N` option. For example:
 
 ```shell
-   cmake --build _build -j 4
+cmake --build _build -j 4
 ```
 will build the project using 4 processes.
 
@@ -881,10 +881,11 @@ will build the project using 4 processes.
 
 Siesta's build system integrates a testing framework, which is exercised
 by executing the ``ctest`` program under the build directory.
-
+This will first run tests, and then subsequently use a Python script
+to compare the reference output with the test output.
 ```shell
-   cd _build
-   ctest 
+cd _build
+ctest <options>
 ```
 
 If the required external libraries have been compiled as part of
@@ -893,9 +894,8 @@ also be executed.
 
 If you want to run only a minimal set of Siesta tests, you can select
 the simplest representative cases by choosing the label "simple":
-
 ```shell
-   ctest -L simple <options>
+ctest -L simple <options>
 ```
 
 One can test separately the execution of the examples and the
@@ -907,18 +907,18 @@ work is being done on the architecture of the verification process, to
 make it more robust and complete.
 
 For output verification you will need a local Python
-installation with the ruamel.yaml package installed. To enable test
-verification, use the `SIESTA_TESTS_VERIFY` environment variable. For example:
-
+installation with the `ruamel.yaml` package installed.
+As the verification is *on* by default, you should only disable this
+verification step if you don't have access to Python3 with the above package.
 ```shell
-   SIESTA_TESTS_VERIFY=1 ctest # Runs and verifies all tests.
+ctest -LE verify # Runs and skips verification for all tests.
 ```
 
 You can also run a single test using the -R option with the name
 of the test itself; for example:
 
 ```shell
-   ctest -R default_basis
+ctest -R default_basis
 ```
 
 ## Spack support
@@ -949,10 +949,10 @@ calculations, particularly for molecular dynamics runs.
 One can select the units employed by using this cmake invocation:
 
 ```shell
-   # this will use the same units as in the 4 series and older
-      cmake ... -DSIESTA_WITH_UNIT_CONVENTION=legacy
-   # this will use the new units (the default)
-      cmake ... -DSIESTA_WITH_UNIT_CONVENTION=codata2018
+# this will use the same units as in the 4 series and older
+cmake ... -DSIESTA_WITH_UNIT_CONVENTION=legacy
+# this will use the new units (the default)
+cmake ... -DSIESTA_WITH_UNIT_CONVENTION=codata2018
 ```
 
 It is **NOT** recommended to use the `legacy` scheme for anything but

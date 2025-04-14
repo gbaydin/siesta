@@ -1,5 +1,5 @@
 #
-siesta_subtest(wannier EXTRA_FILES wannier.nnkp LABELS simple)
+siesta_subtest(wannier FILES_SETUP wannier.nnkp LABELS simple)
 
 if(SIESTA_WITH_WANNIER90)
   siesta_subtest(w90-on-the-fly LABELS long)

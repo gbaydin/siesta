@@ -4,4 +4,4 @@ SystemLabel         full.psml
  1  14  Si.full  Si.tm2.nrl.psml
 %endblock ChemicalSpeciesLabel
 
-%include ../../base_si2.fdf
+%include ../base_si2.fdf

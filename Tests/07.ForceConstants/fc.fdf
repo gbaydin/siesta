@@ -1,2 +1,2 @@
-%include ../../base_si2.fdf
+%include ../base_si2.fdf
 SystemLabel       fc

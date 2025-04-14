@@ -5,5 +5,5 @@ endif()
 
 # This test might fail if LUA is not present.
 if(SIESTA_WITH_FLOOK)
-  siesta_subtest(lua_h2o EXTRA_FILES siesta.lua)
+  siesta_subtest(lua_h2o FILES_SETUP siesta.lua)
 endif()
