@@ -441,7 +441,7 @@ end subroutine siesta_units
 subroutine siesta_forces( label, na, xa, cell, energy, fa, stress )
 #ifdef MPI
   use posix_calls, only: chdir
-  use mpi_siesta,  only: MPI_Comm_Rank
+  use mpi_siesta,  only: MPI_Comm_Rank, MPI_Bcast
 #endif
   implicit none
   character(len=*),   intent(in) :: label
@@ -481,8 +481,8 @@ subroutine siesta_forces( label, na, xa, cell, energy, fa, stress )
   x = xa
   c = myCell
   call MPI_Bcast( n, 1, MPI_Integer, 0, MPI_Comm_Siesta, error )
-  call MPI_Bcast( x, 3*na, MPI_Double_Precision, 0, MPI_Comm_Siesta, error )
-  call MPI_Bcast( c, 3*3, MPI_Double_Precision, 0, MPI_Comm_Siesta, error )
+  call MPI_Bcast( x(1,1), 3*na, MPI_Double_Precision, 0, MPI_Comm_Siesta, error )
+  call MPI_Bcast( c(1,1), 3*3, MPI_Double_Precision, 0, MPI_Comm_Siesta, error )
   if (n/=na .or. any(x/=xa) .or. any(c/=myCell)) &
     call die('siesta_forces: ERROR: input mismatch among MPI processes')
 #endif
