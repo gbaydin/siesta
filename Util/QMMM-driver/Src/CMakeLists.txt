@@ -175,6 +175,7 @@ target_include_directories(
   ${PROJECT_NAME}.siesta_qmmm
   PUBLIC
   ${CMAKE_CURRENT_BINARY_DIR}/generated
+  ${PROJECT_SOURCE_DIR}/Src/MPI
 )
 
 target_compile_definitions(

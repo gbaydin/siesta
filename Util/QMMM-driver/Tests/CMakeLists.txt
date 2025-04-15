@@ -4,74 +4,7 @@ set(_MAIN_TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../Tests/")
 set(_TEST_PSEUDO_DIR "${_MAIN_TEST_DIR}/Pseudos")
 set(_TEST_GLOB_DIR "${CMAKE_CURRENT_BINARY_DIR}")
 
-# Currently not a CACHE variable, it probably should be
-set(SIESTA_TESTS_VERIFY TRUE PARENT_SCOPE)
-
-file(
-  COPY
-    ${_MAIN_TEST_DIR}/test-cfg.yml
-    ${_MAIN_TEST_DIR}/out_digest_yaml.awk
-    ${_MAIN_TEST_DIR}/yaml_compare.py
-  DESTINATION
-    "${CMAKE_CURRENT_BINARY_DIR}"
-  )
-
-
-list(APPEND CMAKE_MESSAGE_CONTEXT test)
-message(STATUS "Default pseudo directory for tests: ${_TEST_PSEUDO_DIR}")
-
-# Checking the output files requires Python3
-# The below siesta_parseout function may break if Python 3 cannot be located!
-find_package(Python3
-  3.5.0 # subprocess limitation
-  COMPONENTS Interpreter
-  )
-
-
-function(siestaqmmm_parseout)
-  # Parse output files.
-  set(oneValueArgs NAME OUTDIR OUTFILE PARENT ISSERIAL)
-  set(multiValueArgs EXTRA_FILES LABELS)
-  cmake_parse_arguments(_spout "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-
-  if(DEFINED _spout_UNPARSED_ARGUMENTS)
-    if(NOT DEFINED _spout_NAME)
-      # get name from the first argument
-      list(POP_BACK _spout_UNPARSED_ARGUMENTS _spout_NAME)
-    endif()
-    list(LENGTH _spout_UNPARSED_ARGUMENTS _spout_len)
-    if(_spout_len GREATER 0)
-      message(FATAL_ERROR "Unparsed arguments in ${CMAKE_CURRENT_FUNCTION} test=${_spout_NAME}"
-        "Arguments are:\n" "  ${_spout_UNPARSED_ARGUMENTS}")
-    endif()
-  endif()
-
-  set(_spout_REFDIR "${CMAKE_CURRENT_SOURCE_DIR}/Reference")
-  set(name "${_spout_PARENT}[verify]")
-
-  # Note that the verification test produces an exit code that is catched by
-  # cmake, so if the SIESTA_TESTS_VERIFY env-var is not set, it will not run!
-  add_test(
-    NAME ${name}
-    COMMAND ${Python3_EXECUTABLE} "${_TEST_GLOB_DIR}/yaml_compare.py"
-          -c "${_TEST_GLOB_DIR}/test-cfg.yml"
-          -p "${_TEST_GLOB_DIR}/out_digest_yaml.awk"
-          -t "${_spout_OUTDIR}/${_spout_OUTFILE}.out"
-          -r "${_spout_REFDIR}/${_spout_NAME}.out"
-          -o "${_spout_OUTDIR}/${_spout_NAME}.yml"
-  )
-
-  set_tests_properties(${name}
-    PROPERTIES
-      ENVIRONMENT "SCRIPTS_DIR='${_TEST_GLOB_DIR}'"
-      LABELS "${_spout_LABELS}"
-      DEPENDS "${_spout_PARENT}"
-      SKIP_RETURN_CODE 127)
-  # Possible way to enforce dependency: FIXTURES_REQUIRED "${_spout_OUTFILE}-dep"
-
-endfunction()
-
-
+include( ${_MAIN_TEST_DIR}/TestCore.cmake )
 #  Function to set up tests
 #
 # It accepts a few arguments
@@ -253,7 +186,7 @@ function(siestaqmmm_subtest)
   list(POP_BACK CMAKE_MESSAGE_INDENT)
 
   # Add output verification
-  siestaqmmm_parseout(${_stest_NAME_ALTER}
+  siesta_verifyout(${_stest_NAME_ALTER}
     ISSERIAL ${_stest_SERIAL}
     PARENT "${_stest_FULL_NAME}"
     OUTFILE "${_stest_test}"

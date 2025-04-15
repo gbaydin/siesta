@@ -16,5 +16,6 @@ echo "Running as:"
 echo "${driver} < ${driverfdf} > ${driverout} &"
 echo "SIESTA_PS_PATH=${siestaps} ${siestapre} ${siesta} -out ${siestaout} ${siestafdf} ${siestapost}"
 
+rm -f ${driverout} *.lst *.XV
 ${driver} < ${driverfdf} > ${driverout} &
 SIESTA_PS_PATH=${siestaps} ${siestapre} ${siesta} -out ${siestaout} ${siestafdf} ${siestapost}

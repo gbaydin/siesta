@@ -15,4 +15,5 @@ siestapost=$9
 echo "Running as:"
 echo "${driver} < ${driverfdf} > ${driverout}"
 
+rm -f ${driverout} *.lst *.XV
 ${driver} < ${driverfdf} > ${driverout}

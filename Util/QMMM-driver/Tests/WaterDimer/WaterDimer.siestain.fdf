@@ -17,6 +17,7 @@ LatticeConstant 1.0 Ang
 MeshCutoff           50 Ry
 DM.MixingWeight      0.08
 DM.NumberPulay       3
+DM.UseSaveDM         F
 
 # MD Options
 MD.TypeOfRun          qmmm

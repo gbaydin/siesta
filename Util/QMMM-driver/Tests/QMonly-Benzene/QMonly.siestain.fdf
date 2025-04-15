@@ -10,6 +10,7 @@ MaxSCFIterations     300
 DM.MixingWeight      0.15
 DM.NumberPulay       6
 DM.Tolerance         1.d-4
+DM.UseSaveDM         F
 
 # MD Options
 MD.TypeOfRun         qmmm

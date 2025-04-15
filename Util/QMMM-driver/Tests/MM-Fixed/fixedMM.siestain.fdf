@@ -16,6 +16,7 @@ MaxSCFIterations     100
 MeshCutoff           5 Ry
 DM.MixingWeight      0.08
 DM.NumberPulay       3
+DM.UseSaveDM         F
 
 # MD Options
 MD.TypeOfRun               qmmm

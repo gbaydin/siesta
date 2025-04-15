@@ -26,6 +26,7 @@ LatticeConstant     20.0 Ang
 
 DM.NumberPulay 3
 DM.MixingWeight 0.08
+DM.UseSaveDM F
 
 
 QMMM.Enabled T
