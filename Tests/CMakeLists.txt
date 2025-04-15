@@ -72,7 +72,7 @@ function(siesta_verifyout)
   )
   set_tests_properties(${name}
     PROPERTIES
-    ENVIRONMENT "SCRIPTS_DIR='${_TEST_GLOB_DIR}'"
+      ENVIRONMENT "SCRIPTS_DIR='${_TEST_GLOB_DIR}'"
       LABELS "${_spout_LABELS};verify"
       FIXTURES_SETUP "${name}"
       FIXTURES_REQUIRED "${_spout_PARENT}"
@@ -261,25 +261,25 @@ function(siesta_subtest)
   message(DEBUG "test(${_stest_NAME}) copying fdf files: ${fdf_files}")
   # Check if the main fdf file is found.
   # If not, this test cannot be created.
-  list(FIND fdf_files ${CMAKE_CURRENT_SOURCE_DIR}/${_stest_NAME}.fdf main_idx)
+  list(FIND fdf_files "${CMAKE_CURRENT_SOURCE_DIR}/${_stest_NAME}.fdf" main_idx)
   if( ${main_idx} LESS 0 )
     message(FATAL_ERROR
       "Could not create test for ${_stest_NAME} since the main "
       "fdf file could not be found."
       ""
-      "Searched for ${_stest_NAME}.fdf in ${CMAKE_CURRENT_SOURCE_DIR}"
+      "Searched for ${_stest_NAME}.fdf in '${CMAKE_CURRENT_SOURCE_DIR}'"
     )
   endif()
 
   # Since we are copying files from a specific source-directory,
   # we have to explicitly define the source-dir
   add_test(
-    NAME "${_stest_FULL_NAME}-files-setup"
-    COMMAND ${CMAKE_COMMAND} -E copy ${fdf_files} ${CMAKE_CURRENT_BINARY_DIR}
+    NAME "${_stest_FULL_NAME}-fdf-setup"
+    COMMAND ${CMAKE_COMMAND} -E copy ${fdf_files} "${CMAKE_CURRENT_BINARY_DIR}"
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     COMMAND_EXPAND_LISTS # expands list of files if they are lists
   )
-  set_tests_properties("${_stest_FULL_NAME}-files-setup"
+  set_tests_properties("${_stest_FULL_NAME}-fdf-setup"
     PROPERTIES
       # We can't copy before the directory has been created.
       # So it depends on that one, but they are both part of the
@@ -294,16 +294,17 @@ function(siesta_subtest)
   if(DEFINED _stest_FILES_SETUP)
     message(DEBUG "test(${_stest_NAME}) copying setup files: ${_stest_FILES_SETUP}")
     add_test(
-      NAME "${_stest_FULL_NAME}-extrafiles-setup"
-      COMMAND ${CMAKE_COMMAND} -E copy ${_stest_FILES_SETUP} ${_stest_wdir}
+      NAME "${_stest_FULL_NAME}-files-setup"
+      COMMAND ${CMAKE_COMMAND} -E copy ${_stest_FILES_SETUP} "${_stest_wdir}"
       WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
       COMMAND_EXPAND_LISTS # expands list of files if they are lists
     )
-  set_tests_properties("${_stest_FULL_NAME}-extrafiles-setup"
-    PROPERTIES
-      DEPENDS "${_stest_FULL_NAME}-mkdir"
-      FIXTURES_SETUP "${_stest_FULL_NAME}-extrasetup"
-  )
+    set_tests_properties("${_stest_FULL_NAME}-files-setup"
+      PROPERTIES
+        DEPENDS "${_stest_FULL_NAME}-mkdir"
+        # Add it to the -setup fixture
+        FIXTURES_SETUP "${_stest_FULL_NAME}-setup"
+    )
   endif()
 
   # Cleanup files after run
@@ -332,6 +333,17 @@ function(siesta_subtest)
   )
 
   # Add environment variables to the test
+  set(fixtures)
+  # Adding them manually in one big list failed to include
+  # them correctly, so now we create the list of fixtures,
+  # so we add them correctly.
+  list(APPEND fixtures ${_stest_FIXTURES_SETUP})
+  list(APPEND fixtures ${_stest_FIXTURES_CLEANUP})
+  list(APPEND fixtures ${_stest_FIXTURES_REQUIRES})
+  # This tests setup action, mkdir -> copy fdf & copy FILES
+  list(APPEND fixtures ${_stest_FULL_NAME}-setup)
+  # This tests cleanup action, rm files
+  list(APPEND fixtures ${_stest_FULL_NAME}-cleanup)
   set_tests_properties("${_stest_FULL_NAME}"
     PROPERTIES
       ENVIRONMENT "${_stest_env}"
@@ -341,16 +353,7 @@ function(siesta_subtest)
       # Recall, that depend does not check whether the test succeeded or not.
       # A DEPEND will after the dependency has executed, regardless of success.
       FIXTURES_SETUP "${_stest_FULL_NAME}"
-      FIXTURES_REQUIRED
-        "${_stest_FIXTURES_SETUP};
-        ${_stest_FIXTURES_REQUIRES};
-        ${_stest_FIXTURES_CLEANUP};
-        # And also the defined tests for this test
-        ${_stest_FULL_NAME}-setup;
-        ${_stest_FULL_NAME}-extrasetup;
-        # And also the defined tests for this test
-        ${_stest_FULL_NAME}-cleanup;
-        "
+      FIXTURES_REQUIRED "${fixtures}"
       SKIP_RETURN_CODE 127
   )
 
