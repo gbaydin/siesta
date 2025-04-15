@@ -22,7 +22,7 @@ include( ${_MAIN_TEST_DIR}/TestCore.cmake )
 #  SIESTA_TESTS_MPI_NUMPROCS
 ### SUBTEST
 function(siestaqmmm_subtest)
-  set(options SERIAL)
+  set(options SERIAL MMONLY)
   set(oneValueArgs NAME MPI_NPROC PSEUDO_DIR NAME_ALTER EXEC EXEC_DRIVER)
   set(multiValueArgs EXTRA_FILES LABELS)
   cmake_parse_arguments(_stest "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
@@ -47,6 +47,10 @@ function(siestaqmmm_subtest)
   # In this case serial may be used to overwrite MPI and OpenMP tests
   if(NOT DEFINED _stest_SERIAL)
     set(_stest_SERIAL FALSE)
+  endif()
+
+  if(NOT DEFINED _stest_MMONLY)
+    set(_stest_MMONLY FALSE)
   endif()
 
   # Name of test *must* be defined
@@ -137,7 +141,8 @@ function(siestaqmmm_subtest)
   file(GLOB fdf_files "*.fdf")
   file(COPY
     ${fdf_files}
-    testscript.sh
+    ../testscript-qmmm.sh
+    ../testscript-mm.sh
     DESTINATION "${CMAKE_CURRENT_BINARY_DIR}"
     )
 
@@ -157,7 +162,11 @@ function(siestaqmmm_subtest)
     set(_stest_EXEC_DRIVER "${PROJECT_NAME}.siesta_qmmm")
   endif()
   if(NOT DEFINED _stest_SCRIPT)
-    set(_stest_SCRIPT "../testscript.sh")
+    if ( NOT _stest_MMONLY )
+      set(_stest_SCRIPT "../testscript-qmmm.sh")
+    else()
+      set(_stest_SCRIPT "../testscript-mm.sh")
+    endif()
   endif()
 
   get_target_property(_stest_EXEC_name ${_stest_EXEC_DRIVER} OUTPUT_NAME)
@@ -166,13 +175,21 @@ function(siestaqmmm_subtest)
   endif()
   set(_stest_FULL_NAME "${_stest_EXEC_name}-${_stest_test}")
 
-  add_test(
-    NAME "${_stest_FULL_NAME}"
-    COMMAND sh -c "${_stest_SCRIPT} '$<TARGET_FILE:${_stest_EXEC_DRIVER}>' \
-      '../${_stest_NAME}.fdf' '${_stest_test}.out' '${_stest_PSEUDO_DIR}' \
-      '$<TARGET_FILE:${_stest_EXEC}>' '../${_stest_NAME}.siestain.fdf' \
-      '${_stest_test}.siesta.out' '${_stest_pre}' '${_stest_post}' "
-    WORKING_DIRECTORY "${_stest_wdir}"  )
+  if ( NOT _stest_MMONLY )
+    add_test(
+      NAME "${_stest_FULL_NAME}"
+      COMMAND sh -c "${_stest_SCRIPT} '$<TARGET_FILE:${_stest_EXEC_DRIVER}>' \
+        '../${_stest_NAME}.fdf' '${_stest_test}.out' '${_stest_PSEUDO_DIR}' \
+        '$<TARGET_FILE:${_stest_EXEC}>' '../${_stest_NAME}.siestain.fdf' \
+        '${_stest_test}.siesta.out' '${_stest_pre}' '${_stest_post}' "
+      WORKING_DIRECTORY "${_stest_wdir}"  )
+  else()
+    add_test(
+      NAME "${_stest_FULL_NAME}"
+      COMMAND sh -c "${_stest_SCRIPT} '$<TARGET_FILE:${_stest_EXEC_DRIVER}>' \
+        '../${_stest_NAME}.fdf' '${_stest_test}.out' "
+      WORKING_DIRECTORY "${_stest_wdir}"  )
+  endif()
 
   # Add environment variables to the test
 

@@ -1,1 +1,1 @@
-siestaqmmm_subtest(gly LABELS qmmm EXTRA_FILES amber.parm)
+siestaqmmm_subtest(gly MMONLY LABELS qmmm EXTRA_FILES amber.parm)
