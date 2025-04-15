@@ -7,6 +7,7 @@ NumberOfSpecies     1
 %endblock ChemicalSpeciesLabel
 
 PAO.BasisSize SZP
+DM.UseSaveDM  F
 
 LatticeConstant 5.43 Ang
 %block LatticeVectors

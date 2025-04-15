@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
       module m_writedelk
       public :: write_delk
       CONTAINS
@@ -74,7 +76,9 @@ C Internal variables and arrays
       integer    ih,hl,nuo,maxnhtot,maxhg
       integer, dimension(:), allocatable :: numhg
 #ifdef MPI
-      integer    MPIerror, Request, Status(MPI_Status_Size), BNode
+      integer    MPIerror, BNode
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: Request
       integer,  dimension(:),   allocatable :: ibuffer
       real(dp), dimension(:),   allocatable :: buffer
       complex(dp), dimension(:),   allocatable :: buffer3

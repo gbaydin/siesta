@@ -11,6 +11,8 @@ module kpoint_t_m
 
   implicit none
 
+  private
+
   public :: kpoint_t
 
   !< Method specification for non-specified k-list
@@ -23,7 +25,7 @@ module kpoint_t_m
   integer, parameter, public :: K_METHOD_LIST = 3
 
   type :: kpoint_t
-    
+
     !< Total number of k-points
     integer :: N = 0
     !< K-points
@@ -32,7 +34,7 @@ module kpoint_t_m
     real(dp), pointer :: w(:) => null()
     !< whether these k-points are under time-reversal symmetry
     logical :: trs = .true.
-    
+
     !< The method by which these k-points are generated
     integer :: method = K_METHOD_MONKHORST_PACK
 
@@ -43,6 +45,11 @@ module kpoint_t_m
     ! The cutoff requested
     real(dp) :: cutoff = 0._dp
 
+  contains
+
+    procedure, pass :: is_gamma => kpoint_is_gamma
+    procedure, pass :: delete => kpoint_delete
+
   end type kpoint_t
 
   public :: kpoint_associated
@@ -50,7 +57,8 @@ module kpoint_t_m
   public :: kpoint_nullify
   public :: kpoint_delete
   public :: kpoint_read
-  
+
+  public :: kpoint_is_gamma
   public :: kpoint_read_file
   public :: kpoint_write_xml
   public :: kpoint_write_stdout
@@ -92,10 +100,22 @@ contains
 
   end subroutine kpoint_nullify
 
+  function kpoint_is_gamma(this) result(gamma)
+     class(kpoint_t), intent(inout) :: this
+     logical :: gamma
+
+     if ( this%N == 1 ) then
+        gamma = dot_product(this%k(:,1),this%k(:,1)) < 1.0e-20_dp
+     else
+        gamma = .false.
+     end if
+
+  end function
+
   !< Delete the k-point list
   subroutine kpoint_delete(this)
     use alloc, only: de_alloc
-    type(kpoint_t), intent(inout) :: this
+    class(kpoint_t), intent(inout) :: this
 
     call de_alloc(this%k, name='kpoint_t%k')
     call de_alloc(this%w, name='kpoint_t%w')
@@ -104,7 +124,7 @@ contains
     this%method = K_METHOD_NONE
     this%k_cell = 0
     this%k_displ = 0
-    
+
   end subroutine kpoint_delete
 
   !< Read settings for this k-point grid

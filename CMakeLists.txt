@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.20FATAL_ERROR)
 
 
 # CMAKE_MODULE_PATH is locally searched for *.cmake files
@@ -164,6 +164,7 @@ if(NOT TARGET MPI::MPI_Fortran)
  find_package(MPI COMPONENTS Fortran)
 endif()
 
+
 # AG: Scalapack-related logic should perhaps be updated
 
 if(MPI_Fortran_FOUND)
@@ -305,6 +306,45 @@ else()
 
 endif()
 
+if(SIESTA_WITH_MPI)
+
+  set(SIESTA_WITH_MPI_INTERFACES "auto" CACHE STRING  "Interface choice undefined")
+
+  # Define the available options
+  set_property(CACHE SIESTA_WITH_MPI_INTERFACES
+    PROPERTY STRINGS
+   "f08" "legacy" "none" "auto"
+   )
+
+  if(DEFINED  SIESTA_WITH_MPI_INTERFACES)
+    # Add validation
+    if(NOT SIESTA_WITH_MPI_INTERFACES MATCHES "^(f08|legacy|none|auto)$")
+      message(FATAL_ERROR "SIESTA_WITH_MPI_INTERFACES must be one of: f08, legacy, none, auto (got '${SIESTA_WITH_MPI_INTERFACES}')")
+    endif()
+  endif()
+
+  if(MPI_Fortran_HAVE_F08_MODULE)
+    message(STATUS "MPI Fortran 2008 module (mpi_f08) is available.")
+    if (SIESTA_WITH_MPI_INTERFACES STREQUAL "auto")
+      message(STATUS "Activating use of mpi_f08 module")
+      set(SIESTA_WITH_MPI_INTERFACES "f08" CACHE STRING  "Use mpi_f08 module" FORCE)
+    endif()
+  else()
+    message(STATUS "MPI Fortran 2008 module (mpi_f08) is NOT available.")
+    if (SIESTA_WITH_MPI_INTERFACES STREQUAL "f08")
+      message(WARNING "Falling back to legacy MPI interfaces")
+    endif()
+    set(SIESTA_WITH_MPI_INTERFACES "legacy" CACHE STRING  "Use legacy MPI interfaces" FORCE)
+  endif()
+
+  # This message might alert the user if a compiler
+  # cannot process the legacy interfaces and does not have the f08 ones
+  if (SIESTA_WITH_MPI_INTERFACES STREQUAL "legacy")
+    message(STATUS "Attempting to use legacy MPI interfaces")
+    message(STATUS "Set SIESTA_WITH_MPI_INTERFACES=none if not adequate")
+  endif()
+
+endif()
 
 # Handle external dependencies
 # Use proper order for xmlf90 and libpsml dependencies
@@ -605,7 +645,7 @@ if( SIESTA_WITH_PROFILE_NVTX )
   set_target_properties(${PROJECT_NAME}.nvtx-c
        PROPERTIES
        INTERFACE_LINK_LIBRARIES
-       "${PROFILE_NVTX_LIBRARY}")
+       "${SIESTA_PROFILE_NVTX_LIBRARY}")
 endif()
 
 # Siesta sources
@@ -680,7 +720,6 @@ siesta_print_feature_info(
     SIESTA_LINKER_FLAGS_POST
     SIESTA_LINKER_FLAGS
     SIESTA_TESTS
-    SIESTA_TESTS_VERIFY
     SIESTA_WITH_NO_MPI_INTERFACES
     SIESTA_TESTS_MPI_MIN_NUMPROCS
     SIESTA_TESTS_MPI_NUMPROCS

@@ -22,6 +22,7 @@
       public :: setupExtMesh  ! Sets up extended mesh
       public :: distriPhiOnMesh  ! Sets up data distribution
       public :: PcPotOnMesh ! Forces and energy for potential on grid.
+      public :: meshsubs_reset ! Dallocates mesh arrays.
 
       private
 
@@ -540,7 +541,7 @@ C     If cell has changed then it is necessary to reinitialise coordinates
       real(dp),      intent(in) :: xa(3,na)  ! Atomic coordinates
       integer,       intent(in) :: distr     ! Used data distribution
 !     Local variables
-      character(len=*),parameter:: myName = 'InitAtomMesh '
+      character(len=*),parameter:: myName = 'InitAtomMesh'
       integer,             save :: lastna = 0  ! Number of atoms on last call
       integer                   :: ia, ixa(3), jsc(3), jxa(3), nem(3),
      &                             j1, j2, j3, myBox(2,3), myExtBox(2,3)
@@ -554,7 +555,7 @@ C     If cell has changed then it is necessary to reinitialise coordinates
       call allocIpaDistr( distr, na )
       if (na.ne.lastna) then
         call re_alloc( dxa, 1,3, 1,na, 'dxa', myName )
-        call re_alloc( iatfold, 1,3, 1,na, myName//'iatfold' )
+        call re_alloc( iatfold, 1,3, 1,na, 'iatfold', myName )
       endif
       lastna = na
 
@@ -1581,5 +1582,14 @@ C       It does nothing if we use synchronous communications.
       deallocate( totchar )
 
       end subroutine PcPotOnMesh
+      subroutine meshsubs_reset()
+        use alloc, only: de_alloc
+        use mesh , only: dxa, iatfold
+        !! Deallocates some arrays available in the mesh module
+        implicit none
+
+        call de_alloc( dxa    , 'dxa'    , 'InitAtomMesh' )
+        call de_alloc( iatfold, 'iatfold', 'InitAtomMesh' )
+      end subroutine meshsubs_reset
 
       end module meshsubs

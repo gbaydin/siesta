@@ -1,12 +1,11 @@
+#include "mpi_macros.f"
+
 module m_initwf
   use precision
   use wavefunctions, only:iowavef, wavef_ms, complx_0
   use MatrixSwitch
   use sparse_matrices, only: numh, listhptr, listh, H, S, xijo
   use m_eo,            only: eo, qo
-#ifdef MPI
-  use mpi_siesta, only: MPI_Comm_World
-#endif
   !
   implicit none
   !
@@ -84,8 +83,7 @@ module m_initwf
       use m_fermid,      only : fermid
       use sys,           only : die
 #ifdef MPI
-      use mpi_siesta,   only : mpi_bcast, mpi_comm_world, &
-                               mpi_logical, mpi_double_precision
+      use mpi_siesta,   only : mpi_comm_world
 #endif
       !
       implicit none
@@ -243,7 +241,7 @@ module m_initwf
    end if
 !..............
 #ifdef MPI
-      call ms_scalapack_setup(mpi_comm_world,1,'c',BlockSize)
+      call ms_scalapack_setup(MPI_COMM_ID(mpi_comm_world),1,'c',BlockSize)
       m_storage='pzdbc'
 #else
       m_storage='szden'

@@ -190,6 +190,7 @@
 ! - After the report is written by the busyNode, it is sent using copyFile to
 !   the root node, that writes it in its file system.
 !===============================================================================
+#include "mpi_macros.f"
 
 MODULE m_timer
 
@@ -289,7 +290,8 @@ subroutine print_report( prog )   ! Write a report of counted times
   integer :: node, nodes, nProgsWriterNode, progCalls, rootNode, writerNode
   logical :: found, opened, withinMPI
 #ifdef MPI
-  integer:: MPIerror, MPIstatus(MPI_STATUS_SIZE), MPItag
+  integer:: MPIerror, MPItag
+  MPI_STATUS_TYPE :: MPIstatus
   real(dp) :: bc_times(nNodes)
 #endif
 
@@ -556,7 +558,7 @@ subroutine print_report( prog )   ! Write a report of counted times
      if (use_inbalance) then
         ! This will print the minimum, average, and maximum
         ! time of a given program section, across MPI processes
-        
+
         iProg = prog_index( prog, found )
         if (.not.found) call die(errHead//'not found prog = '//trim(prog))
         totalTime = progData(iProg)%lastTime

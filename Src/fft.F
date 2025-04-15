@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -44,6 +44,7 @@
 ! timer   : CPU time counter
 !
 !******************************************************************************
+#include "mpi_macros.f"
 
       MODULE m_fft
 
@@ -63,14 +64,21 @@
 
       implicit none
 
-      PUBLIC:: 
-     .  fft      ! 3D complex FFT
+      PUBLIC::
+     .  fft,     ! 3D complex FFT
+     .  fft_trigs_reset
 
       PRIVATE ! Nothing is declared public beyond this point
+      real(dp), dimension(:,:), pointer, save ::   trigs => null()
 
       CONTAINS
 
 !******************************************************************************
+      subroutine fft_trigs_reset()
+        implicit none
+
+        call de_alloc( trigs, 'trigs', 'fft' )
+      end subroutine fft_trigs_reset
 
       subroutine fft( f, nMesh, isn )
 C
@@ -98,7 +106,7 @@ C
      .  nMesh(3), isn
 C
 C  Local variables
-C 
+C
       integer
      .  maxmaxtrigs, ntrigs,
      .  n1, n2, n3, n2l, n3l, CMeshG(3), CMeshL(3), i, n,
@@ -109,7 +117,6 @@ C
      .  LocalPoints, lredimension
       real(dp)
      .  scale
-      real(dp), dimension(:,:), pointer, save ::   trigs => null()
 #ifdef MPI
       integer
      .  n1lf, nrem, Py, Pz
@@ -140,13 +147,13 @@ C
 C
 C  Set logical as to whether there are any locally stored points
 C
-      LocalPoints = (n.gt.0) 
+      LocalPoints = (n.gt.0)
 
 C
 C  Work out processor grid size
 C
       ProcessorZ = Nodes/ProcessorY
-      if (ProcessorY*ProcessorZ.ne.Nodes) 
+      if (ProcessorY*ProcessorZ.ne.Nodes)
      $     call die('ERROR: ProcessorY must be a factor of the' //
      $     ' number of processors!')
 
@@ -327,12 +334,12 @@ C
      .  BlockSizeY, BlockSizeYMax, jmin, jmax, jloc, n1lmax, NRemY,
      .  i, j, k, jl, kl, BNode, INode, SNode, jminS, jmaxS
 
-      integer
-     .  MPIerror, RequestR, RequestS, Status(MPI_Status_Size)
-
+      integer MPIerror
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: RequestR, RequestS
+      MPI_COMM_TYPE, save :: ZCommunicator
       integer, save ::
-     .  ProcessorZ, Py, Pz, ZCommunicator, ZNode, ZNodes
-
+     .  ProcessorZ, Py, Pz, ZNode, ZNodes
       logical, save :: firsttimeZ = .true.
 
       real(grid_p), dimension(:,:,:,:), pointer  :: ftmp,ftmp2
@@ -342,7 +349,7 @@ C
 C  Determine processor grid coordinates
 C
         ProcessorZ = Nodes/ProcessorY
-        if (ProcessorY*ProcessorZ.ne.Nodes) 
+        if (ProcessorY*ProcessorZ.ne.Nodes)
      $     call die('ERROR: ProcessorY must be a factor of the' //
      $     ' number of processors!')
         Py = (Node/ProcessorZ) + 1
@@ -480,8 +487,8 @@ C  Handle transfer of terms which are purely local
             kl = 0
             do k = 1+ZNode, n1, ZNodes
               kl = kl + 1
-              f(1,k,jl,i) = ft(1,kl,j,i) 
-              f(2,k,jl,i) = ft(2,kl,j,i) 
+              f(1,k,jl,i) = ft(1,kl,j,i)
+              f(2,k,jl,i) = ft(2,kl,j,i)
             enddo
           enddo
         enddo
@@ -506,8 +513,8 @@ C
               kl = 0
               do k = 1+ZNode, n1, ZNodes
                 kl = kl + 1
-                ftmp(1,kl,jl,i) = ft(1,kl,j,i) 
-                ftmp(2,kl,jl,i) = ft(2,kl,j,i) 
+                ftmp(1,kl,jl,i) = ft(1,kl,j,i)
+                ftmp(2,kl,jl,i) = ft(2,kl,j,i)
               enddo
             enddo
           enddo
@@ -530,8 +537,8 @@ C  Place received data into correct array
               kl = 0
               do k = 1+BNode, n1, ZNodes
                 kl = kl + 1
-                f(1,k,jl,i) = ftmp2(1,kl,jl,i) 
-                f(2,k,jl,i) = ftmp2(2,kl,jl,i) 
+                f(1,k,jl,i) = ftmp2(1,kl,jl,i)
+                f(2,k,jl,i) = ftmp2(2,kl,jl,i)
               enddo
             enddo
           enddo
@@ -565,7 +572,7 @@ C                                       < 0 => ft->f
 C
 C  Use the processor grid to divide communicator according to Y
 C
-C  Currently written in not the most efficient but simple way! 
+C  Currently written in not the most efficient but simple way!
 C  Need to improve communication later.
 C
 C  Julian Gale, July 1999
@@ -588,10 +595,14 @@ C
      .  INode, n1lmax, SNode, iminS, imaxS, NRemZ, BlockSizeZMax
 
       integer
-     .  MPIerror, RequestR, RequestS, Status(MPI_Status_Size)
+     .  MPIerror
 
       integer, save ::
-     .  ProcessorZ, Py, Pz, YCommunicator, YNode, YNodes
+     .  ProcessorZ, Py, Pz, YNode, YNodes
+
+      MPI_STATUS_TYPE :: Status
+      MPI_REQUEST_TYPE :: RequestR, RequestS
+      MPI_COMM_TYPE, save :: YCommunicator
 
       logical, save :: firsttimeY = .true.
 
@@ -602,7 +613,7 @@ C
 C  Determine processor grid coordinates
 C
         ProcessorZ = Nodes/ProcessorY
-        if (ProcessorY*ProcessorZ.ne.Nodes) 
+        if (ProcessorY*ProcessorZ.ne.Nodes)
      $     call die('ERROR: ProcessorY must be a factor of the' //
      $     ' number of processors!')
         Py = (Node/ProcessorZ) + 1

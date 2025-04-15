@@ -19,7 +19,7 @@ module sparse_matrices
   use class_Fstack_Pair_Geometry_dSpData2D
 
   implicit none
-  
+
   private
   save
 
@@ -72,7 +72,7 @@ module sparse_matrices
   !   2. type(Sparsity) hosted in sparse_pattern.
   !
   ! The old arrays are *actually* pointing to the arrays in the variable
-  ! sparse_pattern.  
+  ! sparse_pattern.
   !
   ! A specific handling of the sparse matrices in Siesta is that the column
   ! index is *also* an index for the supercell picture of the auxiliary supercell.
@@ -109,7 +109,7 @@ module sparse_matrices
 
   !> Global sparse pattern used for H/DM/EDM/S matrices, see [sparse pattern](|page|/datastructures/2-sparse.html) for details
   type(Sparsity), public :: sparse_pattern
-  
+
   !> Number of non-zero elements in the sparse matrix (local to MPI Node)
   integer, public :: maxnh = 0       ! a.k.a.  nnz_l
   !> Number of non-zero elements in the sparse matrix (global)
@@ -145,7 +145,7 @@ module sparse_matrices
   real(dp), public, pointer :: xijo(:,:) => null()
   !> Inter-orbital [vector](|page|/implementation/1-auxiliary-supercell.html)
   type(dSpData2D), public :: xij_2D
-      
+
   ! Pieces of H that do not depend on the SCF density matrix
   ! Formerly there was a single array H0 for this
   type(dSpData1D), public :: H_vkb_1D, H_kin_1D
@@ -170,6 +170,7 @@ module sparse_matrices
   type(OrbitalDistribution), public :: single_dist
 
   public :: resetSparseMatrices
+  public :: resetOrbitalDistributions
 
 contains
 
@@ -214,4 +215,9 @@ contains
 
   end subroutine resetSparseMatrices
 
+  subroutine resetOrbitalDistributions
+    implicit none
+    call delete( block_dist )
+    call delete( single_dist )
+  end subroutine resetOrbitalDistributions
 end module sparse_matrices

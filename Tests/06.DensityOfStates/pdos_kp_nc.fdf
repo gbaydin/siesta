@@ -1,4 +1,4 @@
-%include ../../base_fe.fdf
+%include ../base_fe.fdf
 SystemLabel       pdos_kp_nc
 
 Spin non-colinear

@@ -28,6 +28,7 @@ AtomicCoordinatesFormat    Fractional
 
 PAO.BasisSize      SZ
 kgrid_cutoff       5.0 Ang
+DM.UseSaveDM       F
 MeshCutoff         50 Ry
 WriteCoorStep      T
 WriteForces        T

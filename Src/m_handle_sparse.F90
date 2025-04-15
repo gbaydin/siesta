@@ -45,7 +45,7 @@ contains
     use m_os, only: file_exist
     use units, only: Ang
     use m_iodm, only: read_DM
-    use m_ts_io, only: ts_read_TSHS
+    use ts_io_hs_m, only: ts_read_TSHS
 
     ! The input parameters that govern the simulation
     integer, intent(in) :: na_u, lasto(0:na_u)
@@ -499,9 +499,6 @@ contains
     
     use class_Sparsity
     use class_dSpData2D
-#ifdef MPI
-    use mpi_siesta
-#endif
 
     ! output D2 sparse pattern
     type(dSpData2D), intent(inout) :: d2_out
@@ -618,9 +615,6 @@ contains
     
     use class_Sparsity
     use class_dSpData1D
-#ifdef MPI
-    use mpi_siesta
-#endif
 
     ! output D1 sparse pattern
     type(dSpData1D), intent(inout) :: d1_out
@@ -757,9 +751,6 @@ contains
     use class_OrbitalDistribution
     use class_dSpData2D
     use class_dData2D
-#ifdef MPI
-    use mpi_siesta
-#endif
 
     !> Input supercell sparsity pattern (this will contain periodic connections)
     type(Sparsity), intent(inout) :: sp_sc
@@ -851,9 +842,6 @@ contains
     use class_OrbitalDistribution
     use class_dSpData2D
     use class_dData2D
-#ifdef MPI
-    use mpi_siesta
-#endif
 
     !> Input sparsity pattern (no auxiliary supercell)
     type(Sparsity), intent(inout) :: sp_uc
@@ -973,9 +961,6 @@ contains
 
     use class_Sparsity
     use class_dSpData2D
-#ifdef MPI
-    use mpi_siesta
-#endif
 
     !> A sparse-matrix object, containing a sparse pattern
     type(dSpData2D), intent(inout) :: D2
@@ -1082,9 +1067,6 @@ contains
 
     use class_Sparsity
     use class_dSpData1D
-#ifdef MPI
-    use mpi_siesta
-#endif
 
     type(dSpData1D), intent(inout) :: D1
     integer, intent(in) :: nsc_old(3)

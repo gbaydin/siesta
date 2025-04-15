@@ -1,7 +1,7 @@
 SystemName          Si Quantum Dot with ELSI-PEXSI
 SystemLabel         si-qdot-elsi-pexsi
 
-%include ../../quantum-dot-base.fdf
+%include ../quantum-dot-base.fdf
 
 solution-method elsi
 elsi-solver pexsi

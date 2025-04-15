@@ -1,3 +1,4 @@
+#include "mpi_macros.f"
 
 ! Tangled code
   MODULE m_pexsi_local_dos
@@ -102,17 +103,18 @@
   logical        :: write_ok
   !------------
   external         :: timer
-  integer          :: World_Comm, mpirank, ierr
+  integer          :: mpirank, ierr
+  MPI_COMM_TYPE    :: World_Comm
   !
   integer   :: norbs
   integer   :: nspin
-  integer :: PEXSI_Pole_Group, PEXSI_Spatial_Group, World_Group
+  MPI_GROUP_TYPE :: PEXSI_Pole_Group, PEXSI_Spatial_Group, World_Group
   integer, allocatable :: pexsi_pole_ranks_in_world(:)
   integer  :: nworkers_SIESTA
   integer, allocatable :: siesta_ranks_in_world(:)
   integer :: PEXSI_Pole_Group_in_World
   integer, allocatable :: PEXSI_Pole_ranks_in_World_Spin(:,:)
-  integer :: PEXSI_Pole_Comm, PEXSI_Spatial_Comm, PEXSI_Spin_Comm
+  MPI_COMM_TYPE :: PEXSI_Pole_Comm, PEXSI_Spatial_Comm, PEXSI_Spin_Comm
   integer :: numNodesTotal
   integer :: npPerPole
   logical  :: PEXSI_worker

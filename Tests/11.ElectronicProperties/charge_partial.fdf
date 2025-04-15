@@ -1,2 +1,2 @@
-%include ../../base_fen.fdf
+%include ../base_fen.fdf
 SystemLabel     charge_partial

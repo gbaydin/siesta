@@ -1,4 +1,4 @@
-%include ../../base_wat_bigbox.fdf
+%include ../base_wat_bigbox.fdf
 SystemLabel     gate_charge
 
 Slab.DipoleCorrection True

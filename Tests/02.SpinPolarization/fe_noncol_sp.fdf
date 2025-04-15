@@ -1,4 +1,4 @@
-%include ../../base_fe3.fdf
+%include ../base_fe3.fdf
 SystemLabel         fe_noncol_sp
 
 %block kgrid_Monkhorst_Pack

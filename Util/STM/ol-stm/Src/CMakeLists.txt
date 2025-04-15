@@ -21,7 +21,7 @@ set(sources
   stm.f
   vacpot.f
   local_timer.f90
-  
+
 )
 
 list(
@@ -110,3 +110,4 @@ if( SIESTA_INSTALL )
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
+target_include_directories(${PROJECT_NAME}.ol-stm PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")

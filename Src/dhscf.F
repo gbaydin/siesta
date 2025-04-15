@@ -51,7 +51,7 @@
       character(len=*), parameter :: debug_fmt =
      &     '('' -- dhscf : Node '',i3,tr1,a,4(tr1,e20.7))'
 
-      public :: dhscf_init, dhscf
+      public :: dhscf_init, dhscf, dhscf_reset
 
       CONTAINS
 
@@ -104,9 +104,6 @@
       use siesta_options,         only: mix_charge
 #ifdef NCDF_4
       use siesta_options,         only: write_cdf
-#endif
-#ifdef MPI
-      use mpi_siesta
 #endif
 
       use m_mesh_node,   only: init_mesh_node
@@ -2091,5 +2088,17 @@ C ----------------------------------------------------------------------
         endif
       enddo
       end subroutine xc_setup
+
+      subroutine dhscf_reset( )
+            use alloc, only : de_alloc
+            use mesh , only : xdsp
+            implicit none
+
+            call de_alloc( rhopcc, 'rhopcc', 'dhscf_init' )
+            call de_alloc( rhoatm, 'rhoatm', 'dhscf_init' )
+            call de_alloc( Vna, 'Vna', 'dhscf_init' )
+            call de_alloc( xdsp, 'xdsp', 'dhscf_init' )
+            nullify( rhopcc, rhoatm, Vna )
+      end subroutine dhscf_reset
 
       end module m_dhscf

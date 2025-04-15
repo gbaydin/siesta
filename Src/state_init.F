@@ -93,7 +93,7 @@
       use m_ts_options, only : N_Elec, Elecs, IsVolt
       use ts_electrode_m
       use m_ts_global_vars, only: TSrun, TSmode, onlyS
-      use m_ts_io, only : fname_TSHS, ts_write_tshs
+      use ts_io_hs_m, only : fname_TSHS, ts_write_tshs
       use m_ts_sparse, only : ts_sparse_init
       use m_ts_tri_init, only : ts_tri_init, ts_tri_analyze
       use files, only: slabel, label_length

@@ -29,6 +29,8 @@ target_link_libraries(${PROJECT_NAME}.coop_common_objs
     ${PROJECT_NAME}.libsys
   )
 
+target_include_directories(${PROJECT_NAME}.coop_common_objs PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
+
 set(sources_fat
         fat.f90
 )
@@ -105,7 +107,7 @@ endif()
 
 if( SIESTA_INSTALL )
   install(
-    TARGETS 
+    TARGETS
       ${PROJECT_NAME}.fat
       ${PROJECT_NAME}.mprop
       ${PROJECT_NAME}.spin_texture

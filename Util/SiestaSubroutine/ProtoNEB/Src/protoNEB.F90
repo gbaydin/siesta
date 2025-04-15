@@ -17,16 +17,7 @@ program protoNEB
   use fsiesta, only: siesta_quit   ! Finish siesta process
   use fsiesta, only: siesta_units  ! Set physical units
 #ifdef MPI
-  use mpi_interfaces, only: MPI_AllReduce
-  use mpi_interfaces, only: MPI_Bcast
-  use mpi_interfaces, only: MPI_Comm_World
-  use mpi_interfaces, only: MPI_Comm_Rank
-  use mpi_interfaces, only: MPI_Comm_Size
-  use mpi_interfaces, only: MPI_Comm_Split
-  use mpi_interfaces, only: MPI_Double_Precision
-  use mpi_interfaces, only: MPI_Finalize
-  use mpi_interfaces, only: MPI_Init
-  use mpi_interfaces, only: MPI_Min
+  use mpi
 #endif
 
   implicit none
@@ -36,7 +27,8 @@ program protoNEB
   integer,parameter:: na = 4             ! number of atoms
   integer,parameter:: np = 3             ! number of points (nudges)
   integer:: ia, ih, ip, ix, maxLen, MPIerror, myNode, myPoint, &
-            mySiestaComm, mySiestaNode, nNodes, nSiestaNodes, numLen
+            mySiestaNode, nNodes, nSiestaNodes, numLen
+  integer :: mySiestaComm
   real(dp):: cell(3,3), cellSize, energy(np), fa(3,na,np), &
              phi, pi, rNH, theta, thetaMax, thetaMin, xa(3,na,np)
   real(dp):: recvBuff(3*na*np), sendBuff(3*na*np)
@@ -102,7 +94,7 @@ program protoNEB
     
 ! Start siesta processes and set the physical units
   if (myNode==0) write(6,*) 'protoNEB: calling siesta_launch'
-  call siesta_launch( myLabel, mpi_comm=mySiestaComm )
+  call siesta_launch( myLabel, comm_int=mySiestaComm )
   ! alternatively, to let siesta create its communicators:
   ! call siesta_launch( myLabel, nSiestaNodes ) 
   call siesta_units( 'Ang', 'eV' )

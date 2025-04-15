@@ -90,7 +90,7 @@ DM.NumberPulay         5        # It controls the Pulay convergence
                                 #   accelerator.
 DM.Tolerance           1.d-4    # Tolerance in maximum difference
                                 # between input and output DM
-DM.UseSaveDM                    # Use the Density Matrix from the DM file
+DM.UseSaveDM           F        # Use the Density Matrix from the DM file
                                 #   if found
 SolutionMethod         diagon   # The Hamiltonian will be solved by 
                                 #   a diagonalization

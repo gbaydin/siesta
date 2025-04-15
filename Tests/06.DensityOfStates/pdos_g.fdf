@@ -1,4 +1,4 @@
-%include ../../base_fe.fdf
+%include ../base_fe.fdf
 SystemLabel       pdos_gamma
 
 PDOS.kgrid.MonkhorstPack [1 1 1]

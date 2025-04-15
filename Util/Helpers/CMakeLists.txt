@@ -24,4 +24,12 @@ target_link_libraries(${PROJECT_NAME}.get_chem_labels
   ${PROJECT_NAME}.libunits
   )
 
+target_include_directories(${PROJECT_NAME}.get_chem_labels PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
+
+
+install(
+  TARGETS ${PROJECT_NAME}.get_chem_labels
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+  )
+
 # This executable will not be installed.

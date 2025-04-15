@@ -41,6 +41,7 @@ PAO.BasisSize   SZ
 PAO.EnergyShift 0.01 Ry
 DM.NumberPulay    5
 DM.MixingWeight 0.3
+DM.UseSaveDM      F
 
 MD.Steps               5
 ZM.ForceTolLength   0.04 eV/Ang

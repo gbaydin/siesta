@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
       module meshdscf
         !! Stores quantities that are connected with Dscf in mesh local
         !! form when data is distributed for parallel execution.
@@ -103,7 +105,8 @@
      &                    nsize, mm, oNode
       integer, pointer :: ibuffer(:)
 #ifdef MPI
-      integer          :: MPIerror, Status(MPI_Status_Size)
+      integer          :: MPIerror
+      MPI_STATUS_TYPE  :: Status
 #endif
 
 #ifdef DEBUG
@@ -383,8 +386,8 @@
       ! Internal variables and arrays
       integer           :: io, ispin
 #ifdef MPI
-      integer           :: i, j, ii, iu, nn, iio, ini, oNode,
-     &                     MPIerror, Status(MPI_Status_Size)
+      integer           :: i, j, ii, iu, nn, iio, ini, oNode, MPIerror
+      MPI_STATUS_TYPE ::  Status
       real(dp), pointer :: buffer(:)
 #else
       integer           :: il
@@ -549,8 +552,8 @@
       integer :: i, iu, ispin
 
 #ifdef MPI
-      integer           :: j, ii, ini, MPIerror, nn, io, iio, oNode,
-     &                     Status(MPI_Status_Size)
+      integer           :: j, ii, ini, MPIerror, nn, io, iio, oNode
+      MPI_STATUS_TYPE   :: Status
       real(dp), pointer :: buffer(:)
 #endif
       call timer( "MtoO", 1 )
@@ -718,8 +721,8 @@ C         Asynchronous receive: Process data in the next loop
 
       integer :: i, iu, irelim
 #ifdef MPI
-      integer           :: jj, ii, ini, MPIerror, nn, io, iio, oNode,
-     &                     Status(MPI_Status_Size)
+      integer           :: jj, ii, ini, MPIerror, nn, io, iio, oNode
+      MPI_STATUS_TYPE   :: Status
       real(dp), pointer :: buffer(:)
 #endif
       external :: timer

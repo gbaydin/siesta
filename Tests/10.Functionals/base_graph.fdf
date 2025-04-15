@@ -21,6 +21,7 @@ AtomicCoordinatesFormat Fractional
 
 PAO.BasisSize    SZP
 PAO.EnergyShift  50. meV
+DM.UseSaveDM     F
 
 FilterCutoff    50. Ry
 MeshCutoff      50. Ry
