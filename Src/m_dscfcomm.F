@@ -298,6 +298,16 @@
       implicit none
       call de_alloc( DCBuffer, 'DCBuffer', 'dscfComm' )
       call de_alloc( DCinvp, 'DCinvp', 'dscfComm' )
+      call de_alloc( DCpid, 'DCpid', 'dscfComm' )
+      call de_alloc( DCsnd, 'DCsnd', 'dscfComm' )
+      call de_alloc( DCrcv, 'DCrcv', 'dscfComm' )
+      call de_alloc( DCsne, 'DCsne', 'dscfComm' )
+      call de_alloc( DCrce, 'DCrce', 'dscfComm' )
+
+      if ( associated(DCreq) ) then
+        deallocate(DCreq)
+        nullify(DCreq)
+      endif
       end subroutine resetdscfComm
 
       end module m_dscfComm

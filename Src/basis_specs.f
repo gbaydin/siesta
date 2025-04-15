@@ -192,6 +192,7 @@
 
       public :: read_basis_specs
       public :: label2species
+      public :: basis_specs_reset
 
       private
 
@@ -1923,5 +1924,10 @@ c (according to atmass subroutine).
       enddo loop
 
       end subroutine autobasis
+
+      subroutine basis_specs_reset()
+        implicit none
+        if ( associated(basp) ) call destroy( basp )
+      end subroutine basis_specs_reset
 
       End module basis_specs

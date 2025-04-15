@@ -22,7 +22,7 @@
       implicit none
 
 
-      public :: npr, nose, verlet2, pr, anneal
+      public :: npr, nose, verlet2, pr, anneal, md_reset
       private
 
       real(dp), parameter  :: tol = 1.0e-12_dp
@@ -46,7 +46,18 @@
       real(dp)            :: fovermp_1 = 1._dp / amu / Ang ** 2 * eV
       real(dp)            :: fovermp_2 = 1._dp / amu
 #endif
+      ! Internal variables
+      real(dp), pointer, save :: sold(:,:)=>null()
+      real(dp), pointer, save :: xaold(:,:)=>null()
+      real(dp), save ::  hold(3,3)
+      real(dp), save ::  x
+      real(dp), save ::  xold
 
+      ! Used in fire
+      real(dp), pointer, save :: accold(:,:)=>null()
+      real(dp), pointer, save :: vold(:,:)=>null()
+      real(dp), save :: firealf
+      integer , save :: firenpos
 
       CONTAINS
 
@@ -140,14 +151,10 @@ C Internal variables ...........................................................
      &            hi(3,3), hnew(3,3), hlast(3,3), hs(3), pgas,
      &            press(3,3), tdiff, tekin, twodt, vol, xdot, xlast,
      &            xnew
-      real(dp) :: xdum(3), xaold(3), suncdot(3), raux(3)
+      real(dp) :: xdum(3), suncdot(3), raux(3), xa_old(3)
 
-      real(dp), pointer :: s(:,:)=>null(), sdot(:,:)=>null(),
-     $                     snew(:,:)=>null(), sunc(:,:)=>null()
+      real(dp), pointer :: s(:,:), sdot(:,:), snew(:,:), sunc(:,:)
       real(dp)          :: rr
-
-      real(dp), pointer, save :: sold(:,:)=>null()
-      real(dp), save ::  hold(3,3), x, xold
 
       integer :: old_natoms, dummy_iza, iacc
 
@@ -163,7 +170,7 @@ C ......................................................................
 C Allocate local memory
       if (first_time) then
         nullify(sold)
-        call re_alloc( sold, 1, 3, 1, natoms, 'sold', 'npr' )
+        call re_alloc( sold, 1, 3, 1, natoms, 'sold', 'dynamics' )
         first_time =.false.
       endif
 
@@ -252,11 +259,11 @@ C Initialize variables if current time step is the first of the simulation
             hold = h - dt*hdot
             sold = 0.0
             do ia = 1,natoms
-               xaold = xa(1:3,ia) - dt*va(1:3,ia)
+              xa_old = xa(1:3,ia) - dt*va(1:3,ia)
      $              + (dt2/2.0_dp) * fovermp * fa(1:3,ia) / ma(ia)
-!               sold(:,ia) = matmul(hi,xaold)
+!               sold(:,ia) = matmul(hi,xa_old)
                do k= 1, 3
-                 rr = xaold(k)
+                 rr = xa_old(k)
                  do i= 1, 3
                    sold(i,ia) = sold(i,ia) + hi(i,k)*rr
                  enddo
@@ -266,7 +273,7 @@ C Initialize variables if current time step is the first of the simulation
 
          else
 
-            ! Need to read xaold, hold, and the Nose variables
+            ! Need to read xa_old, hold, and the Nose variables
             ! from file
 
             if (IOnode) then
@@ -282,12 +289,12 @@ C Initialize variables if current time step is the first of the simulation
      $              call die('Wrong number of atoms in NPR_RESTART')
                sold = 0.0
                do ia = 1, natoms
-                  read(iacc,*) dummy_iza, (xaold(i),i=1,3)
+                  read(iacc,*) dummy_iza, (xa_old(i),i=1,3)
                   if (dummy_iza .ne. iza(ia))
      $                 call die('Wrong species number in NPR_RESTART')
-!                  sold(:,ia) = matmul(hi,xaold)
+!                  sold(:,ia) = matmul(hi,xa_old)
                   do k= 1, 3
-                    rr = xaold(k)
+                    rr = xa_old(k)
                     do i= 1, 3
                       sold(i,ia) = sold(i,ia) + hi(i,k)*rr
                     enddo
@@ -532,14 +539,14 @@ C Transform back to absolute coordinates
         enddo
         write(iacc,*) natoms
         do ia = 1, natoms
-!         xaold(:) = matmul(h,sold(:,ia))
-          xaold = 0.0
+!         xa_old(:) = matmul(h,sold(:,ia))
+          xa_old = 0.0
           do i= 1, 3
             do k= 1, 3
-              xaold(k) = xaold(k) + h(k,i)*sold(i,ia)
+              xa_old(k) = xa_old(k) + h(k,i)*sold(i,ia)
             enddo
           enddo
-          write(iacc,*) iza(ia), (xaold(i),i=1,3)
+          write(iacc,*) iza(ia), (xa_old(i),i=1,3)
         enddo
         call io_close(iacc)
       endif
@@ -672,12 +679,9 @@ C Internal variables
      &            f(3,3), fi(3,3), fovermp, g(3,3), gdot(3,3), gi(3,3),
      &            hi(3,3), hnew(3,3), hlast(3,3), hs(3), pgas,
      &            press(3,3), tdiff, twodt, vol
-      real(dp) :: xdum(3), xaold(3), suncdot(3), raux(3)
+      real(dp) :: xdum(3), suncdot(3), raux(3), xa_old(3)
 
-      real(dp), pointer :: s(:,:)=>null(), sdot(:,:)=>null(),
-     $                     snew(:,:)=>null(), sunc(:,:)=>null()
-      real(dp), pointer, save :: sold(:,:)=>null()
-      real(dp), save ::  hold(3,3)
+      real(dp), pointer :: s(:,:), sdot(:,:), snew(:,:), sunc(:,:)
 
       integer :: old_natoms, dummy_iza, iacc
 
@@ -693,7 +697,8 @@ C ..............................................................................
       if (natoms .eq. 1) ct = 0
 
 C Allocate local memory
-      call re_alloc( sold, 1, 3, 1, natoms, 'sold', 'pr' )
+      nullify( s, sdot, snew, sunc )
+      call re_alloc( sold, 1, 3, 1, natoms, 'sold', 'dynamics' )
       call re_alloc( s, 1, 3, 1, natoms, 's', 'pr' )
       call re_alloc( sdot, 1, 3, 1, natoms, 'sdot', 'pr' )
       call re_alloc( snew, 1, 3, 1, natoms, 'snew', 'pr' )
@@ -751,7 +756,7 @@ C Calculate scaled coordinates (referred to matrix H) at current time
 
 C Initialize variables if current time step is the first of the simulation
 !
-!     Will need to read hold and xaold from file if the simulation
+!     Will need to read hold and xa_old from file if the simulation
 !     is continuing by reading an XV file.
 !
       if (istep .eq. 1) then
@@ -769,12 +774,12 @@ C Initialize variables if current time step is the first of the simulation
             if (debug .and. IOnode) print *, 'Old reduced coordinates'
             sold = 0.0
             do ia = 1,natoms
-              xaold(1:3) = xa(1:3,ia) - dt*va(1:3,ia)
+              xa_old(1:3) = xa(1:3,ia) - dt*va(1:3,ia)
      $             + (dt2/2.0d0) * fovermp * fa(1:3,ia) / ma(ia)
-!             sold(1:3,ia) = matmul(hi,xaold(1:3))
+!             sold(1:3,ia) = matmul(hi,xa_old(1:3))
               do i= 1, 3
                 do k= 1, 3
-                  sold(k,ia) = sold(k,ia) + hi(k,i)*xaold(i)
+                  sold(k,ia) = sold(k,ia) + hi(k,i)*xa_old(i)
                 enddo
               enddo
 
@@ -783,7 +788,7 @@ C Initialize variables if current time step is the first of the simulation
 
          else
 
-            ! Need to read xaold and hold from file
+            ! Need to read xa_old and hold from file
 
             if (IOnode) then
                call io_assign(iacc)
@@ -797,13 +802,13 @@ C Initialize variables if current time step is the first of the simulation
      $           call die('Wrong number of atoms in PR_RESTART')
                sold = 0.0
                do ia = 1, natoms
-                 read(iacc,*) dummy_iza, (xaold(i),i=1,3)
+                 read(iacc,*) dummy_iza, (xa_old(i),i=1,3)
                  if (dummy_iza .ne. iza(ia))
      $                call die('Wrong species number in PR_RESTART')
-!                sold(1:3,ia) = matmul(hi,xaold(1:3))
+!                sold(1:3,ia) = matmul(hi,xa_old(1:3))
                  do i= 1, 3
                    do k= 1, 3
-                     sold(k,ia) = sold(k,ia) + hi(k,i)*xaold(i)
+                     sold(k,ia) = sold(k,ia) + hi(k,i)*xa_old(i)
                    enddo
                  enddo
 
@@ -1078,14 +1083,14 @@ C Transform back to absolute coordinates
         enddo
         write(iacc,*) natoms
         do ia = 1, natoms
-!          xaold(:) = matmul(h,sold(:,ia))
-          xaold = 0.0
+!          xa_old(:) = matmul(h,sold(:,ia))
+          xa_old = 0.0
           do i= 1, 3
             do k= 1, 3
-              xaold(k) = xaold(k) + h(k,i)*sold(i,ia)
+              xa_old(k) = xa_old(k) + h(k,i)*sold(i,ia)
             enddo
           enddo
-          write(iacc,*) iza(ia), (xaold(i),i=1,3)
+          write(iacc,*) iza(ia), (xa_old(i),i=1,3)
         enddo
         call io_close(iacc)
       endif
@@ -1194,15 +1199,12 @@ C Internal variables .........................................................
 
       integer  :: iacc, dummy_iza, old_natoms
       real(dp) :: old_dt
-
-      save x,xold
-
       real(dp)
      .  diff,dt2,dtby2,fact,fovermp,
      .  tekin,temp,twodt,
-     .  x,xdot,xlast,xnew,xold
+     .  xdot,xlast,xnew
 
-      real(dp), pointer, save :: xanew(:,:)=>null(), xaold(:,:)=>null()
+      real(dp), pointer :: xanew(:,:)
 C .............................................................................
 
       restart_file = trim(slabel) // '.NOSE_RESTART'
@@ -1213,11 +1215,11 @@ C .............................................................................
       if (natoms .eq. 1) ct = 0
 
 C Allocate local memory and initialise
-      if (.not.associated(xanew)) then
-         call re_alloc( xanew, 1, 3, 1, natoms, 'xanew', 'nose' )
-      end if
+      nullify( xanew )
+      call re_alloc( xanew, 1, 3, 1, natoms, 'xanew', 'nose' )
       if (.not.associated(xaold)) then
-        call re_alloc( xaold, 1, 3, 1, natoms, 'xaold', 'nose' )
+        nullify(xaold)
+        call re_alloc( xaold, 1, 3, 1, natoms, 'xaold', 'dynamics' )
         do ia = 1,natoms
           do i = 1,3
             xaold(i,ia)=0.0d0
@@ -1421,6 +1423,8 @@ C Instantaneous temperature (Kelvin)
          call io_close(iacc)
       endif
 
+      call de_alloc( xanew, 'xanew', 'nose' )
+
 C .....................
       end subroutine nose
 
@@ -1508,9 +1512,8 @@ C Internal variables ...........................................................
      &            pfac(3,3)
       real(dp), pointer :: s(:,:)=>null(), sdot(:,:)=>null(),
      $                     snew(:,:)=>null(), sunc(:,:)=>null()
-      real(dp), pointer, save :: sold(:,:)=>null()
 
-      real(dp), dimension(3) :: xdum, xaold
+      real(dp), dimension(3) :: xdum, xa_old
       logical :: have_t_target, have_p_target
        external
      &  volcel
@@ -1525,7 +1528,8 @@ C ....................................................................
       if (natoms .eq. 1) ct = 0
 
 C Allocate local memory
-      call re_alloc( sold, 1, 3, 1, natoms, 'sold', 'anneal' )
+      nullify( s, sdot, snew, sunc )
+      call re_alloc( sold, 1, 3, 1, natoms, 'sold', 'dynamics' )
       call re_alloc( s, 1, 3, 1, natoms, 's', 'anneal' )
       call re_alloc( sdot, 1, 3, 1, natoms, 'sdot', 'anneal' )
       call re_alloc( snew, 1, 3, 1, natoms, 'snew', 'anneal' )
@@ -1607,12 +1611,12 @@ C Initialize variables if current time step is the first of the simulation
           call broadcast(sold)
         else
           do ia = 1,natoms
-            xaold(1:3) = xa(1:3,ia) - dt*va(1:3,ia)
+            xa_old(1:3) = xa(1:3,ia) - dt*va(1:3,ia)
      $           + (dt2/2.0_dp) * fovermp * fa(1:3,ia) / ma(ia)
-!           sold(1:3,ia) = matmul(hi,xaold(1:3))
+!           sold(1:3,ia) = matmul(hi,xa_old(1:3))
             do i= 1, 3
               do k= 1, 3
-                sold(k,ia) = sold(k,ia) + hi(k,i)*xaold(i)
+                sold(k,ia) = sold(k,ia) + hi(k,i)*xa_old(i)
               enddo
             enddo
           enddo
@@ -1877,11 +1881,10 @@ C Internal variables ..........................................................
       integer
      .  ct,i,ia
 
+      real(dp), pointer :: xanew(:,:)
+
       real(dp)
      .  dot,dt2,fovermp,temp,twodt
-
-      real(dp), pointer, save :: xanew(:,:)=>null(),
-     $                           xaold(:,:)=>null()
 
 C ........................
 
@@ -1892,9 +1895,10 @@ C ........................
       if (natoms .eq. 1) ct = 0
 
 C Allocate local memory
+      nullify(xanew)
       call re_alloc( xanew, 1, 3, 1, natoms, 'xanew', 'verlet1' )
       if (.not.associated(xaold)) then
-        call re_alloc( xaold, 1, 3, 1, natoms, 'xaold', 'verlet1' )
+        call re_alloc( xaold, 1, 3, 1, natoms, 'xaold', 'dynamics' )
       endif
 
 C Define constants and conversion factors .....................................
@@ -2074,15 +2078,11 @@ C Internal variables ..........................................................
       real(dp)
      .  dot,dt2,dtby2,fovermp,temp
 
-      real(dp), pointer, save :: accold(:,:)=>null(), vold(:,:)=>null()
-
 C Related to FIRE quenching
       integer, parameter  :: firenmin = 5
-      integer, save       :: firenpos
       real(dp), parameter :: firefinc = 1.1_dp, firefdec = 0.5_dp,
      .                       firealf0 = 0.1_dp, firefalf = 0.99_dp,
      .                       dtmax = 10.0_dp
-      real(dp), save      :: firealf
       real(dp)            :: magv, magf
 C ........................
 
@@ -2096,10 +2096,10 @@ C ........................
 C Allocate local memory - only done once as data must be saved. As a
 C result the memory is not deallocated at the end of the routine.
       if (.not.associated(accold)) then
-        call re_alloc( accold, 1, 3, 1, natoms, 'accold', 'verlet2' )
+        call re_alloc( accold, 1, 3, 1, natoms, 'accold', 'dynamics' )
       endif
       if (.not.associated(vold)) then
-        call re_alloc( vold, 1, 3, 1, natoms, 'vold', 'verlet2' )
+        call re_alloc( vold, 1, 3, 1, natoms, 'vold', 'dynamics' )
       endif
 
 C Define constants and conversion factors .....................................
@@ -2362,6 +2362,16 @@ C Instantaneous temperature (Kelvin)
 C .....................
 
       end subroutine verlet2
+
+      subroutine md_reset
+        use alloc, only : de_alloc
+        implicit none
+
+        call de_alloc( sold, 'sold', 'dynamics' )
+        call de_alloc( xaold, 'xaold', 'dynamics' )
+        call de_alloc( accold, 'accold', 'dynamics' )
+        call de_alloc( vold, 'vold', 'dynamics' )
+      end subroutine md_reset
 
       end module m_dynamics
 
