@@ -51,6 +51,7 @@ module ncdf_io_m
   end type tMeshDist
   type(tMeshDist), save :: distr
 
+  public :: ncdfio_reset
 contains
 
 #ifdef NCDF_4
@@ -134,7 +135,7 @@ contains
   ! as populated.
   ! If dist is supplied it will distribute
   ! the sparsity pattern as supplied (this implies Bcast = .true.)
-  ! Else if Bcast is true it will b-cast the sparsity 
+  ! Else if Bcast is true it will b-cast the sparsity
   ! pattern fully.
   subroutine cdf_r_Sp(ncdf, no, sp, tag, dit, Bcast, gncol)
 
@@ -186,7 +187,7 @@ contains
         allocate(lgncol(no))
       end if
 
-      ! First read in number of non-zero 
+      ! First read in number of non-zero
       ! entries per orbital
       call ncdf_get_var(ncdf,'n_col',lgncol)
 
@@ -209,7 +210,7 @@ contains
       ! Distribute it
       gio = 1
       nb = 0
-      do while ( gio <= no ) 
+      do while ( gio <= no )
 
         BNode = node_handling_element(dit,gio)
 
@@ -298,7 +299,7 @@ contains
       gind = 1
       ind = 0
       nb = 0
-      do while ( gio <= no ) 
+      do while ( gio <= no )
 
         BNode = node_handling_element(dit,gio)
 
@@ -380,7 +381,7 @@ contains
       call ncdf_get_var(ncdf, 'list_col', l_col(1:ind), &
           count=(/ind/) )
 
-#ifdef MPI       
+#ifdef MPI
     end if
 #endif
 
@@ -530,7 +531,7 @@ contains
       end do
 
     end subroutine write_parallel
-    
+
     subroutine write_parallel_single()
 
       integer :: BNode, MPIerror
@@ -569,7 +570,7 @@ contains
         n = count_consecutive(dit,no,gio)
 
         if ( Node == BNode ) then
-          
+
           io = index_global_to_local(dit,gio,Node)
           i = sum(ncol(io:io-1+n))
 
@@ -583,13 +584,13 @@ contains
                 0, gio, MPI_Comm_World, req(nb), MPIerror)
           end if
           ind = ind + i
-          
+
         else if ( Node == 0 ) then
           call MPI_Recv(ibuf(1), max_n, MPI_Integer, &
               BNode, gio, MPI_Comm_World, MPIstatus, MPIerror)
           if ( MPIerror /= MPI_Success ) &
               call die('Error in code: cdf_w_Sp')
-          
+
           call MPI_Get_Count(MPIstatus, MPI_Integer, i, MPIerror)
           call ncdf_put_var(ncdf,'list_col',ibuf(1:i), &
               count=(/i/),start=(/gind/))
@@ -612,7 +613,7 @@ contains
       call ncdf_put_var(ncdf,'n_col',ncol)
       call ncdf_put_var(ncdf,'list_col',l_col)
     end subroutine write_sequential
-    
+
   end subroutine cdf_w_Sp
 
 
@@ -704,7 +705,7 @@ contains
       end if
 
       ! Loop size
-      gio = 1 
+      gio = 1
       gind = 1
       ind = 0
       nb = 0
@@ -787,7 +788,7 @@ contains
 #endif
 
   end subroutine cdf_r_d1D
-  
+
   subroutine cdf_w_d1D(ncdf, vname, dSp1D, gncol)
 
     use class_dSpData1D
@@ -811,7 +812,7 @@ contains
     ! Write the sparsity to the file...
     call attach(sp,nrows=lno, nrows_g=no, n_col=ncol,list_col=l_col,nnzs=n_nzs)
 
-    ! If they are different we should 
+    ! If they are different we should
     ! use the distribution setting
     ldit = lno /= no
 
@@ -828,7 +829,7 @@ contains
       ! serial (no distribution)
       lgncol => ncol
     end if
-    
+
     a => val(dSp1D)
 
 #ifdef MPI
@@ -839,7 +840,7 @@ contains
       else
         call write_parallel_single()
       end if
-      
+
       if ( .not. present(gncol) ) deallocate(lgncol)
     else
       call write_sequential()
@@ -898,7 +899,7 @@ contains
       end do
 
     end subroutine write_parallel
-    
+
     subroutine write_parallel_single()
 
       integer :: BNode, MPIerror
@@ -934,7 +935,7 @@ contains
         n = count_consecutive(dit,no,gio)
 
         if ( Node == BNode ) then
-          
+
           io = index_global_to_local(dit,gio,Node)
           i = sum(ncol(io:io-1+n))
 
@@ -948,13 +949,13 @@ contains
                 0, gio, MPI_Comm_World, req(nb), MPIerror)
           end if
           ind = ind + i
-          
+
         else if ( Node == 0 ) then
           call MPI_Recv(buf(1), max_n, MPI_Double_Precision, &
               BNode, gio, MPI_Comm_World, MPIstatus, MPIerror)
           if ( MPIerror /= MPI_Success ) &
               call die('Error in code: cdf_w_d1D')
-          
+
           call MPI_Get_Count(MPIstatus, MPI_Double_Precision, i, MPIerror)
           call ncdf_put_var(ncdf, vname, buf(1:i), &
               count=(/i/), start=(/gind/))
@@ -979,7 +980,7 @@ contains
     subroutine write_sequential()
       call ncdf_put_var(ncdf, vname, a)
     end subroutine write_sequential
-    
+
   end subroutine cdf_w_d1D
 
 
@@ -1084,7 +1085,7 @@ contains
     ! If a distribution is present, then do something
 #ifdef MPI
     if ( lBcast ) then
-      
+
       call MPI_Bcast(a(1,1), dim2*n_nzs, MPI_Double_Precision, &
           0, MPI_Comm_World, MPIError)
 
@@ -1113,7 +1114,7 @@ contains
 
       do s = 1 , dim2
 
-        gio = 1 
+        gio = 1
         gind = 1
         ind = 0
         nb = 0
@@ -1155,7 +1156,7 @@ contains
                 BNode, gio, MPI_Comm_World, MPIerror)
             gind = gind + i
           end if
-          
+
           gio = gio + n
         end do
 
@@ -1174,7 +1175,7 @@ contains
     end subroutine read_sp_dim1
 
     subroutine read_sp_dim2()
-      
+
       integer :: io, ind, n, i, nb, gio, gind, max_n
       real(dp), allocatable :: buf(:)
       MPI_REQUEST_TYPE, allocatable :: req(:)
@@ -1193,7 +1194,7 @@ contains
       ! Read sparse blocks and distribute
       gind = 1
       ind = 0
-      gio = 1 
+      gio = 1
       nb = 0
       do while ( gio <= no )
 
@@ -1247,7 +1248,7 @@ contains
     end subroutine read_sp_dim2
 
 #endif
-    
+
   end subroutine cdf_r_d2D
 
   subroutine cdf_w_d2D(ncdf, vname, dSp2D, gncol)
@@ -1274,7 +1275,7 @@ contains
     ! Write the sparsity to the file...
     call attach(sp,nrows=lno, nrows_g=no, n_col=ncol,list_col=l_col,nnzs=n_nzs)
 
-    ! If they are different we should 
+    ! If they are different we should
     ! use the distribution setting
     ldit = lno /= no
 
@@ -1404,7 +1405,7 @@ contains
 
       ! Loop size
       do is = 1, dim2
-        
+
         gio = 1
         gind = 1
         ind = 0
@@ -1431,19 +1432,19 @@ contains
                   0, gio, MPI_Comm_World, req(nb), MPIerror)
             end if
             ind = ind + i
-            
+
           else if ( Node == 0 ) then
             call MPI_Recv(buf(1), max_n, MPI_Double_Precision, &
                 BNode, gio, MPI_Comm_World, MPIstatus, MPIerror)
             if ( MPIerror /= MPI_Success ) &
                 call die('Error in code: cdf_w_d2D')
-          
+
             call MPI_Get_Count(MPIstatus, MPI_Double_Precision, i, MPIerror)
             call ncdf_put_var(ncdf, vname, buf(1:i), &
                 count=(/i,1/), start=(/gind,is/))
             gind = gind + i
           end if
-          
+
           gio = gio + n
         end do
 
@@ -1487,7 +1488,7 @@ contains
 
         ! Get number of consecutive orbitals
         n = count_consecutive(dit,no,gio)
-        
+
         if ( Node == BNode ) then
 
           io = index_global_to_local(dit,gio,Node)
@@ -1515,7 +1516,7 @@ contains
               count=(/dim2,i/), start=(/1,gind/))
           gind = gind + i
         end if
-        
+
         gio = gio + n
       end do
 
@@ -1530,13 +1531,13 @@ contains
 
     end subroutine write_parallel_single_sp_dim2
 #endif
-    
+
     subroutine write_sequential()
       call ncdf_put_var(ncdf, vname, a)
     end subroutine write_sequential
 
   end subroutine cdf_w_d2D
-  
+
   subroutine cdf_w_grid(ncdf,name,nmeshl,grid,idx)
 
     type(hNCDF), intent(inout) :: ncdf
@@ -1569,7 +1570,7 @@ contains
       if ( present(idx) ) then
         call ncdf_put_var(ncdf,name,grid, &
             start=(/lb(1),lb(2),lb(3),idx/), &
-            count=(/nel(1),nel(2),nel(3),1/) )          
+            count=(/nel(1),nel(2),nel(3),1/) )
       else
         call ncdf_put_var(ncdf,name,grid, start=lb, count=nel )
       end if
@@ -1588,7 +1589,7 @@ contains
         allocate(gb(mnpt))
 
         ! First save it's own data
-        lb(:) = distr%box(1,:,0) 
+        lb(:) = distr%box(1,:,0)
         nel(:) = distr%box(2,:,0) - lb(:) + 1
 
         if ( present(idx) ) then
@@ -1610,7 +1611,7 @@ contains
           ! Just make sure we only pass the correct size
           call MPI_Get_Count(MPIstat, MPI_Grid_Real, inpt, MPIerror)
 
-          lb(:) = distr%box(1,:,iN) 
+          lb(:) = distr%box(1,:,iN)
           nel(:) = distr%box(2,:,iN) - lb(:) + 1
           if ( inpt /= product(nel) ) then
             call die('Error when receiving the distributed &
@@ -1681,7 +1682,7 @@ contains
       if ( present(idx) ) then
         call ncdf_get_var(ncdf,name,grid, &
             start=(/lb(1),lb(2),lb(3),idx/), &
-            count=(/nel(1),nel(2),nel(3),1/) )          
+            count=(/nel(1),nel(2),nel(3),1/) )
       else
         call ncdf_get_var(ncdf,name,grid, start=lb, count=nel )
       end if
@@ -1710,7 +1711,7 @@ contains
         ! we first read the other nodes...)
         do iN = 1 , Nodes - 1
 
-          lb(:) = distr%box(1,:,iN) 
+          lb(:) = distr%box(1,:,iN)
           nel(:) = distr%box(2,:,iN) - lb(:) + 1
 
           ! get total number of points
@@ -1736,7 +1737,7 @@ contains
         end if
 
         ! Retrieve it's own data
-        lb(:) = distr%box(1,:,0) 
+        lb(:) = distr%box(1,:,0)
         nel(:) = distr%box(2,:,0) - lb(:) + 1
 
         if ( present(idx) ) then
@@ -1774,4 +1775,10 @@ contains
   end subroutine dummy
 #endif
 
+  subroutine ncdfio_reset()
+    use alloc, only: de_alloc
+    implicit none
+
+    if ( allocated(distr%box) ) deallocate( distr%box )
+  end subroutine ncdfio_reset
 end module ncdf_io_m

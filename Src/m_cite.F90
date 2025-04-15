@@ -7,7 +7,7 @@
 ! ---
 module m_cite
   implicit none
-  
+
   private
 
   character(len=*), parameter :: STR_NULL = 'NULL'
@@ -355,11 +355,12 @@ module m_cite
 
   ! To track which citations have been used in this run
   logical, allocatable :: used_citations(:)
-  
+
   ! Default file-name
   character(len=64) :: cite_file = "CITATIONS.bib"
 
   public :: init_citation, add_citation, announce_citations
+  public :: reset_citations
 
 contains
 
@@ -422,7 +423,7 @@ contains
 
     open(newunit=iu, file=cite_file, form='formatted', position='REWIND', &
          action='WRITE')
-    
+
     write(iu,'(a)') '# This file contains articles that we encourage you to cite'
     write(iu,'(a)') '# in published work.'
     write(iu,'(a)') '# Each entry corresponds to a feature that has'
@@ -483,10 +484,14 @@ contains
     if (cit%doi /= STR_NULL) then
       write(iu,'(t3,3a)') 'doi = {',trim(cit%doi),'},'
     end if
-    
+
     write(iu,'(a)') '}'
     write(iu,*)
 
   end subroutine write_single_citation
 
+  subroutine reset_citations()
+    implicit none
+    if (allocated(used_citations)) deallocate(used_citations)
+  end subroutine reset_citations
 end module m_cite

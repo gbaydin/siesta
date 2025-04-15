@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -18,6 +18,7 @@
       public :: number_of_species, species_label, ps_file_spec
       public :: is_floating, is_bessel, is_synthetic
       public :: read_chemical_types, print_chemical_type
+      public :: chemical_reset
 
       ! Public due to Bcast routines
       public :: chemical_type, chemical_list
@@ -151,7 +152,7 @@
          if ( .not. fdf_bmatch(pline,'iin') ) cycle
 
          ns_read = ns_read + 1
-         
+
          ! Get species information
          isp = fdf_bintegers(pline,1)
          label = fdf_bnames(pline,1)
@@ -172,7 +173,7 @@
          chemical_list(isp)%z = z
          chemical_list(isp)%spec_label = label
          chemical_list(isp)%ps_file_spec = ps_label
-        
+
       end do
       if ( ns_read /= nsp )
      &     call die("Not enough species in block")
@@ -206,7 +207,7 @@
 
       subroutine print_chemical_type(isp)
       integer, intent(in)  :: isp
-      
+
       character(len=256) :: label
       integer :: z
       logical :: floating, bessel, synthetic
@@ -234,5 +235,11 @@
      $        ' Label: ', trim(label)
       end if
       end subroutine print_chemical_type
+
+      subroutine chemical_reset()
+         implicit none
+
+         if (allocated(chemical_list)) deallocate( chemical_list )
+      end subroutine chemical_reset
 
       end module chemical

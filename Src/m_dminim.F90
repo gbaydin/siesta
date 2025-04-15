@@ -74,10 +74,20 @@ type(multispin), save :: c_orig(1:2) ! WF coeffs. matrix (before Cholesky fact.)
 !**** PUBLIC ************************************!
 
 public :: dminim
+public :: reset_dminim_c
 
 !************************************************!
 
 contains
+subroutine reset_dminim_c()
+  FirstCall(1:2)=.true.
+
+  if (allocated(c(1)%mtrx)) deallocate(c(1)%mtrx)
+  if (allocated(c(2)%mtrx)) deallocate(c(2)%mtrx)
+  if (allocated(c_orig(1)%mtrx)) deallocate(c_orig(1)%mtrx)
+  if (allocated(c_orig(2)%mtrx)) deallocate(c_orig(2)%mtrx)
+  if (allocated(h_dim_l2g)) deallocate(h_dim_l2g)
+end subroutine reset_dminim_c
 
 !================================================!
 ! use the orbital minimization method (OMM) to   !
@@ -86,7 +96,7 @@ contains
 !================================================!
 subroutine dminim(CalcE,PreviousCallDiagon,iscf,istp,nbasis,nspin,h_dim,nhmax,numh,listhptr,listh,d_sparse,eta,qs,h_sparse,&
     s_sparse,t_sparse)
-  
+
   use densematrix, only : psi, allocDenseMatrix, resetDenseMatrix
   implicit none
 
@@ -286,7 +296,7 @@ subroutine dminim(CalcE,PreviousCallDiagon,iscf,istp,nbasis,nspin,h_dim,nhmax,nu
     end if
 
   end if
-  
+
   ! The psi-array *must* be allocated even if it is not accessed when
   ! PreviousCallDiagon is .false. or else compilers might flag as an
   ! error the unallocated 'psi' dummy argument in some of the routines
@@ -518,7 +528,7 @@ subroutine minim_cg(CalcE,PreviousCallDiagon,iscf,h_dim,N_occ,eta,psi,nspin,ispi
   call timer('m_cg',1)
 
   ! if this is the first time the minimization module is called, several things need to be done
-  ! (detailed below)  
+  ! (detailed below)
   if (FirstCall(ispin)) then
 
 #ifdef MPI
@@ -1435,7 +1445,7 @@ subroutine minim_cg_sparse(nhmax,numh,listhptr,listh,CalcE,PreviousCallDiagon,is
   call timer('m_cg',1)
 
   ! if this is the first time the minimization module is called, several things need to be done
-  ! (detailed below)  
+  ! (detailed below)
   if (FirstCall(ispin)) then
 
 #ifdef MPI
