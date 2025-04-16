@@ -1595,12 +1595,16 @@ C Calculate scaled coordinates (referred to matrix H) at current time
 
 C Initialize variables if current time step is the first of the simulation
       if (istep .eq. 1) then
-        if (IOnode) then
-          restart_file = trim(slabel) // '.ANNEAL_RESTART'
-          inquire(file=restart_file, exist=found)
-        end if
-        call broadcast(found)
-        if (found) then
+        restart_file = trim(slabel) // '.ANNEAL_RESTART'
+
+        found = .false.
+        if (xv_file_read) then
+          if (IOnode) then
+            inquire(file=restart_file, exist=found)
+          end if
+          call broadcast(found)
+        endif
+        if (found .and. xv_file_read) then
           if (IOnode) then
             call io_assign(iacc)
             open(unit=iacc, file=restart_file, form='formatted',
