@@ -2,8 +2,7 @@ This library can be used as an external component for MM engines
 in order to use SIESTA as a QM workhorse.
 
 Compile and link your code of choice, adding this folder location
-to the linking paths and using -lsiestaqmmm. This library must
-be compiled AFTER compiling SIESTA.
+to the linking paths and using -lsiestaqmmm.
 
 ## The interface
 
@@ -42,11 +41,3 @@ the QM region, it must be provided by the user).
 ```
 The name of this specific input file, siestaqmmm.fdf, can be changed using
 the set_qmmm_input_file( fname ) method included in this same library.
-
-## Test
-There is a small test in the /Test folder here, which requires:
- a) SIESTA to be compiled.
- b) This library to be compiled.
-
-Just get into the folder and run `./runtest.sh` or `make`. After you are
-done, you can clean all outputs using `./clean.sh` or `make clean`.
