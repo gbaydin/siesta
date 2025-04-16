@@ -1461,8 +1461,8 @@ contains
         ! Reciprocal-space sum
         ! Fix for "blindspots" in reciprocal space for hexagonal cells.
         do ni = 1, 3
-          k_neigh(ni, :) = 2 * pi2 * (/ n1max * kcell(ni, 1), &
-                           n2max * kcell(ni, 2), n3max * kcell(ni, 3) /)
+          k_neigh(ni, :) = 2 * pi2 * (/ n1max * kcell(1, ni), &
+                           n2max * kcell(2, ni), n3max * kcell(3,ni) /)
         enddo
         do ni = 4, 6
           k_neigh(ni, :) = -k_neigh(ni-3, :)
