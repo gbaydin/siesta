@@ -142,8 +142,8 @@ contains
 
     ! Fix for blindspots when lattice type is not D
     do ni = 1, 3
-      k_neigh(ni, :) = 2 * twopi * (/ n1m * kcell(ni, 1), &
-                       n2m * kcell(ni, 2), n3m * kcell(ni, 3) /)
+      k_neigh(ni, :) = 2 * twopi * (/ n1m * kcell(1, ni), &
+                       n2m * kcell(2, ni), n3m * kcell(3, ni) /)
     enddo
     do ni = 4, 6
       k_neigh(ni, :) = -k_neigh(ni-3, :)
