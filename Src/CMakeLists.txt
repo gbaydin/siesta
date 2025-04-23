@@ -167,6 +167,7 @@ set(libsiesta_sources
   intrinsic_missing.F90
   inver.f
   io.f
+  io_ext.f90
   io_sparse.F90
   iocg.f
   iodm.F
