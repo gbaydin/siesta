@@ -1974,12 +1974,12 @@ subroutine read_options( na, ns, nspin )
   nob        = fdf_get( 'Siesta2Wannier90.NumberOfBands',     0)
 
 #ifdef _FFTW_
-  ctmp = fdf_get( 'FFT.Method', 'FFTW' )
+  ctmp = fdf_get( 'Poisson.Method', 'FFTW' )
   if ( leqi(ctmp, 'FFTW') )     tBool = .true.
   if ( leqi(ctmp, 'Internal') ) tBool = .false.
   call fft_set_fftw( tBool )
 #else
-   ctmp = fdf_get( 'FFT.Method', 'Internal' )
+   ctmp = fdf_get( 'Poisson.Method', 'Internal' )
    if ( leqi(ctmp, 'FFTW') .and. IOnode ) then
      write(6,'(A)') "WARNING: FFTW was requested as the FFT backend,"//&
                     " but SIESTA was not compiled with FFTW support."
