@@ -9,29 +9,9 @@
 # This executable would run siesta, then check.
 # That would also remove the problem of labels for tests.
 
-# TODO consider changing this to a fixture.
-file(
-  COPY
-    ${_MAIN_TEST_DIR}/test-cfg.yml
-    ${_MAIN_TEST_DIR}/out_digest_yaml.awk
-    ${_MAIN_TEST_DIR}/yaml_compare.py
-  DESTINATION
-  "${_TEST_GLOB_DIR}"
-  )
-
-
-list(APPEND CMAKE_MESSAGE_CONTEXT test)
-message(STATUS "Default pseudo directory for tests: ${_TEST_PSEUDO_DIR}")
-
-# Checking the output files requires Python3
-# The below siesta_verifyout function may break
-# if Python 3 cannot be located!
-find_package(Python3
-  3.5.0 # subprocess limitation
-  COMPONENTS Interpreter
-  )
-
-# TODO add check for import of the ruamel.yaml package.
+set(SIESTA_TESTS_SOURCE_DIR "${PROJECT_SOURCE_DIR}/Tests")
+set(SIESTA_TESTS_BINARY_DIR "${PROJECT_BINARY_DIR}/Tests")
+set(SIESTA_TESTS_PSEUDO_DIR "${SIESTA_TESTS_SOURCE_DIR}/Pseudos")
 
 
 function(siesta_verifyout)
@@ -58,16 +38,16 @@ function(siesta_verifyout)
   add_test(
     NAME ${name}
     COMMAND ${Python3_EXECUTABLE}
-      "${_TEST_GLOB_DIR}/yaml_compare.py"
-      -c "${_TEST_GLOB_DIR}/test-cfg.yml"
-      -p "${_TEST_GLOB_DIR}/out_digest_yaml.awk"
+      "${SIESTA_TESTS_BINARY_DIR}/yaml_compare.py"
+      -c "${SIESTA_TESTS_BINARY_DIR}/test-cfg.yml"
+      -p "${SIESTA_TESTS_BINARY_DIR}/out_digest_yaml.awk"
       -t "${_spout_OUTDIR}/${_spout_OUTFILE}.out"
       -r "${_spout_REFDIR}/${_spout_NAME}.out"
       -o "${_spout_OUTDIR}/${_spout_NAME}.yml"
   )
   set_tests_properties(${name}
     PROPERTIES
-      ENVIRONMENT "SCRIPTS_DIR='${_TEST_GLOB_DIR}'"
+      ENVIRONMENT "SCRIPTS_DIR='${SIESTA_TESTS_BINARY_DIR}'"
       LABELS "${_spout_LABELS};verify"
       FIXTURES_SETUP "${name}"
       FIXTURES_REQUIRED "${_spout_PARENT}"
@@ -182,7 +162,7 @@ function(siesta_subtest)
   message(VERBOSE "New test ${msg_info}")
 
   if(NOT DEFINED _stest_PSEUDO_DIR)
-    set(_stest_PSEUDO_DIR "${_TEST_PSEUDO_DIR}")
+    set(_stest_PSEUDO_DIR "${SIESTA_TESTS_PSEUDO_DIR}")
   else()
     message(DEBUG "test(${_stest_NAME}) will be using pseudos from: ${_stest_PSEUDO_DIR}")
   endif()

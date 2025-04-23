@@ -1,10 +1,5 @@
 # This is the main engine for SIESTA tests.
-file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/install_tests")
-set(_MAIN_TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../Tests/")
-set(_TEST_PSEUDO_DIR "${_MAIN_TEST_DIR}/Pseudos")
-set(_TEST_GLOB_DIR "${CMAKE_CURRENT_BINARY_DIR}")
-
-include( ${_MAIN_TEST_DIR}/TestCore.cmake )
+include(tests/SiestaTests)
 #  Function to set up tests
 #
 # It accepts a few arguments
@@ -96,7 +91,7 @@ function(siestaqmmm_subtest)
   message(VERBOSE "New test ${msg_info}")
 
   if(NOT DEFINED _stest_PSEUDO_DIR)
-    set(_stest_PSEUDO_DIR "${_TEST_PSEUDO_DIR}")
+    set(_stest_PSEUDO_DIR "${SIESTA_TESTS_PSEUDO_DIR}")
   else()
     message(DEBUG "test(${_stest_NAME}) will be using pseudos from: ${_stest_PSEUDO_DIR}")
   endif()
@@ -212,6 +207,12 @@ function(siestaqmmm_subtest)
     )
 
 endfunction()
+
+
+find_package(Python3
+  3.5.0 # subprocess limitation
+  COMPONENTS Interpreter
+  )
 
 add_subdirectory("WaterDimer")
 add_subdirectory("LinkAtom-DiBenzene")

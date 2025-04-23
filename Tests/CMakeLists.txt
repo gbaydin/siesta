@@ -9,12 +9,34 @@
 # This executable would run siesta, then check.
 # That would also remove the problem of labels for tests.
 
-file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/install_tests")
-set(_TEST_PSEUDO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Pseudos")
-set(_MAIN_TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-set(_TEST_GLOB_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+# Include the tests setup scripts that define
+# the required test variables/functions.
+include(tests/SiestaTests)
 
-include( TestCore.cmake )
+# TODO consider changing this to a fixture.
+file(
+  COPY
+    test-cfg.yml
+    out_digest_yaml.awk
+    yaml_compare.py
+  DESTINATION
+    "${SIESTA_TESTS_BINARY_DIR}"
+)
+
+
+list(APPEND CMAKE_MESSAGE_CONTEXT test)
+message(STATUS "Default pseudo directory for tests: ${SIESTA_TESTS_PSEUDO_DIR}")
+
+# Checking the output files requires Python3
+# The siesta_verifyout function may break
+# if Python 3 cannot be located!
+find_package(Python3
+  3.5.0 # subprocess limitation
+  COMPONENTS Interpreter
+  )
+
+# TODO add check for import of the ruamel.yaml package.
+
 
 add_subdirectory(00.BasisSets)
 add_subdirectory(01.PseudoPotentials)
