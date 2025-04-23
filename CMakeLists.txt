@@ -1,10 +1,10 @@
-cmake_minimum_required(VERSION 3.20FATAL_ERROR)
+cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
 
 
 # CMAKE_MODULE_PATH is locally searched for *.cmake files
 # before CMAKE_PREFIX_PATH.
 # We will prefer to use CMAKE_MODULE_PATH
-list(APPEND
+list(PREPEND
   CMAKE_MODULE_PATH
   # add the generic configuration cmake directory
   "${CMAKE_CURRENT_SOURCE_DIR}/cmake"
