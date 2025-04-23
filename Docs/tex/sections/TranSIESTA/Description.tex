@@ -40,12 +40,13 @@ $N\ge1$ setups\cite{Papior2017}.
   Transport calculations involve \emph{electrode} (EL) calculations,
   and subsequently the Scattering Region (SR) calculation. The
   \emph{electrode} calculations are usual \siesta\ calculations, but
-  where files \sysfile{TSHS}, and optionally \sysfile{TSDE}, are
+  where files \sysfile{HSX}/\sysfile{TSHS} (the \sysfile{TSHS} is deprecated),
+  and optionally \sysfile{TSDE}, are
   generated. These files contain the information necessary for
   calculation of the self-energies. If any electrodes have identical
   structures (see below) the same files can and should be used to
   describe those. In general, however, electrodes can be different and
-  therefore two different \sysfile{TSHS} files must be generated. The
+  therefore two different \sysfile{HSX} files must be generated. The
   location of these electrode files must be specified in the \fdflib\
   input file of the SR calculation, see \fdf{TS!Elec.<>!HS}.
 
@@ -88,10 +89,10 @@ $N\ge1$ setups\cite{Papior2017}.
   obtain a converged DM, but for open boundary conditions and possibly
   a finite bias applied between electrodes. The corresponding
   Hamiltonian matrix (once self consistency is achieved) of the SR is
-  also stored in a \sysfile{TSHS} file. Subsequently, transport
+  also stored in a \sysfile{HSX} file. Subsequently, transport
   properties are obtained in a post-processing procedure using the
   \tbtrans\ code (located in the \program{Util/TS/TBtrans}
-  directory). We note that the \sysfile{TSHS} files contain all the
+  directory). We note that the \sysfile{HSX} files contain all the
   needed structural information (atomic positions, matrix elements,
   \ldots), and so the input (fdf) flags for the geometry and basis
   have no influence of the subsequent \tbtrans\ calculations.

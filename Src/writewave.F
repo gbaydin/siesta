@@ -1,10 +1,12 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
       module writewave
 
       USE precision, only : dp
@@ -32,9 +34,19 @@
       real(dp),   save :: wfs_energy_max =  huge(1.0_dp)
       logical,    save :: wfs_energy_window  = .true.
 
-      public :: setup_wfs_list, setup_wf_kpoints, wwave, writew 
+      public :: setup_wfs_list, setup_wf_kpoints, wwave, writew
+      public :: reset_writewave
 
       CONTAINS
+
+      subroutine reset_writewave()
+        implicit none
+
+        call de_alloc( nwflist, 'nwflist', 'writewave' )
+        call de_alloc( iwf, 'iwf', 'writewave' )
+        call de_alloc( wfk, 'kpoint', 'writewave' )
+
+      end subroutine reset_writewave
 
       subroutine setup_wf_kpoints()
       USE alloc, only: re_alloc
@@ -45,7 +57,7 @@
       implicit none
 
       integer :: max_n_states
-      
+
       ! Find number of k-points for wavefunction printout
 
       nullify(wfk)
@@ -66,7 +78,7 @@
          else
             gamma_wavefunctions = .false.
          endif
-      else  
+      else
          gamma_wavefunctions = .false.
       endif
 
@@ -82,15 +94,15 @@
 
       integer, intent(in) :: nk, norb
       integer, intent(in) :: wfs_band_min, wfs_band_max  ! Band range
-      logical, intent(in) :: use_scf_weights            
-      logical, intent(in) :: use_energy_window           
+      logical, intent(in) :: use_scf_weights
+      logical, intent(in) :: use_energy_window
 
       integer :: j, nwfs
 
       call re_alloc(nwflist, 1, nk, name="nwflist",
-     $     routine="setup_wfs_list")
+     $     routine="writewave")
       call re_alloc(iwf, 1, nk, 1, norb, name="iwf",
-     $     routine="setup_wfs_list")
+     $     routine="writewave")
 
       scf_set = use_scf_weights
       wfs_energy_window = use_energy_window
@@ -121,7 +133,7 @@
 !      write(6,*)' nwfs = ', nwfs
 !      write(6,*)' nwfslist = ', nwflist
 !      do j=1, nwfs
-!         write(6,*) ' iwf = ', iwf(1:nk,j) 
+!         write(6,*) ' iwf = ', iwf(1:nk,j)
 !      enddo
 !!     End debugging
 
@@ -180,7 +192,7 @@ C
       use sys,          only : die
       use alloc,        only : re_alloc
       use m_get_kpoints_scale, only: get_kpoints_scale
-      
+
       implicit          none
 
       integer           :: norb, nk
@@ -200,7 +212,7 @@ C *********************************************************************
      .  ni, nn, nr, nv
 
       real(dp)
-     .  caux(3,3), 
+     .  caux(3,3),
      .  rcell(3,3)
 
       type(block_fdf)            :: bfdf
@@ -312,12 +324,11 @@ C Bad syntax
 
         ! Minimize to the maximum number of eigenvalues
         nwf = min(nwf, norb)
-        
-C Allocate nwflist, iwf and kpoints structures according to nk and nwf
-        call re_alloc( nwflist, 1, nk, 'nwflist', 'initwave' )
-        call re_alloc( iwf, 1, nk, 1, nwf, 'iwf', 'initwave' )
 
-        call re_alloc( kpoint, 1, 3, 1, nk, 'kpoint', 'initwave' )
+C Allocate nwflist, iwf and kpoints structures according to nk and nwf
+        call re_alloc( nwflist, 1, nk, 'nwflist', 'writewave' )
+        call re_alloc( iwf, 1, nk, 1, nwf, 'iwf', 'writewave' )
+        call re_alloc( kpoint, 1, 3, 1, nk, 'kpoint', 'writewave' )
 
 C Fill nwflist, iwf and kpoints structures
 C Loop on data lines
@@ -399,7 +410,7 @@ C #X.XXX #Y.YYY #Z.ZZZ
 
       end subroutine initwave
 
-      subroutine wwave( no, spin, maxo, maxuo, maxnh, 
+      subroutine wwave( no, spin, maxo, maxuo, maxnh,
      .                  maxk,
      .                  numh, listhptr, listh, H, S, ef, xij, indxuo,
      .                  gamma, nk, kpoint, nuotot, occtol)
@@ -413,14 +424,14 @@ C integer no                  : Number of basis orbitals
 C tSpin spin                  : Contains spin information
 C integer maxo                : First dimension of ek
 C integer maxuo               : Second dimension of H and S
-C integer maxnh               : Maximum number of orbitals interacting  
+C integer maxnh               : Maximum number of orbitals interacting
 C                               with any orbital
 C integer maxk                : Last dimension of kpoint and ek
-C integer numh(nuo)           : Number of nonzero elements of each row 
+C integer numh(nuo)           : Number of nonzero elements of each row
 C                               of hamiltonian matrix
 C integer listhptr(nuo)       : Pointer to start of each row of the
 C                               hamiltonian matrix
-C integer listh(maxlh)        : Nonzero hamiltonian-matrix element  
+C integer listh(maxlh)        : Nonzero hamiltonian-matrix element
 C                               column indexes for each matrix row
 C real*8  H(maxnh,spin%H)     : Hamiltonian in sparse form
 C real*8  S(maxnh)            : Overlap in sparse form
@@ -467,10 +478,10 @@ C
 
       type(tSpin), intent(in) :: spin
       logical, intent(in) :: Gamma
-      integer           maxk, maxnh, maxo, maxuo, nk, no, 
-     .                  nuotot, indxuo(no), listh(maxnh), numh(*), 
+      integer           maxk, maxnh, maxo, maxuo, nk, no,
+     .                  nuotot, indxuo(no), listh(maxnh), numh(*),
      .                  listhptr(*)
-      real(dp)          ef, H(maxnh,spin%H), kpoint(3,maxk), 
+      real(dp)          ef, H(maxnh,spin%H), kpoint(3,maxk),
      .                  S(maxnh), xij(3,maxnh), occtol
 
       external          io_assign, io_close, memory
@@ -483,7 +494,7 @@ C *********************************************************************
      .  io, iu, iuo, naux, nuo, j, nhs
 
       real(dp)
-     .  Dnew, qs(2), e1, e2, efs(2), Enew, qk, qtot, 
+     .  Dnew, qs(2), e1, e2, efs(2), Enew, qk, qtot,
      .  temp, wk, Entropy
 
 C Dynamic arrays
@@ -496,7 +507,7 @@ C Dynamic arrays
       data Dnew, Enew, e1, e2, qk, qtot, temp, wk /8*0.d0/
 
       logical :: SaveParallelOverK
-      
+
 
 C Get local number of orbitals
 #ifdef MPI
@@ -505,10 +516,10 @@ C Get local number of orbitals
       nuo = nuotot
 #endif
 
-C Start time counter 
+C Start time counter
       call timer( 'writewave', 1 )
 
-C Check parameter maxk 
+C Check parameter maxk
       if (nk .gt. maxk) then
         if (Node.eq.0) then
           write(6,'(/,a,/,a)')
@@ -526,7 +537,7 @@ C Allocate local arrays - only aux is relevant here
       else
          nhs = 2 * nuotot * nuo
       endif
-      call allocDenseMatrix(nhs, nhs, nhs) 
+      call allocDenseMatrix(nhs, nhs, nhs)
 
       allocate(ek(nuotot,spin%spinor,nk))
       call memory('A','D',nuotot*spin%spinor*nk,'writewave')
@@ -587,15 +598,15 @@ C Call appropriate diagonalization routine
 
       if ( spin%none .or. spin%Col ) then
        if (gamma) then
-         call diagg( spin%H, nuo, maxuo, maxnh, maxnh, 
-     .               maxo, numh, listhptr, listh, numh, listhptr, 
+         call diagg( spin%H, nuo, maxuo, maxnh, maxnh,
+     .               maxo, numh, listhptr, listh, numh, listhptr,
      .               listh, H, S, getD, getPSI,
      .               fixspin, qtot, qs, temp,
      .               e1, e2, ek, qk, Dnew, Enew, ef, efs, Entropy,
      .               Haux, Saux, psi, nuotot, occtol, 1, nuotot )
        else
          call diagk( spin%H, nuo, no, spin%spinor, maxnh, maxnh,
-     .               maxo, numh, listhptr, listh, numh, listhptr, 
+     .               maxo, numh, listhptr, listh, numh, listhptr,
      .               listh, H, S, getD, getPSI,
      .               fixspin, qtot, qs, temp,
      .               e1, e2, xij, indxuo, nk, kpoint, wk,
@@ -647,13 +658,13 @@ C Call appropriate diagonalization routine
       if ( ParallelOverK ) Serial = .true.
 
       call resetDenseMatrix()
-C Free local arrays 
+C Free local arrays
       call memory('D','D',size(aux),'writewave')
       deallocate(aux)
       call memory('D','D',size(ek),'writewave')
       deallocate(ek)
 
-C This is the only exit point 
+C This is the only exit point
   999 continue
       call timer( 'writewave', 2 )
 
@@ -679,7 +690,8 @@ C This is the only exit point
       implicit          none
 
 #ifdef MPI
-      integer  MPIerror, mpistatus(MPI_STATUS_SIZE), tag
+      integer  MPIerror, tag
+      MPI_STATUS_TYPE :: MPIStatus
 #endif
 
       integer, intent(in)  ::  nuotot, nuo, ispin, ik
@@ -720,7 +732,7 @@ C Allocate auxiliary arrays
       endif
 
 C Set BlockSize.
-C It might be different from the usual value if the 
+C It might be different from the usual value if the
 C Wannier functions are going to be printed instead of the bands
 #ifdef MPI
       if( w90_wrapper_processing ) then
@@ -742,7 +754,7 @@ C Find file name, and open for Node 0
       endif
 
 
-      if (wfs_energy_window) then  
+      if (wfs_energy_window) then
          allocate(ind_wfn(nwflist(ik)))
          number_of_wfns = 0
          do iw = 1,nwflist(ik)
@@ -799,7 +811,7 @@ C First print the index and value of k-point
 
       blocksize_saved = Module_blocksize
       Module_blocksize = blocksize
-      
+
       if (Node .eq. 0 .and. debug) then
          print *, " -*- Will print ", nwflist(ik), " wfns."
          print *, " -*- ", iwf(ik,1:nwflist(ik))
@@ -833,7 +845,7 @@ C First print the index and value of k-point
              if (gamma) then
                 ! Real functions
                 do j = 1,nuotot
-                   ind = j + (iie-1)*nuotot 
+                   ind = j + (iie-1)*nuotot
                    aux(1,j) = real(psi(ind),kind=sp)
                 enddo
              else
@@ -848,7 +860,7 @@ C First print the index and value of k-point
              ! Each 'orbital' coefficient is actually four reals: complex up/down
              ! (spinor)
              do j = 1,nuotot
-                ind = 1 + (j-1)*4 + (iie-1)*4*nuotot 
+                ind = 1 + (j-1)*4 + (iie-1)*4*nuotot
                 aux(1,j) = real(psi(ind),kind=sp)
                 aux(2,j) = real(psi(ind+1),kind=sp)
                 aux(3,j) = real(psi(ind+2),kind=sp)
@@ -857,7 +869,7 @@ C First print the index and value of k-point
           endif  !  non-coll or not
 
        endif          ! Node == BNode
-       
+
 #ifdef MPI
 C Pass the wf to the master node
         if (BNode.ne.0) then
@@ -870,9 +882,9 @@ C Pass the wf to the master node
               call MPI_Recv(aux(1,1),size(aux),MPI_real,
      .             BNode,tag,MPI_Comm_World,MPIStatus,MPIerror)
               if (debug) print *, "Got msg with tag ",tag,
-     $             " from node ", BNode, ". status: ", mpistatus
+     $             " from node ", BNode, ". status (FIXME): " !! , mpistatus
            endif
-           call MPI_Barrier(MPI_Comm_World, MPIError) ! Just to be safe 
+           call MPI_Barrier(MPI_Comm_World, MPIError) ! Just to be safe
         endif
 #endif
 
@@ -901,7 +913,7 @@ C Close output file
 #ifdef MPI
       if( w90_wrapper_processing ) then
         Module_Blocksize = blocksizesave
-        wwf = wwfsave 
+        wwf = wwfsave
       endif
 #endif
 
@@ -909,7 +921,7 @@ C Deallocate auxiliary arrays
 
       call memory('D','D',size(aux),'writewave')
       deallocate(aux)
-        
+
       end subroutine writew
 
       end module writewave

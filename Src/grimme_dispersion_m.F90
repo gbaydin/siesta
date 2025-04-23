@@ -142,6 +142,7 @@ contains
     use mctc_env , only : error_type
     use gridXC   , only : getXC=>gridxc_getXC
     use sys      , only : message
+    use m_cite   , only : add_citation
 
     implicit none
     integer           :: n_xc
@@ -184,9 +185,11 @@ contains
 
       siesta_d3_dat%s9 = fdf_get( 'DFTD3.s9', siesta_d3_dat%s9 )
       if ( siesta_d3_dat%BJ_damp ) then
+        call add_citation("10.1002/jcc.21759")
         call get_rational_damping( grimme_d3_dat, fun_author(1), d3_error, &
                                    s9 = siesta_d3_dat%s9 )
       else
+        call add_citation("10.1063/1.3382344")
         call get_zero_damping( grimme_d3_dat, fun_author(1), d3_error, &
                                s9 = siesta_d3_dat%s9 )
       endif

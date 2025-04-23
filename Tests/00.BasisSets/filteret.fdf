@@ -1,4 +1,4 @@
-%include ../../water_box.fdf
+%include ../water_box.fdf
 SystemLabel         filteret
 NumberOfAtoms       3
 NumberOfSpecies     2

@@ -10,17 +10,21 @@
 ! Nick Papior, 2014
 
 ! Module for saving data
+#include "mpi_macros.f"
+
 module m_tbt_save
 
   use precision, only : dp
-
+#ifdef MPI
+  USE_MPI_ONLY_STATUS
+#endif
   implicit none
 
   private
 
   integer, save :: cmp_lvl  = 0
   logical, save :: save_parallel = .false.
-  
+
   ! Optional directory
   character(len=128), save :: save_dir = ' '
   public :: save_dir
@@ -74,7 +78,7 @@ module m_tbt_save
   ! for saving DOS
   real(dp), pointer :: rbuff1d(:)
 #endif
-  
+
 contains
 
   subroutine MPI_BcastNode(iE, cE, nE)
@@ -111,7 +115,7 @@ contains
 
     use netcdf_ncdf, ncdf_parallel => parallel
     use ts_electrode_m, only: electrode_t
-    
+
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD
 #endif
@@ -131,7 +135,7 @@ contains
     ! Open the netcdf file
     if ( save_parallel ) then
       call ncdf_open(ncdf,fname, mode=ior(NF90_WRITE,NF90_MPIIO), &
-          comm = MPI_COMM_WORLD )
+          comm = MPI_COMM_ID(MPI_COMM_WORLD) )
 
       ! Prepare collective operations...
       ! Assign all writes to be collective
@@ -152,7 +156,7 @@ contains
   end subroutine open_cdf_save
 
 #endif
-  
+
   subroutine init_save_options()
     use m_verbosity, only: verbosity
     use parallel, only : IONode
@@ -222,7 +226,7 @@ contains
     else if ( .not. dir_exist(save_dir, Bcast = .true. ) ) then
        call die('Directory: '//trim(save_dir)//' does not exist.')
     end if
-    
+
   end subroutine init_save_options
 
   subroutine print_save_options()
@@ -266,7 +270,7 @@ contains
     write(*,f11)'Parallel MPI-IO not possible'
 #endif
 #endif
-    
+
   end subroutine print_save_options
 
 #ifdef NCDF_4
@@ -296,7 +300,7 @@ contains
     end if
 
     if ( leqi(name, 'none') ) return
-    
+
     tmp = fdf_get('TBT.CDF.'//trim(name)//'.Precision',tmp)
     if ( leqi(tmp,'double') ) then
        prec = NF90_DOUBLE
@@ -304,7 +308,7 @@ contains
          .or. leqi(tmp,'float') ) then
        prec = NF90_FLOAT
     end if
-    
+
   end subroutine cdf_precision_real
 
   subroutine cdf_precision_cmplx(name,default,prec)
@@ -504,7 +508,7 @@ contains
       call die('The file content in '//trim(fname)//' &
           &is not consistent with this setup. Please delete the &
           &file.')
-       
+
     else if ( IONode ) then
       write(*,'(2a)')'tbt: Initializing data file: ',trim(fname)
     end if
@@ -695,7 +699,7 @@ contains
           call mem%add_cdf(prec_T, NE, nkpt)
 
         end if
-          
+
       end do
 
     end do
@@ -913,7 +917,7 @@ contains
     ! Save all k-points
     ! Even though they are in an unlimited dimension,
     ! we save them instantly.
-    ! This ensures that a continuation can check for 
+    ! This ensures that a continuation can check for
     ! the same k-points in the same go.
     allocate(r2(3,nkpt))
     do i = 1 , nkpt
@@ -1020,7 +1024,7 @@ contains
       call ncdf_def_var(grp,'lasto',NF90_INT,(/'na_u'/), &
           atts = dic)
       call mem%add_cdf(NF90_INT, Elecs(iEl)%na_u)
-          
+
       call delete(dic)
       dic = ('info'.kv.'Unit cell')//('unit'.kv.'Bohr')
       call ncdf_def_var(grp,'cell',NF90_DOUBLE,(/'xyz','xyz'/), &
@@ -1119,9 +1123,9 @@ contains
 
     ! Open the netcdf file
     call ncdf_open(ncdf,trim(fname), mode=NF90_NOWRITE)
-    
+
     call ncdf_inq_dim(ncdf,'ne',len=cur_NE)
-    
+
 #ifdef MPI
     call MPI_BCast(cur_NE,1,MPI_Integer,0,MPI_Comm_World,MPIerror)
 #endif
@@ -1137,7 +1141,7 @@ contains
 #endif
 
     call ncdf_close(ncdf)
-    
+
   end subroutine init_cdf_E_check
 
   subroutine cdf_get_E_idx(E,NE,zE,iE,have)
@@ -1195,37 +1199,37 @@ contains
     real(dp), allocatable :: rkpt(:,:)
     ! This is limiting us at 1000000 k-points, in each direction
     ! Sigh...
-    real(dp), parameter :: Eta = 1.e-6_dp 
+    real(dp), parameter :: Eta = 1.e-6_dp
     integer :: nk, ik
 #ifdef MPI
     integer :: MPIerror
 #endif
 
     ! First we check that the kpoint exists
-    ! If it does not, then definetely we do not have the 
+    ! If it does not, then definetely we do not have the
     ! energy point.
 
     if ( Node == 0 ) then
-       
+
        call ncdf_open(ncdf,trim(fname), mode=NF90_WRITE)
 
-       ! Retrieve the attributes 
+       ! Retrieve the attributes
        call ncdf_inq_dim(ncdf,'nkpt',len=nk)
 
        ! Initialize to signal that we are going to extend
        ! the position
        ikpt = nk + 1
-       
+
        allocate(rkpt(3,nk))
        call ncdf_get_var(ncdf,'kpt',rkpt)
-       
+
        ! We check the k-point
        ! When they are equal we have processed all energy points
        ! currently in it.
        ! This puts a restriction on the continuation
        ! process, we only allow increasing the energy density
        ! at will, increasing the k-points at will is
-       ! only allowed by using the 
+       ! only allowed by using the
        ! user input k-point file and have the SAME k-points
        ! in the beginning (the USER HAS TO DO THIS!!!!!)
 
@@ -1235,7 +1239,7 @@ contains
              exit
           end if
        end do
-       
+
        if ( ikpt == nk + 1 ) then
 
           ! We need to add the k-point to the list
@@ -1243,7 +1247,7 @@ contains
 
        else
 
-          ! we signal that the k-point 
+          ! we signal that the k-point
           ! is already present in the save-file.
           ikpt = - ikpt
 
@@ -1271,7 +1275,7 @@ contains
     idx(1) = nE%iE(Node)
     if ( save_parallel ) then
       cnt(1) = 1
-       
+
        ! Create count
       if ( idx(1) <= 0 ) then
         idx(1) = 1
@@ -1280,7 +1284,7 @@ contains
 
       call ncdf_put_var(ncdf,'E',nE%E(Node), &
           start = idx, count = cnt )
-       
+
     else
 
       ! We save the energy
@@ -1293,14 +1297,14 @@ contains
 #else
       call ncdf_put_var(ncdf,'E',nE%E(Node),start = idx)
 #endif
-       
+
     end if
 
   end subroutine cdf_save_E
 
   subroutine state_cdf_save(ncdf, ikpt, nE, N_Elec, Elecs, DOS, T, &
        N_eigen, Teig, save_DATA)
-    
+
     use parallel, only : Node, Nodes
 
     use dictionary
@@ -1308,7 +1312,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Integer
     use mpi_siesta, only : Mpi_double_precision
 #endif
     use ts_electrode_m
@@ -1331,7 +1335,8 @@ contains
     integer :: NT
     real(dp), allocatable :: thisDOS(:)
     real(dp), allocatable :: rT(:,:,:)
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    MPI_STATUS_TYPE :: status
 #endif
 
 #ifdef TBTRANS_TIMING
@@ -1339,7 +1344,7 @@ contains
 #endif
 
     NDOS = size(DOS,dim=1)
-           
+
 #ifdef MPI
     if ( .not. save_parallel ) then
       if ( N_eigen > NDOS ) then
@@ -1374,13 +1379,13 @@ contains
           if ( ('DOS-A-all' .nin. save_DATA) .and. &
               ('T-all'.nin. save_DATA) ) cycle
         end if
-          
+
         call ncdf_open_grp(ncdf,trim(Elecs(iEl)%name),grp)
-          
+
         call local_save_DOS(grp,'ADOS',ikpt,nE,NDOS,DOS(1:NDOS,1+iEl))
 
       end do
-       
+
     end if
 
 #ifdef MPI
@@ -1432,7 +1437,7 @@ contains
           call ncdf_put_var(grp,c_tmp2,T(N_Elec+1,iEl), &
               start = idx, count = cnt )
         end if
-       
+
 #ifdef MPI
         if ( Node == 0 .and. .not. save_parallel ) then
           do iN = 1 , Nodes - 1
@@ -1470,7 +1475,7 @@ contains
   subroutine state_cdf_save_Elec(ncdf, ikpt, nE, N_Elec, Elecs, &
        DOS, T, &
        save_DATA)
-    
+
     use parallel, only : Node, Nodes
 
     use dictionary
@@ -1566,7 +1571,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Integer
     use mpi_siesta, only : Mpi_double_precision
 #endif
 
@@ -1581,7 +1586,8 @@ contains
 
     integer :: iN, cnt(3), idx(3)
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    MPI_STATUS_TYPE :: status
 #endif
 
     idx(1) = 1
@@ -1605,7 +1611,7 @@ contains
     if ( nE%iE(Node) > 0 ) then
       call ncdf_put_var(grp,var,DOS,start = idx )
     end if
-    
+
 #ifdef MPI
     if ( .not. save_parallel ) then
       if ( Node == 0 ) then
@@ -1622,11 +1628,11 @@ contains
       end if
     end if
 #endif
-    
+
   end subroutine local_save_DOS
-  
+
   subroutine state_cdf_save_sp_dev(ncdf, ikpt, nE, var_name, dat, El)
-    
+
     use parallel, only : Node, Nodes
     use class_dSpData1D
 
@@ -1634,7 +1640,6 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD
     use mpi_siesta, only : MPI_Send, MPI_Recv
-    use mpi_siesta, only : MPI_STATUS_SIZE
     use mpi_siesta, only : Mpi_double_precision
 #endif
     use ts_electrode_m
@@ -1650,7 +1655,8 @@ contains
     integer :: nnzs_dev, iN, cnt(3), idx(3)
     real(dp), pointer :: D(:)
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    MPI_STATUS_TYPE :: status
 #endif
 
 #ifdef TBTRANS_TIMING
@@ -1667,7 +1673,7 @@ contains
     ! Get data and size of data
     D => val(dat)
     nnzs_dev = size(D)
-    
+
     ! Save the current
     idx(1) = 1
     idx(2) = nE%iE(Node)
@@ -1758,7 +1764,7 @@ contains
 #endif
     integer, allocatable :: pvt(:)
 
-    ! In case we are doing something parallel, 
+    ! In case we are doing something parallel,
     ! we simply read in and write them in text based formats
     if ( Node /= 0 ) return
 
@@ -1916,7 +1922,7 @@ contains
                 '# Out transmission correction eigenvalues, k-averaged')
           end if
 
-          ! The transmission is now the total incoming wave 
+          ! The transmission is now the total incoming wave
           ! [G-G^\dagger].\Gamma
           call ncdf_get_var(grp,trim(Elecs(jEl)%name)//'.T',r2)
         else
@@ -2044,7 +2050,7 @@ contains
         !  and apply 1 / h [eV s]
         Power = Power / eV / h_eVs
         ! Power is now in [eV] / [s]
-        !   [eV] => [J] 
+        !   [eV] => [J]
         Power = Power * eV2J
 
         ! Calculate applied bias
@@ -2119,7 +2125,7 @@ contains
       integer :: iu, ik, i
 
       call io_assign(iu)
-      open( iu, file=trim(fname), form='formatted', status='unknown' ) 
+      open( iu, file=trim(fname), form='formatted', status='unknown' )
 
       write(iu,'(a)') trim(header)
       write(iu,'(a)') '# Date: '//trim(c_tmp)
@@ -2129,7 +2135,7 @@ contains
       write(iu,'(a,a9,tr1,a16)')"#","E [eV]", value
 #endif
 
-      do ik = 1 , nkpt 
+      do ik = 1 , nkpt
         if ( nkpt > 1 ) then
           write(iu,'(/,a6,3(e16.8,'' ''),a,e15.8)') '# kb= ',kpt(:,ik) ,'w= ',wkpt(ik)
         end if
@@ -2167,7 +2173,7 @@ contains
       ! Create format
       write(fmt,'(a,i0,a)')'(f10.5,tr1,',neig,'e16.8)'
       call io_assign(iu)
-      open( iu, file=trim(fname), form='formatted', status='unknown' ) 
+      open( iu, file=trim(fname), form='formatted', status='unknown' )
 
       write(iu,'(a)') trim(header)
       write(iu,'(a)') '# Date: '//trim(c_tmp)
@@ -2176,7 +2182,7 @@ contains
 #else
       write(iu,'(a,a9,tr1,a16)')"#","E [eV]", value
 #endif
-      do ik = 1 , nkpt 
+      do ik = 1 , nkpt
         if ( nkpt > 1 ) then
           write(iu,'(/,a6,3(e16.8,'' ''),a,e15.8)') &
               '# kb= ',kpt(:,ik) ,'w= ',wkpt(ik)
@@ -2279,7 +2285,7 @@ contains
 #ifndef NCDF_4
   ! These routines are for creating the output data in
   ! pure ASCII format.
-  
+
 
   ! This routine prepares the files for saving ASCII format
   ! data.
@@ -2287,7 +2293,7 @@ contains
   ! of Netcdf not being compiled in
   subroutine init_save(iounits,ispin,nspin,no_d, N_Elec, Elecs, &
        N_eigen, save_DATA)
-    
+
     use parallel, only : Node
 
     use dictionary
@@ -2320,15 +2326,15 @@ contains
        call name_save(ispin,nspin,ascii_file,end='DOS')
 
        call io_assign(iu)
-       open( iu, file=trim(ascii_file), form='formatted', status='unknown' ) 
+       open( iu, file=trim(ascii_file), form='formatted', status='unknown' )
        write(iu,'(a)') '# DOS calculated from the Green function, k-resolved'
        write(iu,'(a)') '# Date: '//trim(c_tmp)
        write(iu,'(a,a9,tr1,a16)')'#','E [eV]', 'DOS [1/eV]'
-       
+
        iounits(cu) = iu
 
        cu = cu + 1
-       
+
     end if
 
     do iEl = 1 , N_Elec
@@ -2340,19 +2346,19 @@ contains
           if ( ('DOS-A-all' .nin. save_DATA) .and. &
                ('T-all'.nin. save_DATA) ) cycle
        end if
-       
+
        if ( 'DOS-A' .in. save_DATA ) then
 
           call name_save(ispin,nspin,ascii_file,end='ADOS',El1=Elecs(iEl))
 
           call io_assign(iu)
-          open( iu, file=trim(ascii_file), form='formatted', status='unknown' ) 
+          open( iu, file=trim(ascii_file), form='formatted', status='unknown' )
           write(iu,'(a)') '# DOS calculated from the spectral function, k-resolved'
           write(iu,'(a)') '# Date: '//trim(c_tmp)
           write(iu,'(a,a9,tr1,a16)')'#','E [eV]', 'DOS [1/eV]'
 
           iounits(cu) = iu
-          
+
           cu = cu + 1
 
        end if
@@ -2373,34 +2379,34 @@ contains
 
              call name_save(ispin,nspin,ascii_file,end='CORR', &
                   El1=Elecs(iEl))
-             
+
              call io_assign(iu)
-             open( iu, file=trim(ascii_file), form='formatted', status='unknown' ) 
+             open( iu, file=trim(ascii_file), form='formatted', status='unknown' )
              write(iu,'(a)') '# Out transmission correction, k-resolved'
              write(iu,'(a)') '# Date: '//trim(c_tmp)
              write(iu,'(a,a9,tr1,a16)')'#','E [eV]', 'Correction'
 
              iounits(cu) = iu
-             
+
              cu = cu + 1
 
              if ( N_eigen > 0 ) then
                 call name_save(ispin,nspin,ascii_file,end='CEIG', &
                      El1=Elecs(iEl))
-                
+
                 call io_assign(iu)
-                open( iu, file=trim(ascii_file), form='formatted', status='unknown' ) 
+                open( iu, file=trim(ascii_file), form='formatted', status='unknown' )
                 write(iu,'(a)') '# Out transmission correction eigenvalues, k-resolved'
                 write(iu,'(a)') '# Date: '//trim(c_tmp)
                 write(iu,'(a,a9,tr1,a16)')'#','E [eV]', 'Eigenvalues'
-                
+
                 iounits(cu) = iu
-                
+
                 cu = cu + 1
              end if
-             
+
           end if
-             
+
           call name_save(ispin,nspin,ascii_file,end='TRANS', &
                El1=Elecs(iEl), El2=Elecs(jEl))
 
@@ -2411,32 +2417,32 @@ contains
           write(iu,'(a,a9,tr1,a16)')'#','E [eV]', 'Transmission'
 
           iounits(cu) = iu
-          
+
           cu = cu + 1
 
           if ( jEl /= iEl .and. N_eigen > 0 ) then
              call name_save(ispin,nspin,ascii_file,end='TEIG', &
                   El1=Elecs(iEl), El2=Elecs(jEl))
-             
+
              call io_assign(iu)
              open( iu, file=trim(ascii_file), form='formatted', status='unknown')
              write(iu,'(a)') '# Transmission eigenvalues, k-resolved'
              write(iu,'(a)') '# Date: '//trim(c_tmp)
              write(iu,'(a,a9,tr1,a16)')'#','E [eV]', 'Eigenvalues'
-             
+
              iounits(cu) = iu
-             
+
              cu = cu + 1
           end if
-          
+
        end do
-       
+
     end do
 
   end subroutine init_save
 
   subroutine init_save_Elec(iounits,ispin,nspin,N_Elec,Elecs,save_DATA)
-    
+
     use parallel, only : Node
 
     use dictionary
@@ -2471,35 +2477,35 @@ contains
           call name_save(ispin,nspin,ascii_file,end='BDOS',El1=Elecs(iEl))
 
           call io_assign(iu)
-          open( iu, file=trim(ascii_file), form='formatted', status='unknown' ) 
+          open( iu, file=trim(ascii_file), form='formatted', status='unknown' )
           write(iu,'(a)') '# Bulk DOS, k-resolved'
           write(iu,'(a)') '# Date: '//trim(c_tmp)
           write(iu,'(a,a9,tr1,a16)')'#','E [eV]', 'DOS [1/eV]'
 
           iounits(cu) = iu
-          
+
           cu = cu + 1
 
           call name_save(ispin,nspin,ascii_file,end='BTRANS',El1=Elecs(iEl))
 
           call io_assign(iu)
-          open( iu, file=trim(ascii_file), form='formatted', status='unknown' ) 
+          open( iu, file=trim(ascii_file), form='formatted', status='unknown' )
           write(iu,'(a)') '# Bulk transmission, k-resolved'
           write(iu,'(a)') '# Date: '//trim(c_tmp)
           write(iu,'(a,a9,tr1,a16)')'#','E [eV]', 'T'
 
           iounits(cu) = iu
-          
+
           cu = cu + 1
 
        end do
-       
+
     end if
-    
+
   end subroutine init_save_Elec
 
   subroutine step_kpt_save(iounits,nkpt,bkpt,wkpt)
-    
+
     use parallel, only : Node
 
     integer, intent(in) :: iounits(:), nkpt
@@ -2521,7 +2527,7 @@ contains
 
        call wrt_k(iounits(cu),bkpt,wkpt)
        cu = cu + 1
-       
+
     end do
 
   contains
@@ -2531,12 +2537,12 @@ contains
       real(dp) :: bkpt(3), wkpt
       write(iu,'(/,a6,3(e16.8,'' ''),a,e15.8)') '# kb= ',bkpt(:) ,'w= ',wkpt
     end subroutine wrt_k
-    
+
   end subroutine step_kpt_save
 
 
   subroutine end_save(iounits)
-    
+
     use parallel, only : Node
 
     integer, intent(in) :: iounits(:)
@@ -2556,7 +2562,7 @@ contains
 
        call io_close(iounits(cu))
        cu = cu + 1
-       
+
     end do
 
   end subroutine end_save
@@ -2568,7 +2574,7 @@ contains
   subroutine state_save(iounits,no_d, nE,N_Elec,Elecs, DOS, T, &
        N_eigen, Teig, &
        save_DATA )
-    
+
     use parallel, only : Nodes
     use units, only : eV
     use m_interpolate, only : crt_pivot
@@ -2630,13 +2636,13 @@ contains
           if ( ('DOS-A-all' .nin. save_DATA) .and. &
                ('T-all'.nin. save_DATA) ) cycle
        end if
-       
+
        if ( 'DOS-A' .in. save_DATA ) then
 
           call local_save_DAT(iounits(cu),nE,ipvt,no_d,DOS(1:no_d,1+iEl),fact=eV)
-          
+
           cu = cu + 1
-          
+
        end if
 
        do jEl = 1 , N_Elec
@@ -2651,7 +2657,7 @@ contains
                iEl == jEl ) cycle
 
           if ( jEl == iEl ) then
-             ! Note this is reversed according to the 
+             ! Note this is reversed according to the
              ! creation of the arrays.
              ! This is because the reflection is 1->1
              ! and the transmission is the G.\Gamma
@@ -2667,16 +2673,16 @@ contains
           end if
 
           call local_save_DAT(iounits(cu),nE,ipvt,1,T(jEl:jEl,iEl))
-          
+
           cu = cu + 1
-          
+
           if ( jEl /= iEl .and. N_eigen > 0 ) then
              call local_save_EIG(iounits(cu),nE,ipvt,N_eigen,Teig(:,jEl,iEl))
              cu = cu + 1
           end if
 
        end do
-       
+
     end do
 
     deallocate(ipvt)
@@ -2693,7 +2699,7 @@ contains
   subroutine state_save_Elec(iounits,nE,N_Elec,Elecs, &
        DOS, T, &
        save_DATA )
-    
+
     use parallel, only : Nodes
     use units, only : eV
     use m_interpolate, only : crt_pivot
@@ -2714,7 +2720,7 @@ contains
 #ifdef MPI
     real(dp), allocatable, target :: thisDOS(:)
 #endif
-    
+
     allocate(ipvt(Nodes))
     ipvt = 1
 
@@ -2739,14 +2745,14 @@ contains
 
           N = Elecs(iEl)%no_u
           call local_save_DAT(iounits(cu),nE,ipvt,N,DOS(1:N,iEl),fact=eV)
-          
+
           cu = cu + 1
 
           ! save bulk transmission
           call local_save_DAT(iounits(cu),nE,ipvt,1,[T(iEl)])
 
           cu = cu + 1
-          
+
        end do
 
     end if
@@ -2757,7 +2763,7 @@ contains
 #endif
 
   end subroutine state_save_Elec
-  
+
   subroutine local_save_DAT(iu,nE,ipvt,N,DATA,fact)
     use parallel, only : Node, Nodes
     use units, only : eV
@@ -2765,7 +2771,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Integer
     use mpi_siesta, only : Mpi_double_precision
 #endif
 
@@ -2778,7 +2784,8 @@ contains
     integer :: iN, i
     real(dp) :: rnd
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    MPI_STATUS_TYPE :: status
 #endif
 
     if ( present(fact) ) then
@@ -2786,7 +2793,7 @@ contains
     else
       rnd = 1._dp
     end if
-    
+
     if ( Node == 0 ) then
        do iN = 0 , Nodes - 1
           i = ipvt(iN+1) ! sorting E
@@ -2822,7 +2829,7 @@ contains
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Gather
     use mpi_siesta, only : MPI_Send, MPI_Recv, MPI_DOUBLE_COMPLEX
-    use mpi_siesta, only : MPI_Integer, MPI_STATUS_SIZE
+    use mpi_siesta, only : MPI_Integer
     use mpi_siesta, only : Mpi_double_precision
 #endif
 
@@ -2834,7 +2841,8 @@ contains
     integer :: iN, i
     character(len=20) :: fmt
 #ifdef MPI
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    MPI_STATUS_TYPE :: status
 #endif
 
     write(fmt,'(a,i0,a)')'(f10.5,tr1,',N,'e16.8)'

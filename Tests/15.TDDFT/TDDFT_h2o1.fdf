@@ -15,6 +15,7 @@ ElectronicTemperature 5 meV
 
 DM.MixingWeight 0.2
 DM.NumberPulay 3
+DM.UseSaveDM F
 
 ################################################################
 

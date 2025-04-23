@@ -26,6 +26,7 @@ DM.MixingWeight         0.01
 DM.NumberPulay          8
 SCF.MustConverge        F
 MaxSCFIterations        20
+DM.UseSaveDM            F
 
 WriteMullikenPop  1
 

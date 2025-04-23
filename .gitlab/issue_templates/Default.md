@@ -1,4 +1,5 @@
 <!--
+PICK ONE OF THE TEMPLATES THAT BEST FITS YOUR NEEDS.
 
 Please do NOT post user questions on the Gitlab server.
 
@@ -9,18 +10,13 @@ tasks meant for development of the code.
 
 Please do respect this and redirect any questions to:
 
-Siesta Forum:
-https://forum.simuneatomistics.com/
+Matter Modeling Stack Exchange:
+https://mattermodeling.stackexchange.com/
 
-Siesta mailing list:
-https://departments.icmab.es/leem/SIESTA_MATERIAL/Docs/list.html
+The SIESTA discord server:
+https://discord.gg/AqjX6aTNXR
 
--->
+See also:
+https://siesta-project.org/siesta/support/
 
-<!--
-
-Please do NOT post user questions here, see above.
-
-
-Thanks for your understanding.
 -->

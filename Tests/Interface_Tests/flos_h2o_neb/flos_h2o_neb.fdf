@@ -7,7 +7,7 @@ NumberOfSpecies     2
 # This is because Lua-NEB is not controlling
 # which DM to re-use.
 # These flags enables Lua to manage the DM files
-DM.UseSaveDM true
+DM.UseSaveDM false
 DM.History.Depth 0
 
 MinSCFIterations 3

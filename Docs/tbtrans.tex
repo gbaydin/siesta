@@ -329,7 +329,7 @@ defaults to \fdf*{TS.Voltage} if not supplied.
 \subsection{Define electronic structure}
 
 
-\begin{fdfentry}{TBT.HS}[file]<\fdf*{<SystemLabel>}.TSHS>
+\begin{fdfentry}{TBT.HS}[file]<\fdf*{<SystemLabel>}.TS.HSX>
 
   Define the Hamiltonian file which contains information regarding the
   Hamiltonian and geometry.
@@ -369,11 +369,11 @@ Say you have calculated the SCF solution of a certain system at 5
 different applied bias':
 \begin{fdfexample}
   %block TBT.HS.Files
-    ../V0/siesta.TSHS     0.  eV
-    ../V-0.5/siesta.TSHS -0.5 eV
-    ../V0.5/siesta.TSHS   0.5 eV
-    ../V-1.0/siesta.TSHS -1.0 eV
-    ../V1.0/siesta.TSHS   1.0 eV
+    ../V0/siesta.TS.HSX     0.  eV
+    ../V-0.5/siesta.TS.HSX -0.5 eV
+    ../V0.5/siesta.TS.HSX   0.5 eV
+    ../V-1.0/siesta.TS.HSX -1.0 eV
+    ../V1.0/siesta.TS.HSX   1.0 eV
   %endblock
 \end{fdfexample}
 and you wish to calculate the interpolated transmissions and currents
@@ -1461,19 +1461,19 @@ is no need to specify the chemical potential
 
     \option[HS]%
     \fdfindex*{TBT!Elec.<>!HS}%
-    The electronic structure information from the initial
-    electrode calculation. This file retains the geometrical
-    information as well as the Hamiltonian, overlap matrix and the
-    Fermi-level of the electrode.
-    %
-    This is a file-path and the electrode \sysfile{TSHS} need not be
-    located in the simulation folder.
 
-    \tbtrans\ also reads NetCDF4 files which contain the electronic
-    structure. This may be created using \sisl.
-    
-    \note Please note that \tsiesta\ expects a metallic electrode.
-    Results can not be trusted for semi-conductors.
+    The Hamiltonian information from the initial electrode
+    calculation. This file retains the geometrical information as well
+    as the Hamiltonian, overlap matrix and the Fermi-level of the
+    electrode.
+    %
+    This is a file-path and the Hamiltonian file need not be in the same
+    directory, i.e. the path can be relative.
+
+    \note \sysfile{HSX}, \sysfile{TSHS} and \sysfile{nc} files are supported.
+    See \fdf{Save!HS}, \fdf{TS.HS!Save} or \fdf{CDF!Save} are the relevant flags
+    for this.
+    The NetCDF4 files can also be created using \sisl.
 
     \option[semi-inf-direction|semi-inf-dir|semi-inf]%
     \fdfindex*{TBT.Elec.<>!semi-inf-direction}%

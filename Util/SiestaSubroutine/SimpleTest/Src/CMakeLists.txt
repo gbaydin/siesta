@@ -27,7 +27,7 @@ target_include_directories(${PROJECT_NAME}.sockets-dispatch
   "${CMAKE_CURRENT_BINARY_DIR}/sockets-include")
 
 # -- Pipes
-siesta_add_library(${PROJECT_NAME}.pipes-dispatch 
+siesta_add_library(${PROJECT_NAME}.pipes-dispatch
   NO_LINKER_FLAGS
   OBJECT
     ${top_srcdir}/fsiesta_pipes.F90
@@ -63,9 +63,17 @@ target_include_directories(${PROJECT_NAME}.mpi-dispatch
 # Phonons: Uses the MPI dispatch
 #
 siesta_add_executable(${PROJECT_NAME}.phonons
-  phonons.f90)
+  phonons.F90
+)
 target_link_libraries(${PROJECT_NAME}.phonons PRIVATE ${PROJECT_NAME}.mpi-dispatch)
 
+if(MPI_Fortran_HAVE_F08_MODULE)
+  siesta_add_executable(${PROJECT_NAME}.phonons-f08
+  phonons.F90
+  )
+  target_link_libraries(${PROJECT_NAME}.phonons-f08 PRIVATE ${PROJECT_NAME}.mpi-dispatch)
+  target_compile_definitions(${PROJECT_NAME}.phonons-f08 PRIVATE CLIENT_USES_F08)
+endif()
 
 # Simple MPI-aware driver
 siesta_add_executable(${PROJECT_NAME}.mpi_driver
@@ -94,6 +102,13 @@ if( SIESTA_INSTALL )
       ${PROJECT_NAME}.sockets_parallel ${PROJECT_NAME}.mpi_driver
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
+  if(MPI_Fortran_HAVE_F08_MODULE)
+    install(
+      TARGETS
+      ${PROJECT_NAME}.phonons-f08
+      RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+      )
+  endif()
 endif()
 endif(SIESTA_WITH_MPI)
 

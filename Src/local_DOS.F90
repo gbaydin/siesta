@@ -68,7 +68,6 @@ contains
     use files,          only : label_length            
     use m_ntm
     use m_forces,       only: fa
-    use m_energies,     only: Ef, Efs
     use m_eo
     use m_spin,         only: nspin
     use m_spin,         only: spinor_dim 

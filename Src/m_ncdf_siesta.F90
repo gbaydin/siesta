@@ -3,6 +3,7 @@
 
 ! We rely on the NetCDF4 library and can
 ! utilise parallel IO or standard IO
+#include "mpi_macros.f"
 
 module m_ncdf_siesta
 
@@ -606,7 +607,7 @@ contains
 #ifdef MPI
     if ( cdf_w_parallel ) then
       call ncdf_open(ncdf,fname, &
-          mode=ior(NF90_WRITE,NF90_MPIIO), comm=MPI_Comm_World)
+          mode=ior(NF90_WRITE,NF90_MPIIO), comm=MPI_COMM_ID( MPI_Comm_World ))
     else
 #endif
       call ncdf_open(ncdf,fname,mode=ior(NF90_WRITE,NF90_NETCDF4))
@@ -698,7 +699,7 @@ contains
     if ( cdf_w_parallel ) then
       call ncdf_open(ncdf,fname, group='GRID', &
           mode=ior(NF90_WRITE,NF90_MPIIO), &
-          comm=MPI_Comm_World)
+          comm=MPI_COMM_ID( MPI_Comm_World ))
     else
 #endif
       call ncdf_open(ncdf,fname, group='GRID', &

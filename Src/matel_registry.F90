@@ -9,7 +9,7 @@ module m_matel_registry
   !
   ! This module provides a general interface to the
   ! functions needed by (new_)matel
-  ! 
+  !
   ! Sketch of usage (see examples in the code):
   !
   ! Each type of function is "registered", and a global
@@ -18,7 +18,7 @@ module m_matel_registry
   ! example appropriate for the orbitals, KB projectors, and Vna
   ! in Siesta, and routine "overlap").
   !
-  ! Once registered, a function can be evaluated, its cutoff and 
+  ! Once registered, a function can be evaluated, its cutoff and
   ! angular momentum obtained, etc.  So far only the functions
   ! needed by (new_)matel are implemented: rcut, lcut, evaluate (former phiatm).
   !
@@ -83,6 +83,7 @@ module m_matel_registry
   public :: evaluate, rcut, lcut
   public :: evaluate_x, evaluate_y, evaluate_z
   public :: show_pool
+  public :: matel_rf_pool_reset
   !
   public :: peek_at_registered_radfunc
   public :: is_registered_radfunc
@@ -123,7 +124,7 @@ CONTAINS
     integer, intent(in) :: nfuncs
 
     type(registered_function_t), dimension(:), allocatable :: tmp_pool
-    
+
     if (nfuncs > nmax_funcs) then
        if (.not. allocated(matel_pool)) then
           allocate(matel_pool(initial_size))
@@ -135,7 +136,7 @@ CONTAINS
           ! Each element (derived type) involves just two scalars
           ! and two pointers, so the copy overhead is small.
           ! Note that we do not use the F2003 "move_alloc" idiom.
-          
+
           tmp_pool(1:nmax_funcs) = matel_pool(1:nmax_funcs)
           deallocate(matel_pool)
           allocate(matel_pool(nmax_funcs + delta_size))
@@ -143,22 +144,22 @@ CONTAINS
           nmax_funcs = nmax_funcs + delta_size
 
           deallocate(tmp_pool)
-          
+
        endif
     endif
   end subroutine check_size_of_pool
-               
+
   !
   !   This is the main entry to the registry for simple radial functions
   !
   subroutine register_in_rf_pool(func,l,m,func_type,indexes,gindex)
     type(rad_func), pointer :: func             ! function data
-    integer, intent(in)     :: l, m           
+    integer, intent(in)     :: l, m
     character(len=*), intent(in) :: func_type   ! mnemonic kind
     integer, intent(in)          :: indexes(:)  ! legacy indexes
     integer, intent(out)    :: gindex           ! global index
 
-    integer :: n_indexes 
+    integer :: n_indexes
     type(ext_radfunc_t), pointer :: rf
 
     n_indexes = size(indexes)
@@ -216,7 +217,7 @@ CONTAINS
     integer, intent(in), optional :: last
 
     integer :: istart, iend, gindex
-    
+
     if (present(first)) then
        istart = first
     else
@@ -411,5 +412,21 @@ CONTAINS
     print "(a15,i3,i3,f8.4)", trim(rf%id%func_type), rf%l, rf%m, rf%func%cutoff
   end subroutine print_rf
 
+  subroutine matel_rf_pool_reset()
+    use radial, only: reset_rad_func
+    implicit none
+    integer :: irf
+
+    if (.not. allocated(matel_pool)) return
+    do irf = 1, size(matel_pool,1)
+      if ( associated(matel_pool(irf)%rf) ) then
+        call reset_rad_func(matel_pool(irf)%rf%func)
+        deallocate( matel_pool(irf)%rf )
+      endif
+
+    enddo
+    deallocate(matel_pool)
+  end subroutine matel_rf_pool_reset
+
 end module m_matel_registry
-  
+

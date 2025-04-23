@@ -829,7 +829,6 @@ contains
   end subroutine AllReduce_z1D
 
   subroutine AllReduce_zSpData1D(sp_arr,nwork,work)
-    use mpi_siesta
     use class_zSpData1D
     type(zSpData1D), intent(inout) :: sp_arr
     integer, intent(in) :: nwork
@@ -842,7 +841,6 @@ contains
   end subroutine AllReduce_zSpData1D
 
   subroutine AllReduce_zSpData2D(sp_arr,nwork,work,dim2_count)
-    use mpi_siesta
     use class_zSpData2D
     type(zSpData2D), intent(inout) :: sp_arr
     integer, intent(in) :: nwork
@@ -884,7 +882,6 @@ contains
   end subroutine AllReduce_d1D
   
   subroutine AllReduce_dSpData1D(sp_arr,nwork,work)
-    use mpi_siesta
     use class_dSpData1D
     type(dSpData1D), intent(inout) :: sp_arr
     integer, intent(in)     :: nwork
@@ -897,7 +894,6 @@ contains
   end subroutine AllReduce_dSpData1D
 
   subroutine AllReduce_dSpData2D(sp_arr,nwork,work,dim2_count)
-    use mpi_siesta
     use class_dSpData2D
     type(dSpData2D), intent(inout) :: sp_arr
     integer, intent(in) :: nwork

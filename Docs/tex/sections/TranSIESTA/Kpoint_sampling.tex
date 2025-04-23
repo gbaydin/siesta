@@ -330,8 +330,12 @@ more details.
     as the Hamiltonian, overlap matrix and the Fermi-level of the
     electrode.
     %
-    This is a file-path and the electrode \sysfile{TSHS} need not be
-    located in the simulation folder.
+    This is a file-path and the Hamiltonian file need not be in the same
+    directory, i.e. the path can be relative.
+
+    \note \sysfile{HSX}, \sysfile{TSHS} and \sysfile{nc} files are supported.
+    See \fdf{Save!HS}, \fdf{TS.HS!Save} or \fdf{CDF!Save} are the relevant flags
+    for this.
 
     \note Please note that \tsiesta\ expects a metallic electrode.
     Results can not be trusted for semi-conductors.

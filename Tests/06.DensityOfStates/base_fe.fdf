@@ -24,6 +24,7 @@ XC.Authors    PBE
 MaxSCFIterations 50
 SCF.Mixer.Weight 0.01
 SCF.Mixer.History 10
+DM.UseSaveDM      F
 
 ElectronicTemperature 10 meV
 Mesh.Cutoff 300 Ry

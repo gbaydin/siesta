@@ -59,6 +59,7 @@
       use m_mpi_utils, only: globalize_sum
       use mpi_siesta
 #endif
+      use kpoint_scf_m, only: kpoint_scf
 
 #ifdef SIESTA__WANNIER90
       use w90_wrapper_types,   only: compute_chempotwann_after_scf
@@ -464,7 +465,8 @@
         if (savehs .or. write_coop) then
 !         We don't know the fermi-level of this one. So we will pass
 !         a huge number to signal this.
-          call write_hsx(H_2D, S_1D, huge(0._dp), qtot, temp)
+          call write_hsx(H_2D, S_1D, huge(0._dp), qtot, temp,
+     &        kpoint_scf, extension="0.HSX")
         end if
 
         call timer( 'all', 2 )  ! New call to close the tree

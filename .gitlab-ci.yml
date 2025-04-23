@@ -1,0 +1,85 @@
+
+stages:
+  - sync_with_docs
+  # other stages can go here
+
+sync_to_docs_repo:
+
+  image:
+    name: continuumio/miniconda3:latest
+
+  stage: sync_with_docs
+
+  rules:
+    # Rule 1: Trigger only on relevant changes in tex files for rel-5.2 branch
+    - if: '$CI_COMMIT_BRANCH == "rel-5.2"'
+      changes:
+        - Docs/tex/*
+        - Docs/*.tex
+        - Docs/manual_tex/*
+    # Rule 2: Trigger only on relevant changes in tex files for dev branch
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - Docs/tex/*
+        - Docs/*.tex
+        - Docs/manual_tex/*
+    # Default: Do not trigger for other conditions
+    - when: never
+
+  script:
+    - |
+      if [ "$CI_COMMIT_BRANCH" == "rel-5.2" ]; then
+        TARGET_BRANCH="5.2"
+      elif [ "$CI_COMMIT_BRANCH" == "dev" ]; then
+        TARGET_BRANCH="master" 
+      else
+        echo "Unexpected branch! Exiting."
+        exit 1
+      fi
+      echo "Target branch for MR to siesta-docs: ${TARGET_BRANCH}"
+    
+    - python -m pip install pandocfilters --break-system-packages
+    - conda install -c conda-forge pandoc make curl
+
+    - cd Docs
+    - bash manual_tex/get_manual.sh
+    
+    # Configure Git user
+    - echo "Configuring Git for committing to docs repo"
+    - git config --global user.name "CI Bot"
+    - git config --global user.email "ci-bot@example.com"
+
+    # Clone the siesta-docs repository to push generated files
+    - echo "Cloning siesta-docs repository (branch ${TARGET_BRANCH})"
+    - git clone https://rst-handling:${PROJECT_ACCESS_TOKEN}@gitlab.com/siesta-project/documentation/siesta-docs.git -b ${TARGET_BRANCH}
+    
+    - echo "Copying generated files to siesta-docs/docs/reference"
+    - cp -p siesta.rst tbtrans.rst siesta-docs/docs/reference  # Copy generated files to docs repo
+
+    - cd siesta-docs/docs/reference
+    
+    # Create a unique branch name for the MR to siesta-docs based on date and time
+    - BRANCH_NAME="update-rst-$(date +%Y%m%d%H%M%S)"
+    - git checkout -b "$BRANCH_NAME"
+    
+    # Commit and push changes to the docs repo
+    - git add siesta.rst tbtrans.rst
+    - |
+      if git diff --cached --quiet; then 
+        echo "No changes detected in .rst files. No update needed."; 
+        exit 0;  # Exit successfully since there’s nothing to commit 
+      fi
+    - git commit -m "Update .rst files from .tex sources in siesta branch $CI_COMMIT_BRANCH"
+    - git push origin "$BRANCH_NAME"  # Push to the new branch
+    
+    # Create a merge request from the new branch to the target branch
+    - echo "Creating a merge request to $TARGET_BRANCH in siesta-docs..."
+    - |
+        curl  --header "PRIVATE-TOKEN: ${PROJECT_ACCESS_TOKEN}" \
+          "https://gitlab.com/api/v4/projects/26731742/merge_requests" \
+          --data "source_branch=${BRANCH_NAME}" \
+          --data "target_branch=${TARGET_BRANCH}" \
+          --data "title=Update to rst manual files (branch ${TARGET_BRANCH})" \
+          --data "description=Commit title in siesta repo: ${CI_COMMIT_TITLE}"
+
+

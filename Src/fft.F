@@ -46,6 +46,7 @@
 ! timer   : CPU time counter
 !
 !******************************************************************************
+#include "mpi_macros.f"
 
       MODULE m_fft
 
@@ -73,6 +74,7 @@
       PUBLIC :: fft_init
       PUBLIC :: getFFTLims
       PUBLIC :: fft_set_fftw
+      PUBLIC :: fft_trigs_reset
 
       PRIVATE ! Nothing is declared public beyond this point
       logical :: frsttime = .TRUE.
@@ -83,15 +85,17 @@
       logical             :: use_fftw = .true.
 #endif
       integer :: maxtrigs = 256
-      real(dp), pointer :: trigs(:,:)
+      real(dp), pointer :: trigs(:,:) => null()
       integer :: OldMesh(3) = (/ 0, 0, 0 /)
 
       integer :: gmesh(3)
       integer :: ProcessorZ
       integer :: PY
       integer :: PZ
-      integer :: COMM_Y
-      integer :: COMM_Z
+#ifdef MPI
+      MPI_COMM_TYPE :: COMM_Y
+      MPI_COMM_TYPE :: COMM_Z
+#endif
       logical :: k_ori_distr = .false.
       integer, pointer :: xdispl(:) => null()
       integer, pointer :: ydispl(:) => null()
@@ -102,6 +106,12 @@
       CONTAINS
 
 !******************************************************************************
+      subroutine fft_trigs_reset()
+        implicit none
+
+        call de_alloc( trigs, 'trigs', 'fft' )
+      end subroutine fft_trigs_reset
+
       subroutine fft_set_fftw( use_fftw_in )
         !! Sets FFTW usage at runtime.
         implicit none
@@ -117,7 +127,7 @@
         if ( use_fftw_in .and. (node == 0)) write(6,'(A)')
      &     "FFT: FFTW support is not enabled in this compilation."
 #endif
-      end subroutine
+      end subroutine fft_set_fftw
 
       subroutine fft_init( ori_distr, nMesh, size1, size2 )
 C **********************************************************************
@@ -744,10 +754,14 @@ C
      &                               p, np, srcd, dstd, comm )
       implicit none
       integer :: src, dst, s1, s2, s3, d1, d2, d3
-      integer :: p, np, srcd(np+1), dstd(np+1), comm
+      integer :: p, np, srcd(np+1), dstd(np+1)
       real*8 :: fsrc(2,s1,s2,s3), fdst(2,d1,d2,d3)
       integer :: i, j, k, l, ii, jj, kk, pi, pl, pr, nsend, nrecv
-      integer :: ierr, r_recv, r_send, status(MPI_Status_Size)
+      integer :: ierr
+      MPI_REQUEST_TYPE :: r_recv
+      MPI_REQUEST_TYPE :: r_send
+      MPI_STATUS_TYPE :: Status
+      MPI_COMM_TYPE   :: COMM
       integer :: bsize_s, bsize_r
       integer :: sbox(2,3), dbox(2,3)
       real(grid_p), pointer  :: sbuf(:,:) => null(), rbuf(:,:) => null()

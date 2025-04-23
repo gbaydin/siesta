@@ -9,7 +9,9 @@ to the \sysfile{bands} file (see below for the format).
   \begin{fdfoptions}
     \option[pi/a]%
     k-vector coordinates are given in Cartesian coordinates, in units
-    of $\pi/a$, where $a$ is the lattice constant
+    of $\pi/a$, where $a$ is the lattice constant. NOTE: this results
+    in a k-cell that is orthorhombic, so it might not be useful for systems
+    in which the unit cell itself is non-orthorhombic.
 
     \option[ReciprocalLatticeVectors]%
     $k$ vectors are given in reciprocal-lattice-vector coordinates

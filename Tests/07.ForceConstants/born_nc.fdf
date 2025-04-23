@@ -1,4 +1,4 @@
-%include ../../base_si2.fdf
+%include ../base_si2.fdf
 SystemLabel       born_nc
 
 Spin non-collinear

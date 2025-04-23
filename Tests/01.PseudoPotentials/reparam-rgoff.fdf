@@ -7,4 +7,4 @@ Restricted.Radial.Grid F
  1  14  Si.psf
 %endblock ChemicalSpeciesLabel
 
-%include ../../base_si2.fdf
+%include ../base_si2.fdf

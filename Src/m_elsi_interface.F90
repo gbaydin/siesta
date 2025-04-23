@@ -24,6 +24,7 @@
 !        Define
 !           SolutionMethod ELSI
 !        in the fdf file
+#include "mpi_macros.f"
 
 module m_elsi_interface
 
@@ -35,7 +36,8 @@ module m_elsi_interface
   use m_eo, only: eo, qo, scf_eigenvalues_available
   use elsi
   use class_Distribution
-  use m_cite, only: add_citation
+  USE_MPI_ONLY_COMM
+  USE_MPI_ONLY_GROUP
 
   implicit none
 
@@ -58,6 +60,12 @@ module m_elsi_interface
   integer, parameter :: CUBIC             = 3 ! broadening
   integer, parameter :: COLD              = 4 ! broadening
 
+  integer, parameter :: BUILD_DM_UNSET               = 0
+  integer, parameter :: BUILD_DM_RANK_UPDATE         = 1
+  integer, parameter :: BUILD_DM_ELPA_MULTIPLY_AT_A  = 2
+  integer, parameter :: BUILD_DM_ELPA_MULTIPLY       = 3
+  integer, parameter :: BUILD_DM_PDGEMM              = 4
+
   integer, parameter :: ELSI_NOT_SET      = -910910
 
   type(elsi_handle) :: elsi_h
@@ -65,10 +73,10 @@ module m_elsi_interface
   logical :: have_kpoints = .false.
   logical :: have_spin = .false.
 
-  integer, save :: elsi_global_comm    ! Used by all routines. Freed at end of scf loop
-  integer, save :: kpt_comm ! Freed at end of scf loop
-  integer, save :: elsi_Spatial_comm ! Freed at end of scf loop
-  integer, save :: elsi_spin_comm ! Freed at end of scf loop
+  MPI_COMM_TYPE, save :: elsi_global_comm    ! Used by all routines. Freed at end of scf loop
+  MPI_COMM_TYPE, save :: kpt_comm ! Freed at end of scf loop
+  MPI_COMM_TYPE, save :: elsi_Spatial_comm ! Freed at end of scf loop
+  MPI_COMM_TYPE, save :: elsi_spin_comm ! Freed at end of scf loop
 
   type(distribution), save :: dist_global
   type(distribution), save :: dist_global_k
@@ -77,6 +85,7 @@ module m_elsi_interface
 
   integer :: which_solver
   integer :: which_broad
+  integer :: which_build_dm_method
   integer :: out_level
   integer :: out_json
   integer :: mp_order
@@ -114,6 +123,7 @@ module m_elsi_interface
   
   character(len=6) :: solver_string
   character(len=5) :: broad_string
+  character(len=18) :: build_dm_string
 
   real(dp), allocatable :: v_old(:,:)    ! For mu update in PEXSI solver
   real(dp), allocatable :: delta_v(:,:)   ! For mu update in PEXSI solver
@@ -252,7 +262,8 @@ end subroutine elsi_getdm
 subroutine elsi_get_opts()
 
   use fdf,         only: fdf_get
-
+  use m_cite,      only: add_citation
+  use parallel,    only: IONode
   integer             ::  enabled
 
   external            ::  die
@@ -264,6 +275,7 @@ subroutine elsi_get_opts()
   mp_order             = fdf_get("ELSI-Broadening-MPOrder", 1)
   illcond_check        = fdf_get("ELSI-Ill-Condition-Check", 0 )
   illcond_tol          = fdf_get("ELSI-Ill-Condition-Tolerance", 1.0e-5_dp )
+  build_dm_string      = fdf_get("ELSI-Build-DM-Method", "none-preferred")
   
   elpa_flavor          = fdf_get("ELSI-ELPA-Flavor", 2)
   elpa_gpu             = fdf_get("ELSI-ELPA-GPU", 0)
@@ -298,14 +310,25 @@ subroutine elsi_get_opts()
   select case (solver_string)
   case ("elpa", "ELPA")
     which_solver = ELPA_SOLVER
-    call add_citation("10.1088/0953-8984/26/21/213201")
+
+    if (IONode) then
+       call add_citation("10.1088/0953-8984/26/21/213201")
+       call add_citation("10.1016/j.parco.2011.05.002")
+       if (elpa_gpu==1) then
+          call add_citation("10.1007/978-3-319-96415-7")
+          call add_citation("10.1016/j.cpc.2020.107808")
+       endif
+    endif
+
   case ("omm", "OMM")
     which_solver = OMM_SOLVER
   case ("pexsi", "PEXSI")
     call elsi_get_pexsi_enabled(enabled)
     if (enabled == 1) then     
-       call add_citation("10.1088/0953-8984/26/30/305503")
-       call add_citation("projecteuclid.org/euclid.cms/12565628222")
+       if (IONode) then
+          call add_citation("10.1088/0953-8984/26/30/305503")
+          call add_citation("projecteuclid.org/euclid.cms/12565628222")
+       endif
        which_solver = PEXSI_SOLVER
     else
        call die("The ELSI library does not have support for the PEXSI solver")
@@ -319,6 +342,9 @@ subroutine elsi_get_opts()
     endif
   case ("ntpoly", "NTPOLY", "NTPoly")
     which_solver = NTPOLY_SOLVER
+    if (IONode) then
+       call add_citation("10.1016/j.cpc.2017.12.010")
+    endif
   case ("eigenexa", "EigenExa", "EIGENEXA")
     call elsi_get_eigenexa_enabled(enabled)
     if (enabled == 1) then     
@@ -352,7 +378,21 @@ subroutine elsi_get_opts()
     which_broad = FERMI
   end select
 
-end subroutine elsi_get_opts
+  select case (build_dm_string)
+  case ("pdgemm")
+     which_build_dm_method = BUILD_DM_PDGEMM
+  case ("rank-update")
+     which_build_dm_method = BUILD_DM_RANK_UPDATE
+  case ("elpa-multiply-at-a")
+     which_build_dm_method = BUILD_DM_ELPA_MULTIPLY_AT_A
+  case ("elpa-multiply")
+     which_build_dm_method = BUILD_DM_ELPA_MULTIPLY
+  case default
+     which_build_dm_method = BUILD_DM_UNSET
+  end select
+     
+
+  end subroutine elsi_get_opts
 
 !======================================================================================
 ! ELSI takes 1D block-cyclic distributed CSC/CSR matrices as its
@@ -516,6 +556,8 @@ subroutine elsi_real_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, nnz_g_in, &
 ! --- MAGMA
     call elsi_set_magma_solver(elsi_h, magma_solver_type)    
     
+    call elsi_set_build_dm_method(elsi_h, which_build_dm_method)
+
  endif
 
  if ( (which_solver == PEXSI_SOLVER) .and. &
@@ -564,7 +606,7 @@ subroutine elsi_real_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, nnz_g_in, &
        deallocate(row_ptr2)
 
        call elsi_set_csc_blk(elsi_h, BlockSize)
-       call elsi_set_mpi(elsi_h, elsi_global_comm)
+       call elsi_set_mpi(elsi_h, MPI_COMM_ID(elsi_global_comm))
 
     else
 
@@ -658,8 +700,8 @@ subroutine elsi_real_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, nnz_g_in, &
 
        call elsi_set_csc_blk(elsi_h, BlockSize)
        call elsi_set_spin(elsi_h, n_spin, my_spin)
-       call elsi_set_mpi(elsi_h, elsi_Spatial_comm)
-       call elsi_set_mpi_global(elsi_h, elsi_global_comm)
+       call elsi_set_mpi(elsi_h, MPI_COMM_ID(elsi_Spatial_comm))
+       call elsi_set_mpi_global(elsi_h, MPI_COMM_ID(elsi_global_comm))
 
     endif  ! n_spin
 
@@ -856,8 +898,8 @@ subroutine elsi_kpoints_dispatcher(iscf, no_s, nspin, no_l, maxnh, no_u,  &
       integer :: mpirank, kcolrank, npGlobal
       integer :: npPerK, color, my_kpt_n
 
-      integer :: kpt_col_comm
-      integer :: Global_Group, kpt_Group
+      MPI_COMM_TYPE :: kpt_col_comm
+      MPI_GROUP_TYPE :: Global_Group, kpt_Group
 
       integer, allocatable :: ranks_in_world(:), ranks_in_world_AllK(:,:)
       !      type(distribution) :: dist_global
@@ -1305,7 +1347,7 @@ subroutine elsi_save_potential(n_pts, n_spin, v_scf, comm)
   integer,  intent(in) :: n_pts
   integer,  intent(in) :: n_spin
   real(dp), intent(in) :: v_scf(n_pts,n_spin)
-  integer , intent(in) :: comm  ! The Siesta communicator used for grid operations
+  MPI_COMM_TYPE , intent(in) :: comm  ! The Siesta communicator used for grid operations
                                 ! since this routine is called from dhscf...
 
   real(dp) :: tmp
@@ -1352,13 +1394,13 @@ subroutine get_spin_comms_and_dists(global_comm, base_comm, blocksize, n_spin,&
   use mpi_siesta
   use class_Distribution    ! distribution, newDistribution, types
 
-  integer, intent(in)  :: global_comm    ! Communicator for global distribution
+  MPI_COMM_TYPE, intent(in) :: global_comm    ! Communicator for global distribution
                                          ! Needed to include the actual global ranks
                                          ! in the distribution objects
 
-  integer, intent(in)  :: base_comm      ! Communicator to be split
-  integer, intent(out) :: spatial_comm   ! "Orbital" comm (one for each spin team)
-  integer, intent(out) :: spin_comm      ! "Inner" spin comm (for reductions)
+  MPI_COMM_TYPE, intent(in)  :: base_comm      ! Communicator to be split
+  MPI_COMM_TYPE, intent(out) :: spatial_comm   ! "Orbital" comm (one for each spin team)
+  MPI_COMM_TYPE, intent(out) :: spin_comm      ! "Inner" spin comm (for reductions)
 
   integer, intent(in)  :: blocksize
   integer, intent(in)  :: n_spin              ! should be 2 in this version
@@ -1373,7 +1415,7 @@ subroutine get_spin_comms_and_dists(global_comm, base_comm, blocksize, n_spin,&
   integer, allocatable, dimension(:) :: global_ranks_in_world
   integer, allocatable, dimension(:) :: ranks_in_world  ! should be 'spatial_ranks...'
   integer, allocatable, dimension(:,:) :: ranks_in_World_Spin
-  integer :: global_group, Spatial_group
+  MPI_GROUP_TYPE :: global_group, Spatial_group
   integer :: i, ispin, ierr
 
        call MPI_Comm_Size(global_comm, npGlobal, ierr)
@@ -1467,7 +1509,7 @@ subroutine elsi_complex_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, numh, ro
   integer,  intent(in)    :: kpt_n
   real(dp), intent(in)    :: kpt(3:)
   real(dp), intent(in)    :: weight
-  integer,  intent(in)    :: kpt_comm
+  MPI_COMM_TYPE, intent(in)    :: kpt_comm
   integer,  intent(in)    :: neigwanted
 
   integer :: ierr
@@ -1581,7 +1623,9 @@ subroutine elsi_complex_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, numh, ro
 
 ! --- MAGMA
     call elsi_set_magma_solver(elsi_h, magma_solver_type)    
-    
+
+    call elsi_set_build_dm_method(elsi_h, which_build_dm_method)
+
  endif   ! iscf == 1
 
  if ( (which_solver == PEXSI_SOLVER) .and. &
@@ -1624,8 +1668,8 @@ subroutine elsi_complex_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, numh, ro
 
        call elsi_set_csc_blk(elsi_h, BlockSize)
        call elsi_set_kpoint(elsi_h, nkpnt, kpt_n, weight)
-       call elsi_set_mpi(elsi_h, kpt_comm)
-       call elsi_set_mpi_global(elsi_h, elsi_global_comm)
+       call elsi_set_mpi(elsi_h, MPI_COMM_ID(kpt_comm))
+       call elsi_set_mpi_global(elsi_h, MPI_COMM_ID(elsi_global_comm))
 
     else
 
@@ -1717,8 +1761,8 @@ subroutine elsi_complex_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, numh, ro
        call elsi_set_csc_blk(elsi_h, BlockSize)
        call elsi_set_spin(elsi_h, n_spin, my_spin)
        call elsi_set_kpoint(elsi_h, nkpnt, kpt_n, weight)
-       call elsi_set_mpi(elsi_h, elsi_Spatial_comm)
-       call elsi_set_mpi_global(elsi_h, elsi_global_comm)
+       call elsi_set_mpi(elsi_h, MPI_COMM_ID(elsi_Spatial_comm))
+       call elsi_set_mpi_global(elsi_h, MPI_COMM_ID(elsi_global_comm))
 
     endif  ! n_spin
 

@@ -41,10 +41,11 @@ MeshCutoff              50. Ry
 
 DM.Tolerance            1.0E-4
 MaxSCFIterations        6
-scf-must-converge       F
+SCF.MustConverge        F
 DM.MixingWeight         0.01
 DM.NumberPulay          4
-scf-mix-spin            all
+SCF.Mix.Spin            all
+DM.UseSaveDM            F
 
 MullikenInSCF T
 WriteForces   T

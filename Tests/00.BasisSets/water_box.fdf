@@ -11,3 +11,4 @@ Solution.Method       diagon
 MeshCutoff             100 Ry
 MaxSCFIterations         3
 SCF.MustConverge         F
+DM.UseSaveDM             F

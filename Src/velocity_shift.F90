@@ -1,4 +1,4 @@
-! 
+!
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -116,16 +116,16 @@ contains
     use_velocity_shift = abs(velocity_bias) > 1.e-6_dp * eV
 
     calc_velocity_current = fdf_get('BulkBias.Current', .true.)
-    
+
     ! Immediately return if not used
     if ( .not. use_velocity_shift ) return
 
-    call add_citation("10.1103/PhysRevB.106.155401")
+    if (IOnode) call add_citation("10.1103/PhysRevB.106.155401")
 
     ! Ensure that all k-points are not using TRS
     call fdf_overwrite("TimeReversalSymmetryForKpoints false")
     TrSym = .false.
-    
+
     if ( VNORM(velocity_dir) == 0._dp ) then
       call die('velocity_shift: BulkBias.Direction direction has not been specified!')
     end if
@@ -180,13 +180,13 @@ contains
         else if ( p < - velocity_tolerance ) then
           e(ie) = e(ie) + velocity_h_bias
         end if
-        
+
       end do
 
     else
 
       ! Shift back the eigenvalues
-      
+
       do ie = 1, ne
         p = dot_product(velocity_dir, v(:,ie))
         if ( p > velocity_tolerance ) then
@@ -195,7 +195,7 @@ contains
           e(ie) = e(ie) - velocity_h_bias
         end if
       end do
-      
+
     end if
 
   end subroutine velocity_shift
@@ -325,7 +325,7 @@ contains
 
     ! Quick escape
     if ( .not. IONode ) return
-    
+
     ! Current I is in [e Bohr Ry], then convert to [e Bohr/s]
     ! Note this equation also holds for NC/SOC since there spinor will
     ! be 2.
@@ -360,7 +360,7 @@ contains
     ! Current I is in [e Bohr Ry], then convert to [e Bohr/s]
     fac = fac * Coulomb / hbar_Rys * 1.e6_dp
     I(:,:) = I(:,:) * fac
-    
+
     ! Write out the current along the bulk-bias direction and each of the other ones
     select case ( spin%spinor )
     case ( 1 )

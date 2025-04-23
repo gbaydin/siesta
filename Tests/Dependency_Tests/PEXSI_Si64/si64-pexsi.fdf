@@ -48,7 +48,7 @@ DM.MixingWeight      0.3
 DM.NumberPulay       3  
 DM.Tolerance         1.d-3
 
-DM.UseSaveDM         true
+DM.UseSaveDM         false
 DM.MixSCF1           false
 DM.NumberPulay        3
 

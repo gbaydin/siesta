@@ -12,11 +12,6 @@ from time import gmtime, strftime
 # Check if we are even going to check things?
 TRUES = [True, "true", "1", "t", "yes", "on"]
 
-if not os.environ.get("SIESTA_TESTS_VERIFY", "False").lower() in TRUES:
-    # The exit code is important for the ctest runs
-    sys.exit(127)
-
-
 from ruamel.yaml import YAML
 
 # Process command-line arguments

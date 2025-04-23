@@ -2,6 +2,7 @@
 
 mkdir work
 cd work
+cp -r *.* .
 
 . ../../set_siesta_dir.sh "$1" $2
 

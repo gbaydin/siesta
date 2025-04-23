@@ -1,15 +1,15 @@
 !
 !   Broadcast complete fdf structure
 !
+#include "mpi_macros.f"
     SUBROUTINE broadcast_fdf_struct(reading_node,comm)
-
 #ifndef MPI
       implicit none
 
       integer, intent(in)       :: reading_node         ! Node which contains the struct
-      integer, intent(in)       :: comm
+      MPI_COMM_TYPE, intent(in)       :: comm
 #else
-      use mpi
+      USE_MPI
 
       use fdf, only: fdf_serialize_struct, fdf_recreate_struct
       use fdf, only: fdf_set_started
@@ -17,7 +17,7 @@
       implicit none
 
       integer, intent(in)       :: reading_node         ! Node which contains the struct
-      integer, intent(in)       :: comm
+      MPI_COMM_TYPE, intent(in)       :: comm
 
       character(len=1), allocatable    :: bufferFDF(:)
       integer                   :: ierr, nchars, rank

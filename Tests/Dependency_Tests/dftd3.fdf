@@ -8,6 +8,7 @@ MeshCutoff        50 Ry
 
 SCF.MustConverge F
 MaxSCFIterations 1
+DM.UseSaveDM     F
 
 DFTD3 T
 DFTD3.UseXCDefaults F

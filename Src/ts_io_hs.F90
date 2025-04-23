@@ -1,25 +1,95 @@
-module m_ts_io
+module ts_io_hs_m
 
   use precision, only : dp
   use parallel, only : Node
 
   implicit none
 
-  public :: ts_read_TSHS_opt
-  public :: ts_read_TSHS
   public :: ts_write_TSHS
   public :: fname_TSHS
   public :: TSHS_version
   public :: FC_index
 
+  ! Reading HS content is now offloaded in the file itself
+  public :: ts_read_HS_opt
+  public :: ts_read_HS
+  public :: ts_read_TSHS
+
   private
 
 contains
 
-  subroutine ts_read_TSHS_opt(TSHS,DUMMY,na_u,no_u,no_s,nspin,n_nzs, &
-       xa, ucell, nsc, Qtot, Temp, Ef, &
-       Gamma,Gamma_TS,kscell,kdispl,onlyS,lasto, &
-       Bcast)
+   subroutine ts_read_HS_opt(fname, DUMMY, &
+        na_u, no_u, no_s, nspin, &
+        xa, ucell, nsc, Qtot, Temp, Ef, &
+        Gamma, kscell, kdispl, &
+        onlyS, lasto, &
+        Bcast)
+
+     !< The file name that should be read. It should contain a Hamiltonian.
+     character(len=*), intent(in) :: fname
+
+     !< A dummy argument present to ensure that callers always call with named
+     !< argument style.
+     integer, optional :: DUMMY ! MUST NEVER BE PASSED
+
+     integer, intent(out), optional :: na_u, no_u, no_s, nspin, lasto(:), kscell(3,3), nsc(3)
+     real(dp), intent(out), optional :: xa(:,:), ucell(3,3), Qtot, Temp, Ef, kdispl(3)
+     logical, intent(out), optional :: Gamma, onlyS
+     logical, intent(in), optional :: Bcast
+
+     ! Local variables:
+
+     ! Not all files has onlyS
+     if ( present(onlyS) ) onlyS = .false.
+
+    if ( present(DUMMY) ) call die('ts_read_HS_opt: Arguments has to be &
+         &named. Please correct sources!')
+
+     if ( index(fname, ".TSHS") > 0 ) then
+        call ts_read_TSHS_opt(fname, &
+           na_u=na_u, no_u=no_u, no_s=no_s, nspin=nspin, &
+           xa=xa, ucell=ucell, nsc=nsc, Qtot=Qtot, Temp=Temp, Ef=Ef, &
+           onlyS=onlyS, lasto=lasto, &
+           Gamma=Gamma, kscell=kscell, kdispl=kdispl, &
+           Bcast=Bcast)
+
+#ifdef NCDF_4
+     else if ( index(fname, ".nc") > 0 ) then
+        call ts_read_nc_opt(fname, &
+           na_u=na_u, no_u=no_u, no_s=no_s, nspin=nspin, &
+           xa=xa, ucell=ucell, nsc=nsc, Qtot=Qtot, Temp=Temp, Ef=Ef, &
+           lasto=lasto, &
+           has_aux_cell=Gamma, kscell=kscell, kdispl=kdispl, &
+           Bcast=Bcast)
+
+        ! Revert
+        if ( present(Gamma) ) Gamma = .not. Gamma
+#endif
+     else if ( index(fname, ".HSX") > 0 ) then
+        call ts_read_HSX_opt(fname, &
+           na_u=na_u, no_u=no_u, no_s=no_s, nspin=nspin, &
+           xa=xa, ucell=ucell, nsc=nsc, Qtot=Qtot, Temp=Temp, Ef=Ef, &
+           lasto=lasto, &
+           has_aux_cell=Gamma, kscell=kscell, kdispl=kdispl, &
+           Bcast=Bcast)
+
+        ! Revert
+        if ( present(Gamma) ) Gamma = .not. Gamma
+
+     else
+
+        call die("ts_read_HS_opt: failed with unknown file-type: "//trim(fname))
+
+     end if
+
+  end subroutine
+
+  subroutine ts_read_TSHS_opt(fname, &
+     na_u,no_u,no_s,nspin, &
+     xa, ucell, nsc, Qtot, Temp, Ef, lasto,&
+     Gamma,kscell,kdispl,onlyS, &
+     Bcast)
 
     use m_os, only : file_exist
 #ifdef MPI
@@ -29,22 +99,21 @@ contains
 ! ***********************
 ! * INPUT variables     *
 ! ***********************
-    character(len=*), intent(in) :: TSHS
+    character(len=*), intent(in) :: fname
 
 ! ***********************
 ! * OUTPUT variables    *
 ! *********************** 
-    integer, optional :: DUMMY ! MUST NEVER BE PASSED
-    integer, intent(out), optional :: na_u, no_u, no_s, nspin, n_nzs, lasto(:), kscell(3,3), nsc(3)
+    integer, intent(out), optional :: na_u, no_u, no_s, nspin, lasto(:), kscell(3,3), nsc(3)
     real(dp), intent(out), optional :: xa(:,:), ucell(3,3), Qtot, Temp, Ef, kdispl(3)
-    logical, intent(out), optional :: Gamma, Gamma_TS, onlyS
+    logical, intent(out), optional :: Gamma, onlyS
     logical, intent(in), optional :: Bcast
 
 ! ***********************
 ! * LOCAL variables     *
 ! ***********************
     integer :: lna_u, lno_u, lno_s, lnspin, ln_nzs
-    integer :: uTSHS, version, tkscell(3,3), tnsc(3)
+    integer :: iu, version, tkscell(3,3), tnsc(3)
     real(dp), allocatable :: txa(:,:)
     real(dp) :: rtmp(3), tucell(3,3)
     logical :: fGamma, bool(3), lonlyS
@@ -56,31 +125,18 @@ contains
 
     external :: io_assign, io_close
 
-    if ( present(DUMMY) ) call die('ts_read_TSHS_opt: Arguments has to be &
-         &named. Please correct sources.')
 
-    if ( .not. file_exist(TSHS, Bcast = Bcast) ) then
-       call die('ERROR: Could not read '//trim(TSHS)//'.')
-    end if
-
-#ifdef NCDF_4
-    ! If it is a netcdf file we read from that
-    ! instead
-    lna_u = len_trim(TSHS)
-    if ( TSHS(lna_u-1:lna_u) == 'nc' ) then
-       call ts_read_TSHS_opt_nc(TSHS,na_u=na_u,no_u=no_u,no_s=no_s, &
-            nspin=nspin,n_nzs=n_nzs,xa=xa, ucell=ucell, &
-            nsc=nsc, Qtot=Qtot, Temp=Temp, Ef=Ef, &
-            Gamma=Gamma,Gamma_TS=Gamma_TS, &
-            kscell=kscell,kdispl=kdispl,onlyS=onlyS,lasto=lasto, &
-            Bcast = Bcast)
-       return
-    end if
+#ifdef TRANSIESTA_DEBUG
+    call write_debug( 'PRE ts_read_TSHS_opt' )
 #endif
 
     if ( Node == 0 ) then
 
-       version = tshs_version(tshs)
+       if ( .not. file_exist(fname) ) then
+          call die('ERROR: Could not read '//trim(fname)//' (file not found).')
+       end if
+
+       version = tshs_version(fname)
 
        select case ( version )
        case ( 0 , 1 )
@@ -89,95 +145,89 @@ contains
           call die('Unsupported TSHS version file [0,1]')
        end select
 
-       call io_assign(uTSHS)
-       open(file=trim(TSHS),unit=uTSHS,form='unformatted')
+       call io_assign(iu)
+       open(file=trim(fname),unit=iu,form='unformatted')
        if ( version /= 0 ) then
-          read(uTSHS) version
+          read(iu) version
        end if
-       read(uTSHS) lna_u,lno_u,lno_s,lnspin,ln_nzs
+       read(iu) lna_u,lno_u,lno_s,lnspin,ln_nzs
        allocate(txa(3,lna_u))
        if ( present(na_u) ) na_u = lna_u
        if ( present(no_u) ) no_u = lno_u
        if ( present(no_s) ) no_s = lno_s
        if ( present(nspin) ) nspin = lnspin
-       if ( present(n_nzs) ) n_nzs = ln_nzs
        if ( version == 0 ) then
-          read(uTSHS) txa
-          read(uTSHS) ! iza
-          read(uTSHS) tucell
+          read(iu) txa
+          read(iu) ! iza
+          read(iu) tucell
           tnsc = 0
        else if ( version == 1 ) then
-          read(uTSHS) tnsc ! corrected nsc
-          read(uTSHS) tucell, txa
+          read(iu) tnsc ! corrected nsc
+          read(iu) tucell, txa
        end if
        if ( present(nsc) ) nsc = tnsc
        if ( present(ucell) ) ucell = tucell
        if ( present(xa) )    xa    = txa
        if ( version == 0 ) then
-          read(uTSHS) fGamma ! SIESTA_Gamma
+          read(iu) fGamma ! SIESTA_Gamma
           if ( present(Gamma) ) Gamma = fGamma
-          read(uTSHS) lonlyS
-          if ( present(OnlyS) ) onlys = lonlyS
-          
-          if ( present(Gamma_TS) ) then
-             read(uTSHS) Gamma_TS
-          else
-             read(uTSHS) ! Gamma_TS
-          end if
+          read(iu) lonlyS
+          if ( present(onlyS) ) onlys = lonlyS
+
+          read(iu) ! Gamma_TS
           if ( present(kscell) ) then
-             read(uTSHS) kscell
+             read(iu) kscell
           else
-             read(uTSHS) ! ts_kscell_file
+             read(iu) ! ts_kscell_file
           end if
           if ( present(kdispl) ) then
-             read(uTSHS) kdispl
+             read(iu) kdispl
           else
-             read(uTSHS) ! ts_kdispl_file  
+             read(iu) ! ts_kdispl_file  
           end if
        else if ( version == 1 ) then
-          read(uTSHS) fGamma, bool(1), lonlyS
+          read(iu) fGamma, bool(1), lonlyS
           if ( present(Gamma) ) Gamma = fGamma
-          if ( present(Gamma_TS) ) Gamma_TS = bool(1)
-          if ( present(OnlyS) ) OnlyS = lonlyS
-          read(uTSHS) tkscell, rtmp
+          if ( present(onlyS) ) onlyS = lonlyS
+          read(iu) tkscell, rtmp
           if ( present(kscell) ) kscell = tkscell
           if ( present(kdispl) ) kdispl = rtmp
-          read(uTSHS) rtmp(1:3)
+          read(iu) rtmp(1:3)
           if ( present(Ef) )   Ef   = rtmp(1)
           if ( present(Qtot) ) Qtot = rtmp(2)
           if ( present(Temp) ) Temp = rtmp(3)
        end if
 
        ! These quantities are not needed
-       read(uTSHS) ! istep, ia1
+       read(iu) ! istep, ia1
 
        if ( present(lasto) ) then
           if ( size(lasto) /= lna_u+1 ) call die('ts_read_TSHS: Wrong size of lasto')
-          read(uTSHS) lasto
+          read(iu) lasto
        else
-          read(uTSHS) ! lasto
+          read(iu) ! lasto
        end if
 
        if ( version == 0 .and. .not. fGamma ) then
-          read(uTSHS) ! indxuo
+          read(iu) ! indxuo
        end if
 
-       read(uTSHS) ! numh
+       read(iu) ! numh
 
        if ( version == 0 ) then
-          read(uTSHS) rtmp(1:2)
+          read(iu) rtmp(1:2)
           if ( present(Qtot) ) Qtot = rtmp(1)
           if ( present(Temp) ) Temp = rtmp(2)
 
           if ( present(Ef) ) then
-             read(uTSHS) Ef
+             read(iu) Ef
           else
-             read(uTSHS) ! Ef
+             read(iu) ! Ef
           end if
        end if
 
        deallocate(txa)
-       call io_close(uTSHS)
+       call io_close(iu)
 
     end if
 
@@ -190,44 +240,8 @@ contains
     ! Broadcast na_u (for easy reference)
     call MPI_Bcast(lna_u,1,MPI_Integer,0,MPI_Comm_World,MPIerror)
 
-#ifdef MPI_OLD
-    if ( present(na_u) ) &
-         call MPI_Bcast(na_u,1,MPI_Integer,0,MPI_Comm_World,MPIerror)
-    if ( present(no_u) ) &
-         call MPI_Bcast(no_u,1,MPI_Integer,0,MPI_Comm_World,MPIerror)
-    if ( present(no_s) ) &
-         call MPI_Bcast(no_s,1,MPI_Integer,0,MPI_Comm_World,MPIerror)
-    if ( present(nspin) ) &
-         call MPI_Bcast(nspin,1,MPI_Integer,0,MPI_Comm_World,MPIerror)
-    if ( present(n_nzs) ) &
-         call MPI_Bcast(n_nzs,1,MPI_Integer,0,MPI_Comm_World,MPIerror)
-    if ( present(nsc) ) &
-         call MPI_Bcast(nsc,3,MPI_Integer,0,MPI_Comm_World,MPIerror)
-    if ( present(xa) ) &
-         call MPI_Bcast(xa(1,1),3*lna_u,MPI_Double_Precision,0,MPI_Comm_World,MPIerror)
-    if ( present(ucell) ) &
-         call MPI_Bcast(ucell(1,1),9,MPI_Double_Precision,0,MPI_Comm_World,MPIerror)
-    if ( present(Gamma) ) &
-         call MPI_Bcast(Gamma,1,MPI_Logical,0,MPI_Comm_World,MPIerror)
-    if ( present(OnlyS) ) &
-         call MPI_Bcast(OnlyS,1,MPI_Logical,0,MPI_Comm_World,MPIerror)
-    if ( present(Gamma_TS) ) &
-         call MPI_Bcast(Gamma_TS,1,MPI_Logical,0,MPI_Comm_World,MPIerror)
-    if ( present(kscell) ) &
-         call MPI_Bcast(kscell,9,MPI_Integer,0,MPI_Comm_World,MPIerror)
-    if ( present(kdispl) ) &
-         call MPI_Bcast(kdispl,3,MPI_Double_Precision,0,MPI_Comm_World,MPIerror)
-    if ( present(lasto) ) &
-         call MPI_Bcast(lasto(1),lna_u+1,MPI_Integer,0,MPI_Comm_World,MPIerror)
-    if ( present(Qtot) ) &
-         call MPI_Bcast(Qtot,1,MPI_Double_Precision,0,MPI_Comm_World,MPIerror)
-    if ( present(Temp) ) &
-         call MPI_Bcast(Temp,1,MPI_Double_Precision,0,MPI_Comm_World,MPIerror)
-    if ( present(Ef) ) &
-         call MPI_Bcast(Ef,1,MPI_Double_Precision,0,MPI_Comm_World,MPIerror)
-#else
-
     ! this should be more than enough...
+    ! still small enough to not worry about memory waste!
     buffer_size = 8 * (lna_u * 6 + 103)
     allocate(buffer(buffer_size))
     ! position of data in buffer...
@@ -245,9 +259,6 @@ contains
             buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
        if ( present(nspin) ) & !  4
             call MPI_Pack(nspin,1,MPI_Integer, &
-            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
-       if ( present(n_nzs) ) & !  4
-            call MPI_Pack(n_nzs,1,MPI_Integer, &
             buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
        if ( present(xa) ) &    ! 8 * 3 * na_u
             call MPI_Pack(xa(1,1),3*lna_u,MPI_Double_Precision, &
@@ -267,11 +278,8 @@ contains
        if ( present(kdispl) ) &! 8 * 3
             call MPI_Pack(kdispl(1),3,MPI_Double_Precision, &
             buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
-       if ( present(OnlyS) ) & ! 4
-            call MPI_Pack(OnlyS,1,MPI_Logical, &
-            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
-       if ( present(Gamma_TS) ) &! 4
-            call MPI_Pack(Gamma_TS,1,MPI_Logical, &
+       if ( present(onlyS) ) & ! 4
+            call MPI_Pack(onlyS,1,MPI_Logical, &
             buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
        if ( present(lasto) ) & ! 4 * (na_u+1)
             call MPI_Pack(lasto(1),lna_u+1,MPI_Logical, &
@@ -293,7 +301,7 @@ contains
 
     end if
 
-    call MPI_Bcast(buffer,buffer_size,MPI_Packed, &
+    call MPI_Bcast(buffer, buffer_size, MPI_Packed, &
          0, MPI_Comm_World, MPIerror)
 
     if ( Node /= 0 ) then
@@ -312,10 +320,6 @@ contains
        if ( present(nspin) ) &
             call MPI_UnPack(buffer,buffer_size,ipos, &
             nspin,1,MPI_Integer, &
-            MPI_Comm_World, MPIerror)
-       if ( present(n_nzs) ) &
-            call MPI_UnPack(buffer,buffer_size,ipos, &
-            n_nzs,1,MPI_Integer, &
             MPI_Comm_World, MPIerror)
        if ( present(xa) ) &
             call MPI_UnPack(buffer,buffer_size,ipos, &
@@ -341,13 +345,9 @@ contains
             call MPI_UnPack(buffer,buffer_size,ipos, &
             kdispl(1),3,MPI_Double_Precision, &
             MPI_Comm_World, MPIerror)
-       if ( present(OnlyS) ) &
+       if ( present(onlyS) ) &
             call MPI_UnPack(buffer,buffer_size,ipos, &
-            OnlyS,1,MPI_Logical, &
-            MPI_Comm_World, MPIerror)
-       if ( present(Gamma_TS) ) &
-            call MPI_UnPack(buffer,buffer_size,ipos, &
-            Gamma_TS,1,MPI_Logical, &
+            onlyS,1,MPI_Logical, &
             MPI_Comm_World, MPIerror)
        if ( present(lasto) ) &
             call MPI_UnPack(buffer,buffer_size,ipos, &
@@ -365,12 +365,14 @@ contains
             call MPI_UnPack(buffer,buffer_size,ipos, &
             Ef,1,MPI_Double_Precision, &
             MPI_Comm_World, MPIerror)
-    end if       
+    end if
 
     deallocate(buffer)
 
 #endif
 
+#ifdef TRANSIESTA_DEBUG
+    call write_debug( 'POS ts_read_TSHS_opt' )
 #endif
 
   end subroutine ts_read_TSHS_opt
@@ -379,9 +381,10 @@ contains
 
   ! This is a routine for reading information from a 
   ! siesta NetCDF-4 format file
-  subroutine ts_read_TSHS_opt_nc(TSHS,na_u,no_u,no_s,nspin,n_nzs, &
+  subroutine ts_read_nc_opt(fname, &
+       na_u,no_u,no_s,nspin,&
        xa, ucell, nsc, Qtot, Temp, Ef, &
-       Gamma,Gamma_TS,kscell,kdispl,onlyS,lasto, &
+       has_aux_cell,kscell,kdispl,lasto, &
        Bcast)
 
     use netcdf_ncdf, ncdf_parallel => parallel
@@ -391,14 +394,14 @@ contains
 ! ***********************
 ! * INPUT variables     *
 ! ***********************
-    character(len=*), intent(in) :: TSHS
+    character(len=*), intent(in) :: fname
 
 ! ***********************
 ! * OUTPUT variables    *
 ! *********************** 
-    integer, intent(out), optional :: na_u, no_u, no_s, nspin, n_nzs, lasto(:), kscell(3,3), nsc(3)
+    integer, intent(out), optional :: na_u, no_u, no_s, nspin, lasto(:), kscell(3,3), nsc(3)
     real(dp), intent(out), optional :: xa(:,:), ucell(3,3), Qtot, Temp, Ef, kdispl(3)
-    logical, intent(out), optional :: Gamma, Gamma_TS, onlyS
+    logical, intent(out), optional :: has_aux_cell
     logical, intent(in), optional :: Bcast
 
 ! ***********************
@@ -412,9 +415,11 @@ contains
     integer :: MPIerror
 #endif
 
-    if ( present(onlyS) ) onlyS = .false. 
+#ifdef TRANSIESTA_DEBUG
+    call write_debug( 'PRE ts_read_nc_opt' )
+#endif
 
-    call ncdf_open(ncdf,trim(TSHS),mode=NF90_NOWRITE)
+    call ncdf_open(ncdf,trim(fname),mode=NF90_NOWRITE)
 
     ! Now we read in the things
     call ncdf_inq_dim(ncdf,'na_u',len=lna_u)
@@ -431,9 +436,8 @@ contains
          call ncdf_get_var(ncdf,'cell',ucell)
     call ncdf_get_var(ncdf,'nsc',tnsc)
     if ( present(nsc) ) nsc = tnsc
-    if ( present(Gamma) ) then
-       Gamma = sum(tnsc) == 1
-       if ( present(Gamma_TS) ) Gamma_TS = Gamma
+    if ( present(has_aux_cell) ) then
+       has_aux_cell = product(tnsc) > 1
     end if
     if ( present(Ef) ) &
          call ncdf_get_var(ncdf,'Ef',Ef)
@@ -446,11 +450,6 @@ contains
           lasto(1) = 0
           call ncdf_get_var(ncdf,'lasto',lasto(2:lna_u+1))
        end if
-    end if
-
-    if ( present(n_nzs) ) then
-       call ncdf_open_grp(ncdf,'SPARSE',grp)
-       call ncdf_get_var(grp,'nnzs',n_nzs)
     end if
 
     call ncdf_open_grp(ncdf,'SETTINGS',grp)
@@ -491,9 +490,6 @@ contains
        if ( present(nspin) ) & !  4
             call MPI_Pack(nspin,1,MPI_Integer, &
             buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
-       if ( present(n_nzs) ) & !  4
-            call MPI_Pack(n_nzs,1,MPI_Integer, &
-            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
        if ( present(xa) ) &    ! 8 * 3 * na_u
             call MPI_Pack(xa(1,1),3*lna_u,MPI_Double_Precision, &
             buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
@@ -503,17 +499,14 @@ contains
        if ( present(nsc) ) &   ! 4
             call MPI_Pack(nsc(1),3,MPI_Integer, &
             buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
-       if ( present(Gamma) ) & ! 4
-            call MPI_Pack(Gamma,1,MPI_Logical, &
+       if ( present(has_aux_cell) ) & ! 4
+            call MPI_Pack(has_aux_cell,1,MPI_Logical, &
             buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
        if ( present(kscell) ) &! 4 * 3 * 3
             call MPI_Pack(kscell(1,1),9,MPI_Integer, &
             buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
        if ( present(kdispl) ) &! 8 * 3
             call MPI_Pack(kdispl(1),3,MPI_Double_Precision, &
-            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
-       if ( present(Gamma_TS) ) &! 4
-            call MPI_Pack(Gamma_TS,1,MPI_Logical, &
             buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
        if ( present(lasto) ) & ! 4 * (na_u+1)
             call MPI_Pack(lasto(1),lna_u+1,MPI_Logical, &
@@ -530,7 +523,7 @@ contains
 
        if ( ipos >= buffer_size .or. ipos < 0 .or. MPIerror /= MPI_Success ) then
           call die('Error in estimating the buffer-size for the &
-               &TSHS reading. Please contact the developers')
+               &Hamiltonian reading in the nc reading. Please contact the developers')
        end if
 
     end if
@@ -555,10 +548,6 @@ contains
             call MPI_UnPack(buffer,buffer_size,ipos, &
             nspin,1,MPI_Integer, &
             MPI_Comm_World, MPIerror)
-       if ( present(n_nzs) ) &
-            call MPI_UnPack(buffer,buffer_size,ipos, &
-            n_nzs,1,MPI_Integer, &
-            MPI_Comm_World, MPIerror)
        if ( present(xa) ) &
             call MPI_UnPack(buffer,buffer_size,ipos, &
             xa(1,1),3*lna_u,MPI_Double_Precision, &
@@ -571,9 +560,9 @@ contains
             call MPI_UnPack(buffer,buffer_size,ipos, &
             nsc(1),3,MPI_Integer, &
             MPI_Comm_World, MPIerror)
-       if ( present(Gamma) ) &
+       if ( present(has_aux_cell) ) &
             call MPI_UnPack(buffer,buffer_size,ipos, &
-            Gamma,1,MPI_Logical, &
+            has_aux_cell,1,MPI_Logical, &
             MPI_Comm_World, MPIerror)
        if ( present(kscell) ) &
             call MPI_UnPack(buffer,buffer_size,ipos, &
@@ -582,10 +571,6 @@ contains
        if ( present(kdispl) ) &
             call MPI_UnPack(buffer,buffer_size,ipos, &
             kdispl(1),3,MPI_Double_Precision, &
-            MPI_Comm_World, MPIerror)
-       if ( present(Gamma_TS) ) &
-            call MPI_UnPack(buffer,buffer_size,ipos, &
-            Gamma_TS,1,MPI_Logical, &
             MPI_Comm_World, MPIerror)
        if ( present(lasto) ) &
             call MPI_UnPack(buffer,buffer_size,ipos, &
@@ -603,16 +588,387 @@ contains
             call MPI_UnPack(buffer,buffer_size,ipos, &
             Ef,1,MPI_Double_Precision, &
             MPI_Comm_World, MPIerror)
-    end if       
+    end if
 
     deallocate(buffer)
 
 #endif
 
-  end subroutine ts_read_TSHS_opt_nc
+#ifdef TRANSIESTA_DEBUG
+    call write_debug( 'POS ts_read_nc_opt' )
 #endif
 
-  subroutine ts_read_TSHS(filename, &
+  end subroutine ts_read_nc_opt
+#endif
+
+  !> Read content in the HSX file format
+  !>
+  !> This code segment is tightly bound to the `io_hsx` source
+  !> which contains the actual writing of the HSX file format.
+  !> Any changes made there should be duplicated here.
+  subroutine ts_read_HSX_opt(fname, &
+       na_u, no_u, no_s, nspin, &
+       xa, ucell, nsc, Qtot, Temp, Ef, &
+       lasto, &
+       has_aux_cell, kscell, kdispl, &
+       Bcast)
+
+    use m_os, only : file_exist
+    use io_hsx_m, only : HSX_version
+#ifdef MPI
+    use mpi_siesta
+#endif
+! ***********************
+! * INPUT variables     *
+! ***********************
+    character(len=*), intent(in) :: fname
+
+! ***********************
+! * OUTPUT variables    *
+! *********************** 
+    integer, intent(out), optional :: na_u, no_u, no_s, nspin, lasto(:), kscell(3,3), nsc(3)
+    real(dp), intent(out), optional :: xa(:,:), ucell(3,3), Qtot, Temp, Ef, kdispl(3)
+    logical, intent(out), optional :: has_aux_cell
+    logical, intent(in), optional :: Bcast
+
+! ***********************
+! * LOCAL variables     *
+! ***********************
+    integer :: lna_u, lno_u, lnspecies, lnspin
+    integer :: iu, version, tkscell(3,3), tnsc(3)
+    real(dp), allocatable :: txa(:,:)
+    integer, allocatable :: tisc_off(:,:), tisa(:), tlasto(:)
+    real(dp) :: rtmp(3), tucell(3,3)
+    logical :: fhas_aux_cell, bool(3), lonlyS
+    integer :: i
+#ifdef MPI
+    integer :: buffer_size, ipos
+    character(len=1), allocatable :: buffer(:)
+    integer :: MPIerror
+#endif
+
+    logical :: is_dp
+    external :: io_assign, io_close
+
+#ifdef TRANSIESTA_DEBUG
+    call write_debug( 'PRE ts_read_HSX_opt' )
+#endif
+
+    if ( Node == 0 ) then
+
+       if ( .not. file_exist(fname) ) then
+          call die('ERROR: Could not read '//trim(fname)//' (file not found).')
+       end if
+
+       version = HSX_version(fname)
+
+       select case ( version )
+       case ( 1 , 2 )
+          ! do nothing
+       case default
+          ! We do not support the really old HSX file-format! Just too old!
+          call die('Unsupported HSX version file [1,2]')
+       end select
+
+       call io_assign(iu)
+       open(file=trim(fname), unit=iu, form='unformatted')
+       if ( version /= 0 ) then
+          read(iu) version
+       end if
+       read(iu) is_dp
+       read(iu) lna_u, lno_u, lnspin, lnspecies, tnsc
+       if ( present(na_u) ) na_u = lna_u
+       if ( present(no_u) ) no_u = lno_u
+       if ( present(nspin) ) nspin = lnspin
+       if ( present(nsc) ) nsc = tnsc
+       if ( present(no_s) ) then
+          no_s = no_u * product(tnsc)
+       end if
+       if ( present(has_aux_cell) ) then
+          has_aux_cell = product(tnsc) > 1
+       end if
+
+       read(iu) tucell, rtmp
+       if ( present(ucell) ) ucell = tucell
+       if ( present(Ef) )   Ef   = rtmp(1)
+       if ( present(Qtot) ) Qtot = rtmp(2)
+       if ( present(Temp) ) Temp = rtmp(3)
+
+       allocate(tisc_off(3, product(tnsc)))
+       allocate(txa(3, lna_u), tisa(lna_u), tlasto(lna_u))
+       read(iu) tisc_off, txa, tisa, tlasto
+
+       ! deallocate
+       deallocate(tisc_off, tisa)
+       if ( present(xa) ) xa = txa
+       if ( present(lasto) ) then
+          if ( size(lasto) /= lna_u+1 ) call die('ts_read_HSX: Wrong size of lasto')
+          lasto(1) = 0
+          lasto(2:) = tlasto(:)
+       end if
+       deallocate(txa, tlasto)
+
+       ! Skip the basis information
+       read(iu) ! labelfis, zvalfis, nofis
+       do i = 1, lnspecies
+          read(iu) ! cnfigfio, lofio, zetafio
+       end do
+
+       if ( version == 2 ) then
+          read(iu) tkscell, rtmp
+          if ( present(kscell) ) kscell = tkscell
+          if ( present(kdispl) ) kdispl = rtmp
+       else
+          ! we just fill with weird things
+          ! But, we'll obey nsc
+          if ( present(kdispl) ) kdispl = 0.0_dp
+          if ( present(kscell) ) then
+             kscell = 0
+             do i = 1, 3
+                if ( tnsc(i) > 1 ) then
+                   kscell(i,i) = 2
+                else
+                   kscell(i,i) = 1
+                end if
+             end do
+          end if
+       end if
+
+       call io_close(iu)
+
+    end if ! Node == 1
+
+#ifdef MPI
+    if ( present(Bcast) ) then
+       ! if we do not request broadcasting, then return...
+       if ( .not. Bcast ) return
+    end if
+
+    ! Broadcast na_u (for easy reference)
+    call MPI_Bcast(lna_u,1,MPI_Integer,0,MPI_Comm_World,MPIerror)
+
+    ! this should be more than enough...
+    ! still small enough to not worry about memory waste!
+    buffer_size = 8 * (lna_u * 6 + 103)
+    allocate(buffer(buffer_size))
+    ! position of data in buffer...
+    ipos = 0
+
+    if ( Node == 0 ) then
+       if ( present(na_u) ) & !  4
+            call MPI_Pack(na_u,1,MPI_Integer, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(no_u) ) & !  4
+            call MPI_Pack(no_u,1,MPI_Integer, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(no_s) ) & !  4
+            call MPI_Pack(no_s,1,MPI_Integer, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(nspin) ) & !  4
+            call MPI_Pack(nspin,1,MPI_Integer, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(xa) ) &    ! 8 * 3 * na_u
+            call MPI_Pack(xa(1,1),3*lna_u,MPI_Double_Precision, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(ucell) ) & ! 8 * 3 * 3
+            call MPI_Pack(ucell(1,1),9,MPI_Double_Precision, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(nsc) ) &   ! 4
+            call MPI_Pack(nsc(1),3,MPI_Integer, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(has_aux_cell) ) & ! 4
+            call MPI_Pack(has_aux_cell,1,MPI_Logical, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(kscell) ) &! 4 * 3 * 3
+            call MPI_Pack(kscell(1,1),9,MPI_Integer, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(kdispl) ) &! 8 * 3
+            call MPI_Pack(kdispl(1),3,MPI_Double_Precision, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(lasto) ) & ! 4 * (na_u+1)
+            call MPI_Pack(lasto(1),lna_u+1,MPI_Logical, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(Qtot) ) &  ! 8
+            call MPI_Pack(Qtot,1,MPI_Double_Precision, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(Temp) ) &  ! 8
+            call MPI_Pack(Temp,1,MPI_Double_Precision, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+       if ( present(Ef) ) &    ! 8
+            call MPI_Pack(Ef,1,MPI_Double_Precision, &
+            buffer,buffer_size, ipos, MPI_Comm_World, MPIerror)
+
+       if ( ipos >= buffer_size .or. ipos < 0 .or. MPIerror /= MPI_Success ) then
+          call die('Error in estimating the buffer-size for the &
+               &HSX reading. Please contact the developers')
+       end if
+
+    end if
+
+    call MPI_Bcast(buffer, buffer_size, MPI_Packed, &
+         0, MPI_Comm_World, MPIerror)
+
+    if ( Node /= 0 ) then
+       if ( present(na_u) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            na_u,1,MPI_Integer, &
+            MPI_Comm_World, MPIerror)
+       if ( present(no_u) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            no_u,1,MPI_Integer, &
+            MPI_Comm_World, MPIerror)
+       if ( present(no_s) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            no_s,1,MPI_Integer, &
+            MPI_Comm_World, MPIerror)
+       if ( present(nspin) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            nspin,1,MPI_Integer, &
+            MPI_Comm_World, MPIerror)
+       if ( present(xa) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            xa(1,1),3*lna_u,MPI_Double_Precision, &
+            MPI_Comm_World, MPIerror)
+       if ( present(ucell) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            ucell(1,1),9,MPI_Double_Precision, &
+            MPI_Comm_World, MPIerror)
+       if ( present(nsc) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            nsc(1),3,MPI_Integer, &
+            MPI_Comm_World, MPIerror)
+       if ( present(has_aux_cell) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            has_aux_cell,1,MPI_Logical, &
+            MPI_Comm_World, MPIerror)
+       if ( present(kscell) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            kscell(1,1),9,MPI_Integer, &
+            MPI_Comm_World, MPIerror)
+       if ( present(kdispl) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            kdispl(1),3,MPI_Double_Precision, &
+            MPI_Comm_World, MPIerror)
+       if ( present(lasto) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            lasto(1),lna_u+1,MPI_Logical, &
+            MPI_Comm_World, MPIerror)
+       if ( present(Qtot) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            Qtot,1,MPI_Double_Precision, &
+            MPI_Comm_World, MPIerror)
+       if ( present(Temp) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            Temp,1,MPI_Double_Precision, &
+            MPI_Comm_World, MPIerror)
+       if ( present(Ef) ) &
+            call MPI_UnPack(buffer,buffer_size,ipos, &
+            Ef,1,MPI_Double_Precision, &
+            MPI_Comm_World, MPIerror)
+    end if
+
+    deallocate(buffer)
+
+#endif
+
+#ifdef TRANSIESTA_DEBUG
+    call write_debug( 'POS ts_read_TSHS_opt' )
+#endif
+
+   end subroutine ts_read_HSX_opt
+
+   subroutine ts_read_HS(fname, &
+        Gamma, &
+        ucell, nsc, na_u, no_u, nspin,  &
+        kscell, kdispl, &
+        xa, lasto, &
+        sp, H, S, isc_off, &
+        Ef, Qtot, Temp, &
+        tag, &
+        Bcast)
+
+    use sys, only : die
+#ifdef MPI
+    use mpi_siesta
+#endif
+    use class_Sparsity
+    use class_OrbitalDistribution
+    use class_dSpData1D
+    use class_dSpData2D
+
+    implicit none
+
+! **********************
+! * INPUT variables    *
+! **********************
+    character(len=*), intent(in) :: fname
+    logical, intent(out) :: Gamma
+    real(dp), intent(out) :: ucell(3,3)
+    integer, intent(out) :: nsc(3), na_u, no_u, nspin
+    integer, intent(out) :: kscell(3,3)
+    real(dp), intent(out) :: kdispl(3)
+    real(dp), pointer :: xa(:,:)
+    integer, pointer :: lasto(:) ! (0:na_u)
+    type(Sparsity), intent(inout) :: sp
+    type(dSpData2D), intent(inout) :: H
+    type(dSpData1D), intent(inout) :: S
+    integer, pointer :: isc_off(:,:)
+    real(dp), intent(out) :: Ef, Qtot, Temp
+    character(len=*), intent(in), optional :: tag
+    ! If true it will broadcast every information within the code...
+    logical, intent(in), optional :: Bcast
+
+     if ( index(fname, ".TSHS") > 0 ) then
+        block
+           logical :: onlyS, TSGamma
+           integer :: istep, ia1
+
+           call ts_read_TSHS(fname, &
+               onlyS, Gamma, TSGamma, &
+               ucell, nsc, na_u, no_u, nspin,  &
+               kscell, kdispl, &
+               xa, lasto, &
+               sp, H, S, isc_off, &
+               Ef, Qtot, Temp, &
+               istep, ia1, tag, &
+               Bcast)
+        end block
+
+#ifdef NCDF_4
+     else if ( index(fname, ".nc") > 0 ) then
+        call ts_read_nc(fname, &
+            Gamma, &
+            ucell, nsc, na_u, no_u, nspin,  &
+            kscell, kdispl, &
+            xa, lasto, &
+            sp, H, S, isc_off, &
+            Ef, Qtot, Temp, &
+            tag, Bcast)
+       ! Revert Gamma, as it refers to the supercell
+       Gamma = .not. Gamma
+
+#endif
+     else if ( index(fname, ".HSX") > 0 ) then
+        call ts_read_HSX(fname, &
+            Gamma, &
+            ucell, nsc, na_u, no_u, nspin,  &
+            kscell, kdispl, &
+            xa, lasto, &
+            sp, H, S, isc_off, &
+            Ef, Qtot, Temp, &
+            tag, Bcast)
+       ! Revert Gamma, as it refers to the supercell
+       Gamma = .not. Gamma
+
+     else
+
+        call die("ts_read_HS: failed with unknown file-type: "//trim(fname))
+
+     end if
+
+   end subroutine
+
+   subroutine ts_read_TSHS(fname, &
        onlyS, Gamma, TSGamma, &
        ucell, nsc, na_u, no_u, nspin,  &
        kscell, kdispl, &
@@ -623,7 +979,7 @@ contains
        Bcast)
 
 ! *********************************************************************
-! Saves the hamiltonian and overlap matrices, and other data required
+! Reads the Hamiltonian and overlap matrices, and other data required
 ! to obtain the bands and density of states
 ! Writen by J.Soler July 1997.
 ! Note because of the new more compact method of storing H and S
@@ -634,38 +990,6 @@ contains
 !    (Used for e-ph coupling calculations)
 ! 3: File format changed to unify Copenhagen/Barcelona Transiesta vers.
 ! 4: Smaller files by writing arrays directly instead of element wise
-! *************************** INPUT **********************************
-! logical       Gamma         : Is only gamma point used?
-! logical       TSGamma       : Is only TS gamma point used?
-! logical       onlyS         : Should only overlap matrix be saved?
-! ******************** INPUT or OUTPUT (depending on task) ***********
-! integer no_u                : Number of basis orbitals per unit cell
-! integer no_s                : Number of basis orbitals per supercell
-! integer Enspin              : Spin polarization (1 or 2)
-! integer n_nzs               : First dimension of listh, H, S and
-! integer numh(nuo)           : Number of nonzero elements of each row
-!                               of hamiltonian matrix
-! integer listhptr(nuo)       : Pointer to the start of each row (-1)
-!                               of hamiltonian matrix
-! integer listh(n_nzs)        : Nonzero hamiltonian-matrix element column
-!                               indexes for each matrix row
-! real*8  H(n_nzs,Enspin)     : Hamiltonian in sparse form
-! real*8  S(n_nzs)            : Overlap in sparse form
-! real*8  qtot                : Total number of electrons
-! real*8  temp                : Electronic temperature for Fermi smearing
-! real*8  xij(3,n_nzs),isc_off : Vectors between orbital centers (sparse)
-!                               (not read/written if only gamma point)
-! TSS Begin
-! ********************* ADDED ARGUMENTS FOR TRANSIESTA ****************
-! integer fnlength            : file name length
-! character(fnlength)  fname  : file nema for input or output
-! integer na_u                : Number of atoms per unit cell
-! integer istep, ia1          : Force constant step and atom number
-! logical check_kcell        : Do a check of the kscell and kdispl
-! TSS End
-! *************************** UNITS ***********************************
-! Units should be consistent between task='read' and 'write'
-! *********************************************************************
 
     use sys,          only : die
 #ifdef MPI
@@ -673,7 +997,7 @@ contains
 #endif
     use alloc, only : re_alloc
     use geom_helper,  only : iaorb, ucorb
-    use io_sparse_m
+    use io_sparse_m, only: io_read
     use m_os, only : file_exist
     use class_Sparsity
     use class_OrbitalDistribution
@@ -687,7 +1011,7 @@ contains
 ! **********************
 ! * INPUT variables    *
 ! **********************
-    character(len=*), intent(in) :: filename
+    character(len=*), intent(in) :: fname
     logical, intent(out) :: onlyS, Gamma, TSGamma
     real(dp), intent(out) :: ucell(3,3)
     integer, intent(out) :: nsc(3), na_u, no_u, nspin
@@ -706,7 +1030,7 @@ contains
     character(len=*), intent(in), optional :: tag
     ! If true it will broadcast every information within the code...
     logical, intent(in), optional :: Bcast
-    
+
 ! ************************
 ! * LOCAL variables      *
 ! ************************
@@ -717,50 +1041,17 @@ contains
     integer, pointer :: ncol(:), l_ptr(:), l_col(:)
     integer, allocatable :: indxuo(:)
     real(dp), pointer :: lxij(:,:)
-    character(len=250) :: ltag
+    character(len=128) :: ltag
     logical :: lBcast, exist
 #ifdef MPI
+    real(dp) :: rtmp(3)
     integer :: all_I(0:9)
     integer :: MPIerror
 #endif
 
     external :: io_assign, io_close
 
-    if ( .not. file_exist(filename, Bcast = Bcast ) ) then
-       call die('ERROR: Could not read '//trim(filename)//'.')
-    end if
-
-#ifdef NCDF_4
-    ! If it is a NetCDF file, we call the netCDF
-    ! routine
-    i = len_trim(filename)
-    if ( filename(i-1:i) == 'nc' ) then
-       call ts_read_TSHS_nc(filename, &
-       Gamma, TSGamma, &
-       ucell, nsc, na_u, no_u, nspin,  &
-       kscell, kdispl, &
-       xa, lasto, &
-       sp, H, S, isc_off, &
-       Ef, Qtot, Temp, &
-       tag = tag, Bcast = Bcast)
-
-       OnlyS = .false.
-       Temp = 0._dp
-       istep = 0
-       ia1 = 0
-
-       return
-
-    end if
-#endif
-
-#ifdef TRANSIESTA_DEBUG
-    call write_debug( 'PRE ts_io_read' )
-#endif
-
-    nullify(xa,lasto,ncol,l_ptr,l_col,isc_off)
-
-    ltag = trim(filename)
+    ltag = trim(fname)
     if ( present(tag) ) ltag = trim(tag)
 
     ! Determine whether to broadcast afterwards
@@ -768,19 +1059,17 @@ contains
     if ( present(Bcast) ) lBcast = Bcast
 
     ! Many variables are needed initialization due
-    ! to compiletime unawareness
+    ! to compile time unawareness
     nsc(:) = 0
-
-    exist = file_exist(filename, Bcast = Bcast )
 
     if ( Node == 0 ) then
 
-       if ( .not. exist ) then
-          call die('ERROR: Could not read '//trim(filename)//'.')
+       if ( .not. file_exist(fname) ) then
+          call die('ERROR: Could not read '//trim(fname)//' (file not found).')
        end if
 
        ! Get file version
-       version = tshs_version(filename)
+       version = TSHS_version(fname)
 
        select case ( version )
        case ( 0 , 1 )
@@ -791,14 +1080,14 @@ contains
 
        ! Open file
        call io_assign( iu )
-       open( iu, file=filename, form='unformatted', status='old' )
-       
+       open( iu, file=fname, form='unformatted', status='old' )
+
        ! Read Dimensions Information
        if ( version /= 0 ) then
           read(iu) ! version
        end if
        read(iu) na_u, no_u, no_s, nspin, n_nzs
-       
+
        ! Read Geometry information
        allocate(xa(3,na_u)) 
        call memory('A','D',3*na_u,'iohs')
@@ -855,7 +1144,7 @@ contains
        na_u = all_I(1)
        no_u = all_I(2)
        nspin = all_I(3)
-       n_nzs = all_I(4)
+       n_nzs = all_I(4) ! still used for allocating array in version==0
        nsc(1) = all_I(5)
        nsc(2) = all_I(6)
        nsc(3) = all_I(7)
@@ -887,13 +1176,13 @@ contains
        allocate(ncol(no_u),l_col(n_nzs))
 
        if ( Node == 0 ) then
-          
+
           read(iu) ncol
 
           ! Read Electronic Structure Information
           read(iu) Qtot,Temp
           read(iu) Ef
-          
+
           j = 0
           do i = 1 , no_u
              read(iu) l_col(j+1:j+ncol(i))
@@ -911,7 +1200,7 @@ contains
 
        nullify(l_ptr)
        allocate(l_ptr(no_u))
-       
+
        l_ptr(1) = 0
        do i = 2 , no_u
           l_ptr(i) = l_ptr(i-1) + ncol(i-1)
@@ -966,14 +1255,14 @@ contains
           ! Ensure that list_col is correctly formatted (not always
           ! needed, but for consistency)
           call list_col_correct(ucell,nsc,na_u,xa,lasto,xij)
-          
+
           call xij_offset(ucell,nsc,na_u,xa,lasto,xij,isc_off)
 
           ! We do not need the xij array anymore... :)
           call delete(xij)
 
        else if ( version == 1 ) then
-             
+
           ! Number of supercells
           n_s = product(nsc)
           call re_alloc(isc_off,1,3,1,n_s)
@@ -1005,21 +1294,25 @@ contains
 
 #ifdef MPI
     if ( lBcast ) then
-       call MPI_Bcast(Qtot,1,MPI_Double_Precision,0, MPI_Comm_World,MPIerror)
-       call MPI_Bcast(Temp,1,MPI_Double_Precision,0, MPI_Comm_World,MPIerror)
-       call MPI_Bcast(Ef,1,MPI_Double_Precision,0, MPI_Comm_World,MPIerror)
+       rtmp(1) = Qtot
+       rtmp(2) = Temp
+       rtmp(3) = Ef
+       call MPI_Bcast(rtmp,3,MPI_Double_Precision,0, MPI_Comm_World,MPIerror)
+       Qtot = rtmp(1)
+       Temp = rtmp(2)
+       Ef = rtmp(3)
     end if
 #endif
 
 #ifdef TRANSIESTA_DEBUG
-    call write_debug( 'POS ts_io_read' )
+    call write_debug( 'POS ts_read_TSHS' )
 #endif
 
   end subroutine ts_read_TSHS
 
 #ifdef NCDF_4
-  subroutine ts_read_TSHS_nc(filename, &
-       Gamma, TSGamma, &
+  subroutine ts_read_nc(fname, &
+       has_aux_cell, &
        ucell, nsc, na_u, no_u, nspin,  &
        kscell, kdispl, &
        xa, lasto, &
@@ -1040,19 +1333,17 @@ contains
     use class_dSpData1D
     use class_dSpData2D
 
-    implicit none
-
 ! **********************
 ! * INPUT variables    *
 ! **********************
-    character(len=*), intent(in) :: filename
-    logical, intent(out) :: Gamma, TSGamma
+    character(len=*), intent(in) :: fname
+    logical, intent(out) :: has_aux_cell
     real(dp), intent(out) :: ucell(3,3)
     integer, intent(out) :: nsc(3), na_u, no_u, nspin
     integer, intent(out) :: kscell(3,3)
     real(dp), intent(out) :: kdispl(3)
     real(dp), pointer :: xa(:,:)
-    integer, pointer :: lasto(:) ! (0:na_u) 
+    integer, pointer :: lasto(:) ! (0:na_u)
     type(Sparsity), intent(inout) :: sp
     type(dSpData2D), intent(inout) :: H
     type(dSpData1D), intent(inout) :: S
@@ -1068,28 +1359,32 @@ contains
     type(hNCDF) :: ncdf, grp
     type(OrbitalDistribution), pointer :: dit
     integer :: n_s
-    character(len=250) :: ltag
+    character(len=128) :: ltag
     logical :: lBcast
 #ifdef MPI
     integer :: all_I(6)
+    real(dp) :: rtmp(3)
     integer :: MPIerror
 #endif
 
+#ifdef TRANSIESTA_DEBUG
+    call write_debug( 'PRE ts_read_nc' )
+#endif
     nullify(xa,lasto,isc_off)
 
-    ltag = trim(filename)
+    ltag = trim(fname)
     if ( present(tag) ) ltag = trim(tag)
 
     ! Determine whether to broadcast afterwards
     lBcast = .false.
     if ( present(Bcast) ) lBcast = Bcast
 
-    call ncdf_open(ncdf,filename,mode=NF90_NOWRITE)
-    
+    call ncdf_open(ncdf,fname,mode=NF90_NOWRITE)
+
     call ncdf_inq_dim(ncdf,'na_u',len=na_u)
     call ncdf_inq_dim(ncdf,'no_u',len=no_u)
     call ncdf_inq_dim(ncdf,'spin',len=nspin)
-    
+
     call ncdf_get_var(ncdf,'nsc',nsc)
     call ncdf_get_var(ncdf,'cell',ucell)
     call ncdf_get_var(ncdf,'Ef',Ef)
@@ -1116,14 +1411,15 @@ contains
        nsc(3) = all_I(6)
        call MPI_Bcast(ucell(1,1),9,MPI_Double_Precision,0, &
             MPI_Comm_World,MPIerror)
-       call MPI_Bcast(Gamma,1,MPI_Logical,0,MPI_Comm_World,MPIerror)
-       call MPI_Bcast(TSGamma,1,MPI_Logical,0,MPI_Comm_World,MPIerror)
        call MPI_Bcast(kscell(1,1),9,MPI_Integer,0,MPI_Comm_World,MPIerror)
        call MPI_Bcast(kdispl(1),3,MPI_Double_Precision,0,MPI_Comm_World,MPIerror)
-       call MPI_Bcast(Ef,1,MPI_Double_Precision,0, MPI_Comm_World,MPIerror)
-       call MPI_Bcast(Qtot,1,MPI_Double_Precision,0, MPI_Comm_World,MPIerror)
-       call MPI_Bcast(Temp,1,MPI_Double_Precision,0, MPI_Comm_World,MPIerror)
-
+       rtmp(1) = Qtot
+       rtmp(2) = Temp
+       rtmp(3) = Ef
+       call MPI_Bcast(rtmp,3,MPI_Double_Precision,0, MPI_Comm_World,MPIerror)
+       Qtot = rtmp(1)
+       Temp = rtmp(2)
+       Ef = rtmp(3)
     end if
 #endif
 
@@ -1143,9 +1439,8 @@ contains
     call re_alloc(isc_off,1,3,1,n_s)
     call ncdf_get_var(grp,'isc_off',isc_off)
 
-    ! Calculate the Gamma and TSGamma
-    Gamma   = ( n_s == 1 )
-    TSGamma = sum(kscell) == 1
+    ! Calculate the has_aux_cell
+    has_aux_cell = n_s > 1
 
 #ifdef MPI
     if ( lBcast ) then
@@ -1160,21 +1455,245 @@ contains
     end if
 #endif
 
-    call cdf_r_Sp(grp, no_u, sp, tag = trim(filename), Bcast = Bcast )
-    call cdf_r_d1D(grp, 'S', sp, S, tag = trim(filename)//': S', &
+    call cdf_r_Sp(grp, no_u, sp, tag = trim(ltag), Bcast = Bcast )
+    call cdf_r_d1D(grp, 'S', sp, S, tag = trim(ltag)//': S', &
          Bcast = Bcast )
     dit => dist(S)
-    call cdf_r_d2D(grp, 'H', sp, H, nspin, tag = trim(filename)//': H', &
+    call cdf_r_d2D(grp, 'H', sp, H, nspin, tag = trim(ltag)//': H', &
          Bcast = Bcast, dit = dit )
-             
+
     call ncdf_close(ncdf)
 
-  end subroutine ts_read_TSHS_nc
+#ifdef TRANSIESTA_DEBUG
+    call write_debug( 'POS ts_read_nc' )
 #endif
 
-  subroutine ts_write_TSHS(filename, &
+  end subroutine ts_read_nc
+#endif
+
+   subroutine ts_read_HSX(fname, &
+       has_aux_cell, &
+       ucell, nsc, na_u, no_u, nspin, &
+       kscell, kdispl, &
+       xa, lasto, &
+       sp, H, S, isc_off, &
+       Ef, Qtot, Temp, &
+       tag, &
+       Bcast)
+
+! *********************************************************************
+! Reads the Hamiltonian and overlap matrices, and other data required
+! to obtain the bands and density of states
+! Writen by J.Soler July 1997.
+! Note because of the new more compact method of storing H and S
+! this routine is NOT backwards compatible
+! Modified by M.Paulsson 2009 to:
+! 1: To include information of which FC step for phonon calculations
+! 2: To only save the overlap matrix if onlyS flag is set
+!    (Used for e-ph coupling calculations)
+! 3: File format changed to unify Copenhagen/Barcelona Transiesta vers.
+! 4: Smaller files by writing arrays directly instead of element wise
+
+    use sys,          only : die
+#ifdef MPI
+    use mpi_siesta
+#endif
+    use alloc, only : re_alloc
+    use io_sparse_m
+    use m_os, only : file_exist
+    use class_Sparsity
+    use class_OrbitalDistribution
+    use class_dSpData1D
+    use class_dSpData2D
+    use io_hsx_m, only : HSX_version
+
+    implicit none
+
+! **********************
+! * INPUT variables    *
+! **********************
+    character(len=*), intent(in) :: fname
+    logical, intent(out) :: has_aux_cell
+    real(dp), intent(out) :: ucell(3,3)
+    integer, intent(out) :: nsc(3), na_u, no_u, nspin
+    integer, intent(out) :: kscell(3,3)
+    real(dp), intent(out) :: kdispl(3)
+    real(dp), pointer :: xa(:,:)
+    integer, pointer :: lasto(:) ! (0:na_u)
+    type(Sparsity), intent(inout) :: sp
+    type(dSpData2D), intent(inout) :: H
+    type(dSpData1D), intent(inout) :: S
+    integer, pointer :: isc_off(:,:)
+    real(dp), intent(out) :: Ef, Qtot, Temp
+    character(len=*), intent(in), optional :: tag
+    ! If true it will broadcast every information within the code...
+    logical, intent(in), optional :: Bcast
+
+! ************************
+! * LOCAL variables      *
+! ************************
+    type(OrbitalDistribution), pointer :: dit
+    integer :: iu, version, no_s, n_s, nspecies
+    integer :: i
+    integer, allocatable :: isa(:)
+    character(len=128) :: ltag
+    logical :: lBcast, is_dp
+#ifdef MPI
+    real(dp) :: rtmp(3)
+    integer :: all_I(0:6)
+    integer :: MPIerror
+#endif
+
+    external :: io_assign, io_close
+#ifdef TRANSIESTA_DEBUG
+    call write_debug( 'PRE ts_read_HSX' )
+#endif
+
+    ltag = trim(fname)
+    if ( present(tag) ) ltag = trim(tag)
+
+    ! Determine whether to broadcast afterwards
+    lBcast = .false.
+    if ( present(Bcast) ) lBcast = Bcast
+
+    ! Many variables are needed initialization due
+    ! to compile time unawareness
+    nsc(:) = 1
+
+    if ( Node == 0 ) then
+
+       if ( .not. file_exist(fname) ) then
+          call die('ERROR: Could not read '//trim(fname)//' (file not found).')
+       end if
+
+       ! Get file version
+       version = HSX_version(fname)
+
+       select case ( version )
+       case ( 1 , 2 )
+          ! do nothing
+       case default
+          call die('Unsupported HSX version file [1,2]')
+       end select
+
+       ! Open file
+       call io_assign( iu )
+       open( iu, file=fname, form='unformatted', status='old' )
+
+       ! Read Dimensions Information
+       read(iu) ! version
+       read(iu) is_dp
+       read(iu) na_u, no_u, nspin, nspecies, nsc
+       read(iu) ucell, Ef, qtot, temp
+
+       ! Number of supercells
+       n_s = product(nsc)
+       call re_alloc(isc_off,1,3,1,n_s)
+       call re_alloc(xa,1,3,1,na_u)
+       call re_alloc(lasto,0,na_u)
+       lasto(0) = 0
+       allocate(isa(na_u))
+
+       ! Read Geometry information
+       read(iu) isc_off, xa, isa, lasto(1:)
+
+       deallocate(isa)
+
+       ! Skip the basis information
+       read(iu) ! labelfis, zvalfis, nofis
+       do i = 1, nspecies
+          read(iu) ! cnfigfio, lofio, zetafio
+       end do
+
+       if ( version == 2 ) then
+          read(iu) kscell, kdispl
+       else
+          ! we just fill with weird things
+          ! But, we'll obey nsc
+          kdispl = 0.0_dp
+          kscell = 0
+          do i = 1, 3
+             if ( nsc(i) > 1 ) then
+                kscell(i,i) = 2 ! not correct, but kind-of
+             else
+                kscell(i,i) = 1
+             end if
+          end do
+       end if
+
+    end if
+
+#ifdef MPI
+    if ( lBcast ) then
+       call MPI_Bcast(is_dp,1,MPI_Logical,0,MPI_Comm_World,MPIerror)
+
+       ! Bcast initial sizes
+       if ( Node == 0 ) then
+          all_I(0:6) = (/version,na_u,no_u,nspin,nsc(1),nsc(2),nsc(3)/)
+       end if
+       call MPI_Bcast(all_I(0),7,MPI_Integer,0,MPI_Comm_World,MPIerror)
+       version = all_I(0)
+       na_u = all_I(1)
+       no_u = all_I(2)
+       nspin = all_I(3)
+       nsc(1) = all_I(4)
+       nsc(2) = all_I(5)
+       nsc(3) = all_I(6)
+       n_s = product(nsc)
+       call MPI_Bcast(ucell(1,1),9,MPI_Double_Precision,0, &
+            MPI_Comm_World,MPIerror)
+       call MPI_Bcast(kscell(1,1),9,MPI_Integer,0,MPI_Comm_World,MPIerror)
+       call MPI_Bcast(kdispl(1),3,MPI_Double_Precision,0,MPI_Comm_World,MPIerror)
+
+       if ( Node /= 0 ) then
+          call re_alloc(xa,1,3,1,na_u)
+          call re_alloc(lasto,0,na_u)
+          call re_alloc(isc_off,1,3,1,n_s)
+       end if
+       call MPI_Bcast(xa(1,1),3*na_u,MPI_Double_Precision,0,MPI_Comm_World,MPIerror)
+       call MPI_Bcast(lasto(0),1+na_u,MPI_Integer,0, MPI_Comm_World,MPIerror)
+       call MPI_Bcast(isc_off(1,1),3*n_s,MPI_Integer,0, MPI_Comm_World,MPIerror)
+
+       rtmp(1) = Qtot
+       rtmp(2) = Temp
+       rtmp(3) = Ef
+       call MPI_Bcast(rtmp,3,MPI_Double_Precision,0, MPI_Comm_World,MPIerror)
+       Qtot = rtmp(1)
+       Temp = rtmp(2)
+       Ef = rtmp(3)
+    end if
+#endif
+
+    has_aux_cell = product(nsc) > 1
+
+    call io_read(iu,no_u,sp,tag=trim(ltag),Bcast=Bcast)
+
+    ! Read in S
+    if ( is_dp ) then
+       call io_read(iu,sp,H,nspin,trim(ltag)//': H',Bcast=Bcast)
+       dit => dist(H)
+       call io_read(iu,sp,S,trim(ltag)//': S',Bcast=Bcast,dit=dit)
+    else
+       ! allow reading single-precision
+       call io_read_r(iu,sp,H,nspin,trim(ltag)//': H',Bcast=Bcast)
+       dit => dist(H)
+       call io_read_r(iu,sp,S,trim(ltag)//': S',Bcast=Bcast,dit=dit)
+    end if
+
+    if ( Node == 0 ) then
+       call io_close(iu)
+    end if
+
+#ifdef TRANSIESTA_DEBUG
+    call write_debug( 'POS ts_read_HSX' )
+#endif
+
+  end subroutine ts_read_HSX
+
+
+  subroutine ts_write_TSHS(fname, &
        onlyS, Gamma, TSGamma, &
-       ucell, nsc, isc_off, na_u, no_s, nspin,  &
+       ucell, nsc, isc_off, na_u, no_s, nspin, &
        kscell, kdispl, &
        xa, lasto, &
        H2D, S1D, indxuo, &
@@ -1241,7 +1760,7 @@ contains
 ! **********************
 ! * INPUT variables    *
 ! **********************
-    character(len=*), intent(in) :: filename
+    character(len=*), intent(in) :: fname
     logical, intent(in) :: onlyS
     logical, intent(in) :: Gamma, TSGamma
     real(dp), intent(in) :: ucell(3,3)
@@ -1310,7 +1829,7 @@ contains
 
        ! Open file
        call io_assign( iu )
-       open( iu, file=filename, form='unformatted', status='unknown' )
+       open( iu, file=fname, form='unformatted', status='unknown' )
 
        ! Write file version
        write(iu) 1 ! This is version ONE of the file format
@@ -1318,7 +1837,7 @@ contains
        ! Write Dimensions Information
        write(iu) na_u, no_u, no_s, nspin, n_nzsg
        write(iu) nsc
-       
+
        ! Write Geometry information
        write(iu) ucell, xa
 
@@ -1411,7 +1930,7 @@ contains
     else
        fname = slabel
     end if
-    
+
     fL = len_trim(fname)
     if ( lonlyS ) then
        fname = trim(fname)//'.onlyS'
@@ -1443,7 +1962,7 @@ contains
     integer :: version
     integer :: iu
     integer :: na_u, no_u, no_s, nspin, n_nzs, err
-    
+
     external :: io_assign, io_close
 
     ! Initialize
@@ -1467,4 +1986,4 @@ contains
 
   end function TSHS_version
 
-end module m_ts_io
+end module

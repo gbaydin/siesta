@@ -105,7 +105,7 @@ contains
     use fdf, only : fdf_get, leqi
     use intrinsic_missing, only : VNORM
 
-    use siesta_options, only : dDtol, dHtol
+    use siesta_options, only : dDtol, dHtol, savehs
 
     use m_ts_global_vars, only: TSmode, onlyS
     use m_ts_method, only: TS_FULL, TS_BTD, TS_MUMPS, ts_method
@@ -149,8 +149,10 @@ contains
     ! are needed.
     if ( onlyS .or. .not. TSmode ) return
 
-    ! When running TSmode we FORCE TS.HS.Save and TS.DE.Save
-    TS_HS_save = .true.
+    ! When running TSmode we FORCE SaveHS and TS.DE.Save
+    ! Note the TSHS file is now deprecated, can still be used,
+    ! but the same information is present in the HSX file-format!
+    savehs = .true.
     TS_DE_save = .true.
 
     ! Force the run of a biased TranSiesta run
@@ -162,7 +164,7 @@ contains
     if ( .not. associated(ts_scf_mixs) ) then
        ts_scf_mixs => scf_mixs
     end if
-    
+
     ! Read in the mixing for the transiesta cycles
     ts_Dtol = fdf_get('TS.SCF.DM.Tolerance',dDTol)
     ts_Htol = fdf_get('TS.SCF.H.Tolerance',dHTol)
