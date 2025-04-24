@@ -2711,7 +2711,14 @@
         eex1 = (last - frst) * (owload - fwload)
         eex2 = lwload - fwload
 
-        obj = frst + nint( REAL(eex1,kind=16) / REAL(eex2,kind=16) )
+        ! Here, using NINT is not possible due to both integers being long,
+        ! since we would need quadruple precision reals.
+        ! We first perform an integer division
+        obj = eex1 / eex2
+        ! Then, if the remainder is closer to eex2 than to 0, we round up.
+        if ( 2*( eex1 - obj * eex2 ) >= eex2 ) obj = obj+1
+        obj = obj + frst
+
         if (obj==frst) then
           obj = frst + 1
         else if (obj==last) then
