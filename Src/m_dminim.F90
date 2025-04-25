@@ -86,7 +86,9 @@ subroutine reset_dminim_c()
   if (allocated(c(2)%mtrx)) deallocate(c(2)%mtrx)
   if (allocated(c_orig(1)%mtrx)) deallocate(c_orig(1)%mtrx)
   if (allocated(c_orig(2)%mtrx)) deallocate(c_orig(2)%mtrx)
+#ifdef MPI
   if (allocated(h_dim_l2g)) deallocate(h_dim_l2g)
+#endif
 end subroutine reset_dminim_c
 
 !================================================!
