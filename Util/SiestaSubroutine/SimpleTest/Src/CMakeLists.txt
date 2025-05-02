@@ -75,6 +75,13 @@ if(MPI_Fortran_HAVE_F08_MODULE)
   target_compile_definitions(${PROJECT_NAME}.phonons-f08 PRIVATE CLIENT_USES_F08)
 endif()
 
+#
+# Test in which not all ranks are involved in siesta_launch
+#
+siesta_add_executable(${PROJECT_NAME}.comm_test
+  comm_test.f90)
+target_link_libraries(${PROJECT_NAME}.comm_test PRIVATE ${PROJECT_NAME}.mpi-dispatch)
+
 # Simple MPI-aware driver
 siesta_add_executable(${PROJECT_NAME}.mpi_driver
   simple_mpi_parallel.f90
