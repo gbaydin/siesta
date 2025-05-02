@@ -1,5 +1,9 @@
 #!/bin/sh
 
+# NOTE: This script is of historical value only.
+#       With the switch to CMake, and the support
+#       for the SIESTA_PS_PATH environment variable,
+#       the idioms are different (and maybe simpler)
 #
 # Select the appropriate run below (at the end).
 #

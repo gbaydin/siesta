@@ -1,5 +1,5 @@
 ! ---
-! Copyright (C) 1996-2016       The SIESTA group
+! Copyright (C) 1996-2025       The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
 !  or http://www.gnu.org/copyleft/gpl.txt .
@@ -8,10 +8,10 @@
 
 program phonons
 
-! Compute the force-constant matrix in parallel
+! Compute the force-constant matrix for the water molecule in parallel
 ! This version uses MPI and siesta as a subroutine. It must be compiled
 ! together with siesta.
-! A. Garcia (2011)
+! A. Garcia (2011-2025)
 
 #ifdef CLIENT_USES_MPI_F08
   use mpi_f08
@@ -19,7 +19,8 @@ program phonons
   use mpi
 #endif
 
-  use fsiesta
+  use fsiesta   ! (fsiesta_mpi flavor)
+
   use sys, only: die
 
   implicit none
@@ -65,22 +66,22 @@ program phonons
   call siesta_units( 'Ang', 'eV' )
 
 ! Launch a siesta process in each node
-! Note that each process is using the same fdf file. This is
-! not optimal in the current version, since every processor
-! will attempt to create files with the same names!
-! There should be a more flexible framework for this
-
+! Note that each process is using the same fdf file,
+! but each process works in a different subdirectory, since
+! we pass a comm_id argument (the 'color' for the split)
+! that is different for different communicators
+  
 #ifdef CLIENT_USES_MPI_F08
-  call siesta_launch( 'h2o', comm_int= Comm%mpi_val )
+  call siesta_launch( 'h2o', comm_int= Comm%mpi_val, comm_id = myNode)
 #else
-  call siesta_launch( 'h2o', comm_int= Comm )
+  call siesta_launch( 'h2o', comm_int= Comm, comm_id = myNode )
 #endif
-  if (myNode==0) print*, 'siesta launched'
+if (myNode==0) print*, 'siesta launched on many sub-communicators'
 
 !
 !  Compute a column of the force constant matrix in each processor
 !  (Each processor takes care of a coordinate)
-  
+
 ! Find forces for + displacement
   xaflat = reshape(xa,(/3*na/))
   xaflat(1+myNode) = xaflat(1+myNode) + delta_u
@@ -106,6 +107,7 @@ program phonons
                   fc,3*na,MPI_double_precision, 0, MPI_Comm_World, error)
 
   if (myNode==0) then
+    print "(/,a)", "Force Constants:"
     do i = 1, 3*na     
        print "(9g12.4)", fc(i,:)
     enddo
