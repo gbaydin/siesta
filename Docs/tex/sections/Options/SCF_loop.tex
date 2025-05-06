@@ -367,6 +367,11 @@ $\RRes[i] = \Res[i] - \Res[i-1]$.
 
     This value is heavily system dependent.
 
+    Since the convergence depends on the input vs. the output, this value
+    can practically be arbitrarily low. For very low numbers (e.g. $<10^{-6}$) the
+    convergence will just take a large number of SCF iterations because so
+    little is added on every step.
+
     \item[\fdf{SCF.Mixer!Method}]
 
     The linear mixing is the only method that does not make use of
