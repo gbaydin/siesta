@@ -409,7 +409,7 @@ CONTAINS
             write (6, '(a,f15.6,a)') 'siesta: Fermi energy =', ef/eV, ' eV'
          end if
 
-         if (scf_eigenvalues_available) then
+         if (scf_eigenvalues_available .and. IOnode) then
 
             call ioeig(eo, ef, neigwanted, spin%H, kpoint_scf%N, &
                        no_u, spin%spinor, &
