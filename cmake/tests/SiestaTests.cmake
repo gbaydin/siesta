@@ -88,7 +88,7 @@ endfunction()
 ### SUBTEST
 function(siesta_subtest)
   set(options SERIAL)
-  set(oneValueArgs NAME MPI_NPROC PSEUDO_DIR NAME_ALTER EXEC
+  set(oneValueArgs NAME MPI_NPROC MPI_MINPROCS PSEUDO_DIR NAME_ALTER EXEC
     TEST_NAME
     TEST_WORKING_DIRECTORY)
   set(multiValueArgs
@@ -139,6 +139,11 @@ function(siesta_subtest)
   else()
     # set default value
     set(_stest_MPI_NPROC ${SIESTA_TESTS_MPI_NUMPROCS})
+  endif()
+
+  if(_stest_MPI_NPROC LESS _stest_MPI_MINPROCS)
+    message(WARNING "Skipping test ${_stest_NAME} due to minimum number of MPI processes required.")
+    return()
   endif()
 
   # Check for OpenMP
