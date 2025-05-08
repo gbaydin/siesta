@@ -26,6 +26,9 @@ set(SIESTA_AUTHOR  "Siesta group")
 set(SIESTA_LICENSE "GPLv3")
 #-----
 
+# Use new rpath behavior
+cmake_policy(SET CMP0042 NEW)
+
 # Follow GNU conventions for installing directories
 # This will use the bin/ include/ etc. folder structure
 include(GNUInstallDirs)
@@ -67,6 +70,28 @@ if( SIESTA_SHARED_LIBS )
   set(BUILD_SHARED_LIBS ON CACHE BOOL "Building shared libs" FORCE)
 elseif( BUILD_SHARED_LIBS )
   set(BUILD_SHARED_LIBS OFF CACHE BOOL "Building shared libs" FORCE)
+endif()
+
+option(SIESTA_SET_RPATH "Siesta: add rpath information to executable and libraries" ON)
+if( SIESTA_SET_RPATH )
+  message(STATUS "Enabling setting of rpath in installed objects")
+
+  # Common settings
+  set(CMAKE_SKIP_BUILD_RPATH FALSE)
+  set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
+  set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+
+  if(APPLE)
+    set(CMAKE_MACOSX_RPATH ON)
+    set(CMAKE_INSTALL_RPATH "@loader_path/../${CMAKE_INSTALL_LIBDIR};${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}")
+  else()
+    # Linux-specific settings
+    set(CMAKE_INSTALL_RPATH "\$ORIGIN/../${CMAKE_INSTALL_LIBDIR};${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}")
+    # Use RUNPATH instead of RPATH
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--enable-new-dtags")
+    set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--enable-new-dtags")
+  endif()
+
 endif()
 
 

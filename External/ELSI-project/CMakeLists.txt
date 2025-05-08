@@ -226,7 +226,7 @@ FetchContent_Declare(
   elsi
   GIT_REPOSITORY https://gitlab.com/siesta-project/ecosystem/elsi_interface.git
   # Keep this in sync with submodule commit reference
-  GIT_TAG   512532a42c5e
+  GIT_TAG   7af48a72e7a6717359147e718cd8bc118bb344e9
   ## GIT_TAG  siesta-adaptations
   ## For later -- OVERRIDE_FIND_PACKAGE
   )
