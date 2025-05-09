@@ -221,6 +221,12 @@ contains
     rmin    = 0.0_dp
 
     if ( fdf_block( 'SpecialLinkAtoms', bfdf ) ) then
+      call message( 'WARNING', 'The resonance-type of scheme is DEPRECATED. ' )
+      write(6,*) 'WARNING: The resonance-type of scheme is DEPRECATED. '//&
+                'Unless you know what you are doing, try a different way to'//&
+                ' partition the QM and MM regions that does not involve'//&
+                ' breaking resonant bonds/structures.'
+
       if (.not. fdf_bline(bfdf,pline)) &
         call die('link1: ERROR in SpecialLinkAtoms block')
 
