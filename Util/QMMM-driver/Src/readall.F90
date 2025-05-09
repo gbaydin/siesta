@@ -160,7 +160,7 @@ contains
     enddo
     nelec = nelec - charge
 
-    write(6,'(a,i5)') 'qmmm_read: Total number of electrons        = ', nelec
+    write(6,'(a,i5)') 'qmmm_read: Total number of QM electrons = ', nelec
   end subroutine read_qm
 
   subroutine readcrd( na_qm, na_mm, masst, rat, vat, foundcrd, foundvat )

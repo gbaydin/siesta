@@ -144,10 +144,6 @@ contains
 
     qtot = qtot - charnet ! qtot set in initatomlists, charnet set in redata
 
-    if ( IOnode ) then
-      write(6,fmt="(a,f12.6)") "Total number of electrons: ", qtot
-    endif
-
     ! Warn the user: if not doing a direct optimization, the Zmatrix
     ! coordinates are no longer updated. Only coordinates are treated.
     if ( lUseZmatrix ) then
