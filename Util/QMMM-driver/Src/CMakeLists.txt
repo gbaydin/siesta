@@ -43,84 +43,116 @@ set(sources
 list(
   APPEND
   sources
-  ${top_srcdir}/alloc.F90
-  ${top_srcdir}/alloc_handlers_m.F90
-  ${top_srcdir}/broadcast_fdf_struct.F90
+  # Actually, few of the modules here are actually required, the majority
+  # hop-on due to dependencies within those same files.
+
+  # The following files are required for the QMMM driver to use the same
+  # molecular mechanics routines as the rest of SIESTA.
   ${top_srcdir}/broyden_optim.F
   ${top_srcdir}/cell_broyden_optim.F
   ${top_srcdir}/cell_fire_optim.F
   ${top_srcdir}/cellsubs.f
   ${top_srcdir}/cgvc.F
   ${top_srcdir}/cgvc_zmatrix.F
-  ${top_srcdir}/chemical.f
-  ${top_srcdir}/chkdim.f
-  ${top_srcdir}/class_OrbitalDistribution.F90
-  ${top_srcdir}/class_Sparsity.F90
-  ${top_srcdir}/cli_m.f90
   ${top_srcdir}/conjgr.f
   ${top_srcdir}/conjgr_old.f
-  ${top_srcdir}/constr.f
-  ${top_srcdir}/densematrix.f90
-  ${top_srcdir}/digcel.f
   ${top_srcdir}/dynamics.F
-  ${top_srcdir}/fdf_extra.F90
-  ${top_srcdir}/files.f
   ${top_srcdir}/fire_optim.F
-  ${top_srcdir}/fsockets.f90
+  ${top_srcdir}/m_fire.f90
   ${top_srcdir}/geom_helper.f90
   ${top_srcdir}/get_target_stress.f
-  ${top_srcdir}/idiag.f
-  ${top_srcdir}/intrinsic_missing.F90
-  ${top_srcdir}/inver.f
-  ${top_srcdir}/io.f
-  ${top_srcdir}/iocg.f
-  ${top_srcdir}/iofa.f90
   ${top_srcdir}/iomd.f
   ${top_srcdir}/iotdxv.F
   ${top_srcdir}/ioxv.F
   ${top_srcdir}/iozm.F
+  ${top_srcdir}/m_fixed.F90
   ${top_srcdir}/m_broyddj.f90
   ${top_srcdir}/m_broyddj_nocomm.f90
+  ${top_srcdir}/metaforce.F
+  ${top_srcdir}/ofc.f90
+  ${top_srcdir}/zm_broyden_optim.F
+  ${top_srcdir}/zm_fire_optim.F
+  ${top_srcdir}/zmatrix.F
+  ${top_srcdir}/vmb.F
+  ${top_srcdir}/constr.f
+
+  # These are used for communications.
+  ${top_srcdir}/fsockets.f90
+
+
+  # File IO
+  ${top_srcdir}/broadcast_fdf_struct.F90
+  ${top_srcdir}/fdf_extra.F90
+  ${top_srcdir}/files.f
+  ${top_srcdir}/io.f
+  ${top_srcdir}/iocg.f
+  ${top_srcdir}/iofa.f90
+  ${top_srcdir}/m_io.f
+  ${top_srcdir}/m_iostruct.f
+  ${top_srcdir}/md_out.F90
+  ${top_srcdir}/m_uuid.f90
+
+  # Mainly used for variable storage.
+  ${top_srcdir}/chemical.f
+  ${top_srcdir}/m_energies.F90
+  ${top_srcdir}/m_forces.F90
+  ${top_srcdir}/m_kinetic.F90
+  ${top_srcdir}/m_steps.F90
+  ${top_srcdir}/m_stress.F90
+  ${top_srcdir}/m_target_stress.F90
+
+  # Utilitarian functions
+  ${top_srcdir}/alloc.F90
+  ${top_srcdir}/alloc_handlers_m.F90
+  ${top_srcdir}/chkdim.f
+  ${top_srcdir}/cli_m.f90
+  ${top_srcdir}/m_check_walltime.f90
+  ${top_srcdir}/m_cite.F90
+  ${top_srcdir}/m_timer.F90
+  ${top_srcdir}/memory.F
+  ${top_srcdir}/memory_all.F90
+  ${top_srcdir}/memory_log.F90
+  ${top_srcdir}/memory_snapshot.f90
+  ${top_srcdir}/m_wallclock.f90
+  ${top_srcdir}/m_walltime.f90
+
+
+  # These are miscellaneous dependencies due to the use of others.
+  # Mainly, read_options.F90. For example, read_options requires m_charge_add.F90,
+  # which in turns requires all of m_geom_*.f90 files. Or, in another case,
+  # m_fixed.f90 requires m_region.F90, which itself requires class_sparsity.F90
+  # and class_OrbitalDistribution.F90.
+  ${top_srcdir}/chemical.f
+  ${top_srcdir}/class_OrbitalDistribution.F90
+  ${top_srcdir}/class_Sparsity.F90
+
+  ${top_srcdir}/densematrix.f90
+  ${top_srcdir}/digcel.f
+  ${top_srcdir}/idiag.f
+  ${top_srcdir}/intrinsic_missing.F90
+  ${top_srcdir}/inver.f
+
   ${top_srcdir}/m_cell.f
   ${top_srcdir}/m_char.f90
   ${top_srcdir}/m_charge_add.F90
-  ${top_srcdir}/m_check_walltime.f90
-  ${top_srcdir}/m_cite.F90
-  ${top_srcdir}/m_energies.F90
-  ${top_srcdir}/m_fire.f90
-  ${top_srcdir}/m_fixed.F90
-  ${top_srcdir}/m_forces.F90
+
   ${top_srcdir}/m_geom_aux.f90
   ${top_srcdir}/m_geom_box.f90
   ${top_srcdir}/m_geom_coord.f90
   ${top_srcdir}/m_geom_objects.f90
   ${top_srcdir}/m_geom_plane.f90
   ${top_srcdir}/m_geom_square.f90
-  ${top_srcdir}/m_io.f
-  ${top_srcdir}/m_iostruct.f
-  ${top_srcdir}/m_kinetic.F90
+
   ${top_srcdir}/m_mesh_node.F90
   ${top_srcdir}/m_mpi_utils.F
   ${top_srcdir}/m_region.F90
   ${top_srcdir}/m_spin.F90
-  ${top_srcdir}/m_steps.F90
-  ${top_srcdir}/m_stress.F90
-  ${top_srcdir}/m_target_stress.F90
-  ${top_srcdir}/m_timer.F90
+
   ${top_srcdir}/m_ts_global_vars.f90
-  ${top_srcdir}/m_uuid.f90
-  ${top_srcdir}/m_wallclock.f90
-  ${top_srcdir}/m_walltime.f90
   ${top_srcdir}/madelung.f
-  ${top_srcdir}/md_out.F90
-  ${top_srcdir}/memory.F
-  ${top_srcdir}/memory_all.F90
-  ${top_srcdir}/memory_log.F90
-  ${top_srcdir}/memory_snapshot.f90
-  ${top_srcdir}/metaforce.F
+
   ${top_srcdir}/molecularmechanics.F90
   ${top_srcdir}/moreParallelSubs.F90
-  ${top_srcdir}/ofc.f90
   ${top_srcdir}/parallel.F
   ${top_srcdir}/periodic_table.f
   ${top_srcdir}/pixmol.f
@@ -146,13 +178,9 @@ list(
   ${top_srcdir}/timestamp.f90
   ${top_srcdir}/typecell.f
   ${top_srcdir}/uncell.f
-  ${top_srcdir}/vmb.F
   ${top_srcdir}/volcel.f
   ${top_srcdir}/write_md_record.F
   ${top_srcdir}/xml.f
-  ${top_srcdir}/zm_broyden_optim.F
-  ${top_srcdir}/zm_fire_optim.F
-  ${top_srcdir}/zmatrix.F
 )
 
 siesta_add_executable(
