@@ -27,10 +27,10 @@ set(Fortran_FLAGS_MINRELSIZE "-Os -xHost -fp-model=strict"
 set(Fortran_FLAGS_RELWITHDEBINFO "-g ${Fortran_FLAGS_RELEASE}"
   CACHE STRING "Fortran compiler flags for Release with debug info build")
 
-set(Fortran_FLAGS_DEBUG "-g -O0"
+set(Fortran_FLAGS_DEBUG "-g -O0 -traceback"
   CACHE STRING "Fortran compiler flags for Debug build")
 
-set(Fortran_FLAGS_CHECK "-g -O0 -check -traceback"
+set(Fortran_FLAGS_CHECK "-g -O0 -check all -traceback"
   CACHE STRING "Fortran compiler flags for Debug (checking) build")
 
 #
