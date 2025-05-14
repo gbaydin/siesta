@@ -20,17 +20,17 @@
 #
 set(Fortran_FLAGS_RELEASE "-O2 -ip -xHost -fp-model=strict -prec-div -prec-sqrt"
   CACHE STRING "Fortran compiler flags for Release build")
-  
+
 set(Fortran_FLAGS_MINRELSIZE "-Os -ip -xHost -fp-model=strict -prec-div -prec-sqrt"
     CACHE STRING "Fortran compiler flags for minimum size build")
 
 set(Fortran_FLAGS_RELWITHDEBINFO "-g ${Fortran_FLAGS_RELEASE}"
   CACHE STRING "Fortran compiler flags for Release with debug info build")
 
-set(Fortran_FLAGS_DEBUG "-g -Og -check -traceback"
+set(Fortran_FLAGS_DEBUG "-g -O0 -traceback"
   CACHE STRING "Fortran compiler flags for Debug build")
-  
-set(Fortran_FLAGS_CHECK "-g -Og -check -traceback"
+
+set(Fortran_FLAGS_CHECK "-g -O0 -check all -traceback"
   CACHE STRING "Fortran compiler flags for Debug (checking) build")
 
 #
@@ -42,6 +42,6 @@ set(C_FLAGS "${CMAKE_C_FLAGS}"
 set(C_FLAGS_RELEASE "-O2 -ip -xHost"
   CACHE STRING  "C compiler flags for Release build")
 
-set(C_FLAGS_DEBUG "-g -Og -check -traceback"
+set(C_FLAGS_DEBUG "-g -O0 -traceback"
   CACHE STRING "C compiler flags for Debug build")
 
