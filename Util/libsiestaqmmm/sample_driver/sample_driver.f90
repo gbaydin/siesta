@@ -15,6 +15,9 @@
 ! For example:
 !    gfortran -o sampledriver sample_driver.f90 \
 !             -L/PATH/TO/SIESTA/LIBS/ -lsiestaqmmm -lfdf
+!
+! See the siestaqmmm.fdf file in this same folder for a sample input file
+! for this driver.
 
 program sampledriver
     implicit none

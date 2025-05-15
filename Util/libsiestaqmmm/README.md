@@ -40,4 +40,5 @@ the QM region, it must be provided by the user).
  SiestaInput  NAME        # Name of the fdf file for SIESTA.
 ```
 The name of this specific input file, siestaqmmm.fdf, can be changed using
-the set_qmmm_input_file( fname ) method included in this same library.
+the set_qmmm_input_file( fname ) method included in this same library. You can find 
+a sample file under the sample_driver folder.
