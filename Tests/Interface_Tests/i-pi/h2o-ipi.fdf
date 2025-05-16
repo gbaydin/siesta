@@ -19,6 +19,7 @@ XC.functional           GGA         # Exchange-correlation functional type
 XC.authors              PBE         # Particular parametrization of xc func
 SpinPolarized           .false.     # Spin unpolarized calculation
 MeshCutoff              150. Ry     # Equivalent planewave cutoff for the grid
+DM.UseSaveDM            F
 
 AtomicCoordinatesFormat  Ang
 %block AtomicCoordinatesAndAtomicSpecies

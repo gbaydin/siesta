@@ -51,7 +51,7 @@ endif()
 # Use our own finders for possible s-dftd3 dependencies, as we can have source directories
 # in places different from the expectation of s-dftd3's finders.
 #
-list(PREPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/Config/cmake/Modules/DFTD3")
+list(PREPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/Modules/DFTD3")
 message(DEBUG "CMAKE_MODULE_PATH: ${CMAKE_MODULE_PATH}")
 
 # Define the source directory root

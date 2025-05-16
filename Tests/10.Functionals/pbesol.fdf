@@ -1,4 +1,4 @@
-%include ../../base_graph.fdf
+%include ../base_graph.fdf
 SystemLabel     pbesol
 
 xc.functional   GGA

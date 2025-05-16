@@ -15,7 +15,7 @@ module reinit_m
 
 contains
 
-  subroutine reinit(sname)
+  subroutine reinit(sname, skip_cmdargs)
 
     ! Subroutine to initialise the reading of the data for SIESTA
     !
@@ -42,6 +42,8 @@ contains
     implicit none
 
     character(len=*), intent(out) :: sname
+    ! Prevent command-line processing by Siesta if the API is in use
+    logical, intent(in), optional :: skip_cmdargs
 
     ! Internal variables .................................................
     character(len=50) :: fileout
@@ -52,7 +54,7 @@ contains
     character(len=label_length) :: aux_str
     logical :: stdin_file_found
 
-    logical :: debug_input, file_exists
+    logical :: debug_input, file_exists, skip
     character(len=8) :: mydate
     character(len=10) :: mytime
 
@@ -60,6 +62,12 @@ contains
     
     ! Default input-file
     stdin_file = "fdf_input"
+
+    skip = .false.
+    if (present(skip_cmdargs)) then
+       skip=skip_cmdargs
+    endif
+
 
     if (Node.eq.0) then
        ! Print Welcome ........................................................
@@ -70,8 +78,13 @@ contains
        write(6,'(a)')  ' NOTE: which might lead to slightly different numerical results.'
        write(6,'(a/)') ' NOTE: Please see the manual for full details and compatibility measures.'
 
-       ! Number of arguments provided in the command line.
-       narg = command_argument_count()
+       if( skip ) then
+          ! skip the command line arguments
+          narg = 0
+       else
+          ! Number of arguments provided in the command line.
+          narg = command_argument_count()
+       endif
 
        ! Initialisation: stdin file yet to be determined.
        stdin_file_found = .false.
@@ -193,11 +206,13 @@ contains
        ! the other nodes will get the data structure
     endif
 
-    ! Parse the command line
+    ! Parse the command line (only if not using the Siesta API)
     ! Note that there can be modifications to the fdf structure
-    call parse_command_line(info=.false.)
+    if (.not. skip) then
+       call parse_command_line(info=.false.)
+    endif
 
-#ifdef MPI      
+#ifdef MPI
       call broadcast_fdf_struct(0,mpi_comm_world)
 #endif
 
@@ -398,8 +413,11 @@ contains
 
       case ('electrode', 'elec')
         if (process_fdf) then
-          line = 'TS.HS.Save true'
+          line = 'SaveHS true'
           call fdf_overwrite(line)
+          ! This is deprecated, so lets not force write *another* file
+          !line = 'TS.HS.Save true'
+          !call fdf_overwrite(line)
           line = 'TS.DE.Save true'
           call fdf_overwrite(line)
         end if
@@ -505,7 +523,7 @@ contains
     write(stderr,'(a)')'  -V <value>:<unit>'
     write(stderr,'(a)')'      Short-hand for setting TS.Voltage.'
     write(stderr,'(a)')'  -electrode|-elec'
-    write(stderr,'(a)')'      Force TS.HS.Save and TS.DE.Save to true.'
+    write(stderr,'(a)')'      Force Save.HS and TS.DE.Save to true.'
     write(stderr,'(a)')'  <fdf-file>'
     write(stderr,'(a)')'      Use file as fdf-input, you do not need to pipe it in.'
     write(stderr,'(a)')'      If not provided must be piped in: siesta < RUN.fdf'

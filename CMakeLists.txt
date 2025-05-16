@@ -4,12 +4,12 @@ cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
 # CMAKE_MODULE_PATH is locally searched for *.cmake files
 # before CMAKE_PREFIX_PATH.
 # We will prefer to use CMAKE_MODULE_PATH
-list(APPEND
+list(PREPEND
   CMAKE_MODULE_PATH
   # add the generic configuration cmake directory
-  "${CMAKE_CURRENT_SOURCE_DIR}/Config/cmake"
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake"
   # add the external modules directory
-  "${CMAKE_CURRENT_SOURCE_DIR}/Config/cmake/Modules"
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Modules"
   )
 
 # Define project details
@@ -25,6 +25,9 @@ project(
 set(SIESTA_AUTHOR  "Siesta group")
 set(SIESTA_LICENSE "GPLv3")
 #-----
+
+# Use new rpath behavior
+cmake_policy(SET CMP0042 NEW)
 
 # Follow GNU conventions for installing directories
 # This will use the bin/ include/ etc. folder structure
@@ -67,6 +70,28 @@ if( SIESTA_SHARED_LIBS )
   set(BUILD_SHARED_LIBS ON CACHE BOOL "Building shared libs" FORCE)
 elseif( BUILD_SHARED_LIBS )
   set(BUILD_SHARED_LIBS OFF CACHE BOOL "Building shared libs" FORCE)
+endif()
+
+option(SIESTA_SET_RPATH "Siesta: add rpath information to executable and libraries" ON)
+if( SIESTA_SET_RPATH )
+  message(STATUS "Enabling setting of rpath in installed objects")
+
+  # Common settings
+  set(CMAKE_SKIP_BUILD_RPATH FALSE)
+  set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
+  set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+
+  if(APPLE)
+    set(CMAKE_MACOSX_RPATH ON)
+    set(CMAKE_INSTALL_RPATH "@loader_path/../${CMAKE_INSTALL_LIBDIR};${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}")
+  else()
+    # Linux-specific settings
+    set(CMAKE_INSTALL_RPATH "\$ORIGIN/../${CMAKE_INSTALL_LIBDIR};${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}")
+    # Use RUNPATH instead of RPATH
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--enable-new-dtags")
+    set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--enable-new-dtags")
+  endif()
+
 endif()
 
 
@@ -161,8 +186,9 @@ find_package(CustomLapack REQUIRED)
 
 if(NOT TARGET MPI::MPI_Fortran)
  # Find MPI
- find_package(MPI OPTIONAL_COMPONENTS Fortran C)
+ find_package(MPI COMPONENTS Fortran)
 endif()
+
 
 # AG: Scalapack-related logic should perhaps be updated
 
@@ -305,6 +331,45 @@ else()
 
 endif()
 
+if(SIESTA_WITH_MPI)
+
+  set(SIESTA_WITH_MPI_INTERFACES "auto" CACHE STRING  "Interface choice undefined")
+
+  # Define the available options
+  set_property(CACHE SIESTA_WITH_MPI_INTERFACES
+    PROPERTY STRINGS
+   "f08" "legacy" "none" "auto"
+   )
+
+  if(DEFINED  SIESTA_WITH_MPI_INTERFACES)
+    # Add validation
+    if(NOT SIESTA_WITH_MPI_INTERFACES MATCHES "^(f08|legacy|none|auto)$")
+      message(FATAL_ERROR "SIESTA_WITH_MPI_INTERFACES must be one of: f08, legacy, none, auto (got '${SIESTA_WITH_MPI_INTERFACES}')")
+    endif()
+  endif()
+
+  if(MPI_Fortran_HAVE_F08_MODULE)
+    message(STATUS "MPI Fortran 2008 module (mpi_f08) is available.")
+    if (SIESTA_WITH_MPI_INTERFACES STREQUAL "auto")
+      message(STATUS "Activating use of mpi_f08 module")
+      set(SIESTA_WITH_MPI_INTERFACES "f08" CACHE STRING  "Use mpi_f08 module" FORCE)
+    endif()
+  else()
+    message(STATUS "MPI Fortran 2008 module (mpi_f08) is NOT available.")
+    if (SIESTA_WITH_MPI_INTERFACES STREQUAL "f08")
+      message(WARNING "Falling back to legacy MPI interfaces")
+    endif()
+    set(SIESTA_WITH_MPI_INTERFACES "legacy" CACHE STRING  "Use legacy MPI interfaces" FORCE)
+  endif()
+
+  # This message might alert the user if a compiler
+  # cannot process the legacy interfaces and does not have the f08 ones
+  if (SIESTA_WITH_MPI_INTERFACES STREQUAL "legacy")
+    message(STATUS "Attempting to use legacy MPI interfaces")
+    message(STATUS "Set SIESTA_WITH_MPI_INTERFACES=none if not adequate")
+  endif()
+
+endif()
 
 # Handle external dependencies
 # Use proper order for xmlf90 and libpsml dependencies
@@ -442,28 +507,13 @@ if( SIESTA_WITH_MPI )
   endif()
 endif()
 
-find_package(BISON)
-find_package(FLEX)
-if( BISON_FOUND )
-  if( FLEX_FOUND )
-    option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
-           ${SIESTA_WITH_ELSI})
-  else()
-    option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
-           FALSE )
-    if( SIESTA_WITH_ELSI )
-      message(WARNING "Cannot add PEXSI functionality to ELSI due to missing `flex`.")
-    endif()
-  endif()
-
+# For ELSI-PEXSI, we want it ON by default if ELSI is ON, but need to track if user explicitly set it
+if(NOT DEFINED SIESTA_WITH_ELSI_PEXSI)
+    set(SIESTA_WITH_ELSI_PEXSI ${SIESTA_WITH_ELSI} CACHE BOOL "Siesta: Compile PEXSI support in ELSI")
+    set(ELSI_PEXSI_USER_SET FALSE CACHE INTERNAL "Tracks if PEXSI was explicitly set by user")
 else()
-  option(SIESTA_WITH_ELSI_PEXSI "Siesta: Compile PEXSI support in ELSI library"
-         FALSE )
-  if( SIESTA_WITH_ELSI )
-    message(WARNING "Cannot add PEXSI functionality to ELSI due to missing `bison`.")
-  endif()
+    set(ELSI_PEXSI_USER_SET TRUE CACHE INTERNAL "Tracks if PEXSI was explicitly set by user")
 endif()
-
 
 if( SIESTA_WITH_ELSI )
 
@@ -472,10 +522,43 @@ if( SIESTA_WITH_ELSI )
  endif()
 
  if(SIESTA_WITH_ELSI_PEXSI)
+    find_package(BISON)
+    find_package(FLEX 2.6.4)
+    if(NOT BISON_FOUND OR NOT FLEX_FOUND OR NOT "${FLEX_VERSION}" STREQUAL "2.6.4")
+       if(ELSI_PEXSI_USER_SET)
+           # User explicitly wanted PEXSI, so fail if dependencies not found
+           if(NOT BISON_FOUND)
+              message(FATAL_ERROR "ELSI-PEXSI support explicitly requested but bison not found")
+           endif()
+           if(NOT FLEX_FOUND)
+              message(FATAL_ERROR "ELSI-PEXSI support explicitly requested but flex not found")
+           endif()
+	   if(NOT "${FLEX_VERSION}" STREQUAL "2.6.4")
+              message(FATAL_ERROR "To compile ELSI-PEXSI you need flex 2.6.4")
+           endif()
+       else()
+           # Dependencies not found but user didn't explicitly request PEXSI,
+           # so disable it with a warning
+           set(SIESTA_WITH_ELSI_PEXSI FALSE CACHE BOOL "Siesta: Compile PEXSI support in ELSI" FORCE)
+           message(WARNING "Disabling PEXSI support in ELSI due to missing dependencies:")
+           if(NOT BISON_FOUND)
+              message(WARNING "  - bison not found")
+           endif()
+           if(NOT FLEX_FOUND)
+              message(WARNING "  - flex not found")
+           endif()
+	   if(NOT "${FLEX_VERSION}" STREQUAL "2.6.4")
+              message(WARNING "  - flex version 2.6.4 not found")
+           endif()
+       endif()
+    endif()
+ endif()
+
+ if(SIESTA_WITH_ELSI_PEXSI)
+   set(ELSI_WITH_PEXSI TRUE)
    # Languages can only be declared at the top level
    enable_language(CXX)
    set(CMAKE_CXX_LINKER_PREFERENCE_PROPAGATES 0)
-   set(ELSI_WITH_PEXSI TRUE)
  endif()
 
  # Use subordinate directory context to encapsulate ELSI variables
@@ -587,7 +670,7 @@ if( SIESTA_WITH_PROFILE_NVTX )
   set_target_properties(${PROJECT_NAME}.nvtx-c
        PROPERTIES
        INTERFACE_LINK_LIBRARIES
-       "${PROFILE_NVTX_LIBRARY}")
+       "${SIESTA_PROFILE_NVTX_LIBRARY}")
 endif()
 
 # Siesta sources
@@ -661,7 +744,6 @@ siesta_print_feature_info(
     SIESTA_LINKER_FLAGS_POST
     SIESTA_LINKER_FLAGS
     SIESTA_TESTS
-    SIESTA_TESTS_VERIFY
     SIESTA_WITH_NO_MPI_INTERFACES
     SIESTA_TESTS_MPI_MIN_NUMPROCS
     SIESTA_TESTS_MPI_NUMPROCS

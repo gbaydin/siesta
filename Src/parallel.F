@@ -7,6 +7,7 @@
 ! ---
 !!@LICENSE
 !
+#include "mpi_macros.f"
       module parallel
 
 C  Parallelisation related global parameters
@@ -29,9 +30,13 @@ C                       must be a factor of the total number of processors.
 C                       Furthermore on many parallel machines (e.g. T3E)
 C                       this number must also be a power of 2.
 C
+#ifdef MPI
+      USE_MPI_ONLY_GROUP
+      USE_MPI_ONLY_COMM
+#endif
       implicit none
-
-      integer, save :: SIESTA_group, SIESTA_comm
+      MPI_GROUP_TYPE, save :: SIESTA_group 
+      MPI_COMM_TYPE, save :: SIESTA_comm
       logical, save :: SIESTA_worker = .false.
       integer, save :: Node = 0
       integer, save :: Nodes = 1
@@ -53,7 +58,7 @@ C
 
       subroutine parallel_init()  ! Initializes Node, Nodes, and IOnode
 #ifdef MPI
-      use mpi_siesta, only: MPI_Comm_World
+      use mpi_siesta, only: MPI_Comm_World, MPI_Comm_Rank, MPI_Comm_Size
       logical, save:: initialized=.false.
       integer :: MPIerror
       if (.not.initialized) then

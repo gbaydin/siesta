@@ -1,5 +1,8 @@
 SystemLabel ts_n_terminal_elec_x
 
+# This is really deprecated, used for testing purposes
+TS.HS.Save
+
 NumberOfAtoms 4
 NumberOfSpecies 1
 LatticeConstant 1.0 Ang

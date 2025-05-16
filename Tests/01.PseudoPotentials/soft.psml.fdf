@@ -5,4 +5,4 @@ SystemLabel         soft.psml
  1  14  Si.soft
 %endblock ChemicalSpeciesLabel
 
-%include ../../base_si2.fdf
+%include ../base_si2.fdf

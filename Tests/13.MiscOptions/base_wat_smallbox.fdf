@@ -1,6 +1,7 @@
 SystemName          2 Water molecules
 
 PAO.BasisSize SZP
+DM.UseSaveDM  F
 
 LatticeConstant 1.0 Ang
 %block LatticeVectors

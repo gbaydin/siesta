@@ -53,7 +53,7 @@ MaxSCFIterations    20
 DM.MixingWeight      0.3 
 DM.NumberPulay       4  
 DM.Tolerance         1.d-3
-DM.UseSaveDM             
+DM.UseSaveDM         F 
 
 ElectronicTemperature  25 meV  
 

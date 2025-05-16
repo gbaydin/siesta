@@ -1,4 +1,4 @@
-%include ../../base_graph.fdf
+%include ../base_graph.fdf
 SystemLabel     am05
 
 xc.functional   GGA

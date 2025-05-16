@@ -112,7 +112,6 @@ endif()
 if(ELSI_WITH_PEXSI)
   set(ENABLE_PEXSI ON)
   set(ELSI_HAS_PEXSI ON)
-  ## list(APPEND ELSI_EXTERNAL_TARGETS MPI::MPI_CXX)
 endif()
 #
 # Direct transcription of wrapper options to ELSI options via variables
@@ -225,10 +224,10 @@ endif()
 
 FetchContent_Declare(
   elsi
-  GIT_REPOSITORY https://gitlab.com/garalb/elsi_interface.git
+  GIT_REPOSITORY https://gitlab.com/siesta-project/ecosystem/elsi_interface.git
   # Keep this in sync with submodule commit reference
-  # branch master--subproject for now
-  GIT_TAG        85b7d14560c990ad9af9469d
+  GIT_TAG   7af48a72e7a6717359147e718cd8bc118bb344e9
+  ## GIT_TAG  siesta-adaptations
   ## For later -- OVERRIDE_FIND_PACKAGE
   )
 

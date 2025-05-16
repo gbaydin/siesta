@@ -145,7 +145,7 @@ set(libsiesta_sources
   find_kgrid.F
   fire_optim.F
   flook_siesta.F90
-  fold_auxcell.f90 
+  fold_auxcell.f90
   forhar.F
   fsiesta_mpi.F90
   fsockets.f90
@@ -167,6 +167,7 @@ set(libsiesta_sources
   intrinsic_missing.F90
   inver.f
   io.f
+  io_ext.f90
   io_sparse.F90
   iocg.f
   iodm.F
@@ -206,7 +207,7 @@ set(libsiesta_sources
   m_char.f90
   m_charge_add.F90
   m_check_walltime.f90
-  m_chempotwann.F90 
+  m_chempotwann.F90
   m_chess.F90
   m_cite.F90
   m_convergence.f90
@@ -300,7 +301,7 @@ set(libsiesta_sources
   m_stress.F90
   m_supercell.F90
   m_svd.F90
-  m_switch_local_proj.F90 
+  m_switch_local_proj.F90
   m_target_stress.F90
   m_test_io.F90
   m_timer.F90
@@ -323,7 +324,7 @@ set(libsiesta_sources
   m_ts_gf.F90
   m_ts_global_vars.f90
   m_ts_hartree.F90
-  m_ts_io.F90
+  ts_io_hs.F90
   m_ts_io_contour.f90
   m_ts_io_ctype.f90
   m_ts_iodm.F90
@@ -501,7 +502,7 @@ set(libsiesta_sources
   vmb.F
   volcel.f
   wannier90_types.f
-  w90_wrapper_types.f 
+  w90_wrapper_types.f
   wavefunctions.F90
   write_inp_wannier.F90
   write_md_record.F
@@ -525,8 +526,8 @@ if( SIESTA_WITH_PROFILE_NVTX )
      message(WARNING "SIESTA_PROFILE_NVTX_LIBRARY is not defined. Will not profile")
      list(APPEND libsiesta_sources nvtx-profiling/dummy_nvtx.c)
   endif()
-  
-endif()	 
+
+endif()
 
 if( SIESTA_WITH_PEXSI )
   list(APPEND libsiesta_sources
@@ -609,7 +610,7 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
   $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
   $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
-  $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>     #  $<$<BOOL:${SIESTA_WITH_PEXSI}>:MPI::MPI_CXX>
+  $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>
   $<$<BOOL:${SIESTA_WITH_CHESS}>:CheSS::CheSS>
   $<$<BOOL:${SIESTA_WITH_ELSI}>:elsi::elsi>
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
@@ -625,6 +626,7 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
 target_include_directories(${PROJECT_NAME}.libsiesta
   PUBLIC
 	"${CMAKE_CURRENT_BINARY_DIR}"
+        "${PROJECT_SOURCE_DIR}/Src/MPI"
   )
 
 

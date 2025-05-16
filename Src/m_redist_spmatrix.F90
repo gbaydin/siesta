@@ -24,6 +24,8 @@
 ! --- Tangled code  (using Org mode in emacs)
 !     Alas, the Org version is no longer maintained.
 !
+#include "mpi_macros.f"
+
 module m_redist_spmatrix
 #if defined (SIESTA__PEXSI) || defined (SIESTA__ELSI)
  implicit none
@@ -62,7 +64,7 @@ CONTAINS
   
  subroutine redistribute_spmatrix(norbs,m1,dist1,m2,dist2,bridge_comm)
  
-   use mpi     ! Note that this is fine, as we do not use any Siesta-specific
+   use mpi_siesta     ! Note that this is fine, as we do not use any Siesta-specific
                ! parameter, such as a modified mpi_comm_world
    
    use class_Distribution
@@ -74,18 +76,20 @@ CONTAINS
    type(aux_matrix) :: m1               ! Source matrix
    type(aux_matrix) :: m2               ! Destination matrix -- it is allocated
    type(Distribution) :: dist1, dist2           ! Distributions
-   integer, intent(in)   :: bridge_comm    ! Umbrella Communicator
+   MPI_COMM_TYPE, intent(in)   :: bridge_comm    ! Umbrella Communicator
  
    type(comm_t), dimension(:), allocatable, target :: comms
    type(comm_t), dimension(:), allocatable, target :: commsnnz
    type(comm_t), pointer :: c, cnnz
  
-   integer ::  myrank1, myrank2, myid, gg
+   integer ::  myrank1, myrank2, myid
    logical ::  proc_in_set1, proc_in_set2
    integer ::  ierr
  
-   integer ::  i, io, g1, g2, j, nvals, nvals_complex
-   integer ::  comparison, n1, n2, c1, c2
+   integer ::  i, io, j, nvals, nvals_complex
+   MPI_GROUP_TYPE :: g1, g2, gg
+   integer ::  comparison, n1, n2
+   MPI_COMM_TYPE :: c1, c2
    integer, parameter :: dp = selected_real_kind(10,100)
    real(dp), dimension(:), pointer  :: data1 => null(), data2 => null()
    complex(dp), dimension(:), pointer  :: cdata1 => null(), cdata2 => null()
@@ -389,22 +393,23 @@ CONTAINS
  !--------------------------------------------------
     subroutine do_transfers_int(comms,data1,data2,g1,g2,bridge_comm)
  
-      use mpi
+      use mpi_siesta
       type(comm_t), intent(in), target     :: comms(:)
       integer, dimension(:), pointer  :: data1
       integer, dimension(:), pointer  :: data2
-      integer, intent(in)                :: g1
-      integer, intent(in)                :: g2
-      integer, intent(in)                :: bridge_comm
+      MPI_GROUP_TYPE, intent(in)      :: g1
+      MPI_GROUP_TYPE, intent(in)      :: g2
+      MPI_COMM_TYPE, intent(in)       :: bridge_comm
  
-      integer                 :: basegroup, nsize1, nsize2, ierr
+      integer                 :: nsize1, nsize2, ierr
+      MPI_GROUP_TYPE          :: basegroup
       integer, allocatable    :: comm_rank1(:), comm_rank2(:)
- 
  
       integer :: ncomms
       integer :: i
       integer :: nrecvs_local, nsends_local
-      integer, allocatable :: statuses(:,:), local_reqR(:), local_reqS(:)
+      MPI_STATUS_TYPE_2D :: statuses
+      MPI_REQUEST_TYPE, allocatable :: local_reqR(:), local_reqS(:)
       integer :: src_in_comm, dst_in_comm
       integer :: myrank1, myrank2, myrank
       type(comm_t), pointer :: c
@@ -455,7 +460,7 @@ CONTAINS
        enddo
        allocate(local_reqR(nrecvs_local))
        allocate(local_reqS(nsends_local))
-       allocate(statuses(mpi_status_size,nrecvs_local))
+       ALLOC_MPI_STATUS_2D(statuses,nrecvs_local)
  
        ! First, post the receives
        nrecvs_local = 0
@@ -500,24 +505,26 @@ CONTAINS
  !--------------------------------------------------
     subroutine do_transfers_dp(comms,data1,data2,g1,g2,bridge_comm)
  
-      use mpi
+      use mpi_siesta
       integer, parameter :: dp = selected_real_kind(10,100)
  
       type(comm_t), intent(in), target     :: comms(:)
       real(dp), dimension(:), pointer :: data1
       real(dp), dimension(:), pointer :: data2
-      integer, intent(in)                :: g1
-      integer, intent(in)                :: g2
-      integer, intent(in)                :: bridge_comm
+      MPI_GROUP_TYPE, intent(in)      :: g1
+      MPI_GROUP_TYPE, intent(in)      :: g2
+      MPI_COMM_TYPE, intent(in)       :: bridge_comm
  
-      integer                 :: basegroup, nsize1, nsize2, ierr
+      integer                 :: nsize1, nsize2, ierr
+      MPI_GROUP_TYPE          :: basegroup
       integer, allocatable    :: comm_rank1(:), comm_rank2(:)
  
  
       integer :: ncomms
       integer :: i
       integer :: nrecvs_local, nsends_local
-      integer, allocatable :: statuses(:,:), local_reqR(:), local_reqS(:)
+      MPI_STATUS_TYPE_2D :: statuses
+      MPI_REQUEST_TYPE, allocatable :: local_reqR(:), local_reqS(:)
       integer :: src_in_comm, dst_in_comm
       integer :: myrank1, myrank2, myid
       type(comm_t), pointer :: c
@@ -564,7 +571,7 @@ CONTAINS
        enddo
        allocate(local_reqR(nrecvs_local))
        allocate(local_reqS(nsends_local))
-       allocate(statuses(mpi_status_size,nrecvs_local))
+       ALLOC_MPI_STATUS_2D(statuses,nrecvs_local)
  
        ! First, post the receives
        nrecvs_local = 0
@@ -608,24 +615,26 @@ CONTAINS
  !--------------------------------------------------
     subroutine do_transfers_complex_dp(comms,data1,data2,g1,g2,bridge_comm)
  
-      use mpi
+      use mpi_siesta
       integer, parameter :: dp = selected_real_kind(10,100)
  
       type(comm_t), intent(in), target     :: comms(:)
       complex(dp), dimension(:), pointer :: data1
       complex(dp), dimension(:), pointer :: data2
-      integer, intent(in)                :: g1
-      integer, intent(in)                :: g2
-      integer, intent(in)                :: bridge_comm
+      MPI_GROUP_TYPE, intent(in)         :: g1
+      MPI_GROUP_TYPE, intent(in)         :: g2
+      MPI_COMM_TYPE, intent(in)          :: bridge_comm
  
-      integer                 :: basegroup, nsize1, nsize2, ierr
+      integer                 :: nsize1, nsize2, ierr
+      MPI_GROUP_TYPE          :: basegroup
       integer, allocatable    :: comm_rank1(:), comm_rank2(:)
  
  
       integer :: ncomms
       integer :: i
       integer :: nrecvs_local, nsends_local
-      integer, allocatable :: statuses(:,:), local_reqR(:), local_reqS(:)
+      MPI_STATUS_TYPE_2D :: statuses
+      MPI_REQUEST_TYPE, allocatable :: local_reqR(:), local_reqS(:)
       integer :: src_in_comm, dst_in_comm
       integer :: myrank1, myrank2, myid
       type(comm_t), pointer :: c
@@ -672,8 +681,8 @@ CONTAINS
        enddo
        allocate(local_reqR(nrecvs_local))
        allocate(local_reqS(nsends_local))
-       allocate(statuses(mpi_status_size,nrecvs_local))
- 
+       ALLOC_MPI_STATUS_2D(statuses,nrecvs_local)
+
        ! First, post the receives
        nrecvs_local = 0
        do i=1,ncomms

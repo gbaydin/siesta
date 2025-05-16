@@ -157,6 +157,21 @@ the command line:
    cmake  -DSIESTA_WITH_MPI=OFF ...
 ```
 
+If the MPI library supports it, the `mpi_f08` module will be used for
+the MPI interfaces. If not supported, the legacy interfaces
+implemented in Src/MPI will be used. Full user control can be achieved
+with the variable
+
+```
+SIESTA_WITH_MPI_INTERFACES [f08|legacy|none|auto]
+```
+
+The `none` value must be set if the compiler/MPI library combination
+cannot use the f08 interfaces nor the legacy interfaces. The 'auto'
+choice (that can be omitted) indicates no preference, and exists due
+to a technical issue with older versions of CMake.
+
+
 #### ScaLAPACK (required for MPI support)
 
 - `SCALAPACK_LIBRARY=<name of library>|NONE` specifies the library name
@@ -375,6 +390,21 @@ installation directory is in `CMAKE_PREFIX_PATH`.  See
 `Config/cmake/Modules/FindCustomElpa.cmake` for further details if problems
 arise, particularly with older versions of ELPA.
 
+The CMake system will try to determine automatically the features of
+the ELPA library found, in particular whether it has GPU support, and
+the names to be used in the interface for GPU kernels and options.
+This is achieved by analyzing the output of the 'elpa2_print_kernels'
+program that is installed together with the ELPA library. If for some
+reason this program cannot be used or trusted, there is the
+possibility of setting the relevant variables automatically. For
+example:
+
+```
+-DELPA_SET_GPU_STRING="nvidia-gpu"
+-DELPA_SET_REAL_GPU_KERNEL="ELPA_2STAGE_REAL_NVIDIA_GPU"
+-DELPA_SET_COMPLEX_GPU_KERNEL="ELPA_2STAGE_COMPLEX_NVIDIA_GPU"
+```
+
 Note that if an external ELPA library is not available, Siesta can
 still use its native ELPA interface through the built-in ELPA library
 in ELSI (see below). This is automatically set by the build system if
@@ -399,6 +429,9 @@ The compilation options are controlled by the following variables
 (default values are in parenthesis):
 
    - `SIESTA_WITH_ELSI_PEXSI`: Enable PEXSI support in ELSI (ON by default)
+     It might be deactivated at configuration time if proper versions of
+     bison/flex are not found. Specifically, the compilation of the
+     scotch library dependency needs flex 2.6.4.
    
    - `ELSI_WITH_GPU`: Enable GPU support in ELSI (OFF)
    
@@ -839,7 +872,7 @@ will show more internal steps.
 To build the project in parallel simply add the `-j N` option. For example:
 
 ```shell
-   cmake --build _build -j 4
+cmake --build _build -j 4
 ```
 will build the project using 4 processes.
 
@@ -848,10 +881,11 @@ will build the project using 4 processes.
 
 Siesta's build system integrates a testing framework, which is exercised
 by executing the ``ctest`` program under the build directory.
-
+This will first run tests, and then subsequently use a Python script
+to compare the reference output with the test output.
 ```shell
-   cd _build
-   ctest 
+cd _build
+ctest <options>
 ```
 
 If the required external libraries have been compiled as part of
@@ -860,9 +894,8 @@ also be executed.
 
 If you want to run only a minimal set of Siesta tests, you can select
 the simplest representative cases by choosing the label "simple":
-
 ```shell
-   ctest -L simple <options>
+ctest -L simple <options>
 ```
 
 One can test separately the execution of the examples and the
@@ -874,18 +907,18 @@ work is being done on the architecture of the verification process, to
 make it more robust and complete.
 
 For output verification you will need a local Python
-installation with the ruamel.yaml package installed. To enable test
-verification, use the `SIESTA_TESTS_VERIFY` environment variable. For example:
-
+installation with the `ruamel.yaml` package installed.
+As the verification is *on* by default, you should only disable this
+verification step if you don't have access to Python3 with the above package.
 ```shell
-   SIESTA_TESTS_VERIFY=1 ctest # Runs and verifies all tests.
+ctest -LE verify # Runs and skips verification for all tests.
 ```
 
 You can also run a single test using the -R option with the name
 of the test itself; for example:
 
 ```shell
-   ctest -R default_basis
+ctest -R default_basis
 ```
 
 ## Spack support
@@ -916,10 +949,10 @@ calculations, particularly for molecular dynamics runs.
 One can select the units employed by using this cmake invocation:
 
 ```shell
-   # this will use the same units as in the 4 series and older
-      cmake ... -DSIESTA_WITH_UNIT_CONVENTION=legacy
-   # this will use the new units (the default)
-      cmake ... -DSIESTA_WITH_UNIT_CONVENTION=codata2018
+# this will use the same units as in the 4 series and older
+cmake ... -DSIESTA_WITH_UNIT_CONVENTION=legacy
+# this will use the new units (the default)
+cmake ... -DSIESTA_WITH_UNIT_CONVENTION=codata2018
 ```
 
 It is **NOT** recommended to use the `legacy` scheme for anything but

@@ -53,8 +53,8 @@ C
      .                    , npgrid
      .                    , nspcell, nspcellat, nspcellatptr
 #ifdef MPI
-      use mpi_siesta, only: mpi_comm_world
-      use mpi_siesta, only: mpi_integer, mpi_max
+      use mpi_siesta, only: mpi_comm_world, mpi_gather
+      use mpi_siesta, only: mpi_integer, mpi_max, MPI_AllReduce
 #endif
       implicit none
 C

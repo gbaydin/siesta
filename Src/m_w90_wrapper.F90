@@ -1,4 +1,4 @@
- 
+
 ! Copyright (C) 1996-2016	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
@@ -8,9 +8,9 @@
 
 !> \brief General purpose of the m_w90_wrapper module:
 !! interface between SIESTA and WANNIER90 code.
-!! 
+!!
 !! In this module we perform a Wannier transformation of the Bloch functions
-!! corresponding to a given manifold of bands, 
+!! corresponding to a given manifold of bands,
 !! following the recipe given in \cite Marzari-97.
 !! In order to compute the transformation, SIESTA uses the low-level modules
 !! of the WANNIER90 code(\cite Wannier90), version 3.0.0, as building blocks
@@ -25,29 +25,31 @@
 !! Example: one of the Wannier functions obtained after a transformation of the
 !! top of the valence band manifold of SrTiO3 (O-2p in character)
 !! \image html SrTiO3.manifold.1_00001.png
+#include "mpi_macros.f"
+
 module m_w90_wrapper
 #ifdef SIESTA__WANNIER90
 
 
   use precision,      only: dp            ! Real double precision type
-  use siesta_options, only: n_wannier_manifolds     
-                                          ! Number of bands manifolds 
+  use siesta_options, only: n_wannier_manifolds
+                                          ! Number of bands manifolds
                                           !  that will be considered
                                           !  for Wannier transformation
   use siesta_options, only: w90_index_perturbed_manifold
                                           ! Index of the manifold that will
-                                          !   be perturbed with an external  
+                                          !   be perturbed with an external
                                           !   chemical potential
   use siesta_options, only: w90_r_between_manifolds
                                           ! Will the position operator matrix
                                           !  elements be computed between bands
                                           !  of different manifolds
   use siesta_options, only: w90_mmn_diagonal
-                                          ! Will the Mmn matrix be forced to 
+                                          ! Will the Mmn matrix be forced to
                                           !  be diagonal between bands of different
                                           !  manifolds?
   use parallel,       only: Node          ! Local processor number
-  use parallel,       only: Nodes         ! Total number of processors in a 
+  use parallel,       only: Nodes         ! Total number of processors in a
                                           !  parallel run
   use parallel,       only: IONode        ! Node for Input/output
   use w90_wrapper_types,   only: w90_manifold_t
@@ -63,10 +65,10 @@ module m_w90_wrapper
                                        !   elements between NAO
                                        !   if a chemical potential in
                                        !   a Wannier is applied
-  use w90_wrapper_types,   only: first_chempotwann 
+  use w90_wrapper_types,   only: first_chempotwann
                                        !  First time the calculation of the
                                        !   matrix elements of the Hamiltonian
-                                       !   with the chemical potential of the 
+                                       !   with the chemical potential of the
                                        !   Wanniers is called?
   use w90_wrapper_types,   only: chempotwann_val
                                        ! Chemical potential
@@ -80,21 +82,21 @@ module m_w90_wrapper
                                        !   for a given manifolds
                                        !   Dimension: number of manifolds
   use w90_wrapper_types,   only: listhptr_man_proj
-                                       ! Index pointer to listh_man_proj such 
+                                       ! Index pointer to listh_man_proj such
                                        ! listh_man_proj(listhptr_man_proj(1)+1)
                                        !   is the first projector of the first
-                                       !   manifold handled by the local node 
+                                       !   manifold handled by the local node
                                        ! listh_man_proj(listhptr_man_proj(io)+1)
-                                       !   is thus the first projector of 
-                                       !   of manifold 'io' while 
+                                       !   is thus the first projector of
+                                       !   of manifold 'io' while
                                        ! listh_man_proj(listhptr_man_proj(io) +
-                                       !                numh_man_proj(io)) 
-                                       !   is the last projectors of manifold 
+                                       !                numh_man_proj(io))
+                                       !   is the last projectors of manifold
                                        !   'io'.
                                        ! Dimension: number of manifolds
   use w90_wrapper_types,   only: listh_man_proj
                                        ! The column indices for the projectors
-                                       !   of all the manifolds handled by 
+                                       !   of all the manifolds handled by
                                        !   the local node
   use w90_wrapper_types,       only: coeffs_wan_nao
                                        ! Coefficients of the
@@ -128,7 +130,6 @@ module m_w90_wrapper
   use parallelsubs,       only: LocalToGlobalOrb
 #endif
 
-
   implicit none
 
 
@@ -140,7 +141,7 @@ module m_w90_wrapper
 
   private
 
-  integer :: w90_comm    ! Communicator for wannier90 wrapper
+  MPI_COMM_TYPE :: w90_comm    ! Communicator for wannier90 wrapper
 
   CONTAINS
 
@@ -153,23 +154,23 @@ module m_w90_wrapper
 !!    the implementation is based. Here:
 !!    the original paper by Marzari and Vanderbilt,
 !!    the last paper on the implementation of WANNIER90,
-!!    and the pre-print by Íñiguez and Yildirim in the arxiv where the 
+!!    and the pre-print by Íñiguez and Yildirim in the arxiv where the
 !!    Lowdin orthogonalization is explained.
 !!
-!! 2. Read the WannierManifolds block in the fdf 
+!! 2. Read the WannierManifolds block in the fdf
 !!    and set up the general information for every manifold,
 !!    including initial (initial_band) and final (final_band) bands,
 !!    number of bands that will be orthogonalized (numbands_w90_in),
 !!    the orbitals that will be used as initial guess in the projections
 !!    during the wannierization (orbital_indices),
-!!    number of iterations that will be performed in the Wannierization 
+!!    number of iterations that will be performed in the Wannierization
 !!    procedure (num_iter),
 !!    the energy windows for the disentanglement,
 !!    and other output options (if the wannier functions will be plotted,
 !!    or the Fermi surface computed).
-!!    This is done in the subroutine read_w90_wrapper_specs. 
+!!    This is done in the subroutine read_w90_wrapper_specs.
 !!
-!! 3. Set up the indexing of the bands that will be excluded from the 
+!! 3. Set up the indexing of the bands that will be excluded from the
 !!    wannierization (isexcluded),
 !!    the orbitals that will be used as the localized projector functions
 !!    (orbexcluded),
@@ -180,16 +181,16 @@ module m_w90_wrapper
 !!    basis set of SIESTA.
 !!    This is done in the subroutine define_trial_orbitals.
 !!
-!! 5. Determine the number of bands that will be treated per node in a 
+!! 5. Determine the number of bands that will be treated per node in a
 !!    parallel run.
 !!
 !! 6. Populate the lists required to handle the matrix of coefficients of
 !!    a Wannier functions in terms of the numerical atomic orbitals of the
-!!    supercells. These matrices are very similar to numh, listhptr, and 
+!!    supercells. These matrices are very similar to numh, listhptr, and
 !!    listh to handle the Hamiltonian and Overlap sparse matrices
 !!
-!! 7. Read all the information regarding the 
-!!    k-point sampling (block Wannier.k), 
+!! 7. Read all the information regarding the
+!!    k-point sampling (block Wannier.k),
 !!    and the neighbours for all the k-points in the BZ,
 !!    required for the wannierization.
 !!    This is done in the subroutine read_kpoints_wannier
@@ -198,8 +199,8 @@ module m_w90_wrapper
 !!
   subroutine setup_w90_wrapper()
 
-    use m_cite,        only: add_citation          ! Subroutine used to cite 
-                                                   !   the proper papers where 
+    use m_cite,        only: add_citation          ! Subroutine used to cite
+                                                   !   the proper papers where
                                                    !   the implementation is
                                                    !   based on
     use m_spin,        only: spin                  ! Spin configuration
@@ -226,7 +227,7 @@ module m_w90_wrapper
     integer :: maxnh_man_proj
 
 #ifdef MPI
-    integer, external :: numroc                    ! Scalapack routine for 
+    integer, external :: numroc                    ! Scalapack routine for
                                                    !  block-cyclic distributions
     integer, allocatable :: blocksizeprojectors(:)
     integer :: blocksize_tmp
@@ -240,7 +241,7 @@ module m_w90_wrapper
     if( IONode ) then
 
 !     Add a citation ...
-!     ... to the Marzari and Vanderbilt paper on 
+!     ... to the Marzari and Vanderbilt paper on
 !     Maximally Localized Wannier Functions
       call add_citation("10.1103/PhysRevB.56.12847")
 !     ... to the Review of Modern Physics on
@@ -249,7 +250,7 @@ module m_w90_wrapper
 !!     ... to the paper describing the WANNIER90 code, version 2.x
 !      call add_citation("10.1016/j.cpc.2014.05.003")
 !!     ... to the paper describing the Löwdin orthogonalization
-!      call add_citation("arXiv/cond-mat/0407677")
+      call add_citation("10.1103/PhysRevB.71.180415")
 !!     ... to the paper describing the WANNIER90 code, version 3.x
       call add_citation("10.1088/1361-648x/ab51ff")
 
@@ -259,7 +260,7 @@ module m_w90_wrapper
 !   Read and set up the general information for every manifold,
 !   including initial (initial_band) and final (final_band) bands,
 !   number of bands that will be orthogonalized (numbands_w90_in),
-!   number of iterations that will be performed in the Wannierization 
+!   number of iterations that will be performed in the Wannierization
 !   procedure (num_iter),
 !   the orbitals that will be used in the wannierization (orbital_indices),
 !   the energy windows for the disentanglement,
@@ -273,7 +274,7 @@ module m_w90_wrapper
 
   if (wannier_coefficients_needed) then
 
-!   Compute the lists that will be required to handle the coefficients of 
+!   Compute the lists that will be required to handle the coefficients of
 !   the Wannier functions as an expansion of Numerical Atomic Orbitals
 
     nullify( numh_man_proj )
@@ -304,13 +305,13 @@ module m_w90_wrapper
       numh_man_proj(index_manifold) = numproj
 #endif
       maxnh_man_proj = maxnh_man_proj + numh_man_proj(index_manifold)
-    enddo  
+    enddo
 
     listhptr_man_proj(1) = 0
     do index_manifold = 2, n_wannier_manifolds
       listhptr_man_proj(index_manifold)=listhptr_man_proj(index_manifold-1) +&
  &       numh_man_proj(index_manifold-1)
-    enddo  
+    enddo
 
     call re_alloc( listh_man_proj,  1, maxnh_man_proj, &
  &                'listh_man_proj', 'setup_w90_wrapper' )
@@ -330,7 +331,7 @@ module m_w90_wrapper
 #endif
         listh_man_proj(index) = iproj_global
       enddo
-    enddo 
+    enddo
 #ifdef MPI
     BlockSize = blocksize_tmp
 #endif
@@ -339,19 +340,19 @@ module m_w90_wrapper
 !    do index_manifold = 1, n_wannier_manifolds
 !       write(6,'(a,4i5)') &
 ! &       'setup_w90_wrapper: index_manifold, Node,numproj,numh_man_proj=',&
-! &       index_manifold, Node, numproj, numh_man_proj(index_manifold) 
+! &       index_manifold, Node, numproj, numh_man_proj(index_manifold)
 !       write(6,'(a,4i5)') &
 ! &       'setup_w90_wrapper: index_manifold, Node, numproj, listhptr_man_proj =',&
-! &       index_manifold, Node, numproj, listhptr_man_proj(index_manifold) 
-!    enddo  
+! &       index_manifold, Node, numproj, listhptr_man_proj(index_manifold)
+!    enddo
 !    write(6,'(a,3i5)') &
 ! &    'setup_w90_wrapper: Node, maxnh_man_proj =',               &
-! &                          Node, maxnh_man_proj 
+! &                          Node, maxnh_man_proj
 !    do index = 1, maxnh_man_proj
 !      write(6,'(a,3i5)')                                             &
 !        'setup_w90_wrapper: Node, index, listh_man_proj  =',       &
 ! &                            Node, index, listh_man_proj(index)
-!    enddo 
+!    enddo
 !!   End debugging
 
 !   Allocate the array where the coefficients of the Wannier functions
@@ -378,7 +379,7 @@ module m_w90_wrapper
 !! End debugging
 
 !
-!   Read all the information regarding the k-point sampling, 
+!   Read all the information regarding the k-point sampling,
 !   and the neighbours for all the k-points in the BZ
 !   required for the wannierization.
 !   This is done by all the nodes simultaneously, so no need for broadcasting
@@ -396,14 +397,14 @@ module m_w90_wrapper
 
 !> \brief  General purpouse of the subroutine read_w90_wrapper_specs:
 !!         read all the info in the fdf file related with the
-!!         band manifolds that will be treated in the 
+!!         band manifolds that will be treated in the
 !!         Wannier transformation.
 !!
-!!         This information is contained in the 
+!!         This information is contained in the
 !!         block WannierManifolds.
 !!         The derived variable manifold_bands
-!!         is populated. 
-!!         The type of this variable is defined in the 
+!!         is populated.
+!!         The type of this variable is defined in the
 !!         module w90_wrapper_types,
 !!         in the file w90_in_types.f.
 !!
@@ -440,16 +441,16 @@ module m_w90_wrapper
 !   will be stored
 
     allocate(manifold_bands(n_wannier_manifolds))
-    
-    ! Global default: threshold for the real part of the 
-    ! coefficients of a Wannier in a basis 
-    ! of NAO to compute the contribution to 
+
+    ! Global default: threshold for the real part of the
+    ! coefficients of a Wannier in a basis
+    ! of NAO to compute the contribution to
     ! the tight-binding matrix elements
     manifold_bands(:)%threshold = &
         fdf_get('Wannier.Manifolds.Threshold', 1.d-6)
 
     ! Global default: Shall SIESTA compute the files which contain
-    ! the periodic part of a Bloch function 
+    ! the periodic part of a Bloch function
     ! in the unit cell on a grid?
     manifold_bands(:)%write_unk = &
         fdf_get('Wannier.Manifolds.Unk', .false.)
@@ -458,16 +459,16 @@ module m_w90_wrapper
 !   Read the WannierManifolds block
 !   If it is not present, do nothing
     if (.not. fdf_block('Wannier.Manifolds',bfdf)) RETURN
-    ! 
+    !
     index_manifold = 0
     do while(fdf_bline(bfdf, pline))
       index_manifold = index_manifold + 1
       ! Read in the manifold name ...
       string_manifold = fdf_bnames(pline, 1)
-      ! ... and process the corresponding named block 
+      ! ... and process the corresponding named block
       call read_manifold(trim(string_manifold), &
           manifold_bands(index_manifold))
-    end do 
+    end do
 
     ! Pending specific info in the manifold blocks
     wannier_coefficients_needed = fdf_get('Wannier.Compute.Coeffs',.false.)
@@ -478,28 +479,28 @@ module m_w90_wrapper
     if (.not. fdf_block('Wannier.ChemicalPotential',bfdf)) RETURN
 
 !   --------------------------- Wannier 'Chemical Potential' shifts
-!   Allocate the pointer where the chemical potential associated with 
+!   Allocate the pointer where the chemical potential associated with
 !   a given Wannier function will be stored.
-!   The correction will be applied only on the bands associated with 
+!   The correction will be applied only on the bands associated with
 !   the first manifold, that is why we are using this number of bands
 !   to allocate the variable.
     nullify( chempotwann_val )
     call re_alloc( chempotwann_val,                              &
  &                 1, manifold_bands(w90_index_perturbed_manifold)%numbands,  &
- &                 1, spin%H,                                    & 
+ &                 1, spin%H,                                    &
  &                 name='chempotwann_val',                       &
  &                 routine='read_w90_wrapper_specs')
     chempotwann_val = 0.0_dp
-    
+
 
 !   If the block with the chemical potentials is present,
 !   set to true the flag to compute the shifts of the matrix elements
-    compute_chempotwann = .true. 
+    compute_chempotwann = .true.
     first_chempotwann   = .true.
     wannier_coefficients_needed = .true.
 
 !   Read the content of the block, line by line
-    do while(fdf_bline(bfdf, pline))       
+    do while(fdf_bline(bfdf, pline))
       if( spin%H .eq. 1) then
         if (.not. fdf_bmatch(pline,'ivn')) &   ! We expect that the first line
  &        call die('Wrong format in Wannier.ChemicalPotential')
@@ -521,8 +522,8 @@ module m_w90_wrapper
 !    do index_wannier = 1, manifold_bands(1)%numbands
 !      write(6,'(a,i5,a,2f12.5)')                                              &
 ! &      'read_w90_wrapper_specs: Chemical potential for Wannier number ',  &
-! &      index_wannier, ' = ' , chempotwann_val(index_wannier,:) 
-!    enddo 
+! &      index_wannier, ' = ' , chempotwann_val(index_wannier,:)
+!    enddo
 !!   End debugging
 
   contains
@@ -540,11 +541,11 @@ module m_w90_wrapper
       integer :: ni, nl, i, j
       integer, allocatable :: orbs(:), tmp(:)
       real(dp) :: conv
-      integer :: blocksizeincbands_tmp 
+      integer :: blocksizeincbands_tmp
       integer :: numincbands_tmp
       integer :: nincbands_loc_tmp
 #ifdef MPI
-      integer, external :: numroc                    ! Scalapack routine for 
+      integer, external :: numroc                    ! Scalapack routine for
                                                      !  block-cyclic distributions
 #endif
 
@@ -654,7 +655,7 @@ module m_w90_wrapper
 
         else if ( leqi(key, "window") ) then
           key_found(8) = .true.
-          
+
           val = fdf_bnames(pline, 2)
           conv = fdf_convfac(val, "eV")
           w90man%dis_win(1) = fdf_bvalues(pline, 1) * conv
@@ -663,7 +664,7 @@ module m_w90_wrapper
 
         else if ( leqi(key, "window.frozen") ) then
           key_found(9) = .true.
-          
+
           val = fdf_bnames(pline, 2)
           conv = fdf_convfac(val, "eV")
           w90man%dis_froz(1) = fdf_bvalues(pline, 1) * conv
@@ -749,7 +750,7 @@ module m_w90_wrapper
 !      write(6,'(a,2i5)')                                                      &
 ! &      'read_w90_wrapper_specs: Initial band, Final band              = ', &
 ! &      w90man%initial_band,                   &
-! &      w90man%final_band                    
+! &      w90man%final_band
 !
 !!     Write the total number of bands in the manifold
 !      write(6,'(a,i5)')                                                       &
@@ -786,22 +787,22 @@ module m_w90_wrapper
 ! &      index_manifold,                                             &
 ! &      w90man%dis_win
 !
-!!     Write the values of the inner (frozen) energy window for 
+!!     Write the values of the inner (frozen) energy window for
 !!     band disentanglement
 !      write(6,'(a,i5,2f12.5,l5)')                                   &
 ! &      'read_w90_wrapper_specs: Inner (frozen) energy window  (eV) = ', &
 ! &      index_manifold,                                             &
 ! &      w90man%dis_froz_min,         &
-! &      w90man%dis_froz_max,         & 
-! &      w90man%frozen_states         & 
+! &      w90man%dis_froz_max,         &
+! &      w90man%frozen_states         &
 !
-!!     Write the values of the inner (frozen) energy window for 
+!!     Write the values of the inner (frozen) energy window for
 !!     band disentanglement
 !      write(6,'(a,i5)')                                                    &
 ! &      'read_w90_wrapper_specs: Number of iterations for the minimization = ', &
 ! &      w90man%num_iter
 !
-!!     Write the values of the inner (frozen) energy window for 
+!!     Write the values of the inner (frozen) energy window for
 !!     band disentanglement
 !      write(6,'(a,l5)')                                                    &
 ! &      'read_w90_wrapper_specs: Plot the Wannier functions?               = ', &
@@ -821,7 +822,7 @@ module m_w90_wrapper
 !!     End debugging
 
 
-      ! Set up the indexing of the bands that will be excluded from the 
+      ! Set up the indexing of the bands that will be excluded from the
       ! wannierization (isexcluded),
       ! the orbitals that will be used as the localized projector functions
       ! (orbexcluded) ,
@@ -840,14 +841,14 @@ module m_w90_wrapper
       ! per node. Use a block-cyclic distribution of nincbands over Nodes.
 
       call set_blocksizedefault( Nodes, numincbands_tmp, blocksizeincbands_tmp )
-      
+
       nincbands_loc_tmp = numroc( numincbands_tmp, blocksizeincbands_tmp, Node, 0, Nodes )
 !!      For debugging
-!       write(6,*) 
-!       write(6,'(a,l5)')                                                   & 
+!       write(6,*)
+!       write(6,'(a,l5)')                                                   &
 ! &       'setup_w90_wrapper: r_between_manifolds = ',                    &
 ! &       w90_r_between_manifolds
-!       write(6,'(a,6i5)')                                                  & 
+!       write(6,'(a,6i5)')                                                  &
 ! &       'setup_w90_wrapper: index_manifold, Node, Nodes, nincbands_loc_tmp, numincbands_tmp, Blocksize = ',  &
 ! &       index_manifold, Node, Nodes, nincbands_loc_tmp, numincbands_tmp,                  &
 ! &       blocksizeincbands_tmp
@@ -886,7 +887,7 @@ module m_w90_wrapper
       integer :: iorb
       integer :: index
       integer :: index_orb_included
-      
+
       call re_alloc( w90man%isexcluded, 1, no_u, &
           name='isexcluded', routine='set_excluded_bands_w90_in' )
 
@@ -895,7 +896,7 @@ module m_w90_wrapper
 
       call re_alloc( w90man%orb_in_manifold, 1, no_u, &
           name='orb_in_manifold', routine='set_excluded_bands_w90_in' )
-      
+
       ! By default, all the bands are excluded from the calculation
       w90man%isexcluded(:) = .true.
 
@@ -905,7 +906,7 @@ module m_w90_wrapper
       end do
 
 !!   For debugging
-!    write(6,*) 
+!    write(6,*)
 !    do iterex = 1, no_u
 !     write(6,'(a,2i5,l5)')                                                     &
 ! &  'set_excluded_bands_w90_in: Node, excluded_bands_w90_in (iband, excluded)',&
@@ -918,7 +919,7 @@ module m_w90_wrapper
       do iorb = 1, w90man%numbands
         index_orb_included = w90man%orbital_indices(iorb)
         if( index_orb_included > 0 ) &
-            w90man%orbexcluded(index_orb_included) = .false. 
+            w90man%orbexcluded(index_orb_included) = .false.
       end do
 
       index = 0
@@ -931,13 +932,13 @@ module m_w90_wrapper
       end do
 
 !!   For debugging
-!    write(6,*) 
+!    write(6,*)
 !    do iterex = 1, no_u
 !     write(6,'(a,2i5,l5,i5)')                                            &
 ! &     'set_excluded_bands_w90_in: orbitals excluded: manifold, orb_unit cell, excluded, orb_mani', &
 ! &     index_manifold, iterex,                                           &
 ! &     w90man%orbexcluded(iterex),        &
-! &     w90man%orb_in_manifold(iterex)    
+! &     w90man%orb_in_manifold(iterex)
 !    enddo
 !!   End debugging
 
@@ -946,42 +947,42 @@ module m_w90_wrapper
     !> \brief General purpose of the define_trial_orbitals subroutine:
     !! populate the derived variable where all the
     !! information regarding the trial localized functions will be stored.
-    !! 
-    !! In this subroutine we populate the derived variable where all the 
+    !!
+    !! In this subroutine we populate the derived variable where all the
     !! information regarding the trial localized functions will be stored
     !! This variable, called proj_w90_in, is defined within the derived variable
     !! manifold_bands.
     !! The dimension of proj_w90_in should be the same as the number
     !! of bands to be wannierized
-    !! Some default values (x-axis, z-axis, zovera, r) to define the 
+    !! Some default values (x-axis, z-axis, zovera, r) to define the
     !! hydrogenoid functions are taken directly from WANNIER90.
     !! Indeed, this is not a major issue since they will not be used
-    !! in SIESTA, where we will take directly the shape of the numerical 
+    !! in SIESTA, where we will take directly the shape of the numerical
     !! atomic orbitals in the basis set.
-    !! The center of the localized projection functions are directly given in 
+    !! The center of the localized projection functions are directly given in
     !! cartesian Bohrs, and not in fractional units as it is done in WANNIER90.
     !! The m-angular quantum number index is different in SIESTA and WANNIER90.
     !! In WANNIER90 they are defined as in Tables 3.1 and 3.2 of the User Guide.
     !! In SIESTA, they are defined as in the SystemName.ORB_INDX file.
     subroutine define_trial_orbitals(name, w90man)
-      use trialorbitalclass,  only: trialorbital  
+      use trialorbitalclass,  only: trialorbital
                                         ! Derived type to define the
                                         !    localized trial
                                         !    orbitals
-      use trialorbitalclass, only: cutoffs 
+      use trialorbitalclass, only: cutoffs
                                         ! Cut-off radii in units of \alpha^-1
       use units,       only: Ang        ! Conversion factor
       use atmfuncs,    only: lofio      ! Returns angular momentum number
       use atmfuncs,    only: mofio      ! Returns magnetic quantum number
       use atmfuncs,    only: rcut       ! Returns orbital cutoff radius
-      use atmfuncs,    only: orb_gindex ! Returns the global index of a 
+      use atmfuncs,    only: orb_gindex ! Returns the global index of a
                                         !    basis orbital
       use atomlist,    only: iaorb      ! Atomic index of each orbital
-      use atomlist,    only: iphorb     ! Orbital index of each orbital 
+      use atomlist,    only: iphorb     ! Orbital index of each orbital
                                         !    in its atom
       use siesta_geom, only: xa         ! Atomic coordinates
       use siesta_geom, only: isa        ! Species index of each atom
-      use siesta_geom, only: ucell      ! Unit cell lattice vectors 
+      use siesta_geom, only: ucell      ! Unit cell lattice vectors
                                         !   in real space as used inside
                                         !   SIESTA
                                         !   First  index: component
@@ -990,29 +991,29 @@ module m_w90_wrapper
 
       character(len=*), intent(in) :: name
       type(w90_manifold_t), intent(inout) :: w90man
-      
+
       type(block_fdf)            :: bfdf
       type(parsed_line), pointer :: pline
 
       integer  :: number_projections
       integer  :: iproj        ! Counter for the number of projections
-      integer  :: iorb         ! Index of the atomic orbital 
+      integer  :: iorb         ! Index of the atomic orbital
       integer  :: ia           ! Pointer to atom to which orbital belongs
       integer  :: iao          ! Orbital index within atom
       integer  :: is           ! Species index
       real(dp) :: rc           ! Orbital's cutoff radius
       integer  :: l            ! Angular momentum of the localized trial function
       integer  :: m            ! Magnetic quantum number of the localized trial
-                               !   function. 
+                               !   function.
                                ! The corresponding to the real spherical harmonics
                                !   can be found in Table 3.1 and 3.2 of the
                                !   WANNIER90 Users Guide
-      integer  :: r            ! radial (optional): 
-                               ! If r=2 – use a radial function with one node 
-                               !   (ie second highest pseudostate with that 
-                               !   angular momentum). 
-                               !   Default is r=1. 
-                               !   Radial functions associated with different 
+      integer  :: r            ! radial (optional):
+                               ! If r=2 – use a radial function with one node
+                               !   (ie second highest pseudostate with that
+                               !   angular momentum).
+                               !   Default is r=1.
+                               !   Radial functions associated with different
                                !   values of r should be orthogonal to each other.
       real(dp) :: xaxis(3)     ! Sets the x-axis direction. Default is x=(1,0,0)
       real(dp) :: xaxis_tmp(3) ! Sets the x-axis direction, read from WannierProjectors
@@ -1023,14 +1024,14 @@ module m_w90_wrapper
       real(dp) :: center_tmp(3)! Sets the center of the Wannier function,
                                !   read from WannierProjectors
       real(dp) :: zovera       ! zovera (optional):
-                               !   the value of Z for the radial part 
-                               !   of the atomic orbital 
-                               !   (controls the diffusivity of the radial 
-                               !   function). 
-                               !   Units always in reciprocal Angstrom. 
+                               !   the value of Z for the radial part
+                               !   of the atomic orbital
+                               !   (controls the diffusivity of the radial
+                               !   function).
+                               !   Units always in reciprocal Angstrom.
                                !   Default is zovera = 1.0.
       integer  :: nprojs_wannier90_style
-                               ! Number of projectors whose information 
+                               ! Number of projectors whose information
                                !   must be included in the WannierProjectors."name" block
       integer  :: nprojs_in_block
                                ! Number of projectors actually
@@ -1038,7 +1039,7 @@ module m_w90_wrapper
 
       integer  :: idx
       integer, allocatable :: trial_orbs_index(:)
-      
+
       integer  :: i, j
       real(dp) :: xnorm_tmp    ! Norm of the x-vector read from WannierProjectors
       real(dp) :: znorm_tmp    ! Norm of the z-vector read from WannierProjectors
@@ -1073,7 +1074,7 @@ module m_w90_wrapper
       ! to be projected
       number_projections = w90man%numbands
 
-      ! Allocate the derived variable where all the data for the 
+      ! Allocate the derived variable where all the data for the
       ! localized trial orbitals will be stored
       if (allocated(w90man%proj)) deallocate( w90man%proj )
       allocate(w90man%proj(number_projections))
@@ -1081,7 +1082,7 @@ module m_w90_wrapper
       nprojs_wannier90_style = 0
       ! trial_orbs are "classic Wannier trial functions" (as opposed to Siesta PAOs)
       allocate(trial_orbs_index(number_projections))  ! for bookeeping below
-      
+
       do iproj = 1, number_projections
         ! Identify the atomic orbitals on which we are going to project
         iorb = w90man%orbital_indices(iproj)
@@ -1108,28 +1109,28 @@ module m_w90_wrapper
           w90man%proj(iproj)%iorb_gindex = orb_gindex(is,iao)
 
         else   ! Wannier90-style trial orbital, to be specified in block
-           
+
            nprojs_wannier90_style = nprojs_wannier90_style + 1
            trial_orbs_index(nprojs_wannier90_style) = iproj
         end if
       end do
 
-    ! Read the information for the projectors from the Block, 
+    ! Read the information for the projectors from the Block,
     ! in case some hybrid trial functions are required
     if( nprojs_wannier90_style > 0 ) then
       ! Count that there is the correct number of lines present
       nprojs_in_block = fdf_block_linecount('WannierProjectors.'//name, 'rrriiirrrrrrr')
       if ( nprojs_wannier90_style /= nprojs_in_block ) then
         write(6,'(3a)') 'Wrong number of projectors in the WannierProjectors.',name,' block'
-        write(6,'(a,i5)')' nprojs_wannier90_style = ', nprojs_wannier90_style 
+        write(6,'(a,i5)')' nprojs_wannier90_style = ', nprojs_wannier90_style
         write(6,'(a,i5)')' projectors_in_block   = ', iproj
         call die('Wrong number of projectors in the WannierProjectors.'//name//' block')
       end if
-        
+
       if (.not. fdf_block('WannierProjectors.'//name,bfdf)) then
         call die('Block WannierProjectors to define the trial guess functions required')
       end if
-        
+
       ! Read the content of the block, line by line
       ! Using the trial_orbs_index array we can relax the requirement
       ! that the 'negative indices' appear last in the manifold
@@ -1160,7 +1161,7 @@ module m_w90_wrapper
 
         xaxis_tmp = proj%xaxis
         zaxis_tmp = proj%zaxis
-        
+
         ! Check that the xaxis and the zaxis are orthogonal to each other
         xnorm_tmp = sqrt( dot_product(xaxis_tmp, xaxis_tmp) )
         if (xnorm_tmp < eps6) call die('define_trial_orbitals: |xaxis_tmp| < eps ')
@@ -1211,7 +1212,7 @@ module m_w90_wrapper
 
         ! Cut-off initialization (in Bohr)
         proj%rcut = cutoffs(proj%r) / proj%zovera
-        
+
         END ASSOCIATE   ! --- cosmetic device to simplify code
       end do !  do while lines in the fdf block
     end if
@@ -1248,18 +1249,18 @@ module m_w90_wrapper
       end if
 
     end subroutine int_array_extend
-    
+
   end subroutine read_w90_wrapper_specs
 
 !> \brief General purpose of the subroutine read_kpoints_wannier:
 !! process the information in the fdf file
 !! required to generate the k-point sampling for Wannierization.
-!! 
-!! In this subroutine, we process the information in the fdf file 
-!! required to generate the k-point sampling that will be used inside 
+!!
+!! In this subroutine, we process the information in the fdf file
+!! required to generate the k-point sampling that will be used inside
 !! WANNIER90 for the Wannier transformation.
 !! The block that is readed and digested is Wannier.k.
-!! Example: 
+!! Example:
 !!
 !! %block Wannier.k
 !!
@@ -1269,25 +1270,25 @@ module m_w90_wrapper
 !! Alternatively it may be provided as an integer list.
 !! Wannier.k [20 20 1]
 !!
-!! where the three integers are the number of k-points along the corresponding 
+!! where the three integers are the number of k-points along the corresponding
 !! reciprocal lattice vector
-!! The algorithm to generate the k-points in reciprocal units is borrowed from 
+!! The algorithm to generate the k-points in reciprocal units is borrowed from
 !! the utility kmesh.pl of WANNIER90.
 !!
 !! Then, and following the recipes given in the Appendix of \cite Marzari-97,
 !! we compute the distance to nearest-neighbour shells of k-points
 !! the vectors connecting neighbour k-points in the Monkhorst-Pack mesh,
-!! and check whether the completeness relation is fully satisfied 
-!! [Eq. (B1) of Ref. \cite Marzari-97]  
+!! and check whether the completeness relation is fully satisfied
+!! [Eq. (B1) of Ref. \cite Marzari-97]
 !!
-!! Finally, we populate the variables related with the neighbour k-points in 
+!! Finally, we populate the variables related with the neighbour k-points in
 !! the Monkhorst-Pack mesh in the module where all the Wannier90 parameters are
 !! stored.
 
   subroutine read_kpoints_wannier
 
     use fdf
-    use siesta_geom,    only: ucell            ! Unit cell lattice vectors 
+    use siesta_geom,    only: ucell            ! Unit cell lattice vectors
                                                !   in real space as used inside
                                                !   SIESTA
                                                !   First  index: component
@@ -1299,43 +1300,43 @@ module m_w90_wrapper
                                                !   First  index: vector
                                                !   Second index: component
                                                !   In Ang.
-    use w90_wrapper_types,   only: reclatvec_w90_in 
-                                               ! Reciprocal lattice vectors 
+    use w90_wrapper_types,   only: reclatvec_w90_in
+                                               ! Reciprocal lattice vectors
                                                !   computed from real_lattice
-                                               !   The factor 2.0 * pi 
+                                               !   The factor 2.0 * pi
                                                !   is included
                                                !   First  index: component
                                                !   Second index: vector
                                                !   In Angstroms^-1
-    use w90_wrapper_types,   only: kmesh_w90_in  
+    use w90_wrapper_types,   only: kmesh_w90_in
                                                ! Number of divisions along the
                                                !   reciprocal lattice vectors
     use w90_wrapper_types,   only: numkpoints_w90_in
                                                ! Total number of k-points
-    use w90_wrapper_types,   only: kpointsfrac_w90_in   
+    use w90_wrapper_types,   only: kpointsfrac_w90_in
                                                ! Coordinates of the k-points
                                                !   In fractional units, i. e.
                                                !   in units of the reciprocal
                                                !   lattice vectors
                                                !   First  index: component
                                                !   Second index: vector
-    use w90_wrapper_types,   only: nncount_w90_in   
+    use w90_wrapper_types,   only: nncount_w90_in
                                                ! Same as nntot
-                                               !    but in the module where the 
+                                               !    but in the module where the
                                                !    variables that controls the
-                                               !    Wannier90 in SIESTA 
+                                               !    Wannier90 in SIESTA
                                                !    are stored
-    use w90_wrapper_types,   only: nnlist_w90_in    
+    use w90_wrapper_types,   only: nnlist_w90_in
                                                ! Same as nnlist
-                                               !    but in the module where the 
+                                               !    but in the module where the
                                                !    variables that controls the
-                                               !    Wannier90 in SIESTA 
+                                               !    Wannier90 in SIESTA
                                                !    are stored
-    use w90_wrapper_types,   only: nnfolding_w90_in 
+    use w90_wrapper_types,   only: nnfolding_w90_in
                                                ! Same as nncell
-                                               !    but in the module where the 
+                                               !    but in the module where the
                                                !    variables that controls the
-                                               !    Wannier90 in SIESTA 
+                                               !    Wannier90 in SIESTA
                                                !    are stored
     use w90_wrapper_types,   only: bvectorsfrac_w90_in
                                                ! Vectors that connect each mesh
@@ -1343,14 +1344,14 @@ module m_w90_wrapper
                                                !    to its nearest neighbours
     use m_digest_nnkp,  only: chosing_b_vectors! Subroutine that computes the b
                                                !    vectors that connect each
-                                               !    mesh k-point to its 
+                                               !    mesh k-point to its
                                                !    nearest neighbours.
 
     use units, only : Ang
-    
+
 !   Internal variables
-    integer :: ik                   
-    integer :: ikx, iky, ikz       
+    integer :: ik
+    integer :: ikx, iky, ikz
     integer :: i
     integer :: nkp
     integer :: nn
@@ -1362,7 +1363,7 @@ module m_w90_wrapper
     ! Read the data to generate the grid in reciprocal space that will be used
     ! for the Wannier Projections
     if ( fdf_block("Wannier.k", bfdf) ) then
-      
+
       do while( fdf_bline(bfdf, pline) )
         ! We expect 3 integers for the line
         ! Each integer corresponds to the number of k-points
@@ -1393,7 +1394,7 @@ module m_w90_wrapper
     call re_alloc( kpointsfrac_w90_in, 1, 3, 1, numkpoints_w90_in,  &
  &                 name='kpointsfrac_w90_in', routine='read_kpoints_wannier')
 
-!   The algorithm to generate the k-points in fractional units 
+!   The algorithm to generate the k-points in fractional units
 !   is borrowed from the utility kmesh.pl of Wannier90
     ik = 0
     do ikx = 0, kmesh_w90_in(1) - 1
@@ -1403,13 +1404,13 @@ module m_w90_wrapper
           kpointsfrac_w90_in(1,ik) = (ikx*1.0_dp)/kmesh_w90_in(1)
           kpointsfrac_w90_in(2,ik) = (iky*1.0_dp)/kmesh_w90_in(2)
           kpointsfrac_w90_in(3,ik) = (ikz*1.0_dp)/kmesh_w90_in(3)
-        enddo 
-      enddo 
-    enddo 
+        enddo
+      enddo
+    enddo
 
 !   Transform the units of the unit cell lattice vector from Bohrs to Ang,
 !   as required by Wannier90
-!   In WANNIER90 the real space lattice vector matrix is the 
+!   In WANNIER90 the real space lattice vector matrix is the
 !   transpose one used in SIESTA
 !   In WANNIER90 the first component is the vector and the second the componen
 !   In SIESTA the first component is the component and the second the vector
@@ -1428,7 +1429,7 @@ module m_w90_wrapper
     !
     block
       use wannier90_m, only: wannier90_wrapper
-      integer:: w90_lun, ik
+      integer:: w90_lun, ik, w90_comm_f
 
       if (IOnode) then
          open(newunit=w90_lun,file="_nnkp.win",status="replace",action="write")
@@ -1454,7 +1455,7 @@ module m_w90_wrapper
 
       !   Call wannier90 in "nnkp" mode, and
       !   store:
-      !    - the number of nearest neighbours belonging to each k-point of the 
+      !    - the number of nearest neighbours belonging to each k-point of the
       !      Monkhorst-Pack mesh
       !    - the list of nearest neighoburs for each k-point
       !    - the vector, in fractional reciprocal lattice coordinates,
@@ -1462,19 +1463,22 @@ module m_w90_wrapper
       !      its periodic image that is needed for computing the
       !      overlap matrices M_mn(k,b)
 
+#ifdef MPI
+      w90_comm_f = MPI_COMM_ID(w90_comm)
+#endif
       call wannier90_wrapper("_nnkp",        &
 #ifdef MPI
-                       mpi_comm=w90_comm, &
+                       mpi_comm=w90_comm_f, &
 #endif
                        nnkp_mode=.true., &
                        nntot_out=nncount_w90_in, &
                        nnlist_out=nnlist_w90_in, &
                        nncell_out=nnfolding_w90_in)
-      
+
 
     end block
-    
-!   Compute the vectors that connect each mesh k-point 
+
+!   Compute the vectors that connect each mesh k-point
 !   to its nearest neighbours
     call chosing_b_vectors( kpointsfrac_w90_in, nncount_w90_in,  &
  &                          nnlist_w90_in, nnfolding_w90_in,     &
@@ -1499,7 +1503,7 @@ module m_w90_wrapper
 !! at neighbour k-points,
 !! \f{eqnarray*}{
 !! M_{m n}^{(\vec{k}, \vec{b})} =
-!!        \langle u_{m \vec{k}} \vert u_{n \vec{k} + \vec{b}} \rangle, 
+!!        \langle u_{m \vec{k}} \vert u_{n \vec{k} + \vec{b}} \rangle,
 !! \f}
 !! that is the Eq. (27) of the Ref. \cite Marzari-12, or
 !! Eq. (25) of Ref. \cite Marzari-97
@@ -1514,7 +1518,7 @@ module m_w90_wrapper
 !! 4. The eigenvalues for the bands to be wannierized
 !! (done in the subroutine writeeig)
 !! 5. The values of the periodic part of the wavefunctions at the points
-!! of a real space grid. This must be done if we want to plot the 
+!! of a real space grid. This must be done if we want to plot the
 !! Wanniers
 !! (done in the subroutine writeunk)
 
@@ -1525,11 +1529,11 @@ module m_w90_wrapper
     use m_switch_local_projection, only: numkpoints
     use m_switch_local_projection, only: bvectorsfrac
     use m_switch_local_projection, only: Amnmat
-    use m_switch_local_projection, only: Mmnkb 
+    use m_switch_local_projection, only: Mmnkb
     use files,                     only: slabel        ! Short system label,
                                                        !   used to generate file
                                                        !   names
-    use m_spin,                    only: spin          ! Spin configuration 
+    use m_spin,                    only: spin          ! Spin configuration
                                                        !   for SIESTA
     use sys,                       only: die
 
@@ -1553,12 +1557,12 @@ module m_w90_wrapper
     integer            :: nb_tmp        ! Number of bands (read from the file)
     integer            :: nkp_tmp       ! Number of k-points (read from the file
     integer            :: nw_tmp        ! Number of Wanniers (read from the file
-!    integer            :: m             ! Band index 
-!                                        !    (read from the loop in the file)  
-!    integer            :: n             ! Projector index 
-!                                        !    (read from the loop in the file)  
-    integer            :: nkp           ! k-point index 
-                                        !    (read from the loop in the file)  
+!    integer            :: m             ! Band index
+!                                        !    (read from the loop in the file)
+!    integer            :: n             ! Projector index
+!                                        !    (read from the loop in the file)
+    integer            :: nkp           ! k-point index
+                                        !    (read from the loop in the file)
     integer            :: num_amn       ! Total number of entries in the Amn
                                         !   matrix
     integer            :: iproj         ! Counter for the loop on projectors
@@ -1612,14 +1616,14 @@ module m_w90_wrapper
             do nkp = 1, numkpoints
               do iproj = 1, manifold_bands(1)%numbands
                 do mband = manifold_bands(1)%number_of_bands+1,  &
-                           manifold_bands(1)%number_of_bands +   & 
-                           manifold_bands(2)%number_of_bands 
+                           manifold_bands(1)%number_of_bands +   &
+                           manifold_bands(2)%number_of_bands
                   Amnmat(mband, iproj, nkp) = cmplx(0.0_dp,0.0_dp,kind=dp)
                 enddo
               enddo
               do iproj = manifold_bands(1)%numbands+1,    &
                          manifold_bands(3)%numbands
-                do mband = 1, manifold_bands(1)%number_of_bands 
+                do mband = 1, manifold_bands(1)%number_of_bands
                   Amnmat(mband, iproj, nkp) = cmplx(0.0_dp,0.0_dp,kind=dp)
                 enddo
               enddo
@@ -1633,15 +1637,15 @@ module m_w90_wrapper
                                manifold_bands(1)%number_of_bands +   &
                                manifold_bands(2)%number_of_bands
                       Mmnkb(mband,nband,nkp,icount) = cmplx(0.0_dp,0.0_dp,kind=dp)
-                    enddo 
-                  enddo 
+                    enddo
+                  enddo
                   do mband = manifold_bands(1)%numbands+1,    &
                              manifold_bands(3)%numbands
                     do nband = 1, manifold_bands(1)%number_of_bands
                       Mmnkb(mband,nband,nkp,icount) = cmplx(0.0_dp,0.0_dp,kind=dp)
-                    enddo 
-                  enddo 
-                enddo 
+                    enddo
+                  enddo
+                enddo
               enddo
             endif
 
@@ -1691,11 +1695,11 @@ module m_w90_wrapper
 !
     use siesta_geom,    only : na_u            ! number of atoms in the
                                                !   unit cell
-    use siesta_geom,    only : xa              ! atomic positions 
+    use siesta_geom,    only : xa              ! atomic positions
                                                !   in cartesian coordinates
                                                !   units in Bohrs
     use siesta_geom,    only : isa             ! species index of each atom
-    use units,          only : Ang             ! conversion factor from 
+    use units,          only : Ang             ! conversion factor from
                                                !   Ang to Bohrs
     use atm_types,      only : species         ! information about the different
                                                !   chemical species
@@ -1705,11 +1709,11 @@ module m_w90_wrapper
     use w90_wrapper_types,   only: latvec_w90_in   ! Lattice vectors
     use w90_wrapper_types,   only: kpointsfrac_w90_in
     use w90_wrapper_types,   only: numkpoints_w90_in
-    use w90_wrapper_types,   only: kmesh_w90_in  
+    use w90_wrapper_types,   only: kmesh_w90_in
                                                ! Number of divisions along the
                                                !   reciprocal lattice vectors
 !
-!   Variables related with the input/output coming from SIESTA   
+!   Variables related with the input/output coming from SIESTA
 !
     use files,          only: slabel           ! Short system label,
                                                !   used to generate file names
@@ -1728,14 +1732,15 @@ module m_w90_wrapper
 ! Input variables
 !
     integer, intent(in) :: ispin            ! Spin index
-    integer, intent(in) :: index_manifold   ! Index of the manifold 
+    integer, intent(in) :: index_manifold   ! Index of the manifold
                                             !   that is wannierized
 
     character(len=256)  :: seedname
     type(w90_manifold_t), pointer :: mnf
+    integer :: w90_comm_f
 
     mnf => manifold_bands(index_manifold)
-    
+
 !   Set up the variables related with the writing of the Hamiltonian
     if( spin%H == 1) then
       seedname = mnf%seedname
@@ -1748,18 +1753,18 @@ module m_w90_wrapper
       use wannier90_m, only: wannier90_wrapper
       integer:: w90_lun, w90_eig, ik, ia, iband
       character(len=256) :: filename
-      
+
       if (IOnode) then
          filename = trim(seedname) // ".win"
          open(newunit=w90_lun,file=filename,status="replace",action="write")
-         
+
          write(w90_lun,*) "num_wann =", mnf%numbands
          write(w90_lun,*) "num_bands =", mnf%number_of_bands
          write(w90_lun,*) "num_iter =", mnf%num_iter
          ! numproj set by w90
          if (mnf%write_hr) write(w90_lun,*) "write_hr = T"
          if (mnf%write_tb) write(w90_lun,*) "write_tb = T"
-         
+
          if (numkpoints_w90_in==1) write(w90_lun,*) "gamma_only = T"
 
          if (mnf%dis_win_siesta) then
@@ -1770,7 +1775,7 @@ module m_w90_wrapper
             write(w90_lun,"(a,f14.6)") "dis_froz_min =", mnf%dis_froz(1)
             write(w90_lun,"(a,f14.6)") "dis_froz_max =", mnf%dis_froz(2)
          endif
-            
+
          write(w90_lun,*) "begin unit_cell_cart"
          do ik = 1, 3
             write(w90_lun,'(3f14.6)') latvec_w90_in(ik,:)
@@ -1798,7 +1803,7 @@ module m_w90_wrapper
 
          if (mnf%fermi_surface_plot) write(w90_lun,*) "fermi_surface_plot = T"
          write(w90_lun,'(a,f14.6)') "fermi_energy = ", ef/eV
-         
+
          close(w90_lun)
 
          write(6,"(a)") "... Calling wannier90 for this manifold"
@@ -1811,10 +1816,12 @@ module m_w90_wrapper
       !   store the U and U_opt matrices
       !   Files .amn, .mmn, and .eigW have by
       !   now been created in compute_matrices
-
+#ifdef MPI
+      w90_comm_f = MPI_COMM_ID(w90_comm)
+#endif
       call wannier90_wrapper(seedname,          &
 #ifdef MPI
-                          mpi_comm=w90_comm, &
+                          mpi_comm=w90_comm_f, &
 #endif
                           eigfile_ext =".eigW",               &
                           u_matrix_out=mnf%u_matrix,          &
@@ -1833,7 +1840,7 @@ module m_w90_wrapper
 
 #ifdef MPI
     integer :: ierr
-    
+
     call MPI_Comm_Free(w90_comm, ierr)
 #endif
 

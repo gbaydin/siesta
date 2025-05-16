@@ -5,7 +5,12 @@
 !  or http://www.gnu.org/copyleft/gpl.txt.
 ! See Docs/Contributors.txt for a list of contributors.
 !
+#include "mpi_macros.f"
+
       module m_dscfComm
+#ifdef MPI
+        use MPI_SIESTA
+#endif
         !! This module stores arrays and sizes used when communicating matrices
         !! between an orbital-based distribution and a meshpoint-based
         !! distribution.
@@ -51,7 +56,7 @@
       integer, public, pointer :: DCpid(:)
         !! Unique ID for each communication involving this node. This is
         !! required for the non-blocking send/recv operations (size: DCncom).
-      integer, public, pointer :: DCreq(:,:)
+      MPI_REQUEST_TYPE, public, pointer :: DCreq(:,:)
         !! MPI handles (requests) for non-blocking communications. This ID is
         !! stored to check whether the communications are done or not. The first
         !! index is 1 if the node is the sender, and 2 if it is the receiver
@@ -76,7 +81,7 @@
         !!
         !! We count the number of orbitals that we should receive from every
         !! process. Then we create a list of communications that every process
-        !! should do. 
+        !! should do.
       use parallel    , only : NODE, NODES
       use parallelsubs, only : WhichNodeOrb
       use alloc       , only : de_alloc, re_alloc
@@ -93,7 +98,7 @@
 
       integer            :: ii, ind, io, oNode, ncom
 #ifdef MPI
-      integer            :: MPIerr
+      integer              :: MPIerr
 #endif
       integer, pointer   :: send(:), recv(:), tinv(:), tsrc(:), xnei(:),
      &                      invp(:)
@@ -178,7 +183,7 @@
       call re_alloc( DCrcv, 1, DCncom, 'DCrcv', 'dscfComm' )
       call re_alloc( DCsne, 1, DCncom, 'DCsne', 'dscfComm' )
       call re_alloc( DCrce, 1, DCncom, 'DCrce', 'dscfComm' )
-      call re_alloc( DCreq, 1, 2, 1, DCncom, 'DCreq', 'dscfComm' )
+      allocate( DCreq(1:2,1:DCncom) )
 
       ! Here onode becomes a sort of "communication ID" for the current node.
       ! We store then for each communication: its ID, receiving node, and
@@ -242,10 +247,11 @@
         !! Waits for all communications done by this node to finish.
         !! Uses the handles stored in DCreq.
 #ifdef MPI
-      use mpi_siesta, only: MPI_Wait, MPI_Status_Size
+      use mpi_siesta
 
       implicit none
-      integer :: ii, MPIerr, Status(MPI_Status_Size)
+      integer :: ii, MPIerr
+      MPI_STATUS_TYPE :: status
 
       do ii= 1, DCncom
         if (DCrcv(ii)/=0) call MPI_Wait( DCreq(1,ii), status, MPIerr )
@@ -258,10 +264,11 @@
         !! Waits for all SEND communications done by this node to finish.
         !! Uses the handles stored in DCreq.
 #ifdef MPI
-      use mpi_siesta, only: MPI_Wait, MPI_Status_Size
+      use mpi_siesta
 
       implicit none
-      integer :: ii, MPIerr, Status(MPI_Status_Size)
+      integer :: ii, MPIerr
+      MPI_STATUS_TYPE :: status
 
       do ii= 1, DCncom
         if (DCsnd(ii)/=0) call MPI_Wait( DCreq(2,ii), status, MPIerr )
@@ -273,10 +280,11 @@
         !! Waits for all RECV communications done by this node to finish.
         !! Uses the handles stored in DCreq.
 #ifdef MPI
-      use mpi_siesta, only: MPI_Wait, MPI_Status_Size
+      use mpi_siesta
 
       implicit none
-      integer :: ii, MPIerr, Status(MPI_Status_Size)
+      integer :: ii, MPIerr
+      MPI_STATUS_TYPE :: status
 
       do ii= 1, DCncom
         if (DCrcv(ii)/=0) call MPI_Wait( DCreq(1,ii), status, MPIerr )
@@ -290,6 +298,16 @@
       implicit none
       call de_alloc( DCBuffer, 'DCBuffer', 'dscfComm' )
       call de_alloc( DCinvp, 'DCinvp', 'dscfComm' )
+      call de_alloc( DCpid, 'DCpid', 'dscfComm' )
+      call de_alloc( DCsnd, 'DCsnd', 'dscfComm' )
+      call de_alloc( DCrcv, 'DCrcv', 'dscfComm' )
+      call de_alloc( DCsne, 'DCsne', 'dscfComm' )
+      call de_alloc( DCrce, 'DCrce', 'dscfComm' )
+
+      if ( associated(DCreq) ) then
+        deallocate(DCreq)
+        nullify(DCreq)
+      endif
       end subroutine resetdscfComm
 
       end module m_dscfComm

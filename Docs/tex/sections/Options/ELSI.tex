@@ -58,6 +58,13 @@ The scheme for level broadening. Valid options are ``fermi'',
 (Marzari-Vanderbilt cold smearing).
 \end{fdfentry}
 
+\begin{fdfentry}{ELSI!BuildDM!Method}[string]<''unset''>
+The scheme for building the DM/EDM matrices. It is best to leave it unspecified, except when
+running benchmarks or tests. Valid options are ``unset'' (no preference),
+``elpa-multiply-at-a'' (not always available), ``elpa-multiply'' ``rank-update'' , ``pdgemm''
+(not recommended, except for tests).
+\end{fdfentry}
+
 \begin{fdfentry}{ELSI!Output!Level}[integer]<0>
  The level of detail provided in the output. Possible values are 0, 1,
  2, and 3.

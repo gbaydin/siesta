@@ -9,7 +9,7 @@ module m_matel_registry
   !
   ! This module provides a general interface to the
   ! functions needed by (new_)matel
-  ! 
+  !
   ! Sketch of usage (see examples in the code):
   !
   ! Each type of function is "registered", and a global
@@ -18,7 +18,7 @@ module m_matel_registry
   ! example appropriate for the orbitals, KB projectors, and Vna
   ! in Siesta, and routine "overlap").
   !
-  ! Once registered, a function can be evaluated, its cutoff and 
+  ! Once registered, a function can be evaluated, its cutoff and
   ! angular momentum obtained, etc.  So far only the functions
   ! needed by (new_)matel are implemented: rcut, lcut, evaluate (former phiatm).
   !
@@ -136,7 +136,7 @@ CONTAINS
     integer, intent(in) :: nfuncs
 
     type(registered_function_t), dimension(:), allocatable :: tmp_pool
-    
+
     if (nfuncs > nmax_funcs) then
        if (.not. allocated(matel_pool)) then
           allocate(matel_pool(initial_size))
@@ -148,7 +148,7 @@ CONTAINS
           ! Each element (derived type) involves just two scalars
           ! and two pointers, so the copy overhead is small.
           ! Note that we do not use the F2003 "move_alloc" idiom.
-          
+
           tmp_pool(1:nmax_funcs) = matel_pool(1:nmax_funcs)
           deallocate(matel_pool)
           allocate(matel_pool(nmax_funcs + delta_size))
@@ -156,22 +156,22 @@ CONTAINS
           nmax_funcs = nmax_funcs + delta_size
 
           deallocate(tmp_pool)
-          
+
        endif
     endif
   end subroutine check_size_of_pool
-               
+
   !
   !   This is the main entry to the registry for simple radial functions
   !
   subroutine register_in_rf_pool(func,l,m,func_type,indexes,gindex)
     type(rad_func), pointer :: func             ! function data
-    integer, intent(in)     :: l, m           
+    integer, intent(in)     :: l, m
     character(len=*), intent(in) :: func_type   ! mnemonic kind
     integer, intent(in)          :: indexes(:)  ! legacy indexes
     integer, intent(out)    :: gindex           ! global index
 
-    integer :: n_indexes 
+    integer :: n_indexes
     type(ext_radfunc_t), pointer :: rf
 
     n_indexes = size(indexes)
@@ -229,7 +229,7 @@ CONTAINS
     integer, intent(in), optional :: last
 
     integer :: istart, iend, gindex
-    
+
     if (present(first)) then
        istart = first
     else
@@ -531,4 +531,4 @@ CONTAINS
   end function is_system_locked
 
 end module m_matel_registry
-  
+

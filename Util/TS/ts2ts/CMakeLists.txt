@@ -25,3 +25,5 @@ if( SIESTA_INSTALL )
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
+
+target_include_directories(${PROJECT_NAME}.ts2ts PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")

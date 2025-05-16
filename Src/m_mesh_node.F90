@@ -8,6 +8,7 @@
 ! This code segment has been improved or fully created by:
 ! Nick Papior Andersen, 2014, nickpapior@gmail.com
 !
+#include "mpi_macros.f"
 module m_mesh_node
 
 ! Module for retaining information about the mesh.
@@ -63,7 +64,8 @@ contains
 #ifdef MPI
     real(dp) :: ll(3)
     integer :: ix, iy, iz
-    integer :: MPIerror, status(MPI_STATUS_SIZE)
+    integer :: MPIerror
+    MPI_STATUS_TYPE :: status
 #endif
     
     ! We calculate the spacing in each direction

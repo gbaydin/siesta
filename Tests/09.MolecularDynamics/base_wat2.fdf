@@ -30,8 +30,8 @@ MeshCutoff             100 Ry
 WriteCoorStep  T
 WriteForces    T
 WriteMDHistory T
+DM.UseSaveDM   F
 
-MD.UseSaveXV                T
 MD.Initial.Time.Step        1
 MD.Final.Time.Step         10
 MD.Length.Time.Step      1 fs

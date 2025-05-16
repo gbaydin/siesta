@@ -19,6 +19,7 @@ LatticeConstant     5.430 Ang
 %endblock kgrid_Monkhorst_Pack
 
 MeshCutoff          150.0 Ry
+DM.UseSaveDM        F
 
 AtomicCoordinatesFormat  ScaledCartesian
 %block AtomicCoordinatesAndAtomicSpecies

@@ -1,4 +1,4 @@
-%include ../../base_wat_smallbox.fdf
+%include ../base_wat_smallbox.fdf
 SystemLabel     gcs
 
 %block ChemicalSpeciesLabel

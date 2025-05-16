@@ -16,8 +16,9 @@ Please detail what bug this MR fixes, carefully complete the following list:
 
 - [ ] What bug does this MR fix? (link to the issue by writing #<number> here)
 - [ ] Does this MR change the behaviour of any fdf-flags? If so, ensure this is documented in the manual
-- [ ] add a summary sentence in the ReleaseNotes.md file
-- [ ] if this breaks compatibility, add mentions to the Docs/compatibility.tex
+- [ ] create a new file in `./Changes/<MR-Number>.fix.md` with content, see e.g.
+  `./Changes/README.md` for details.
+- [ ] if this breaks compatibility, add mentions to the `Docs/compatibility.tex`
 
 /label ~Bug
 -->
@@ -29,13 +30,12 @@ Please detail what new feature MR adds, carefully complete the following list:
 - [ ] Describe in details what this MR adds? (link to the issue by writing #<number> here)
 - [ ] Does the feature change default behaviour of fdf-flags? If so, please document these changes
 - [ ] If new fdf-flags are added, please add thorough descriptions to the manual
-- [ ] add a summary sentence in the ReleaseNotes.md file
+- [ ] create a new file in `./Changes/<MR-Number>.feat.md` with content, see e.g.
+  `./Changes/README.md` for details.
 - [ ] if this breaks compatibility, add mentions to the Docs/compatibility.tex
 
 /label ~feature
 -->
-
-
 
 
 

@@ -15,28 +15,29 @@ and complete.
 
 To test only the execution, use, in the build directory:
 
-       ctest -E verify
+    ctest -LE verify
 
-(this will exclude tests whose names contain the 'verify' string).
+(this will exclude tests which are labelled with verify).
 
 One can further limit the number of tests run by using labels (do 'ctest --print-labels' to
 get a list). Currently the most useful is the 'simple' label:
 
-       ctest -E verify -L simple
+    ctest -L simple
 
 ## Conventional and Dependency_Tests
 
-These tests are intended for usage with the exisiting CMake infrastructure.
-To run them, just head to the build directory (usually _build) and run "ctest".
+These tests are intended for usage with the existing CMake infrastructure.
+To run them, just head to the build directory (usually `_build`) and run "ctest".
 
 Outside cmake, it is possible to run tests with an existing SIESTA installation.
 To do so, you can execute the script present in each of the test folders, providing
 the parallel command (between "") and the SIESTA binary folder:
 
-  bash script.sh "mpirun -np 4" ../../../_siesta_bin/bin/
+    bash script.sh "mpirun -np 4" ../../../_siesta_bin/bin/
+
 
 ## Interface_Tests
 
-Exisiting interface tests (FLOS/Wannier90/I-PI) do not work within the cmake scheme
+Existing interface tests (FLOS/Wannier90/I-PI) do not work within the cmake scheme
 and must be run manually, using the scripts provided. Note that the I-PI test might
 fail depending on your native python installation.
