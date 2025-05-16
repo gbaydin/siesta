@@ -33,10 +33,10 @@ set(Fortran_FLAGS_MINSIZEREL "-Os -march=native"
 set(Fortran_FLAGS_RELWITHDEBINFO "-g ${Fortran_FLAGS_RELEASE} -fbacktrace"
   CACHE STRING "Fortran compiler flags for Release with debug info build")
 
-set(Fortran_FLAGS_DEBUG "-g -Og -fbounds-check"
+set(Fortran_FLAGS_DEBUG "-g -Og -fbacktrace"
   CACHE STRING "Fortran compiler flags for Debug build")
 
-set(Fortran_FLAGS_CHECK "-g -Og -fbounds-check -fbacktrace"
+set(Fortran_FLAGS_CHECK "-g -Og -fcheck=all -fbacktrace"
   CACHE STRING "Fortran compiler flags for Debug build")
 
 
@@ -52,6 +52,6 @@ set(C_FLAGS_RELEASE "-O3 -march=native"
 set(C_FLAGS_RELWITDEBINFO "-g ${C_FLAGS_RELEASE}"
   CACHE STRING  "C compiler flags for RelWithDebInfo build")
 
-set(C_FLAGS_DEBUG "-g -Wall -pedantic -fbounds-check"
+set(C_FLAGS_DEBUG "-g -Wall -pedantic"
   CACHE STRING "C compiler flags for Debug build")
 

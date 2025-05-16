@@ -1,5 +1,5 @@
 ! 
-! Copyright (C) 1996-2016	The SIESTA group
+! Copyright (C) 1996-2025	The SIESTA group
 !  This file is distributed under the terms of the
 !  GNU General Public License: see COPYING in the top directory
 !  or http://www.gnu.org/copyleft/gpl.txt.
@@ -87,10 +87,10 @@
 !     label, with as many MPI processes as they use the same label. Each
 !     siesta process will read a different myLabel.fdf data file.
 
-!   - call siesta_launch(singleLabel,siestaNodes) => a number nSiestaProc =
-!     (totalNodes/siestaNodes) of siesta processes are launched, each with 
+!   - call siesta_launch(singleLabel,siestaNodes) => a number nSiestaRuns =
+!     (totalNodes/siestaNodes) of siesta runs are launched, each with 
 !     siestaNodes MPI processes. All will read the same file singleLabel.fdf
-!     The MPI processes of any given siesta process have conscutive ranks
+!     The MPI processes of any given siesta run have consecutive ranks
 !     so that siestaNode = int(MPInode/siestaNodes)
 
 !   - call siesta_launch(singleLabel,comm_int=siestaComm) => the same as
@@ -156,17 +156,17 @@
 !   end do
 !
 ! Behaviour:
-! - Different siesta processes are distiguished because they either:
+! - Different siesta runs are distiguished because they either:
 !   - have different labels in siesta_launch
 !   - belong to different MPI groups, as set by nnodes or comm
 ! - If comm is present, nnodes is ignored
 ! - If neither nnodes nor comm are present, the MPI processes are
-!   assigned to the siesta processes according to the input labels
+!   assigned to the siesta runs according to the input labels
 ! - If siesta_units is not called, length='Ang', energy='eV' are
 !   used by default. If it is called more than once, the units in the
 !   last call become in effect.
 ! - The physical units set by siesta_units are used for all the siesta
-!   processes launched
+!   runs launched
 ! - If siesta_forces is called without a previous call to siesta_launch
 !   for that label, an internal call siesta_launch(label) is generated
 ! - If argument cell is not present in the call to siesta_forces, or if
@@ -175,8 +175,8 @@
 !   different images do not overlap. In this case the stress returned
 !   has no physical meaning.
 ! - The following events result in a stopping error message:
-!   - comm_int is not a valid MPI communicator value
-!   - two MPI processes in the same siesta process have a different label
+!   - comm_int (or comm) is not a valid MPI communicator value
+!   - two MPI processes in the same siesta run have a different label
 !   - two different labels are used in any calls within the same MPI process
 !   - siesta_launch is called twice
 !   - siesta_quit is called before a call to siesta_launch or siesta_forces
@@ -194,6 +194,7 @@ MODULE fsiesta
 ! Used module parameters and procedures
   use precision,        only: dp              ! Double precision real kind
   use sys,              only: die             ! Termination routine
+  use sys,              only: message         ! For warning messages
   use m_siesta_init,    only: siesta_init     ! Siesta initialization
   use m_siesta_analysis,only: siesta_analysis ! Post processing calculations
   use m_siesta_move,    only: siesta_move     ! Move atoms
@@ -248,7 +249,8 @@ PRIVATE ! Nothing is declared public beyond this point
   character(len=maxLenLabel):: myLabel = ' '
   character(len=*),parameter:: mainOutFileDef = 'MAIN_OUTPUT'
   character(len=maxLenFile) :: mainOutFile = mainOutFileDef
-
+  character(len=maxLenLabel) :: dir_label    ! subdirectory name
+  
 interface siesta_get
   module procedure siesta_get_rank0, siesta_get_rank1, siesta_get_rank2
 end interface 
@@ -257,7 +259,7 @@ CONTAINS
 
 !---------------------------------------------------
 
-subroutine siesta_launch( label, nNodes, comm, comm_int, launcher, localhost )
+subroutine siesta_launch( label, nNodes, comm, comm_int, comm_id, launcher, localhost )
 #ifdef MPI
   use posix_calls, only: system
   use mpi_siesta, only: MPI_Initialized, MPI_Init, MPI_Comm_Size
@@ -270,6 +272,7 @@ subroutine siesta_launch( label, nNodes, comm, comm_int, launcher, localhost )
   integer, optional, intent(in) :: comm     ! MPI communicator to be used
   integer, optional, intent(in) :: comm_int ! MPI communicator to be used (to be preferred)
                                             ! (Integer for portability)
+  integer, optional, intent(in) :: comm_id  ! MPI communicator ID for unique directory creation
   character(len=*),optional,intent(in):: launcher  ! Not used in this version
   logical,         optional,intent(in):: localhost ! Not used in this version
 
@@ -299,8 +302,12 @@ subroutine siesta_launch( label, nNodes, comm, comm_int, launcher, localhost )
   siesta_subroutine = .true.
   input_file = trim(label)//'.fdf'
 
-! Store label
-  myLabel = label
+! Store label (if it fits)
+  if (len(trim(label)) > MaxLenLabel) then
+     call die('(API) siesta_launch: ERROR: parameter maxLenLabel too small')
+  else
+     myLabel = label
+  endif
 
 #ifdef MPI
 
@@ -309,16 +316,8 @@ subroutine siesta_launch( label, nNodes, comm, comm_int, launcher, localhost )
   call MPI_Initialized( initialized, error )
   if (.not.initialized) call MPI_Init( error )
 
-! Get total number of MPI processes (nodes) and my index among them
-  call MPI_Comm_Size( MPI_Comm_World, totNodes, error )
-  call MPI_Comm_Rank( MPI_Comm_World, myNode, error )
-
-! Find maximum label length
-  myLenLabel = len(trim(label))
-  call MPI_AllReduce( myLenLabel, lenLabel, 1, MPI_Integer, &
-                      MPI_Max, MPI_Comm_World, error )
-  if (lenLabel>maxLenLabel) &
-    call die('siesta_launch: ERROR: parameter maxLenLabel too small')
+! Name of the working directory. Defaults to label.
+  dir_label = label
 
 ! Start parallel siesta process
   if (present(comm_int) .or. present(comm)) then ! Use input MPI communicator
@@ -339,19 +338,43 @@ subroutine siesta_launch( label, nNodes, comm, comm_int, launcher, localhost )
      ! Check that comm is a valid MPI communicator
     call MPI_Comm_Size( mpi_comm, siestaNodes, error )
     if (error/=0) &
-      call die('siesta_launch: ERROR: comm not a valid MPI communicator')
+      call die('(API) siesta_launch: ERROR: comm not a valid MPI communicator')
 
     ! Assign communicator to siesta
     call mpi_comm_dup( mpi_comm, MPI_Comm_Siesta, error ) !MPI_Comm_Siesta = comm
 
-  elseif (present(nNodes) .and. nNodes>0) then  ! Create new MPI communicator
+    ! In some cases different Siesta runs share the same label,
+    ! but they must run in different sub-directories to avoid race conditions
+    ! This comm_id disambiguator (typically the 'color' in a MPI comm split
+    ! operation), can only be specified when the communicator is explicitly given.
 
-    call MPI_Comm_Rank( MPI_Comm_World, myNode, error )
-    myColor = myNode/nNodes
-    call MPI_Comm_Split( MPI_Comm_World, myColor, 0, MPI_Comm_Siesta, error )
+    if (present(comm_id)) then
+       write(dir_label,"(a,a,i0)") trim(label), "_", comm_id
+    endif
 
+ elseif (present(nNodes)) then
+
+    if (nNodes>0) then  ! Create new MPI communicator
+
+       call MPI_Comm_Rank( MPI_Comm_World, myNode, error )
+       myColor = myNode/nNodes
+       call MPI_Comm_Split( MPI_Comm_World, myColor, 0, MPI_Comm_Siesta, error )
+       ! This is a minor backward incompatibility, but this (rather obscure)
+       ! use case probably requires separate working directories in the general case.
+       write(dir_label,"(a,a,i0)") trim(label), "_", myColor
+    else
+       call die("(API) nNodes <= 0 in siesta_launch")
+    endif
+    
   else   ! Create new MPI communicator according to label(s)
 
+    ! Get total number of MPI processes (nodes) and my index among them
+    call MPI_Comm_Size( MPI_Comm_World, totNodes, error )
+    call MPI_Comm_Rank( MPI_Comm_World, myNode, error )
+
+    if (myNode == 0) then
+       write(*,*) "Defining communicators on the basis of labels"
+    endif
     ! Collect all labels
     allocate( nodeLabel(totNodes) )
     call MPI_AllGather( myLabel,   maxLenLabel, MPI_Character, &
@@ -389,7 +412,7 @@ subroutine siesta_launch( label, nNodes, comm, comm_int, launcher, localhost )
   call MPI_Bcast( rootLabel, maxLenLabel, MPI_Character, &
                   0, MPI_Comm_Siesta, error )
   if (myLabel/=rootLabel) &
-    call die('siesta_launch: ERROR: label mismatch in siesta process')
+    call die('(API) siesta_launch: ERROR: label mismatch in siesta process')
 
 ! Store name of output file of the calling program
   inquire( unit=6, name=mainOutFile )
@@ -399,15 +422,17 @@ subroutine siesta_launch( label, nNodes, comm, comm_int, launcher, localhost )
 !  if (myNode==0) print*,'siesta_launch: mainOutFile= ',trim(mainOutFile)
 ! END DEBUG
 
-! Create a directory for each siesta process, e.g.
-!   mkdir -p H2O_proc07
-!   cp -n H2O_proc07.* *.fdf *.psf *.vps *.ion H2O_proc07 2> /dev/null
   call MPI_Comm_Rank( MPI_Comm_Siesta, mySiestaNode, error )
   if (mySiestaNode==0) then
-    call system('mkdir -p '//trim(label))
-    call system('cp -n ' // trim(label) // '.* ' // trim(label))
+
+     ! We use a mpi communicator id (some integer which is different for
+     ! different communicators, such as the 'color' for splitting
+     ! to create different subdirectories  (dir_label set according to use mode)
+
+    call system('mkdir -p '//trim(dir_label))
+!!    call system('cp -n ' // trim(label) // '.* ' // trim(dir_label))
     call system('cp -n *.fdf *.vps *.psf *.ion ' &
-                // trim(label) // ' 2> /dev/null')
+                // trim(dir_label) // ' 2> /dev/null')
   endif
 
   ! Set the whole-siesta-instance (dft calc) communicator
@@ -460,12 +485,12 @@ subroutine siesta_forces( label, na, xa, cell, energy, fa, stress )
   real(dp):: c(3,3), x(3,na)
 #endif
 
-! Launch siesta, if not yet done
-  ! (This should actually error out)
-  if (.not.siesta_launched) call siesta_launch( label )
+  if (.not.siesta_launched) then
+    call die('(API) siesta_forces: ERROR: siesta_launch has not been called')
+  endif
 
 ! Check label
-  if (label/=myLabel) call die('siesta_forces: ERROR: label mismatch')
+  if (label/=myLabel) call die('(API) siesta_forces: ERROR: label mismatch')
 
 ! Set unit cell vectors
   if (present(cell)) then
@@ -484,12 +509,12 @@ subroutine siesta_forces( label, na, xa, cell, energy, fa, stress )
   call MPI_Bcast( x(1,1), 3*na, MPI_Double_Precision, 0, MPI_Comm_Siesta, error )
   call MPI_Bcast( c(1,1), 3*3, MPI_Double_Precision, 0, MPI_Comm_Siesta, error )
   if (n/=na .or. any(x/=xa) .or. any(c/=myCell)) &
-    call die('siesta_forces: ERROR: input mismatch among MPI processes')
+    call die('(API) siesta_forces: ERROR: input mismatch among MPI processes')
 #endif
 
 #ifdef MPI
 ! Change directory and set output file
-  call chdir(trim(label))
+  call chdir(trim(dir_label))
   call reopen_unit_append(6, trim(label)//'.out')
 #endif
 
@@ -507,7 +532,7 @@ subroutine siesta_forces( label, na, xa, cell, energy, fa, stress )
 
 ! Move atoms (positions will be read from master repository)
   if (step==0) then
-    call siesta_init()
+    call siesta_init( skip_cmdargs=.true. )
   else
     call siesta_move( step, relaxed )
   end if
@@ -596,15 +621,15 @@ recursive subroutine siesta_get_value( label, property, vsize, value, units )
 
 #ifdef MPI
 ! Change directory and set output file
-  call chdir(trim(label))
+  call chdir(trim(dir_label))
   call reopen_unit_append(6, trim(label)//'.out')
 #endif
 
 ! Check that siesta has been launched
-  if (.not.siesta_launched) call die('siesta_get: ERROR: siesta not launched')
+  if (.not.siesta_launched) call die('(API) siesta_get: ERROR: siesta not launched')
 
 ! Check label
-  if (label/=myLabel) call die('siesta_get: ERROR: label mismatch')
+  if (label/=myLabel) call die('(API) siesta_get: ERROR: label mismatch')
 
 ! Get property from master repository
   call getPropertyForMaster( property, vsize, value, units, error )
@@ -612,7 +637,7 @@ recursive subroutine siesta_get_value( label, property, vsize, value, units )
 ! Check that this property is returned with the right size
   if (error=='unknown_property') then
     if (analysed) then
-      write(message,*) 'siesta_get: ERROR: not prepared for property = ', &
+      write(message,*) '(API) siesta_get: ERROR: not prepared for property = ', &
                         trim(property)
       call die( trim(message) )
     else ! (.not.analysed) => try again after performing post-processing
@@ -621,7 +646,7 @@ recursive subroutine siesta_get_value( label, property, vsize, value, units )
       call siesta_get_value( label, property, vsize, value, units )
     end if ! (analysed)
   elseif (error=='wrong_size') then
-    write(message,*) 'siesta_get: ERROR: wrong array size for property = ', &
+    write(message,*) '(API) siesta_get: ERROR: wrong array size for property = ', &
                       trim(property)
     call die( trim(message) )
   end if ! (error=='unknown_property')
@@ -645,14 +670,14 @@ subroutine siesta_quit( label )
 
 #ifdef MPI
 ! Change directory and set output file
-  call chdir(trim(label))
+  call chdir(trim(dir_label))
   call reopen_unit_append(6, trim(label)//'.out')
 #endif
 
   if (.not.siesta_launched) then
-    call die('siesta_quit: ERROR: no siesta process launched')
+    call die('(API) siesta_quit: ERROR: no siesta process launched')
   elseif (label /= myLabel) then
-    call die('siesta_quit: ERROR: label mismatch')
+    call die('(API) siesta_quit: ERROR: label mismatch')
   endif
 
 ! Finish siesta process

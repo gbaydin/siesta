@@ -13,7 +13,7 @@
 
       CONTAINS
 
-      subroutine siesta_init()
+      subroutine siesta_init( skip_cmdargs )
       use kpoint_scf_m,       only: setup_kpoint_scf, kpoint_scf
       use kpoint_scf_m,       only: gamma_scf
       use kpoint_pdos_m,      only: gamma_pdos
@@ -111,6 +111,7 @@
       use siesta_version_info, only: siesta_print_version
 
       implicit none
+      logical, intent(in), optional :: skip_cmdargs
 
 #ifdef MPI
       logical :: initialized
@@ -138,6 +139,7 @@
       real(dp) :: XCweightX(MaxFunc)
       real(dp) :: XCweightC(MaxFunc)
       character(len=2) :: idx_string
+      logical :: skip
 
 !----------------------------------------------------------------------BEGIN
 ! Initialise MPI unless siesta is running as a subroutine
@@ -145,6 +147,11 @@
 
 #ifdef MPI
 C     Initialise MPI and set processor number
+
+      skip = .false.
+      if (present(skip_cmdargs)) then
+         skip=skip_cmdargs
+      endif
 
       call MPI_Initialized( initialized, MPIerror )
       if (.not.initialized) then
@@ -169,7 +176,9 @@ C     Initialise MPI and set processor number
 
       ! As soon as each node knows its rank,
       ! deal with info command options
-      call parse_command_line(info=.true.)
+      if (.not. skip) then
+         call parse_command_line(info=.true.)
+      endif
 
 #ifdef MPI
       call MPI_Comm_Size( MPI_Comm_World, Nodes, MPIerror )
@@ -190,11 +199,12 @@ C     Initialise MPI and set processor number
          close(unit=1)
       endif
 
-      ! Initialize the output file
-      ! This will close and open unit=6 in case a command-line
-      ! option is specified
-      call init_output(Node == 0)
-
+      if (.not. skip) then
+         ! Initialize the output file
+         ! This will close and open unit=6 in case a command-line
+         ! option is specified
+         call init_output(Node == 0)
+      endif
 #ifdef DEBUG_XC
 ! Set output file unit for debug info
       call setDebugOutputUnit()
@@ -214,8 +224,8 @@ C     Initialise MPI and set processor number
          call timestamp('Start of run')
       end if
 
-      ! Initialise input
-      call reinit( sname )
+! Initialise input
+      call reinit( sname, skip )
 
 #ifdef MPI
 
