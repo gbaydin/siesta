@@ -28,6 +28,7 @@ program SIESTA_QMMM
   use qmmm_fsiesta        , only : siesta_units, siesta_quit, create_fifos, &
                                    siesta_send_coordinates, &
                                    siesta_receive_forces
+  use m_cite              , only : init_citation, reset_citations
   use m_energies          , only : Ekinion, Etot, FreeE
   use m_fixed             , only : fixed
   use m_forces            , only : fa, cfa, ntcon
@@ -178,6 +179,7 @@ program SIESTA_QMMM
 
   call qmmm_reinit( sname )
   call qmmm_files%set_filenames( slabel )
+  call init_citation( slabel )
 
   ! Read the number of QM atoms. Some of this options are re-read in SIESTA.
   na_qm = fdf_get( 'NumberOfAtoms', 0 )
@@ -851,6 +853,7 @@ program SIESTA_QMMM
     call de_alloc( mm_connectivity(ia)%dihm_at, 'dihm_at', 'siesta_qmmm' )
   enddo
   deallocate( atsym, mm_atoms, qm_atoms, mm_connectivity )
+  call reset_citations()
 
   ! Stop time counter and print final date/time
   call qmmm_timer( 'Siesta-qmmm', 2 )
