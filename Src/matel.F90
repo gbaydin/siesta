@@ -42,7 +42,7 @@ module matel_m
   !> Initialize table S_wann for overlaps of Wannier90 trial functions
   public :: init_matel_wannier       
 
-  ! Main routine that evaluates matrix elements, keeping the old interface
+  ! Main routine that evaluates matrix elements, keeping the traditional interface
   public :: matel
 
   ! Specific routine for wannier data, as the structures are more dynamic

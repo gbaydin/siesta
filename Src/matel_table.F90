@@ -22,8 +22,7 @@ module matel_table_m
   use matel_ylm_m, only: spher_harm_t
   
   use precision, only : dp
-  use alloc,     only : re_alloc, de_alloc, alloc_default, &
-                        allocDefaults
+  use alloc,     only : re_alloc, de_alloc, alloc_default, allocDefaults
 
   use parallel,  only : Node, Nodes
   use m_radfft,  only : radfft
@@ -56,15 +55,15 @@ module matel_table_m
     integer :: BASE_SPHA1     ! Base index for block of interest in SpHa1
     integer :: BASE_SPHA2     ! Base index for block of interest in SpHa2
 
-    real(dp), pointer :: FFR(:,:,:) => null()  ! Radial functions. To save space we only store
+    real(dp), pointer :: FFR(:,:,:) => null()   ! Radial functions. To save space we only store
     integer           :: MFFR, NFFR             ! linear independent functions.
     integer,  pointer :: INDFFR(:) => null()    !
 
-    real(dp), pointer :: FFY(:,:) => null()    ! Expand of the product of two spherical harmonics
+    real(dp), pointer :: FFY(:,:) => null()    ! Expansion of the product of two spherical harmonics
     integer,  pointer :: ILMFF(:) => null()    ! Spherical harmonics indexes
     integer           :: MFFY, NFFY            !
     integer,  pointer :: INDFFY(:) => null()   ! Number of radial functions (after COMPUTE_RADEXP)
-                                              ! Index of radial functions (after REDUCE_RADEXP)
+                                               ! Index of radial functions (after REDUCE_RADEXP)
 
     integer           :: MILM
     !> Work space for computation of rlylm
@@ -74,9 +73,11 @@ module matel_table_m
       procedure :: init
       procedure :: get_matel
       procedure :: delete   
+      procedure :: write_info_matel_table
       ! called only internally
       procedure :: compute_radexp
       procedure :: reduce_radexp
+      procedure :: remove_redundant_data
 
   end type matel_t
 
@@ -156,6 +157,18 @@ contains
     call this%compute_RadExp()
     call this%reduce_RadExp()
 
+    ! If we have used several MPI processes to build
+    ! the tables, we need to remove the redundant data
+    ! that was not handled initially by the same process.
+
+    if (Nodes > 1) then
+       call this%remove_redundant_data()
+    endif
+    
+#ifdef SIESTA__MATEL_INIT_DEBUG    
+    call this%write_info_matel_table(6,4)
+#endif
+    
   end subroutine init
 
   subroutine compute_RadExp(this)
@@ -645,5 +658,184 @@ contains
     this%MILM = 0
 
   end subroutine delete
+
+  SUBROUTINE WRITE_INFO_MATEL_TABLE(THIS, LUN, INDENT)
+    ! Dumps information about a MATEL table in YAML-like format
+    use precision, only: dp
+    use parallel,  only: IONode
+    implicit none
+    ! Arguments
+    CLASS(matel_t) :: THIS
+
+    integer, intent(in) :: LUN      ! Logical unit number for output
+    integer, intent(in), optional :: INDENT  ! Indentation level
+
+    ! Local variables 
+    integer :: IND
+    character(len=4)  :: INDSTR
+    character(len=80) :: SPACES
+
+    if (.not. IONode) return
+
+    ! Set indentation
+    IND = 0
+    if (present(INDENT)) IND = INDENT
+    write(INDSTR,'(I4)') IND
+    INDSTR = adjustl(INDSTR)
+    SPACES = ' '
+
+    ! Write header info
+    write(LUN,'(A,A)') SPACES(1:IND), 'matel_table:'
+
+    IND = IND + 2
+
+    ! Write base info using a simple format
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'mode: ', THIS%MODE
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'min_ig1: ', THIS%MIN_IG1  
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'max_ig1: ', THIS%MAX_IG1
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'min_ig2: ', THIS%MIN_IG2
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'max_ig2: ', THIS%MAX_IG2
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'mat_rows: ', THIS%MAT_ROWS
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'mat_cols: ', THIS%MAT_COLS
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'mffr: ', THIS%MFFR
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'nffr: ', THIS%NFFR
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'mffy: ', THIS%MFFY
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'nffy: ', THIS%NFFY
+
+    ! Dump SpHa1 info
+    write(LUN,'(A,A)') SPACES(1:IND), 'spha1:'
+    IND = IND + 2
+
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'n: ', THIS%SpHa1%N
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'base: ', THIS%SpHa1%BASE
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'size of ilm array: ',     &
+                                         size(THIS%SpHa1%ILM)
+
+    ! Dump SpHa2 info  
+    IND = IND - 2
+    write(LUN,'(A,A)') SPACES(1:IND), 'spha2:'
+    IND = IND + 2
+
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'n: ', THIS%SpHa2%N
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'base: ', THIS%SpHa2%BASE
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'size of ilm array: ',   &
+                          size(THIS%SpHa2%ILM)
+
+    ! Record some stats about the FFR array
+    IND = IND - 2
+    write(LUN,'(A,A)') SPACES(1:IND), 'ffr_stats:'
+    IND = IND + 2
+
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'total elements: ', size(THIS%FFR)
+    write(LUN,'(A,A,I0)') SPACES(1:IND), 'non-zero elements: ', &
+                          count(abs(THIS%FFR) > 1.e-10_dp)
+
+    RETURN
+  end subroutine WRITE_INFO_MATEL_TABLE
+
+  subroutine REMOVE_REDUNDANT_DATA(this)
+    use precision,     only: dp
+    use parallel,      only: IONode
+    use alloc,         only: re_alloc, de_alloc
+
+    implicit none
+    class(MATEL_t)       :: this
+
+    integer              :: i, j, nkeep, orig_size
+    real(dp)             :: cprop
+    integer,  pointer    :: redundant_map(:) => null()
+    real(dp), pointer    :: scale_factors(:) => null()
+    real(dp), pointer    :: tmp_FFR(:,:,:) => null()
+    logical              :: is_redundant
+    logical, external    :: propor
+
+    character(len=132)   :: message
+    real(dp)            :: reduction_pct
+
+    ! Store original size for statistics
+    orig_size = this%NFFR
+
+    ! Allocate temporary arrays
+    nullify(redundant_map, scale_factors)
+    call re_alloc( redundant_map, 1, this%NFFR, &
+         'redundant_map', 'REMOVE_REDUNDANT_DATA' )
+    call re_alloc( scale_factors, 1, this%NFFR, &
+         'scale_factors', 'REMOVE_REDUNDANT_DATA' )
+    redundant_map = 0
+    scale_factors = 1.0_dp
+
+    ! Allocate temporary array for unique functions
+    nullify(tmp_FFR)
+    call re_alloc( tmp_FFR, 0, NRTAB, 1, 2, 1, this%NFFR, &
+         'tmp_FFR', 'REMOVE_REDUNDANT_DATA' )
+
+    ! Identify redundant functions
+    nkeep = 0
+    do i = 1, this%NFFR
+       is_redundant = .false.
+       ! Compare with previously kept functions
+       do j = 1, nkeep
+          if ( propor(NRTAB, this%FFR(1,1,i), tmp_FFR(1,1,j), FFTOL, cprop) ) then
+             is_redundant = .true.
+             redundant_map(i) = j
+             scale_factors(i) = cprop
+             EXIT
+          endif
+       enddo
+
+       if (.not. is_redundant) then
+          nkeep = nkeep + 1
+          ! Copy this function to the kept set
+          tmp_FFR(:,:,nkeep) = this%FFR(:,:,i)
+          redundant_map(i) = nkeep
+          scale_factors(i) = 1.0_dp
+       endif
+    enddo
+
+    ! Update array sizes
+    this%NFFR = nkeep
+    this%MFFR = nkeep
+
+    ! Reallocate and update FFR with kept functions
+    call de_alloc( this%FFR, 'FFR', 'REMOVE_REDUNDANT_DATA' )
+    call re_alloc( this%FFR, 0, NRTAB, 1, 2, 1, this%MFFR,    &
+         'FFR', 'REMOVE_REDUNDANT_DATA' )
+    this%FFR(:,:,1:nkeep) = tmp_FFR(:,:,1:nkeep)
+
+    ! Update indices and coefficients in FFY using the map and scale factors
+    do i = 1, size(this%INDFFR)
+       if (this%INDFFR(i) .gt. 0) then
+          j = this%INDFFR(i)
+          this%INDFFR(i) = redundant_map(j)
+          this%FFY(1,i) = this%FFY(1,i) * scale_factors(j)
+       endif
+    enddo
+
+#ifdef SIESTA__MATEL_INIT_DEBUG    
+    ! Print statistics from root node only
+
+    if (IONode) then
+       if (orig_size .gt. 0) then
+          reduction_pct = 100.0_dp * (orig_size - nkeep) / orig_size
+       else
+          reduction_pct = 0.0_dp
+       endif
+
+       write(6,'(/,a)') 'Matrix element table cleanup statistics:'
+       write(6,'(a,i8)')  '  Original number of functions: ', orig_size
+       write(6,'(a,i8)')  '  Final number of functions:    ', nkeep
+       write(6,'(a,i10)') '  Array elements saved:         ', &
+            (orig_size - nkeep) * (NRTAB + 1) * 2
+       write(6,'(a,f8.2,a)') '  Size reduction:             ', reduction_pct, ' %'
+       write(6,'(a)') ' '
+    endif
+#endif
+    
+    ! Cleanup
+    call de_alloc( redundant_map, 'redundant_map', 'REMOVE_REDUNDANT_DATA' )
+    call de_alloc( scale_factors, 'scale_factors', 'REMOVE_REDUNDANT_DATA' )
+    call de_alloc( tmp_FFR, 'tmp_FFR', 'REMOVE_REDUNDANT_DATA' )
+
+  end subroutine REMOVE_REDUNDANT_DATA
 
 end module matel_table_m
