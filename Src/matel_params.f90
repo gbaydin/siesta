@@ -1,4 +1,4 @@
-module matel_params
+module matel_params_m
 
   integer, parameter, private :: dp = selected_real_kind(10,100)
   
@@ -14,4 +14,4 @@ module matel_params
   real(dp), parameter :: RMAX = NR * DR
   real(dp), parameter :: DRTAB = RMAX / NRTAB
   
-end module matel_params
+end module matel_params_m

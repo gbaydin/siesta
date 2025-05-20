@@ -356,7 +356,7 @@ set(libsiesta_sources
   m_writedelk.F
   m_zminim.F90
   madelung.f
-  matel_mod.F matel_params.f90 matel_registry.F90 matel_table.F	matel_ylm.F
+  matel.F90 matel_params.f90 matel_registry.F90 matel_table.F90 matel_ylm.F90
   md_out.F90
   memory.F
   memory_all.F90

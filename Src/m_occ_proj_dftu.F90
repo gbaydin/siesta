@@ -271,7 +271,7 @@ subroutine occ_proj_dftu
   use sparse_matrices, only : listhptr   ! Pointer to start of each row
                                          !   of the hamiltonian matrix
   use sparse_matrices, only : Dscf       ! Density matrix
-  use matel_mod,       only : new_matel  ! Returns the overlap matrix elements
+  use matel_m,         only : matel      ! Returns the overlap matrix elements
                                          !   between an atomic orbital and a
                                          !   LDA+U projector
 #ifdef MPI
@@ -636,7 +636,7 @@ subroutine occ_proj_dftu
 !           and a neighbour atomic orbital
             do mproj = 1, ndftuproj
               kg  = dftu_gindex(ks,mproj)
-              call new_matel( 'S', kg, ig, xki(1:3,ina),        &
+              call matel( 'S', kg, ig, xki(1:3,ina),        &
  &                            Ski(mproj,number_neig_orb),       &
  &                            grSki(1:3,mproj,number_neig_orb) )
             enddo

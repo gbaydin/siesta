@@ -43,7 +43,7 @@ C *********************************************************************
       use atmfuncs,    only : izofis, vna_gindex
       use neighbour,   only : jna=>jan, xij, mneighb,
      &                        reset_neighbour_arrays
-      use matel_mod,   only : new_matel
+      use matel_m,     only : matel
       use parallel,    only : Node, Nodes
 #ifdef MPI
       use m_mpi_utils, only : globalize_sum
@@ -94,7 +94,7 @@ C Find neighbour atoms
           if (izofis(is).gt.0 .and. izofis(js).gt.0) then
             ig = vna_gindex(is)
             jg = vna_gindex(js)
-            call new_MATEL( 'T', ig, jg, xij(1:3,jn), vij, fij )
+            call matel( 'T', ig, jg, xij(1:3,jn), vij, fij )
             ! We could avoid the special treatment of vna
             ! in the matel_registry module (i.e., include Ylm(0)=1/sqrt(4pi)
             ! in the evaluation; then we could just divide by 4 here)

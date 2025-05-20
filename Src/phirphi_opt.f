@@ -80,7 +80,7 @@ C *********************************************************************
       use sys,          only : die
       use neighbour,    only : jna=>jan, xij, r2ij
       use neighbour,    only : mneighb, reset_neighbour_arrays
-      use matel_mod,    only : new_matel
+      use matel_m,      only : matel
 
       implicit none
 
@@ -265,22 +265,22 @@ C Find overlap between neighbour orbitals and KB projectors
                     do ix = 1,3
                      xinv(ix) = - xij(ix,ina)
                     enddo
-                    call new_MATEL('S', ig, kg, xinv,
+                    call matel('S', ig, kg, xinv,
      &                         Ski(1,ikb,nno), grSki)
 
                     sum = 0.0d0
                     if (abs(dk(1)).gt.tiny) then
-                      call new_MATEL('X', ig, kg, xinv,
+                      call matel('X', ig, kg, xinv,
      &                           Sik, grSki)
                       sum = sum + Sik*dk(1)
                     endif
                     if (abs(dk(2)).gt.tiny) then
-                      call new_MATEL('Y', ig, kg, xinv,
+                      call matel('Y', ig, kg, xinv,
      &                           Sik, grSki)
                       sum = sum + Sik*dk(2)
                     endif
                     if (abs(dk(3)).gt.tiny) then
-                      call new_MATEL('Z', ig, kg, xinv,
+                      call matel('Z', ig, kg, xinv,
      &                           Sik, grSki)
                       sum = sum + Sik*dk(3)
                     endif
@@ -376,19 +376,19 @@ C Initialize neighb subroutine
 
                   if (matrix.eq.'R') then
 
-                    call new_MATEL('X', jg, ig, xinv,
+                    call matel('X', jg, ig, xinv,
      &                         Sij, grSij )
                     Si(jo) = Sij*dk(1)
 
-                    call new_MATEL('Y', jg, ig, xinv,
+                    call matel('Y', jg, ig, xinv,
      &                         Sij, grSij )
                     Si(jo) = Si(jo) + Sij*dk(2)
 
-                    call new_MATEL('Z', jg, ig, xinv,
+                    call matel('Z', jg, ig, xinv,
      &                         Sij, grSij )
                     Si(jo) = Si(jo) + Sij*dk(3)
 
-                    call new_MATEL('S', ig, jg, xij(1:3,jn),
+                    call matel('S', ig, jg, xij(1:3,jn),
      &                         Sij, grSij )
                     Si(jo) = Si(jo) + Sij*(
      &                   xa(1,ia)*dk(1)
@@ -441,7 +441,7 @@ C     The factor of two because we use Ry for the Hamiltonian
                     else
 C Matrix elements between different atoms are taken from the
 C gradient of the overlap
-                      call new_MATEL('S', ig, jg, xij(1:3,jn),
+                      call matel('S', ig, jg, xij(1:3,jn),
      &                           Sij, grSij )
 C The factor of two because we use Ry for the Hamiltonian
                       Si(jo) =

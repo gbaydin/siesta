@@ -56,7 +56,7 @@ CONTAINS
       use partial_charges_m, only: want_partial_charges
       use m_iodm_old, only: read_spmatrix
       use m_siesta2wannier90, only: siesta2wannier90
-      use matel_mod,          only: init_matel_orb_XYZ_orb
+      use matel_m,            only: init_matel_orb_XYZ_orb
       use m_switch_local_projection, only: switch_local_projection
 #ifdef SIESTA__WANNIER90
       use m_w90_wrapper, only: compute_matrices

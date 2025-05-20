@@ -310,7 +310,7 @@ subroutine dftu_so_hamil_2( H_dftu_so, fal, stressl )
                                          !   interacting
                                          !   NOTE: In parallel runs,
                                          !   maxnh changes from node to node
-  use matel_mod,       only : new_matel  ! Returns the overlap matrix elements
+  use matel_m,         only : matel      ! Returns the overlap matrix elements
                                          !   between an atomic orbital and a
                                          !   LDA+U projector 
   use m_energies,      only : E_dftu_so  ! Contribution to the energy coming
@@ -851,7 +851,7 @@ subroutine dftu_so_hamil_2( H_dftu_so, fal, stressl )
 !           and a neighbour atomic orbital
             do mproj = 1, ndftuproj
               kg  = dftu_gindex(ks,mproj)
-              call new_matel( 'S', kg, ig, xki(1:3,ina),        &
+              call matel( 'S', kg, ig, xki(1:3,ina),        &
  &                            Ski(mproj,number_neig_orb),       &
  &                            grSki(1:3,mproj,number_neig_orb) )
             enddo

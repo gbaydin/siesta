@@ -39,7 +39,7 @@
       use m_forces
       use m_energies, only: update_FreeE, update_FreeEHarris
       use m_intramol_pressure, only: remove_intramol_pressure
-      use matel_mod, only: init_matel_orb_XYZ_orb
+      use matel_m, only: init_matel_orb_XYZ_orb
       use m_ts_global_vars, only: TSrun
       use m_ts_options, only: N_elec, Elecs
       use ts_charge_m, only: ts_charge_print, TS_Q_INFO_FULL

@@ -101,11 +101,11 @@ subroutine amn( ispin, index_manifold )
                                                     !    trial projection
                                                     !    functions
   use m_matel_registry,   only: show_pool
-  use matel_mod,          only: new_matel           ! New MATEL implementation 
+  use matel_m,            only: matel               ! MATEL implementation 
                                                     !   with the global indices 
                                                     !   of the radial functions 
                                                     !   as inputs
-  use matel_mod,          only: init_matel_wannier  ! Table initializer
+  use matel_m,            only: init_matel_wannier  ! Table initializer
   use atmfuncs,           only: orb_gindex          ! Subroutine that gives
                                                     !   the global index of an
                                                     !   atomic orbital
@@ -659,7 +659,7 @@ OrbitalQueue:                                                        &
         globalindexorbital = orb_gindex( item%specie, item%specieindex )
         ! Compute the overlap between orbital with globalindexorbital
         ! And projector with globalindexproj
-        call new_matel( 'S', globalindexorbital, globalindexproj, r12, &
+        call matel( 'S', globalindexorbital, globalindexproj, r12, &
      &                    overlap, gradient )
 !!     For debugging
 !      write(6,'(a,4i5,4f12.5)')' ik, Node, globalindices, r12, overlap = ',  &

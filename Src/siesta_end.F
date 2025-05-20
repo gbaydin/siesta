@@ -80,7 +80,7 @@
       use m_cite,          only : announce_citations, reset_citations
       use siesta_version_info,    only : siesta_version_str
       use atomlist,        only : reset_atomlists
-      use matel_mod,       only : cleanup_matel_tables
+      use matel_m,         only : cleanup_matel_tables
       use m_matel_registry,only : cleanup_matel_registry
       use listsc_module,   only : LISTSC_RESET
       use m_ksvinit,       only : ksv_reset

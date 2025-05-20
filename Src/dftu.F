@@ -115,7 +115,7 @@ C
       use neighbour    , only : iana=>jan, r2ki=>r2ij, xki=>xij
       use neighbour    , only : mneighb
       use alloc,         only : re_alloc, de_alloc
-      use matel_mod,     only : new_matel
+      use matel_m,       only : matel
       use radial,        only : rad_func
       use atm_types,     only : nspecies
       use atm_types,     only : species_info    ! Derived type with all the info
@@ -418,7 +418,7 @@ C ......................
 !                 and a neighbour atomic orbital
                   do ko = 1, ndftuproj
                     kg  = dftu_gindex(ks,ko)
-                    call new_matel( 'S', kg, ig, xki(1:3,ina),
+                    call matel( 'S', kg, ig, xki(1:3,ina),
      &                   Ski(ko,nno), grSki(1:3,ko,nno))
                   enddo
 
@@ -632,7 +632,7 @@ C ......................
                     enddo
                     do ko = 1, ndftuproj
                       kg = dftu_gindex(ks,ko)
-                      call new_matel( 'S', kg, ig, xki(1:3,ina),
+                      call matel( 'S', kg, ig, xki(1:3,ina),
      &                     Ski(ko,nno), grSki(1:3,ko,nno))
 
                     enddo

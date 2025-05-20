@@ -75,8 +75,8 @@ C *********************************************************************
       use m_fermid,     only : stepf
       use files,        only : slabel, label_length
       use units,        only : pi, eV
-      use matel_mod,    only : init_matel_optical_P
-      use matel_mod,    only : init_matel_orb_XYZ_orb
+      use matel_m,      only : init_matel_optical_P
+      use matel_m,      only : init_matel_orb_XYZ_orb
 #ifdef MPI
       use mpi_siesta
 #endif

@@ -64,7 +64,7 @@ C
       use atmfuncs,      only : rcut, orb_gindex
       use neighbour,     only : jna=>jan, r2ij, xij, mneighb,
      &                          reset_neighbour_arrays 
-      use matel_mod,     only : new_matel
+      use matel_m,       only : matel
 
       use alloc,         only : re_alloc, de_alloc
 
@@ -148,7 +148,7 @@ C Is this orbital on this Node?
                 js = isa(ja)
                 jg = orb_gindex(js,joa)
                 if (rcut(is,ioa)+rcut(js,joa) .gt. rij) then
-                  call new_MATEL( 'T', ig, jg, xij(1:3,jn),
+                  call matel( 'T', ig, jg, xij(1:3,jn),
      .                      Tij, grTij )
 
                   Ti(jo) = Ti(jo) + Tij
