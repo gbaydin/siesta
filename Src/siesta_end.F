@@ -103,6 +103,9 @@
       use m_dminim  ,      only : reset_dminim_c
       use m_grdsam  ,      only : reset_grdsam
 
+      use QMMM_core     , only : QMMM_end
+      use QMMM_structure, only : mm_charges
+
       implicit none
 
       real(dp) :: R12(3), S12, DSDR(3)
@@ -198,6 +201,8 @@
           call CheSS_finalize()
       end if
 #endif
+      call mm_charges%clean( )
+      call QMMM_end( )
 
 !     Output memory use up to the end of the program
 !!      call printmemory( 6, 1 )

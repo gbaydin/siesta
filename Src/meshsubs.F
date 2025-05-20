@@ -21,6 +21,7 @@
       public :: PhiOnMesh     ! Orbital values on the mesh
       public :: setupExtMesh  ! Sets up extended mesh
       public :: distriPhiOnMesh  ! Sets up data distribution
+      public :: PcPotOnMesh ! Forces and energy for potential on grid.
       public :: meshsubs_reset ! Dallocates mesh arrays.
 
       private
@@ -1473,6 +1474,114 @@ C       It does nothing if we use synchronous communications.
 !--------------------------------------------------------------------------- END
       end subroutine distriPhiOnMesh
 
+      subroutine PcPotOnMesh( na, isa, ntpl, indxua, dvol,
+     .                        drho, rhoatm, vext, duext, fal )
+      ! Finds the energy and forces due to an external potential given by
+      ! partial charges.
+      ! Input :
+      !   integer na            : Number of atoms in supercell
+      !   integer isa(na)       : Species index of all atoms in supercell
+      !   integer ntpl          : Number of mesh Total Points in unit cell
+      !                         : (including subpoints) locally
+      !   integer indxua        : Index of equivalent atom in unit cell
+      !   real*8  dvol          : Mesh-cell volume
+      !   real    drho(ntpl)    : SCF density difference
+      !   real    rhoatm(ntpl)  : Harris electron density
+      !   real    vext(ntpl)    : External potential on grid
+      !
+      ! Output : (non-gradient call)
+      !   real*8  duext         : Energy
+      ! Output : (gradient call)
+      !   real*8  duext         : Energy
+      !   real*8  fal(3,:)      : Local copy of atomic forces
+      use precision, only : dp, grid_p
+      use atmfuncs , only : rcut, phiatm, psch
+      use atm_types, only : species
+      use radial   , only : rad_func
+      use mesh     , only : dxa, idop, indexp, ipa, mop, nsp, xdop, xdsp
+#ifdef MPI
+      use mpi_siesta
+#endif
+
+      implicit none
+      ! Passed arguments
+      integer,      intent(in)  :: na, isa(na), ntpl
+      integer,      intent(in)  :: indxua(*)
+      real(dp),     intent(in)  :: dvol
+      real(grid_p), intent(in)  :: drho(*), rhoatm(*), vext(*)
+      real(dp),  intent(inout)  :: fal(3,*)
+      real(dp),  intent(inout)  :: duext
+
+      ! Internal variables
+      real(grid_p), dimension(:), allocatable::  totchar
+      integer ip, ia, iua, is, iop, isp, icrd, ip0
+      real(grid_p) :: dx(3), dfa(3), r, grpsch(3), ra, pschloc
+      type(rad_func), pointer :: func
+#ifdef MPI
+      integer MPIerror
+      real(dp) eloc
+#endif
+
+      allocate( totchar(ntpl) )
+
+      ! Initialise partial charge array and forces to zero.
+      totchar(1:ntpl) = 0.0_grid_p
+      dfa = 0.0_dp
+
+      do ia = 1, na
+        ! If atomic sphere does not intersec my Box
+        if ( ipa(ia) == 0 ) cycle
+
+        iua = indxua(ia)
+        is = isa(ia)
+        func => species(is)%chlocal
+        ra = func%cutoff
+
+        ! Loop over mesh points inside rmax
+        do iop = 1,mop
+          ip0 = indexp( ipa(ia) + idop(iop) )
+
+          if ( ip0 > 0 ) then
+            ! Loop over sub-points
+            do isp = 1, nsp
+              dx(1:3) = xdop(1:3,iop) + xdsp(1:3,isp) - dxa(1:3,ia)
+              r = sqrt( dot_product(dx,dx) )
+
+              if ( r < ra ) then
+                ip = isp + nsp * (ip0 - 1)
+                call psch( is, dx, pschloc, grpsch )
+
+                totchar(ip) = totchar(ip) + pschloc
+
+                ! Forces calculation
+                do icrd = 1, 3
+                  dfa(icrd)     = dvol * Vext(ip) * grpsch(icrd)
+                  fal(icrd,iua) = fal(icrd,iua) + dfa(icrd)
+                enddo
+              endif
+            enddo
+          endif
+        enddo
+      enddo
+
+      ! Add electronic charge
+      totchar(1:ntpl) = totchar(1:ntpl) +
+     .                  drho(1:ntpl) + rhoatm(1:ntpl)
+
+      ! Energy
+      do ip = 1,ntpl
+        duext = duext + dvol * Vext(ip) * totchar(ip)
+      enddo
+
+#ifdef MPI
+      ! Global reduction of DUext
+      eloc = duext
+      call MPI_AllReduce( eloc, duext, 1, MPI_double_precision,
+     .                    MPI_Sum, MPI_Comm_World, MPIerror )
+#endif
+      deallocate( totchar )
+
+      end subroutine PcPotOnMesh
       subroutine meshsubs_reset()
         use alloc, only: de_alloc
         use mesh , only: dxa, iatfold

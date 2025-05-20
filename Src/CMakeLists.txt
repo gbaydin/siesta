@@ -424,6 +424,14 @@ set(libsiesta_sources
   proximity_check.F
   pspltm1.F
   pxf.F90
+  qmmm/qmmm_core.f90
+  qmmm/qmmm_ewald.f90
+  qmmm/qmmm_helpers.f90
+  qmmm/qmmm_interface.F90
+  qmmm/qmmm_mmforces.F90
+  qmmm/qmmm_mneighb.f90
+  qmmm/qmmm_pcpot.F90
+  qmmm/qmmm_structure.f90
   qsort.F
   radfft.f
   radial.f
