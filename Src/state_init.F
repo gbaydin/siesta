@@ -207,7 +207,7 @@
             if (cml_p) call cmlStartStep(mainXML, type='Geom. Optim',
      $           index=istp)
          endif
-         
+
 !        Print Z-matrix coordinates
          if (lUseZmatrix) then
             call write_Zmatrix()
@@ -230,7 +230,7 @@
       case (6)
           write(6,'(t25,a,i6)') 'Begin FC step = ',istep
           if (cml_p) call cmlStartStep(mainXML, type='FC', index=istep)
-          
+
           if (istep .eq. 0) then
             write(6,'(t25,a)') 'Undisplaced coordinates'
          else
@@ -240,11 +240,11 @@
             write(6,'(t26,a,i0,/,t26,a,i1,a,f10.6,a)') 'displace atom ',
      &           iadispl,'in direction ',ixdispl,' by', dx/Ang,' Ang'
          endif
-         
+
       case (8)
          write(6,'(t25,a,i6)') 'Begin Server step = ',istep
          if (cml_p) call cmlStartStep(mainXML, type='FS', index=istep)
-         
+
       case (9)
          if ( istep == 0 ) then
             write(6,'(t25,a,i7)')'Explicit coord. initialization'
@@ -252,13 +252,16 @@
             write(6,'(t25,a,i7)')'Explicit coord. step =',istep
          end if
          if (cml_p) call cmlStartStep(mainXML, type='ECS', index=istep)
-         
+
       case (10)
          write(6,'(t25,a,i7)')'LUA coord. step =',istep
          if (cml_p) call cmlStartStep(mainXML, type='LUA', index=istep)
-         
+
+      case (11)
+         write(6,'(t25,a,i7)')'QMMM coord. step =',istep
+         if (cml_p) call cmlStartStep(mainXML, type='QMMM', index=istep)
       end select
-      
+
       write(6,'(t22,a)') repeat('=',36)
 
       ! Figure out the shape of the system and initialize the periodic
@@ -281,26 +284,25 @@
      &      .true.
       end select
 
-      
 !     Print atomic coordinates
       call outcoor( ucell, xa, na_u, ' ', writec )
 
 !     Save structural information in crystallographic format
 !     (in file SystemLabel.STRUCT_OUT),
 !     canonical Zmatrix (if applicable), and CML record
-      
+
       call siesta_write_positions(moved=.false.)
-       
+
       endif ! IONode
 
       ! Write the XV file for single-point calculations, so that
       ! it is there at the end for those users who rely on it
-      call ioxv( 'write', ucell, vcell, na_u, isa, iza, xa, va, 
+      call ioxv( 'write', ucell, vcell, na_u, isa, iza, xa, va,
      &           foundxv)
       ! Write TDXV file for TDDFT restart.
       if(writetdwf .or. td_elec_dyn) then
       call iotdxv('write',ucell,vcell,na_u,isa,iza,xa,va,foundxv)
-      end if  
+      end if
 
 !     Actualize things if variable cell
 !     These checks are made to ensure that the k-points
@@ -317,7 +319,7 @@
 
       if ( cell_can_change .and. istep /= inicoor ) then
 
-!       Madelung correction for charged systems 
+!       Madelung correction for charged systems
         if (charnet .ne. 0.0_dp) then
           call madelung(ucell, shape, charnet, Emad)
         end if
@@ -334,12 +336,12 @@
             call kpoint_nullify( ts_kpoint_scf )
           end if
           call setup_ts_kpoint_scf( ucell, kpoint_scf )
-          
+
           call re_alloc( eo, 1, no_u, 1, spin%spinor, 1, kpoint_scf%N,
      &        'eo', 'state_init')
-          call re_alloc( qo, 1, no_u, 1, spin%spinor, 1, kpoint_scf%N, 
+          call re_alloc( qo, 1, no_u, 1, spin%spinor, 1, kpoint_scf%N,
      &        'qo', 'state_init' )
-          
+
         end if
       end if
 !     End variable cell actualization
@@ -348,17 +350,17 @@
       auxchanged = .false.
       if ( use_aux_cell ) then
 !       Determine the tightest auxiliary supercell using
-!       also the atomic positions 
+!       also the atomic positions
         call exact_sc_ag(negl,ucell,na_u,isa,xa,nsc)
-        
+
         mscell = 0.0_dp
         do i = 1, 3
           mscell(i,i) = nsc(i)
           if (nsc(i) /= nsc_old(i)) auxchanged = .true.
         end do
-        
+
       end if
-      
+
 !     Auxiliary supercell
 !     Do not move from here, as the coordinates might have changed
 !     even if not the unit cell
@@ -368,7 +370,7 @@
 #endif
 
 !     Print unit cell and compute cell volume
-!     Possible BUG: 
+!     Possible BUG:
 !     Note that this volume is later used in write_subs and the md output
 !     routines, even if the cell later changes.
       if (IOnode) call outcell(ucell)
@@ -412,7 +414,7 @@
 !         for CheSS
           chess_value = get_chess_parameter('chess_buffer_kernel')
           call hsparse( negl, scell, nsc, na_s, isa, xa, lasto,
-     &              lastkb, iphorb, iphKB, maxnh, 
+     &              lastkb, iphorb, iphKB, maxnh,
      &              set_xijo=.true., folding=folding1,
      $              diagonal_folding=diag_folding1,
      $              buffer=chess_value)
@@ -422,7 +424,7 @@
           allocate(numh_kernel(no_l_kernel))
           listh_kernel = listh
           numh_kernel = numh
-    
+
           chess_value = get_chess_parameter('chess_buffer_mult')
           call hsparse( negl, scell, nsc, na_s, isa, xa, lasto,
      &                  lastkb, iphorb, iphKB, maxnh,
@@ -495,9 +497,9 @@
       !
 #ifdef SIESTA__CHESS
       if (isolve == SOLVE_CHESS) then
-          call CheSS_init(node, nodes, maxnh, maxnh_kernel, maxnh_mult, 
-     &         no_u, no_l, no_l_kernel, no_l_mult, BlockSize, 
-     &         spin%spinor, qtots, listh, listh_kernel, listh_mult, 
+          call CheSS_init(node, nodes, maxnh, maxnh_kernel, maxnh_mult,
+     &         no_u, no_l, no_l_kernel, no_l_mult, BlockSize,
+     &         spin%spinor, qtots, listh, listh_kernel, listh_mult,
      &         numh, numh_kernel, numh_mult)
           deallocate(listh_kernel)
           deallocate(numh_kernel)
@@ -507,12 +509,12 @@
 #endif /* CHESS */
       !
       ! If using domain decomposition, redistribute orbitals
-      ! for this geometry, based on the hsparse info. 
+      ! for this geometry, based on the hsparse info.
       ! The first time round, the initial distribution is a
       ! simple block one (given by preSetOrbitLimits).
       !
       ! Any DM, etc, read from file will be redistributed according
-      ! to the new pattern. 
+      ! to the new pattern.
       ! Inherited DMs from a previous geometry cannot be used if the
       ! orbital distribution changes. For now, we avoid changing the
       ! distribution (the variable use_dd_perm is .true. if domain
@@ -536,7 +538,7 @@
       call newSparsity(sparse_pattern,no_l,no_u,maxnh,
      &     numh,listhptr,listh, name = oname)
       deallocate(numh,listhptr,listh)
-      call attach(sparse_pattern, 
+      call attach(sparse_pattern,
      &     n_col = numh, list_ptr = listhptr, list_col = listh )
 
       ! In case the user requests to create the connectivity graph
@@ -548,7 +550,7 @@
          if ( IONode ) then
             if ( write_GRAPHVIZ /= 2 )
      &           call sp2graphviz(trim(slabel)//'.ORB.gv', g_Sp)
-            ! Convert to atomic 
+            ! Convert to atomic
             if ( write_GRAPHVIZ /= 1 ) then
                call SpOrb_to_SpAtom(single_dist,g_Sp,na_u,lasto,g_Sp)
                call sp2graphviz(trim(slabel)//'.ATOM.gv', g_Sp)
@@ -557,7 +559,7 @@
          call delete(g_Sp)
       end if
 
-             
+
       ! Copy over xijo array (we can first do it here... :( )
       call newdData2D(tmp_2D,xijo,'xijo')
       deallocate(xijo)
@@ -577,18 +579,18 @@
          call re_alloc(isc_off,1,3,1,1)
          isc_off(:,:) = 0
       else
-         call xij_offset(ucell,nsc, na_u,xa,lasto, 
+         call xij_offset(ucell,nsc, na_u,xa,lasto,
      &        xij_2D, isc_off, Bcast=.true.)
       end if
 
-      
+
       ! When the user requests to only do an analyzation, we can call
       ! appropriate routines and quit
       if ( TS_Analyze ) then
 
          ! Force the creation of the full sparsity pattern
-         call ts_sparse_init(slabel,IsVolt, N_Elec, Elecs, 
-     &        ucell, nsc, na_u, xa, lasto, block_dist, sparse_pattern, 
+         call ts_sparse_init(slabel,IsVolt, N_Elec, Elecs,
+     &        ucell, nsc, na_u, xa, lasto, block_dist, sparse_pattern,
      &        .not. use_aux_cell, isc_off)
 
          ! create the tri-diagonal matrix
@@ -601,7 +603,7 @@
 
          ! Bye also waits for all processors
          call bye('transiesta analyzation performed')
-         
+
       end if
 
 
@@ -640,7 +642,7 @@
          write(oname,"(a,i0)") "H_dftu at geom step ", istep
            call newdSpData2D(sparse_pattern,spin%spinor,
      &        block_dist,H_dftu_2D,name=oname)
-         
+
            ! Initialize to 0, LDA+U may re-calculate
            !   this matrix sporadically doing the SCF.
            ! Hence initialization MUST be performed upon
@@ -658,8 +660,8 @@
            call newzSpData2D(sparse_pattern,4,
      &        block_dist,H_dftu_so_2D,name=oname)
            call init_val(H_dftu_so_2D)
-         else 
-           call die('LDA+U and on-site spin orbit not implemented')  
+         else
+           call die('LDA+U and on-site spin orbit not implemented')
          end if
       end if
 
@@ -667,13 +669,13 @@
          write(oname,"(a,i0)") "H_chempotwann at geom step ", istep
          call newdSpData2D(sparse_pattern,spin%spinor,
      &        block_dist,H_chempotwann_2D,name=oname)
-         ! Initialize to 0, but this matrix might be  
+         ! Initialize to 0, but this matrix might be
          !   sporadically recalculated during the SCF.
          ! Hence initialization MUST be performed upon
          ! re-allocation.
          call init_val(H_chempotwann_2D)
-      endif 
-      
+      endif
+
       if ( spin%SO_onsite ) then
         write(oname,"(a,i0)") "H_so (onsite) at geom step ", istep
         call newdSpData2D(sparse_pattern,spin%H - 2,
@@ -716,13 +718,13 @@
       ! Prepare MATEL
       call init_matel_main_tables( )
 
-!     Find overlap matrix 
+!     Find overlap matrix
       if ( fdf_get('Save.Overlap.Gradient', .false.) ) then
         write(oname,"(a,i0)") "gradS at geom step ", istep
         call newdSpData2D(sparse_pattern,3,block_dist,gradS_2D,
      &      name=oname, sparsity_dim=2)
         gradS => val(gradS_2D)
-        
+
         call overlap( na_u, na_s, no_s, scell, xa, indxua, rmaxo, maxnh,
      &      lasto, iphorb, isa, numh, listhptr, listh, S, gradS )
       else
@@ -765,7 +767,7 @@
       ! Clean-up (regardless of specified
       call delete(gradS_2D)
 
-!     
+!
 !     Here we could also read a Hamiltonian, either to proceed to
 !     the analysis section (with nscf=0) or to start a mix-H scf cycle.
 !
@@ -810,7 +812,7 @@
 #ifdef SIESTA__FLOOK
       call dict_repopulate_sparse_matrices()
 #endif
-      
+
 !     Write out the ORB_INDX file (if requested)
       if ( save_ORB_INDX ) then
         if ( IOnode .and. istep == inicoor ) then
@@ -823,16 +825,16 @@
          fname = trim(slabel) // ".onlyS"
          ! We include H as S, well-knowing that we only write one of
          ! them, there is no need to allocate space for no reason!
-         call ts_write_tshs(fname, 
+         call ts_write_tshs(fname,
      &        .true., .not. use_aux_cell, ts_Gamma_file,
      &        ucell, nsc, isc_off, na_u, no_s, spin%H,
      &        ts_kscell_file, ts_kdispl_file,
-     &        xa, lasto, 
-     &        H_2D, S_1D, indxuo, 
+     &        xa, lasto,
+     &        H_2D, S_1D, indxuo,
      &        dummyEf, dummyQtot, Temp,0,0)
          call timer( 'state_init', 2 )
          return
-      endif 
+      endif
 
 #ifdef CDF
       if (writedm_cdf) then
@@ -871,7 +873,7 @@
       subroutine check_cohp()
       use siesta_options, only: write_coop
       use sys,            only: message
-      
+
       if (write_coop) then
          call message("WARNING","There are multiply-connected "//
      $                          "orbitals.")
