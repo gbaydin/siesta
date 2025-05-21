@@ -407,11 +407,11 @@ contains
     ! Local variables
     type(allocDefaults) :: oldDefaults
     integer :: algo
-#ifdef MPI
 
     ! Scale when transforming to generalized eigenvalue problem
     real(dp) :: scale
 
+#ifdef MPI
     ! Expert and MRRR drivers
     integer :: nz, mclustr
     integer,  pointer :: iclustr(:) => null()
@@ -1401,10 +1401,9 @@ contains
     ! Local variables
     type(allocDefaults) :: oldDefaults
     integer :: algo
-#ifdef MPI
-
     ! Scale when transforming to generalized eigenvalue problem
     real(dp) :: scale
+#ifdef MPI
 
     ! Expert and MRRR drivers
     integer :: nz, mclustr

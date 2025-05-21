@@ -35,10 +35,6 @@ program protoNEB
   character(len=20):: numName, nodeString
   character(len=12):: myLabel
 
-! Open output file
-  close(unit=6)
-  open(unit=6, file='protoNEB.out')
-
 ! Set internal parameters
   pi = acos(-1._dp)
   thetaMin = pi/3           ! min. angle between NH bonds and symmetry axis
@@ -62,7 +58,7 @@ program protoNEB
     cell(ix,ix) = cellSize
   enddo
 
-! Initialize MPI and set siesta communicators
+! Initialize MPI 
 #ifdef MPI
   call MPI_Init( MPIerror )
   call MPI_Comm_Rank( MPI_Comm_World, myNode, MPIerror )
@@ -71,13 +67,13 @@ program protoNEB
     stop 'protoNEB ERROR: #Cores must be a multiple of #Geometries'
   nSiestaNodes = nNodes/np
   myPoint = myNode/nSiestaNodes+1
-  call MPI_Comm_Split( MPI_Comm_World, myPoint, 0, mySiestaComm, MPIerror )
-  call MPI_Comm_Rank( mySiestaComm, mySiestaNode, MPIerror )
 #else
   stop 'protoNEB ERROR: this version must run with MPI'
 #endif
 
 ! Set siesta system labels
+! This can be used to define appriate sub-communicators
+
   do ip = 1,np
     ! Find name of this node's number, and its name length
     write(numName,*) myPoint
@@ -94,9 +90,21 @@ program protoNEB
     
 ! Start siesta processes and set the physical units
   if (myNode==0) write(6,*) 'protoNEB: calling siesta_launch'
-  call siesta_launch( myLabel, comm_int=mySiestaComm )
-  ! alternatively, to let siesta create its communicators:
-  ! call siesta_launch( myLabel, nSiestaNodes ) 
+  !
+  ! We could create our own communicators
+  ! Note that we have already set different labels for different
+  ! groups, so that we do not need to use a 'comm_id' argument.
+  !
+  ! call MPI_Comm_Split( MPI_Comm_World, myPoint, 0, mySiestaComm, MPIerror )
+  ! call MPI_Comm_Rank( mySiestaComm, mySiestaNode, MPIerror )
+  ! call siesta_launch( myLabel, comm_int=mySiestaComm )
+  !
+  ! Alternatively, to let siesta create its communicators:
+  ! call siesta_launch( myLabel, nSiestaNodes )
+  !
+  ! Alternatively, let the library create communicators based on labels
+  call siesta_launch( myLabel )
+  !
   call siesta_units( 'Ang', 'eV' )
 
 ! Find energy and forces with my geometry
@@ -129,11 +137,10 @@ program protoNEB
 ! Stop siesta processes
   call siesta_quit( myLabel )
 
-! Finalize MPI and close output file
+! Finalize MPI
 #ifdef MPI
   call MPI_Finalize( MPIerror )
 #endif
-  close(unit=6)
 
 end program protoNEB
 

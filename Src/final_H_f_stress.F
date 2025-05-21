@@ -70,14 +70,16 @@
       use m_ncdf_siesta
 #endif
 #endif
-      use siesta_options, only : idyn, ia1, write_tshs_history
+      use siesta_options, only : idyn, ia1
+      use siesta_options, only : write_hs_history, write_tshs_history
       use sparse_matrices, only: H_2D, S_1D, xij_2D
       use files,        only : label_length
       use kpoint_scf_m, only: kpoint_scf
       use ts_kpoint_scf_m, only: ts_kpoint_scf
       use m_ts_global_vars, only : TSrun
       use m_ts_options, only : TS_HS_save
-      use ts_io_hs_m, only : ts_write_TSHS,fname_TSHS, FC_index
+      use io_ext_m, only : io_ext_md, io_ext_fc, io_fc_indices
+      use ts_io_hs_m, only : ts_write_TSHS
 #ifdef SIESTA__DFTD3
       use grimme_dispersion_m, only : dftd3_energy_forces
 #endif
@@ -122,9 +124,11 @@
       real(dp)              :: buffer1
       integer               :: MPIerror
 #endif
-      character(len=label_length+13) :: fname
-      integer :: io_istep, io_ia1
+      ! Just make the filename long enough!
+      character(len=label_length+56) :: fname
+      integer :: fc_istep, fc_ia
       logical :: not_using_auxcell, dummy_logical
+      logical :: lwrite_hsx, lwrite_tshs, lwrite_hs
 #ifdef CDF
 #ifdef NCDF_4
       type(dictionary_t) :: dic_save
@@ -362,22 +366,53 @@
       endif
 
 ! Save Hamiltonian and overlap matrices ............................
+
 ! Only in HSX format now.  Use Util/HSX/hsx2hs to generate an HS file
+      lwrite_hsx = savehs .or. write_coop .or. write_hs_history
+      lwrite_tshs = write_tshs_history .or. TS_HS_save
+      ! Whether *any* HS file should be written.
+      lwrite_hs = lwrite_hs .or. lwrite_tshs
+
+#ifdef CDF
+#ifdef NCDF_4
+      if ( write_cdf ) then
+        if ( idyn == 6 ) then
+          call cdf_save_fc(trim(slabel)//'.nc', istep)
+          if ( istep == 0 ) then
+            dic_save = ('fa'.kv.1)//('stress'.kv.1)//('Ef'.kv.1)
+            dic_save = dic_save//('NEGF_Vha'.kv.1)
+            if ( lwrite_hs ) dic_save = dic_save//('H'.kv.1)
+            call cdf_save_state(trim(slabel)//'.nc',dic_save)
+            call delete(dic_save)
+          end if
+        else if ( idyn /=0 .or. nmove /= 0 ) then
+          !call cdf_save_md(trim(slabel)//'.nc')
+        else
+          dic_save = ('fa'.kv.1)//('stress'.kv.1)//('Ef'.kv.1)
+          dic_save = dic_save//('NEGF_Vha'.kv.1)
+          if ( lwrite_hs ) dic_save = dic_save//('H'.kv.1)
+          call cdf_save_state(trim(slabel)//'.nc',dic_save)
+          call delete(dic_save)
+        end if
+      end if
+#endif
+#endif
+
+      if ( lwrite_hs .and. fixspin ) then
+! For fixed spin calculations we shift the Hamiltonian according
+! to the first spin such that we have a "common" E_F, after writing
+! we shift back again.
+         H_tmp => val(H_2D)
+         S_tmp => val(S_1D)
+         call daxpy(size(S_tmp),Efs(1)-Efs(2),S_tmp(1),1,H_tmp(1,2),1)
+         Ef = Efs(1)
+      end if
 !
 ! Note that we save the Hamiltonian coming out of the scf cycle,
 ! not the one computed (from DM_out) in this routine.
 ! This call could be moved to a more appropriate place
 !
-      if ( savehs .or. write_coop ) then
-        if ( fixspin ) then
-! For fixed spin calculations we shift the Hamiltonian according
-! to the first spin such that we have a "common" E_F, after writing
-! we shift back again.
-          H_tmp => val(H_2D)
-          S_tmp => val(S_1D)
-          call daxpy(size(S_tmp),Efs(1)-Efs(2),S_tmp(1),1,H_tmp(1,2),1)
-          Ef = Efs(1)
-        end if
+      if ( lwrite_hsx ) then
         block
            type(kpoint_t), pointer :: kpt
            character(len=8) :: ext
@@ -388,62 +423,32 @@
               ext = "HSX"
               kpt => kpoint_scf
            end if
+
+           if ( write_hs_history ) then
+              call io_ext_md(ext, istep, fname)
+           else
+              fname = trim(ext)
+              if ( idyn == 6 ) then
+                 call io_ext_fc(ext, istep, ia1, fname)
+              end if
+           end if
+
            call write_hsx(H_2D, S_1D, Ef, Qtot, Temp, kpt,
-     &          extension=ext)
+     &          extension=fname)
         end block
-        if ( fixspin ) then
-          ! revert
-          call daxpy(size(S_tmp),Efs(2)-Efs(1),S_tmp(1),1,H_tmp(1,2),1)
-         end if
       endif
-#ifdef CDF
-#ifdef NCDF_4
-      if ( write_cdf ) then
-        if ( idyn == 6 ) then
-          call cdf_save_fc(trim(slabel)//'.nc', istep)
-          if ( istep == 0 ) then
-            dic_save = ('fa'.kv.1)//('stress'.kv.1)//('Ef'.kv.1)
-            dic_save = dic_save//('NEGF_Vha'.kv.1)
-            if ( savehs .or. TS_HS_save )
-     &          dic_save = dic_save//('H'.kv.1)
-            call cdf_save_state(trim(slabel)//'.nc',dic_save)
-            call delete(dic_save)
-          end if
-        else if ( idyn /=0 .or. nmove /= 0 ) then
-          !call cdf_save_md(trim(slabel)//'.nc')
-        else
-          dic_save = ('fa'.kv.1)//('stress'.kv.1)//('Ef'.kv.1)
-          dic_save = dic_save//('NEGF_Vha'.kv.1)
-          if ( savehs .or. TS_HS_save ) dic_save = dic_save //('H'.kv.1)
-          call cdf_save_state(trim(slabel)//'.nc',dic_save)
-          call delete(dic_save)
-        end if
-      end if
-#endif
-#endif
 
-      if ( fixspin .and. (write_tshs_history .or. TS_HS_save) ) then
-        ! For fixed spin calculations we shift the Hamiltonian according
-        ! to the first spin such that we have a "common" E_F, after writing
-        ! we shift back again.
-        H_tmp => val(H_2D)
-        S_tmp => val(S_1D)
-        call daxpy(size(S_tmp),Efs(1)-Efs(2),S_tmp(1),1,H_tmp(1,2),1)
-        Ef = Efs(1)
-      end if
-
+      ! Initialize output variables for a *single* write call
+      fc_istep = 0
+      fc_ia = 0
       if ( write_tshs_history ) then
          ! This is "pure" MD and we only write consecutive numbers
          ! Together with this you cannot also save FC
-         fname = fname_TSHS(slabel, istep = istep )
-         call ts_write_tshs(fname, .false., not_using_auxcell,
-     &        ts_kpoint_scf%is_gamma(),
-     &        ucell, nsc, isc_off, na_u, no_s, spin%H,
-     &        ts_kpoint_scf%k_cell, ts_kpoint_scf%k_displ,
-     &        xa, lasto,
-     &        H_2D, S_1D, indxuo,
-     &        Ef, Qtot, Temp, istep, 0)
-      else if ( TS_HS_save ) then
+         call io_ext_md("TSHS", istep, fname)
+         fname = trim(slabel) // "." // trim(fname)
+         fc_istep = istep ! ia is still 0
+      else if ( lwrite_tshs ) then
+         fname = trim(slabel) // ".TSHS"
          if ( idyn == 6 ) then
             ! Correct the FC indices such that
             ! the TSHS format contains, atom displaced, index of
@@ -454,28 +459,24 @@
             !  4 = +y
             !  5 = -z
             !  6 = +z
-            call FC_index(istep,ia1,io_istep,io_ia1)
-            fname = fname_TSHS(slabel,istep = io_istep, ia1 = io_ia1)
-            call ts_write_tshs(fname, .false.,
-     &           not_using_auxcell, ts_kpoint_scf%is_gamma(),
-     &           ucell, nsc, isc_off, na_u, no_s, spin%H,
-     &           ts_kpoint_scf%k_cell, ts_kpoint_scf%k_displ,
-     &           xa, lasto,
-     &           H_2D, S_1D, indxuo,
-     &           Ef, Qtot, Temp, io_istep, io_ia1)
-         else
-            fname = fname_TSHS(slabel)
-            call ts_write_tshs(fname, .false.,
-     &           not_using_auxcell, ts_kpoint_scf%is_gamma(),
-     &           ucell, nsc, isc_off, na_u, no_s, spin%H,
-     &           ts_kpoint_scf%k_cell, ts_kpoint_scf%k_displ,
-     &           xa, lasto,
-     &           H_2D, S_1D, indxuo,
-     &           Ef, Qtot, Temp, 0, 0)
+            ! The TSHS fileformat stores the displaced atom + the
+            ! step of the displacement.
+            call io_fc_indices(istep, ia1, fc_ia, fc_istep)
+            call io_ext_fc("TSHS", istep, ia1, fname)
+            fname = trim(slabel) // "." // trim(fname)
          end if
       endif
+      if ( lwrite_tshs ) then
+         call ts_write_tshs(fname, .false.,
+     &        not_using_auxcell, ts_kpoint_scf%is_gamma(),
+     &        ucell, nsc, isc_off, na_u, no_s, spin%H,
+     &        ts_kpoint_scf%k_cell, ts_kpoint_scf%k_displ,
+     &        xa, lasto,
+     &        H_2D, S_1D, indxuo,
+     &        Ef, Qtot, Temp, fc_istep, fc_ia)
+      end if
 
-      if ( fixspin .and. (write_tshs_history .or. TS_HS_save) ) then
+      if ( lwrite_hs .and. fixspin ) then
         ! Shift back
         call daxpy(size(S_tmp),Efs(2)-Efs(1),S_tmp(1),1,H_tmp(1,2),1)
       end if

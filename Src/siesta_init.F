@@ -13,7 +13,7 @@
 
       CONTAINS
 
-      subroutine siesta_init()
+      subroutine siesta_init( skip_cmdargs )
       use kpoint_scf_m,       only: setup_kpoint_scf, kpoint_scf
       use kpoint_scf_m,       only: gamma_scf
       use kpoint_pdos_m,      only: gamma_pdos
@@ -105,14 +105,18 @@
 
       use reinit_m, only: reinit, parse_command_line
       use runinfo_m, only: runinfo
+      use QMMM_core     , only: QMMM_initialize, doing_QMMM
+      use QMMM_interface, only: QMMM_get_QM_coords
+      use QMMM_structure, only: mm_charges
       use siesta_version_info, only: siesta_print_version
 
       implicit none
+      logical, intent(in), optional :: skip_cmdargs
 
 #ifdef MPI
       logical :: initialized
       integer :: MPIerror  ! Return error code in MPI routines
-      integer :: MPI_compare_result 
+      integer :: MPI_compare_result
 #endif
       real(dp):: veclen       ! Length of a unit-cell vector
       integer :: i, is, ispin, n_dm_items
@@ -123,6 +127,10 @@
       integer :: nstates_spin(2)  ! dummy intermediate variable
       MPI_GROUP_TYPE :: World_Group
       integer :: npSIESTA
+      external :: read_options
+      external :: reset_messages_file
+      external :: automatic_cell
+      real(dp), external :: volcel
 
       integer :: nf, nXCfunc
       integer, parameter :: MaxFunc = 10
@@ -131,8 +139,7 @@
       real(dp) :: XCweightX(MaxFunc)
       real(dp) :: XCweightC(MaxFunc)
       character(len=2) :: idx_string
-
-      external :: read_options
+      logical :: skip
 
 !----------------------------------------------------------------------BEGIN
 ! Initialise MPI unless siesta is running as a subroutine
@@ -140,6 +147,11 @@
 
 #ifdef MPI
 C     Initialise MPI and set processor number
+
+      skip = .false.
+      if (present(skip_cmdargs)) then
+         skip=skip_cmdargs
+      endif
 
       call MPI_Initialized( initialized, MPIerror )
       if (.not.initialized) then
@@ -164,7 +176,9 @@ C     Initialise MPI and set processor number
 
       ! As soon as each node knows its rank,
       ! deal with info command options
-      call parse_command_line(info=.true.)
+      if (.not. skip) then
+         call parse_command_line(info=.true.)
+      endif
 
 #ifdef MPI
       call MPI_Comm_Size( MPI_Comm_World, Nodes, MPIerror )
@@ -185,11 +199,12 @@ C     Initialise MPI and set processor number
          close(unit=1)
       endif
 
-      ! Initialize the output file
-      ! This will close and open unit=6 in case a command-line
-      ! option is specified
-      call init_output(Node == 0)
-
+      if (.not. skip) then
+         ! Initialize the output file
+         ! This will close and open unit=6 in case a command-line
+         ! option is specified
+         call init_output(Node == 0)
+      endif
 #ifdef DEBUG_XC
 ! Set output file unit for debug info
       call setDebugOutputUnit()
@@ -209,15 +224,15 @@ C     Initialise MPI and set processor number
          call timestamp('Start of run')
       end if
 
-      ! Initialise input
-      call reinit( sname )
+! Initialise input
+      call reinit( sname, skip )
 
 #ifdef MPI
-      
+
 #ifdef SIESTA__PEXSI
       ! Optionally, restrict the number of processors that SIESTA uses, out
       ! of the total pool (but only for PEXSI, not yet for other solvers)
-      
+
       npSIESTA  = fdf_get("MPI.Nprocs.SIESTA",Nodes)
       call MPI_Comm_Group(MPI_Comm_World, World_Group, MPIerror)
       call MPI_Group_incl(World_Group, npSIESTA,
@@ -372,7 +387,7 @@ C     Initialise MPI and set processor number
 !     Initialise force field component
       call inittwobody( )
 
-      
+
 !     Initialize pseudopotentials and atomic orbitals
       if (IOnode) call initatom( ns )
       call broadcast( ns )
@@ -682,7 +697,7 @@ C     Initialise MPI and set processor number
         fincoor = (ia2-ia1+1)*3*2
       else if (idyn .eq. 7) then
         call die( "'PHONON' support is deprecated" )
-      else if (idyn .eq. 8) then
+      else if ( (idyn == 8) .or. (idyn == 11) ) then
         inicoor = 0
         fincoor = huge(1)
 #ifdef NCDF_4
@@ -720,6 +735,18 @@ C     Initialise MPI and set processor number
       istp = 0
 
       call ts_init(spin%Grid,ucell,na_u,xa,lasto,no_u,inicoor,fincoor)
+
+      ! Initialize QMMM module.
+      call QMMM_initialize( idyn == 11 )
+      if ( idyn == 11 ) then
+        ! If we are using an external driver, we need to reset
+        ! coordinates.
+        call QMMM_get_QM_coords( na_u, xa, ucell )
+        if ( volcel(ucell) < 1.0e-8_dp )
+     &     call automatic_cell( ucell, scell, na_u, xa, isa, charnet )
+      endif
+      ! Updates partial charge distribution for QM/MM (if needed)
+      if ( doing_QMMM() ) call mm_charges%update( na_u, xa, ucell )
 
 #ifdef SIESTA__FLOOK
 

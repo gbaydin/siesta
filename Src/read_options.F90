@@ -1324,6 +1324,8 @@ subroutine read_options( na, ns, nspin )
    else if (leqi(dyntyp,'lua')) then
       idyn = 10
 #endif
+  else if ( leqi(dyntyp,'qmmm') ) then
+     idyn = 11
   else
      call die('Invalid Option selected - value of MD.TypeOfRun not recognised')
   endif
@@ -1852,8 +1854,10 @@ subroutine read_options( na, ns, nspin )
   ! Write the history
   write_tshs_history = fdf_get('Write.TSHS.History', .false.)
   if ( IONode.and.write_tshs_history ) &
-       write(*,2) 'redata: Saves TSHS files in MD simulation'
-  !write_hs_history = fdf_get('Write.HS.History', .false.)
+       write(*,2) 'redata: Saves TSHS files in MD/FC simulation'
+  write_hs_history = fdf_get('Write.HS.History', .false.)
+  if ( IONode.and.write_hs_history ) &
+       write(*,2) 'redata: Saves HS files in MD/FC simulation'
 
   if (read_charge_cdf .or. read_deformation_charge_cdf) then
      mix_scf_first = .false.
