@@ -5,6 +5,7 @@ set(sources
   centerall.F90
   elecfield.F90
   coulomb.F90
+  dummy_fft.f90
   functions.F90
   graphite.f90
   harmonic_restraints.f90
