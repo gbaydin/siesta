@@ -105,7 +105,8 @@ list(APPEND ELSI_EXTERNAL_TARGETS SCALAPACK::SCALAPACK LAPACK::LAPACK)
 # 2020 and 2021 are the only supported versions in ELSI as of now
 # Actually, 2020 is recommended
 if(ELSI_WITH_ELPA2021)
-  set(USE_ELPA_2021 ON)
+  message(WARNING "ELPA_2021 is not recommended. Falling back to 2020")
+  ###  set(USE_ELPA_2021 ON)
 endif()
 
 
@@ -138,6 +139,7 @@ if(ELSI_WITH_EXTERNAL_ELPA)
     set(ELSI_HAS_EXTERNAL_ELPA ON)
   else()
     set(ELSI_HAS_EXTERNAL_ELPA OFF)
+    set(ELPA_API_VERSION "20200000")
   endif()
 endif()
 
@@ -226,7 +228,7 @@ FetchContent_Declare(
   elsi
   GIT_REPOSITORY https://gitlab.com/siesta-project/ecosystem/elsi_interface.git
   # Keep this in sync with submodule commit reference
-  GIT_TAG   7af48a72e7a6717359147e718cd8bc118bb344e9
+  GIT_TAG 7b2202fa85520a72169b50ce275ae94e695f0694
   ## GIT_TAG  siesta-adaptations
   ## For later -- OVERRIDE_FIND_PACKAGE
   )

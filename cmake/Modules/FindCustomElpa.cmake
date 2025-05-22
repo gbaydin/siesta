@@ -76,11 +76,132 @@ message(STATUS "ELPA Fortran search path to be used: ${ELPA_Fortran_INCLUDE_DIRS
 
 message(CHECK_PASS "found")
 
+# Extract ELPA configuration information from installed .h files ----------
+#
+# Create build directory for version checker
+set(VERSION_CHECK_DIR "${PROJECT_BINARY_DIR}/elpa_version_check_build")
+file(MAKE_DIRECTORY ${VERSION_CHECK_DIR})
+
+# Write the C source file
+file(WRITE "${VERSION_CHECK_DIR}/elpa_config_check.c" [=[
+#include <stdio.h>
+#include <elpa/elpa_version.h>
+#include <elpa/elpa_configured_options.h>
+#include <elpa/elpa_constants.h>
+
+int main() {
+    printf("API_VERSION=%d\n", ELPA_API_VERSION);
+    
+    printf("NVIDIA_GPU=%d\n", ELPA_WITH_NVIDIA_GPU_VERSION);
+    printf("AMD_GPU=%d\n", ELPA_WITH_AMD_GPU_VERSION);
+    printf("SYCL_GPU=%d\n", ELPA_WITH_SYCL_GPU_VERSION);
+    
+    printf("AVAILABLE_REAL_KERNELS=");
+    #define X(name, val, available, ...) if (available) printf("%s;", #name);
+    ELPA_FOR_ALL_2STAGE_REAL_KERNELS(X)
+    printf("\n");
+    
+    printf("AVAILABLE_COMPLEX_KERNELS=");
+    ELPA_FOR_ALL_2STAGE_COMPLEX_KERNELS(X)
+    printf("\n");
+    
+    return 0;
+}
+]=])
+
+# Create CMakeLists.txt for the subproject in which we discover ELPA features
+
+file(WRITE "${VERSION_CHECK_DIR}/CMakeLists.txt" [=[
+cmake_minimum_required(VERSION 3.20)
+project(elpa_config_check C)
+add_executable(elpa_config_check elpa_config_check.c)
+target_include_directories(elpa_config_check PRIVATE ${ELPA_INCLUDE_DIRS})
+]=])
+
+# Configure and build the version checker
+execute_process(
+    COMMAND ${CMAKE_COMMAND} -G "${CMAKE_GENERATOR}"
+        -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
+        -DELPA_INCLUDE_DIRS=${ELPA_INCLUDE_DIRS}
+        ${VERSION_CHECK_DIR}
+    WORKING_DIRECTORY ${VERSION_CHECK_DIR}
+    RESULT_VARIABLE CONFIG_RESULT
+    OUTPUT_QUIET
+    ERROR_VARIABLE CONFIG_ERROR
+)
+
+if(NOT CONFIG_RESULT EQUAL 0)
+    message(WARNING "Failed to configure ELPA config check build: ${CONFIG_ERROR}")
+    return()
+endif()
+
+execute_process(
+    COMMAND ${CMAKE_COMMAND} --build .
+    WORKING_DIRECTORY ${VERSION_CHECK_DIR}
+    RESULT_VARIABLE BUILD_RESULT
+    OUTPUT_QUIET
+    ERROR_VARIABLE BUILD_ERROR
+)
+
+if(NOT BUILD_RESULT EQUAL 0)
+    message(WARNING "Failed to build ELPA config check program: ${BUILD_ERROR}")
+    return()
+endif()
+
+# Run the config check program
+execute_process(
+    COMMAND ${VERSION_CHECK_DIR}/elpa_config_check${CMAKE_EXECUTABLE_SUFFIX}
+    WORKING_DIRECTORY ${VERSION_CHECK_DIR}
+    RESULT_VARIABLE RUN_RESULT
+    OUTPUT_VARIABLE CONFIG_OUTPUT
+    ERROR_QUIET
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+
+if(RUN_RESULT EQUAL 0)
+    # Process each line of output
+    # First replace semicolons with a rare character (§)
+    string(REPLACE ";" "§" TEMP_OUTPUT "${CONFIG_OUTPUT}")
+    # Then convert newlines to semicolons for CMake list
+    string(REGEX REPLACE "\n" ";" CONFIG_LINES "${TEMP_OUTPUT}")
+    
+    foreach(line ${CONFIG_LINES})
+        if(line MATCHES "^([^=]+)=(.+)$")
+            set(KEY ${CMAKE_MATCH_1})
+            # Convert § back to ; for the value
+            string(REPLACE "§" ";" VALUE "${CMAKE_MATCH_2}")
+            set(ELPA_${KEY} "${VALUE}" CACHE STRING "ELPA ${KEY}" FORCE)
+            
+            if(KEY MATCHES "AVAILABLE.*KERNELS")
+                message(STATUS "ELPA ${KEY} kernels:")
+                foreach(kernel IN LISTS ELPA_${KEY})
+                    message(STATUS "  ${kernel}")
+                endforeach()
+            else()
+                message(STATUS "ELPA ${KEY} = ${VALUE}")
+            endif()
+        endif()
+    endforeach()
+else()
+    message(WARNING "Failed to run ELPA config check program")
+endif()
+  
 # Manually adding the library
 add_library(Elpa::elpa INTERFACE IMPORTED)
 target_link_libraries(Elpa::elpa INTERFACE ${ELPA_LINK_LIBRARIES})
-target_include_directories(Elpa::elpa INTERFACE ${ELPA_Fortran_INCLUDE_DIRS})
+# Add also the "C" include directory in case we want to interrogate
+# from Fortran the configuration contained in the .h files there
+target_include_directories(Elpa::elpa INTERFACE ${ELPA_Fortran_INCLUDE_DIRS}
+                                                ${ELPA_INCLUDE_DIRS} )
 
+#
+# At this point, we have the ELPA API version in ELPA_API_VERSION
+# and could extract kernel information and other pieces of configuration
+# information.
+#
+# For now, keep the GPU string and kernel extraction based on the execution of the
+# elpa2_print_kernels program (to be deprecated).
+#
 #
 # Check ELPA options, GPU kernel names, etc
 #
