@@ -106,7 +106,7 @@ write(6,'(a)') 'Lua support'
 write(6,'(a)') 'Native PEXSI support'
 #endif
 #ifdef SIESTA__ELPA
-write(6,'(a)') 'Native ELPA support'
+
 #ifdef ELPA_HAS_GPU_SUPPORT
    write(6,'(a,a)') " --- ELPA GPU support: ", trim("@ELPA_GPU_STRING@")
 #endif
@@ -115,12 +115,15 @@ write(6,'(a)') 'Native ELPA support'
 write(6,'(a)') 'ELSI support. Solvers:'
 
 #ifdef ELSI_HAS_EXTERNAL_ELPA
+#include "elpa/elpa_version.h"
 
 #ifdef ELPA_HAS_GPU_SUPPORT
 write(6,'(a)') '   ELPA (external, GPU support: ' // trim("@ELPA_GPU_STRING@") // ')'
 #else
 write(6,'(a)') '   ELPA (external) '
 #endif
+write(6,'(a,i0)') '     ELPA API version (from .h file):', ELPA_API_VERSION
+write(6,'(a,i0)') '     ELPA API version (from CMake var):', @ELPA_API_VERSION@
 
 #else
 

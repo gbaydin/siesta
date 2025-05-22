@@ -65,6 +65,7 @@ module m_elsi_interface
   integer, parameter :: BUILD_DM_ELPA_MULTIPLY_AT_A  = 2
   integer, parameter :: BUILD_DM_ELPA_MULTIPLY       = 3
   integer, parameter :: BUILD_DM_PDGEMM              = 4
+  integer, parameter :: BUILD_DM_ELPA_PXGEMM         = 5
 
   integer, parameter :: ELSI_NOT_SET      = -910910
 
@@ -387,6 +388,8 @@ subroutine elsi_get_opts()
      which_build_dm_method = BUILD_DM_ELPA_MULTIPLY_AT_A
   case ("elpa-multiply")
      which_build_dm_method = BUILD_DM_ELPA_MULTIPLY
+  case ("elpa-pxgemm")
+     which_build_dm_method = BUILD_DM_ELPA_PXGEMM
   case default
      which_build_dm_method = BUILD_DM_UNSET
   end select

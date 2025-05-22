@@ -63,6 +63,9 @@ module m_diag
   use parallel, only : Node, Nodes, IONode
 
 # ifdef SIESTA__ELPA
+#ifdef ELSI_HAS_EXTERNAL_ELPA
+#include "elpa/elpa_version.h"
+#endif
   use configured_values_m, only: elpa_gpu_string
   use configured_values_m, only: SIESTA_ELPA_REAL_GPU_KERNEL, SIESTA_ELPA_COMPLEX_GPU_KERNEL
 # endif
@@ -151,6 +154,7 @@ contains
        ! Check whether ELPA is initialized
        if ( elpa_initialized() /= ELPA_OK ) then
           if ( elpa_init(20170403) /= ELPA_OK ) then
+          !!! if ( elpa_init(ELPA_API_VERSION) /= ELPA_OK ) then
              call die('diag: ELPA initialization could not use API 20170403')
           end if
        end if
@@ -595,6 +599,10 @@ contains
                 call ELPAt%set("complex_kernel",SIESTA_ELPA_COMPLEX_GPU_KERNEL,info)
                 call elpa_check(info, 'complex kernel gpu')
              endif
+#if ELPA_API_VERSION >= 20250131
+             info = ELPAt%setup_gpu()
+             call elpa_check(info, 'new gpu setup')
+#endif
           endif
 
 
@@ -1586,6 +1594,10 @@ contains
                 call ELPAt%set("real_kernel",SIESTA_ELPA_REAL_GPU_KERNEL,info)
                 call elpa_check(info, 'real kernel gpu')
              endif
+#if ELPA_API_VERSION >= 20250131
+             info = ELPAt%setup_gpu()
+             call elpa_check(info, 'new gpu setup')
+#endif
           endif
 
           ! There is no need to check the info parameter
