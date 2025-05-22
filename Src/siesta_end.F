@@ -102,6 +102,10 @@
       use m_occ_proj,      only : reset_proj_dftu
       use m_dminim  ,      only : reset_dminim_c
       use m_grdsam  ,      only : reset_grdsam
+#ifdef SIESTA__DFTD3
+      use grimme_dispersion_m, only : dftd3_finalize
+      use siesta_options, only : want_dftd3_dispersion
+#endif
 
       use QMMM_core     , only : QMMM_end
       use QMMM_structure, only : mm_charges
@@ -195,6 +199,12 @@
       call md_reset()
       call iogrid_netcdf_reset()
       call ncdfio_reset()
+
+
+#ifdef SIESTA__DFTD3
+      if (IOnode .and. want_dftd3_dispersion) 
+     &    call dftd3_finalize() 
+#endif
 
 #ifdef SIESTA__CHESS
       if (isolve == SOLVE_CHESS) then

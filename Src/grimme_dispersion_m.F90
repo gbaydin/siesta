@@ -75,6 +75,7 @@ module grimme_dispersion_m
 
   public :: dftd3_initialize
   public :: dftd3_energy_forces
+  public :: dftd3_finalize
 
   private
 
@@ -117,6 +118,28 @@ module grimme_dispersion_m
       !! Whether we set the periodicity directions from the FDF options.
   end type dftd3_data_t
 
+  type dftd3_geom_t
+    !! This datatype is used to filter out all atoms that are not with
+    !! an atomic number between 1 and 94; mainly ghost atoms and synthetics.
+    integer :: nat    = 0
+      !! Number of atoms.
+    real(dp), pointer :: crd(:,:) => null()
+      !! Atomic coordinates.
+    real(dp), pointer :: frc(:,:) => null()
+      !! Atomic forces.
+    integer, pointer  :: z(:) => null()
+      !! Atomic number.
+    character(len=4), pointer :: sym(:) => null()
+      !! Atomic symbols.
+    integer, pointer  :: sidx(:) => null()
+      !! Original atom index within SIESTA.
+  contains
+    procedure, pass :: setup      => dftd3_geom_setup
+    procedure, pass :: update     => dftd3_geom_update
+    procedure, pass :: get_forces => dftd3_geom_get_forces
+    procedure, pass :: reset      => dftd3_geom_reset
+  end type dftd3_geom_t
+
   type(d3_param)               :: grimme_d3_dat
     !! A datatype within the external library that contains all relevant D3
     !! parameters.
@@ -126,6 +149,8 @@ module grimme_dispersion_m
     !! Contains damping information in the case of zero damping.
   type(dftd3_data_t)           :: siesta_d3_dat
     !! All of the SIESTA input data that is passed to the D3 library.
+  type(dftd3_geom_t)           :: siesta_d3_atoms
+    !! Contains pre-screened atoms that have actual D3 components.
 
   logical :: first_call = .true.
     !! Used mainly to print warning messages.
@@ -248,7 +273,6 @@ contains
     use dftd3         , only : new_d3_model, get_dispersion, d3_model, &
                                realspace_cutoff
     use mctc_io       , only : structure_type, new_structure
-    use periodic_table, only : symbol
 
     implicit none
     integer , intent(in)    :: natoms
@@ -274,7 +298,6 @@ contains
     integer                       :: ii, jj
     real(dp)                      :: cell_vol
     real(dp), pointer, contiguous :: Gdisp(:,:), Gstress(:,:)
-    character(len=4), pointer     :: atsyms(:)
 
     type(realspace_cutoff)        :: cuts
       ! Stores cut-off data.
@@ -291,19 +314,15 @@ contains
     call re_alloc( Gstress, 1, 3, 1,      3, 'Gstress', &
                    'dftd3_energy_forces' )
 
-    nullify( atsyms )
-    call re_alloc( atsyms, 1, natoms, 'atsyms' , 'dftd3_energy_forces' )
-
-    do jj = 1, natoms
-      atsyms(jj) = adjustl( symbol( iza(jj) ) )
-    enddo
-
+    call siesta_d3_atoms%setup( natoms, atm_crd, iza )
+    call siesta_d3_atoms%update( natoms, atm_crd )
 
     if ( .not. siesta_d3_dat%override_periodic ) &
       siesta_d3_dat%periodic = periodic_i
     call dftd3_get_periodic( siesta_d3_dat%periodic, &
                              siesta_d3_dat%override_periodic )
-    call new_structure( molec, iza, atsyms, atm_crd, lattice = lattice_vecs, &
+    call new_structure( molec, siesta_d3_atoms%z, siesta_d3_atoms%sym, &
+                        siesta_d3_atoms%crd, lattice = lattice_vecs,   &
                         periodic = siesta_d3_dat%periodic )
 
     call new_d3_model( grimme_d3_model, molec )
@@ -314,13 +333,13 @@ contains
 
     if ( siesta_d3_dat%BJ_damp ) then
       call get_dispersion( molec, grimme_d3_model, grimme_d3_dparam,        &
-                           cuts, Edisp, gradient = Gdisp, sigma = Gstress )
+                           cuts, Edisp, gradient = siesta_d3_atoms%frc,     &
+                           sigma = Gstress )
     else
       call get_dispersion( molec, grimme_d3_model, grimme_d3_zparam,        &
-                           cuts, Edisp, gradient = Gdisp, sigma = Gstress )
+                           cuts, Edisp, gradient = siesta_d3_atoms%frc,     &
+                           sigma = Gstress )
     endif
-
-    call de_alloc( atsyms, 'atsyms' , 'dftd3_energy_forces' )
 
     ! The *2 factor is due to the conversion from Hartree to Rydberg
     Edisp = Edisp * 2.0_dp
@@ -332,6 +351,7 @@ contains
     enddo
     enddo
 
+    call siesta_d3_atoms%get_forces( natoms, Gdisp )
     do jj = 1, natoms
     do ii = 1, 3
       Frc(ii,jj) = Frc(ii,jj) - Gdisp(ii,jj) * 2.0_dp
@@ -401,5 +421,131 @@ contains
         write(stdout,'(A)') 'Periodicity found for lattice vector 3.'
     endif
   end subroutine dftd3_get_periodic
+
+  subroutine dftd3_finalize( )
+    !! Deallocates internal datastructures.
+
+    call siesta_d3_atoms%reset()
+  end subroutine dftd3_finalize
+
+  subroutine dftd3_geom_setup( self, natoms, atom_crd, atomZ )
+    !! Generates a subset of atoms with only those that have an atomic number
+    !! within 1 and 94, since the rest are not included in the D3 model.
+    use alloc         , only : re_alloc
+    use precision     , only : dp
+    use periodic_table, only : symbol
+
+    implicit none
+    class(dftd3_geom_t), intent(inout) :: self
+      !! Data structure that will contain the atoms filtered.
+    integer           , intent(in)    :: natoms
+      !! Total number of atoms.
+    real(dp)          , intent(in)    :: atom_crd(3,natoms)
+      !! Atomic coordinates.
+    integer           , intent(in)    :: atomZ(natoms)
+      !! Atomic numbers.
+
+    integer :: iat, filtat
+
+    ! If nat > 0, then the structure has already been set up.
+    if ( self%nat > 0 ) return
+
+    ! First loop to get atoms and then filter them.
+    filtat = 0
+    do iat = 1, natoms
+      if ( (atomZ(iat) < 95) .and. (atomZ(iat) > 0)) filtat = filtat +1
+    enddo
+    self%nat = filtat
+
+    nullify( self%crd )
+    call re_alloc( self%crd, 1, 3, 1, self%nat, 'crd', 'dftd3' )
+
+    nullify( self%z )
+    call re_alloc( self%z, 1, self%nat, 'z', 'dftd3' )
+
+    nullify( self%sidx )
+    call re_alloc( self%sidx, 1, self%nat, 'sidx', 'dftd3' )
+
+    nullify( self%sym )
+    call re_alloc( self%sym, 1, self%nat, 'sym', 'dftd3' )
+
+    nullify( self%frc )
+    call re_alloc( self%frc, 1, 3, 1, self%nat, 'frc', 'dftd3' )
+
+    filtat = 0
+    self%frc(:,:) = 0.0_dp
+    do iat = 1, natoms
+      if ( (atomZ(iat) > 94) .or. (atomZ(iat) < 1)) cycle
+
+      filtat = filtat +1
+      self%sidx(filtat) = iat
+      self%z(filtat)    = atomZ(iat)
+      self%sym(filtat)  = adjustl( symbol( atomZ(iat) ) )
+
+      self%crd(:,filtat) = atom_crd(:,iat)
+    enddo
+  end subroutine dftd3_geom_setup
+
+  subroutine dftd3_geom_update( self, natoms, atom_crd )
+    !! Updates the coordinates in the structure data.
+    use precision     , only : dp
+
+    implicit none
+    class(dftd3_geom_t), intent(inout) :: self
+      !! Data structure containing the filtered atoms
+    integer           , intent(in)    :: natoms
+      !! Total number of atoms.
+    real(dp)          , intent(in)    :: atom_crd(3,natoms)
+      !! Atomic coordinates.
+
+    integer :: iat
+
+    do iat = 1, self%nat
+      self%crd(:,iat) = atom_crd(:,self%sidx(iat))
+    enddo
+  end subroutine dftd3_geom_update
+
+  subroutine dftd3_geom_get_forces( self, natoms, atom_frc )
+    !! Gets the forces for the filtered atoms and expands
+    !! it into the full range of atoms.
+    use precision     , only : dp
+
+    implicit none
+    class(dftd3_geom_t), intent(inout) :: self
+      !! Data structure containing the filtered atoms.
+    integer           , intent(in)    :: natoms
+      !! Total number of atoms.
+    real(dp)          , intent(out)   :: atom_frc(3,natoms)
+      !! Atomic coordinates.
+
+    integer :: iat
+
+    atom_frc(:,:) = 0.0_dp
+    do iat = 1, self%nat
+      atom_frc(:,self%sidx(iat)) = self%frc(:,iat)
+    enddo
+  end subroutine dftd3_geom_get_forces
+
+  subroutine dftd3_geom_reset( self )
+    !! Resets the datastructure.
+    use alloc, only : de_alloc
+
+    implicit none
+    class(dftd3_geom_t), intent(inout) :: self
+      !! Data structure to be destroyed.
+
+    self%nat    = 0
+    call de_alloc( self%crd, 'crd', 'dftd3' )
+    nullify( self%crd )
+    call de_alloc( self%z, 'z', 'dftd3' )
+    nullify( self%z )
+    call de_alloc( self%sidx, 'sidx', 'dftd3' )
+    nullify( self%sidx )
+    call de_alloc( self%sym, 'sym', 'dftd3' )
+    nullify( self%sym )
+    call de_alloc( self%frc, 'frc', 'dftd3' )
+    nullify( self%frc )
+
+  end subroutine dftd3_geom_reset
 #endif
 end module grimme_dispersion_m
