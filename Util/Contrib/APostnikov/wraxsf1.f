@@ -31,7 +31,7 @@ C     will crash XCrySDen.
 C     open (is1, file='tmpfil',form='formatted',status='scratch')
       open (is1,               form='formatted',status='scratch')
 C
-      write (io1,"('ANIMSTEPS',i6)") (mdlast-mdfirst)/mdstep+1
+      write (io1,"('ANIMSTEPS',i15)") (mdlast-mdfirst)/mdstep+1
       write (io1,"('CRYSTAL')")
       write (io1,"('PRIMVEC')")
       do ii=1,3
@@ -54,7 +54,7 @@ C         ... with cc_ang as read from the XV file
      .                     coord/Ang,nbox)
             endif  ! if (varcel)
             if (nbox.gt.0) then
-              write (io1,"('PRIMCOORD',i6)") (istep-mdfirst)/mdstep+1
+              write (io1,"('PRIMCOORD',i15)") (istep-mdfirst)/mdstep+1
               write (io1,"(i6,'  1')") nbox
               rewind (is1)
               do ibox = 1,nbox
@@ -88,7 +88,7 @@ C         ... with cc_ang as read from the XV file
             call fillbox(is1,obox,rbox,rinv,cc_md,nat,coord,nbox)
             write (io1,"(i6,'  1')") nbox
             if (nbox.gt.0) then
-              write (io1,"('PRIMCOORD',i6)") (istep-mdfirst)/mdstep+1
+              write (io1,"('PRIMCOORD',i15)") (istep-mdfirst)/mdstep+1
               write (io1,"(i6,'  1')") nbox
               rewind (is1)
               do ibox = 1,nbox
@@ -117,7 +117,7 @@ C         ... with cc_ang as read from the XV file
 C           coordinates in ANI are in Angstroem, and so passed to fillbox
             call fillbox(is1,obox,rbox,rinv,cc_ang,nat,coord,nbox)
             if (nbox.gt.0) then
-              write (io1,"('PRIMCOORD',i6)") (istep-mdfirst)/mdstep+1
+              write (io1,"('PRIMCOORD',i15)") (istep-mdfirst)/mdstep+1
               write (io1,"(i6,'  1')") nbox
               rewind (is1)
               do ibox = 1,nbox
@@ -133,6 +133,6 @@ C           coordinates in ANI are in Angstroem, and so passed to fillbox
       close (is1)
       return
   201 format (i4,3f20.8)
-  301 format(i5,/)
+  301 format(i9,/)
 
       end

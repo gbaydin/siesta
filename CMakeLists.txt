@@ -60,6 +60,9 @@ include(SiestaFlags)
 # generally they don't need to be touched, but it can be useful
 # when siesta is used as a submodule.
 option(SIESTA_TESTS "Siesta: Build test-suite" ${PROJECT_IS_TOP_LEVEL})
+if( SIESTA_TESTS )
+  enable_testing()
+endif()
 option(BUILD_SHARED_LIBS "Siesta: Build using shared libraries" FALSE)
 option(SIESTA_SHARED_LIBS "Siesta: Build as a shared library" "${BUILD_SHARED_LIBS}")
 if( SIESTA_SHARED_LIBS )
@@ -697,9 +700,6 @@ add_subdirectory(Docs)
 
 
 if( SIESTA_TESTS )
-
-  enable_testing()
-
   include(SiestaTestMPIConfig)
 
   if( SIESTA_WITH_MPI )

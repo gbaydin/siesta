@@ -73,7 +73,7 @@ C     inpfil = syslab(1:len_trim(syslab))//'.vectors'
       inpfil = trim(syslab)//'.vectors'
       open (ii2,file=inpfil,form='formatted',status='old',err=801)
       write (6,703) nat*3
-  703 format(' select first and last modes (out of ',i5,
+  703 format(' select first and last modes (out of ',i9,
      .       ' ) for analysis.'/' A separate XSF/AXSF file',
      .       ' will be created for each mode.')
   101 write (6,704,advance="no") 

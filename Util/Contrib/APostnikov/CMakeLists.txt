@@ -57,6 +57,24 @@ target_link_libraries(${PROJECT_NAME}.vib2xsf
 
 siesta_add_executable(${PROJECT_NAME}.fmpdos fmpdos.f)
 
+siesta_add_executable(${PROJECT_NAME}.xv2vesta
+   xv2vesta.f
+   $<TARGET_OBJECTS:${PROJECT_NAME}.aux_contrib_ap>
+)
+
+target_link_libraries(${PROJECT_NAME}.xv2vesta
+                      PRIVATE
+		      ${PROJECT_NAME}.libsys
+		      ${PROJECT_NAME}.libunits)
+
+siesta_add_executable(${PROJECT_NAME}.vib2vesta
+   vib2vesta.f
+   $<TARGET_OBJECTS:${PROJECT_NAME}.aux_contrib_ap>
+)
+target_link_libraries(${PROJECT_NAME}.vib2vesta
+                      PRIVATE
+		      ${PROJECT_NAME}.libsys
+		      ${PROJECT_NAME}.libunits)
 
 if( SIESTA_INSTALL )
   install(
@@ -67,6 +85,10 @@ if( SIESTA_INSTALL )
       ${PROJECT_NAME}.rho2xsf
       ${PROJECT_NAME}.vib2xsf
       ${PROJECT_NAME}.fmpdos
+      ${PROJECT_NAME}.xv2vesta
+      ${PROJECT_NAME}.vib2vesta
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
+
+add_subdirectory(Tests)
