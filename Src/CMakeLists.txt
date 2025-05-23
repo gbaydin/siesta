@@ -140,6 +140,7 @@ set(libsiesta_sources
   fermid.F
   fft.F
   fft1d.F
+  fftw3_wrapper.F90
   files.f
   final_H_f_stress.F
   find_kgrid.F
@@ -574,6 +575,7 @@ target_compile_definitions(${PROJECT_NAME}.libsiesta
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
   $<$<BOOL:${SIESTA_WITH_NCDF}>:NCDF NCDF_4>
   $<$<BOOL:${SIESTA_WITH_NCDF_PARALLEL}>:NCDF_PARALLEL>
+  $<$<BOOL:${SIESTA_WITH_FFTW}>:SIESTA__FFTW>
   $<$<BOOL:${SIESTA_WITH_FLOOK}>:SIESTA__FLOOK>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:SIESTA__DFTD3>
   $<$<BOOL:${SIESTA_WITH_WANNIER90}>:SIESTA__WANNIER90>
@@ -620,6 +622,7 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
   $<$<BOOL:${SIESTA_WITH_WANNIER90}>:wrapper-wannier90::wrapper-wannier90>
   $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
+  $<$<BOOL:${SIESTA_WITH_FFTW}>:FFTW::Double>
   $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
   $<$<BOOL:${SIESTA_WITH_PEXSI}>:${PROJECT_NAME}::pexsi>
   $<$<BOOL:${SIESTA_WITH_CHESS}>:CheSS::CheSS>

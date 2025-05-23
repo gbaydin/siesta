@@ -7,8 +7,17 @@
     rather than storing the values. This obviously costs more computer
     time but will make it possible to run larger jobs where memory is
     the limiting factor.
-  
+
     This controls whether the values of the orbitals at the mesh points
     are stored or calculated on the fly.
-  
+
 \end{fdflogicalF}
+
+
+\begin{fdfentry}{Poisson!Method}[string]<FFTW>
+
+    Method or backend used to calculate the Fourier transform in \siesta
+    in the Poisson equation. If \siesta has not been compiled with
+    FFTW support, it will use the internal implementation instead.
+
+\end{fdfentry}

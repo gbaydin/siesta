@@ -9,7 +9,6 @@ set(grid_srcdir "${PROJECT_SOURCE_DIR}/Util/Grid")
 
 set(sources
 
-  fftw3_mymod.f90
   extrapolate.f
   sts.f
   mainstm.F
@@ -86,6 +85,7 @@ list(
   ${top_srcdir}/object_debug.F90
   ${top_srcdir}/class_Pair_Data1D.F90
   ${top_srcdir}/class_Fstack_Pair_Data1D.F90
+  ${top_srcdir}/fftw3_wrapper.F90
 
 )
 
@@ -103,6 +103,12 @@ target_link_libraries(
   ${PROJECT_NAME}.libunits
   FFTW::Double
  )
+
+
+target_compile_definitions(${PROJECT_NAME}.ol-stm
+  PUBLIC
+  $<$<BOOL:${SIESTA_WITH_FFTW}>:SIESTA__FFTW>
+)
 
 if( SIESTA_INSTALL )
   install(
