@@ -2,7 +2,7 @@ include(SiestaFindPackage)
 
 Siesta_find_package(libpsml
   REQUIRED
-  GIT_REPOSITORY "https://gitlab.com/siesta-project/libraries/libpsml"
+  GIT_REPOSITORY "https://gitlab.com/siesta-project/libraries/libpsml.git"
   GIT_TAG "master"
   SOURCE_DIR ${PROJECT_SOURCE_DIR}/External/libpsml
   )

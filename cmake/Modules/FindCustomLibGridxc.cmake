@@ -97,7 +97,7 @@ Siesta_find_package(${_name}
   REQUIRED
   MIN_VERSION ${_min_version}
   PKG_CONFIG ${pkg_configs}
-  GIT_REPOSITORY "https://gitlab.com/siesta-project/libraries/libgridxc"
+  GIT_REPOSITORY "https://gitlab.com/siesta-project/libraries/libgridxc.git"
   GIT_TAG "2.0.2"
   SOURCE_DIR "${PROJECT_SOURCE_DIR}/External/libgridxc"
   )
