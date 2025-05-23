@@ -107,7 +107,7 @@ target_link_libraries(
 
 target_compile_definitions(${PROJECT_NAME}.ol-stm
   PUBLIC
-  $<$<BOOL:${SIESTA_WITH_FFTW}>:_FFTW_>
+  $<$<BOOL:${SIESTA_WITH_FFTW}>:SIESTA__FFTW>
 )
 
 if( SIESTA_INSTALL )

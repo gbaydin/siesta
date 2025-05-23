@@ -1,5 +1,5 @@
   module fftw3_siesta_wrapper
-# ifdef _FFTW_
+# ifdef SIESTA__FFTW
   use, intrinsic :: iso_c_binding
   include 'fftw3.f03'
 #	endif

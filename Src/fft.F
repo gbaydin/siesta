@@ -64,7 +64,7 @@
 #ifdef MPI
       use mpi_siesta
 #endif
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
       use fftw3_siesta_wrapper
 #endif
 
@@ -79,7 +79,7 @@
       PRIVATE ! Nothing is declared public beyond this point
       logical :: frsttime = .TRUE.
 
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
       type(C_PTR), target :: plan_fw(3)
       type(C_PTR), target :: plan_bw(3)
       logical             :: use_fftw = .true.
@@ -116,7 +116,7 @@
         !! Sets FFTW usage at runtime.
         implicit none
         logical, intent(in) :: use_fftw_in
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
         use_fftw = use_fftw_in
         if ( use_fftw ) then
           if ( node == 0 ) write(6,'(A)') "FFT: Using FFTW."
@@ -159,14 +159,14 @@ C **********************************************************************
       integer :: i, di, mo, s1, s2, s3
       integer :: ierr, maxmaxtrigs, ntrigs
       logical :: lredimension
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
       integer :: rank, n(1), howmany, inembed(1), istride, idist
       complex(C_DOUBLE_COMPLEX) :: in(1)
 #endif
       gmesh(1:3) = nMesh(1:3)
 
       if (frsttime) then
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
         if ( .not. use_fftw ) then
           nullify(trigs)
           call re_alloc( trigs, 1, maxtrigs, 1, 3, 'trigs', 'fft' )
@@ -234,7 +234,7 @@ C
             yzdisp(i+1) = yzdisp(i) + di + merge(1,0,i<=mo)
           enddo
         endif
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
         if ( use_fftw ) then
 
         if (any(OldMesh/=0)) then
@@ -318,7 +318,7 @@ C
           OldMesh(1:3) = 0
         enddo
 
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
       endif ! use_fftw
 #endif
       endif
@@ -406,7 +406,7 @@ C **********************************************************************
       integer :: ierr, n, n1, n2, n3, n2a, n3a, n1b, n3b, n1c, n2c
       integer :: i, j, k, ng, ioffset
       real(dp) :: scale
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
       complex(grid_p), pointer :: in(:)
       type(C_PTR), pointer :: plan(:)
 #endif
@@ -418,7 +418,7 @@ C **********************************************************************
       n1 = gmesh(1)
       n2 = gmesh(2)
       n3 = gmesh(3)
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
       if (isn<0) then
         plan => plan_fw
       else
@@ -438,7 +438,7 @@ C       FFT in X direction
 C
         n = n1*n2a*n3a
         if (n>0) then
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
           if ( use_fftw ) then
             call c_f_pointer( c_loc(f1), in, shape=[n] )
             call fftw_execute_dft( plan(1), in, in )
@@ -446,7 +446,7 @@ C
 #endif
             call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,1), 2, 2*n1, n1,
      &                 n2a*n3a, -isn )
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
           endif ! use_fftw
 #endif
         endif
@@ -464,7 +464,7 @@ C
         if (n>0) then
           IOffSet = 1
           do i= 1, n3b
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
             if ( use_fftw ) then
               call c_f_pointer( c_loc(f2(IOffSet:IOffSet+n1b*n2-1)),
      &                          in, shape=[n1b*n2] )
@@ -473,7 +473,7 @@ C
 #endif
               call gpfa(f2(IOffSet:2*n),f2(IOffSet+1:2*n), trigs(:,2),
      .              2*n1b, 2, n2, n1b, -isn )
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
             endif ! use_fftw
 #endif
             IOffSet = Ioffset + 2*n1b*n2
@@ -495,7 +495,7 @@ C       FFT in Z direction
 C
         n = n3*n1c*n2c
         if (n>0) then
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
           if ( use_fftw ) then
             call c_f_pointer( c_loc(f2), in, shape=[n] )
             call fftw_execute_dft( plan(3), in, in )
@@ -503,7 +503,7 @@ C
 #endif
             call gpfa( f2(1:2*n), f2(2:2*n), trigs(:,3), 2*n1c*n2c, 2,
      &                 n3, n1c*n2c,-isn )
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
           endif ! use_fftw
 #endif
         endif
@@ -537,7 +537,7 @@ C         FFT in X direction
 C
           n = n1*n2a*n3a
           if (n>0) then
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
             if ( use_fftw ) then
               call c_f_pointer( c_loc(f1), in, shape=[n] )
               call fftw_execute_dft( plan(1), in, in )
@@ -545,7 +545,7 @@ C
 #endif
             call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,1), 2, 2*n1, n1,
      &                  n2a*n3a, -isn )
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
             endif ! use_fftw
 #endif
            endif
@@ -563,7 +563,7 @@ C
           if (n>0) then
             IOffSet = 1
             do i= 1, n3b
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
               if ( use_fftw ) then
                 call c_f_pointer( c_loc(f2(IOffSet:IOffSet+n1b*n2-1)),
      &                            in, shape=[n1b*n2] )
@@ -572,7 +572,7 @@ C
 #endif
               call gpfa(f2(IOffSet:2*n),f2(IOffSet+1:2*n), trigs(:,2),
      .              2*n1b, 2, n2, n1b, -isn )
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
               endif ! use_fftw
 #endif
               IOffSet = Ioffset + 2*n1b*n2
@@ -590,7 +590,7 @@ C         FFT in Z direction
 C
           n = n3*n1c*n2c
           if (n>0) then
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
             if ( use_fftw ) then
               call c_f_pointer( c_loc(f1), in, shape=[n] )
               call fftw_execute_dft( plan(3), in, in )
@@ -598,7 +598,7 @@ C
 #endif
               call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,3), 2*n1c*n2c, 2,
      &                   n3, n1c*n2c,-isn )
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
             endif ! use_fftw
 #endif
           endif
@@ -608,7 +608,7 @@ C         FFT in Z direction
 C
           n = n3*n1c*n2c
           if (n>0) then
-#ifdef  _FFTW_
+#ifdef  SIESTA__FFTW
             if ( use_fftw ) then
               call c_f_pointer( c_loc(f1), in, shape=[n] )
               call fftw_execute_dft( plan(3), in, in )
@@ -616,7 +616,7 @@ C
 #endif
             call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,3), 2*n1c*n2c, 2,
      &      n3, n1c*n2c,-isn )
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
             endif ! use_fftw
 #endif
           endif
@@ -634,7 +634,7 @@ C
           if (n>0) then
             IOffSet = 1
             do i= 1, n3b
-#ifdef  _FFTW_
+#ifdef  SIESTA__FFTW
             if ( use_fftw ) then
               call c_f_pointer( c_loc(f2(IOffSet:IOffSet+n1b*n2-1)),
      &                  in, shape=[n1b*n2] )
@@ -643,7 +643,7 @@ C
 #endif
               call gpfa(f2(IOffSet:2*n),f2(IOffSet+1:n), trigs(:,2),
      .              2*n1b, 2, n2, n1b, -isn )
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
             endif ! use_fftw
 #endif
               IOffSet = Ioffset + 2*n1b*n2
@@ -661,7 +661,7 @@ C         FFT in X direction
 C
           n = n1*n2a*n3a
           if (n>0) then
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
             if ( use_fftw ) then
               call c_f_pointer( c_loc(f1), in, shape=[n] )
               call fftw_execute_dft( plan(1), in, in )
@@ -669,7 +669,7 @@ C
 #endif
             call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,1), 2, 2*n1, n1,
      &                  n2a*n3a, -isn )
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
             endif ! use_fftw
 #endif
 C
@@ -689,7 +689,7 @@ C
 C
 C       FFT in X direction
 C
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
         if ( use_fftw ) then
           call c_f_pointer( c_loc(f1), in, shape=[n] )
           call fftw_execute_dft( plan(1), in, in )
@@ -697,7 +697,7 @@ C
 #endif
         call gpfa( f1(1:2*n), f1(2:2*n), trigs(:,1), 2, 2*n1, n1,
      &             n2*n3, -isn )
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
         endif ! use_fftw
 #endif
 C
@@ -705,7 +705,7 @@ C  FFT in Y direction
 C
       IOffSet = 1
       do i=0,n3-1
-#ifdef  _FFTW_
+#ifdef  SIESTA__FFTW
         if ( use_fftw ) then
           call c_f_pointer( c_loc(f1(IOffSet:IOffSet+n1*n2-1)),
      &              in, shape=[n1*n2] )
@@ -714,7 +714,7 @@ C
 #endif
         call gpfa(f1(IOffSet:2*n),f1(IOffSet+1:n),trigs(:,2),
      .             2*n1,2,n2,n1,-isn)
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
         endif ! use_fftw
 #endif
         IOffSet = Ioffset + 2*n1*n2
@@ -722,14 +722,14 @@ C
 C
 C  FFT in Z direction
 C
-#ifdef  _FFTW_
+#ifdef  SIESTA__FFTW
       if ( use_fftw ) then
         call c_f_pointer( c_loc(f1), in, shape=[n] )
         call fftw_execute_dft( plan(3), in, in )
       else
 #endif
       call gpfa(f1(1:2*n),f1(2:2*n),trigs(:,3),2*n1*n2,2,n3,n1*n2,-isn)
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
         endif ! use_fftw
 #endif
 C

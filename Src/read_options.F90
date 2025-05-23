@@ -1977,7 +1977,7 @@ subroutine read_options( na, ns, nspin )
   nobdown    = fdf_get( 'Siesta2Wannier90.NumberOfBandsDown', 0)
   nob        = fdf_get( 'Siesta2Wannier90.NumberOfBands',     0)
 
-#ifdef _FFTW_
+#ifdef SIESTA__FFTW
   ctmp = fdf_get( 'Poisson.Method', 'FFTW' )
   if ( leqi(ctmp, 'FFTW') )     tBool = .true.
   if ( leqi(ctmp, 'Internal') ) tBool = .false.
