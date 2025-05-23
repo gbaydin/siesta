@@ -1,5 +1,5 @@
 !
-! Copyright (C) 1996-2016 The SIESTA group
+! Copyright (C) 1996-2025 The SIESTA group
 ! This file is distributed under the terms of the
 ! GNU General Public License: see COPYING in the top directory
 ! or http://www.gnu.org/copyleft/gpl.txt.
@@ -16,6 +16,7 @@
 
 !> Concept: Rogeli Grima (BSC) and Alberto Garcia (ICMAB)
 !> Initial implementation: Rogeli Grima (BSC)
+!> Further development: Alberto Garcia (ICMAB)
 
 module matel_m
 
@@ -34,11 +35,14 @@ module matel_m
 
   !> Initialize main tables: S, T, TA
   public :: init_matel_main_tables
+
   !> Initialize tables X, Y, Z, for use in "molecule" optical calculations and
   !> Berry-phase-based polarization calculations
   public :: init_matel_orb_XYZ_orb   
+
   !> Initialize tables S_opt, X_opt, Y_opt, Z_opt for use in solid-state optical calculations
   public :: init_matel_optical_P
+
   !> Initialize table S_wann for overlaps of Wannier90 trial functions
   public :: init_matel_wannier       
 
@@ -100,8 +104,10 @@ module matel_m
   
   !> Overlaps of PAOs, KBs, or DFTUprojs with PAOs
   type(matel_t) :: tab_S           ! Unity (overlap). 
+
   !> Laplacian among PAOs
   type(matel_t) :: tab_T           ! -Laplacian.      
+
   !> Laplacian among Vna functions
   type(matel_t) :: tab_TA          ! -Laplacian.
   
