@@ -6,12 +6,16 @@ C     reads from ii1 (XV file) and returns the number of atoms
 C
       implicit none
       integer ii1,ii,jj,nat
-      double precision dummy
+      !double precision dummy
 
       rewind ii1
-      do ii=1,3
-         read (ii1,'(3x,3f18.9)',end=801,err=801) (dummy,jj=1,3)
-      enddo
+      !ignore three lines
+      read (ii1,*)
+      read (ii1,*)
+      read (ii1,*)
+      !do ii=1,3
+      !   read (ii1,'(3x,3f18.9)',end=801,err=801) (dummy,jj=1,3)
+      !enddo
 C     read (ii1,'(i12)',end=802,err=802) nat
       read (ii1,*,end=802,err=802) nat
       return
@@ -26,7 +30,7 @@ C
 C...............................................................
 C
       subroutine read_xv(ii1,nat,ityp,iz,cc_ang,mass,label,coor_ang)
-      use units, only : Ang
+      !use units, only : Ang
 C
 C     reads again from ii1 (XV file) to the end,
 C     returns cell vectors and coordinates
@@ -35,7 +39,8 @@ C
       implicit none
       integer ii1,nat,nat1,iat,ii,jj,ityp(nat),iz(nat)
       double precision tau(3,3),mass(nat),coor_ang(3,nat),amass(110),
-     .                 cc_bohr(3,3),cc_ang(3,3),coor_bohr(3)
+     .                 b2ang,cc_bohr(3,3),cc_ang(3,3),coor_bohr(3)
+      parameter (b2ang=0.529177249)   !  Bohr to Angstroem
       character*2 label(nat),alab(110)
 C
       data amass(1:40) /  1.00,   4.00,   6.94,   9.01,  10.81,
@@ -78,8 +83,8 @@ C --  read in translation vectors, convert into Ang:
       do ii=1,3
          read  (ii1,101)  (cc_bohr(jj,ii),jj=1,3)
       enddo
-      cc_ang = cc_bohr/Ang
-
+      cc_ang = cc_bohr*b2ang !/Ang
+      
   101 format(3x,3f18.9)
 C     read (ii1,'(i12)') nat1
       read (ii1,*) nat1
@@ -91,11 +96,11 @@ C       check if the same as returned by test_xv :
       endif
       do iat=1,nat
         read (ii1,103,end=801,err=801) ityp(iat),iz(iat),coor_bohr
-  103 format(i3,i6,3f18.9)
+  103 format(i7,i6,3f18.9)
         mass(iat)=amass(iz(iat))
         label(iat)=alab(iz(iat))
         do ii=1,3
-          coor_ang(ii,iat) = coor_bohr(ii)/Ang
+          coor_ang(ii,iat) = coor_bohr(ii)*b2ang !/Ang
         enddo
       enddo
       return

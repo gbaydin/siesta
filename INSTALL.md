@@ -929,7 +929,6 @@ and configuring the software stack.
 We make available spack recipes and sample spack environment files for Siesta and
 relevant needed libraries in [this auxiliary repo][_build-tools].
 
-
 ## Deprecated options
 
 ### Legacy form of the options

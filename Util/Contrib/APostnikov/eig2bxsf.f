@@ -17,11 +17,12 @@ C
      .        ib,mkp,homo(2),lumo(2),ik,in2,in3,ialloc
       character inpfil*60,outfil*60,syslab*30,suffix*6
       double precision cell(3,3),efermi,rcell(3,3),small,
-     .       relmin(3),kkp(3),dum
+     .       relmin(3),kkp(3),dum, tiny
       logical unshift
       double precision,  allocatable :: relk(:,:), eneb(:,:), enek(:)
       integer,           allocatable :: ndiv(:,:),irrek(:)
       parameter (small=1.0d-04)
+      parameter (tiny=1d-16)
       external inver3,opnout
 C
 C     string manipulation functions in Fortran used below:
@@ -125,6 +126,7 @@ C     coordinates in terms of reciprocal vectors:
       read (ii3,*) nkp
       relmin(:)=1.d0/small
       allocate (relk(3,nkp))
+      relk(:,:)=0.d0
       if (ialloc.ne.0) then
         write (6,*) ' Fails to allocate space for relk(3,',nkp,')'
         stop
@@ -141,6 +143,7 @@ C ---   find relative coordinates of k-point:
           relk(ii,ikp)=( cell(ii,1)*kkp(1) +
      +                   cell(ii,2)*kkp(2) +
      +                   cell(ii,3)*kkp(3) )/pi2
+          if (abs(relk(ii,ikp)).lt.tiny) relk(ii,ikp)=0.d0
           if (abs(relk(ii,ikp)).lt.relmin(ii).and.
      .        abs(relk(ii,ikp)).gt.small)
      .        relmin(ii)=abs(relk(ii,ikp))
@@ -150,7 +153,7 @@ C ---   find relative coordinates of k-point:
 C --- relmin(ii) is now the smallest relative coordinate of k points
 C     along the reciprocal vector (ii). Good chance that its inverse
 C     is number of divisions. Round up to the closest integer:
-      mdiv(:)=floor(1.d0/relmin(:)+ 0.5)
+      mdiv(:)=floor(1.d0/relmin(:)+ 0.5d0)
       write (6,*) ' No. of divisions seems to be ',mdiv
       mkp = (mdiv(1)+1)*(mdiv(2)+1)*(mdiv(3)+1)
       write (6,*) ' Full No. of k-points on general grid:', mkp
@@ -164,7 +167,7 @@ C --- decifer all k-point coordinates as integer fractions, ndiv=relk/mdiv,
 C     with  0 <= relk  < mdiv :
       unshift = .false.
       do ikp=1,nkp
-        ndiv(:,ikp)=modulo(floor(relk(:,ikp)/relmin(:)+0.5),mdiv(:))
+        ndiv(:,ikp)=modulo(floor(relk(:,ikp)/relmin(:)+0.5d0),mdiv(:))
 C          floor(relk/relmin)      : max. integer not exceeding relk/relmin
 C          floor(relk/relmin)+0.5  : the integer closest to relk/relmin
 C          modulo(..)              : an always non-negative coord. relk/mdiv

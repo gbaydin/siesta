@@ -12,6 +12,8 @@
 set(SIESTA_TESTS_SOURCE_DIR "${PROJECT_SOURCE_DIR}/Tests")
 set(SIESTA_TESTS_BINARY_DIR "${PROJECT_BINARY_DIR}/Tests")
 set(SIESTA_TESTS_PSEUDO_DIR "${SIESTA_TESTS_SOURCE_DIR}/Pseudos")
+set(SIESTA_UTILS_SOURCE_DIR "${PROJECT_SOURCE_DIR}/Util")
+set(SIESTA_UTILS_BINARY_DIR "${PROJECT_BINARY_DIR}/Util")
 
 
 function(siesta_verifyout)
@@ -359,6 +361,96 @@ function(siesta_subtest)
 
 endfunction()
 
+# Function to test utilities
+function(siesta_util_test)
+  set(options)
+  set(oneValueArgs NAME BASH_SCR BASH_VERIF EXECUTABLE INPUT_FILE EXEC_DIR
+                   SOURCE_DIR OUTFILE REFDIR)
+  set(multiValueArgs LABELS)
+  cmake_parse_arguments(_utils "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+
+  # Check for bad arguments
+  if(DEFINED _utils_UNPARSED_ARGUMENTS)
+    message(FATAL_ERROR "Unparsed arguments in ${CMAKE_CURRENT_FUNCTION} test=${_utils_NAME}"
+      "Arguments are:\n"
+      "  ${_utils_UNPARSED_ARGUMENTS}")
+  endif()
+
+  # Name of test *must* be defined
+  if(NOT DEFINED _utils_NAME)
+    message(FATAL_ERROR "${CMAKE_CURRENT_FUNCTION} missing test name argument")
+  endif()
+
+  # Set the input directory
+  set(_utils_inputs_dir "${_utils_SOURCE_DIR}")
+
+  # Retrieve the name of the input file and bash script
+  get_filename_component(_utils_INPUT_FILENAME ${_utils_INPUT_FILE} NAME)
+  get_filename_component(_utils_bash_test ${_utils_BASH_SCR} NAME)
+
+  # Create a unique test name
+  set(_utils_FULL_NAME "Utility_Test_${_utils_NAME}")
+
+  # Create the working directory
+  set(_utils_wdir "${_utils_EXEC_DIR}/Tests/${_utils_FULL_NAME}")
+
+  # Create mkdir test
+  add_test(
+    NAME "${_utils_FULL_NAME}-mkdir"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${_utils_wdir}"
+  )
+  set_tests_properties("${_utils_FULL_NAME}-mkdir"
+    PROPERTIES
+      FIXTURES_SETUP "${_utils_FULL_NAME}-setup"
+  )
+
+  # Copy the input file and the bash script to the build directory for the specific utility test
+  configure_file(${_utils_INPUT_FILE} ${_utils_wdir}/${_utils_INPUT_FILENAME} COPYONLY)
+  configure_file(${_utils_BASH_SCR} ${_utils_wdir}/${_utils_bash_test} COPYONLY)
+
+  # Create the actual utility test
+  add_test(
+    NAME "${_utils_FULL_NAME}"
+    COMMAND sh ${_utils_wdir}/${_utils_bash_test}
+      ${_utils_EXECUTABLE}
+      ${_utils_INPUT_FILENAME}
+      ${_utils_wdir}
+      ${_utils_SOURCE_DIR}
+      ${_utils_EXEC_DIR}
+      ${_utils_OUTFILE}
+    WORKING_DIRECTORY "${_utils_wdir}"
+  )
+
+  set_tests_properties("${_utils_FULL_NAME}"
+    PROPERTIES
+      FIXTURES_SETUP "${_utils_FULL_NAME}"
+      FIXTURES_REQUIRED "${_utils_FULL_NAME}-setup"
+      LABELS "${_utils_LABELS}"
+  )
+
+  if (DEFINED _utils_BASH_VERIF)
+    get_filename_component(_utils_bash_verifier ${_utils_BASH_VERIF} NAME)
+    configure_file(${_utils_BASH_VERIF} ${_utils_wdir}/${_utils_bash_verifier} COPYONLY)
+
+    add_test(
+      NAME "${_utils_FULL_NAME}_verify"
+      COMMAND sh ${_utils_wdir}/${_utils_bash_verifier}
+      ${_utils_EXECUTABLE}
+      ${_utils_wdir}
+      ${_utils_OUTFILE}
+      ${_utils_REFDIR}
+      WORKING_DIRECTORY "${_utils_wdir}"
+    )
+
+    set_tests_properties("${_utils_FULL_NAME}_verify"
+    PROPERTIES
+      FIXTURES_SETUP "${_utils_FULL_NAME}-verify"
+      FIXTURES_REQUIRED "${_utils_FULL_NAME}"
+      LABELS "${_utils_LABELS}"
+      SKIP_RETURN_CODE 127
+    )
+  endif()
+endfunction()
 #  Function to set up tests, similar to siesta_subtest.
 #
 # It accepts a few arguments

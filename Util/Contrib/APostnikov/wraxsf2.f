@@ -21,7 +21,7 @@ C
 
       rewind (ii2)
       rewind (io1)
-      write (io1,"('ANIMSTEPS',i6)") (mdlast-mdfirst)/mdstep+1
+      write (io1,"('ANIMSTEPS',i15)") (mdlast-mdfirst)/mdstep+1
       if (mdmod.eq.1) then  ! (read data from MD, all in Bohr)
         write (io1,"('CRYSTAL')")
         if (.not.varcel) then
@@ -39,13 +39,13 @@ C         write cell vectors from XV (only once)
      .        (mod(istep-mdfirst,mdstep).eq.0)) then
             if (varcel) then
               cc_ang = cc_bohr/Ang
-              write (io1,"('PRIMVEC',i8)") (istep-mdfirst)/mdstep+1
+              write (io1,"('PRIMVEC',i15)") (istep-mdfirst)/mdstep+1
               do ii=1,3
                 write (io1,'(3x,3f18.9)') (cc_ang(jj,ii),jj=1,3)
               enddo
             endif  ! if (varcel)
-            write (io1,"('PRIMCOORD',i6)") (istep-mdfirst)/mdstep+1
-            write (io1,"(i6,'  1')") nat
+            write (io1,"('PRIMCOORD',i15)") (istep-mdfirst)/mdstep+1
+            write (io1,"(i9,'  1')") nat
             do iat=1,nat
               write (io1,'(i4,3f13.6)') nz(iat),
      .                                  (coord(ii,iat)/Ang,ii=1,3)
@@ -73,11 +73,11 @@ C         write cell vectors from XV (only once)
      .        (istep.le.mdlast).and.
      .        (mod(istep-mdfirst,mdstep).eq.0)) then
             if (varcel) then
-              write (io1,"('PRIMVEC',i8)") (istep-mdfirst)/mdstep+1
+              write (io1,"('PRIMVEC',i15)") (istep-mdfirst)/mdstep+1
               write (io1,'(3x,3f18.9)') cc_md
             endif  ! if (varcel)
-            write (io1,"('PRIMCOORD',i6)") (istep-mdfirst)/mdstep+1
-            write (io1,"(i6,'  1')") nat
+            write (io1,"('PRIMCOORD',i15)") (istep-mdfirst)/mdstep+1
+            write (io1,"(i9,'  1')") nat
             do iat=1,nat
               read (ii2,'(3f16.9)') coorf ! -- fractional coordinates
 ! ---         reconstruct cartesian coordinates in Ang:
@@ -109,8 +109,8 @@ C           coordinates in ANI are in Angstroem, and so written to AXSF
           if ((istep.ge.mdfirst).and.
      .        (istep.le.mdlast).and.
      .        (mod(istep-mdfirst,mdstep).eq.0)) then
-            write (io1,"('PRIMCOORD',i6)") (istep-mdfirst)/mdstep+1
-            write (io1,"(i6,'  1')") nat
+            write (io1,"('PRIMCOORD',i15)") (istep-mdfirst)/mdstep+1
+            write (io1,"(i9,'  1')") nat
             do iat=1,nat
               write (io1,'(i4,3f13.6)')  nz(iat),(coord(ii,iat),ii=1,3)
             enddo
@@ -120,6 +120,6 @@ C           coordinates in ANI are in Angstroem, and so written to AXSF
       endif
 
       return
-  301 format(i5,/)
+  301 format(i9,/)
 
       end

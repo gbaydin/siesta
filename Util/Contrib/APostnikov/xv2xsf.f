@@ -1,10 +1,11 @@
 C
-C    xf2xsf,  a quick script to reformat the XV file
+C    xv2xsf,  a quick script to reformat the XV file
 C             with lattice/coordinates into a XCrysden xsf file.
 C
 C             Written by Andrei Postnikov, Mar 2006   Vers_0.3
 C             apostnik@uos.de
 C
+!> Anthoni Alcaraz modified the size of the integer format to print nat.
       program xv2xsf
       use units, only : Ang
       implicit none
@@ -41,18 +42,18 @@ C     write (io1,*) '# crystal structure from ',
 C    .              syslab(1:len_trim(syslab)),'.XV'
       write (io1,*) '# crystal structure from ',trim(syslab),'.XV'
       write (io1,*) 'CRYSTAL'
-      write (io1,*) '# Cell vectors in Angstroem:'
+      write (io1,*) '# Cell vectors in Angstroms:'
       write (io1,*) 'PRIMVEC'
       do ii=1,3
         write  (io1,'(3f12.7)')  (cc_ang(jj,ii),jj=1,3)
       enddo
-      write (io1,*) '# Atom coordinates in Angstroem:'
+      write (io1,*) '# Atom coordinates in Angstroms:'
       write (io1,*) 'PRIMCOORD'
       read  (ii1,*,end=804,err=804)  nat
-      write (io1,'(2i5)') nat,1
+      write (io1,'(2i9)') nat,1
       do iat=1,nat
         read  (ii1,*,end=805,err=805) ityp, nz, (coord(ii),ii=1,3)
-        write (io1,'(i4,3f20.8)') nz, (coord(ii)/Ang,ii=1,3)
+        write (io1,'(i9,3f20.8)') nz, (coord(ii)/Ang,ii=1,3)
       enddo
 
       close (ii1)
@@ -71,5 +72,5 @@ C    .              syslab(1:len_trim(syslab)),'.XV'
       stop
   805 write (6,*) ' End/Error reading XV for atom number ',iat
       stop
-      end
+      end program xv2xsf
 
