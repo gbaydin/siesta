@@ -96,7 +96,7 @@
       MPI_COMM_TYPE :: COMM_Y
       MPI_COMM_TYPE :: COMM_Z
 #endif
-      logical :: k_ori_distr = .false.
+      logical :: k_pin_x_distribution = .false.
       integer, pointer :: xdispl(:) => null()
       integer, pointer :: ydispl(:) => null()
       integer, pointer :: zdispl(:) => null()
@@ -129,7 +129,7 @@
 #endif
       end subroutine fft_set_fftw
 
-      subroutine fft_init( ori_distr, nMesh, size1, size2 )
+      subroutine fft_init( nMesh, size1, size2,  pin_x_distribution )
 C **********************************************************************
 C Initiallize data structures to compute the FFT:
 C   INTEGER PROCESSORZ : NODES/PROCESSORY
@@ -145,7 +145,7 @@ C   INTEGER YZDISP()   : (ProcessorZ) cuts in the Y direction (if needed)
 C Initiallize the FFT plans
 C Rogeli Grima (June 2022)
 C ************ INPUT ***************************************************
-C LOGICAL  ori_distr :
+C LOGICAL  pin_x_distribution :
 C   true: To keep the original distribution (Pencil in X direction)
 C   false: If we swap from X to Z (forward) or from Z to X (backward)
 C INTEGER nMesh(3)  : Global mesh dimension
@@ -153,7 +153,7 @@ C INTEGER SIZE1     : returns the size needed for the first array
 C INTEGER SIZE2     :  returns the size needed for the second array
 C **********************************************************************
       implicit none
-      logical :: ori_distr                      ! Keep original distribution
+      logical :: pin_x_distribution                      ! Keep original distribution
       integer :: nMesh(3), size1, size2
       integer, pointer :: box(:,:,:)
       integer :: i, di, mo, s1, s2, s3
@@ -197,10 +197,10 @@ C **********************************************************************
 #endif
 C
 C     Recompute plans and displacements if there is a change in the grid size or
-C     in the value of k_ori_distr
+C     in the value of k_pin_x_distribution
 C
       if ( any(OldMesh/=gmesh) .or.
-     $     (ori_distr .neqv. k_ori_distr) ) then
+     $     (pin_x_distribution .neqv. k_pin_x_distribution) ) then
 C
 C       Compute the limits of the differents pencils in each possible direction
 C
@@ -219,7 +219,7 @@ C
         do i= 1, ProcessorZ
           zdispl(i+1) = box(2,3,(i-1)*ProcessorY+1)*NSM+1
         enddo
-        if (ori_distr) then
+        if (pin_x_distribution) then
           di = gmesh(1)/ProcessorZ
           mo = mod(gmesh(1),ProcessorZ)
           xzdisp(1) = 1
@@ -274,7 +274,7 @@ C
      &                                    FFTW_BACKWARD, FFTW_ESTIMATE )
 
         n = (/ gmesh(3) /)
-        if (ori_distr) then
+        if (pin_x_distribution) then
           howmany = (xzdisp(pz+1)-xzdisp(pz))*(ydispl(py+1)-ydispl(py))
         else
           howmany = (xdispl(py+1)-xdispl(py))*(yzdisp(pz+1)-yzdisp(pz))
@@ -331,7 +331,7 @@ C
      &                (zdispl(pz+1)-zdispl(pz))
         s2 = gMesh(2)*(xdispl(py+1)-xdispl(py))*
      &                (zdispl(pz+1)-zdispl(pz))
-      if (ori_distr) then
+      if (pin_x_distribution) then
         s3 = gMesh(3)*(ydispl(py+1)-ydispl(py))*
      &                (xzdisp(pz+1)-xzdisp(pz))
         size1 = s1
@@ -346,7 +346,7 @@ C
         size1 = gMesh(1)*gMesh(2)*gMesh(3)
         size2 = 0
 #endif
-      k_ori_distr = ori_distr
+      k_pin_x_distribution = pin_x_distribution
       end subroutine fft_init
 
       subroutine getFFTLims( lbox )
@@ -359,7 +359,7 @@ C **********************************************************************
       implicit none
       integer :: lbox(2,3)
 #ifdef MPI
-      if (k_ori_distr) then
+      if (k_pin_x_distribution) then
         lbox(1,1) = 1
         lbox(2,1) = gmesh(1)
         lbox(1,2) = ydispl(py)
@@ -385,13 +385,13 @@ C **********************************************************************
 C Computes the 3-D FFT
 C In order to compute the 3D FFT we have to reorder our data in 3 different
 C directions: pencil-X, pencil-Y and pencil-Z.
-C The user can set two modes for k_ori_distr
+C The user can set two modes for k_pin_x_distribution
 C   true: To keep the original distribution (Pencil in X direction)
 C         FFT-X MOV(X=>Y) FFT-Y MOV(Y=>X) MOV(X=>Z) FFT-Z MOV(Z=>X)
 C   false: If we swap from X to Z (forward) or from Z to X (backward)
 C         FFT-X MOV(X=>Y) FFT-Y MOV(Y=>Z) FFT-Z (forward mode)
 C         FFT-Z MOV(Z=>Y) FFT-Y MOV(Y=>X) FFT-X (backward mode)
-C When we set k_ori_distr to false we can achieve the 3-D FFT with less
+C When we set k_pin_x_distribution to false we can achieve the 3-D FFT with less
 C communications, but we have to adapt the calling code in order to work
 C with the pencil-Z data distribution
 C Rogeli Grima (June 2022)
@@ -426,7 +426,7 @@ C **********************************************************************
       endif
 #endif
 #ifdef MPI
-      if (k_ori_distr) then
+      if (k_pin_x_distribution) then
         n2a = ydispl(py+1)-ydispl(py)
         n3a = zdispl(pz+1)-zdispl(pz)
         n1b = xdispl(py+1)-xdispl(py)
@@ -524,7 +524,7 @@ C
             f1(i)=f1(i)*scale
           enddo
         endif
-      else ! .not. k_ori_distr
+      else ! .not. k_pin_x_distribution
         n2a = ydispl(py+1)-ydispl(py)
         n3a = zdispl(pz+1)-zdispl(pz)
         n1b = xdispl(py+1)-xdispl(py)

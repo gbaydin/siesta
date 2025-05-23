@@ -67,7 +67,12 @@ C     Find reciprocal lattice vectors
       NG = mesh(1) * mesh(2) * mesh(3)
 
 C     Initiallize FFT
-      call fft_init( .true., Mesh, sz1, sz2 )
+
+      ! Here we need to go back to the x-pencil
+      ! distribution after the transform, since we carry
+      ! out a single forward or backward operation
+
+      call fft_init( Mesh, sz1, sz2, pin_x_distribution=.true. )
 
 C     Allocate auxiliar memory
       nullify(rhogaux)

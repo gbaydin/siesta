@@ -78,7 +78,11 @@ C     Start time counter
       call timer( 'POISON', 1 )
 
 C     Find fourier transform of density
-      call fft_init( .false., Mesh, sz1, sz2 )
+
+      ! For this use case we can avoid going back to the x-pencil
+      ! distribution immediately, reducing the number of communications
+
+      call fft_init( Mesh, sz1, sz2, pin_x_distribution=.false. )
 
 C     Allocate local memory
       nullify( CG1, CG2 )
