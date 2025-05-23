@@ -80,7 +80,8 @@
       use m_cite,          only : announce_citations, reset_citations
       use siesta_version_info,    only : siesta_version_str
       use atomlist,        only : reset_atomlists
-      use m_new_matel,     only : new_MATEL
+      use matel_m,         only : cleanup_matel_tables
+      use m_matel_registry,only : cleanup_matel_registry
       use listsc_module,   only : LISTSC_RESET
       use m_ksvinit,       only : ksv_reset
       use m_dhscf,         only : dhscf_reset
@@ -90,7 +91,6 @@
       use ncdf_io_m,       only : ncdfio_reset
       use siesta_geom,     only : siesta_geom_reset
       use m_forces,        only : forces_reset
-      use m_matel_registry,only : matel_rf_pool_reset
       use m_eo,            only : eoqo_reset
       use chemical,        only : chemical_reset
       use m_fft,           only : fft_trigs_reset
@@ -135,10 +135,10 @@
 #endif
 
 !     Free allocated memory
-      ! Reset matrix element tables
+      ! Reset matrix element tables and registry
+      call cleanup_matel_tables()
+      call cleanup_matel_registry()
       R12 = 0._dp
-      call new_MATEL('S', 0, 0, R12, S12, DSDR)
-      call matel_rf_pool_reset( )
       call LISTSC_reset()
       call reset_atomlists()
       call resetSparseMatrices( )

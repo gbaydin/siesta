@@ -121,7 +121,7 @@ set(libsiesta_sources
   dipole.F90
   dismin.f
   dm_charge.F90
-  dnaefs.f
+  dnaefs.F
   domain_decom.F
   doping_uniform.F
   dot.f
@@ -189,7 +189,7 @@ set(libsiesta_sources
   ipack.f
   kgrid.F
   kgridinit.F
-  kinefsm.f
+  kinefsm.F
   kpoint_convert.f90
   kpoint_dos.F90
   kpoint_ldos.F90
@@ -357,7 +357,7 @@ set(libsiesta_sources
   m_writedelk.F
   m_zminim.F90
   madelung.f
-  matel_registry.F90
+  matel.F90 matel_params.f90 matel_registry.F90 matel_table.F90 matel_ylm.F90
   md_out.F90
   memory.F
   memory_all.F90
@@ -379,10 +379,9 @@ set(libsiesta_sources
   moreParallelSubs.F90
   moremeshsubs.F
   mulliken.F
-  naefs.f
+  naefs.F
   nag.f
   ncdf_io.F90
-  new_matel.f
   nlefsm.f
   normalize_dm.F90
   obc.f

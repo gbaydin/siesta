@@ -1,5 +1,5 @@
 !
-!     Copyright (C) 1996-2016	The SIESTA group
+!     Copyright (C) 1996-2025	The SIESTA group
 !     This file is distributed under the terms of the
 !     GNU General Public License: see COPYING in the top directory
 !     or http://www.gnu.org/copyleft/gpl.txt.
@@ -26,17 +26,27 @@
       interface globalize_max
        module procedure globalize_max_dp, globalize_max_int
       end interface
+
       interface globalize_min
        module procedure globalize_min_dp, globalize_min_int
       end interface
+
       interface globalize_sum
+       ! these can be called outside #ifdef MPI sections
        module procedure globalize_sum_dp
        module procedure globalize_sum_int
        module procedure globalize_sum_long
        module procedure globalize_sum_v_dp
        module procedure globalize_sum_vv_dp
        module procedure globalize_sum_vv_cmplx
+       ! in-place versions must be explicitly wrapped by #ifdef MPI
+#ifdef MPI
+       module procedure globalize_sum_inplace_dp
+       module procedure globalize_sum_inplace_v_dp
+       module procedure globalize_sum_inplace_vv_dp
+#endif
       end interface
+
       interface broadcast
        module procedure broadcast_dp, broadcast_int, broadcast_logical
        module procedure broadcast_sp, broadcast_char
@@ -463,5 +473,46 @@
 #endif
       end subroutine Globalize_min_int
 
+#ifdef MPI
+!--------------------------------------------------------------
+!     In-place versions of 'dp' interfaces for Globalize_sum
+!     Note that 'comm' is mandatory
+!     They need to import MPI_IN_PLACE and MPI_AllReduce
+!     from the 'mpi'/'mpi_f08' module since this particular form is not in
+!     the legacy interfaces
+!
+!     These are also wrapped in a global ifdef MPI
+
+      subroutine Globalize_sum_inplace_dp(var,comm)
+      USE_MPI, only: MPI_IN_PLACE, MPI_AllReduce
+      real(dp), intent(inout) :: var
+      MPI_COMM_TYPE, intent(in) :: comm
+
+      call MPI_AllReduce(MPI_IN_PLACE,var,1,MPI_double_precision,
+     &     MPI_sum,comm,MPIerror)
+
+      end subroutine Globalize_sum_inplace_dp
+
+      subroutine Globalize_sum_inplace_v_dp(var,comm)
+      USE_MPI, only: MPI_IN_PLACE, MPI_AllReduce
+      real(dp), intent(inout), dimension(:)  :: var
+      MPI_COMM_TYPE, intent(in) :: comm
+
+      call MPI_AllReduce(MPI_IN_PLACE,var(1),size(var),
+     &     MPI_double_precision, MPI_sum,comm,MPIerror)
+
+      end subroutine Globalize_sum_inplace_v_dp
+
+      subroutine Globalize_sum_inplace_vv_dp(var,comm)
+      USE_MPI, only: MPI_IN_PLACE, MPI_AllReduce
+      real(dp), intent(inout), dimension(:,:)  :: var
+      MPI_COMM_TYPE, intent(in) :: comm
+
+      call MPI_AllReduce(MPI_IN_PLACE,var(1,1),size(var),
+     &     MPI_double_precision, MPI_sum,comm,MPIerror)
+
+      end subroutine Globalize_sum_inplace_vv_dp
+#endif
+      
       end module m_mpi_utils
 

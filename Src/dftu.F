@@ -115,7 +115,7 @@ C
       use neighbour    , only : iana=>jan, r2ki=>r2ij, xki=>xij
       use neighbour    , only : mneighb
       use alloc,         only : re_alloc, de_alloc
-      use m_new_matel,   only : new_matel
+      use matel_m,       only : matel
       use radial,        only : rad_func
       use atm_types,     only : nspecies
       use atm_types,     only : species_info    ! Derived type with all the info
@@ -185,8 +185,8 @@ C maxno  = maximum number of basis orbitals overlapping a KB projector
 
       real(dp), dimension(:,:), pointer :: Vi, Di
       real(dp), dimension(:,:), pointer :: Ski, xno
-
       real(dp), dimension(:,:,:), pointer :: grSki
+!      real(dp) :: Ski2, grSki2(3)
 
 #ifdef MPI
       ! Reduction operations
@@ -418,8 +418,8 @@ C ......................
 !                 and a neighbour atomic orbital
                   do ko = 1, ndftuproj
                     kg  = dftu_gindex(ks,ko)
-                    call new_matel( 'S', kg, ig, xki(1:3,ina),
-     &                  Ski(ko,nno), grSki(1:3,ko,nno) )
+                    call matel( 'S', kg, ig, xki(1:3,ina),
+     &                   Ski(ko,nno), grSki(1:3,ko,nno))
                   enddo
 
                 endif   ! If on orbitals within range
@@ -632,8 +632,9 @@ C ......................
                     enddo
                     do ko = 1, ndftuproj
                       kg = dftu_gindex(ks,ko)
-                      call new_matel( 'S', kg, ig, xki(1:3,ina),
-     &                    Ski(ko,nno), grSki(1:3,ko,nno) )
+                      call matel( 'S', kg, ig, xki(1:3,ina),
+     &                     Ski(ko,nno), grSki(1:3,ko,nno))
+
                     enddo
 
                   endif   ! If on orbitals within range

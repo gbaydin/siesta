@@ -131,6 +131,7 @@
 
       use m_handle_sparse, only: correct_supercell_SpD
       use m_restruct_SpData2D, only: restruct_dSpData2D
+      use matel_m, only : init_matel_main_tables
 
       implicit none
 
@@ -714,6 +715,8 @@
      &      show_warning = .false.)
       end do
 
+      ! Prepare MATEL
+      call init_matel_main_tables( )
 
 !     Find overlap matrix
       if ( fdf_get('Save.Overlap.Gradient', .false.) ) then

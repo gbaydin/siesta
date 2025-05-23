@@ -117,7 +117,10 @@ list(
    ${top_srcdir}/errorf.f
    ${top_srcdir}/m_trialorbitalclass.f90
    ${top_srcdir}/matel_registry.F90
-   ${top_srcdir}/new_matel.f
+   ${top_srcdir}/matel.F90
+   ${top_srcdir}/matel_params.f90
+   ${top_srcdir}/matel_table.F90
+   ${top_srcdir}/matel_ylm.F90
    ${top_srcdir}/printmatrix.F
    ${top_srcdir}/schecomm.F
    ${top_srcdir}/class_Geometry.F90

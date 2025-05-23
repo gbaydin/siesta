@@ -101,10 +101,11 @@ subroutine amn( ispin, index_manifold )
                                                     !    trial projection
                                                     !    functions
   use m_matel_registry,   only: show_pool
-  use m_new_matel,        only: new_matel           ! New MATEL implementation 
+  use matel_m,            only: matel               ! MATEL implementation 
                                                     !   with the global indices 
                                                     !   of the radial functions 
                                                     !   as inputs
+  use matel_m,            only: init_matel_wannier  ! Table initializer
   use atmfuncs,           only: orb_gindex          ! Subroutine that gives
                                                     !   the global index of an
                                                     !   atomic orbital
@@ -380,6 +381,15 @@ subroutine amn( ispin, index_manifold )
 ! Assign a global index to the trial functions
 ! The same global index is assigned to a given trial function in all the nodes
 
+  ! The projectors are registered manifold by manifold,
+  ! and it is not clear whether, once the wannierization has been
+  ! carried out, the previous manifolds's matel-related data are still needed.
+  ! Just in case, now the wannier projectors are added to the registry cumulatively,
+  ! and the wannier-related matel tables are re-generated afresh with progressively
+  ! larger sizes. If later on it is decided that the previous manifold(s)' data can
+  ! be removed, calls to the 'reset_wannier_tables' and
+  ! 'remove_wannier_projectors_from_registry' routines can be added.
+  
   if (.not. w90man%projectors_are_registered ) then 
     if (allocated(w90man%projector_gindex)) deallocate(w90man%projector_gindex)
     allocate ( w90man%projector_gindex(numproj) )
@@ -419,7 +429,8 @@ subroutine amn( ispin, index_manifold )
     endif
 
     w90man%projectors_are_registered = .true.
-    !!!! (For modern branches: remember to initialize the matel tables)
+    ! (re)initialize the matel tables for orbital-wannier matrix elements
+    call init_matel_wannier( numproj )
   endif
   
 ! Find reciprocal unit cell vectors (without 2*pi factor)
@@ -646,19 +657,15 @@ OrbitalQueue:                                                        &
       do while (associated(item))
         r12 = trialcenter - item%center
         globalindexorbital = orb_gindex( item%specie, item%specieindex )
-
-        call new_matel('S',                & ! Compute the overlap
- &                     globalindexorbital, & ! Between orbital with globalinde
- &                     globalindexproj,    & ! And projector with globalindex
- &                     r12,                & 
- &                     overlap,            & 
- &                     gradient )
+        ! Compute the overlap between orbital with globalindexorbital
+        ! And projector with globalindexproj
+        call matel( 'S', globalindexorbital, globalindexproj, r12, &
+     &                    overlap, gradient )
 !!     For debugging
 !      write(6,'(a,4i5,4f12.5)')' ik, Node, globalindices, r12, overlap = ',  &
 ! &                ik, Node, globalindexorbital, globalindexproj,      &
 ! &                r12, overlap
 !!     End debugging
-
         phase = -1.0_dp * dot_product( kvector, item%center )
         exponential = exp( iu * phase )
 
