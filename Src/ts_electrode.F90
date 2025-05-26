@@ -2457,7 +2457,7 @@ contains
        write(*,f11)  '  Cross-terms and electrode region are updated'
     end if
 #endif
-    write(*,f7)  '  Manual delta-Ef shift', this%delta_Ef, 'eV'
+    write(*,f7)  '  Manual delta-Ef shift', this%delta_Ef/eV, 'eV'
     if ( abs(this%mu%mu) > 1.e-10_dp ) then
        write(*,f8)  '  Hamiltonian E-C bias fractional shift', this%V_frac_CT
     end if
