@@ -26,8 +26,8 @@ C --- read coordinates of atoms in the box from  is1:
 C --- header as for molecule (= selected atoms in the box):
       write (io1,'(A)') 'ATOMS'
       do ibox=1,nbox
-        read  (is1,'(i4,3f20.8)') iat, (coort(jj),jj=1,3)
-        write (io1,'(i4,3f12.7,2x,3f12.7)') iz(iat),
+        read  (is1,'(i9,3f20.8)') iat, (coort(jj),jj=1,3)
+        write (io1,'(i9,3f12.7,2x,3f12.7)') iz(iat),
      .              (coort(jj),jj=1,3),
      .              (disp(jj,iat,iev)*dscal,jj=1,3)
       enddo

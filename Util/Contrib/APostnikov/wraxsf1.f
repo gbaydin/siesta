@@ -132,7 +132,7 @@ C           coordinates in ANI are in Angstroem, and so passed to fillbox
       endif
       close (is1)
       return
-  201 format (i4,3f20.8)
+  201 format (i9,3f20.8)
   301 format(i9,/)
 
       end

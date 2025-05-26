@@ -242,7 +242,7 @@ C             Select neighboring grid points and make the interpolation:
       goto 103
 
   201 format (3f20.8)
-  202 format (i4,3f20.8)
+  202 format (i9,3f20.8)
   203 format (3i6)
   204 format (3f12.7)
   205 format (1p,6e13.6)
