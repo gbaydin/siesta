@@ -371,7 +371,7 @@
       lwrite_hsx = savehs .or. write_coop .or. write_hs_history
       lwrite_tshs = write_tshs_history .or. TS_HS_save
       ! Whether *any* HS file should be written.
-      lwrite_hs = lwrite_hs .or. lwrite_tshs
+      lwrite_hs = lwrite_hsx .or. lwrite_tshs
 
 #ifdef CDF
 #ifdef NCDF_4
