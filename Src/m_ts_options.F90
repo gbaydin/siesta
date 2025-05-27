@@ -42,6 +42,7 @@ module m_ts_options
 
   ! Controls to save the TSHS file
   logical :: TS_HS_save = .true.
+  logical :: write_tshs_history = .false.
   logical :: TS_DE_save = .false.
   ! whether we will use the bias-contour
   logical :: IsVolt = .false.
@@ -105,7 +106,7 @@ contains
     use fdf, only : fdf_get, leqi
     use intrinsic_missing, only : VNORM
 
-    use siesta_options, only : dDtol, dHtol, savehs
+    use siesta_options, only : dDtol, dHtol, savehs, idyn
 
     use m_ts_global_vars, only: TSmode, onlyS
     use m_ts_method, only: TS_FULL, TS_BTD, TS_MUMPS, ts_method
@@ -141,6 +142,8 @@ contains
     TS_HS_save = fdf_get('TS.HS.Save',.false.)
     TS_DE_save = fdf_get('TS.DE.Save',.false.)
 #endif
+    write_tshs_history = fdf_get('Write.TSHS.History', &
+       TS_HS_save .and. idyn == 6)
     onlyS = fdf_get('TS.onlyS',.false.)
     onlyS = fdf_get('TS.S.Save',onlyS)
 
@@ -878,12 +881,12 @@ contains
     write(*,*)
     write(*,f11) repeat('*', 62)
 
-    if ( onlyS .or. .not. TSmode ) then
-       
-       write(*,f1) 'Save H and S matrices', TS_HS_save
-       write(*,f1) 'Save DM and EDM matrices', TS_DE_save
-       write(*,f1) 'Only save the overlap matrix S', onlyS
+    write(*,f1) 'Save H and S matrices', TS_HS_save
+    write(*,f1) 'Save TSHS files in MD/FC simulation', write_tshs_history
+    write(*,f1) 'Save DM and EDM matrices', TS_DE_save
+    write(*,f1) 'Only save the overlap matrix S', onlyS
 
+    if ( onlyS .or. .not. TSmode ) then
        write(*,f11) repeat('*', 62)
        write(*,*)
 

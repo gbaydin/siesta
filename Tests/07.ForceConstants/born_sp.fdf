@@ -1,6 +1,6 @@
 %include ../base_si2.fdf
 SystemLabel       born_sp
-
+FC.Save.dHS
 Spin polarized
 BornCharge T
 %block PolarizationGrids

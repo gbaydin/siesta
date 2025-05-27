@@ -1603,6 +1603,10 @@ calculations, so in this case the options should not be turned on
   Hamiltonian and overlap matrix. Each file corresponds to a geometry
   step.
 
+  If \fdf{MD!TypeOfRun:FC} the \sysfile{HSX} will be named \sysfile{ATOM-N.HSX}
+  where \code{ATOM} corresponds to the displaced atom, and \code{N} is between
+  $1$ and $6$ describing the $6$ Cartesian displacements.
+
 \end{fdflogicalF}
 
 \begin{fdflogicalF}{Write!TSHS.History}
@@ -1614,6 +1618,9 @@ calculations, so in this case the options should not be turned on
   Hamiltonian and overlap matrix. Each file corresponds to a geometry
   step. This
   option only works with \tsiesta.
+
+  \note This will default to be true for \fdf{MD!TypeOfRun:FC}
+  if \fdf{TS!HS.Save} is true as well.
 
   \note This will be deprecated in favour of \fdf{Write!HS.History}, 
   e.g. writing HSX files.

@@ -1874,12 +1874,10 @@ subroutine read_options( na, ns, nspin )
        fdf_get('SCF.Read.Deformation.Charge.NetCDF', .false. )
 
   ! Write the history
-  write_tshs_history = fdf_get('Write.TSHS.History', .false.)
-  if ( IONode.and.write_tshs_history ) &
-       write(*,2) 'redata: Saves TSHS files in MD/FC simulation'
+  savehs                = fdf_get( 'SaveHS', .true. )
   write_hs_history = fdf_get('Write.HS.History', .false.)
   if ( IONode.and.write_hs_history ) &
-       write(*,2) 'redata: Saves HS files in MD/FC simulation'
+       write(*,2) 'redata: Saves HSX files in MD/FC simulation'
 
   if (read_charge_cdf .or. read_deformation_charge_cdf) then
      mix_scf_first = .false.
@@ -1946,7 +1944,6 @@ subroutine read_options( na, ns, nspin )
 
   writec                 = fdf_get( 'WriteCoorStep', outlng )
   ! This is always *on*
-  savehs                 = fdf_get( 'SaveHS', .true. )
   initdmaux              = fdf_get( 'ReInitialiseDM', .TRUE. )
   allow_dm_reuse         = fdf_get( 'DM.AllowReuse', .TRUE. )
   allow_dm_extrapolation = fdf_get( 'DM.AllowExtrapolation', .TRUE. )
