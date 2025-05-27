@@ -18,15 +18,17 @@
       use siesta_options, only: write_cdf
 #endif
       use siesta_options, only: fixspin
-      use siesta_options, only: savehs, write_coop
+      use siesta_options, only: savehs, write_coop, fc_save_dhs
       use siesta_options, only: g2cut, temp, nmove
       use siesta_options, only: recompute_H_after_scf
       use siesta_options, only: want_dftd3_dispersion
       use sparse_matrices, only: numh, listh, listhptr
       use sparse_matrices, only: H, S, Dscf, Escf, maxnh, xijo
       use sparse_matrices, only: H_dftu_2D, H_so_off_2D, H_dftu_so_2D
-      use class_dSpData1D, only: val
-      use class_dSpData2D, only: val
+      use fc_matrices_m, only: dHdR_2D, fc_H_2D, dSdR_1D, fc_S_1D
+      use fc_matrices_m, only: fc_nsc
+      use class_dSpData1D, only: val, delete
+      use class_dSpData2D, only: val, delete
       use class_zSpData2D, only: val
 
       use siesta_geom
@@ -68,6 +70,7 @@
 #ifdef NCDF_4
       use dictionary
       use m_ncdf_siesta
+      use dHSdR_m
 #endif
 #endif
       use siesta_options, only : idyn, ia1
@@ -374,15 +377,52 @@
 ! Save Hamiltonian and overlap matrices ............................
 
 ! Only in HSX format now.  Use Util/HSX/hsx2hs to generate an HS file
-      lwrite_hsx = savehs .or. write_coop .or. write_hs_history
+      lwrite_hsx = (savehs.and.istep==0) .or. write_coop .or.
+     .             write_hs_history
       lwrite_tshs = write_tshs_history .or. TS_HS_save
       ! Whether *any* HS file should be written.
       lwrite_hs = lwrite_hsx .or. lwrite_tshs
 
 #ifdef CDF
 #ifdef NCDF_4
+      if ( idyn == 6) then
+         if ( fc_save_dhs ) then
+           if (istep == 0) then
+             call init_dHSdR_nc(trim(slabel)//'.dHSdR.nc', no_u,
+     &                          spin%H)
+           else
+             call io_fc_indices(istep, ia1, fc_ia, fc_istep)
+             select case (fc_istep)
+             case(2,4,6)
+               fc_H_2D(2) = H_2D
+               fc_S_1D(2) = S_1D
+               fc_nsc(:, 2) = nsc(:)
+               call calc_dHSdR(fc_ia, fc_istep/2,
+     &                         fc_H_2D, dHdR_2D,
+     &                         fc_S_1D, dSdR_1D)
+               ! Clean-up before write
+               call delete(fc_H_2D(1))
+               !call delete(fc_H_2D(2))
+               call delete(fc_S_1D(1))
+               !all delete(fc_S_1D(2))
+               call write_dHSdR_nc(trim(slabel)//'.dHSdR.nc', fc_ia,
+     &                             fc_istep/2, dHdR_2D, dSdR_1D,
+     &                             product(nsc))
+               ! No need to carry around these extra things
+               ! It's extra memory for no reason.
+               call delete(dHdR_2D)
+               call delete(dSdR_1D)
+               case(1,3,5)
+                 fc_nsc(:, 1) = nsc(:)
+                 call copy_H_m(H_2D,fc_H_2D(1),S_1D,fc_S_1D(1))
+              end select
+           end if
+         end if
+      end if
+
       if ( write_cdf ) then
-        if ( idyn == 6 ) then
+        if ( idyn == 6) then
+          ! Store FC forces
           call cdf_save_fc(trim(slabel)//'.nc', istep)
           if ( istep == 0 ) then
             dic_save = ('fa'.kv.1)//('stress'.kv.1)//('Ef'.kv.1)
@@ -391,6 +431,7 @@
             call cdf_save_state(trim(slabel)//'.nc',dic_save)
             call delete(dic_save)
           end if
+
         else if ( idyn /=0 .or. nmove /= 0 ) then
           !call cdf_save_md(trim(slabel)//'.nc')
         else

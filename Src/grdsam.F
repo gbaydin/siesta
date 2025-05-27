@@ -396,7 +396,7 @@ c loop sampling on displacements making averages ----------------------------
      &                      isa, xanew, indxua, cell,
      &                      mscell, G2max, ntm,
      &                      maxnd, numh, listhptr, listh, datm,
-     &                      Fal, stressl)
+     &                      Fal, stressl, -1)
 
           call dhscf( nspin, norb, iaorb, iphorb, nuo, nuotot, nua,
      &                na, isa, xanew, indxua, ntm,
@@ -543,7 +543,7 @@ c loop sampling on displacements making averages ----------------------------
      &      isa, xa, indxua, cell,
      &      mscell, G2max, ntm,
      &      maxnd, numh, listhptr, listh, datm,
-     &      Faold, strold(:,:,1))
+     &      Faold, strold(:,:,1), -1)
 
         ! Deallocate local memory
         call de_alloc( faold, 'faold', 'grdsam' )

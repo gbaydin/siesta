@@ -24,6 +24,6 @@ AtomicCoordinatesFormat  Fractional
 %endblock AtomicCoordinatesAndAtomicSpecies
 
 MD.TypeOfRun           FC
-MD.FCfirst             1
-MD.FClast              2
-MD.FCdispl             0.04 Bohr
+FC.first             1
+FC.last              2
+FC.Displacement      0.04 Bohr
