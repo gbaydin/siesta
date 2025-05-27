@@ -1,6 +1,6 @@
 C
 C   vib2xsf,  a script to transform phonon eigenvectors 
-C             provided by "vibrator"
+C             provided by "vibra"
 C             either in XBS file with arrows,
 C             or into animated AXBS file vizualizing vibration modes,
 C             to be further worked on with XCrySDen
