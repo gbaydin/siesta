@@ -74,13 +74,13 @@
 #endif
 #endif
       use siesta_options, only : idyn, ia1
-      use siesta_options, only : write_hs_history, write_tshs_history
+      use siesta_options, only : write_hs_history
       use sparse_matrices, only: H_2D, S_1D, xij_2D
       use files,        only : label_length
       use kpoint_scf_m, only: kpoint_scf
       use ts_kpoint_scf_m, only: ts_kpoint_scf
       use m_ts_global_vars, only : TSrun
-      use m_ts_options, only : TS_HS_save
+      use m_ts_options, only : TS_HS_save, write_tshs_history
       use io_ext_m, only : io_ext_md, io_ext_fc, io_fc_indices
       use ts_io_hs_m, only : ts_write_TSHS
 #ifdef SIESTA__DFTD3
@@ -378,14 +378,14 @@
 
 ! Only in HSX format now.  Use Util/HSX/hsx2hs to generate an HS file
       lwrite_hsx = (savehs.and.istep==0) .or. write_coop .or.
-     .             write_hs_history
-      lwrite_tshs = write_tshs_history .or. TS_HS_save
+     &             write_hs_history
+      lwrite_tshs = (TS_HS_save.and.istep==0) .or. write_tshs_history
       ! Whether *any* HS file should be written.
       lwrite_hs = lwrite_hsx .or. lwrite_tshs
 
 #ifdef CDF
 #ifdef NCDF_4
-      if ( idyn == 6) then
+      if ( idyn == 6 ) then
          if ( fc_save_dhs ) then
            if (istep == 0) then
              call init_dHSdR_nc(trim(slabel)//'.dHSdR.nc', no_u,
@@ -472,12 +472,13 @@
            end if
 
            if ( write_hs_history ) then
-              call io_ext_md(ext, istep, fname)
-           else
-              fname = trim(ext)
               if ( idyn == 6 ) then
                  call io_ext_fc(ext, istep, ia1, fname)
+              else
+                 call io_ext_md(ext, istep, fname)
               end if
+           else
+              fname = trim(ext)
            end if
 
            call write_hsx(H_2D, S_1D, Ef, Qtot, Temp, kpt,
@@ -488,32 +489,31 @@
       ! Initialize output variables for a *single* write call
       fc_istep = 0
       fc_ia = 0
-      if ( write_tshs_history ) then
-         ! This is "pure" MD and we only write consecutive numbers
-         ! Together with this you cannot also save FC
-         call io_ext_md("TSHS", istep, fname)
-         fname = trim(slabel) // "." // trim(fname)
-         fc_istep = istep ! ia is still 0
-      else if ( lwrite_tshs ) then
-         fname = trim(slabel) // ".TSHS"
-         if ( idyn == 6 ) then
-            ! Correct the FC indices such that
-            ! the TSHS format contains, atom displaced, index of
-            ! displacement:
-            !  1 = -x
-            !  2 = +x
-            !  3 = -y
-            !  4 = +y
-            !  5 = -z
-            !  6 = +z
-            ! The TSHS fileformat stores the displaced atom + the
-            ! step of the displacement.
-            call io_fc_indices(istep, ia1, fc_ia, fc_istep)
-            call io_ext_fc("TSHS", istep, ia1, fname)
-            fname = trim(slabel) // "." // trim(fname)
-         end if
-      endif
       if ( lwrite_tshs ) then
+         if ( write_tshs_history ) then
+            if ( idyn == 6 ) then
+               ! Correct the FC indices such that
+               ! the TSHS format contains, atom displaced, index of
+               ! displacement:
+               !  1 = -x
+               !  2 = +x
+               !  3 = -y
+               !  4 = +y
+               !  5 = -z
+               !  6 = +z
+               ! The TSHS fileformat stores the displaced atom + the
+               ! step of the displacement.
+               call io_fc_indices(istep, ia1, fc_ia, fc_istep)
+               call io_ext_fc("TSHS", istep, ia1, fname)
+            else
+               fc_istep = istep ! ia is still 0
+               call io_ext_md("TSHS", istep, fname)
+            end if
+            fname = trim(slabel) // "." // trim(fname)
+         else
+            fname = trim(slabel) // ".TSHS"
+         end if
+
          call ts_write_tshs(fname, .false.,
      &        not_using_auxcell, ts_kpoint_scf%is_gamma(),
      &        ucell, nsc, isc_off, na_u, no_s, spin%H,

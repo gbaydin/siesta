@@ -1,6 +1,8 @@
 %include ../base_si2.fdf
 SystemLabel       born
 
+SaveHS
+Write.HS.History
 BornCharge T
 %block PolarizationGrids
 7  3  3
