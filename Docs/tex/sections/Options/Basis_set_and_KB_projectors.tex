@@ -1253,6 +1253,7 @@ for general information, and \texttt{Util/Optimizer/Examples/Basis\_Optim}
 for an example.
 
 \begin{fdfentry}{BasisPressure}[pressure]<$0.2\,\mathrm{GPa}$>
+  \fdfdepend{BasisPressure.Specs}
 
   \siesta\ will compute and print the value of the ``effective basis
   enthalpy'' constructed by adding a term of the form
@@ -1260,11 +1261,49 @@ for an example.
   fictitious basis pressure and $V_{orbs}$ is the volume of the
   system's orbitals. This is a useful quantity for basis optimization
   (See Anglada \emph{et al.\/}). The total basis enthalpy is also
-  written to the ASCII file \file{BASIS\_ENTHALPY}.
+  written to the ASCII file \file{SystemLabel.BASIS\_ENTHALPY}.
 
 \end{fdfentry}
 
 
+If, instead, it's interesting to add a different basis pressure for each atomic
+species, it's posible to do so via the \fdf{BasisPressure.Specs} option.
+
+\begin{fdfentry}{BasisPressure.Specs}[block]
+  \fdfdepend{BasisPressure}
+
+  This will function similarly to \fdf{BasisPressure}, but using a different
+  pressure for each atomic species. Within the block, there are three different
+  ways to specify the pressure for each species:
+
+  \begin{fdfexample}
+    Z from <A> to <B> <pressure> <units>
+    Z <A> <pressure> <units>
+    <Species> <pressure> <units>
+  \end{fdfexample}
+
+  The first two lines rely on atomic numbers. The first line will set the
+  pressure for all species with atomic numbers from <A> to <B> (inclusive),
+  while the second line will set the pressure for a single species with atomic
+  number <A>. Note the "Z" indicator for both lines. The third line is similar
+  to the second, but it only uses the species label, which should coincide with
+  a species defined in the \fdf{ChemicalSpeciesLabel} block.
+
+  The lines within the block can be in any order, and they can be repeated as
+  much as needed. If any species are not specified in this way, they will
+  default to the value of \fdf{BasisPressure}.
+
+  The following example will apply a pressure of 0.1 GPa to species with atomic
+  numbers 1 to 10, 0.01 GPa to atomic number 14, and 0.3 GPa to species Cgga.
+
+  \begin{fdfexample}
+    %block BasisPressure.Specs
+      Z from 1 to 10    0.1  GPa
+      Z 14              0.01 GPa
+      Cgga              0.3  GPa
+    %endblock BasisPressure.Specs
+  \end{fdfexample}
+\end{fdfentry}
 
 \subsubsection{Low-level options regarding the radial grid}
 

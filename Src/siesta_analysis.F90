@@ -35,6 +35,7 @@ CONTAINS
       use atomlist, only: indxuo, iaorb, lastkb, lasto, datm, no_l, &
                           iphkb, no_u, no_s, iza, iphorb, rmaxo, indxua
       use atomlist, only: qtot
+      use atm_types, only : nspecies
       use fdf
       use siesta_cml
       use files, only: slabel
@@ -430,7 +431,8 @@ CONTAINS
                call transiesta_write_forces()
             end if
             call siesta_write_stress_pressure()
-            call write_basis_enthalpy(FreeE, FreeEHarris)
+            call write_basis_enthalpy( FreeE, FreeEHarris, nspecies, na_u,&
+                                       isa, lasto, no_u, iphorb )
          end if
 
 ! NOTE: Here, the spin polarization is computed using Dscf, which is
@@ -552,7 +554,7 @@ CONTAINS
             ! as no forces are calculated
             ! todo: make all these optional
          end if
-         
+
          want_partial_charges = 0
 !
 !     Call Wannier90_in_Siesta here,
