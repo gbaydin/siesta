@@ -97,7 +97,7 @@ contains
     ! putting the grid initialization into state_init and moving the
     ! calculation of H_0 to the body of the loop, done if first=.true.  This
     ! would suit "analysis" runs in which nscf = 0
-    if ( SIESTA_worker ) call setup_H0( G2max )
+    if ( SIESTA_worker ) call setup_H0( G2max , istep)
 
 #ifdef SIESTA__PEXSI
     if (ionode) call memory_snapshot("after setup_H0")

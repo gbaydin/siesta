@@ -157,11 +157,11 @@ contains
     options = options // &
          ('MD.FinalTimeStep'.kvp.ifinal)
     options = options // &
-         ('MD.FC.Displ'.kvp.dx)
+         ('FC.Displacement '.kvp.dx)
     options = options // &
-         ('MD.FC.First'.kvp.ia1)
+         ('FC.First'.kvp.ia1)
     options = options // &
-         ('MD.FC.Last'.kvp.ia2)
+         ('FC.Last'.kvp.ia2)
     options = options // &
          ('MD.Temperature.Target'.kvp.tt)
     options = options // &

@@ -1729,11 +1729,21 @@ subroutine read_options( na, ns, nspin )
   endif
 
   ! Atomic displacement for force constant calculation
-  dx = fdf_get('MD.FCDispl',0.04_dp,'Bohr')
+  call fdf_deprecated("MD.FCDispl", "FC.Displacement")
+  dx = fdf_get('MD.FCDispl',0.04_dp,'Bohr') ! Catch old-style keyword (prefer new key)
+  dx = fdf_get('FC.Displacement ',dx,'Bohr')
 
   ! First and last atoms to displace for calculation of force constants
-  ia1 = fdf_get('MD.FCfirst',1)
-  ia2 = fdf_get('MD.FClast',na)
+  call fdf_deprecated("MD.FCFirst", "FC.First")
+  ia1 = fdf_get('MD.FCfirst',1) ! Catch old-style keyword (prefer new key)
+  ia1 = fdf_get('FC.first',ia1)
+  call fdf_deprecated("MD.FCLast", "FC.Last")
+  ia2 = fdf_get('MD.FClast',na) ! Catch old-style keyword (prefer new key)
+  ia2 = fdf_get('FC.last',ia2)
+
+  fc_save_dhs = fdf_get('FC.Save.dHS', .false.)
+  fc_dHdR_tol = fdf_get('FC.dHdR.Tolerance', -1._dp, 'Ry/Bohr')
+  fc_dSdR_tol = fdf_get('FC.dSdR.Tolerance', -1._dp, '1/Bohr')
 
   ! Check that last atom doesn't exceed total number
   if (idyn.eq.6.and.ia2.gt.na) then
@@ -1749,7 +1759,11 @@ subroutine read_options( na, ns, nspin )
      endif
      if (cml_p) then
         call cmlAddParameter( xf    = mainXML,           &
-             name  = 'MD.FCDispl',      &
+             name  = 'MD.FCDispl', &
+             value = dx,                &
+             units = 'siestaUnits:Bohr' )
+        call cmlAddParameter( xf    = mainXML,           &
+             name  = 'FC.Displacement', &
              value = dx,                &
              units = 'siestaUnits:Bohr' )
 
@@ -1757,9 +1771,17 @@ subroutine read_options( na, ns, nspin )
              name= 'MD.FCFirst', &
              value= ia1,         &
              units= 'cmlUnits:countable' )
+        call cmlAddParameter( xf= mainXML,        &
+             name= 'FC.First', &
+             value= ia1,         &
+             units= 'cmlUnits:countable' )
 
         call cmlAddParameter( xf= mainXML,       &
              name= 'MD.FCLast', &
+             value= ia2,        &
+             units= 'cmlUnits:countable' )
+        call cmlAddParameter( xf= mainXML,       &
+             name= 'FC.Last', &
              value= ia2,        &
              units= 'cmlUnits:countable' )
 

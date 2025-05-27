@@ -97,6 +97,7 @@ set(libsiesta_sources
   dftu.F
   dftu_specs.f
   dhscf.F
+  dhsdr_m.F90
   diag.F90
   diag2g.F
   diag2k.F
@@ -136,6 +137,7 @@ set(libsiesta_sources
   extrae_module.f90
   extrapolateSpData2D.F90
   extrapolon.f
+  fc_matrices_m.F90
   fdf_extra.F90
   fermid.F
   fft.F

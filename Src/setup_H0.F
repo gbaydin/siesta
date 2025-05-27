@@ -10,7 +10,7 @@
       public :: setup_H0
       CONTAINS
 
-      subroutine setup_H0(G2max)
+      subroutine setup_H0(G2max, istep)
       
 C     Computes non-self-consistent part of the Hamiltonian
 C     and initializes data structures on the grid.
@@ -52,6 +52,7 @@ C     and initializes data structures on the grid.
 
       implicit none
       real(dp), intent(inout) :: g2max
+      integer, intent(in) :: istep
       
       real(dp) :: dummy_stress(3,3), dummy_fa(1,1), dummy_dm(1,1)
       real(dp) :: dummy_E
@@ -216,7 +217,7 @@ C     mesh structures for geometry changes
      &                 isa, xa, indxua, ucell,
      &                 mscell, G2max, ntm,
      &                 maxnh, numh, listhptr, listh, datm,
-     &                 dummy_fa, dummy_stress)
+     &                 dummy_fa, dummy_stress, istep)
 
       call timer('Setup_H0',2)
 

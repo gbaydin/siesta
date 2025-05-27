@@ -60,7 +60,7 @@
      &                      isa, xa, indxua, ucell,
      &                      mscell, G2max, ntm,
      &                      maxnd, numd, listdptr, listd, datm,
-     &                      Fal, stressl)
+     &                      Fal, stressl, istep)
 
       use precision,      only : dp, grid_p
       use parallel,       only : Node, Nodes
@@ -127,6 +127,7 @@
       real(dp), intent(inout) :: g2max, ucell(3,3)
       integer, intent(inout)  :: ntm(3)
       real(dp), intent(inout) :: Fal(3,nua), stressl(3,3)
+      integer, intent(in)     :: istep
 
       real(dp), parameter     :: tiny  = 1.e-12_dp
       integer                 :: io, ia, iphi, is, n, i, j
@@ -232,7 +233,7 @@ C ----------------------------------------------------------------------
 #ifdef NCDF_4
       ! Initialize the box for each node...
       call cdf_init_mesh( ntm, nsm )
-      if ( write_cdf ) then
+      if ( write_cdf .and. (istep == 0) ) then
         call cdf_init_grid( trim(slabel)//'.nc', ntm)
       end if
 #endif

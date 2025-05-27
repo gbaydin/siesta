@@ -75,6 +75,7 @@ MODULE siesta_options
   logical :: writec        ! Write atomic coordinates at every geometry step?
   logical :: write_coop    ! Write information for COOP/COHP analysis ?
   logical :: save_ORB_INDX ! Write orbital information to ORB_INDX file ?
+  logical :: fc_save_dhs    ! Write file with Derivatives of Hamiltonian during FC run?
 
   ! Create graphviz information to visualize connectivity graph
   integer :: write_GRAPHVIZ
@@ -233,6 +234,8 @@ MODULE siesta_options
   real(dp) :: eta(2)        ! Chemical-potential param. Read by redata used in ordern
   real(dp) :: etol          ! Relative tol. in CG minim, read by redata, used in ordern
   real(dp) :: ftol          ! Force tolerance to stop geometry relaxation
+  real(dp) :: fc_dHdR_tol   ! Tolerance for matrix elements of Hamiltonian derivative in Ry/Bohr
+  real(dp) :: fc_dSdR_tol   ! Tolerance for matrix elements of Overlap derivative in 1/Bohr
   real(dp) :: g2cut         ! Required planewave cutoff of real-space integration mesh
   real(dp) :: mn            ! Mass of Nose thermostat
   real(dp) :: mpr           ! Mass of Parrinello-Rahman variables

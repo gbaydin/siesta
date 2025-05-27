@@ -307,9 +307,9 @@ c ...
 
 c  Write MD options: Force Constant Calculation ...
       write(iunit,'(2a)')    'MD.TypeOfRun       ','    FC'
-      write(iunit,'(a,i5)') 'MD.FCfirst          ',i1
-      write(iunit,'(a,i5)') 'MD.FClast           ',i2
-      write(iunit,'(a,f15.10,a)') 'MD.FCdispl          ',dx,'  Bohr'
+      write(iunit,'(a,i5)') 'FC.First          ',i1
+      write(iunit,'(a,i5)') 'FC.last           ',i2
+      write(iunit,'(a,f15.10,a)') 'FC.Displacement   ',dx,'  Bohr'
 c ...
       
       write(6,'(/,3(/,a,/),/)') 
