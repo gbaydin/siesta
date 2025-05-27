@@ -19,7 +19,7 @@ C     in the format for Xcrysden
       write (io2,'(A,i5)') 'CRYSTAL'
       write (io2,'(A)') 'PRIMVEC'
       do ii=1,3
-         write (io2,'(3f16.9)') (cc_ang(ii,jj),jj=1,3)
+         write (io2,'(3f16.9)') (cc_ang(jj,ii),jj=1,3)
       enddo
 C     assume fixed-cell animation, because we deal with phonons
       do istep=1,nsteps
