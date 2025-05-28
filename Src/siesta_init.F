@@ -145,14 +145,13 @@
 ! Initialise MPI unless siesta is running as a subroutine
 ! of a driver program that may have initialized MPI already
 
-#ifdef MPI
-C     Initialise MPI and set processor number
-
       skip = .false.
       if (present(skip_cmdargs)) then
          skip=skip_cmdargs
       endif
 
+#ifdef MPI
+C     Initialise MPI and set processor number
       call MPI_Initialized( initialized, MPIerror )
       if (.not.initialized) then
 #ifdef _OPENMP
