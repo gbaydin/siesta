@@ -341,6 +341,8 @@ program lindhard_function
   deallocate( ei )
   deallocate( fe )
 
+#ifdef MPI
   call MPI_FINALIZE( ierr )
+#endif
 
 end program lindhard_function
