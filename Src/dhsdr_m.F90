@@ -143,8 +143,8 @@ contains
          call die('calc_dHSdR: sparsity dimensions for positive and negative displacements '&
                  &'do not match')
       end if
-      H_p => val(fc_H_2D(1))
-      H_m => val(fc_H_2D(2))
+      H_m => val(fc_H_2D(1))
+      H_p => val(fc_H_2D(2))
 
       allocate (sidx_m(maxval(ncol_m)))
       allocate (sidx_p(maxval(ncol_p)))
@@ -357,8 +357,8 @@ contains
          call die('calc_dHSdR: sparsity dimensions for positive and negative displacements '&
                  &'do not match')
       end if
-      S_p => val(fc_S_1D(1))
-      S_m => val(fc_S_1D(2))
+      S_m => val(fc_S_1D(1))
+      S_p => val(fc_S_1D(2))
 
       allocate (sidx_m(maxval(ncol_m, 1)))
       allocate (sidx_p(maxval(ncol_p, 1)))
