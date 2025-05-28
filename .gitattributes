@@ -9,6 +9,8 @@
 #    b) specific paths
 /.gitlab            export-ignore
 /Tools/release.sh   export-ignore
+/towncrier.toml     export-ignore
+/Docs/release/template.md export-ignore
 
 ###
 

@@ -9,7 +9,7 @@ directory = "Changes/"
 template = "Docs/release/template.md"
 filename = "Docs/release/{version}-notes.md"
 issue_format = "[{issue}](https://gitlab.com/siesta-project/siesta/-/merge_requests/{issue})"
-title_format = "# {name} {version} Release Notes"
+title_format = "# {name} {version} Release Notes ({project_date})"
 all_bullets = true
 orphan_prefix = "orphan."
 
