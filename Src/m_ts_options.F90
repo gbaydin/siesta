@@ -155,7 +155,7 @@ contains
     ! When running TSmode we FORCE SaveHS and TS.DE.Save
     ! Note the TSHS file is now deprecated, can still be used,
     ! but the same information is present in the HSX file-format!
-    savehs = .true.
+    savehs%hs = .true.
     TS_DE_save = .true.
 
     ! Force the run of a biased TranSiesta run

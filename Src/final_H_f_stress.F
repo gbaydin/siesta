@@ -377,7 +377,7 @@
 ! Save Hamiltonian and overlap matrices ............................
 
 ! Only in HSX format now.  Use Util/HSX/hsx2hs to generate an HS file
-      lwrite_hsx = savehs .or. write_coop .or. write_hs_history
+      lwrite_hsx = savehs%hs .or. write_coop .or. write_hs_history
       lwrite_tshs = TS_HS_save .or. write_tshs_history
       ! Whether *any* HS file should be written.
       lwrite_hs = lwrite_hsx .or. lwrite_tshs
@@ -428,6 +428,12 @@
             dic_save = ('fa'.kv.1)//('stress'.kv.1)//('Ef'.kv.1)
             dic_save = dic_save//('NEGF_Vha'.kv.1)
             if ( lwrite_hs ) dic_save = dic_save//('H'.kv.1)
+            if ( savehs%non_scf_so )
+     &           dic_save = dic_save//('H_so'.kv.1)
+            if ( savehs%non_scf_kin )
+     &           dic_save = dic_save//('H_kin'.kv.1)
+            if ( savehs%non_scf_vkb )
+     &           dic_save = dic_save//('H_vkb'.kv.1)
             call cdf_save_state(trim(slabel)//'.nc',dic_save)
             call delete(dic_save)
           end if
@@ -436,6 +442,12 @@
           dic_save = ('fa'.kv.1)//('stress'.kv.1)//('Ef'.kv.1)
           dic_save = dic_save//('NEGF_Vha'.kv.1)
           if ( lwrite_hs ) dic_save = dic_save//('H'.kv.1)
+          if ( savehs%non_scf_so )
+     &         dic_save = dic_save//('H_so'.kv.1)
+          if ( savehs%non_scf_kin )
+     &         dic_save = dic_save//('H_kin'.kv.1)
+          if ( savehs%non_scf_vkb )
+     &         dic_save = dic_save//('H_vkb'.kv.1)
           call cdf_save_state(trim(slabel)//'.nc',dic_save)
           call delete(dic_save)
         end if

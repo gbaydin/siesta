@@ -6,3 +6,9 @@ WriteDM.History.NetCDF   T
 WriteDMHS.NetCDF         T
 WriteDMHS.History.NetCDF T
 DM.UseSaveDM F
+
+CDF.Save
+SaveHS true
+SaveHS.NonSCF.SO true
+SaveHS.NonSCF.Kinetic true
+SaveHS.NonSCF.NonLocal true

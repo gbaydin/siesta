@@ -33,9 +33,25 @@ module ncdf_io_m
 
   public :: cdf_w_sp
   public :: cdf_w_d1D, cdf_w_d2D
+  public :: cdf_w_z2D
 
   public :: cdf_r_sp
   public :: cdf_r_d1D, cdf_r_d2D
+
+  public :: cdf_write
+  interface cdf_write
+     module procedure cdf_w_sp
+     module procedure cdf_w_d1D
+     module procedure cdf_w_d2D
+     module procedure cdf_w_z2D
+  end interface
+
+  public :: cdf_read
+  interface cdf_read
+     module procedure cdf_r_sp
+     module procedure cdf_r_d1D
+     module procedure cdf_r_d2D
+  end interface
 
 #endif
 
@@ -1538,6 +1554,294 @@ contains
     end subroutine write_sequential
 
   end subroutine cdf_w_d2D
+
+
+  subroutine cdf_w_z2D(ncdf, vname, zSp2D, gncol)
+
+    use class_zSpData2D
+
+    type(hNCDF), intent(inout) :: ncdf
+    character(len=*), intent(in) :: vname
+    type(zSpData2D), intent(inout) :: zSp2D
+    integer, intent(inout), target, optional :: gncol(:)
+
+    ! Local variables
+    type(OrbitalDistribution), pointer :: dit
+    type(Sparsity), pointer :: sp
+    integer, pointer :: ncol(:), l_col(:), lgncol(:)
+    integer :: lno, no, n_nzs
+    integer :: dim2, sp_dim
+    complex(dp), pointer :: a(:,:)
+
+    logical :: ldit
+
+    dit => dist(zSp2D)
+    sp => spar(zSp2D)
+    ! Write the sparsity to the file...
+    call attach(sp,nrows=lno, nrows_g=no, n_col=ncol,list_col=l_col,nnzs=n_nzs)
+
+    ! If they are different we should
+    ! use the distribution setting
+    ldit = lno /= no
+
+    if ( ldit ) then
+
+      if ( present(gncol) ) then
+        lgncol => gncol
+      else
+        allocate(lgncol(no))
+        lgncol(1) = -1
+      end if
+
+    else
+      ! serial (no distribution)
+      lgncol => ncol
+    end if
+
+    a => val(zSp2D)
+    sp_dim = spar_dim(zSp2D)
+    if ( sp_dim == 1 ) then
+      dim2 = size(a, dim=2)
+    else
+      dim2 = size(a, dim=1)
+    end if
+
+#ifdef MPI
+    if ( ldit ) then
+      if ( parallel_io(ncdf) ) then
+        ! Write out in parallel
+        call write_parallel()
+      else
+        call write_parallel_single()
+      end if
+
+      if ( .not. present(gncol) ) deallocate(lgncol)
+    else
+      call write_sequential()
+    end if
+#else
+    call write_sequential()
+#endif
+
+  contains
+
+#ifdef MPI
+    subroutine write_parallel()
+      integer :: BNode
+      integer :: gio, ind, gind, n, i, nb
+
+      if ( lgncol(1) < 0 ) then
+        ! this means broadcast lgncol on all nodes
+        call Node_Sp_gncol(-1, sp, dit, no, lgncol)
+      end if
+
+      call ncdf_par_access(ncdf, name=vname, access=NF90_COLLECTIVE)
+
+      gio = 1
+      gind = 1
+      ind = 0
+      nb = 1
+      do while ( gio <= no )
+
+        BNode = node_handling_element(dit,gio)
+
+        ! Get number of consecutive orbitals
+        n = count_consecutive(dit,no,gio)
+
+        ! Number of consecutive elements
+        i = sum(lgncol(gio:gio-1+n))
+
+        if ( BNode == Node ) then
+          ! Count number of actual writes
+          nb = nb + 1
+          if ( sp_dim == 1 ) then
+            ! this will make a temporary copy... :(
+            call ncdf_put_var(ncdf, vname, a(ind+1:ind+i,:), &
+                count=(/i,dim2/), start=(/gind,1/))
+          else
+            call ncdf_put_var(ncdf, vname, a(:,ind+1:ind+i), &
+                count=(/dim2,i/), start=(/1,gind/))
+          end if
+          ind = ind + i
+        end if
+
+        gind = gind + i
+        gio = gio + n
+
+      end do
+
+      ind = count_blocks(dit, no)
+      do i = nb, ind ! only runned if some iterations are missed
+        ! Fake access
+        call ncdf_put_var(ncdf, vname, a(1:1,1:1), start=(/1,1/), count=(/0,0/))
+      end do
+
+    end subroutine write_parallel
+
+    subroutine write_parallel_single()
+      if ( lgncol(1) < 0 ) then
+        ! this means gather lgncol on IO-node
+        call Node_Sp_gncol(0, sp, dit, no, lgncol)
+      end if
+
+      if ( sp_dim == 1 ) then
+        call write_parallel_single_sp_dim1()
+      else
+        call write_parallel_single_sp_dim2()
+      end if
+
+    end subroutine write_parallel_single
+
+    subroutine write_parallel_single_sp_dim1()
+      integer :: BNode, MPIerror
+      MPI_STATUS_TYPE :: MPIstatus
+      integer :: gio, io, max_n, ind, gind, n, i, nb, is
+      complex(dp), allocatable :: buf(:)
+      MPI_REQUEST_TYPE, allocatable :: req(:)
+
+      nb = count_blocks(dit,no)
+
+      if ( Node == 0 ) then
+        max_n = max_consecutive_sum(dit,no,lgncol)
+        allocate(buf(max_n))
+      else
+        allocate(req(nb))
+      end if
+
+      ! Loop size
+      do is = 1, dim2
+
+        gio = 1
+        gind = 1
+        ind = 0
+        nb = 0
+        do while ( gio <= no )
+
+          BNode = node_handling_element(dit,gio)
+
+          ! Get number of consecutive orbitals
+          n = count_consecutive(dit,no,gio)
+
+          if ( Node == BNode ) then
+
+            io = index_global_to_local(dit,gio,Node)
+            i = sum(ncol(io:io-1+n))
+
+            if ( Node == 0 ) then
+              call ncdf_put_var(ncdf, vname, a(ind+1:ind+i,is), &
+                  count=(/i,1/), start=(/gind,is/))
+              gind = gind + i
+            else
+              nb = nb + 1
+              call MPI_ISend(a(ind+1,is), i, MPI_Double_Complex, &
+                  0, gio, MPI_Comm_World, req(nb), MPIerror)
+            end if
+            ind = ind + i
+
+          else if ( Node == 0 ) then
+            call MPI_Recv(buf(1), max_n, MPI_Double_Complex, &
+                BNode, gio, MPI_Comm_World, MPIstatus, MPIerror)
+            if ( MPIerror /= MPI_Success ) &
+                call die('Error in code: cdf_w_d2D')
+
+            call MPI_Get_Count(MPIstatus, MPI_Double_Complex, i, MPIerror)
+            call ncdf_put_var(ncdf, vname, buf(1:i), &
+                count=(/i,1/), start=(/gind,is/))
+            gind = gind + i
+          end if
+
+          gio = gio + n
+        end do
+
+        if ( Node /= 0 .and. nb > 0 ) then
+          call MPI_WaitAll(nb, req, MPI_STATUSES_IGNORE, MPIerror)
+        end if
+
+      end do
+
+      if ( Node == 0 ) then
+        deallocate(buf)
+      else
+        deallocate(req)
+      end if
+
+    end subroutine write_parallel_single_sp_dim1
+
+    subroutine write_parallel_single_sp_dim2()
+      integer :: BNode, MPIerror
+      MPI_STATUS_TYPE :: MPIstatus
+      integer :: gio, io, max_n, ind, gind, n, i, nb
+      complex(dp), allocatable :: buf(:)
+      MPI_REQUEST_TYPE, allocatable :: req(:)
+
+      nb = count_blocks(dit,no)
+
+      if ( Node == 0 ) then
+        max_n = max_consecutive_sum(dit,no,lgncol) * dim2
+        allocate(buf(max_n))
+      else
+        allocate(req(nb))
+      end if
+
+      gio = 1
+      gind = 1
+      ind = 0
+      nb = 0
+      do while ( gio <= no )
+
+        BNode = node_handling_element(dit,gio)
+
+        ! Get number of consecutive orbitals
+        n = count_consecutive(dit,no,gio)
+
+        if ( Node == BNode ) then
+
+          io = index_global_to_local(dit,gio,Node)
+          i = sum(ncol(io:io-1+n))
+
+          if ( Node == 0 ) then
+            call ncdf_put_var(ncdf, vname, a(:,ind+1:ind+i), &
+                count=(/dim2,i/), start=(/1,gind/))
+            gind = gind + i
+          else
+            nb = nb + 1
+            call MPI_ISend(a(1,ind+1), i*dim2, MPI_Double_Complex, &
+                0, gio, MPI_Comm_World, req(nb), MPIerror)
+          end if
+          ind = ind + i
+
+        else if ( Node == 0 ) then
+          call MPI_Recv(buf(1), max_n, MPI_Double_Complex, &
+              BNode, gio, MPI_Comm_World, MPIstatus, MPIerror)
+          if ( MPIerror /= MPI_Success ) &
+              call die('Error in code: cdf_w_d2D')
+
+          call MPI_Get_Count(MPIstatus, MPI_Double_Complex, i, MPIerror)
+          call ncdf_put_var(ncdf, vname, buf(1:i), &
+              count=(/dim2,i/), start=(/1,gind/))
+          gind = gind + i
+        end if
+
+        gio = gio + n
+      end do
+
+      if ( Node == 0 ) then
+        deallocate(buf)
+      else
+        if ( nb > 0 ) then
+          call MPI_WaitAll(nb, req, MPI_STATUSES_IGNORE, MPIerror)
+        end if
+        deallocate(req)
+      end if
+
+    end subroutine write_parallel_single_sp_dim2
+#endif
+
+    subroutine write_sequential()
+      call ncdf_put_var(ncdf, vname, a)
+    end subroutine write_sequential
+
+  end subroutine cdf_w_z2D
 
   subroutine cdf_w_grid(ncdf,name,nmeshl,grid,idx)
 

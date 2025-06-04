@@ -462,7 +462,7 @@
 
         ! Save Hamiltonian and overlap matrices ............................
         ! Only in HSX format now.  Use Util/HSX/hsx2hs to generate an HS file
-        if (savehs .or. write_coop) then
+        if (savehs%hs .or. write_coop) then
 !         We don't know the fermi-level of this one. So we will pass
 !         a huge number to signal this.
           call write_hsx(H_2D, S_1D, huge(0._dp), qtot, temp,

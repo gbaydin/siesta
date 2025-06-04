@@ -1871,7 +1871,14 @@ subroutine read_options( na, ns, nspin )
        fdf_get('SCF.Read.Deformation.Charge.NetCDF', .false. )
 
   ! Write the history
-  savehs                = fdf_get( 'SaveHS', .true. )
+  savehs%hs = fdf_get( 'SaveHS', .true. )
+  savehs%non_scf_so = fdf_get( 'SaveHS.NonSCF.SO', &
+     savehs%hs .and. spin%SO)
+  savehs%non_scf_kin = fdf_get( 'SaveHS.NonSCF.Kinetic', .false.)
+  savehs%non_scf_vkb = fdf_get( 'SaveHS.NonSCF.NonLocal', .false.)
+  if ( .not. spin%SO ) then
+     savehs%non_scf_so = .false.
+  end if
   write_hs_history = fdf_get('Write.HS.History', .false.)
   if ( IONode.and.write_hs_history ) &
        write(*,2) 'redata: Saves HSX files in MD/FC simulation'

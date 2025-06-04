@@ -95,6 +95,9 @@ contains
     d = d//('DIMno_s'.kv.no_s)//('DIMspin'.kv.spin%H)
     d = d//('DIMxyz'.kv. 3) // ('DIMn_s'.kv. product(nsc))
     d = d// ('DIMone'.kv. 1)
+    if ( savehs%non_scf_so .and. spin%SO_offsite ) then
+       d = d//('DIMspin_cmplx'.kv.spin%H/2)
+    end if
     call ncdf_crt(ncdf,d)
     call delete(d)
 
@@ -190,10 +193,34 @@ contains
     call ncdf_def_var(grp,'EDM',NF90_DOUBLE,(/'nnzs    ','spin_EDM'/), &
         compress_lvl=cdf_comp_lvl,atts=dic,chunks=chks)
 
-    if ( savehs .or. TS_HS_save ) then
+    if ( savehs%hs .or. TS_HS_save ) then
       ! Unit is already present in dictionary
       dic = dic//('info'.kv.'Hamiltonian')
       call ncdf_def_var(grp,'H',NF90_DOUBLE,(/'nnzs','spin'/), &
+          compress_lvl=cdf_comp_lvl,atts=dic,chunks=chks)
+    end if
+    if ( savehs%non_scf_so ) then
+      ! Unit is already present in dictionary
+      dic = dic//('info'.kv.'Hamiltonian non-SCF spin-orbit')
+      if ( spin%SO_offsite ) then
+         call ncdf_def_var(grp,'H_so',NF90_DOUBLE_COMPLEX, &
+             (/'nnzs      ','spin_cmplx'/), &
+             compress_lvl=cdf_comp_lvl,atts=dic,chunks=chks)
+      else
+         call ncdf_def_var(grp,'H_so',NF90_DOUBLE,(/'nnzs','spin'/), &
+             compress_lvl=cdf_comp_lvl,atts=dic,chunks=chks)
+      end if
+    end if
+    if ( savehs%non_scf_kin ) then
+      ! Unit is already present in dictionary
+      dic = dic//('info'.kv.'Kinetic part of Hamiltonian')
+      call ncdf_def_var(grp,'H_kin',NF90_DOUBLE,(/'nnzs'/), &
+          compress_lvl=cdf_comp_lvl,atts=dic,chunks=chks)
+    end if
+    if ( savehs%non_scf_vkb ) then
+      ! Unit is already present in dictionary
+      dic = dic//('info'.kv.'Nonlocal part of Hamiltonian')
+      call ncdf_def_var(grp,'H_vkb',NF90_DOUBLE,(/'nnzs'/), &
           compress_lvl=cdf_comp_lvl,atts=dic,chunks=chks)
     end if
 
@@ -583,6 +610,7 @@ contains
     !    use m_gamma, only : Gamma
     use m_energies, only: Ef, Efs, NEGF_Vha
     use atomlist, only : Qtot
+    use m_spin, only: spin
     use siesta_options, only: fixspin, total_spin, isolve, SOLVE_TRANSI
     use siesta_geom, only: na_u, ucell, xa, va
     use siesta_geom, only: nsc, isc_off
@@ -591,6 +619,8 @@ contains
     use sparse_matrices, only: S_1D, xij_2D
     use sparse_matrices, only: DM_2D, EDM_2D, H_2D
     use sparse_matrices, only: gradS_2D
+    use sparse_matrices, only: H_kin_1D, H_vkb_1D
+    use sparse_matrices, only: H_so_on_2D, H_so_off_2D
     use m_stress, only : stress
     use m_forces, only: fa
 
@@ -652,22 +682,33 @@ contains
     if ( 'isc_off'.in. dic_save) &
         call ncdf_put_var(grp,'isc_off',isc_off)
     if ( 'sp' .in. dic_save ) &
-        call cdf_w_Sp(grp, sparse_pattern, block_dist, gncol=gncol)
+        call cdf_write(grp, sparse_pattern, block_dist, gncol=gncol)
     if ( 'S' .in. dic_save ) &
-        call cdf_w_d1D(grp,'S',S_1D, gncol=gncol)
+        call cdf_write(grp,'S',S_1D, gncol=gncol)
     if ( 'gradS' .in. dic_save ) &
-        call cdf_w_d2D(grp,'S_gradient', gradS_2D, gncol=gncol)
+        call cdf_write(grp,'S_gradient', gradS_2D, gncol=gncol)
     ! we don't have a flag for saving xij
     !if ( 'xij' .in. dic_save ) then
     !  call cdf_w_d2D(grp,'xij', xij_2D, gncol=gncol)
     !end if
     if ( 'H' .in. dic_save ) &
-        call cdf_w_d2D(grp,'H',H_2D, gncol=gncol)
+        call cdf_write(grp,'H',H_2D, gncol=gncol)
+    if ( 'H_so' .in. dic_save ) then
+       if ( spin%SO_offsite ) then
+         call cdf_write(grp,'H_so',H_so_off_2D, gncol=gncol)
+       else
+         call cdf_write(grp,'H_so',H_so_on_2D, gncol=gncol)
+       end if
+    end if
+    if ( 'H_kin' .in. dic_save ) &
+        call cdf_write(grp,'H_kin',H_kin_1D, gncol=gncol)
+    if ( 'H_vkb' .in. dic_save ) &
+        call cdf_write(grp,'H_vkb',H_vkb_1D, gncol=gncol)
     if ( 'DM' .in. dic_save ) &
-        call cdf_w_d2D(grp,'DM',DM_2D, gncol=gncol)
+        call cdf_write(grp,'DM',DM_2D, gncol=gncol)
     if ( 'EDM' .in. dic_save ) &
-        call cdf_w_d2D(grp,'EDM',EDM_2D, gncol=gncol)
-    
+        call cdf_write(grp,'EDM',EDM_2D, gncol=gncol)
+
     if ( isolve == SOLVE_TRANSI ) then
       call ncdf_open_grp(ncdf,'TRANSIESTA',grp)
 

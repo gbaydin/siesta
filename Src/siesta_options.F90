@@ -50,7 +50,24 @@ MODULE siesta_options
   logical :: pulfile       ! Use file to store Pulay info in pulayx? (Obsolete)
   logical :: RelaxCellOnly ! Relax only lattice vectors, not atomic coordinates
   logical :: RemoveIntraMolecularPressure   ! Remove molecular virial contribution to p
-  logical :: savehs        ! Write file with Hamiltonian electrostatic potential?
+
+  !< Type for containing saved information for the Hamiltonian
+  type save_hs_t
+     !< Whether to store the *full* Hamiltonian
+     logical :: hs = .false.
+     !< Storing the non-scf part of the spin-orbit Hamiltonian
+     logical :: non_scf_so = .false.
+     !< Storing the non-scf kinetic part of the Hamiltonian
+     logical :: non_scf_kin = .false.
+     !< Storing the non-scf Kleinmann-Bylander part of the Hamiltonian
+     logical :: non_scf_vkb = .false.
+     !< Storing the non-scf DFT+U part of the Hamiltonian
+     !logical :: non_scf_dftu = .false.
+     !< Storing the non-scf DFT+U spin-orbit part of the Hamiltonian
+     !logical :: non_scf_dftu_so = .false.
+  end type
+  type(save_hs_t) :: savehs
+
   logical :: savevh        ! Write file with Hartree electrostatic potential?
   logical :: savevna       ! Write file with neutral-atom potential?
   logical :: savevt        ! Write file with total effective potential?

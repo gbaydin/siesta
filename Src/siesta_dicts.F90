@@ -178,7 +178,7 @@ contains
 
     ! All write options    ! fdf-flag
     options = options // & ! SaveHS
-         ('Write.HS'.kvp.saveHS)
+         ('Write.HS'.kvp.saveHS%hs)
     options = options // & ! Write.DM
          ('Write.DM'.kvp.writeDM)
     options = options // & ! Write.DM.End.Of.Cycle

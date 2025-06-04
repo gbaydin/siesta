@@ -86,6 +86,37 @@
 
   \end{fdflogicalT}
 
+  \begin{fdflogicalF}{Save!HS.NonSCF.SO}
+    \fdfdepends{CDF!Save}
+
+    Writes the non-self consistent part of the spin-orbit Hamiltonian
+    to the NetCDF file.
+
+    Stored in the variable: \code{H_so}.
+
+  \end{fdflogicalF}
+
+  \begin{fdflogicalF}{Save!HS.NonSCF.Kinetic}
+    \fdfdepends{CDF!Save}
+
+    Writes the non-self consistent kinetic part of the Hamiltonian
+    to the NetCDF file.
+
+    Stored in the variable: \code{H_kin}.
+
+  \end{fdflogicalF}
+
+  \begin{fdflogicalF}{Save!HS.NonSCF.NonLocal}
+    \fdfdepends{CDF!Save}
+
+    Writes the non-self consistent non-local part of the Hamiltonian
+    to the NetCDF file.
+
+    Stored in the variable: \code{H_vkb}.
+
+  \end{fdflogicalF}
+
+
   \subsubsection{The auxiliary supercell}
 
   When using k-points, this auxiliary supercell is needed to compute properly
