@@ -36,6 +36,7 @@ include(GNUInstallDirs)
 # Include Siesta specific utility functions
 include(SiestaUtils)
 include(SiestaConda)
+include(SiestaPrintBuildInfo)
 siesta_util_ensure_out_of_source_build()
 
 if(PROJECT_IS_TOP_LEVEL)
@@ -107,7 +108,7 @@ mark_as_advanced(SIESTA_INSTALL SIESTA_TESTS SIESTA_SHARED_LIBS)
 
 option(SIESTA_WITH_GRID_SP "Siesta: Use single-precision for grid magnitudes" FALSE)
 
-option(SIESTA_BUILD_DOCS "Siesta: Create Doxygen-based documentation (WIP)" FALSE)
+option(SIESTA_BUILD_DOCS "Siesta: Create documentation (WIP)" FALSE)
 option(SIESTA_WITH_PEXSI "Siesta: Use the PEXSI library (direct interface)" FALSE)
 option(SIESTA_WITH_WANNIER90 "Siesta: Use the wannier90 interface" FALSE)
 option(SIESTA_WITH_CHESS "Siesta: Use the CheSS linear-scaling library from BigDFT" FALSE)
@@ -693,7 +694,7 @@ if( SIESTA_INSTALL )
 endif()
 
 # Docs
-# Enable BUILD_DOCS to create Doxygen-based documentation (wip)
+# Enable SIESTA_BUILD_DOCS to create Doxygen+ford-based documentation (wip)
 add_subdirectory(Docs)
 
 # add a few very basic tests for now
@@ -710,8 +711,10 @@ if( SIESTA_TESTS )
 
 endif()
 
-# Print out build information for end-users
-include(SiestaPrintBuildInfo)
+
+# Condense all build-information
+siesta_print_build_info()
+
 
 # Print information about siesta and libsiesta
 siesta_print_start_section("Siesta build")
@@ -731,6 +734,7 @@ siesta_print_feature_info(
     SIESTA_WITH_NETCDF_PARALLEL
     SIESTA_WITH_LIBXC
     SIESTA_WITH_PEXSI
+    SIESTA_WITH_FFTW
     SIESTA_WITH_DFTD3
     SIESTA_WITH_WANNIER90
     SIESTA_WITH_CHESS
@@ -757,6 +761,7 @@ siesta_print_feature_info(
     SIESTA_REAL_KINDS # for cross-compilation
     SIESTA_WITH_PROFILE_NVTX
     SIESTA_PROFILE_NVTX_LIBRARY
+    SIESTA_BUILD_DOCS
   MSGON
     "The ${PROJECT_NAME} build information will be listed here."
     "In particular how the targets and the variables affecting binaries are interpreted."

@@ -410,7 +410,7 @@ macro(siesta_print_end_section)
 
 endmacro()
 
-
+macro(siesta_print_build_info)
 
 message(${_mode} "")
 message(${_mode}
@@ -757,6 +757,7 @@ siesta_print_feature_info(
   NAME FFTW
   OPTION SIESTA_WITH_FFTW
   FOUND FFTW_DOUBLE_LIB_FOUND
+  TARGETS FFTW::Double
   )
 
 
@@ -792,3 +793,4 @@ siesta_print_end_section()
 message(${_mode} "Done with build information")
 message(${_mode} "")
 
+endmacro(siesta_print_build_info)
