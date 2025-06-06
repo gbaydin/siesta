@@ -8,7 +8,7 @@ siesta_add_library(
     netcdf_ncdf.F90
   )
 
-if(WITH_NCDF_PARALLEL)
+if(SIESTA_WITH_NCDF_PARALLEL)
   target_compile_definitions(
     ${PROJECT_NAME}.libncdf
     PRIVATE
