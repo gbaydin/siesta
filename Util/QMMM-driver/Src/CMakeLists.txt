@@ -232,13 +232,11 @@ target_link_libraries(
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libncps
   ${PROJECT_NAME}.libpsop
-  ${PROJECT_NAME}.libms
   ${PROJECT_NAME}.libunits
   $<$<BOOL:${SIESTA_WITH_FLOOK}>:flook::flook>
   $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
   $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:NetCDF::NetCDF_Fortran>
-  $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
   $<$<BOOL:${SIESTA_WITH_DFTD3}>:s-dftd3::s-dftd3>
   LAPACK::LAPACK
   $<$<BOOL:${SIESTA_WITH_OPENMP}>:OpenMP::OpenMP_Fortran>
