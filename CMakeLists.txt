@@ -644,9 +644,9 @@ if( SIESTA_WITH_PEXSI )
 
 endif(SIESTA_WITH_PEXSI)
 
-# For STM/ol-stm only for now
+# For Poisson and STM/ol-stm.
 find_package(FFTW COMPONENTS DOUBLE_LIB)
-option(SIESTA_WITH_FFTW "FFTW support (currently only STM/ol-stm utility)" ${FFTW_DOUBLE_LIB_FOUND})
+option(SIESTA_WITH_FFTW "Build with FFTW support." ${FFTW_DOUBLE_LIB_FOUND})
 
 
 # install the suffix mechanism
