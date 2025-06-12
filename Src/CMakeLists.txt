@@ -154,7 +154,6 @@ set(libsiesta_sources
   fsockets.f90
   geom_helper.f90
   get_kpoints_scale.f90
-  get_target_stress.f
   globalise.F
   gradient.F
   gradientlomem.F
