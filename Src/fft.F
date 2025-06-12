@@ -51,6 +51,8 @@
       MODULE m_fft
 
       use precision,    only : dp, grid_p
+      use, intrinsic :: iso_c_binding, only : C_PTR, C_DOUBLE_COMPLEX
+      use, intrinsic :: iso_c_binding, only : c_loc, c_f_pointer
       use parallel,     only : Node, Nodes, processorY
       use moreMeshSubs, only : UNIFORM, getMeshBox
       use sys,          only : die
@@ -60,7 +62,6 @@
       use gpfa_fft,     only : setgpfa=>setgpfa_check     ! Sets gpfa routine
       use m_timer,      only : timer_start ! Start counting CPU time
       use m_timer,      only : timer_stop ! Stop counting CPU time
-      use, intrinsic :: iso_c_binding, only : c_loc, C_PTR
 #ifdef MPI
       use mpi_siesta
 #endif

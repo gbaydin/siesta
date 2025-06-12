@@ -645,7 +645,7 @@ if( SIESTA_WITH_PEXSI )
 endif(SIESTA_WITH_PEXSI)
 
 # For STM/ol-stm only for now
-find_package(FFTW QUIET COMPONENTS DOUBLE_LIB)
+find_package(FFTW COMPONENTS DOUBLE_LIB)
 option(SIESTA_WITH_FFTW "FFTW support (currently only STM/ol-stm utility)" ${FFTW_DOUBLE_LIB_FOUND})
 
 
