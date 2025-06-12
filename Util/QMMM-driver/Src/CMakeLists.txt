@@ -61,7 +61,6 @@ list(
   ${top_srcdir}/fire_optim.F
   ${top_srcdir}/m_fire.f90
   ${top_srcdir}/geom_helper.f90
-  ${top_srcdir}/get_target_stress.f
   ${top_srcdir}/iomd.f
   ${top_srcdir}/iotdxv.F
   ${top_srcdir}/ioxv.F
