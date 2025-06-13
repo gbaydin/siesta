@@ -72,6 +72,11 @@ if (NOT TARGET wrapper-wannier90::wrapper-wannier90)
   # when the subproject might be added at several places in a given
   # CMake run.
   #
+  # Newer versions of CMake complain if FetchContent_Populate is called
+  # with only one argument (as below). Set this policy to OLD to avoid
+  # that for now
+  cmake_policy(SET CMP0169 OLD)
+
   FetchContent_GetProperties(wrapper-wannier90)
 
   if(NOT wrapper-wannier90_POPULATED)
