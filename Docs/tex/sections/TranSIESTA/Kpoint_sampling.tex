@@ -6,19 +6,17 @@ options, \fdf{kgrid!MonkhorstPack}, \fdf{kgrid!Cutoff} or
 One may however use specific \tsiesta\ $k$-points by using these
 options:
 
-\begin{fdfentry}{TS.kgrid!MonkhorstPack}[block]<\fdfvalue{kgrid!MonkhorstPack}>%
+\fdf{TS!kgrid!MonkhorstPack}
 
   See \fdf{kgrid!MonkhorstPack} for details.
 
-\end{fdfentry}
-
-\begin{fdfentry}{TS.kgrid!Cutoff}[length]<$0.\,\mathrm{Bohr}$>
+\begin{fdfentry}{TS!kgrid!Cutoff}[length]<$0.\,\mathrm{Bohr}$>
 
   See \fdf{kgrid!Cutoff} for details.
 
 \end{fdfentry}
 
-\begin{fdfentry}{TS.kgrid!File}[string]<none>
+\begin{fdfentry}{TS!kgrid!File}[string]<none>
 
   See \fdf{kgrid!File} for details.
 
@@ -549,7 +547,7 @@ more details.
     electrode density matrix.
 
     \option[Bloch]%
-    \fdfindex*{TS!Elec.<>!Bloch}%
+    \fdfindex{TS!Elec.<>!Bloch}%
     $3$ integers should be present on this line which each denote the
     number of times bigger the scattering region electrode is compared
     to the electrode, in each lattice direction. Remark that these
@@ -1046,8 +1044,8 @@ create default input blocks.
 
   The imaginary part ($\eta$) of the device states. While this may be
   set to $0$ for most systems it defaults to the minimum $\eta$ value
-  for the electrodes ($\operatorname{min}[\eta_{\mathfrak
-      e}]/10$). This ensures that the device broadening is always
+  for the electrodes ($\operatorname{min}[\eta_{\mathfrak e}]/10$).
+  This ensures that the device broadening is always
   smaller than the electrodes while allowing broadening of localized
   states.
 

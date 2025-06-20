@@ -266,10 +266,10 @@
 
       Instructs \program{wannier90} to produce the files
       required to plot the Wannier functions
-      (if \fdf{w90.in.siesta.compute.unk} is set to true).
+      (if \fdf*{w90.in.siesta.compute.unk} is set to \fdftrue).
       The integer refers to the size of the supercell for plotting the
       Wannier functions (see the variable
-      \fdf{wannier.plot.supercell} in the \program{wannier90} User's Guide).
+      \fdf*{wannier.plot.supercell} in the \program{wannier90} User's Guide).
       This will produce files with the .xsf extension, that can be directly plotted
       with \program{xcrysden}.
 
@@ -444,10 +444,10 @@
 
     The sixth function instructs \program{wannier90} to produce the files
     required to plot the Wannier functions
-    (if \fdf{w90.in.siesta.compute.unk} is set to true).
+    (if \fdf*{w90.in.siesta.compute.unk} is set to \fdftrue).
     The integer refers to the size of the supercell for plotting the
     Wannier functions (see the variable
-    \fdf{wannier.plot.supercell} in the \program{wannier90} User's Guide).
+    \fdf*{wannier.plot.supercell} in the \program{wannier90} User's Guide).
     This will produce files with the .xsf extension, that can be directly plotted
     with \program{xcrysden}.
 
@@ -478,15 +478,14 @@
 
   \fi
 
-  \begin{fdfentry}{Wannier!Projectors}[block]
-  <\fdfvalue{projection functions as in wannier90}>
+  \begin{fdfentry}{Wannier!Projectors}[block]<projection functions as in wannier90>
 
   Information on the projection functions \`a-la-\program{wannier90},
   used to construct the
   initial guesses for the unitary transformations.
 
   These are used when some of the atomic orbitals in the
-  \fdf{trial-orbitals} lines of the block \fdf{Wannier!Manifold.<>} are negative.
+  \fdf*{trial-orbitals} lines of the block \fdf{Wannier!Manifold.<>} are negative.
 
    For instance, to specify the projectors for the bottom of the
    conduction band of bulk SrTiO$_{3}$, we can write a
@@ -552,7 +551,7 @@
     \program{denchar}, following the same method as for the wave functions.
 
     Individual manifolds can be controlled via
-    \fdf{Wannier!Manifold.<>!threshold}
+    \fdf*{Wannier.Manifold.<>.Threshold}
 
   \end{fdfentry}
 
