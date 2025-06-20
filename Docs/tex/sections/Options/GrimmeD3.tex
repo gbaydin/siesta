@@ -9,10 +9,9 @@ equations:
 
 $ E_{D3} = E_{2body} + E_{3body} $
 
-$ E_{2body} = \sum_{A,B} \frac{ s_{6} C_{6}^{AB}}{ (r_{AB})^6 } f_{6}(r_{AB})
-            + \sum_{A,B} \frac{ s_{8} C_{8}^{AB}}{ (r_{AB})^8 } f_{8}(r_{AB})$ ;
-$ f_{n}(r_{AB}) = \frac{ 1}{
-    1 + 6 \left (\frac{r_{AB}}{Sr_{n} R_{0}^{AB}} \right )^{-\alpha_{n}} } $
+$ E_{2body} = \sum_{A,B} \frac{ s_{6} C_{6}^{AB}}{ (r_{AB})^6 } f_{6}(r_{AB}) + \sum_{A,B} \frac{ s_{8} C_{8}^{AB}}{ (r_{AB})^8 } f_{8}(r_{AB})$
+
+$ f_{n}(r_{AB}) = \frac{ 1}{1 + 6 \left (\frac{r_{AB}}{Sr_{n} R_{0}^{AB}} \right )^{-\alpha_{n}} } $
 
 \end{centering}
 
@@ -24,9 +23,10 @@ of $\alpha$ is always 16 and the value of $S_{r}$ is 4/3.
 
 $ E_{3body} = \sum_{A,B,C} f_{3}(r_{ABC}) E_{ABC} $
 
-$ E_{ABC} = \frac{ 1 + 3 cos(\theta_{ABC}) cos(\theta_{BCA}) cos(\theta_{ACB})
-            }{ ( r_{AB} r_{BC} r_{AC} ) ^{3} } C_{9}^{ABC} $ ;
+$ E_{ABC} = \frac{ 1 + 3 cos(\theta_{ABC}) cos(\theta_{BCA}) cos(\theta_{ACB}) }{ ( r_{AB} r_{BC} r_{AC} ) ^{3} } C_{9}^{ABC} $
+
 $ C_{9}^{ABC} = - \sqrt{ C_{6}^{AB} C_{6}^{BC} C_{6}^{AC} }$
+
 
 \end{centering}
 
@@ -107,7 +107,7 @@ $ C_{9}^{ABC} = - \sqrt{ C_{6}^{AB} C_{6}^{BC} C_{6}^{AC} }$
 
 \end{fdfentry}
 
-\subsubsection{ DFTD3 and periodicity }
+\subsubsection{DFTD3 and periodicity}
 SIESTA will try to guess system periodicity from the existing coordinates and
 lattice vectors; however, detection might fail in non-orthogonal simulation
 cells, giving the following output:
@@ -126,7 +126,7 @@ option:
   third lattice vectors.
 \end{fdfentry}
 
-\subsubsection{ A note on LIBXC functionals }
+\subsubsection{A note on LIBXC functionals}
 SIESTA has now LIBXC functionality enabled via GRIDXC. However, not
 every single one of the posibilities provided by that library are present
 in the standard D3 model. Most of the one that are already present, are
@@ -134,11 +134,7 @@ already the standard SIESTA GGA functionals. So in case you want to try
 something different, we recommend referring to the following webpage for
 already existing D3 parameters:
 
-\href{
-  https://www.chemie.uni-bonn.de/pctc/mulliken-center/software/dft-d3/dft-d3
-}{
-  https://www.chemie.uni-bonn.de/pctc/mulliken-center/software/dft-d3/dft-d3
-}
+\href{https://www.chemie.uni-bonn.de/pctc/mulliken-center/software/dft-d3/dft-d3}{https://www.chemie.uni-bonn.de/pctc/mulliken-center/software/dft-d3/dft-d3}
 
 Don't forget to set \fdf{DFTD3!UseXCDefaults} to \shell{F} when adding
 external parameters.

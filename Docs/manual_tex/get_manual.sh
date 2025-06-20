@@ -5,7 +5,7 @@ echo "Pandoc manual conversion. Using TEX_ROOT=$TEX_ROOT"
 echo "Siesta Docs sources in tex in: ${SIESTA_DOCS}"
 ls ${SIESTA_DOCS}/tex
 
-# The BSD and GNU sed commands inplace option works differently, 
+# The BSD and GNU sed commands inplace option works differently,
 # therefore we need to use a temporary file
 SED_TEMP_FILE="${TEX_ROOT}/tmp_file"
 sed_in_place() {
@@ -20,7 +20,7 @@ prepare_tex_file(){
     # Makes sure a tex file is ready for conversion.
     # First argument is the file to clean
     # Second argument is optional. If it is "helper", we will interpret that we are processing a helper file.
-    
+
     # If second argument is true
     if [ "$2" = helper ]; then
         sed_in_place \
@@ -66,6 +66,14 @@ postprocess_rst_specialchars(){
         "$1"
 }
 
+# Function that processes the fdfparam definitions in the rst files adding
+# a prefix to the fdf-param variables. This prevents the RTD from having
+# duplicated definitions of the same fdfparam variable.
+postprocess_fdfparam_rst(){
+    sed_in_place -e "s/fdfparam:/fdfparam:${2}/g" "$1"
+}
+
+
 rm -rf ${TEX_ROOT}/tex
 # Download
 echo "COPYING SIESTA MANUAL'S TEX FILES..."
@@ -90,7 +98,7 @@ for f in ${TEX_ROOT}/tex/helpers/*.tex; do
 done
 
 for f in ${TEX_ROOT}/tex/*.tex ${TEX_ROOT}/tex/sections/*.tex ${TEX_ROOT}/tex/sections/*/*.tex; do
-    prepare_tex_file "$f" 
+    prepare_tex_file "$f"
 done
 
 # Incorporate custom sphinx commands into tbtrans.tex.
@@ -99,10 +107,30 @@ sed_in_place '15s/^/\\input{.\/sphinx_commands.tex}\n/' ${TEX_ROOT}/tex/tbtrans.
 # Remove the SIESTA version input from tbtrans.tex to avoid warnings.
 sed_in_place 's/\\input{..\/SIESTA.version}//g' ${TEX_ROOT}/tex/tbtrans.tex
 
+
+# These are for specific variables that bring problems with pandoc
+# due to custom latex commands.
+sed_in_place -e 's/fdfindexstar{Command line options:-V}/ref{fdfparam:command-line-options:-V}/g' \
+             ${TEX_ROOT}/tex/sections/TranSIESTA/Options.tex
+sed_in_place -e 's/fdfindex{TS!Elec.<>!Bloch}/ref{fdfparam:ts.elec.<>.bloch}/g' \
+             ${TEX_ROOT}/tex/sections/TranSIESTA/Kpoint_sampling.tex
+
+# We need to replace only the second instance here:
+sed_in_place -e 's/fdfindex{TS!Elec.<>!Bloch}/ref{fdfparam:ts.elec.<>.bloch}/g' \
+             ${TEX_ROOT}/tex/sections/TranSIESTA/Electrodes.tex
+sed_in_place -e '0,/ref{fdfparam:ts.elec.<>.bloch}/{s/ref{fdfparam:ts.elec.<>.bloch}/fdfindex{TS!Elec.<>!Bloch}/}' \
+             ${TEX_ROOT}/tex/sections/TranSIESTA/Electrodes.tex
+
+# Same for tbtrans
+sed_in_place -e 's/fdfindex{TBT.Elec.<>!Bloch}/ref{fdfparam:tbt.elec.<>.bloch}/g' \
+             ${TEX_ROOT}/tex/tbtrans.tex
+sed_in_place -e '0,/ref{fdfparam:tbt.elec.<>.bloch}/{s/ref{fdfparam:tbt.elec.<>.bloch}/fdfindex{TBT.Elec.<>!Bloch}/}' \
+             ${TEX_ROOT}/tex/tbtrans.tex
+
 echo "CONVERTING TEX TO RST WITH PANDOC..."
 
 # Run pandoc
-# We need this cd because the \input{} commands in the tex files 
+# We need this cd because the \input{} commands in the tex files
 # are interpreted relative to the current directory.
 cd ${TEX_ROOT}
 pandoc ${TEX_ROOT}/rst_siesta_manual.tex --filter ${TEX_ROOT}/pandoc_filter.py --citeproc -o ${TEX_ROOT}/../siesta.rst
@@ -112,6 +140,12 @@ echo "POSTPROCESSING RST FILES..."
 # Replace any placeholders that we have used to write special characters.
 postprocess_rst_specialchars ${TEX_ROOT}/../siesta.rst
 postprocess_rst_specialchars ${TEX_ROOT}/../tbtrans.rst
+
+# Postprocess rsts to avoid duplicated fdfparam definitions in the RTD.
+postprocess_fdfparam_rst ${TEX_ROOT}/../tbtrans.rst "tbt"
+sed_in_place -e 's/tbtsave.hs/save.hs/g' ${TEX_ROOT}/../tbtrans.rst
+sed_in_place -e 's/tbtts.hs.save/ts.hs.save/g' ${TEX_ROOT}/../tbtrans.rst
+sed_in_place -e 's/tbtcdf.save/cdf.save/g' ${TEX_ROOT}/../tbtrans.rst
 
 # Make sure that there is a top level title in the tbtrans manual
 sed_in_place '1s/^/TBTrans User Guide\n******************\n/' ${TEX_ROOT}/../tbtrans.rst

@@ -490,7 +490,7 @@ set to their problem under consideration.
   not present or when the radii specified in that block are zero for
   zetas higher than one.
 
-  \note When using \fdf{PAO!SplitTailNorm:true} (the default as of
+  \note When using \fdf{PAO!SplitTailNorm} \fdftrue (the default as of
   \siesta\ V5) the mapping of split-norm parameters to radial matching
   points changes. Legacy values might have to be revised. See the
   longer note under \fdf{PAO!SplitTailNorm}.
@@ -549,7 +549,7 @@ set to their problem under consideration.
 
   After the scan of the (tail+parabola) norm table (curve), apply a damping
   function to the tail to make sure that the table goes to zero at the
-  radius of the first-zeta orbital.  \fdf{PAO!FixSplitTable:true}
+  radius of the first-zeta orbital.\fdf{PAO!FixSplitTable} \fdftrue
   guarantees that the program finds a solution, even when using the
   tail+parabola split-norm heuristic. The result might not be optimal (in the
   sense of producing a second-$\zeta$ $r_c$ very close to the
@@ -683,7 +683,7 @@ due to the presence of a lower-lying orbital of the same $l$ (this
 will happen, for example, for Ge if the $3d$ orbital is considered
 part of the valence). In this case, the program can automatically
 switch to using the non-perturbative scheme.  To enable this automatic
-switch, the option \fdf{PAO!Polarization!NonPerturbative.Fallback}
+switch, the option \fdf*{PAO.Polarization.NonPerturbative.Fallback}
 must be enabled (it is by default). Note that if the 'perturbative' option is explicitly
 set in the block above, the fallback is overriden.
 
@@ -735,11 +735,14 @@ either, except when needed for an specific application.
 
 \index{PSML}{\index{Kleinman-Bylander projectors!from PSML file} NOTE:
   \siesta\ is now able to read directly the non-local projectors
-  from a PSML file. For this, the options \fdf{PSML!Vlocal} and
-  \fdf{PSML!KB.projectors} must be set to \fdftrue (they are by default), and a
+  from a PSML file. For this, a
   \shell{Chemical\_label.psml} file must be present. The rest of the
   options discussed in this section will have no effect in that case.
 }
+
+% \fdf{PSML!Vlocal} and \fdf{PSML!KB.projectors} were referenced here, but
+% they are not defined elsewhere and are clearly debugging options that should
+% not be present in the manual.
 
 \begin{fdfentry}{PS!lmax}[block]
 
@@ -1086,7 +1089,7 @@ as the orbitals from which they are constructed.
 
 Note: The perturbative method has traditionally used the 'l' component
 of the pseudopotential, but it can be argued that it should use the 'l+1'
-component. The variable \fdf{PAO!OldStylePolOrbs} can be set to \fdftrue\
+component. The variable \fdf*{PAO.OldStylePolOrbs} can be set to \fdftrue\
 in order to enable the former method, but this is discouraged unless
 testing for backwards compatibility.
 
@@ -1105,7 +1108,7 @@ A species with atomic number = -100 will be considered by \siesta\ as
 a constant-pseudopotential atom, \textit{i.e.}, the basis functions
 generated will be spherical Bessel functions\index{Bessel functions}
 with the specified $r_c$. In this case, $r_c$ has to be given, as
-\fdf*{PAO.EnergyShift} will not calculate it.\index{basis!Bessel functions}
+\fdf{PAO!EnergyShift} will not calculate it.\index{basis!Bessel functions}
 
 Other negative atomic numbers will be interpreted by \siesta\ as
 \textit{ghosts}\index{ghost atoms}\index{basis!ghost atoms}
@@ -1171,7 +1174,7 @@ above.
   To be implemented: If \fdf{Mesh!Cutoff} is not present in the
   input file, it can be set using the maximum filtering cutoff used
   for the given \fdf{FilterTol} (for the time being, you can use
-  \fdf{AtomSetupOnly} \fdftrue\ to stop the program after basis generation,
+  \fdf*{AtomSetupOnly} \fdftrue\ to stop the program after basis generation,
   look at the maximum filtering cutoff used, and set the mesh-cutoff
   manually in a later run.)
 
@@ -1232,7 +1235,7 @@ These files can be used to read back information into \siesta.
 The program \texttt{ioncat} in \texttt{Util/Gen-basis} can be used to
 extract orbital, KB projector, and other information contained in the
 \texttt{.ion} files. The output can be easily plotted with a graphics
-program.  If the option \fdf{WriteIonPlotFiles} is enabled, \siesta\
+program.  If the option \fdf*{WriteIonPlotFiles} is enabled, \siesta\
 will generate and extra set of files that can be plotted
 with the \texttt{gnuplot} scripts in \texttt{Tutorials/Bases}.
 The stand-alone program \texttt{gen-basis} sets that option by default, and

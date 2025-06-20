@@ -26,7 +26,7 @@ The current version introduces several changes:
   variational. This involves an extra call to \texttt{dhscf} (although
   with neither forces nor matrix elements being calculated, i.e. only
   calls to \texttt{rhoofd}, \texttt{poison}, and \texttt{cellxc}), and is
-  turned on by the option \fdf{SCF!Want.Variational.EKS}.
+  turned on by the option \fdf*{SCF.Want.Variational.EKS}.
 
 
 \item The program now prints a new column labeled ``dHmax'' for the
@@ -50,7 +50,7 @@ The current version introduces several changes:
   convergence as a function of the scf step. In order to gain some
   more data and heuristics on this we have implemented a
   force-monitoring option, activated by setting to \fdftrue\ the
-  variable \fdf{SCF!MonitorForces}. The program will then print the
+  variable \fdf*{SCF.MonitorForces}. The program will then print the
   maximum absolute value of the change in forces from one step to the
   next. Other statistics could be implemented.
 
@@ -1480,9 +1480,10 @@ analysis of data and to increase the efficiency.
   Note that \tsiesta\ will continue to produce \sysfile{DM} files, in
   the old format (See save\_density\_matrix.F)
 
-  To test the new features, the option \fdf{S.Only} \fdftrue\ can be
-  used. It will produce three files: a standard one, another one with
-  optimized MPI communications, and a third, blocked one.
+  % This should not be in the manual.
+  %To test the new features, the option \fdf{S.Only} \fdftrue\ can be
+  %used. It will produce three files: a standard one, another one with
+  %optimized MPI communications, and a third, blocked one.
 
 \end{fdflogicalF}
 
@@ -1622,7 +1623,7 @@ calculations, so in this case the options should not be turned on
   \note This will default to be true for \fdf{MD!TypeOfRun:FC}
   if \fdf{TS!HS.Save} is true as well.
 
-  \note This will be deprecated in favour of \fdf{Write!HS.History}, 
+  \note This will be deprecated in favour of \fdf{Write!HS.History},
   e.g. writing HSX files.
 
 \end{fdflogicalF}

@@ -28,7 +28,7 @@
 % Pandoc does not handle the \label command correctly, so we need to redefine it.
 % The idea is to wrap the label in a div with class labelcontainer so that it can
 % be identified with pandoc filters and we can set the ID of the div to the label.
-% The resulting div will be a target for links. 
+% The resulting div will be a target for links.
 \renewcommand{\label}[1]{
     \begin{labelcontainer}
         #1
@@ -59,7 +59,7 @@
 % where the class fdfentry-string for the container div is just an example for
 % a string fdf parameter. In general it is fdfentry-<parameter type>.
 % The id "fdfparam:Parameter name" is also in general fdfparam:<parameter name>.
-% 
+%
 % Regarding usage:
 % The original fdfentry environment is defined with \NewEnvironmentCommand, which
 % pandoc doesn't understand. The original usage is:
@@ -97,7 +97,7 @@
     \end{fdfentryheader}
     \begin{fdfentrycontainerbody}
 }
-{ 
+{
     \end{fdfentrycontainerbody}
     \end{fdfentrycontainer fdfentry-\tempparamtype}
 }
@@ -113,7 +113,7 @@
 
 % Wrap a section of fdf options in a div with class fdfoptionscontainer
 \newenvironment{fdfoptions}
-{  
+{
     \begin{fdfoptionscontainer}
 }
 {%
@@ -125,9 +125,9 @@
 % Redefine the fdf command that is used to reference fdf parameters
 \renewcommand{\fdf}[1]{\ref{fdfparam:#1}}
 % It is quite hard to handle \fdf* in a way that pandoc doesn't complain.
-% Therefore, we assume that a preprocessing step has converted all 
+% Therefore, we assume that a preprocessing step has converted all
 % \fdf* occurrences to \fdfstar.
-\renewcommand{\fdfstar}[1]{#1}
+\renewcommand{\fdfstar}[1]{\textbf{#1}}
 
 % Redefine the fdfindex command that is used to create a label for fdf parameters.
 \newcommand{\fdfindex}[1]{

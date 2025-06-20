@@ -5,35 +5,35 @@
     Logical variable to neglect or compute interactions between orbitals
     which do not overlap. These come from the KB projectors.  Neglecting
     them makes the Hamiltonian more sparse, and the calculation faster.
-  
+
     \note Use with care!
-  
+
   \end{fdflogicalF}
-  
+
   \begin{fdflogicalF}{SCF!Write.Extra}
     \index{output!Hamiltonian \& overlap}
-  
+
     Instructs \siesta\ to write out a variety of files with the
     Hamiltonian and density matrix.
-  
+
     The output depends on whether a Hamiltonian mixing or density
-    matrix mixing is performed (see \fdf{SCF!Mixing}).
-  
+    matrix mixing is performed (see \index{SCF!Mixing}).
+
     These files are created
     \begin{itemize}
       \item \file{H\_MIXED}; the Hamiltonian after
       mixing
-  
+
       \item \file{DM\_OUT}; the density matrix as calculated by the
       current iteration
-  
+
       \item \file{H\_DMGEN}; the Hamiltonian used to calculate the
       density matrix
-  
+
       \item \file{DM\_MIXED}; the density matrix after mixing
-  
+
     \end{itemize}
-  
+
   \end{fdflogicalF}
 
 
@@ -87,11 +87,11 @@
   \end{fdflogicalT}
 
   \subsubsection{The auxiliary supercell}
-  
+
   When using k-points, this auxiliary supercell is needed to compute properly
   the matrix elements involving orbitals in different unit cells.
   It is computed automatically by the program at every geometry step.
-  
+
   Note that for gamma-point-only calculations there is an implicit
   ``folding'' of matrix elements corresponding to the images of orbitals
   outside the unit cell. If information about the specific values of
@@ -99,9 +99,9 @@
   to make sure that the unit cell is large enough, or force the use
   of an aunxiliary supercell.
   \index{COOP/COHP curves!Folding in Gamma-point calculations}
-  
+
   \begin{fdflogicalF}{ForceAuxCell}
-  
+
   If \fdftrue, the program uses an auxiliary cell even for gamma-point-only
   calculations. This might be needed for COOP/COHP calculations, as
   noted above, \index{COOP/COHP curves!Folding in Gamma-point
@@ -117,6 +117,6 @@
   is a serious problem for Harris functional calculations, so this
   option must be enabled for them if self-folding is present. (Note that
   this should not happen in any serious calculation...)
-  
+
   \end{fdflogicalF}
-    
+

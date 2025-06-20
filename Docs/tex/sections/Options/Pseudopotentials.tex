@@ -95,7 +95,7 @@ Please take into account the following when using PSML files:
   \item PSML files typically contain semilocal potentials, a local
   potential, and non-local projectors. By default, \siesta\ will use the
   local potential and non-local projectors from the PSML file, unless the
-  respective options \fdf{PSML!Vlocal} and \fdf{PSML!KB.projectors}
+  respective options \fdf*{PSML.Vlocal} and \fdf*{PSML.KB.projectors}
   are set to \fdffalse. These options are \fdftrue\ by default.
   Several combinations are  possible with these options:
   \begin{itemize}
@@ -158,14 +158,14 @@ Please take into account the following when using PSML files:
 
      \item Sometimes it was not possible to execute successfully the
        legacy split-norm algorithm. Now, the default is to use
-       \fdf{PAO!SplitTailNorm:true}, with a simpler, more robust algorithm.
+       \fdf{PAO!SplitTailNorm} \fdftrue, with a simpler, more robust algorithm.
        See the section on split-norm for full details.
 
      \item The default perturbative scheme for polarization orbitals
        can fail in very specific cases. When the polarization orbital
        has to have a node due to the presence of a lower-lying orbital
        with the same $l$, the program can (if enabled by the
-       \fdf{PAO!Polarization!NonPerturbative.Fallback} option, which is
+       \fdf*{PAO.Polarization.NonPerturbative.Fallback} option, which is
        \fdftrue by default)  automatically switch to
        using a non-perturbative scheme. In other cases, include the
        \textit{Chemical\_label} in the \fdf{PAO!Polarization!Scheme} block to request a
