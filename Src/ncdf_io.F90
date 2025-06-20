@@ -1512,7 +1512,8 @@ contains
               call die('Error in code: cdf_w_d2D')
 
           call MPI_Get_Count(MPIstatus, MPI_Double_Precision, i, MPIerror)
-          call ncdf_put_var(ncdf, vname, buf(1:i), &
+          i = i / dim2
+          call ncdf_put_var(ncdf, vname, buf(1:i*dim2), &
               count=(/dim2,i/), start=(/1,gind/))
           gind = gind + i
         end if
