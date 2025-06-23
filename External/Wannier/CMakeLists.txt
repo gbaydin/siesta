@@ -1,6 +1,5 @@
 if (NOT TARGET wrapper-wannier90::wrapper-wannier90)
 
-
   set(CMAKE_PROJECT_wrapper-wannier90_INCLUDE_BEFORE
          "${PROJECT_SOURCE_DIR}/External/Options/options_wrapper-wannier90.cmake")
 	 
@@ -49,10 +48,7 @@ if (NOT TARGET wrapper-wannier90::wrapper-wannier90)
   message(STATUS "Retrieving pristine sources for wannier90-3.1.0 from ${url}")
   include(FetchContent)
 
-  # Note that the hash check has no effect for directories
-  # It is possible to put, e.g. ' && rm -rf test-suite' after the patch command
-  # string to lighten the unpacked wannier90 distribution, but better not.
-  
+  # Common declaration for both approaches
   FetchContent_Declare(wrapper-wannier90
     DOWNLOAD_EXTRACT_TIMESTAMP true
     PATCH_COMMAND patch -p1 -i ${PROJECT_SOURCE_DIR}/External/Wannier/Patches/3.1.0.patch
@@ -62,45 +58,34 @@ if (NOT TARGET wrapper-wannier90::wrapper-wannier90)
     URL_HASH SHA256=40651a9832eb93dec20a8360dd535262c261c34e13c41b6755fa6915c936b254
   )
 
-  # Slightly indirect way to avoid re-patching if CMake is invoked again.
-  # The call to _Populate, as opposed to _MakeAvailable, seems not to
-  # apply the patching step a second time...
-  # (set -DFETCHCONTENT_QUIET=OFF to see the internal messages)
-  #
-  # The variable wrapper-wannier90_POPULATED is not stored in the cache,
-  # and thus not saved across invocations of CMake. It is only useful
-  # when the subproject might be added at several places in a given
-  # CMake run.
-  #
-  # Newer versions of CMake complain if FetchContent_Populate is called
-  # with only one argument (as below). Set this policy to OLD to avoid
-  # that for now
-  cmake_policy(SET CMP0169 OLD)
+  # Use modern approach for CMake 3.24+ (when FetchContent_MakeAvailable got more robust)
+  # Use traditional approach for older versions to ensure patch safety
+  if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
+    message(STATUS "Using modern FetchContent_MakeAvailable approach (CMake ${CMAKE_VERSION})")
+    FetchContent_MakeAvailable(wrapper-wannier90)
+  else()
+    # Slightly indirect way to avoid re-patching if CMake is invoked again.
+    # The call to _Populate, as opposed to _MakeAvailable, seems not to
+    # apply the patching step a second time...
+    # (set -DFETCHCONTENT_QUIET=OFF to see the internal messages)
+    message(STATUS "Using traditional FetchContent approach for compatibility (CMake ${CMAKE_VERSION})")
+    
+    FetchContent_GetProperties(wrapper-wannier90)
+    if(NOT wrapper-wannier90_POPULATED)
+      # Fetch the content using previously declared details
+      message(STATUS "Making-available ${package}...")
+      FetchContent_Populate(wrapper-wannier90)
 
-  FetchContent_GetProperties(wrapper-wannier90)
+      # Set custom variables, policies, etc.
+      # ...
+    endif()
 
-  if(NOT wrapper-wannier90_POPULATED)
-    # Fetch the content using previously declared details
-    message(STATUS "Making-available ${package}...")
-    FetchContent_Populate(wrapper-wannier90)
-
-    # Set custom variables, policies, etc.
-    # ...
+    # Bring the populated content into the build
+    message(STATUS "Adding subdirectory ${wrapper-wannier90_SOURCE_DIR}")
+    add_subdirectory("${wrapper-wannier90_SOURCE_DIR}" "${wrapper-wannier90_BINARY_DIR}")
   endif()
 
-
-  ###  Direct way, but will involve re-patching, and thus errors, if
-  ##  CMake is re-run.
-  ##
-  ##  FetchContent_MakeAvailable(wrapper-wannier90)
-
-  # Bring the populated content into the build
-  message(STATUS "Adding subdirectory ${wrapper-wannier90_SOURCE_DIR}")
-
-  add_subdirectory("${wrapper-wannier90_SOURCE_DIR}" "${wrapper-wannier90_BINARY_DIR}")
-  
-
-# The wrapper-wannier90::wrapper-wannier90 target is not defined in the
+  # The wrapper-wannier90::wrapper-wannier90 target is not defined in the
   # subproject until installation time. Hence the need for the
   # following lines.
   # Note the GLOBAL qualifier, since this is in a subordinate scope
