@@ -30,6 +30,7 @@ contains
                                cmlAddLattice, cmlAddProperty, cmlEndModule
     use siesta_geom   , only : na_u, ucell, va, xa, vcell, isa, cisa
     use siesta_options, only : dt, usesaveddata
+    use sys           , only : die
     use units         , only : Ang
     use zmatrix       , only : luseZmatrix
 
