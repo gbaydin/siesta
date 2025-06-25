@@ -128,7 +128,7 @@
       MPI_GROUP_TYPE :: World_Group
       integer :: npSIESTA
       external :: read_options
-      external :: reset_messages_file
+      ! external :: reset_messages_file
       external :: automatic_cell
       real(dp), external :: volcel
 

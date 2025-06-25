@@ -51,6 +51,7 @@ contains
                           fdf_bvalues, fdf_get, block_fdf, parsed_line
     use m_minvec , only : minvec
     use precision, only : dp
+    use sys      , only : die
 
     implicit none
     real(dp), intent(in)  :: cell(3,3)
