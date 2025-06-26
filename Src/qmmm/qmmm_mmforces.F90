@@ -268,7 +268,6 @@ contains
     real(dp), pointer :: frc_buf(:,:), str_buf(:,:), S_buffer(:)
 #endif
 
-    if ( num_mmvecs == 0 ) return
     rcut_rho2      = ( QMMM_density_rcut() ) ** 2
     stress_fact    = 1.0_dp / lattice_volume
     lattice_type   = get_lattice_type( ucell )
@@ -291,104 +290,106 @@ contains
     call re_alloc( S_mm_imag, 1, QMMM_ewald%n_kpoints, 'S_mm_imag', &
                    'mmforce_ewald' )
 
-    ! We use this to store each MM atom's contribution to stress, to then
-    ! add it up properly in a reduction.
-    nullify( stress_atom )
-    call re_alloc( stress_atom, 1, num_mmvecs, 1, 3, 1, 3, 'stress_atom', &
-                   'mmforce_ewald' )
-    stress_atom(:,:,:) = 0.0_dp
+    if ( num_mmvecs > 0 ) then
+      ! We use this to store each MM atom's contribution to stress, to then
+      ! add it up properly in a reduction.
+      nullify( stress_atom )
+      call re_alloc( stress_atom, 1, num_mmvecs, 1, 3, 1, 3, 'stress_atom', &
+                     'mmforce_ewald' )
+      stress_atom(:,:,:) = 0.0_dp
 
-    ! Real part of the Ewald summation
-    ! Loop over the mesh points
+      ! Real part of the Ewald summation
+      ! Loop over the mesh points
 !$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Rho,fmm,stress_atom) &
 !$OMP& PRIVATE(imesh,js,ix,iy,iz,iz0,iy0,ix0)
 !$OMP DO SCHEDULE(DYNAMIC,2)
-    do iat = 1, num_mmvecs
-      js = grid_veclist(iat)
+      do iat = 1, num_mmvecs
+        js = grid_veclist(iat)
 
-      if ( lattice_type == 'D' ) then
-        drij0(1) = rmm(1,js) - grid_nr(1,iat) * ucell(1,1)
-        drij0(2) = rmm(2,js) - grid_nr(2,iat) * ucell(2,2)
-        drij0(3) = rmm(3,js) - grid_nr(3,iat) * ucell(3,3)
-      else
-        drij0(1) = rmm(1,js)
-        drij0(2) = rmm(2,js)
-        drij0(3) = rmm(3,js)
+        if ( lattice_type == 'D' ) then
+          drij0(1) = rmm(1,js) - grid_nr(1,iat) * ucell(1,1)
+          drij0(2) = rmm(2,js) - grid_nr(2,iat) * ucell(2,2)
+          drij0(3) = rmm(3,js) - grid_nr(3,iat) * ucell(3,3)
+        else
+          drij0(1) = rmm(1,js)
+          drij0(2) = rmm(2,js)
+          drij0(3) = rmm(3,js)
 
-        do iCrd = 1, 3
-        do iVec = 1, 3
-          drij0(iCrd) = drij0(iCrd) - grid_nr(iVec,iat) * ucell(iCrd,iVec)
+          do iCrd = 1, 3
+          do iVec = 1, 3
+            drij0(iCrd) = drij0(iCrd) - grid_nr(iVec,iat) * ucell(iCrd,iVec)
+          enddo
+          enddo
+        endif
+        fterm(:) = 0.0_dp
+
+        do iz0 = 0, ntml(3) -1
+        do iy0 = 0, ntml(2) -1
+        do ix0 = 0, ntml(1) -1
+          imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
+
+          ! We use only grid points where there is density of charge.
+          if ( abs(Rho(imesh)) > 0.0_dp ) then
+            ix = ix0 + box0(1)
+            iy = iy0 + box0(2)
+            iz = iz0 + box0(3)
+
+            xm = ucell(1,1) * ix / ntm(1) + ucell(1,2) * iy / ntm(2) &
+               + ucell(1,3) * iz / ntm(3)
+            ym = ucell(2,1) * ix / ntm(1) + ucell(2,2) * iy / ntm(2) &
+               + ucell(2,3) * iz / ntm(3)
+            zm = ucell(3,1) * ix / ntm(1) + ucell(3,2) * iy / ntm(2) &
+               + ucell(3,3) * iz / ntm(3)
+
+            drij(1) = xm - drij0(1)
+            drij(2) = ym - drij0(2)
+            drij(3) = zm - drij0(3)
+            call pbc_displ_vector( ucell, kcell, drij )
+            dist2 = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
+
+            ! Forces exerted on point charges by electrons.
+            De = 0.0_dp
+            if ( dist2 < rcut_rho2 ) cycle
+
+            ! If our density point and point charge are too close,
+            ! this might diverge. Thus, we avoid it.
+            dist = sqrt( dist2 )
+            De   = -2.0_dp * dvol * Rho(imesh) * pc(js) / dist2 *   &
+                   ( 2.0_dp * const1 * exp( -QMMM_ewald%alpha * dist2 ) + &
+                  erfc( QMMM_ewald%sqalpha * dist ) / dist )
+
+            fterm(:) = fterm(:) + De * drij(:)
+          endif   ! abs(Rho(imesh)) > 0
+        enddo     ! grid X
+        enddo     ! grid Y
+        enddo     ! grid Z
+
+        do ivec = 1, 3
+          fmm(ivec,js) = fmm(ivec,js) - fterm(ivec)
+
+          do icrd = 1, 3
+            stress_atom(iat,icrd,ivec) = stress_atom(iat,icrd,ivec) &
+                                       - stress_fact * rmm(icrd,js) *fterm(ivec)
+          enddo
         enddo
-        enddo
-      endif
-      fterm(:) = 0.0_dp
-
-      do iz0 = 0, ntml(3) -1
-      do iy0 = 0, ntml(2) -1
-      do ix0 = 0, ntml(1) -1
-        imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
-
-        ! We use only grid points where there is density of charge.
-        if ( abs(Rho(imesh)) > 0.0_dp ) then
-          ix = ix0 + box0(1)
-          iy = iy0 + box0(2)
-          iz = iz0 + box0(3)
-
-          xm = ucell(1,1) * ix / ntm(1) + ucell(1,2) * iy / ntm(2) &
-             + ucell(1,3) * iz / ntm(3)
-          ym = ucell(2,1) * ix / ntm(1) + ucell(2,2) * iy / ntm(2) &
-             + ucell(2,3) * iz / ntm(3)
-          zm = ucell(3,1) * ix / ntm(1) + ucell(3,2) * iy / ntm(2) &
-             + ucell(3,3) * iz / ntm(3)
-
-          drij(1) = xm - drij0(1)
-          drij(2) = ym - drij0(2)
-          drij(3) = zm - drij0(3)
-          call pbc_displ_vector( ucell, kcell, drij )
-          dist2 = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
-
-          ! Forces exerted on point charges by electrons.
-          De = 0.0_dp
-          if ( dist2 < rcut_rho2 ) cycle
-
-          ! If our density point and point charge are too close,
-          ! this might diverge. Thus, we avoid it.
-          dist = sqrt( dist2 )
-          De   = -2.0_dp * dvol * Rho(imesh) * pc(js) / dist2 *   &
-                 ( 2.0_dp * const1 * exp( -QMMM_ewald%alpha * dist2 ) + &
-                erfc( QMMM_ewald%sqalpha * dist ) / dist )
-
-          fterm(:) = fterm(:) + De * drij(:)
-        endif   ! abs(Rho(imesh)) > 0
-      enddo     ! grid X
-      enddo     ! grid Y
-      enddo     ! grid Z
-
-      do ivec = 1, 3
-        fmm(ivec,js) = fmm(ivec,js) - fterm(ivec)
-
-        do icrd = 1, 3
-          stress_atom(iat,icrd,ivec) = stress_atom(iat,icrd,ivec) &
-                                     - stress_fact * rmm(icrd,js) * fterm(ivec)
-        enddo
-      enddo
-    enddo ! at sv
+      enddo ! at sv
 !$OMP END DO
 !$OMP END PARALLEL
 !$OMP PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(stress_atom,stress)
 !$OMP DO SCHEDULE(DYNAMIC,2)
-    do ivec = 1, 3
-    do icrd = 1, 3
-      De = 0.0_dp
-      do iat = 1, num_mmvecs
-        De = De + stress_atom(iat,icrd,ivec)
+      do ivec = 1, 3
+      do icrd = 1, 3
+        De = 0.0_dp
+        do iat = 1, num_mmvecs
+          De = De + stress_atom(iat,icrd,ivec)
+        enddo
+        stress(icrd,ivec) = stress(icrd,ivec) + De
       enddo
-      stress(icrd,ivec) = stress(icrd,ivec) + De
-    enddo
-    enddo
+      enddo
 !$OMP END DO
 !$OMP END PARALLEL
-    call de_alloc( stress_atom, 'stress_atom', 'mmforce_ewald' )
+      call de_alloc( stress_atom, 'stress_atom', 'mmforce_ewald' )
+    endif
 
 #ifdef MPI
     nullify( frc_buf, str_buf )
