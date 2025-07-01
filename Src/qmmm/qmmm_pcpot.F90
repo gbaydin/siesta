@@ -245,7 +245,6 @@ contains
 
     ntot(:) = QMMM_ewald%n_kbox
     Vpc(:) = 0.0_grid_p
-    if ( num_mmvecs == 0 ) return
 
     nullify( S_real, S_imag )
     call re_alloc( S_real, 1, QMMM_ewald%n_kpoints, 'S_real', &
@@ -253,70 +252,73 @@ contains
     call re_alloc( S_imag, 1, QMMM_ewald%n_kpoints, 'S_imag', &
                    'pcpot_ewald' )
 
-    ! Real part of the Ewald summation
-    ! Loop over the mesh points
+
+    if ( num_mmvecs > 0 ) then
+      ! Real part of the Ewald summation
+      ! Loop over the mesh points
 !$OMP  PARALLEL DEFAULT(FIRSTPRIVATE) SHARED(Vpc,S_real,S_imag,Rho)
 !$OMP BARRIER
 !$OMP DO SCHEDULE(DYNAMIC,2)
-    do iz0 = 0, ntml(3) -1
-    do iy0 = 0, ntml(2) -1
-    do ix0 = 0, ntml(1) -1
-      imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
+      do iz0 = 0, ntml(3) -1
+      do iy0 = 0, ntml(2) -1
+      do ix0 = 0, ntml(1) -1
+        imesh = 1 + ix0 + ntml(1) * iy0 + ntml(1) * ntml(2) * iz0
 
-      ! We use only grid points where there is density of charge.
-      if ( abs(Rho(imesh)) > 0.0_dp ) then
-        ix = ix0 + box0(1)
-        iy = iy0 + box0(2)
-        iz = iz0 + box0(3)
+        ! We use only grid points where there is density of charge.
+        if ( abs(Rho(imesh)) > 0.0_dp ) then
+          ix = ix0 + box0(1)
+          iy = iy0 + box0(2)
+          iz = iz0 + box0(3)
 
-        xm = qmcell(1,1) * ix / ntm(1) + qmcell(1,2) * iy / ntm(2) &
-           + qmcell(1,3) * iz / ntm(3)
-        ym = qmcell(2,1) * ix / ntm(1) + qmcell(2,2) * iy / ntm(2) &
-           + qmcell(2,3) * iz / ntm(3)
-        zm = qmcell(3,1) * ix / ntm(1) + qmcell(3,2) * iy / ntm(2) &
-           + qmcell(3,3) * iz / ntm(3)
+          xm = qmcell(1,1) * ix / ntm(1) + qmcell(1,2) * iy / ntm(2) &
+             + qmcell(1,3) * iz / ntm(3)
+          ym = qmcell(2,1) * ix / ntm(1) + qmcell(2,2) * iy / ntm(2) &
+             + qmcell(2,3) * iz / ntm(3)
+          zm = qmcell(3,1) * ix / ntm(1) + qmcell(3,2) * iy / ntm(2) &
+             + qmcell(3,3) * iz / ntm(3)
 
-        ! Loop over MM atoms
-        do iat = 1, num_mmvecs
-          js = grid_veclist(iat)
+          ! Loop over MM atoms
+          do iat = 1, num_mmvecs
+            js = grid_veclist(iat)
 
-          if ( lattice_type == 'D' ) then
-            drij(1) = xm - rmm(1,js) + grid_nr(1,iat) * qmcell(1,1)
-            drij(2) = ym - rmm(2,js) + grid_nr(2,iat) * qmcell(2,2)
-            drij(3) = zm - rmm(3,js) + grid_nr(3,iat) * qmcell(3,3)
-          else
-            drij(1) = xm - rmm(1,js)
-            drij(2) = ym - rmm(2,js)
-            drij(3) = zm - rmm(3,js)
+            if ( lattice_type == 'D' ) then
+              drij(1) = xm - rmm(1,js) + grid_nr(1,iat) * qmcell(1,1)
+              drij(2) = ym - rmm(2,js) + grid_nr(2,iat) * qmcell(2,2)
+              drij(3) = zm - rmm(3,js) + grid_nr(3,iat) * qmcell(3,3)
+            else
+              drij(1) = xm - rmm(1,js)
+              drij(2) = ym - rmm(2,js)
+              drij(3) = zm - rmm(3,js)
 
-            do iCrd = 1, 3
-            do iVec = 1, 3
-              drij(iCrd) = drij(iCrd) + grid_nr(iVec,iat) * qmcell(iCrd,iVec)
-            enddo
-            enddo
-          endif
-          call pbc_displ_vector( qmcell, kcell, drij )
-          dist = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
+              do iCrd = 1, 3
+              do iVec = 1, 3
+                drij(iCrd) = drij(iCrd) + grid_nr(iVec,iat) * qmcell(iCrd,iVec)
+              enddo
+              enddo
+            endif
+            call pbc_displ_vector( qmcell, kcell, drij )
+            dist = drij(1) * drij(1) + drij(2) * drij(2) + drij(3) * drij(3)
 
-          ! Calculation of the external potential due to point charges plus
-          ! Gaussian distributions.
+            ! Calculation of the external potential due to point charges plus
+            ! Gaussian distributions.
 
-          ! Real-space sum
-          if ( dist > rcut_rho2 ) then
-            dist       = sqrt( dist )
-            Vpc(imesh) = Vpc(imesh) + pc(js) * &
-                         erfc( QMMM_ewald%sqalpha * dist ) / dist
-          else
-            Vpc(imesh) = Vpc(imesh) + pc(js) * &
-                         erfc( QMMM_ewald%sqalpha * rcut_rho_A ) / rcut_rho_A
-          endif
-        enddo ! at sv
-      endif   ! abs(Rho(imesh)) > 0
-    enddo     ! grid X
-    enddo     ! grid Y
-    enddo     ! grid Z
+            ! Real-space sum
+            if ( dist > rcut_rho2 ) then
+              dist       = sqrt( dist )
+              Vpc(imesh) = Vpc(imesh) + pc(js) * &
+                           erfc( QMMM_ewald%sqalpha * dist ) / dist
+            else
+              Vpc(imesh) = Vpc(imesh) + pc(js) * &
+                           erfc( QMMM_ewald%sqalpha * rcut_rho_A ) / rcut_rho_A
+            endif
+          enddo ! at sv
+        endif   ! abs(Rho(imesh)) > 0
+      enddo     ! grid X
+      enddo     ! grid Y
+      enddo     ! grid Z
 !$OMP END DO
 !$OMP END PARALLEL
+    endif ! num_mmvecs > 0
 
     ! Reciprocal part of the Ewald summation.
     ! Calculate structure factors for atoms.
