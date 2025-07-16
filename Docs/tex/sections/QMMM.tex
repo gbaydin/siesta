@@ -35,9 +35,8 @@
 
  \begin{fdfentry}{QMMM.CutOff}[length]<$20\,\mathrm{Bohr}$>
   Cut-off distance for QM-MM interactions. This magnitude is only relevant
-  in the real part of the Ewald summation, or in the entire cutoff scheme.
-  It is highly advisable that this magnitude does not go above one half
-  of the simulation box's shortest side.
+  in the Coulomb cutoff scheme. This magnitude should never be higher than
+  one half of the simulation box's shortest side.
 
  \end{fdfentry}
 
@@ -49,9 +48,8 @@
 
  \begin{fdfentry}{QMMM.Ewald.Rcut}[length]<$20\,\mathrm{Bohr}$>
   In Ewald summations, this value is used as a cut-off distance for
-  how long the direct summation goes. Same considerations as with
-  QMMM.CutOff apply here, and it is usually a good idea to keep of
-  them in similar magnitudes if not the same.
+  how long the direct summation goes. It should never be higher than
+  one half of the simulation box's shortest side.
 
   This radius is also used to set the value of the Ewald alpha coefficient,
   and the reciprocal space summation cut-off.
