@@ -32,6 +32,19 @@ endif()
 
 # -- Use ELSI as a sub-project
 
+# C and C++ standards applying
+# Older standards tend to be more forgiving with some
+# constructs. This is needed in the scotch library, for example,
+# with modern versions of gcc.
+# This is a more portable way to specify the
+# standard level (instead of, for example -std=c99)
+# 
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+
 # To override internal option() statements with variables
 # set by the parent project
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
@@ -228,7 +241,7 @@ FetchContent_Declare(
   elsi
   GIT_REPOSITORY https://gitlab.com/siesta-project/ecosystem/elsi_interface.git
   # Keep this in sync with submodule commit reference
-  GIT_TAG 918b5bbf3c0876bf0d18e71fb360f93a275e70f4
+  GIT_TAG bc33fce5c899acfbb0f
   ## GIT_TAG  siesta-adaptations
   ## For later -- OVERRIDE_FIND_PACKAGE
   )
