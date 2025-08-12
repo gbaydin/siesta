@@ -540,12 +540,9 @@ Total charge                  [Q]  :   395.9995
 \begin{fdflogicalT}{TS!HS.Save}
   \fdfindex*{TS!HS.Save:true}
 
-  Must be \fdftrue\ for saving the Hamiltonian (\sysfile{TSHS}). Can only be set if
-  \fdf{SolutionMethod} is not \fdf*{transiesta}.
+  Must be \fdftrue\ for saving the Hamiltonian (\sysfile{TSHS}).
 
-  The default is \fdffalse\ for \fdf{SolutionMethod} different from
-  \fdf*{transiesta} and if \code{--electrode} has not been passed as a
-  command line argument.
+  The default is \fdffalse.
 
   \note The \sysfile{TSHS} file format is deprecated and may be removed in
   future \siesta\ versions. The \sysfile{TS.HSX} file format (\fdf{Save!HS}) is
@@ -557,8 +554,8 @@ Total charge                  [Q]  :   395.9995
   \fdfindex*{TS!DE.Save:true}
 
   Must be \fdftrue\ for saving the density and energy density matrix
-  for continuation runs (\sysfile{TSDE}). Can only be set if
-  \fdf{SolutionMethod} is not \fdf*{transiesta}.
+  for continuation runs (\sysfile{TSDE}). Cannot be disabled in
+  \fdf*{transiesta} runs.
 
   The default is \fdffalse\ for \fdf{SolutionMethod} different from
   \fdf*{transiesta} and if \code{--electrode} has not been passed as a
