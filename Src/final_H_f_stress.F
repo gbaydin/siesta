@@ -23,7 +23,7 @@
       use siesta_options, only: recompute_H_after_scf
       use siesta_options, only: want_dftd3_dispersion
       use sparse_matrices, only: numh, listh, listhptr
-      use sparse_matrices, only: H, S, Dscf, Escf, maxnh, xijo
+      use sparse_matrices, only: H, Dscf, Escf, maxnh
       use sparse_matrices, only: H_dftu_2D, H_so_off_2D, H_dftu_so_2D
       use fc_matrices_m, only: dHdR_2D, fc_H_2D, dSdR_1D, fc_S_1D
       use fc_matrices_m, only: fc_nsc
@@ -75,7 +75,7 @@
 #endif
       use siesta_options, only : idyn, ia1
       use siesta_options, only : write_hs_history
-      use sparse_matrices, only: H_2D, S_1D, xij_2D
+      use sparse_matrices, only: H_2D, S_1D
       use files,        only : label_length
       use kpoint_scf_m, only: kpoint_scf
       use ts_kpoint_scf_m, only: ts_kpoint_scf
@@ -110,8 +110,8 @@
       integer               :: istr    ! Calculate stress? 0=>no, 1=>yes
       real(dp)              :: g2max
       ! To avoid overwriting the current Hamiltonian and S
-      real(dp), pointer :: H_tmp(:,:) => null()
-      real(dp), pointer :: S_tmp(:) => null()
+      real(dp), pointer :: H_new(:,:), H_tmp(:,:)
+      real(dp), pointer :: S_tmp(:)
       complex(dp), pointer  :: H_so_off(:,:)
       real(dp), pointer :: H_dftu(:,:)
       complex(dp), pointer  :: H_dftu_so(:,:)
@@ -125,7 +125,6 @@
       real(dp)              :: stresstmp(3,3)
       real(dp), pointer     :: fatmp(:,:)
       real(dp)              :: buffer1
-      integer               :: MPIerror
 #endif
       ! Just make the filename long enough!
       character(len=label_length+56) :: fname
@@ -145,10 +144,11 @@
       not_using_auxcell = (no_s == no_u)
 
 !     Initialize Hamiltonian ........................................
-      call re_alloc(H_tmp, 1,maxnh, 1, spin%H,
-     $             'H_tmp','final_H_f_stress')
+      nullify( H_new )
+      call re_alloc(H_new, 1,maxnh, 1, spin%H,
+     $             'H_new','final_H_f_stress')
 
-      H_tmp(:,:) = 0.0_dp
+      H_new(:,:) = 0.0_dp
 
 !     Initialize forces and stress ...................
       nullify(fal)
@@ -173,7 +173,7 @@
       call kinefsm( na_u, na_s, no_s, scell, xa, indxua, rmaxo,
      &              maxnh, maxnh, lasto, iphorb, isa,
      &              numh, listhptr, listh, numh, listhptr, listh,
-     &              spin%spinor, Dscf, Ekin, fal, stressl, H_tmp,
+     &              spin%spinor, Dscf, Ekin, fal, stressl, H_new,
      &              matrix_elements_only=.false. )
 #ifdef MPI
 ! Global reduction of energy terms
@@ -191,7 +191,7 @@
        call nlefsm( scell, na_u, na_s, isa, xa, indxua,
      &              maxnh, maxnh, lasto, lastkb, iphorb, iphKB,
      &              numh, listhptr, listh, numh, listhptr, listh,
-     &              spin%spinor, Dscf, Enl, fal, stressl, H_tmp,
+     &              spin%spinor, Dscf, Enl, fal, stressl, H_new,
      &              matrix_elements_only=.false. )
 
 #ifdef MPI
@@ -207,7 +207,7 @@
      &                numh, listhptr, listh, numh, listhptr, listh,
      &                spin%Grid,
      &                Enl, Eso, fal,
-     &                stressl, H_tmp, H_so_off,
+     &                stressl, H_new, H_so_off,
      &                matrix_elements_only=.false.,
      $                ill_defined_sr_so_split=dummy_logical)
 #ifdef MPI
@@ -221,7 +221,7 @@
 
       if ( spin%SO_onsite ) then
          call spinorb(no_u,no_l,iaorb,iphorb,isa,indxuo,
-     &        maxnh,numh,listhptr,listh,Dscf,H_tmp(:,3:),Eso)
+     &        maxnh,numh,listhptr,listh,Dscf,H_new(:,3:),Eso)
       endif
 
 !     Non-SCF part of total energy
@@ -248,7 +248,7 @@
      .         maxnh, maxnh, lasto, iphorb, no_u, no_l,
      .         numh, listhptr, listh, numh, listhptr, listh,
      .         spin%spinor, Dscf, Edftu, DEdftu, H_dftu,
-     .         fal, stressl, H_tmp, iscf,
+     .         fal, stressl, H_new, iscf,
      .         matrix_elements_only=.false.)
 #ifdef MPI
           ! Global reduction of energy terms
@@ -276,7 +276,7 @@
       call grdsam( spin%Grid, no_s, iaorb, iphorb,
      &             no_l, no_u, na_u, na_s, isa, xa, indxua,
      &             ucell, ntm, ifa, istr, maxnh,
-     &             maxnh, numh, listhptr, listh, Dscf, Datm, H_tmp,
+     &             maxnh, numh, listhptr, listh, Dscf, Datm, H_new,
      &             Enaatm, Enascf, Uatm, Uscf, DUscf, DUext,
      &             Exc, Dxc, dipol, stress, fal, stressl )
 
@@ -347,7 +347,7 @@
       ! final H after SCF and the final computed H used for
       ! the forces.
       ! This value should correspond to dHmax
-      call compute_max_diff(H, H_tmp, diff_H)
+      call compute_max_diff(H, H_new, diff_H)
       if ( IONode ) then
          ! Print out the final differences
          write(*,"(a,f10.6)") ":!: Final H_scf - H_force (eV) : ",
@@ -361,11 +361,11 @@
             write(6,"(a)") ":!: Updating H after scf cycle" //
      $                     " as requested by compat. option"
          endif
-         H = H_tmp
+         H = H_new
       endif
 
       call de_alloc( fal, 'fal', 'final_H_f_stress' )
-      call de_alloc( H_tmp, 'H_tmp', 'final_H_f_stress' )
+      call de_alloc( H_new, 'H_new', 'final_H_f_stress' )
 
       ! Determine whether anything should be saved
       ! If not, return immediately
@@ -451,7 +451,8 @@
 ! we shift back again.
          H_tmp => val(H_2D)
          S_tmp => val(S_1D)
-         call daxpy(size(S_tmp),Efs(1)-Efs(2),S_tmp(1),1,H_tmp(1,2),1)
+         call daxpy( size(S_tmp), Efs(1)-Efs(2), S_tmp(1), 1,
+     &               H_tmp(1,2), 1 )
          Ef = Efs(1)
       end if
 !
@@ -525,7 +526,8 @@
 
       if ( lwrite_hs .and. fixspin ) then
         ! Shift back
-        call daxpy(size(S_tmp),Efs(2)-Efs(1),S_tmp(1),1,H_tmp(1,2),1)
+        call daxpy( size(S_tmp), Efs(2)-Efs(1), S_tmp(1), 1,
+     &              H_tmp(1,2), 1 )
       end if
 
       call timer( 'FINAL_HF', 2 )
