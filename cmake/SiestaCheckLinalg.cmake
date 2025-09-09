@@ -19,6 +19,9 @@ elseif( TARGET LAPACK::LAPACK )
   set(CMAKE_REQUIRED_LIBRARIES LAPACK::LAPACK)
 endif()
 
+#
+# Check linking 
+#
 check_fortran_source_compiles(
 "
 external :: sgemm
@@ -36,7 +39,36 @@ if (NOT blas_has_sgemm)
   message(FATAL_ERROR " BLAS library does not link properly")
 endif()
 
+#
+# Check that BLAS/LAPACK actually works
+#
+check_fortran_source_runs(
+"
+real :: a(4), b(4), c(4)
+external :: sgemm
+! Initialize 2x2 matrices (stored column-wise)
+! A = [[1,2],[3,4]], B = identity matrix
+a = [1.0, 3.0, 2.0, 4.0]
+b = [1.0, 0.0, 0.0, 1.0] 
+c = [0.0, 0.0, 0.0, 0.0]
+! Perform C = A * B
+call sgemm('N', 'N', 2, 2, 2, 1.0, a, 2, b, 2, 0.0, c, 2)
+end
+"
+blas_sgemm_basic SRC_EXT F90)
 
+if (NOT blas_sgemm_basic)
+  message(WARNING
+    "---------------------------------------------\n"
+    " Cannot run simple program using the BLAS library's sgemm \n"
+    " Please check the library linking string found or used by CMake\n"
+    "---------------------------------------------")
+  message(FATAL_ERROR " Cannot run simple program using BLAS library")
+endif()
+
+#
+# Now check the return-value convention
+#
 check_fortran_source_runs(
 "
 complex :: c
