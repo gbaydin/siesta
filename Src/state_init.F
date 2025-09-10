@@ -738,29 +738,31 @@
 !     Before continuing we will create the CDF file output
 !
 !     Initialize the NC file
-      if ( write_cdf ) then
-        if ( inicoor == istep ) then
-          call cdf_init_file(trim(slabel)//'.nc', is_FC=(idyn==6))
+      if ( write_cdf .and.
+     &   ((idyn==6 .and. istep==0) .or. idyn/=6) ) then
+        ! For FC runs, we store the initial coordinates
+        ! For anything but FC runs, we will continuously re-create
+        ! the file.
+        call cdf_init_file(trim(slabel)//'.nc', is_FC=(idyn==6))
 #ifdef MPI
-          call MPI_Barrier(MPI_Comm_World,MPIerror)
+        call MPI_Barrier(MPI_Comm_World,MPIerror)
 #endif
 
-!         Save the basis set (only once)
-          call cdf_save_basis(trim(slabel)//'.nc')
+!       Save the basis set (only once)
+        call cdf_save_basis(trim(slabel)//'.nc')
 #ifdef MPI
-          call MPI_Barrier(MPI_Comm_World,MPIerror)
+        call MPI_Barrier(MPI_Comm_World,MPIerror)
 #endif
 
-          d_sav = d_sav//('xa'.kv.1)//('cell'.kv.1)
-          d_sav = d_sav//('sp'.kv.1)//('S'.kv.1)//('xij'.kv.1)
-          d_sav = d_sav//('isc_off'.kv.1)//('nsc'.kv.1)
-          if ( initialized(gradS_2D) ) then
-            d_sav = d_sav//('gradS'.kv.1)
-          end if
-          call cdf_save_state(trim(slabel)//'.nc',d_sav)
-          call delete(d_sav)
-
+        d_sav = d_sav//('xa'.kv.1)//('cell'.kv.1)
+        d_sav = d_sav//('sp'.kv.1)//('S'.kv.1)//('xij'.kv.1)
+        d_sav = d_sav//('isc_off'.kv.1)//('nsc'.kv.1)
+        if ( initialized(gradS_2D) ) then
+          d_sav = d_sav//('gradS'.kv.1)
         end if
+        call cdf_save_state(trim(slabel)//'.nc',d_sav)
+        call delete(d_sav)
+
       end if
 #endif
 

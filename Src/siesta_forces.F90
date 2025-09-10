@@ -220,14 +220,29 @@ contains
     ! Initialize to no switch
     next_mixer = ' '
 #endif
-        
+
     ! This call computes the non-scf part of H and initializes the
     ! real-space grid structures.  It might be better to split the two,
     ! putting the grid initialization into state_init and moving the
     ! calculation of H_0 to the body of the loop, done if first_scf=.true.  This
     ! would suit "analysis" runs in which nscf = 0
-    if ( SIESTA_worker ) call setup_H0(G2max, istep)
-    
+    if ( SIESTA_worker ) then
+
+       block
+          logical :: old_write_cdf
+          old_write_cdf = write_cdf
+          ! For FC runs we do not allow storing Grid files
+          ! So we disable adding that grid information
+          ! to the CDF file.
+          ! In all the remaining cases we have that the
+          ! file is re-created for every MD step.
+          ! So it should be fine.
+          write_cdf = write_cdf .and. (idyn /= 6)
+          call setup_H0(G2max, istep)
+          write_cdf = old_write_cdf
+       end block
+    end if
+
 #ifdef SIESTA__PEXSI
     if (ionode) call memory_snapshot("after setup_H0")
 #endif
@@ -241,7 +256,10 @@ contains
 
 #ifdef NCDF_4
       ! Initialize the NC file
-      if ( write_cdf ) then
+      if ( write_cdf .and. &
+         ((idyn==6 .and. istep==0) .or. idyn/=6) ) then
+
+         ! Also add the sizes of the grids
 
 !       Save the settings (important to do here since mesh-cutoff may
 !       have changed).
@@ -249,7 +267,6 @@ contains
 #ifdef MPI
         call MPI_Barrier(MPI_Comm_World,MPIerror)
 #endif
-
       end if
 #endif
 

@@ -377,9 +377,8 @@
 ! Save Hamiltonian and overlap matrices ............................
 
 ! Only in HSX format now.  Use Util/HSX/hsx2hs to generate an HS file
-      lwrite_hsx = (savehs.and.istep==0) .or. write_coop .or.
-     &             write_hs_history
-      lwrite_tshs = (TS_HS_save.and.istep==0) .or. write_tshs_history
+      lwrite_hsx = savehs .or. write_coop .or. write_hs_history
+      lwrite_tshs = TS_HS_save .or. write_tshs_history
       ! Whether *any* HS file should be written.
       lwrite_hs = lwrite_hsx .or. lwrite_tshs
 
@@ -424,6 +423,7 @@
         if ( idyn == 6) then
           ! Store FC forces
           call cdf_save_fc(trim(slabel)//'.nc', istep)
+
           if ( istep == 0 ) then
             dic_save = ('fa'.kv.1)//('stress'.kv.1)//('Ef'.kv.1)
             dic_save = dic_save//('NEGF_Vha'.kv.1)
@@ -432,8 +432,6 @@
             call delete(dic_save)
           end if
 
-        else if ( idyn /=0 .or. nmove /= 0 ) then
-          !call cdf_save_md(trim(slabel)//'.nc')
         else
           dic_save = ('fa'.kv.1)//('stress'.kv.1)//('Ef'.kv.1)
           dic_save = dic_save//('NEGF_Vha'.kv.1)

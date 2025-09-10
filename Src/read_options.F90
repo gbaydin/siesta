@@ -2026,11 +2026,10 @@ subroutine read_options( na, ns, nspin )
   ! The MD file should be something different that only contains
   ! these things.
   if ( write_cdf ) then
-    if ( idyn == 0 .and. nmove == 0 ) then
-      ! non-MD calculation
-    else if ( idyn == 6 ) then
+    if ( idyn == 6 ) then
       ! FC calculation, the FC calculation is fine
       ! Here we disable saving any real-space grid data
+      ! as that messes up things!
       save_initial_charge_density = .false.
       saverho = .false.
       savedrho = .false.
@@ -2041,8 +2040,6 @@ subroutine read_options( na, ns, nspin )
       savepsch = .false.
       savebader = .false.
       savetoch = .false.
-    else
-      write_cdf = .false.
     end if
   end if
 # ifndef NCDF_PARALLEL
