@@ -41,7 +41,7 @@ program SIESTA_QMMM
   use precision           , only : dp
   use siesta_geom         , only : na_u, ucell, vcell, xa, va, isa, &
                                    volume_of_some_cell
-  use sys                 , only : die
+  use sys                 , only : die, message
   use siesta_cml          , only : cml_p
   use siesta_options      , only : bulkm, charnet, dt, sname, ftol, strtol, &
                                    usesavexv, tp, tempinit, writef, idyn,   &
@@ -438,7 +438,11 @@ program SIESTA_QMMM
         enddo
       enddo
 
-      if ( (3*ncount) /= (3*natot-ntcon) ) call die('3*ncount/=3*natot-ntcon')
+      if ( (3*ncount) /= (3*natot-ntcon) ) then
+        call message('WARNING', '3*ncount/=3*natot-ntcon.')
+        call message('WARNING', &
+          'Unless you are running MD at 0K, review your constraints.' )
+      endif
     endif
   endif
 

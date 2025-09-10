@@ -31,8 +31,7 @@ contains
       !! Atomic symbol for each QM atom species.
 
     character(len=80) :: acf
-    integer           :: iat, isp, iscale, nelec, charge
-    real(dp)          :: charnet
+    integer           :: iat, isp, iscale
     integer, pointer  :: atnum(:)
 
     type(block_fdf)            :: bfdf
@@ -136,31 +135,6 @@ contains
       endif
     enddo
     call de_alloc( atnum, 'atnum', 'read_qm')
-
-    ! Calculates the total number of electrons
-    charnet = 0.0_dp
-    charnet = fdf_get( 'NetCharge', charnet )
-    charge  = int( charnet )
-
-    nelec = 0
-    do iat = 1, na_qm
-      select case( qm_atoms(iat)%z  )
-      case (1)
-        nelec = nelec + qm_atoms(iat)%z
-      case (3:9)
-        nelec = nelec + qm_atoms(iat)%z - 2
-      case (11:17)
-        nelec = nelec + qm_atoms(iat)%z - 10
-      case (19:35)
-        nelec = nelec + qm_atoms(iat)%z - 18
-      case default
-        write( 6, * ) "Warning: atomic number considered as 0 ", &
-                      qm_atoms(iat)%z
-      end select
-    enddo
-    nelec = nelec - charge
-
-    write(6,'(a,i5)') 'qmmm_read: Total number of QM electrons = ', nelec
   end subroutine read_qm
 
   subroutine readcrd( na_qm, na_mm, masst, rat, vat, foundcrd, foundvat )

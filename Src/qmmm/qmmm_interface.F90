@@ -33,15 +33,15 @@ module QMMM_interface
       !! Placeholder in case specifying the MM driver program is needed.
 
     ! These are used for pipe or file communication.
-    character(len=224) :: qmfile = 'siesta.qmatoms'
+    character(len=255) :: qmfile = 'siesta.qmatoms'
       !! File or pipe containing the QM atom coordinates.
     integer            :: qm_uid = 0
       !! Unit for the QM atoms file/pipe.
-    character(len=224) :: pcfile = 'siesta.mmatoms'
+    character(len=255) :: pcfile = 'siesta.mmatoms'
       !! File or pipe containing the partial charges and their coordinates.
     integer            :: pc_uid = 0
       !! Unit for the partial charges file/pipe.
-    character(len=224) :: frfile = 'siesta.allforces'
+    character(len=255) :: frfile = 'siesta.allforces'
       !! File or pipe where siesta outputs forces over QM atoms and partial
       !! charges.
     integer            :: fr_uid = 0

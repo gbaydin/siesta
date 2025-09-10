@@ -541,6 +541,8 @@ contains
         call destroy(pline)
       enddo
 
+      if (.not. fdf_defined('MD.TypeOfRun') ) &
+        write( unit, '(a)') 'MD.TypeOfRun qmmm'
       if (.not. fdf_defined('QMMM.Enabled') ) &
         write( unit, '(a)') 'QMMM.Enabled T'
       if (.not. fdf_defined('QMMM.Driver') ) &

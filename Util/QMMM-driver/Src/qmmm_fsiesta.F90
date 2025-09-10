@@ -93,7 +93,7 @@ CONTAINS
     implicit none
     character(len=*),  intent(in) :: label
 
-    character(len=45)  :: cpipe, fpipe, qpipe
+    character(len=255) :: cpipe, fpipe, qpipe
     character(len=120) :: task
     integer            :: resonance_id
 
@@ -435,8 +435,8 @@ CONTAINS
     implicit none
     character(len=*), intent(in) :: label
 
-    integer           :: iuc, iuf, iuq
-    character(len=80) :: cpipe, fpipe, qpipe
+    integer            :: iuc, iuf, iuq
+    character(len=255) :: cpipe, fpipe, qpipe
 
     ! Check that pipe does not exist already
     if ( idx(label) /= 0 ) &
