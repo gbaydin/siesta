@@ -782,7 +782,7 @@ other types can be enabled with, for example:
 Currently the default Siesta toolchain files support these build types:
 
 - `Release`: the default and recommended build type, it uses a high optimization
-  level without sacrifycing accuracy.
+  level without sacrificing accuracy.
   
 - `Debug`: used for debugging Siesta, or if there are runs that show problems.
   *Bug reports* should use this build
@@ -818,6 +818,20 @@ The currently supported build-types in the shipped toolchain files are:
 - `Fortran_FLAGS_CHECK`
 - `Fortran_FLAGS_RELWITHDEBINFO`
 - `Fortran_FLAGS_MINSIZEREL`
+
+
+### Interprocedural optimizations
+
+Siesta enables compilation of its executables using *interprocedural optimization*.
+This can give some performance by optimizing code across libraries/modules/objects.
+For production systems you are encouraged to utilize this option for best performance:
+
+```shell
+   cmake ... -DSIESTA_WITH_IPO=true
+```
+
+Note, your compiler has to support this, CMake will stop if it has
+problems with it. Expect a *very long* and memory demanding linker step!
 
 
 ### Custom suffixes for executables and/or libraries

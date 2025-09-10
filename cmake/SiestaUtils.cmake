@@ -371,6 +371,12 @@ function(siesta_add_executable)
 
   add_executable(${_sa_TARGET} ${_sa_UNPARSED_ARGUMENTS})
 
+  # In case the IPO is enabled, do it for the target
+  if(SIESTA_WITH_IPO)
+    set_property(TARGET ${_sa_TARGET}
+      PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+  endif()
+
   if( _sa_NO_LINKER_FLAGS )
     message(DEBUG "will not add linker flags to ${_sa_TARGET}")
   else()
@@ -502,6 +508,12 @@ function(siesta_add_library)
   list(APPEND CMAKE_MESSAGE_INDENT " - ")
 
   add_library(${_sa_TARGET} ${_sa_UNPARSED_ARGUMENTS})
+
+  # In case the IPO is enabled, do it for the target
+  if(SIESTA_WITH_IPO)
+    set_property(TARGET ${_sa_TARGET}
+      PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+  endif()
 
   # Check whether we should add position independent code.
   # This is necessary since OBJECT libraries will not add this
