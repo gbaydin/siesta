@@ -91,8 +91,17 @@ contains
       ! Read QMMM list.
       do iat = 1, na_mm
         read( iu, *, iostat = ios) tmp_blk
+        if ( check_ios( ios, '.lst' ) ) then
+          call io_close( iu )
+          call de_alloc( cm, 'cm', 'qmmm_lst_blk' )
+
+          do jat = 1, iat
+            mm_atoms(jat)%is_qm_neighbour = .false.
+          enddo
+          return
+        endif
+
         if (tmp_blk > 0) mm_atoms(iat)%is_qm_neighbour = .true.
-        call check_ios( ios, '.lst' )
       enddo
 
       call io_close( iu )
@@ -159,7 +168,16 @@ contains
       do iat = 1, na_mm
         read( iu, *, iostat = ios ) tmp_blk
         if ( tmp_blk > 0 ) mm_atoms(iat)%is_blocked = .true.
-        call check_ios( ios, '.blk' )
+
+        if ( check_ios( ios, '.blk' ) ) then
+          call io_close( iu )
+          call de_alloc( cm, 'cm', 'qmmm_lst_blk' )
+
+          do jat = 1, iat
+            mm_atoms(jat)%is_blocked = .false.
+          enddo
+          return
+        endif
       enddo
 
       call io_close( iu )
@@ -218,16 +236,22 @@ contains
     call pxfflush( 6 )
   end subroutine qmmm_lst_blk
 
-  subroutine check_ios( ios, f_ext )
+  function check_ios( ios, f_ext ) result( exit_routine )
     !! Checks read status when attempting to read files.
-    use sys, only : die
+    use sys, only : message
     implicit none
     integer         , intent(in) :: ios
       !! Read status.
     character(len=4), intent(in) :: f_ext
       !! File extention involved in read.
+    logical :: exit_routine
 
-    if ( ios /= 0 ) call die( 'qm-mm: Problem reading from '//f_ext//' file.' )
-  end subroutine check_ios
+    exit_routine = .false.
+    if ( ios /= 0 ) then
+      call message( 'WARNING',&
+                    'qm-mm: Problem reading from '//f_ext//' file.' )
+      exit_routine = .true.
+    endif
+  end function check_ios
 
 end module qmmm_list_block
