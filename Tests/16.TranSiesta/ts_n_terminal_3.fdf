@@ -168,14 +168,14 @@ TS.Hartree.Fix -C+C
   electrode-position 1
 %endblock TS.Elec.el-1
 %block TS.Elec.el-3
-  HS ./ts_n_terminal_elec_z.HSX
+  HS ./ts_n_terminal_elec_z.nc
   chemical-potential low
   # Note this relates to the electrode simulation cell
   semi-inf-direction -a1
   electrode-position 13
 %endblock TS.Elec.el-3
 %block TS.Elec.el-4
-  HS ./ts_n_terminal_elec_z.HSX
+  HS ./ts_n_terminal_elec_z.nc
   chemical-potential high
   # Note this relates to the electrode simulation cell
   semi-inf-direction +a1
