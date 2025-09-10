@@ -233,7 +233,12 @@ C ----------------------------------------------------------------------
 #ifdef NCDF_4
       ! Initialize the box for each node...
       call cdf_init_mesh( ntm, nsm )
-      if ( write_cdf .and. (istep == 0) ) then
+      if ( write_cdf ) then
+        ! NOTE:
+        ! There is outside control of the `write_cdf` variable
+        ! depending on FC runs.
+        ! This should be changed to some other style later where
+        ! an explicit file should be used for MD information.
         call cdf_init_grid( trim(slabel)//'.nc', ntm)
       end if
 #endif

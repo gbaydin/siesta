@@ -1,6 +1,7 @@
 %include ../base_si2.fdf
 SystemLabel       born
 
+CDF.Save
 SaveHS
 Write.HS.History
 BornCharge T
