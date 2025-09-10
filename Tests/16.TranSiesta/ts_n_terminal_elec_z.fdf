@@ -2,6 +2,7 @@ SystemLabel ts_n_terminal_elec_z
 
 # This is really deprecated, used for testing purposes
 TS.HS.Save
+CDF.Save
 
 NumberOfAtoms 4
 NumberOfSpecies 1
