@@ -54,6 +54,7 @@ endif()
 
 # Compiler flags
 include(SiestaFlags)
+include(SiestaCheckFlags)
 
 # -- Options ----------------------------------------
 
@@ -96,6 +97,22 @@ if( SIESTA_SET_RPATH )
     set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--enable-new-dtags")
   endif()
 
+endif()
+
+if(SIESTA_HAS_IPO)
+  option(SIESTA_WITH_IPO "Siesta: enable IPO optimization for Siesta targets" FALSE)
+  if( SIESTA_WITH_IPO )
+    message(STATUS "Enabling IPO for targets")
+  endif()
+elseif(SIESTA_WITH_IPO)
+  message(FATAL_ERROR [==[
+Siesta detected something wrong IPO for your compilers.
+
+Either your default flags are erroneous or IPO simply does not
+work with your compiler...
+
+Please reconfigure without -DSIESTA_WITH_IPO
+]==])
 endif()
 
 
