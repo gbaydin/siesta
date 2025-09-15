@@ -1,5 +1,5 @@
 # Check if this directory is elligible for an install
-if( NOT FFTW_DOUBLE_LIB_FOUND )
+if( NOT SIESTA_WITH_FFTW )
   message(WARNING "${CMAKE_CURRENT_SOURCE_DIR} will not be built for lack of FFTW support")
   return()
 endif()
