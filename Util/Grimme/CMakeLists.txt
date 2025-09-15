@@ -18,6 +18,7 @@ target_link_libraries(${PROJECT_NAME}.fdf2grimme
   libfdf::libfdf
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
+  ${PROJECT_NAME}.mpi_macros
 )
 
 if( SIESTA_INSTALL )
@@ -26,5 +27,3 @@ if( SIESTA_INSTALL )
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
-
-target_include_directories(${PROJECT_NAME}.fdf2grimme PRIVATE ${PROJECT_SOURCE_DIR}/Src/MPI )

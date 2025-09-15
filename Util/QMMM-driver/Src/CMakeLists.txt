@@ -203,7 +203,6 @@ target_include_directories(
   ${PROJECT_NAME}.siesta_qmmm
   PUBLIC
   ${CMAKE_CURRENT_BINARY_DIR}/generated
-  ${PROJECT_SOURCE_DIR}/Src/MPI
 )
 
 target_compile_definitions(
@@ -232,6 +231,7 @@ target_link_libraries(
   ${PROJECT_NAME}.libncps
   ${PROJECT_NAME}.libpsop
   ${PROJECT_NAME}.libunits
+  ${PROJECT_NAME}.mpi_macros
   $<$<BOOL:${SIESTA_WITH_FLOOK}>:flook::flook>
   $<$<OR:$<BOOL:${SIESTA_WITH_NCDF}>,$<BOOL:${SIESTA_WITH_FLOOK}>>:${PROJECT_NAME}.libfdict>
   $<$<BOOL:${SIESTA_WITH_NCDF}>:${PROJECT_NAME}.libncdf>

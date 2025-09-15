@@ -101,6 +101,7 @@ target_link_libraries(
   ${PROJECT_NAME}.libncps
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
+  ${PROJECT_NAME}.mpi_macros
   FFTW::Double
  )
 
@@ -116,4 +117,3 @@ if( SIESTA_INSTALL )
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
-target_include_directories(${PROJECT_NAME}.ol-stm PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")

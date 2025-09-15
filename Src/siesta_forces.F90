@@ -228,6 +228,7 @@ contains
     ! would suit "analysis" runs in which nscf = 0
     if ( SIESTA_worker ) then
 
+#ifdef NCDF_4
        block
           logical :: old_write_cdf
           old_write_cdf = write_cdf
@@ -238,9 +239,12 @@ contains
           ! file is re-created for every MD step.
           ! So it should be fine.
           write_cdf = write_cdf .and. (idyn /= 6)
+#endif
           call setup_H0(G2max, istep)
+#ifdef NCDF_4
           write_cdf = old_write_cdf
        end block
+#endif
     end if
 
 #ifdef SIESTA__PEXSI

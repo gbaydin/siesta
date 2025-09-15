@@ -94,9 +94,9 @@ target_link_libraries(${PROJECT_NAME}.pvtsp PRIVATE ${PROJECT_NAME}.libsys
     ${PROJECT_NAME}.libncps
     ${PROJECT_NAME}.libpsop
     ${PROJECT_NAME}.libunits
+    ${PROJECT_NAME}.mpi_macros
     LAPACK::LAPACK
 )
-target_include_directories(${PROJECT_NAME}.pvtsp PRIVATE ${PROJECT_SOURCE_DIR}/Src/MPI )
 
 
 if( SIESTA_INSTALL )

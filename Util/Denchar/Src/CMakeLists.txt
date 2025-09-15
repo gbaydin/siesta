@@ -92,9 +92,8 @@ target_link_libraries(
   ${PROJECT_NAME}.libncps
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
+  ${PROJECT_NAME}.mpi_macros
   )
-
-target_include_directories(${PROJECT_NAME}.denchar PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
 
 if( SIESTA_INSTALL )
   install(
