@@ -24,7 +24,11 @@ siesta_add_executable(${PROJECT_NAME}.pi3
   pi3.F
   )
 
-target_link_libraries(${PROJECT_NAME}.pi3 PRIVATE ${PROJECT_NAME}.mpi)
+target_link_libraries(${PROJECT_NAME}.pi3
+  PRIVATE
+    ${PROJECT_NAME}.mpi
+    ${PROJECT_NAME}.mpi_macros
+)
 #
 # To check "singleton" MPI runs (i.e., that we can run
 # a parallel program without 'mpirun'). This is not
@@ -35,13 +39,17 @@ add_test(NAME pi3_Runs_Singleton COMMAND ${PROJECT_NAME}.pi3)
 # Normal MPI run with ${SIESTA_TESTS_MPI_NUMPROCS}
 setup_test_mpi(${PROJECT_NAME}.pi3)
 
-#
+
 siesta_add_executable(${PROJECT_NAME}.newcomm
   newcomm.F
-  )
-target_include_directories(${PROJECT_NAME}.newcomm PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
+  ${PROJECT_SOURCE_DIR}/Src/MPI
+)
 
-target_link_libraries(${PROJECT_NAME}.newcomm PRIVATE ${PROJECT_NAME}.mpi)
+target_link_libraries(${PROJECT_NAME}.newcomm
+  PRIVATE
+    ${PROJECT_NAME}.mpi
+    ${PROJECT_NAME}.mpi_macros
+  )
 setup_test_mpi(${PROJECT_NAME}.newcomm)
 
 #

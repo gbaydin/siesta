@@ -73,6 +73,7 @@ target_link_libraries(
   ${PROJECT_NAME}.libpsop
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
+  ${PROJECT_NAME}.mpi_macros
   LAPACK::LAPACK
  )
 
@@ -94,11 +95,10 @@ target_link_libraries(
 
 
 siesta_add_executable(${PROJECT_NAME}.ioncat ioncat.f
-
-     ${top_srcdir}/atmfuncs.f
-     ${top_srcdir}/spher_harm.f
-     ${top_srcdir}/m_getopts.f90
-     ${top_srcdir}/chkdim.f
+  ${top_srcdir}/atmfuncs.f
+  ${top_srcdir}/spher_harm.f
+  ${top_srcdir}/m_getopts.f90
+  ${top_srcdir}/chkdim.f
 )
 
 target_link_libraries(
@@ -113,6 +113,7 @@ target_link_libraries(
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
   LAPACK::LAPACK
+  ${PROJECT_NAME}.mpi_macros
  )
 
 
@@ -135,5 +136,3 @@ if( SIESTA_INSTALL )
     DESTINATION ${CMAKE_INSTALL_BINDIR}
   )
 endif()
-
-target_include_directories(${PROJECT_NAME}.aux-lib-basis PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")

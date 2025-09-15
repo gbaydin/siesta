@@ -20,16 +20,15 @@ add_library(${PROJECT_NAME}.coop_common_objs OBJECT
         io_hs.f90
         orbital_set.f90
         read_curves.f90
-	local_timer.f90
+        local_timer.f90
 )
 target_link_libraries(${PROJECT_NAME}.coop_common_objs
   PUBLIC
     ${PROJECT_NAME}.libunits
+    ${PROJECT_NAME}.mpi_macros
   PRIVATE
     ${PROJECT_NAME}.libsys
   )
-
-target_include_directories(${PROJECT_NAME}.coop_common_objs PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
 
 set(sources_fat
         fat.f90

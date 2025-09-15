@@ -122,6 +122,7 @@ target_link_libraries(
   ${PROJECT_NAME}.libncps
   ${PROJECT_NAME}.libpsop
   ${PROJECT_NAME}.libunits
+  ${PROJECT_NAME}.mpi_macros
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
@@ -141,8 +142,6 @@ target_compile_definitions(
   $<$<BOOL:${SIESTA_WITH_ELPA}>:SIESTA__ELPA>
   $<$<BOOL:${SIESTA_WITH_NETCDF}>:CDF>
 )
-
-target_include_directories(${PROJECT_NAME}.unfold PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
 
 if( SIESTA_INSTALL )
   install(

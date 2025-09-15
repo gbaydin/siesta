@@ -219,6 +219,7 @@ target_link_libraries(
   ${PROJECT_NAME}.libfdict     # Even if not using NCDF
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
+  ${PROJECT_NAME}.mpi_macros
   $<$<BOOL:${SIESTA_NEEDS_ELPA_TARGET}>:Elpa::elpa>
   $<$<BOOL:${SIESTA_NEEDS_ELSI_TARGET_FOR_ELPA}>:elsi::elsi>
   $<$<BOOL:${SIESTA_WITH_MPI}>:SCALAPACK::SCALAPACK>
@@ -230,7 +231,6 @@ target_include_directories(
   ${PROJECT_NAME}.tbtrans
   PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}
-    "${PROJECT_SOURCE_DIR}/Src/MPI"
   )
 
 target_compile_definitions(

@@ -100,9 +100,9 @@ if( SIESTA_SET_RPATH )
 endif()
 
 if(SIESTA_HAS_IPO)
-  option(SIESTA_WITH_IPO "Siesta: enable IPO optimization for Siesta targets" FALSE)
+  option(SIESTA_WITH_IPO "Siesta: enable IPO/LTO optimization for Siesta targets" FALSE)
   if( SIESTA_WITH_IPO )
-    message(STATUS "Enabling IPO for targets")
+    message(STATUS "Enabling IPO/LTO for targets")
   endif()
 elseif(SIESTA_WITH_IPO)
   message(FATAL_ERROR [==[
@@ -214,7 +214,7 @@ endif()
 # AG: Scalapack-related logic should perhaps be updated
 
 if(MPI_Fortran_FOUND)
-  if (NOT DEFINED SIESTA_WITH_MPI)
+  if( NOT DEFINED SIESTA_WITH_MPI)
     find_package(CustomScalapack)
     if( NOT SCALAPACK_FOUND )
       message(WARNING
@@ -230,6 +230,7 @@ if(MPI_Fortran_FOUND)
 endif()
 
 option(SIESTA_WITH_MPI "Build Siesta with MPI support" ${MPI_Fortran_FOUND})
+
 if( SIESTA_WITH_MPI )
   if(NOT MPI_Fortran_FOUND)
     message(WARNING
@@ -248,7 +249,18 @@ if( SIESTA_WITH_MPI )
     message(FATAL_ERROR "MPI was requested, but ScaLAPACK could not be found by CMake")
   endif()
 
+
+else()
+  message(STATUS "MPI is disabled")
+
+  # Add the fakeMPI directory to the include path to ensure it's just working
+
 endif()
+
+
+
+
+# Check for ELSI support
 option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" ${SIESTA_WITH_MPI})
 
 # Now we can check for linear algebra stuff
@@ -347,8 +359,8 @@ else()
   # Avoid modifying any cache values, which might not have the desired
   # effect in all versions of CMake (see policy 0126)
 
-  set(SIESTA_WITH_NCDF FALSE)
-  set(SIESTA_WITH_NCDF_PARALLEL FALSE)
+  set(SIESTA_WITH_NCDF FALSE CACHE BOOL "" FORCE)
+  set(SIESTA_WITH_NCDF_PARALLEL FALSE CACHE BOOL "" FORCE)
 
 endif()
 
@@ -484,7 +496,7 @@ if(SIESTA_WITH_DFTD3)
   if(NOT TARGET s-dftd3::s-dftd3)
     message(WARNING "Cannot configure DFT-D3 module. Check sources in External/DFTD3")
     #  Shadow the cache variable with a normal variable
-    set(SIESTA_WITH_DFTD3  FALSE)
+    set(SIESTA_WITH_DFTD3 FALSE CACHE BOOL "" FORCE)
   endif()
 endif()
 
@@ -669,10 +681,9 @@ option(SIESTA_WITH_FFTW "Build with FFTW support." ${FFTW_DOUBLE_LIB_FOUND})
 # install the suffix mechanism
 siesta_suffix_install()
 
-if( SIESTA_WITH_MPI )
-  # optional mpi-siesta library
-  add_subdirectory("Src/MPI")
-endif()
+# The MPI library handles other things, and then returns ASAP!
+# The .mpi library is not created.
+add_subdirectory("Src/MPI")
 
 add_subdirectory("Src/libsys")
 add_subdirectory("Src/libunits")
@@ -746,6 +757,7 @@ siesta_print_feature_info(
     SIESTA_WITH_UNIT_CONVENTION
     SIESTA_WITH_MPI
     SIESTA_WITH_OPENMP
+    SIESTA_WITH_IPO
     SIESTA_WITH_NETCDF
     SIESTA_WITH_NCDF
     SIESTA_WITH_NETCDF_PARALLEL

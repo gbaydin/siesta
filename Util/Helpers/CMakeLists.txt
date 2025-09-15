@@ -22,9 +22,8 @@ target_link_libraries(${PROJECT_NAME}.get_chem_labels
 	libfdf::libfdf
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
+  ${PROJECT_NAME}.mpi_macros
   )
-
-target_include_directories(${PROJECT_NAME}.get_chem_labels PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
 
 
 install(

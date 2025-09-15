@@ -530,7 +530,7 @@ if( SIESTA_WITH_PROFILE_NVTX )
   list(APPEND libsiesta_sources nvtx-profiling/nvtx_wrapper.F90)
   set_source_files_properties(
              timer.F90
-	     nvtx-profiling/nvtx_wrapper.F90
+             nvtx-profiling/nvtx_wrapper.F90
              PROPERTIES  COMPILE_DEFINITIONS "__PROFILE_NVTX")
   if ("${SIESTA_PROFILE_NVTX_LIBRARY}" STREQUAL "")
      message(WARNING "SIESTA_PROFILE_NVTX_LIBRARY is not defined. Will not profile")
@@ -597,9 +597,9 @@ target_compile_definitions(${PROJECT_NAME}.libsiesta
 # the issue.
 #
 if(SIESTA_WITH_ELPA AND (NOT SIESTA_HAS_ELPA_THROUGH_ELSI))
-    set(SIESTA_NEEDS_ELPA_TARGET TRUE)
+  set(SIESTA_NEEDS_ELPA_TARGET TRUE)
 else()
-    set(SIESTA_NEEDS_ELPA_TARGET FALSE)
+  set(SIESTA_NEEDS_ELPA_TARGET FALSE)
 endif()
 message(STATUS "SIESTA_NEEDS_ELPA_TARGET: ${SIESTA_NEEDS_ELPA_TARGET}")
 
@@ -614,6 +614,7 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
   ${PROJECT_NAME}.libpsop
   ${PROJECT_NAME}.libms
   ${PROJECT_NAME}.libunits
+  ${PROJECT_NAME}.mpi_macros  # adding mpi_macros include path
   libfdf::libfdf
   libpsml::libpsml
   libgridxc::libgridxc
@@ -636,11 +637,11 @@ target_link_libraries(${PROJECT_NAME}.libsiesta
   # Profiling
   $<$<BOOL:${SIESTA_WITH_PROFILE_NVTX}>:${PROJECT_NAME}.nvtx-c>
 )
+
 ## For stuff that depends on libsiesta, add its include directory
 target_include_directories(${PROJECT_NAME}.libsiesta
   PUBLIC
-	"${CMAKE_CURRENT_BINARY_DIR}"
-        "${PROJECT_SOURCE_DIR}/Src/MPI"
+    "${CMAKE_CURRENT_BINARY_DIR}"
   )
 
 

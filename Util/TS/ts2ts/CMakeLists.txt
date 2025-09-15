@@ -16,6 +16,7 @@ target_link_libraries(${PROJECT_NAME}.ts2ts
   PRIVATE
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
+  ${PROJECT_NAME}.mpi_macros
 	libfdf::libfdf
 )
 
@@ -25,5 +26,3 @@ if( SIESTA_INSTALL )
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif()
-
-target_include_directories(${PROJECT_NAME}.ts2ts PRIVATE "${PROJECT_SOURCE_DIR}/Src/MPI")
