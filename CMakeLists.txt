@@ -56,6 +56,7 @@ endif()
 include(SiestaFlags)
 include(SiestaCheckFlags)
 
+
 # -- Options ----------------------------------------
 
 # This is just to have the user choose how to do the build
@@ -757,10 +758,8 @@ siesta_print_feature_info(
     SIESTA_WITH_UNIT_CONVENTION
     SIESTA_WITH_MPI
     SIESTA_WITH_OPENMP
-    SIESTA_WITH_IPO
     SIESTA_WITH_NETCDF
     SIESTA_WITH_NCDF
-    SIESTA_WITH_NETCDF_PARALLEL
     SIESTA_WITH_LIBXC
     SIESTA_WITH_PEXSI
     SIESTA_WITH_FFTW
@@ -770,6 +769,11 @@ siesta_print_feature_info(
     SIESTA_WITH_ELSI
     SIESTA_WITH_ELPA
     SIESTA_WITH_FLOOK
+    # Compilation specific details
+    SIESTA_WITH_HOST_OPTIMIZATION
+    SIESTA_WITH_IPO
+    SIESTA_WITH_NETCDF_PARALLEL
+    SIESTA_WITH_NO_MPI_INTERFACES
     SIESTA_INSTALL
     BUILD_SHARED_LIBS
     SIESTA_SHARED_LIBS
@@ -777,7 +781,6 @@ siesta_print_feature_info(
     SIESTA_LINKER_FLAGS_POST
     SIESTA_LINKER_FLAGS
     SIESTA_TESTS
-    SIESTA_WITH_NO_MPI_INTERFACES
     SIESTA_TESTS_MPI_MIN_NUMPROCS
     SIESTA_TESTS_MPI_NUMPROCS
     SIESTA_TESTS_MPI_MAX_NUMPROCS

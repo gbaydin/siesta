@@ -23,6 +23,25 @@ get_property(project_languages GLOBAL PROPERTY ENABLED_LANGUAGES)
 # Filter out the C, CXX and Fortran languages
 list(FILTER project_languages INCLUDE REGEX "^(CXX|C|Fortran)$")
 
+
+# When we are doing cross-compilation, we have to specify the exact run-time
+# flags, and we have to bypass the `try_run` runs by manually setting
+# the return values.
+# Manually specify flags for the try-runs, otherwise it'll fail
+# This should be called like this:
+#  siesta_try_run_default(run_test 0)
+#  try_run(run_test ...)
+# Which will then setup the run_test to a cache variable
+# when cross compiling.
+macro(siesta_try_run_default var)
+  if( ${ARGC} GREATER 0 )
+    set(${var} ${ARGV0} CACHE INTERNAL "Default value for the variable ${var}")
+  else()
+    set(${var} 0 CACHE INTERNAL "Default value for the variable ${var}")
+  endif()
+endmacro()
+
+
 set(compiler_ok TRUE)
 # Start checks
 message(CHECK_START "Checking default compiler usability and flags.")
@@ -45,6 +64,8 @@ foreach(lang IN LISTS project_languages)
 
   # check if a simple program can be compiled
   string(TOLOWER ${lang} lang_lower)
+  siesta_try_run_default(runs_${lang}_default TRUE)
+
   if(lang_lower MATCHES "fortran")
     check_fortran_source_runs([==[
 program t

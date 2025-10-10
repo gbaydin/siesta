@@ -24,6 +24,12 @@
 #
 include(CheckFortranCompilerFlag)
 
+
+option(SIESTA_WITH_HOST_OPTIMIZATION "Enable default host optimization flags" "ON")
+if( CMAKE_CROSSCOMPILING )
+  message(STATUS "Compiling with cross-compilation (CMAKE_CROSSCOMPILING)")
+endif()
+
 # Define linker flags used for the executables
 set(SIESTA_LINKER_FLAGS_PRE "" CACHE STRING
   "User defined linker flags prepended to the linker line")
@@ -53,10 +59,10 @@ endif()
 
 set(SIESTA_TOOLCHAIN "${_toolchain}"
   CACHE STRING
-  "Define which default compiler settings to use: none|generic|gnu|intel|mac|marconi100|marenostrum|vega"
+  "Define which default compiler settings to use: none|generic|gnu|intelllvm|intel|mac|marconi100|marenostrum|vega"
   )
 set_property(CACHE SIESTA_TOOLCHAIN PROPERTY STRINGS
-  "none" "generic" "gnu" "intel" "mac" "marconi100" "marenostrum" "vega")
+  "none" "generic" "gnu" "intelllvm" "intel" "mac" "marconi100" "marenostrum" "vega")
 
 foreach(_toolchain IN LISTS SIESTA_TOOLCHAIN)
   # Now load the toolchain
@@ -134,7 +140,7 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES NVHPC)
   # an escape character (mostly for DFTD3).
   # The -Mnoinline flag is set only on files that need it, in the appropriate
   # CMakeLists.txt files
-  
+
   ## set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -Mbackslash -Mnoinline")
   set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -Mbackslash")
 endif()

@@ -451,6 +451,7 @@ siesta_print_feature_info(
   MSGON
     "How libraries and executables are linked"
   VARIABLES
+  BUILD_SHARED_LIBS
   CMAKE_EXE_LINKER_FLAGS_INIT
   CMAKE_EXE_LINKER_FLAGS
   CMAKE_BUILD_WITH_INSTALL_RPATH
@@ -464,6 +465,8 @@ siesta_print_feature_info(
   CMAKE_SHARED_LINKER_FLAGS
   CMAKE_STATIC_LINKER_FLAGS
   CMAKE_LINK_DEPENDS_NO_SHARED
+  CMAKE_SYSTEM_NAME
+  CMAKE_CROSSCOMPILING
 
   REQUIRED
   )
@@ -771,6 +774,8 @@ siesta_print_feature_info(
     "Handling the suffixes of the executables and libraries"
   VARIABLES
     SIESTA_SUFFIX
+    SIESTA_SET_RPATH
+    SIESTA_SHARED_LIBS
     SIESTA_EXECUTABLE_SUFFIX
     SIESTA_SHARED_LIBRARY_SUFFIX
     SIESTA_STATIC_LIBRARY_SUFFIX
@@ -780,8 +785,9 @@ siesta_print_feature_info(
 siesta_print_feature_info(
   NAME Kinds
   MSGON
-    "Cross-compiling and specification for kinds"
+    "Cross-compiling"
   VARIABLES
+    SIESTA_WITH_HOST_OPTIMIZATION
     SIESTA_INTEGER_KINDS
     SIESTA_REAL_KINDS
   REQUIRED
