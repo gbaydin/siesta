@@ -34,6 +34,53 @@ Most likely, you will have to work a bit more to provide the
 below, and note the sections below on toolchains for some examples.
 
 
+## HPC sites/admins
+
+Here are some clear instructions that should benefit the performance
+of Siesta when running on HPC infrastructure.
+
+- Build your executable for the hardware it is meant to run on.
+  If you are cross-compiling, ensure it's being built with the CPU extensions
+  that is available on the running machine.
+  When cross-compiling, it will automatically remove any host-specific
+  default flags in Siesta.
+
+- Use interprocedural optimizations, this will gain ~5% of performance.
+  (`-DSIESTA_WITH_IPO=ON`)
+
+- Use any optimization flags you know works good on your architecture.
+  The Siesta built-system has flag corrections for certain source files
+  which are known in having difficulties with optimizations. Hence,
+  flags are generally *safe to use*.
+
+- Avoid using `-ffast-math` (or the compiler equivalents) as it tends to
+  mess up the SCF cycles (at least in some cases...).
+
+- One can install both `siesta` with and without OpenMP in the same binary
+  location to enable users the choice of using OpenMP or not.
+
+  This is mainly beneficial for TranSiesta+TBtrans runs.
+
+  It is recommended to add this to the build flags to suffix
+  the executables with `_omp`:
+
+  ```shell
+  cmake ... -DSIESTA_WITH_OPENMP=ON \
+            -DSIESTA_EXECUTABLE_SUFFIX=_omp \
+            -DSIESTA_SHARED_LIBRARY_SUFFIX=_omp \
+            -DSIESTA_STATIC_LIBRARY_SUFFIX=_omp
+  ```
+  which will create the executable `siesta_omp`.
+
+  The OpenMP enabled executable should, for the moment, only
+  be used when it's known to be beneficial (tests are required!).
+
+- Lastly, Siesta is mainly relying on external libraries, BLAS, LAPACK,
+  ScaLAPACK/ELPA/ELSI.
+
+  Please ensure these are built for optimum performance!
+
+
 ## Dependencies
 
 Siesta relies on a number of libraries, some required and some
@@ -652,6 +699,16 @@ This mechanism is general, even if a bit coarse. It is expected that native CMak
 for all options will be offered soon.
 
 ### Cross compiling
+
+Cross compilation is generally automatically detected and will remove
+any host-specific flags for the compilation. If one wishes to disable
+host-specific flags, one can use the flag:
+```
+   # When cmake does not detect cross-compilation
+   cmake ... -DSIESTA_WITH_HOST_OPTIMIZATION=OFF
+   # When cmake detects cross-compilation (i.e. -DCMAKE_SYSTEM_NAME=something)
+   cmake ... -DCMAKE_SYSTEM_NAME=alternate-system
+```
 
 When cross-compiling Siesta one needs to pass the appropriate kinds
 for the compiler used. This is necessary because the automatic

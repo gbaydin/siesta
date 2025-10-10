@@ -51,6 +51,15 @@ set(C_FLAGS ""
 set(C_FLAGS_RELEASE ""
   CACHE STRING  "C compiler flags for Release build")
 
+set(C_FLAGS_RELWITHDEBINFO ""
+  CACHE STRING  "C compiler flags for Release with debug info build")
+
+set(C_FLAGS_MINSIZEREL ""
+  CACHE STRING "C compiler flags for minimum size build")
+
 set(C_FLAGS_DEBUG ""
   CACHE STRING "C compiler flags for Debug build")
+
+set(C_FLAGS_CHECK ""
+  CACHE STRING "C compiler flags for Check build")
 

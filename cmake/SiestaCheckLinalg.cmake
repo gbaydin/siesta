@@ -42,6 +42,7 @@ endif()
 #
 # Check that BLAS/LAPACK actually works
 #
+siesta_try_run_default(blas_sgemm_basic TRUE)
 check_fortran_source_runs(
 "
 real :: a(4), b(4), c(4)
@@ -69,6 +70,7 @@ endif()
 #
 # Now check the return-value convention
 #
+siesta_try_run_default(blas_cdotu_return_convention TRUE)
 check_fortran_source_runs(
 "
 complex :: c

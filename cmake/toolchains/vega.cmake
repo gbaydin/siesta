@@ -47,5 +47,5 @@ set(LAPACK_LIBRARY
 set(SCALAPACK_LIBRARY
      "-L/cvmfs/sling.si/modules/el7/software/ScaLAPACK/2.1.0-gompic-2020b/lib -lscalapack"
      CACHE STRING "scalapack library chosen")
-     
+
 set(CMAKE_BUILD_TYPE "RelWithDebInfo" CACHE STRING "build_type")
