@@ -5,7 +5,6 @@ set(sources
   centerall.F90
   elecfield.F90
   coulomb.F90
-  dummy_fft.f90
   functions.F90
   graphite.f90
   harmonic_restraints.f90
@@ -159,7 +158,6 @@ list(
   ${top_srcdir}/precision.F
   ${top_srcdir}/pxf.F90
   ${top_srcdir}/randomg.f90
-  ${top_srcdir}/read_options.F90
   ${top_srcdir}/reclat.f
   ${top_srcdir}/redcel.F
   ${top_srcdir}/reinit_m.F90
