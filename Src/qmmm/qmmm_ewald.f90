@@ -1,6 +1,12 @@
 module QMMM_ewald_m
   !! This module contains data structures and general options regarding
   !! Ewald summation in QM/MM calculations using SIESTA as the QM code.
+  !
+  ! See for more details:
+  ! https://gitlab.com/siesta-project/analysis-tools/qmmm-driver/-/blob/master/Docs/Documentation-QMMM-CarlosSanz-2011.pdf?ref_type=heads
+  !
+  ! And the book "Understanding Molecular Dynamics", by Frenkel-Smit.
+  !
   use precision, only: dp
 
   implicit none
@@ -12,11 +18,11 @@ module QMMM_ewald_m
     !! summation for Coulomb interactions.
     real(dp) :: rcut  = 20.0_dp
       !! Ewald radius that separates direct and reciprocal
-      !! summations. Used to set alpha and k-cutoff.
+      !! summations. Used to set alpha and k-cutoff defaults.
     real(dp) :: alpha = 0.0_dp
-      !! Ewald alpha exponential coefficient.
+      !! Ewald squared inverse of the gaussian width.
     real(dp) :: sqalpha = 0.0_dp
-      !! Squared root of the Ewald alpha exponential coefficient.
+      !! Inverse of the gaussian widths.
     real(dp) :: kcut  = 0.0_dp
       !! Ewald cut-off radius in the reciprocal space.
     integer  :: k_nmax = 30
@@ -31,8 +37,15 @@ module QMMM_ewald_m
       !! Y coordinates (integer) for the reciprocal points.
     integer, pointer :: point_z(:)
       !! Z coordinates (integer) for the reciprocal points.
+    real(dp), pointer :: kx(:)
+      !! X coordinates for the reciprocal points in reciprocal space.
+    real(dp), pointer :: ky(:)
+      !! Y coordinates for the reciprocal points in reciprocal space.
+    real(dp), pointer :: kz(:)
+      !! Z coordinates for the reciprocal points in reciprocal space.
+    real(dp), pointer :: kmod2(:)
+      !! Squared modulus of the current kpoint.
   contains
-    procedure :: calc_coef => calc_ewald_coef
     procedure :: set_kgrid => set_ewald_grid
   end type QMMM_ewald_t
 
@@ -60,13 +73,33 @@ contains
 
   subroutine QMMM_set_ewald( )
     !! Initialises Ewald summation variables and reads inputs.
+    !
+    ! The error of Ewald summation follows a shape of the type
+    ! exp( -s^2 ) / s^2, for both reciprocal and real space summations.
+    ! If we want to make both errors equal (for simplicity), we
+    ! can arrive to the following relations (see bibliography):
+    !
+    ! * alpha = s^2 / rcut ^2
+    ! * kcut = 2 * s * sqrt(alpha)
+    !
+    ! If we set s to 2.6, we guarantee an error of about 10^-4
+    ! in both sums.
     use fdf      , only : fdf_get
     use precision, only : dp
+    use units    , only : pi
 
     implicit none
+    real(dp) :: sfactor
 
     QMMM_ewald%rcut = fdf_get( 'QMMM.Ewald.rcut', QMMM_ewald%rcut, 'Bohr' )
-    call QMMM_ewald%calc_coef()
+
+    sfactor    = 2.6_dp
+    QMMM_ewald%alpha = sfactor * sfactor / ( QMMM_ewald%rcut * QMMM_ewald%rcut )
+    QMMM_ewald%alpha = fdf_get( 'QMMM.Ewald.alpha', QMMM_ewald%alpha )
+
+    QMMM_ewald%sqalpha = sqrt( QMMM_ewald%alpha )
+    QMMM_ewald%kcut    = 2.0_dp * sfactor * QMMM_ewald%sqalpha
+    QMMM_ewald%kcut    = fdf_get( 'QMMM.Ewald.kcut', QMMM_ewald%kcut )
 
     smooth_potential%on = fdf_get( 'QMMM.SmoothElectrode', smooth_potential%on )
     if ( smooth_potential%on ) then
@@ -78,22 +111,6 @@ contains
                  'Bohr' )
     endif
   end subroutine QMMM_set_ewald
-
-  subroutine calc_ewald_coef( this )
-    !! Computes Ewald's summation coefficients based on the cut-off radius
-    !! passed in the fdf at the begining of the run.
-    use precision, only: dp
-
-    implicit none
-    class(QMMM_ewald_t), intent(inout) :: this
-      !! Ewald data structure.
-    real(dp) :: sfactor
-
-    sfactor = 2.6_dp
-    this%alpha   = sfactor * sfactor / ( this%rcut * this%rcut )
-    this%sqalpha = sqrt( this%alpha )
-    this%kcut    = 2.0_dp * sfactor * this%sqalpha
-  end subroutine calc_ewald_coef
 
   subroutine set_ewald_grid( this, kcell, lattice_type )
     !! Calculates those points that belong to the reciprocal grid and stores
@@ -114,7 +131,7 @@ contains
     integer  :: n1, n2, n3, n1m, n2m, n3m, npoint, ni
     logical  :: skip_k
     real(dp) :: krecip(3), drij(3), twopi, kmod2, kcut2, k_neigh(6,3), &
-                krecip_displaced(3)
+                krecip_displaced(3), kmod2b
 
     kcut2 = this%kcut * this%kcut
     twopi = 2.0_dp * pi
@@ -140,7 +157,9 @@ contains
     this%n_kbox(2) = n2m
     this%n_kbox(3) = n3m
 
-    ! Fix for blindspots when lattice type is not D
+    ! Fix for blindspots when lattice type is not D, i.e. not
+    ! orthogonal. Essentially we store the 6 nearest neighbour cells,
+    ! one in each direction. See later for how this is used.
     do ni = 1, 3
       k_neigh(ni, :) = 2 * twopi * (/ n1m * kcell(1, ni), &
                        n2m * kcell(2, ni), n3m * kcell(3, ni) /)
@@ -177,6 +196,10 @@ contains
 
         if ( kmod2 > kcut2 ) then
           ! Fix for "blindspots" in reciprocal space for hexagonal cells.
+          ! There might be some k-points that end up outside the cut-off
+          ! due to how the calculation above is done. Thus, we need to check
+          ! whether the same k-point falls under the cut-off when displaced
+          ! an entire (reciprocal) unit cell.
           skip_k = .true.
           do ni = 1, 6
             krecip_displaced = krecip - k_neigh(ni, :)
@@ -202,11 +225,20 @@ contains
     call de_alloc(this%point_x, 'point_x', 'set_ewald_grid')
     call de_alloc(this%point_y, 'point_y', 'set_ewald_grid')
     call de_alloc(this%point_z, 'point_z', 'set_ewald_grid')
+    call de_alloc(this%kx, 'kx', 'set_ewald_grid')
+    call de_alloc(this%ky, 'ky', 'set_ewald_grid')
+    call de_alloc(this%kz, 'kz', 'set_ewald_grid')
+    call de_alloc(this%kmod2, 'kmod2', 'set_ewald_grid')
 
     nullify( this%point_x, this%point_y, this%point_z )
+    nullify( this%kx, this%ky, this%kz, this%kmod2 )
     call re_alloc(this%point_x, 1, this%n_kpoints, 'point_x', 'set_ewald_grid')
     call re_alloc(this%point_y, 1, this%n_kpoints, 'point_y', 'set_ewald_grid')
     call re_alloc(this%point_z, 1, this%n_kpoints, 'point_z', 'set_ewald_grid')
+    call re_alloc(this%kx, 1, this%n_kpoints, 'kx', 'set_ewald_grid')
+    call re_alloc(this%ky, 1, this%n_kpoints, 'ky', 'set_ewald_grid')
+    call re_alloc(this%kz, 1, this%n_kpoints, 'kz', 'set_ewald_grid')
+    call re_alloc(this%kmod2, 1, this%n_kpoints, 'kmod2', 'set_ewald_grid')
 
     npoint = 0
     do n1 = -n1m, n1m
@@ -239,11 +271,12 @@ contains
           skip_k = .true.
           do ni = 1, 6
             krecip_displaced = krecip - k_neigh(ni, :)
-            kmod2 = krecip_displaced(1) * krecip_displaced(1) + &
-                    krecip_displaced(2) * krecip_displaced(2) + &
-                    krecip_displaced(3) * krecip_displaced(3)
-            if ( kmod2 > kcut2 ) cycle
+            kmod2b = krecip_displaced(1) * krecip_displaced(1) + &
+                     krecip_displaced(2) * krecip_displaced(2) + &
+                     krecip_displaced(3) * krecip_displaced(3)
+            if ( kmod2b > kcut2 ) cycle
             krecip = krecip_displaced
+            kmod2  = kmod2b
             skip_k = .false.
             exit
           enddo
@@ -256,6 +289,10 @@ contains
       this%point_x(npoint) = n1
       this%point_y(npoint) = n2
       this%point_z(npoint) = n3
+      this%kx(npoint) = krecip(1)
+      this%ky(npoint) = krecip(2)
+      this%kz(npoint) = krecip(3)
+      this%kmod2(npoint) = kmod2
     enddo
     enddo
     enddo

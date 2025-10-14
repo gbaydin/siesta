@@ -1,21 +1,20 @@
-Executable      : /home/fnpedron/Siesta/siesta-qmmm/_build_serial/Src/siesta
-Version         : 5.0.0-alpha-279-g7d9042234
+Executable      : /home/fnpedron/Siesta/siesta-dev/_build_serial/Src/siesta
+Version         : 5.4.0-42-g45ae6a53d
 Architecture    : x86_64
-Compiler version: GNU-11.4.0
-Compiler flags  : -O3 -ftree-vectorize -fallow-argument-mismatch -O3 -march=native
+Compiler version: GNU-13.3.0
+Compiler flags  : -fallow-argument-mismatch -O3 -march=native
 Environment variables: 
-  SIESTA_PS_PATH: /home/fnpedron/Siesta/siesta-qmmm/Tests/Pseudos
+  SIESTA_PS_PATH: /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos
 Parallelisations: none
 NetCDF support
 NetCDF-4 support
 Lua support
 DFT-D3 support
-Wannier90 wrapper support
 
 Runtime information:
-* Directory : /home/fnpedron/Siesta/siesta-qmmm/_build_serial/Util/QMMM-driver/Tests/WaterDimer/WaterDimer
+* Directory : /home/fnpedron/Siesta/siesta-dev/_build_serial/Util/QMMM-driver/Tests/WaterDimer/WaterDimer
 * Running in serial mode.
->> Start of run:  24-APR-2025  17:09:16
+>> Start of run:   5-SEP-2025  14:33:05
 
                            *********************** 
                            *  WELCOME TO SIESTA  * 
@@ -43,11 +42,11 @@ Ground state valence configuration (from tables):   2s02  2p04  3d00  4f00
 
 ---- Processing specs for species: H
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-qmmm/Tests/Pseudos/H.psf
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/H.psf
 
 ---- Processing specs for species: O
 Reading pseudopotential information in formatted form from:
-  /home/fnpedron/Siesta/siesta-qmmm/Tests/Pseudos/O.psf
+  /home/fnpedron/Siesta/siesta-dev/Tests/Pseudos/O.psf
 
 ---- Pseudopotential check for H 
 
@@ -421,6 +420,7 @@ mix.SCF:    History steps                        = 3
 mix.SCF:    Linear mixing weight                 =     0.080000
 mix.SCF:    Mixing weight                        =     0.080000
 mix.SCF:    SVD condition                        = 0.1000E-07
+FFT: Using FFTW.
 redata: Save all siesta data in one NC              =   F
 redata: ***********************************************************************
 
@@ -455,6 +455,7 @@ diag: Memory factor                                 =  1.0000
 
 ts: **************************************************************
 ts: Save H and S matrices                           =    F
+ts: Save TSHS files in MD/FC simulation             =    F
 ts: Save DM and EDM matrices                        =    F
 ts: Only save the overlap matrix S                  =    F
 ts: **************************************************************
@@ -531,20 +532,20 @@ siesta: Etot    =      -464.954941
 siesta: FreeEng =      -464.954941
 
         iscf     Eharris(eV)        E_KS(eV)     FreeEng(eV)     dDmax    Ef(eV) dHmax(eV)
-   scf:    1     -465.779337     -464.954941     -464.954941  1.174008  0.398820  8.302309
-timer: Routine,Calls,Time,% = IterSCF        1       0.039   3.34
-   scf:    2     -465.762857     -465.383010     -465.383010  0.036770  0.847475  6.706416
+   scf:    1     -465.779337     -464.954941     -464.954941  1.174008  0.398821  8.302309
+timer: Routine,Calls,Time,% = IterSCF        1       0.036   6.52
+   scf:    2     -465.762857     -465.383010     -465.383010  0.036770  0.847476  6.706416
    scf:    3     -466.284827     -466.178090     -466.178090  0.136907 -3.921506  0.479578
    scf:    4     -465.792790     -466.040350     -466.040350  0.096997 -4.401925  2.607468
    scf:    5     -466.235292     -466.199664     -466.199664  0.046314 -3.686449  0.080627
-   scf:    6     -466.199020     -466.198765     -466.198765  0.001704 -3.693862  0.068666
+   scf:    6     -466.199020     -466.198765     -466.198765  0.001704 -3.693861  0.068666
    scf:    7     -466.196796     -466.196708     -466.196708  0.004074 -3.640142  0.028701
    scf:    8     -466.196550     -466.196541     -466.196541  0.000206 -3.642332  0.024510
    scf:    9     -466.196134     -466.196104     -466.196104  0.001117 -3.651103  0.014384
-   scf:   10     -466.196078     -466.196068     -466.196068  0.001720 -3.660200  0.001702
+   scf:   10     -466.196078     -466.196068     -466.196068  0.001720 -3.660199  0.001702
    scf:   11     -466.196063     -466.196063     -466.196063  0.000008 -3.660100  0.001572
    scf:   12     -466.196018     -466.196018     -466.196018  0.000135 -3.658834  0.000205
-   scf:   13     -466.196016     -466.196016     -466.196016  0.000004 -3.658826  0.000162
+   scf:   13     -466.196016     -466.196016     -466.196016  0.000004 -3.658825  0.000162
 
 SCF Convergence by DM+H criterion
 max |DM_out - DM_in|         :     0.0000040682
@@ -559,19 +560,19 @@ siesta: E_KS(eV) =             -466.3898
 siesta: E_KS - E_eggbox =      -466.3898
 
 siesta: Atomic forces (eV/Ang):
-     1    0.000000   -1.587411    0.000000
-     2    0.578960    0.900247   -0.000000
-     3   -0.578960    0.900247   -0.000000
+     1    0.000000   -1.562379    0.000000
+     2    0.569224    0.915683   -0.000000
+     3   -0.569224    0.915683   -0.000000
 ----------------------------------------
-   Tot    0.000000    0.213083    0.000000
+   Tot    0.000000    0.268987    0.000000
 ----------------------------------------
-   Max    1.587411
-   Res    0.731145    sqrt( Sum f_i^2 / 3N )
+   Max    1.562379
+   Res    0.727706    sqrt( Sum f_i^2 / 3N )
 ----------------------------------------
-   Max    1.587411    constrained
+   Max    1.562379    constrained
 
-Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -2.15       -2.07       -1.22       -0.00        0.00        0.01
-(Free)E + p*V (eV/cell)     -457.3347
+Stress tensor Voigt[x,y,z,yz,xz,xy] (kbar):       -0.52       -0.05        0.38       -0.00        0.00        0.01
+(Free)E + p*V (eV/cell)     -466.0708
 Target enthalpy (eV/cell)     -466.3898
 
 siesta: Program's energy decomposition (eV):
@@ -614,34 +615,42 @@ siesta:       Ion-ion =     123.098037
 siesta:       Ekinion =       0.000000
 siesta: D3 dispersion =       0.000000
 siesta:         Total =    -466.389753
-siesta:         Fermi =      -3.658826
+siesta:         Fermi =      -3.658825
 
 siesta: Atomic forces (eV/Ang):
-siesta:      1    0.000000   -1.587411    0.000000
-siesta:      2    0.578960    0.900247   -0.000000
-siesta:      3   -0.578960    0.900247   -0.000000
+siesta:      1    0.000000   -1.562379    0.000000
+siesta:      2    0.569224    0.915683   -0.000000
+siesta:      3   -0.569224    0.915683   -0.000000
 siesta: ----------------------------------------
-siesta:    Tot    0.000000    0.213083    0.000000
+siesta:    Tot    0.000000    0.268987    0.000000
 
 siesta: Stress tensor (static) (eV/Ang**3):
-siesta:    -0.001335    0.000000   -0.000000
-siesta:     0.000000   -0.001286   -0.000000
-siesta:     0.000000    0.000000   -0.000756
+siesta:    -0.000320    0.000000    0.000000
+siesta:     0.000000   -0.000025   -0.000000
+siesta:     0.000000    0.000000    0.000245
 
 siesta: Cell volume =       8000.000000 Ang**3
 
 siesta: Pressure (static):
 siesta:                Solid            Molecule  Units
-siesta:           0.00001226          0.00001667  Ry/Bohr**3
-siesta:           0.00112542          0.00153087  eV/Ang**3
-siesta:           1.80311982          2.45272241  kBar
-(Free)E+ p_basis*V_orbitals  =        -465.677116
-(Free)Eharris+ p_basis*V_orbitals  =        -465.483380
+siesta:           0.00000036          0.00000470  Ry/Bohr**3
+siesta:           0.00003341          0.00043151  eV/Ang**3
+siesta:           0.05352085          0.69135945  kBar
+
+Basis Enthalpy Calculation:
+    Basis Pressure for species 1(H) :      0.2000000 GPa
+    Basis Pressure for species 2(O) :      0.2000000 GPa
+
+    Orbital volume contribution        =           0.712637 eV
+    (Free)E + p_basis*V_orbitals       =        -465.677116 eV
+    (Free)Eharris+ p_basis*V_orbitals  =        -465.483380 eV
+WARNING: BASIS_ENTHALPY and BASIS_HARRIS_ENTHALPY files are deprecated. They will be removed in future releases.
+Please use system_label.BASIS_ENTHALPY in your scripts instead.
 
 siesta: Electric dipole (a.u.)  =    0.000000    0.672337   -0.000000
 siesta: Electric dipole (Debye) =    0.000000    1.708910   -0.000000
 
-cite: Please indicate the Siesta version in published work: 5.0.0-alpha-279-g7d9042234
+cite: Please indicate the Siesta version in published work: 5.4.0-42-g45ae6a53d
 cite: This calculation has made use of features in the following articles
 cite: which we encourage you to cite in published work.
 cite: (Please see "WaterDimer.siesta.bib" for a BibTeX file.)
@@ -651,70 +660,72 @@ cite: (Please see "WaterDimer.siesta.bib" for a BibTeX file.)
 
  QMMM - closing pipes.
 
-timer: Elapsed wall time (sec) =       1.817
+timer: Elapsed wall time (sec) =       1.157
 timer: CPU execution times (sec):
 
 Routine            Calls   Time/call    Tot.time        %
-siesta                 1       1.817       1.817   100.00
-Setup                  1       0.080       0.080     4.43
+siesta                 1       1.110       1.110   100.00
+Setup                  1       0.077       0.077     6.94
 bands                  1       0.000       0.000     0.00
 KSV_init               1       0.000       0.000     0.00
-IterGeom               1       1.736       1.736    95.54
-geom_init              1       1.044       1.044    57.46
-state_init             1       0.096       0.096     5.28
+IterGeom               1       1.029       1.029    92.72
+geom_init              1       0.433       0.433    39.00
+state_init             1       0.332       0.332    29.93
 hsparse                1       0.000       0.000     0.00
-overlap                1       0.096       0.096     5.26
-Setup_H0               1       0.908       0.908    49.97
-naefs                  2       0.000       0.000     0.02
-dnaefs                 2       0.000       0.000     0.00
+overlap                1       0.000       0.000     0.01
+Setup_H0               1       0.065       0.065     5.90
+naefs                  2       0.000       0.000     0.00
+dnaefs                 1       0.000       0.000     0.00
+two-body               1       0.000       0.000     0.00
 MolMec                 2       0.000       0.000     0.00
-kinefsm                2       0.049       0.097     5.36
-nlefsm                 2       0.315       0.629    34.65
-DHSCF_Init             1       0.181       0.181     9.97
-DHSCF1                 1       0.003       0.003     0.16
-InitMesh               1       0.003       0.003     0.16
+kinefsm                2       0.000       0.000     0.02
+nlefsm                 2       0.000       0.001     0.06
+DHSCF_Init             1       0.065       0.065     5.86
+DHSCF1                 1       0.003       0.003     0.23
+InitMesh               1       0.003       0.003     0.23
 INITMESH               1       0.000       0.000     0.00
-DHSCF2                 1       0.178       0.178     9.81
-REMESH                 1       0.000       0.000     0.03
-REORD                 43       0.001       0.030     1.66
-PHION                  1       0.004       0.004     0.23
-COMM_BSC              63       0.001       0.035     1.93
-QMMM Potential         1       0.142       0.142     7.80
-POISON                16       0.022       0.359    19.77
-fft                   32       0.008       0.261    14.38
-setup_H               14       0.040       0.561    30.90
-DHSCF                 15       0.048       0.724    39.88
-DHSCF3                15       0.040       0.599    32.96
-rhoofd                15       0.001       0.016     0.88
-XC                    15       0.006       0.089     4.91
-GXC-CellXC            15       0.004       0.055     3.00
-gridxc@cellXC         15       0.004       0.054     3.00
-vmat                  15       0.001       0.010     0.54
-IterSCF               13       0.040       0.525    28.88
-compute_dm            13       0.000       0.001     0.08
-diagon                13       0.000       0.001     0.08
-r-eigvec              13       0.000       0.001     0.06
+DHSCF2                 1       0.062       0.062     5.62
+REMESH                 1       0.000       0.000     0.04
+REORD                 39       0.001       0.022     1.98
+PHION                  1       0.004       0.004     0.35
+COMM_BSC              63       0.000       0.028     2.53
+QMMM Potential         1       0.028       0.028     2.55
+POISON                16       0.019       0.301    27.07
+fft                   32       0.006       0.193    17.43
+setup_H               14       0.036       0.501    45.16
+DHSCF                 15       0.041       0.619    55.72
+DHSCF3                15       0.035       0.530    47.73
+rhoofd                15       0.001       0.018     1.59
+XC                    15       0.005       0.075     6.80
+GXC-CellXC            15       0.003       0.041     3.70
+gridxc@cellXC         15       0.003       0.041     3.69
+vmat                  15       0.001       0.011     0.96
+IterSCF               13       0.036       0.469    42.23
+compute_dm            13       0.000       0.001     0.10
+diagon                13       0.000       0.001     0.10
+r-eigvec              13       0.000       0.001     0.08
 r-buildHS             13       0.000       0.000     0.00
-rdiag                 13       0.000       0.001     0.06
+rdiag                 13       0.000       0.001     0.08
 rdiag1                13       0.000       0.000     0.01
 rdiag2                13       0.000       0.000     0.01
-rdiag3                13       0.000       0.001     0.03
-rdiag4                13       0.000       0.000     0.00
+rdiag3                13       0.000       0.001     0.05
+rdiag4                13       0.000       0.000     0.01
 r-buildD              13       0.000       0.000     0.01
 MIXER                 12       0.000       0.000     0.02
-PostSCF                1       0.167       0.167     9.18
-FINAL_HF               1       0.167       0.167     9.18
-DHSCF4                 1       0.126       0.126     6.92
-QMMM QM Forces         1       0.005       0.005     0.28
-QMMM MM Forces         1       0.108       0.108     5.95
-dfscf                  1       0.006       0.006     0.31
+PostSCF                1       0.127       0.127    11.45
+FINAL_HF               1       0.127       0.127    11.45
+DHSCF4                 1       0.089       0.089     7.98
+QMMM Energy            1       0.002       0.002     0.22
+QMMM MM Forces         1       0.075       0.075     6.76
+QMMM Vna Forces        1       0.000       0.000     0.00
+dfscf                  1       0.006       0.006     0.54
 overfsm                1       0.000       0.000     0.01
-writeHSX               1       0.000       0.000     0.00
+writeHSX               1       0.000       0.000     0.01
 state_analysis         1       0.000       0.000     0.01
 siesta_move            1       0.000       0.000     0.00
-Analysis               1       0.000       0.000     0.01
+Analysis               1       0.000       0.000     0.02
 optical                1       0.000       0.000     0.00
   
 
->> End of run:  24-APR-2025  17:09:18
+>> End of run:   5-SEP-2025  14:33:06
 Job completed
