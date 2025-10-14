@@ -33,7 +33,7 @@ module QMMM_core
     !! Whether we are calculating the QMMM potential. This is used for debugging
     !! and when interacting with machine-learned electronic densities.
 
-  real(dp) :: rho_rcut = 1.0e-6_dp
+  real(dp) :: rho_rcut = 1.0e-2_dp
     !! Used to avoid summing density points that are too close to
     !! partial charges; if not, summations might diverge.
 

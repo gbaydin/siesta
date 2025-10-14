@@ -639,8 +639,6 @@ C     Modules
       use meshsubs,       only : LocalChargeOnMesh
       use meshsubs,       only : PartialCoreOnMesh
       use meshsubs,       only : NeutralAtomOnMesh
-      use meshsubs,       only : PcPotOnMesh
-
       use moreMeshSubs,   only : setMeshDistr, distMeshData
       use moreMeshSubs,   only : UNIFORM, QUADRATIC, LINEAR
       use moreMeshSubs,   only : TO_SEQUENTIAL, TO_CLUSTER, KEEP
@@ -693,7 +691,7 @@ C     Modules
       use m_ts_voltage, only: ts_voltage
       use m_ts_hartree, only: ts_hartree_fix
       use QMMM_core      , only : QMMM_does_pcpot
-      use QMMM_mmforces_m, only : QMMM_mmforces
+      use QMMM_mmforces_m, only : QMMM_mmforces, QMMM_mmforce_vna
       use QMMM_structure , only : mm_charges
 #ifdef SIESTA__ELSI
       use m_elsi_interface, only: elsi_save_potential
@@ -1827,58 +1825,64 @@ C       Find contribution of neutral-atom potential
      &                          volume, DRho, Fal, stressl,
      &                          ifa.ne.0, istr.ne.0 )
 
+        call reord( Vna, Vna, nml, nsm, TO_SEQUENTIAL )
+        call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
+
         if ( mm_charges%n > 0 ) then
-          call timer( 'QMMM QM Forces', 1 )
+          ! call timer( 'QMMM QM Forces', 1 )
+          nullify( chlocal )
+          call re_alloc( Chlocal, 1, ntpl, 'Chlocal', 'dhscf' )
+
           if ( QMMM_does_pcpot() ) then
-            ! Here we add the forces due to partial charge - atom core
-            ! interactions.
-            call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
-     &                  TO_CLUSTER )
-            call reord( rhoatm, rhoatm, nml, nsm, TO_CLUSTER )
+            call timer( 'QMMM Energy', 1 )
+            call LocalChargeOnMesh( na, isa, ntpl, Chlocal, indxua )
+            call reord( Chlocal, Chlocal, nml, nsm, TO_SEQUENTIAL )
 
-            call PcPotOnMesh( na, isa, ntpl, indxua, dvol, Drho, rhoatm,
-     &                        mm_charges%Vpc(:), DUext, fal )
+            Chlocal(:) = Chlocal(:) + rhoatm(:) + drho(:,1)
+            if ( nsd > 1 ) chlocal(:) = chlocal(:) + Drho(:,2)
 
-            call reord( rhoatm, rhoatm, nml, nsm, TO_SEQUENTIAL )
-            call reord( mm_charges%Vpc(:), mm_charges%Vpc(:), nml, nsm,
-     &                  TO_SEQUENTIAL )
+!$OMP parallel do default(shared), private(ip)
+!$OMP& reduction(+:duext)
+            do ip = 1,ntpl
+              duext = duext + dvol * mm_charges%Vpc(ip) * Chlocal(ip)
+            enddo
+!$OMP end parallel do
 
-            ! Here we subtract the QMMM potential for forces calculation.
-            call mm_charges%subtract_potential( ntpl, 1, Vaux )
+#ifdef MPI
+            ! Global reduction of DUext
+            sbuffer(1) = duext
+            duext      = 0.0_dp
+            call MPI_AllReduce( sbuffer(1), duext, 1,
+     &                         MPI_double_precision,
+     &                          MPI_Sum, MPI_Comm_World, MPIerror )
+#endif
+            call timer( 'QMMM Energy', 2 )
           endif
-          call timer( 'QMMM QM Forces', 2 )
 
           !! Find forces contribution to the MM partial charges. This
           !! DOES NOT include forces over QM atoms, since that is already
           !! contemplated in Vaux.
-          !! Rho needs to be in sequential form for this calculation.
-          call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
           call timer( 'QMMM MM Forces', 1 )
+          chlocal(:) = Drho(:,1)
+          if ( nsd > 1 ) chlocal(:) = chlocal(:) + Drho(:,2)
 
-          ! Here we need to add also de diffuse ionic charge for proper forces.
-          if ( associated(Chlocal) )
-     &      call de_alloc( Chlocal, 'Chlocal', 'dhscf' )
+          ! We first add the contribution due to DRho, which also
+          ! initializes the MM forces to zero.
+          call QMMM_mmforces( cell, chlocal, ntpl, ntml, ntm,
+     &                        dvol, volume )
 
-          nullify( Chlocal )
-          call re_alloc( Chlocal, 1, ntpl, 'Chlocal', 'dhscf' )
-          call LocalChargeOnMesh( na, isa, ntpl, Chlocal, indxua )
-          call reord( Chlocal, Chlocal, nml, nsm, TO_SEQUENTIAL )
-
-          ! We accumulate the total density in chlocal temporarily.
-          Chlocal(1:ntpl) = Chlocal(1:ntpl) + rhoatm(1:ntpl)
-     &                      + DRho(1:ntpl,1)
-
-          call QMMM_mmforces( cell, Chlocal, ntpl, ntml, ntm, dvol,
-     &                        volume )
           call de_alloc( Chlocal, 'Chlocal', 'dhscf' )
+          call timer( 'QMMM MM Forces', 2 )
+
+          ! Then we calculate the contribution of the neutral atom
+          ! potential to the QMMM forces over MM atoms.
+          call timer( 'QMMM Vna Forces', 1 )
+          call QMMM_mmforce_vna(na, xa, isa, cell, fal, stressl, nodes)
+          call timer( 'QMMM Vna Forces', 2 )
 
           if ( node == 0 )  call mm_charges%send_forces( )
 
-          call timer( 'QMMM MM Forces', 2 )
-        else
-          call reord( DRho, DRho, nml, nsm, TO_SEQUENTIAL )
         endif
-        call reord( Vna, Vna, nml, nsm, TO_SEQUENTIAL )
 
         if (nodes.gt.1) then
            call setMeshDistr( QUADRATIC, nml, nmpl, ntml, ntpl )
