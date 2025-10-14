@@ -24,7 +24,7 @@ subroutine read_options( na, ns, nspin )
   use files,     only : slabel
   use files,     only : filesOut_t   ! derived type for output file names
   use sys
-  use units,     only : eV, Ang, Kelvin
+  use units,     only : eV, Ang, Kelvin, GPa
   use siesta_cml
   use m_target_stress, only: set_target_stress
   use m_spin, only: spin
@@ -1342,7 +1342,7 @@ subroutine read_options( na, ns, nspin )
   ftol = fdf_get('MD.MaxForceTol', 0.00155574_dp, 'Ry/Bohr')
 
   ! Tolerance in the maximum residual stress (var cell) [1 GPa]
-  strtol = fdf_get('MD.MaxStressTol', 6.79773e-5_dp, 'Ry/Bohr**3')
+  strtol = fdf_get('MD.MaxStressTol', GPa, 'Ry/Bohr**3')
   strtol = abs(strtol)
 
   GeometryMustConverge = fdf_get('GeometryMustConverge', .false.)
@@ -1365,10 +1365,7 @@ subroutine read_options( na, ns, nspin )
            endif
            write(6,4) 'redata: Maximum number of optimization moves', nmove
            write(6,6) 'redata: Force tolerance', ftol/eV*Ang, ' eV/Ang'
-           if (varcel) then
-              write(6,6) 'redata: Stress tolerance', &
-                   strtol/6.79773e-5_dp, ' GPa'
-           endif
+           if (varcel) write(6,6) 'redata: Stress tolerance', strtol/Gpa, ' GPa'
            if (cml_p) then
               if (broyden_optim) then
                  call cmlAddParameter( xf   = mainXML,        &
@@ -1714,7 +1711,7 @@ subroutine read_options( na, ns, nspin )
   endif
 
   ! Estimated Bulk modulus (for Pressure annealing) [100 GPa]
-  bulkm = fdf_get( 'MD.BulkModulus',100*6.79773e-5_dp,'Ry/Bohr**3' )
+  bulkm = fdf_get( 'MD.BulkModulus',100.0_dp*Gpa,'Ry/Bohr**3' )
   if (ionode) then
      if (idyn==5 .and. (ianneal==2 .or. ianneal==3)) then
         write(6,6) 'redata: Approx. Bulk Modulus ', bulkm/eV*Ang**3, ' eV/Ang**3'

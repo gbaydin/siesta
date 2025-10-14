@@ -36,6 +36,7 @@ contains
     use siesta_geom       , only : na_u, ucell, shape, xa, va, isa
     use siesta_options    , only : idyn, tempinit, nmove, charnet, ia1, ia2, &
                                    ifinal, istart
+    use siesta_qmmm_options,only : read_siesta_options
     use sys               , only : die, bye
     use zmatrix           , only : lUseZmatrix, &
                                    write_canonical_ucell_and_Zmatrix
@@ -140,7 +141,7 @@ contains
     nullify( fa, cfa )
     call re_alloc( fa , 1, 3, 1, na_u, "fa" , "siesta_init" )
     call re_alloc( cfa, 1, 3, 1, na_u, "cfa", "siesta_init" )
-    call read_options( na_u, nspecies, 1 )
+    call read_siesta_options( na_u, nspecies )
 
     qtot = qtot - charnet ! qtot set in initatomlists, charnet set in redata
 
