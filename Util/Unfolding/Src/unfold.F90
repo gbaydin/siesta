@@ -35,7 +35,7 @@ program unfold
 #ifdef MPI
   use mpi_siesta,   only: MPI_Comm_Rank, MPI_Comm_Size, MPI_Comm_World, &
                           MPI_double_precision, MPI_Init, MPI_Finalize, &
-                          MPI_Reduce, MPI_Sum
+                          MPI_Reduce, MPI_Sum, MPI_AllReduce
  use parallelsubs,  only: GetNodeOrbs,LocalToGlobalOrb
 #endif
   use m_radfft,     only: radfft

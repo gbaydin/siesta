@@ -29,6 +29,7 @@ module matel_table_m
   use m_matel_registry, only : RCUT
   use spher_harm, only : RLYLM, YLMEXP, ylmylm, lofilm
 #ifdef MPI
+  use mpi_siesta,  only : MPI_Allgatherv, MPI_Allgather
   use mpi_siesta,  only : MPI_INTEGER, MPI_COMM_WORLD
   use mpi_siesta,  only : MPI_DOUBLE_PRECISION, MPI_IN_PLACE
 #endif      

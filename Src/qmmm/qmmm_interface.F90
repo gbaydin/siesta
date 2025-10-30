@@ -212,6 +212,7 @@ contains
     use sys       , only : die
 #ifdef MPI
     use mpi_siesta, only : MPI_Double_Precision, MPI_Logical, MPI_Comm_World
+    use mpi_siesta, only : MPI_Bcast
 #endif
 
     implicit none
@@ -309,6 +310,7 @@ contains
     use sys       , only : die
 #ifdef MPI
     use mpi_siesta, only : MPI_Integer, MPI_Double_Precision, MPI_Comm_World
+    use mpi_siesta, only : MPI_Bcast
 #endif
 
     implicit none
