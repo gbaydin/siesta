@@ -2814,8 +2814,8 @@ contains
     use netcdf_ncdf, ncdf_parallel => parallel
 #ifdef MPI
     use mpi_siesta, only: MPI_Send, MPI_Recv, MPI_Get_Count
-    use mpi_siesta, only: MPI_STATUSES_IGNORE
-    use mpi_siesta, only: MPI_REQUEST_NULL
+    use mpi_siesta, only: MPI_STATUSES_IGNORE, MPI_ISend
+    use mpi_siesta, only: MPI_REQUEST_NULL, MPI_WaitAll
     use mpi_siesta, only: MPI_Double_Complex, MPI_Comm_World
     USE_MPI_ONLY_STATUS
 #endif
