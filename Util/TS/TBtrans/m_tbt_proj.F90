@@ -2818,6 +2818,7 @@ contains
     use mpi_siesta, only: MPI_REQUEST_NULL, MPI_WaitAll
     use mpi_siesta, only: MPI_Double_Complex, MPI_Comm_World
     USE_MPI_ONLY_STATUS
+    USE_MPI_ONLY_REQUEST
 #endif
 
     type(hNCDF), intent(inout) :: ncdf
@@ -2832,7 +2833,7 @@ contains
     character(len=NF90_MAX_NAME) :: cmol, ctmp
     integer :: idx(4), cnt(4)
 #ifdef MPI
-    integer :: reqs(N_proj_ME)
+    MPI_REQUEST_TYPE :: reqs(N_proj_ME)
     complex(dp), allocatable :: tmp(:)
     integer :: MPIerror, iN
     MPI_STATUS_TYPE :: status
@@ -2909,7 +2910,7 @@ contains
 
 #ifdef MPI
         if ( Node /= 0 ) then
-          reqs(iE) = MPI_COMM_ID(MPI_REQUEST_NULL)
+          reqs(iE) = MPI_REQUEST_NULL
         end if
 #endif
 
