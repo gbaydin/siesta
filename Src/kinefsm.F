@@ -117,6 +117,8 @@ C Allocate local memory
 
       Ekin = 0.0_dp
 
+      ! initialize it to 0
+      p_atom = 0
       do ia = 1,nua
         is = isa(ia)
         do io = lasto(ia-1)+1,lasto(ia)
