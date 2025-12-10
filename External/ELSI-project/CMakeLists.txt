@@ -224,7 +224,6 @@ endforeach()
 
 # Pass this to the LIBS variable, which in ELSI will actually end up holding target names
 # Note that it is important that this variable is not a cache variable in ELSI
-# (It is not a cache variable when we use our patched version. Patch to be sent upstream)
 
 set(LIBS ${ELSI_EXTERNAL_TARGETS})
 
@@ -239,10 +238,10 @@ endif()
 
 FetchContent_Declare(
   elsi
-  GIT_REPOSITORY https://gitlab.com/siesta-project/ecosystem/elsi_interface.git
+  GIT_REPOSITORY https://gitlab.com/elsi_project/elsi_interface.git
   # Keep this in sync with submodule commit reference
-  GIT_TAG bc33fce5c899acfbb0f
-  ## GIT_TAG  siesta-adaptations
+  GIT_TAG v2.12.0
+  ## GIT_TAG  master
   ## For later -- OVERRIDE_FIND_PACKAGE
   )
 

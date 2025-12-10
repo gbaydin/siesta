@@ -530,7 +530,7 @@ endif()
 
 if( SIESTA_WITH_MPI )
   # no need to search for ELPA in non-mpi environments
-  find_package(CustomElpa)
+  find_package(ExternalELPA)
   option(SIESTA_WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
   if (ELPA_FOUND)
     set(SIESTA_ELPA_HAS_GPU_SUPPORT ${ELPA_HAS_GPU_SUPPORT})
