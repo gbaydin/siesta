@@ -468,9 +468,7 @@ electronic-structure solvers, offering a unified interface.
 The ELSI library interface is now by default compiled on-the-fly. The
 source can be downloaded automatically, or it can reside in a
 submodule (instantiated in the External/ELSI-project/elsi_interface
-directory). The submodule and the automatic download use for now a forked
-ELSI repository with minor changes to support sub-project operation.
-These changes will be sent upstream soon.
+directory).
 
 The compilation options are controlled by the following variables
 (default values are in parenthesis):
