@@ -96,6 +96,7 @@ MODULE MPI_SIESTA
         public :: mpi_group_null, mpi_comm_null, mpi_proc_null
 !        public :: mpi_thread_single
         public :: mpi_thread_funneled
+        public :: mpi_thread_serialized
 
   interface
      subroutine timer_mpi_interf( prog, iOpt )
