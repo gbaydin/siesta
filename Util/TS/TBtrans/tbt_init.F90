@@ -29,7 +29,7 @@ subroutine tbt_init()
 #ifdef MPI
   use mpi_siesta, only : MPI_Barrier, MPI_Comm_World
 #ifdef _OPENMP
-  use mpi_siesta, only : Mpi_Thread_Funneled, MPI_Init_Thread
+  use mpi_siesta, only : Mpi_Thread_Serialized, MPI_Init_Thread
 #else
   use mpi_siesta, only : MPI_Init
 #endif
@@ -76,7 +76,7 @@ subroutine tbt_init()
   ! Initialise MPI and set processor number
 #ifdef MPI
 #ifdef _OPENMP
-  call MPI_Init_Thread(MPI_Thread_Funneled, it, MPIerror)
+  call MPI_Init_Thread(MPI_Thread_Serialized, it, MPIerror)
 #else
   call MPI_Init( MPIerror )
 #endif
@@ -90,12 +90,12 @@ subroutine tbt_init()
 
 #ifdef MPI
 #ifdef _OPENMP
-  if ( MPI_Thread_Funneled /= it ) then
+  if ( MPI_Thread_Serialized /= it ) then
     ! the requested threading level cannot be asserted
     ! Notify the user
     ! We only write this out in case the user did not request
     ! info or help
-    write(0,'(a)') '!!! Could not assert funneled threads'
+    write(0,'(a)') '!!! Could not assert serialized threads'
   end if
 #endif
 #endif

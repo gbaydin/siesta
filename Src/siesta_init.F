@@ -155,11 +155,11 @@ C     Initialise MPI and set processor number
       call MPI_Initialized( initialized, MPIerror )
       if (.not.initialized) then
 #ifdef _OPENMP
-        call MPI_Init_Thread(MPI_Thread_Funneled, i, MPIerror)
-        if ( MPI_Thread_Funneled /= i ) then
+        call MPI_Init_Thread(MPI_Thread_Serialized, i, MPIerror)
+        if ( MPI_Thread_Serialized /= i ) then
           ! the requested threading level cannot be asserted
           ! Notify the user
-          write(*,'(a)') '!!! Could not assert funneled threads'
+          write(*,'(a)') '!!! Could not assert serialized threads'
         end if
 #else
         call MPI_Init( MPIerror )
