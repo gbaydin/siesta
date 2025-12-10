@@ -161,7 +161,7 @@ contains
     ! At exit, it can be used to index the harmonics of every orbital
     
 #ifdef MPI
-    use mpi_siesta, only : MPI_INTEGER, MPI_COMM_WORLD
+    use mpi_siesta, only : MPI_INTEGER, MPI_COMM_WORLD, MPI_Allgatherv
     use mpi_siesta, only : MPI_DOUBLE_PRECISION, MPI_IN_PLACE
 #endif      
     implicit none

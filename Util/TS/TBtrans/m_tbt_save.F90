@@ -1482,6 +1482,7 @@ contains
     use netcdf_ncdf, ncdf_parallel => parallel
 #ifdef MPI
     use mpi_siesta, only : MPI_COMM_WORLD, MPI_Double_Precision
+    use mpi_siesta, only : MPI_Gather
 #endif
     use ts_electrode_m
 

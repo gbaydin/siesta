@@ -412,7 +412,9 @@ subroutine elsi_real_solver(iscf, n_basis, n_basis_l, n_spin, nnz_l, nnz_g_in, &
   use m_mpi_utils, only: globalize_sum
   use parallel,    only: BlockSize
 #ifdef MPI
-  use mpi_siesta
+  use mpi_siesta, only : MPI_Comm_Dup, MPI_Comm_DFT, MPI_integer
+  use mpi_siesta, only : MPI_AllReduce,MPI_sum, MPI_Comm_Rank
+  use mpi_siesta, only : MPI_Comm_Free, MPI_Double_Precision, MPI_AllGatherV
 #endif
   use class_Distribution
   use m_redist_spmatrix, only: aux_matrix, redistribute_spmatrix
@@ -875,8 +877,12 @@ subroutine elsi_kpoints_dispatcher(iscf, no_s, nspin, no_l, maxnh, no_u,  &
      xijo, nkpnt, kpoint, kweight,    &
      Dscf, ef, Entropy, occtol, neigwanted, Get_EDM_Only)
 
-  use mpi_siesta, only: mpi_comm_dft
+  use mpi_siesta, only: mpi_comm_dft, mpi_comm_dup, mpi_comm_rank
+  use mpi_siesta, only: mpi_comm_size, mpi_comm_split, mpi_comm_group
+  use mpi_siesta, only: mpi_group_translate_ranks, mpi_group_free
   use mpi_siesta, only: MPI_DOUBLE_PRECISION, MPI_INTEGER, MPI_SUM
+  use mpi_siesta, only: mpi_allgather, mpi_barrier, mpi_reduce
+  use mpi_siesta, only: MPI_Comm_Free
   use parallel, only: blocksize
   use class_Distribution
     use m_redist_spmatrix, only: aux_matrix, redistribute_spmatrix
@@ -1269,7 +1275,7 @@ end subroutine elsi_kpoints_dispatcher
 ! Clean up:  Finalize ELSI instance and free MPI communicator.
 !
 subroutine elsi_finalize_scfloop()
-
+  use mpi_siesta, only: MPI_Comm_Free
   integer :: ierr, ik
 
   ! Make which_solver invalid

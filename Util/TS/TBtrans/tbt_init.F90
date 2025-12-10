@@ -29,7 +29,9 @@ subroutine tbt_init()
 #ifdef MPI
   use mpi_siesta, only : MPI_Barrier, MPI_Comm_World
 #ifdef _OPENMP
-  use mpi_siesta, only : Mpi_Thread_Funneled
+  use mpi_siesta, only : Mpi_Thread_Funneled, MPI_Init_Thread
+#else
+  use mpi_siesta, only : MPI_Init
 #endif
 #endif
   use siesta_version_info, only: siesta_print_version
@@ -315,4 +317,3 @@ subroutine tbt_init()
   ! information and we have deleted all un-needed information.
 
 end subroutine tbt_init
-                       
