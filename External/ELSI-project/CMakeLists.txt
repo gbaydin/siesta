@@ -139,7 +139,10 @@ set(ENABLE_C_TESTS ${ELSI_WITH_C_TESTS})
 if(ELSI_WITH_EXTERNAL_ELPA)
   if (NOT TARGET Elpa::elpa)
     message(STATUS "Looking for pre-compiled ELPA library for ELSI sub-project...")
-    find_package(CustomElpa)
+    ## If this ELSI wrapper is ever made portable to other projects, we might need to deal with OpenMP here
+    ## As of now, the ELPA_PREFER_OPENMP option is set in the parent, and this block to search for
+    ## the ELPA target is actually not needed
+    find_package(ExternalELPA)
     if (NOT ELPA_FOUND)
       message(WARNING "External ELPA library not found for ELSI sub-project. Falling back to internal ELPA in ELSI")
     endif()

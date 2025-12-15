@@ -33,6 +33,9 @@ cmake_policy(SET CMP0042 NEW)
 # This will use the bin/ include/ etc. folder structure
 include(GNUInstallDirs)
 
+# For dependent options
+include(CMakeDependentOption)
+
 # Include Siesta specific utility functions
 include(SiestaUtils)
 include(SiestaConda)
@@ -530,14 +533,26 @@ endif()
 
 if( SIESTA_WITH_MPI )
   # no need to search for ELPA in non-mpi environments
+
+  cmake_dependent_option(ELPA_PREFER_OPENMP
+                       "Prefer OpenMP version of ELPA"
+                       ON                       # Default when SIESTA_WITH_OPENMP is ON
+                       "SIESTA_WITH_OPENMP"     # Condition to check
+                       OFF)                     # Forced value when SIESTA_WITH_OPENMP is OFF
+
+  message(STATUS "About to search for ELPA: ELPA_PREFER_OPENMP:  ${ELPA_PREFER_OPENMP}")
   find_package(ExternalELPA)
   option(SIESTA_WITH_ELPA "Include ELPA support" ${ELPA_FOUND})
+
   if (ELPA_FOUND)
     set(SIESTA_ELPA_HAS_GPU_SUPPORT ${ELPA_HAS_GPU_SUPPORT})
     message(STATUS "SIESTA_ELPA_HAS_GPU_SUPPORT:  ${SIESTA_ELPA_HAS_GPU_SUPPORT}")
     set(SIESTA_ELPA_GPU_STRING ${ELPA_GPU_STRING})
     set(SIESTA_ELPA_REAL_GPU_KERNEL ${ELPA_REAL_GPU_KERNEL})
     set(SIESTA_ELPA_COMPLEX_GPU_KERNEL ${ELPA_COMPLEX_GPU_KERNEL})
+    if (ELPA_PREFER_OPENMP AND (NOT ELPA_HAS_OPENMP))
+      message(WARNING "Could not find an OpenMP-enabled external ELPA library")
+    endif()
   endif()
 endif()
 
