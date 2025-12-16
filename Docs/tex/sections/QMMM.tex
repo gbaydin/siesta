@@ -44,19 +44,23 @@
 
 \end{fdfentry}
 
-\begin{fdfentry}{QMMM!Ewald.Kcut}[length]<$5.2*sqrt(alfa),\mathrm{Bohr-1}$>
-  In Ewald summations, this value is used as a cut-off distance for
-  the reciprocal space summation. It's default value depends on
-  \fdf{QMMM.Ewald.Rcut} through \fdf{QMMM.Ewald.Alpha}, but it can be
-  set manually if the reciprocal space summation is not converged.
+\begin{fdfentry}{QMMM!Ewald.Alpha}[inverse length squared]<$(2.6/r)^2,\mathrm{Bohr}^{-2}$>
+  The squared inverse of the width of the Gaussian charges used in
+  Ewald summations. By default this value is set to
+  $(2.6 / \fdf{QMMM.Ewald.Rcut} )^2$, but it can be set manually for
+  testing purposes.  If manually defined, only a dimensionless value needs to be provided
+  since the $\mathrm{Bohr}^{-2}$ units are here hardcoded.
+
 \end{fdfentry}
 
-\begin{fdfentry}{QMMM!Ewald.Alpha}[length]<$2.6/r^{2},\mathrm{Bohr}$>
-  The squared inverse of the width of the gaussian charges used in
-  Ewald summations. By default this value is set to
-  ( 2.6 / \fdf{QMMM.Ewald.Rcut} )^2, but it can be set manually for
-  testing purposes.
 
+\begin{fdfentry}{QMMM!Ewald.Kcut}[inverse length]<$5.2\sqrt{\alpha},\mathrm{Bohr}^{-1}$>
+  In Ewald summations, this value is used as a cut-off distance for
+  the reciprocal space summation. Its default value depends on
+  \fdf{QMMM.Ewald.Rcut} through \fdf{QMMM.Ewald.Alpha}, but it can be
+  set manually if the reciprocal space summation is not converged.
+  If manually defined, only a dimensionless value needs to be provided
+  since the $\mathrm{Bohr}^{-1}$ units are here hardcoded.
 \end{fdfentry}
 
 
