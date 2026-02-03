@@ -15,6 +15,7 @@
 
 !> Concept: Rogeli Grima (BSC) and Alberto Garcia (ICMAB)
 !> Initial implementation: Rogeli Grima (BSC)
+#include "mpi_macros.f"
 
 module matel_table_m
 
@@ -32,7 +33,10 @@ module matel_table_m
   use mpi_siesta,  only : MPI_Allgatherv, MPI_Allgather
   use mpi_siesta,  only : MPI_INTEGER, MPI_COMM_WORLD
   use mpi_siesta,  only : MPI_DOUBLE_PRECISION, MPI_IN_PLACE
-#endif      
+  use mpi_siesta,  only : MPI_Gatherv, MPI_Bcast
+  use mpi_siesta,  only : MPI_Comm_split, MPI_UNDEFINED
+  USE_MPI_ONLY_COMM
+#endif
   private
 
   integer, parameter, public :: MODE_S = 1, MODE_T = 2, MODE_XYZ = 3
@@ -375,10 +379,13 @@ contains
     integer :: I, PREV, NACUM, DIM1, DIM2
 #ifdef MPI
     integer :: J, FIRST, LAST, MPIERR, IG1, IG2
-    integer,  pointer :: COUNT(:) => null(), DISPL(:) => null()
+    integer,  pointer :: COUN1(:) => null(), DISP1(:) => null()
     integer,  pointer :: COUN2(:) => null(), DISP2(:) => null()
     integer,  pointer :: G_ILMFF(:) => null(), G_INDFFR(:) => null()
     real(dp), pointer :: G_FFR(:,:,:) => null(), G_FFY(:,:) => null()
+    integer           :: ncount
+    logical           :: local_comm, global_comm
+    MPI_COMM_TYPE     :: GATHER_COMM 
 #endif
 
     dim1 = this%MAT_ROWS
@@ -387,19 +394,20 @@ contains
 #ifdef MPI
     if (NODES > 1) then
       ! Allocate space for temporal arrays
-       nullify(count,displ,coun2,disp2)
-      call RE_ALLOC(COUNT, 0, NODES-1, 'COUNT,', MYNAME)
-      call RE_ALLOC(DISPL, 0, NODES, 'DISPL,', MYNAME)
+       nullify(coun1,disp1,coun2,disp2)
+      call RE_ALLOC( COUN1, 0, NODES-1, 'COUN1,', MYNAME)
+      call RE_ALLOC( DISP1, 0, NODES, 'DISP1,', MYNAME)
       call RE_ALLOC( COUN2, 0, NODES-1, 'COUN2,', MYNAME )
       call RE_ALLOC( DISP2, 0, NODES, 'DISP2,', MYNAME )
-      DISPL(1) = 0
+      DISP1(1) = 0
       do I = 0, NODES-1
-        COUNT(I) = GET_LOOP_LIMITS(dim1*dim2, I, first, last)
-        DISPL(I+1) = DISPL(I) + COUNT(I)
+        COUN1(I) = GET_LOOP_LIMITS(dim1*dim2, I, first, last)
+        DISP1(I+1) = DISP1(I) + COUN1(I)
       enddo
+
       ! Reduce INDFFY
-      call MPI_Allgatherv(MPI_IN_PLACE, COUNT(NODE), MPI_INTEGER, &
-                         this%INDFFY, COUNT, DISPL, MPI_INTEGER, &
+      call MPI_Allgatherv(MPI_IN_PLACE, COUN1(NODE), MPI_INTEGER, &
+                         this%INDFFY, COUN1, DISP1, MPI_INTEGER, &
                          MPI_COMM_WORLD, MPIERR)
     endif
 #endif
@@ -417,67 +425,147 @@ contains
     if (NODES > 1) then
       DISP2(0) = 0
       do I = 0, NODES-1
-        COUN2(I) = this%INDFFY(DISPL(I+1)+1)-this%INDFFY(DISPL(I)+1)
+        COUN2(I) = this%INDFFY(DISP1(I+1)+1)-this%INDFFY(DISP1(I)+1)
         DISP2(I+1) = DISP2(I) + COUN2(I)
       enddo
 
+      ! Number of processes with data
+      ncount = COUNT( COUN2 /= 0.0 )
+
+      ! Choose if we want to perform the "MPI_AllGatherv" using all processes
+      ! or create a local communicator between the processes with data. We
+      ! should consider 3 factors: time to create the communicator, size of 
+      ! the data to transfer and the proportion between communicator sizes.
+      ! For simplicity, we only check the communicator sizes: ncount < 50% Nodes
+      if ( ncount<= NODES/2 ) then
+        global_comm = .false.
+        ! We are assuming that the data is in the firsts ncount processes
+        ! Abort otherwise
+        local_comm = COUN2(NODE)>0
+        if (local_comm) then
+          if (node>=ncount) call MPI_Abort( MPI_Comm_World, 1, MPIERR )
+          call MPI_Comm_split( MPI_COMM_WORLD, 1, NODE, gather_comm, MPIERR )
+        else
+          if (COUN2(NODE)/=0) call MPI_Abort( MPI_Comm_World, 1, MPIERR )
+          call MPI_Comm_split( MPI_COMM_WORLD, MPI_UNDEFINED, NODE, gather_comm, MPIERR )
+        endif
+      else
+        global_comm = .true.
+      endif
+
       ! Get the accumulated NFFR
-      call MPI_AllGather(this%NFFR, 1, MPI_INTEGER, COUNT, &
+      call MPI_AllGather(this%NFFR, 1, MPI_INTEGER, COUN1, &
                         1, MPI_INTEGER, MPI_COMM_WORLD, MPIERR)
-      DISPL(0) = 0
+      DISP1(0) = 0
       do I = 0, NODES-1
-        DISPL(I+1) = DISPL(I) + COUNT(I)
+        DISP1(I+1) = DISP1(I) + COUN1(I)
       enddo
 
       ! Update INDFFR to local indices
-      this%INDFFR(1:this%NFFY) = this%INDFFR(1:this%NFFY)+DISPL(NODE)
+      this%INDFFR(1:this%NFFY) = this%INDFFR(1:this%NFFY)+DISP1(NODE)
       ! Get the global NFFY
       this%NFFY = DISP2(NODES)
 
       ! Reduce FFY
       nullify(G_FFY)
       call RE_ALLOC(G_FFY, 1, 1, 1, this%NFFY, 'FFY', MYNAME)
-      call MPI_Allgatherv(this%FFY, COUN2(NODE), MPI_DOUBLE_PRECISION, &
-        G_FFY, COUN2, DISP2, MPI_DOUBLE_PRECISION, MPI_COMM_WORLD, &
-        MPIERR)
+
+!      call MPI_Allgatherv(this%FFY, COUN2(NODE), MPI_DOUBLE_PRECISION, &
+!        G_FFY, COUN2, DISP2, MPI_DOUBLE_PRECISION, MPI_COMM_WORLD, &
+!        MPIERR)
+      if (global_comm) then
+        call MPI_Gatherv(this%FFY, COUN2(NODE), MPI_DOUBLE_PRECISION, &
+          G_FFY, COUN2, DISP2, MPI_DOUBLE_PRECISION, 0, MPI_COMM_WORLD, &
+          MPIERR)
+      else if (local_comm) then
+        call MPI_Gatherv(this%FFY, COUN2(NODE), MPI_DOUBLE_PRECISION, &
+          G_FFY, COUN2, DISP2, MPI_DOUBLE_PRECISION, 0, GATHER_COMM, &
+          MPIERR)
+      endif
+      call MPI_Bcast( G_FFY, DISP2(NODES), MPI_DOUBLE_PRECISION, &
+                      0, MPI_COMM_WORLD, MPIERR)
+
       call DE_ALLOC(this%FFY, 'FFY', MYNAME)
       this%FFY => G_FFY
 
       ! Reduce ILMFF
       nullify(G_ILMFF)
       call RE_ALLOC(G_ILMFF, 1, this%NFFY, 'ILMFF', MYNAME)
-      call MPI_Allgatherv(this%ILMFF, COUN2(NODE), MPI_INTEGER, &
-        G_ILMFF, COUN2, DISP2, MPI_INTEGER, MPI_COMM_WORLD, &
-        MPIERR)
+
+!      call MPI_Allgatherv(this%ILMFF, COUN2(NODE), MPI_INTEGER, &
+!        G_ILMFF, COUN2, DISP2, MPI_INTEGER, MPI_COMM_WORLD, &
+!        MPIERR)
+      if (global_comm) then
+        call MPI_Gatherv(this%ILMFF, COUN2(NODE), MPI_INTEGER, &
+          G_ILMFF, COUN2, DISP2, MPI_INTEGER, 0, MPI_COMM_WORLD, &
+          MPIERR)
+      else if (local_comm) then
+        call MPI_Gatherv(this%ILMFF, COUN2(NODE), MPI_INTEGER, &
+          G_ILMFF, COUN2, DISP2, MPI_INTEGER, 0, GATHER_COMM, &
+          MPIERR)
+      endif
+      call MPI_Bcast( G_ILMFF, DISP2(NODES), MPI_INTEGER, &
+                      0, MPI_COMM_WORLD, MPIERR)
+
       call DE_ALLOC(this%ILMFF, 'ILMFF', MYNAME)
       this%ILMFF => G_ILMFF
 
       ! Reduce INDFFR
       nullify(G_INDFFR)
       call RE_ALLOC(G_INDFFR, 1, this%NFFY, 'INDFFR', MYNAME)
-      call MPI_Allgatherv(this%INDFFR, COUN2(NODE), MPI_INTEGER, &
-        G_INDFFR, COUN2, DISP2, MPI_INTEGER, MPI_COMM_WORLD, &
+
+!      call MPI_Allgatherv(this%INDFFR, COUN2(NODE), MPI_INTEGER, &
+!        G_INDFFR, COUN2, DISP2, MPI_INTEGER, MPI_COMM_WORLD, &
+!        MPIERR)
+      if (global_comm) then
+        call MPI_Gatherv(this%INDFFR, COUN2(NODE), MPI_INTEGER, &
+          G_INDFFR, COUN2, DISP2, MPI_INTEGER, 0, MPI_COMM_WORLD, &
+          MPIERR)
+      else if (local_comm) then
+        call MPI_Gatherv(this%INDFFR, COUN2(NODE), MPI_INTEGER, &
+        G_INDFFR, COUN2, DISP2, MPI_INTEGER, 0, GATHER_COMM, &
         MPIERR)
+      endif
+      call MPI_Bcast( G_INDFFR, DISP2(NODES), MPI_INTEGER, &
+                      0, MPI_COMM_WORLD, MPIERR)
+
       call DE_ALLOC(this%INDFFR, 'INDFFR', MYNAME)
       this%INDFFR => G_INDFFR
 
-      this%NFFR = DISPL(NODES)
-      COUN2 = COUNT*2*(NRTAB+1)
-      DISP2 = DISPL*2*(NRTAB+1)
+      this%NFFR = DISP1(NODES)
+      COUN2 = COUN1*2*(NRTAB+1)
+      DISP2 = DISP1*2*(NRTAB+1)
       nullify(G_FFR)
       call RE_ALLOC(G_FFR, 0, NRTAB, 1, 2, 1, this%NFFR, 'FFR', MYNAME)
-      call MPI_Allgatherv(this%FFR, COUN2(NODE), MPI_DOUBLE_PRECISION, &
-        G_FFR, COUN2, DISP2, MPI_DOUBLE_PRECISION, MPI_COMM_WORLD, &
+
+!      call MPI_Allgatherv(this%FFR, COUN2(NODE), MPI_DOUBLE_PRECISION, &
+!        G_FFR, COUN2, DISP2, MPI_DOUBLE_PRECISION, MPI_COMM_WORLD, &
+!        MPIERR)
+      if (global_comm) then
+        call MPI_Gatherv(this%FFR, COUN2(NODE), MPI_DOUBLE_PRECISION, &
+          G_FFR, COUN2, DISP2, MPI_DOUBLE_PRECISION, 0, MPI_COMM_WORLD, &
+          MPIERR)
+      else if (local_comm) then
+        call MPI_Gatherv(this%FFR, COUN2(NODE), MPI_DOUBLE_PRECISION, &
+        G_FFR, COUN2, DISP2, MPI_DOUBLE_PRECISION, 0, GATHER_COMM, &
         MPIERR)
+      endif
+      call MPI_Bcast( G_FFR, DISP2(NODES), MPI_DOUBLE_PRECISION, &
+                      0, MPI_COMM_WORLD, MPIERR)
+
       call DE_ALLOC(this%FFR, 'FFR', MYNAME)
       this%FFR => G_FFR
 
-      call DE_ALLOC(COUNT, 'COUNT', MYNAME)
-      call DE_ALLOC(DISPL, 'DISPL', MYNAME)
+      if (local_comm) call MPI_Comm_free(gather_comm, MPIERR)
+
+      call DE_ALLOC(COUN1, 'COUN1', MYNAME)
+      call DE_ALLOC(DISP1, 'DISP1', MYNAME)
       call DE_ALLOC(COUN2, 'COUN2', MYNAME)
       call DE_ALLOC(DISP2, 'DISP2', MYNAME)
     endif
 #endif
+
+
   end subroutine reduce_RadExp
 
   !> Utility function      
@@ -729,7 +817,7 @@ contains
 
     write(LUN,'(A,A,I0)') SPACES(1:IND), 'total elements: ', size(THIS%FFR)
     write(LUN,'(A,A,I0)') SPACES(1:IND), 'non-zero elements: ', &
-                          count(abs(THIS%FFR) > 1.e-10_dp)
+                          COUNT(abs(THIS%FFR) > 1.e-10_dp)
 
     RETURN
   end subroutine WRITE_INFO_MATEL_TABLE

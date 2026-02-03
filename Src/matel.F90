@@ -137,11 +137,12 @@ contains
   !> Initialize the main MATEL tables S, T, TA
   subroutine init_matel_main_tables()
     use atm_types, only : nspecies, species
-
     implicit none
     ! Local Variables
     integer :: is, top, top_vna
+    external :: timer
 
+    call timer( 'init_mat', 1 )
     if (main_tables_initialized) return
 
     ! Set allocation defaults
@@ -186,7 +187,7 @@ contains
     
     ! Restore allocation defaults
     call alloc_default(restore=oldefs)
-    
+    call timer( 'init_mat', 2 )
   end subroutine init_matel_main_tables
 
   subroutine init_matel_orb_XYZ_orb()
