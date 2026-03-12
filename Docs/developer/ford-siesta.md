@@ -15,7 +15,6 @@ exclude_dir: ../../Src/MPI
              ../../Src/fdf
              ../../Src/fdict
              ../../Src/ncdf
-             ../../Src/Libs
              ../../Src/Orphans
              ../../Src/SiestaXC
              ../../Src/wxml

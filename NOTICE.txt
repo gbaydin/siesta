@@ -24,9 +24,6 @@ Src/fsockets.f90).
 This package includes software developed by O.F.Sankey (see
 Util/Vibra/Src/hermdp.f).
 
-This package includes software obtained from NETLIB (See
-Src/Libs/README).
-
 The original versions of the fast fourier transform routines used in
 this package were written by Clive Temperton, and put in the public
 domain.
