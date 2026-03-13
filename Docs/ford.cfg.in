@@ -25,7 +25,6 @@ exclude_dir: @CMAKE_SOURCE_DIR@/Src/MPI
              @CMAKE_SOURCE_DIR@/Src/fdf
              @CMAKE_SOURCE_DIR@/Src/fdict
              @CMAKE_SOURCE_DIR@/Src/ncdf
-             @CMAKE_SOURCE_DIR@/Src/Libs
              @CMAKE_SOURCE_DIR@/Src/Orphans
 exclude:   m_gauss_fermi_17.f90
 		   m_gauss_fermi_18.f90
