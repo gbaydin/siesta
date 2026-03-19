@@ -81,7 +81,9 @@
      .          'Pseudopotential file not found: ',
      $          trim(ps_spec) // trim(ext_choice_string)
 
-           call die("")
+           call die("pseudo_read: ERROR: "//
+     .          'Pseudopotential file not found: '//
+     $          trim(ps_spec) // trim(ext_choice_string) )
         endif
         
         call pseudo_read_from_file(path,p,
