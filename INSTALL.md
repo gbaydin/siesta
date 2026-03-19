@@ -434,7 +434,7 @@ same ELPA library must be used.
 
 The ELPA library must be pre-compiled, and it will be found if its root
 installation directory is in `CMAKE_PREFIX_PATH`.  See
-`Config/cmake/Modules/FindCustomElpa.cmake` for further details if problems
+`cmake/Modules/FindExternalELPA.cmake` for further details if problems
 arise, particularly with older versions of ELPA.
 
 The CMake system will try to determine automatically the features of
@@ -564,7 +564,7 @@ The PEXSI libraries can be obtained from
 - V2.1 (pre-release): https://bitbucket.org/berkeleylab/pexsi/src/for2.1/
 - V2.0: https://bitbucket.org/berkeleylab/pexsi/src/master/
 
-See the file `Config/cmake/search_for_native_PEXSI_provider.cmake`
+See the file `cmake/search_for_native_PEXSI_provider.cmake`
 for more details.
 
 #### CheSS (experimental)
@@ -575,7 +575,7 @@ Chebyshev polynomials. It was developed by the BigDFT project.
 - `SIESTA_WITH_CHESS=ON|OFF` to enable, disable support respectively.
   Defaults to `OFF`.
 
-See `Config/cmake/Modules/FindCustomCHESS.cmake` for details on
+See `cmake/Modules/FindCustomCHESS.cmake` for details on
 how to link against CheSS. You might have to do some work to compile
 the needed dependencies from the BigDFT project, and tweak the finder module.
 
@@ -754,7 +754,7 @@ the functionality provided by the `CMAKE_TOOLCHAIN_FILE` variable; see below)
 This feature can be used in several ways:
 
 ```shell
-   # Use default toolchain files located in Config/cmake/toolchains
+   # Use default toolchain files located in cmake/toolchains
    
      cmake ... -DSIESTA_TOOLCHAIN=gnu
      
@@ -771,15 +771,15 @@ toolchains (mainly useful for developers). For example:
    cmake -DSIESTA_TOOLCHAIN=gnu;local ...
 ```
 
-to use `./Config/cmake/toolchains/gnu.cmake` and `./local.cmake`.
+to use `./cmake/toolchains/gnu.cmake` and `./local.cmake`.
 
 Currently the default toolchain to use will be decided internally as follows:
 
-- GNU compilers will use the `Config/cmake/toolchains/gnu.cmake`
+- GNU compilers will use the `cmake/toolchains/gnu.cmake`
   toolchain file.
   
 - Intel (and the newer Intel LLVM backend) compilers will use the
-  `Config/cmake/toolchains/intel.cmake` toolchain file.
+  `cmake/toolchains/intel.cmake` toolchain file.
   
 - Otherwise a _generic_ toolchain file will be used, which uses the
   default CMake variables.
@@ -797,7 +797,7 @@ A custom toolchain may contain any setting of variables. They can
 be thought of as an `arch.make` file with default parameters.
 
 Toolchains for a few sample computer systems can be found in
-`Config/cmake/toolchains`, but note that it is impractical to cover
+`cmake/toolchains`, but note that it is impractical to cover
 all possibilities. Further examples and documentation for building can
 be found in [this repository](https://gitlab.com/siesta-project/ecosystem/build-tools).
 
@@ -806,11 +806,11 @@ There are two ways to load a custom toolchain file:
 ```
    # Use of the -C option to pre-load the (cache) variables contained in the file:
    
-     cmake ... -C Config/cmake/toolchains/leonardo.cmake
+     cmake ... -C cmake/toolchains/leonardo.cmake
      
    # Use the form:
    
-     cmake ... -DCMAKE_TOOLCHAIN_FILE=Config/cmake/toolchains/leonardo.cmake
+     cmake ... -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/leonardo.cmake
 ```
 
 The second form is somewhat of an abuse of the CMake functionality intended for cross-compilation. The first form loads
