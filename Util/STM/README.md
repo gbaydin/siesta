@@ -48,6 +48,11 @@ The information in an LDOS file can be processed in several ways:
      plotted by gnuplot. Implementations of other post-processing
      options are welcome.
 
+     NOTE: The new LDOS file format is not directly compatible with the
+     WsXM analysis tool (https://www.wsxm.eu/), but it can be converted
+     to a legacy format that is compatible using the program 'ldos_to_legacy'
+     in the simple-stm directory.
+
    * If the file contains STS information, the energy variable is
      represented along the 'spin' dimension of the 'gridfunc' file. It
      can be argued that this is an abuse of the format, but it is
