@@ -1,3 +1,9 @@
+%block ChemicalSpeciesLabel
+ 1  8  O_dftu_so
+ 2  1  H
+%endblock ChemicalSpeciesLabel
+
+
 %include ../base_wat.fdf
 SystemLabel     write_ncdf
 
@@ -9,6 +15,6 @@ DM.UseSaveDM F
 
 CDF.Save
 SaveHS true
-SaveHS.NonSCF.SO true
+SaveHS.NonSCF.SpinOrbit true
 SaveHS.NonSCF.Kinetic true
 SaveHS.NonSCF.NonLocal true

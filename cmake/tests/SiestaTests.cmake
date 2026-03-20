@@ -69,6 +69,7 @@ endfunction()
 # NAME : directory of test (optional, an unnamed argument will be accepted as NAME)
 # PSEUDO_DIR : files to be copied in as pseudos
 # EXEC: the target from which the executable would be retrieved
+# EXEC_ARGS : additional arguments to the executable.
 # MPI_NPROC : number of MPI processors
 # OMP_NPROC : number of OpenMP processors
 # FILES_SETUP : extra files to be copied in to the run directory
@@ -95,7 +96,7 @@ function(siesta_subtest)
     TEST_WORKING_DIRECTORY)
   set(multiValueArgs
     FILES_SETUP FILES_CLEANUP
-    LABELS EXTRA_ARGS
+    LABELS EXEC_ARGS
     FIXTURES_SETUP FIXTURES_REQUIRED FIXTURES_CLEANUP)
   cmake_parse_arguments(_stest "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
@@ -308,7 +309,7 @@ function(siesta_subtest)
   add_test(
     NAME "${_stest_FULL_NAME}"
     COMMAND sh -c "SIESTA_PS_PATH='${_stest_PSEUDO_DIR}' ${_stest_pre} \
-        '$<TARGET_FILE:${_stest_EXEC}>' -out ${_stest_test}.out ${_stest_EXTRA_ARGS} \
+    '$<TARGET_FILE:${_stest_EXEC}>' -out ${_stest_test}.out ${_stest_EXEC_ARGS} \
         ../${_stest_NAME}.fdf ${_stest_post}"
     WORKING_DIRECTORY "${_stest_wdir}"
     COMMAND_EXPAND_LISTS
@@ -471,7 +472,7 @@ function(siestaqmmm_subtest)
       TEST_NAME TEST_WORKING_DIRECTORY)
   set(multiValueArgs
       FILES_SETUP FILES_CLEANUP
-      LABELS EXTRA_ARGS
+      LABELS EXEC_ARGS
       FIXTURES_SETUP FIXTURES_REQUIRED FIXTURES_CLEANUP)
   cmake_parse_arguments(_stest "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
@@ -683,7 +684,7 @@ function(siestaqmmm_subtest)
       COMMAND sh -c "${_stest_SCRIPT} '$<TARGET_FILE:${_stest_EXEC_DRIVER}>' \
         '../${_stest_NAME}.fdf' '${_stest_test}.out' '${_stest_PSEUDO_DIR}' \
         '$<TARGET_FILE:${_stest_EXEC}>' '../${_stest_NAME}.siestain.fdf' \
-        '${_stest_test}.siesta.out' '${_stest_pre}' '${_stest_post}' "
+        '${_stest_test}.siesta.out' ${_stest_EXEC_ARGS} '${_stest_pre}' '${_stest_post}' "
       WORKING_DIRECTORY "${_stest_wdir}"  )
   else()
     add_test(

@@ -451,7 +451,7 @@
       ! build H, that is, rhog_in.
       if (mix_charge) rhog_in = rhog
 
-      call de_alloc( fal, 'fal', 'setup_hamiltonian' ) 
+      call de_alloc( fal, 'fal', 'setup_hamiltonian' )
 
       call timer('setup_H',2)
 #ifdef SIESTA__PEXSI

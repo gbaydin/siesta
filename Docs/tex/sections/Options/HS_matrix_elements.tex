@@ -84,35 +84,94 @@
     See also the \fdf{Write!DMHS.NetCDF} and \fdf{Write!DMHS.History.NetCDF}
     options.
 
+    The stored matrices will consist of the number of non-zero
+    elements of the sparse matrix \emph{repeated} a number of times
+    depending on the spin-configuration, in what follows the spin-box will be
+    referenced:
+    \begin{equation}
+      \mathbf H = \begin{bmatrix}
+        H_{\uparrow\uparrow} &
+        H_{\uparrow\downarrow} \\
+        H_{\downarrow\uparrow} &
+        H_{\downarrow\downarrow}
+      \end{bmatrix}
+    \end{equation}
+    \begin{description}
+
+      \item[\fdf{Spin:non-polarized}]
+
+        Only $\Re H_{\uparrow\uparrow}\equiv\Re H_{\downarrow\downarrow}$ is stored.
+
+      \item[\fdf{Spin:polarized}]
+
+        Stores $\Re H_{\uparrow\uparrow}$,
+        $\Re H_{\downarrow\downarrow}$, respectively.
+
+      \item[\fdf{Spin:non-colinear}]
+
+        Stores $\Re H_{\uparrow\uparrow}$,
+        $\Re H_{\downarrow\downarrow}$,
+        $\Re H_{\uparrow\downarrow}\equiv\Re H_{\downarrow\uparrow}$, $-\Im
+        H_{\uparrow\downarrow}\equiv\Im H_{\downarrow\uparrow}$, respectively.
+
+      \item[\fdf{Spin:spin-orbit}]
+
+        Stores
+        $\Re H_{\uparrow\uparrow}$,
+        $\Re H_{\downarrow\downarrow}$,
+        $\Re H_{\uparrow\downarrow}$, $-\Im H_{\uparrow\downarrow}$,
+        $\Im H_{\uparrow\uparrow}$, $\Im H_{\downarrow\downarrow}$,
+        $\Re H_{\downarrow\uparrow}$, $\Im H_{\downarrow\uparrow}$,
+        respectively.
+    \end{description}
+
   \end{fdflogicalT}
 
-  \begin{fdflogicalF}{Save!HS.NonSCF.SO}
-    \fdfdepends{CDF!Save}
+  \begin{fdflogicalF}{Save!HS.NonSCF.SpinOrbit}
+    \fdfdepend{CDF!Save}
 
     Writes the non-self consistent part of the spin-orbit Hamiltonian
     to the NetCDF file.
 
-    Stored in the variable: \code{H_so}.
+    Stored in the variable: \code{H\_so}.
+
+    For the \emph{on-site} approximation, it is only $6$ numbers where it is
+    the same order and sign convention as mentioned above, except the
+    first two values ($\Re H_{\uparrow\uparrow}$, $\Re H_{\downarrow\downarrow}$)
+
+    For the \emph{off-site} approximation the components stored are:
+    $H_{\uparrow\uparrow}$,
+    $H_{\downarrow\downarrow}$,
+    $H_{\uparrow\downarrow}$ and
+    $H_{\downarrow\uparrow}$.
+    Note the sign-change of the imaginary part of the $\uparrow\downarrow$ component
+    with respect to the above notation.
 
   \end{fdflogicalF}
 
   \begin{fdflogicalF}{Save!HS.NonSCF.Kinetic}
-    \fdfdepends{CDF!Save}
+    \fdfdepend{CDF!Save}
 
     Writes the non-self consistent kinetic part of the Hamiltonian
     to the NetCDF file.
 
-    Stored in the variable: \code{H_kin}.
+    Stored in the variable: \code{H\_kin}.
+
+    This variable only contains a single entity $\Re H_{\uparrow\uparrow}\equiv\Re
+    H_{\downarrow\downarrow}$.
 
   \end{fdflogicalF}
 
   \begin{fdflogicalF}{Save!HS.NonSCF.NonLocal}
-    \fdfdepends{CDF!Save}
+    \fdfdepend{CDF!Save}
 
     Writes the non-self consistent non-local part of the Hamiltonian
     to the NetCDF file.
 
-    Stored in the variable: \code{H_vkb}.
+    Stored in the variable: \code{H\_vkb}.
+
+    This variable only contains a single entity $\Re H_{\uparrow\uparrow}\equiv\Re
+    H_{\downarrow\downarrow}$.
 
   \end{fdflogicalF}
 

@@ -17,6 +17,9 @@ C     and initializes data structures on the grid.
       use parallel,  only : Node
 
       USE siesta_options,  only: g2cut, split_sr_so
+#ifdef NCDF_4
+      use siesta_options, only: write_cdf
+#endif
       use sparse_matrices, only: H_kin_1D, H_vkb_1D
       use sparse_matrices, only: H_so_on_2D, H_so_off_2D
       use sparse_matrices, only: Dscf
@@ -208,6 +211,32 @@ C     Add on force field contribution to energy
          call spinorb(no_u,no_l,iaorb,iphorb,isa,indxuo,
      &        maxnh,numh,listhptr,listh,Dscf,H_so_on,Eso)
       end if
+
+      ! Store the saved stuff in case the user requests it.
+#ifdef CDF
+#ifdef NCDF_4
+      if ( write_cdf ) then
+         block
+            use dictionary
+            use m_ncdf_siesta, only: cdf_save_state
+            use siesta_options, only: savehs
+            use files, only : slabel
+            type(dictionary_t) :: dic_save
+            if ( savehs%non_scf_so )
+     &           dic_save = dic_save//('H_so'.kv.1)
+            if ( savehs%non_scf_kin )
+     &           dic_save = dic_save//('H_kin'.kv.1)
+            if ( savehs%non_scf_vkb )
+     &           dic_save = dic_save//('H_vkb'.kv.1)
+            if ( len(dic_save) > 0 ) then
+               call cdf_save_state(trim(slabel)//'.nc',dic_save)
+               call delete(dic_save)
+            end if
+         end block
+      end if
+#endif
+#endif
+
 
 C     This will take care of possible changes to the mesh and atomic-related
 C     mesh structures for geometry changes

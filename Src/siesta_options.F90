@@ -63,8 +63,6 @@ MODULE siesta_options
      logical :: non_scf_vkb = .false.
      !< Storing the non-scf DFT+U part of the Hamiltonian
      !logical :: non_scf_dftu = .false.
-     !< Storing the non-scf DFT+U spin-orbit part of the Hamiltonian
-     !logical :: non_scf_dftu_so = .false.
   end type
   type(save_hs_t) :: savehs
 

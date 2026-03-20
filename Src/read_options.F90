@@ -1872,9 +1872,10 @@ subroutine read_options( na, ns, nspin )
 
   ! Write the history
   savehs%hs = fdf_get( 'SaveHS', .true. )
-  savehs%non_scf_so = fdf_get( 'SaveHS.NonSCF.SO', .false.)
+  savehs%non_scf_so = fdf_get( 'SaveHS.NonSCF.Spin-Orbit', .false.)
   savehs%non_scf_kin = fdf_get( 'SaveHS.NonSCF.Kinetic', .false.)
   savehs%non_scf_vkb = fdf_get( 'SaveHS.NonSCF.NonLocal', .false.)
+  !savehs%non_scf_dftu = fdf_get( 'SaveHS.NonSCF.DFTU', .false.)
   if ( .not. spin%SO ) then
      savehs%non_scf_so = .false.
   end if

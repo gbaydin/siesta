@@ -95,9 +95,15 @@ contains
     d = d//('DIMno_s'.kv.no_s)//('DIMspin'.kv.spin%H)
     d = d//('DIMxyz'.kv. 3) // ('DIMn_s'.kv. product(nsc))
     d = d// ('DIMone'.kv. 1)
-    if ( savehs%non_scf_so .and. spin%SO_offsite ) then
-       d = d//('DIMspin_cmplx'.kv.spin%H/2)
+    d = d// ('DIMspinor'.kv. spin%spinor)
+    if ( savehs%non_scf_so ) then
+       if ( spin%SO_offsite ) then
+          d = d//('DIMspin_cmplx'.kv.spin%H/2)
+       else if ( spin%SO_onsite ) then
+          d = d//('DIMspin_m2'.kv.spin%H-2)
+       end if
     end if
+
     call ncdf_crt(ncdf,d)
     call delete(d)
 
@@ -207,7 +213,8 @@ contains
              (/'nnzs      ','spin_cmplx'/), &
              compress_lvl=cdf_comp_lvl,atts=dic,chunks=chks)
       else
-         call ncdf_def_var(grp,'H_so',NF90_DOUBLE,(/'nnzs','spin'/), &
+         call ncdf_def_var(grp,'H_so',NF90_DOUBLE, &
+             (/'nnzs   ','spin_m2'/), &
              compress_lvl=cdf_comp_lvl,atts=dic,chunks=chks)
       end if
     end if
@@ -621,6 +628,7 @@ contains
     use sparse_matrices, only: gradS_2D
     use sparse_matrices, only: H_kin_1D, H_vkb_1D
     use sparse_matrices, only: H_so_on_2D, H_so_off_2D
+    use sparse_matrices, only: H_dftu_2D, H_dftu_so_2D
     use m_stress, only : stress
     use m_forces, only: fa
 
