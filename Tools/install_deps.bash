@@ -5,7 +5,7 @@
 # this script can be used to install stuff locally in custom locations.
 #
 # This installation script has been written by:
-#  Nick R. Papior, 2016-2023.
+#  Nick R. Papior, 2016-2026.
 #
 # The author takes no responsibility of damage done to your hardware or
 # software. It is up to YOU that the script executes the correct commands.
@@ -21,43 +21,43 @@
 #
 set -e
 
-
 # If you have downloaded other versions edit these version strings
 fdf_v=0.5.1
 fdf_url=https://gitlab.com/siesta-project/libraries/libfdf/uploads/e1774d1bd63db5edfdcadbe3972bbfcc/libfdf-$fdf_v.tar.gz
 xc_v=6.2.2
-xc_url=https://www.tddft.org/programs/libxc/down.php?file=$xc_v/libxc-$xc_v.tar.gz
-gridxc_v=2.0.2
-gridxc_url=https://gitlab.com/-/project/11928876/uploads/7896893a5d2197a75d4722c665859abb/libgridxc-2.0.2.tar.gz
+xc_url=https://gitlab.com/libxc/libxc/-/archive/$xc_v/libxc-$xc_v.tar.gz
+gridxc_v=2.0.3
+gridxc_url=https://gitlab.com/-/project/11928876/uploads/da84e14c457eb28f4f31f30466f27214/libgridxc-${gridxc_v}.tar.gz
 xml_v=1.6.3
 xml_url=https://gitlab.com/siesta-project/libraries/xmlf90/uploads/8153db06dece1c0b9c38dcda31918fbf/xmlf90-${xml_v}.tar.gz
-psml_v=2.0.1
-psml_url=https://gitlab.com/siesta-project/libraries/libpsml/uploads/90654f5445a8d073e3c003e1735e3b5d/libpsml-$psml_v.tar.gz
+psml_v=2.1.0
+psml_url=https://gitlab.com/-/project/11928852/uploads/a9ce7fd9c822911d1e8f28b9725deae5/libpsml-${psml_v}.tar.gz
 
 flook_v=0.8.4
 flook_url=https://github.com/ElectronicStructureLibrary/flook/archive/v$flook_v.tar.gz
 
-zlib_v=1.3
+zlib_v=1.3.2
 zlib_url=https://zlib.net/fossils/zlib-${zlib_v}.tar.gz
-hdf_v=1.14.3
-hdf_url=https://support.hdfgroup.org/ftp/HDF5/releases/hdf5-${hdf_v%.*}/hdf5-${hdf_v}/src/hdf5-${hdf_v}.tar.bz2
-cdfc_v=4.9.2
+hdf_v=2.1.0
+hdf_url=https://support.hdfgroup.org/releases/hdf5/$hdf_v/downloads/hdf5-$hdf_v.tar.gz
+cdfc_v=4.10.0
 cdfc_url=https://github.com/Unidata/netcdf-c/archive/refs/tags/v${cdfc_v}.tar.gz
-cdff_v=4.6.1
+cdff_v=4.6.2
 cdff_url=https://github.com/Unidata/netcdf-fortran/archive/refs/tags/v${cdff_v}.tar.gz
 
-sdftd3_v=1.0.0
-sdftd3_url=https://github.com/dftd3/simple-dftd3/releases/download/v${sdftd3_v}/s-dftd3-${sdftd3_v}-source.tar.xz
+sdftd3_v=1.2.1
+sdftd3_url=https://github.com/dftd3/simple-dftd3/releases/download/v${sdftd3_v}/s-dftd3-${sdftd3_v}.tar.xz
 
 # Install path, change accordingly
 # You can change this variable to control the installation path
 # If you want the installation path to be a "packages" folder in
 # your home directory, change to this:
 # ID=$HOME/packages
+_cwd=$(realpath $(pwd))
 if [ -z $PREFIX ]; then
-  ID=$(pwd)/build
+  ID=$_cwd/build
 else
-  ID=$PREFIX
+  ID=$(realpath $PREFIX)
 fi
 
 
@@ -67,7 +67,14 @@ _single_dir=1
 _make_j=4
 _test=1
 _down_only=0
+_cmake_backend=Ninja
 _down_backend=wget
+_has_mpi=0
+_has_mpi_cmake=OFF
+if command -v mpiexec >/dev/null ; then
+  _has_mpi=1
+  _has_mpi_cmake=ON
+fi
 declare -a _order_packages
 declare -a _packages
 _order_packages=(
@@ -164,13 +171,13 @@ while [ $# -gt 0 ]; do
       _down_backend=curl
       ;;
     --prefix|-p)
-      ID=$1 ; shift
+      ID=$(realpath "$1") ; shift
       ;;
     --download-only|-do)
       _down_only=1
       ;;
     --packages|-P)
-      # space separated 
+      # space separated
       _packages=($1)
       shift
       ;;
@@ -183,24 +190,36 @@ while [ $# -gt 0 ]; do
     --separate-directory|--separate-dir|-sd)
       _single_dir=0
       ;;
+    --serial)
+      _has_mpi=0
+      _has_mpi_cmake=OFF
+      ;;
     --make-j)
       _make_j=$1 ; shift
+      ;;
+    --cmake-build-system)
+      _cmake_backend="$1" ; shift
       ;;
     --help|-h)
       echo " $0 --help shows this message"
       echo ""
       echo "These options are available:"
       echo ""
-      echo "  --prefix|-p <>: specify the installation directory of the library"
-      echo "  --packages|-P: specify which packages that should be installed, defaults to $_packages"
+      echo "  --prefix|-p <>: specify the installation directory of the library, default:"
+      echo "                  $ID"
+      echo "  --packages|-P: specify which packages that should be installed, defaults to:"
+      echo "                 ${_packages[@]}"
       echo "  --download-only|-do: only download packages, do not install anything"
+      echo "  --serial           : compile in serial, no MPI will be forcefully added."
+      echo "                       By default, if mpiexec exists, it will do parallel build."
       echo "  --single-directory : all libraries are installed in --prefix/{bin,lib,include} (default: YES)"
       echo "  --separate-directory : all libraries are installed in --prefix/<package>/<version>/{bin,lib,include} (default: NO)"
+      echo "  --cmake-build-system : specify the backend to build using cmake (default: $_cmake_backend)"
       echo "  --make-j <>: run make in parallel using <> number of cores (default: $_make_j)"
       echo ""
       echo "NOTE:"
       echo " Packages may adapt URLs, if needed please just download the files required and place them in this folder:"
-      echo "  $(dirname $(realpath $0))"
+      echo "  $_cwd"
       echo ""
       echo "To customize compilers and flags please export these environment variables:"
       echo "  CC"
@@ -209,6 +228,8 @@ while [ $# -gt 0 ]; do
       echo "  MPIFC"
       echo "  CFLAGS"
       echo "  FFLAGS"
+      echo "To install using Intel OneAPI, do this:"
+      echo "FC=ifx ./install_deps.bash"
       echo ""
       echo "For instance, to install libgridxc with libxc support (and no other packages), do:"
       echo "  $0 --packages 'libgridxc libxc'"
@@ -229,12 +250,18 @@ while [ $# -gt 0 ]; do
       echo ""
       exit 0
       ;;
+    *)
+      echo "Unknown argument: $opt?"
+      exit 1
+      ;;
   esac
 done
 
 
-echo "Installing libraries in folder: $ID"
-mkdir -p $ID
+echo "Installing libraries in folder:"
+echo "  $ID"
+echo "with library directory $_lib_prefix"
+mkdir -p $ID/$_lib_prefix
 
 # First we check that the user have downloaded the files
 function file_exists {
@@ -330,12 +357,12 @@ function install_flook {
     cd ../../
     rm -rf flook-${flook_v}
     echo "Completed installing flook"
-    [ -d $p/lib64 ] && flook_lib=lib64 || flook_lib=lib
+    [ -d $flook_dir/lib64 ] && flook_lib=lib64 || flook_lib=lib
   else
     echo "flook directory already found."
   fi
   _cmake_args+=(
-    -DWITH_FLOOK=ON
+    -DSIESTA_WITH_FLOOK=ON
     -DFLOOK_ROOT=$flook_dir
   )
 }
@@ -366,7 +393,7 @@ function install_xmlf90 {
     fi
     make install
     retval $? "xmlf90  make install"
-    [ -e xmlf90.check ] && mv xmlf90.check $p/
+    [ -e xmlf90.check ] && mv xmlf90.check $xml_dir/
     cd ../
     rm -rf $d
     echo "Completed installing xmlf90"
@@ -390,16 +417,17 @@ function install_libfdf {
     rm -rf libfdf-${fdf_v}
     tar xfz libfdf-${fdf_v}.tar.gz
     cd libfdf-${fdf_v}
-    cmake -B _build -G Ninja -DCMAKE_INSTALL_PREFIX=${fdf_dir}
+    cmake -B _build -G "$_cmake_backend" -DCMAKE_INSTALL_PREFIX=${fdf_dir}
     retval $? "libfdf cmake setup"
     cmake --build _build/
     retval $? "libfdf cmake build"
     if [ $_test -eq 1 ]; then
-      pushd _build && ctest && popd
+      pushd _build && ctest > ../libfdf.test && popd
       retval $? "libfdf tests"
     fi
     cmake --install _build/
     retval $? "libfdf make install"
+    [ -e libfdf.test ] && mv libfdf.test $fdf_dir/
     cd ../
     rm -rf libfdf-$fdf_v
     echo "Completed installing limfdf"
@@ -436,16 +464,17 @@ function install_simple_dftd3 {
     rm -rf s-dftd3-${sdftd3_v}
     tar xfJ s-dftd3-${sdftd3_v}.tar.xz
     cd s-dftd3-${sdftd3_v}
-    cmake -B _build -G Ninja -DWITH_OpenMP=0 -DCMAKE_INSTALL_PREFIX=${sdftd3_dir}
+    cmake -B _build -G "$_cmake_backend" -DWITH_OpenMP=0 -DCMAKE_INSTALL_PREFIX=${sdftd3_dir}
     retval $? "simple-dftd3 cmake setup"
     cmake --build _build/
     retval $? "simple-dftd3 cmake build"
     if [ $_test -eq 1 ]; then
-      pushd _build && ctest && popd
+      pushd _build && ctest > ../sdftd3.test && popd
       retval $? "simple-dftd3 tests"
     fi
     cmake --install _build/
     retval $? "simple-dftd3 make install"
+    [ -e sdftd3.test ] && mv sdftd3.test $sdftd3_dir/
     cd ../
     rm -rf s-dftd3-$sdftd3_v
     echo "Completed installing simple-dftd3"
@@ -454,7 +483,7 @@ function install_simple_dftd3 {
     echo "simple-dftd3 directory already found."
   fi
   _cmake_args+=(
-    -DWITH_DFTD3=ON
+    -DSIESTA_WITH_DFTD3=ON
     -Ds-dftd3_ROOT=$sdftd3_dir
   )
   _cmake_prefix+=($sdftd3_dir)
@@ -506,21 +535,27 @@ function install_libxc {
   xc_dir=$(get_directory $1 libxc $xc_v)
   shift
   [ -d $xc_dir/lib64 ] && xc_lib=lib64 || xc_lib=lib
-  if [ ! -e $xc_dir/$xc_lib/libxcf90.a ]; then
+  if [ ! -e $xc_dir/$xc_lib/libxcf03.so ]; then
     rm -rf libxc-${xc_v}
     tar xfz libxc-${xc_v}.tar.gz
     cd libxc-${xc_v}
-    ./configure --enable-shared --prefix $xc_dir
-    retval $? "libxc config"
-    make -j $_make_j
-    retval $? "libxc make"
-    if [ $_test -eq 1 ]; then
-      make test 2>&1 | tee libxc.test
-      retval $? "libxc make test"
-    fi
-    make install
-    retval $? "libxc  make install"
-    [ -e libxc.test ] && mv libxc.test $xc_dir/
+    for shared in off on
+    do
+      cmake -B _build$shared -G "$_cmake_backend" -DCMAKE_INSTALL_PREFIX=${xc_dir} \
+        -DBUILD_SHARED_LIBS=$shared \
+        -DENABLE_FORTRAN=ON \
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.10 # error in libxc cmake
+      retval $? "libxc cmake setup"
+      cmake --build _build$shared
+      retval $? "libxc cmake build"
+      if [ $_test -eq 1 ]; then
+        pushd _build$shared && ctest > ../libxc.test && popd
+        retval $? "libxc make test"
+      fi
+      cmake --install _build$shared/
+      retval $? "libxc make install"
+      [ -e libxc.test ] && mv libxc.test $xc_dir/libxc_$shared.test
+    done
     cd ../
     rm -rf libxc-${xc_v}
     echo "Completed installing libxc"
@@ -579,7 +614,7 @@ function install_libgridxc {
     _build --without-mpi --enable-single-precision
     [ -e gridxc.check ] && mv gridxc.check $gridxc_dir/gridxc_sp.check
     cd ..
-    
+
     cd ..
     rm -rf libgridxc-${gridxc_v}
     echo "Completed installing GridXC"
@@ -633,24 +668,28 @@ function install_hdf5 {
   [ -d $hdf_dir/lib64 ] && hdf_lib=lib64 || hdf_lib=lib
   if [ ! -e $hdf_dir/$hdf_lib/libhdf5.a ]; then
     rm -rf hdf5-$hdf_v
-    tar xfj hdf5-$hdf_v.tar.bz2
+    tar xfz hdf5-$hdf_v.tar.gz
     cd hdf5-$hdf_v
-    mkdir build ; cd build
-    ../configure --prefix=$hdf_dir \
-      --enable-shared --enable-static \
-      --enable-fortran --with-zlib=$zlib_dir \
-      LDFLAGS="-L$zlib_dir/$zlib_lib -Wl,-rpath,$zlib_dir/$zlib_lib"
-    retval $? "hdf5 configure"
-    make -j $_make_j
-    retval $? "hdf5 make"
+    cmake -B _build -G "$_cmake_backend" -DCMAKE_INSTALL_PREFIX=${hdf_dir} \
+      -DBUILD_SHARED_LIBS=ON \
+      -DBUILD_STATIC_LIBS=ON \
+      -DHDF5_BUILD_FORTRAN=ON \
+      -DHDF5_ENABLE_ZLIB_SUPPORT=ON \
+      -DZLIB_ROOT=$zlib_dir \
+      -DZLIB_USE_EXTERNAL=OFF \
+      -DHDF5_ENABLE_PARALLEL=$_has_mpi_cmake
+    retval $? "hdf5 cmake setup"
+    cmake --build _build/
+    retval $? "hdf5 cmake build"
     if [ $_test -eq 1 ]; then
-      make check-s 2>&1 | tee hdf5.test
-      retval $? "hdf5 make check-s"
+      pushd _build && ctest | tee ../hdf5.test && popd
+      retval $? "hdf5 cmake tests"
     fi
-    make install
-    retval $? "hdf5 make install"
+    cmake --install _build/
+    retval $? "hdf5 cmake install"
+
     [ -e hdf5.test ] && mv hdf5.test $hdf_dir/
-    cd ../../
+    cd ../
     rm -rf hdf5-${hdf_v}
     echo "Completed installing hdf5"
     [ -d $hdf_dir/lib64 ] && hdf_lib=lib64 || hdf_lib=lib
@@ -695,7 +734,7 @@ function install_netcdf_c {
     echo "netcdf directory already found."
   fi
   _cmake_args+=(
-    -DWITH_NETCDF=ON
+    -DSIESTA_WITH_NETCDF=ON
     -DNetCDF_ROOT=$cdf_dir
   )
   _cmake_prefix+=($cdf_dir)
@@ -714,7 +753,7 @@ function install_netcdf_f {
       LIBS="-L$zlib_dir/$zlib_lib -Wl,-rpath,$zlib_dir/$zlib_lib \
       -L$hdf_dir/$hdf_lib -Wl,-rpath,$hdf_dir/$hdf_lib \
       -L$cdf_dir/$cdf_lib -Wl,-rpath,$cdf_dir/$cdf_lib \
-      -lnetcdf -lhdf5hl_fortran -lhdf5_fortran -lhdf5_hl -lhdf5 -lz" \
+      -lnetcdf -lhdf5_hl_fortran -lhdf5_fortran -lhdf5_hl -lhdf5 -lz" \
       --prefix=$cdf_dir --enable-static --enable-shared
     retval $? "netcdf-fortran configure"
     make -j $_make_j
@@ -771,7 +810,7 @@ do
       zlib)
         download_file zlib-$zlib_v.tar.gz $zlib_url ;;
       hdf5|hdf)
-        download_file hdf5-$hdf_v.tar.bz2 $hdf_url ;;
+        download_file hdf5-$hdf_v.tar.gz $hdf_url ;;
       netcdf|cdf)
         download_file netcdf-c-$cdfc_v.tar.gz $cdfc_url
         download_file netcdf-fortran-$cdff_v.tar.gz $cdff_url ;;
@@ -791,6 +830,7 @@ for pack in "${_order_packages[@]}"
 do
   # Check if it is in the packages
   if $(has_pack $pack) ; then
+    echo "Installing $pack..."
     case $pack in
       netcdf|cdf)
         install_netcdf_c $ID
