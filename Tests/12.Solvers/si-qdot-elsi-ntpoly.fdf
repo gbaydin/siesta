@@ -1,0 +1,59 @@
+SystemName          Si Quantum Dot with ELSI-NTPoly
+SystemLabel         si-qdot-elsi-ntpoly
+
+%include ../quantum-dot-base.fdf
+
+solution-method elsi
+elsi-solver ntpoly
+
+##  From the ELSI manual:
+
+##  ntpoly_method:
+##                 0: Canonical purification [32].
+##  	       1: 2nd order trace resetting purification [33].
+##  	       2: 4th order trace resetting purification [33].
+##  	       3: Generalized hole-particle canonical purification [34].
+
+##                 1 and 2 are recommended.
+
+##  [32] A. H. R. Palser, D. E. Manolopoulos, Canonical purification of
+##  the density matrix in electronic-structure theory, Physical Review B
+##  58 (1998) 12704–12711.
+
+##  [33] A. M. N. Niklasson, Expansion algorithm for the density matrix,
+##  Physical Review B 66 (2002) 155115.
+
+##  [34] L. A. Truflandier, R. M. Dianzinga, D. R. Bowler, Communication:
+##  Generalized canonical purification for density matrix minimization,
+##  The Journal of Chemical Physics 144 (2016) 091102.
+
+
+##  ntpoly_filter: When performing sparse matrix multiplications, values below this filter are discarded.
+##                 (default 10^(-15))
+##  ntpoly_tol: Convergence tolerance of purification.
+##                 (default 10^(-8))
+
+##  ntpoly_filter and ntpoly_tol control the accuracy and computational
+##  cost of a density matrix purification method. Tight choices of
+##  ntpoly_filter and ntpoly_tol, e.g. the default values here, lead to
+##  highly accurate results that are comparable to the results obtained
+##  from diagonalization. However, linear scaling can only be achieved
+##  with a relatively large ntpoly_filter such as 10−6.  Note that the
+##  purification may not converge if ntpoly_filter is too large relative
+##  to ntpoly_tol. Setting ntpoly_filter to be ≤ 10−3 times ntpoly_tol is
+##  safe in most cases.
+
+# The user-settable options in SIESTA are (values for this test might
+# not be completely optimal):
+#
+ELSI-NTPOLY-Method  2          # options:  1, 2, 3, 4 -- default: 2
+ELSI-NTPOLY-Filter    1.0e-9   # default:  1.0e-9 
+ELSI-NTPoly-Tolerance 1.0e-4   # default:  1.0e-6
+
+elsi-output-level 3
+
+# You might need to set this to a not-very-small value depending
+# on the other NTPoly settings
+#
+DM.NormalizationTolerance 1.0e-3
+
