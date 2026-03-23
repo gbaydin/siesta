@@ -162,7 +162,7 @@ C **********************************************************************
       logical :: lredimension
 #ifdef SIESTA__FFTW
       integer :: rank, n(1), howmany, inembed(1), istride, idist
-      complex(C_DOUBLE_COMPLEX) :: in(1)
+      complex(grid_p) :: in(1)
 #endif
       gmesh(1:3) = nMesh(1:3)
 
@@ -756,7 +756,7 @@ C
       implicit none
       integer :: src, dst, s1, s2, s3, d1, d2, d3
       integer :: p, np, srcd(np+1), dstd(np+1)
-      real*8 :: fsrc(2,s1,s2,s3), fdst(2,d1,d2,d3)
+      real(grid_p) :: fsrc(2,s1,s2,s3), fdst(2,d1,d2,d3)
       integer :: i, j, k, l, ii, jj, kk, pi, pl, pr, nsend, nrecv
       integer :: ierr
       MPI_REQUEST_TYPE :: r_recv

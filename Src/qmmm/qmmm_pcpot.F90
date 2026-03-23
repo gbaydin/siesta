@@ -61,7 +61,7 @@ contains
       !! Number of mesh points along each axis.
     real(dp)    , intent(in) :: qmcell(3,3)
       !! Unit cell vectors.
-    real(dp)    , intent(in) :: rhoatm(ntpl)
+    real(grid_p)    , intent(in) :: rhoatm(ntpl)
       !! Atomic density matrix, used to fill the potential grid.
 
     integer :: box_offset(3)

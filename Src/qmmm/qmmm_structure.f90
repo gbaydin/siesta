@@ -2,7 +2,7 @@ module QMMM_structure
   !! This module contains the data structure for MM atoms, or, more
   !! correctly, point charges, including also the forces acting over
   !! said charges.
-  use precision, only : dp
+  use precision, only : dp, grid_p
 
   implicit none
 
@@ -18,7 +18,7 @@ module QMMM_structure
       !! The forces acting over said charges.
     real(dp), pointer :: stress(:,:) => null()
       !! Components added to the MM stress.
-    real(dp), pointer :: Vpc(:) => null()
+    real(grid_p), pointer :: Vpc(:) => null()
       !! The electrostatic potential on grid generated
       !! by the MM partial charges.
   contains
@@ -191,7 +191,7 @@ contains
   subroutine add_potential( this, ntpl, nspin, V_scf )
     !! Adds the partial charges grid potential to a potential
     !! depending on both the grid and spin.
-    use precision, only : dp
+    use precision, only : dp, grid_p
 
     implicit none
     class(mm_struct_t), intent(in)    :: this
@@ -200,7 +200,7 @@ contains
       !! Total number of points in grid.
     integer           , intent(in)    :: nspin
       !! Number of spin coordinates.
-    real(dp)          , intent(inout) :: V_scf(ntpl, nspin)
+    real(grid_p)          , intent(inout) :: V_scf(ntpl, nspin)
       !! The grid potential over which the partial charges potential
       !! is added.
 

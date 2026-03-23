@@ -581,10 +581,16 @@ the needed dependencies from the BigDFT project, and tweak the finder module.
 
 #### FFTW
 
-The FFTW library is currently only used in the Util/STM/ol-stm utility.
+The FFTW library can be used in the Poisson solver in SIESTA, and is mandatory
+in the Util/STM/ol-stm utility (which will not be built if FFTW is not found
+in the system).
 
 - `SIESTA_WITH_FFTW=ON|OFF` to enable, disable support respectively.
-  Defaults to `ON` if found.
+  Defaults to `ON` if FFTW is found in the system.
+
+Note that, if SIESTA_WITH_GRID_SP is set to `ON`, the `float`
+component of FFTW must be available. Otherwise, the `double`
+component is used. The Util/STM/ol-stm utility uses the `double` component.
 
 #### FLOOK
 
