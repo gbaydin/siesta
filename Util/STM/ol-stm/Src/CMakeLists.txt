@@ -1,6 +1,9 @@
-# Check if this directory is elligible for an install
-if( NOT SIESTA_WITH_FFTW )
-  message(WARNING "${CMAKE_CURRENT_SOURCE_DIR} will not be built for lack of FFTW support")
+# Check if this directory is eligible for building
+# It will be as long as FFTW is available, even if
+# the user does not want to use FFTW for SIESTA itself (Poisson)
+#
+if( NOT SIESTA_FFTW_DOUBLE_AVAILABLE)
+  message(WARNING "${CMAKE_CURRENT_SOURCE_DIR} will not be built for lack of FFTW double support")
   return()
 endif()
 
@@ -102,13 +105,13 @@ target_link_libraries(
   ${PROJECT_NAME}.libsys
   ${PROJECT_NAME}.libunits
   ${PROJECT_NAME}.mpi_macros
-  FFTW::Double
+  $<$<BOOL:${SIESTA_FFTW_DOUBLE_AVAILABLE}>:FFTW::Double>
  )
 
 
 target_compile_definitions(${PROJECT_NAME}.ol-stm
   PUBLIC
-  $<$<BOOL:${SIESTA_WITH_FFTW}>:SIESTA__FFTW>
+  $<$<BOOL:${SIESTA_FFTW_DOUBLE_AVAILABLE}>:SIESTA__FFTW __FFTW_DOUBLE>
 )
 
 if( SIESTA_INSTALL )

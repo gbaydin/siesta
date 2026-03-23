@@ -25,10 +25,12 @@
 
       interface globalize_max
        module procedure globalize_max_dp, globalize_max_int
+       module procedure globalize_max_sp
       end interface
 
       interface globalize_min
        module procedure globalize_min_dp, globalize_min_int
+       module procedure globalize_min_sp
       end interface
 
       interface globalize_sum
@@ -419,6 +421,24 @@
 #endif
       end subroutine Globalize_max_dp
 
+      subroutine Globalize_max_sp(local,global,comm)
+      real(sp), intent(in) :: local
+      real(sp), intent(out) :: global
+      MPI_COMM_TYPE, intent(in), optional :: comm
+
+#ifdef MPI
+      MPI_COMM_TYPE :: mpi_comm
+      mpi_comm = mpi_comm_world
+      if (present(comm)) then
+         mpi_comm = comm
+      endif
+      call MPI_AllReduce(local,global,1,MPI_real,
+     $     MPI_max,MPI_Comm,MPIerror)
+#else
+      global = local
+#endif
+      end subroutine Globalize_max_sp
+
       subroutine Globalize_max_int(local,global,comm)
       integer, intent(in) :: local
       integer, intent(out) :: global
@@ -454,6 +474,24 @@
       global = local
 #endif
       end subroutine Globalize_min_dp
+
+      subroutine Globalize_min_sp(local,global,comm)
+      real(sp), intent(in) :: local
+      real(sp), intent(out) :: global
+      MPI_COMM_TYPE, intent(in), optional :: comm
+
+#ifdef MPI
+      MPI_COMM_TYPE :: mpi_comm
+      mpi_comm = mpi_comm_world
+      if (present(comm)) then
+         mpi_comm = comm
+      endif
+      call MPI_AllReduce(local,global,1,MPI_real,
+     $     MPI_min,MPI_Comm,MPIerror)
+#else
+      global = local
+#endif
+      end subroutine Globalize_min_sp
 
       subroutine Globalize_min_int(local,global,comm)
       integer, intent(in) :: local

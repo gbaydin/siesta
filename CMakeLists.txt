@@ -689,9 +689,43 @@ if( SIESTA_WITH_PEXSI )
 
 endif(SIESTA_WITH_PEXSI)
 
-# For Poisson and STM/ol-stm.
-find_package(FFTW COMPONENTS DOUBLE_LIB)
-option(SIESTA_WITH_FFTW "Build with FFTW support." ${FFTW_DOUBLE_LIB_FOUND})
+# Find both FFTW components since different targets might need
+# different precisions (if using single-precision grids in Siesta we
+# need FLOAT_LIB for Poisson, but still need DOUBLE_LIB for the
+# STM/ol-stm utility)
+
+find_package(FFTW COMPONENTS DOUBLE_LIB FLOAT_LIB)
+
+# Check availability of appropriate FFTW precision to use for main Siesta code
+if(SIESTA_WITH_GRID_SP)
+  set(SIESTA_FFTW_FOUND ${FFTW_FLOAT_LIB_FOUND})
+else()
+  set(SIESTA_FFTW_FOUND ${FFTW_DOUBLE_LIB_FOUND})
+endif()
+
+option(SIESTA_WITH_FFTW "Build with FFTW support" ${SIESTA_FFTW_FOUND})
+if(SIESTA_WITH_FFTW AND (NOT SIESTA_FFTW_FOUND))
+  message(WARNING "FFTW support requested, but FFTW has not been found")
+endif()
+
+# Set appropriate FFTW targets and symbols
+if(SIESTA_WITH_GRID_SP)
+  if(SIESTA_WITH_FFTW)
+    set(SIESTA_FFTW_TARGET FFTW::Float)
+    set(SIESTA_FFTW_PRECISION __FFTW_FLOAT)
+    message(STATUS "SIESTA will use sp FFTW support with ${SIESTA_FFTW_TARGET}")
+  endif()
+else()
+  if(SIESTA_WITH_FFTW)
+    set(SIESTA_FFTW_TARGET FFTW::Double)
+    set(SIESTA_FFTW_PRECISION __FFTW_DOUBLE)
+    message(STATUS "SIESTA will use dp FFTW support with ${SIESTA_FFTW_TARGET}")
+  endif()
+endif()
+
+
+# Check if double precision FFTW is available for utility programs
+set(SIESTA_FFTW_DOUBLE_AVAILABLE $(FFTW_DOUBLE_LIB_FOUND))
 
 
 # install the suffix mechanism

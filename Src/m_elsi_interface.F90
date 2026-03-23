@@ -30,7 +30,7 @@ module m_elsi_interface
 
 #if SIESTA__ELSI
 
-  use precision, only: dp
+  use precision, only: dp, grid_p
   use parallel, only: ionode
   use units, only:    eV
   use m_eo, only: eo, qo, scf_eigenvalues_available
@@ -126,9 +126,9 @@ module m_elsi_interface
   character(len=5) :: broad_string
   character(len=18) :: build_dm_string
 
-  real(dp), allocatable :: v_old(:,:)    ! For mu update in PEXSI solver
-  real(dp), allocatable :: delta_v(:,:)   ! For mu update in PEXSI solver
-  real(dp)  :: dv_min, dv_max             ! For mu update in PEXSI solver
+  real(grid_p), allocatable :: v_old(:,:)    ! For mu update in PEXSI solver
+  real(grid_p), allocatable :: delta_v(:,:)   ! For mu update in PEXSI solver
+  real(grid_p)  :: dv_min, dv_max             ! For mu update in PEXSI solver
   real(dp)  :: mu_min, mu_max
 
   public :: elsi_getdm
@@ -1355,11 +1355,11 @@ subroutine elsi_save_potential(n_pts, n_spin, v_scf, comm)
 
   integer,  intent(in) :: n_pts
   integer,  intent(in) :: n_spin
-  real(dp), intent(in) :: v_scf(n_pts,n_spin)
+  real(grid_p), intent(in) :: v_scf(n_pts,n_spin)
   MPI_COMM_TYPE , intent(in) :: comm  ! The Siesta communicator used for grid operations
                                 ! since this routine is called from dhscf...
 
-  real(dp) :: tmp
+  real(grid_p) :: tmp
 
   if (which_solver == PEXSI_SOLVER) then
 
