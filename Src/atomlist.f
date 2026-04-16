@@ -205,8 +205,8 @@ c Initialize atomic lists
       enddo
       
       if (IOnode)
-     $   write(6,'(/a,3(1x,i5))')
-     $   'initatomlists: Number of atoms, orbitals, and projectors: ',
+     $   write(6,'(/a,3(tr3,i0))')
+     $   'initatomlists: Number of atoms, orbitals, and projectors:',
      $     na_u, no_u, nokb_u
 
       end subroutine initatomlists
@@ -340,11 +340,11 @@ C Expand iakb and iphKB and rckb
       enddo
 
       if (IOnode .and. ncells.gt.1) then
-         write(6,'(/,a,i6,a,i6,a,i6,a,i8)')
+         write(6,'(/,a,tr3,3(i0,tr1,a,tr1),i0)')
      .    'superc: Internal auxiliary supercell:',
-     .     nsc(1), ' x', nsc(2), ' x', nsc(3), '  =', ncells
+     .     nsc(1), 'x', nsc(2), 'x', nsc(3), ' =', ncells
 
-         write(6,'(a,1x,i5,2(1x,i6))')
+         write(6,'(a,3(tr3,i0))')
      $     'superc: Number of atoms, orbitals, and projectors: ',
      $     na_s, no_s, nokb_s
            
