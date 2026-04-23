@@ -324,6 +324,7 @@ contains
 
       ! Start of SCF loop
       iscf = 0
+      SCFconverged = .false.
       do while ( iscf < nscf )
 
         ! Conditions of exit:
@@ -568,11 +569,12 @@ contains
 #endif
 
           ! ... except that we might continue for TranSiesta
-          if ( SCFconverged ) then
+          if ( SCFconverged .or. &
+             (iscf == nscf .and. .not. SCFMustConverge) ) then
              call transiesta_switch()
              ! might reset SCFconverged and iscf
           end if
-          
+
        else
           
           ! non-siesta worker
@@ -636,13 +638,7 @@ contains
        istpp = 0
        call initwf(istpp,totime)
     end if
-    
-    if ( TSmode.and.TSinit.and.(.not. SCFConverged) ) then
-       ! Signal that the DM hasn't converged, so we cannot
-       ! continue to the transiesta routines
-       call die('ABNORMAL_TERMINATION')
-    end if
-    
+
     ! Clean-up here to limit memory usage
     call mixers_scf_history_init( )
     
@@ -820,7 +816,6 @@ contains
       use class_Fstack_dData1D
       use densematrix, only: resetDenseMatrix
 
-      use siesta_options,        only: fire_mix, broyden_maxit
       use siesta_options,        only: dDtol, dHtol
 
       use sparse_matrices, only : DM_2D, EDM_2D
@@ -896,7 +891,7 @@ contains
           call mixers_history_init(scf_mixs)
         end if
       end if
-      
+
       ! Transfer scf_mixing to the transiesta mixing routine
       scf_mix => ts_scf_mixs(1)
 #ifdef SIESTA__FLOOK
@@ -918,7 +913,7 @@ contains
         if ( IONode ) &
             write(*,'(/,2a)') 'transiesta: ', &
             'Initializing bulk DM in electrodes.'
-        
+
         na_a = 0
         do iEl = 1 , na_u
           if ( a_isBuffer(iEl) ) then
@@ -942,28 +937,28 @@ contains
             allowed_a(na_a) = iEl
           end if
         end do
-        
+
         do iEl = 1 , N_Elec
           if ( Elecs(iEl)%DM_init == 0 ) cycle
-          
+
           if ( IONode ) then
             write(*,'(/,3a)') 'transiesta: ', &
                 'Reading in electrode DM for ',trim(Elecs(iEl)%Name)
           end if
-          
+
           ! Copy over the DM in the lead
           ! Notice that the EDM matrix that is copied over
           ! will be equivalent at Ef == 0
           call Elecs(iEl)%copy_DM(na_u,xa,lasto,nsc,isc_off, &
               ucell, DM_2D, EDM_2D, na_a, allowed_a)
-           
+
         end do
-        
+
         ! Clean-up
         deallocate(allowed_a)
-        
+
         if ( IONode ) write(*,*) ! new-line
-        
+
       end if
 
     end subroutine transiesta_switch

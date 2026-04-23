@@ -946,8 +946,8 @@ contains
     real(dp), intent(in) :: cell(3,3)
     integer, intent(in) :: na_u
     real(dp), intent(in) :: xa(:,:)
-    
-    real(dp) :: p(3), contrib, work(12)
+
+    real(dp) :: p(3), contrib, xa_min(3), box_cell(3,3), work(12)
     integer :: i, j, ia, na, ipiv(3)
 
     ! First figure out the minimum bond-length
@@ -978,42 +978,35 @@ contains
         ! aligned along any others.
         this%pvt(i) = IDX_SPC_PROJ(cell,this%cell(:,i), mag=.true.)
       end if
-       
-    end do
-    
-    ! *** Calculate the electrode box for N-electrodes
-    ! We do this by:
-    !  1. find the average Cartesian coordinate.
-    !  2. subtract half the unit-cell vector of the
-    !     electrode.
-    !  3. Create the box from the electrode unit-cell
-    do i = 1 , 3
 
-      ! Calculate the Cartesian ith contribution
-      contrib = sum(this%cell(i,:) * this%Bloch%B) * 0.5_dp
-
-      ! Calculate average position
-      ! and find the lower left corner of the electrode
-      p(i) = sum(xa(i,ia:ia+na-1)) / na
-
-      ! transfer to the corner of the Hartree box
-      this%box%c(i) = p(i) - contrib
+      ! *** Calculate the electrode box for N-electrodes
+      ! We do this by:
+      !  1. Create the initial box from the electrode unit-cell
+      !  2. Extend the box such that it has dINF_layer more space
+      !     half that per side.
+      !     This will be a bit crude on the non-T-direction.
 
       ! The box is the same as the electrode cell multiplied
       ! by the Bloch-expansion
       this%box%v(:,i) = this%cell(:,i) * this%Bloch%B(i)
 
-    end do
-    
-    ! If we do not use all the atoms we need to reduce
-    ! the cell vector in the semi-infinite direction
-    if ( this%na_u /= this%na_used ) then
-      contrib = real(this%na_used,dp) / real(this%na_u,dp)
-      i = this%t_dir
-      ! Scale vector
-      this%box%v(:,i) = this%box%v(:,i) * contrib
-    end if
+      ! If we do not use all the atoms we need to reduce
+      ! the cell vector in the semi-infinite direction
+      if ( this%na_u /= this%na_used .and. i == this%t_dir ) then
+        contrib = real(this%na_used,dp) / real(this%na_u,dp)
+        ! Scale vector
+        this%box%v(:,i) = this%box%v(:,i) * contrib
+      end if
 
+      ! Add dINF_layer / 2 on both sides.
+      p(:) = this%cell(:,i) / VNORM(this%cell(:,i))
+      this%box%v(:,i) = this%box%v(:,i) + p(:) * this%dINF_layer
+
+    end do
+
+    ! Store the resulting cell so we can use it again
+    box_cell(:, :) = this%box%v(:, :)
+    ! Invert the box to get the fractional coordinates.
     call dgetrf(3,3,this%box%v,3,ipiv,i)
     if ( i /= 0 ) then
       call die('Electrode inversion of cell vectors failed')
@@ -1022,6 +1015,33 @@ contains
     if ( i /= 0 ) then
       call die('Electrode inversion of cell vectors failed')
     end if
+
+    !  1. Find the offset in the electrode unit-cell, from origo to the
+    !     closest atom along each lattice vector.
+    !     We do this by doing a fraction comparison and taking the minimum
+    !     value.
+    !  2. Back-convert it to a proper-coordinate.
+    !  3. Move the coordinate dINF_layer/2 back along each lattice vector.
+    !     (recall we made the Hartree box dINF_layer bigger along each lattice
+    !      vector)!
+    xa_min(:) = huge(1._dp)
+    do j = ia, ia + na - 1
+      p(:) = matmul(this%box%v, xa(:, j))
+      do i = 1 , 3
+         xa_min(i) = min(xa_min(i), p(i))
+      end do
+    end do
+
+    ! back-convert it to a proper coordinate
+    xa_min(:) = matmul(box_cell, xa_min)
+
+    ! Move back dINF_layer / 2 along each lattice vector
+    do i = 1 , 3
+      p(:) = box_cell(:, i) / VNORM(box_cell(:, i))
+      xa_min(:) = xa_min(:) - p(:) * this%dINF_layer / 2
+   end do
+   ! Store this as the origo of the coordinate
+   this%box%c(:) = xa_min(:)
 
   end subroutine init_in_cell
 
@@ -2487,11 +2507,18 @@ contains
     if ( present(box) ) then
     if ( box ) then
       write(*,f11) '  Hartree potential box:'
-      cell = this%cell
-      if ( this%na_used /= this%na_u ) then
-        contrib = real(this%na_used,dp) / real(this%na_u,dp)
-        cell(:,this%t_dir) = cell(:,this%t_dir) * contrib
-      end if
+      block
+         integer :: ipiv(3), ierr
+         real(dp) :: work(12)
+         cell(:,:) = this%box%v
+         ! Invert the box to get the fractional coordinates.
+         ! We already know it works, so we keep it
+         call dgetrf(3,3,cell,3,ipiv,ierr)
+         call dgetri(3,cell,3,ipiv,work,12,ierr)
+         if ( ierr /= 0 ) then
+           call die('Electrode inversion of cell vectors failed')
+         end if
+      end block
       write(*,f3)  '    box origo',this%box%c / Ang, 'Ang'
       write(*,f3)  '    box v1', cell(:,1) / Ang, 'Ang'
       write(*,f3)  '    box v2', cell(:,2) / Ang, 'Ang'
