@@ -6,7 +6,7 @@ module flook_siesta
   use units
   use siesta_options
   use siesta_geom
-  use parallel, only : IONode, Node, Nodes
+  use parallel, only : IONode, Node, Nodes, SIESTA_comm
 
   use sys, only: bye, die
 
@@ -201,6 +201,15 @@ siesta_comm = function(...) end'
     ! dependen on where in the routine it is called
     call lua_register(LUA,'_internal_print_allowed', slua_siesta_print_objects)
     call lua_run(LUA, code = 'siesta.print_allowed = _internal_print_allowed' )
+
+#if defined(MPI_INTERFACE_F08)
+    ! the comm is a type(MPI_Comm), pass the integer member
+    write(fortran_msg,"(a,i0)") "siesta.COMM = ", SIESTA_comm%mpi_val
+#else
+    ! the comm is integer
+    write(fortran_msg,"(a,i0)") "siesta.COMM = ", SIESTA_comm
+#endif
+    call lua_run(LUA, code = fortran_msg )
 
     write(fortran_msg,'(a,i0)') 'siesta.Node = ',Node
     call lua_run(LUA, code = fortran_msg )
