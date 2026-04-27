@@ -202,19 +202,34 @@ siesta_comm = function(...) end'
     call lua_register(LUA,'_internal_print_allowed', slua_siesta_print_objects)
     call lua_run(LUA, code = 'siesta.print_allowed = _internal_print_allowed' )
 
-#if defined(MPI_INTERFACE_F08)
-    ! the comm is a type(MPI_Comm), pass the integer member
-    write(fortran_msg,"(a,i0)") "siesta.COMM = ", SIESTA_comm%mpi_val
-#else
-    ! the comm is integer
-    write(fortran_msg,"(a,i0)") "siesta.COMM = ", SIESTA_comm
-#endif
-    call lua_run(LUA, code = fortran_msg )
+    ! create new global table for Communicators
+    write(fortran_msg,"(a)") "Communicators={}"; call lua_run(LUA, code=fortran_msg)
 
-    write(fortran_msg,'(a,i0)') 'siesta.Node = ',Node
-    call lua_run(LUA, code = fortran_msg )
-    write(fortran_msg,'(a,i0)') 'siesta.Nodes = ',Nodes
-    call lua_run(LUA, code = fortran_msg )
+    ! pass the SIESTA_comm
+    siesta_comm_: block
+      type(dictionary_t) :: comm_dict
+      character(len=*), parameter :: comm_name="Comm"
+      ! create dict for Comm values
+#if defined(MPI_INTERFACE_F08)
+      ! the comm is a type(MPI_Comm), pass the integer member
+      comm_dict = comm_dict// (comm_name//".comm" .kv. SIESTA_comm%mpi_val)
+#else
+      ! the comm is integer
+      comm_dict = comm_dict// (comm_name//".comm" .kv. SIESTA_comm)
+#endif
+      comm_dict = comm_dict// (comm_name//".rank" .kv. Node)
+      comm_dict = comm_dict// (comm_name//".size" .kv. Nodes)
+      comm_dict = comm_dict// (comm_name//".Node" .kv. Node)
+      comm_dict = comm_dict// (comm_name//".Nodes" .kv. Nodes)
+      ! open the Communicators table
+      tbl = lua_table(LUA, 'Communicators')
+      ! put the comm_dict as single entry to the Communicators table
+      call slua_put_dict(tbl, comm_dict, comm_dict )
+      call lua_close_tree(tbl)
+      call delete(comm_dict)
+    end block siesta_comm_
+
+
     if ( IONode ) then
        call lua_run(LUA, code = 'siesta.IONode = true' )
     else
