@@ -208,7 +208,7 @@ siesta_comm = function(...) end'
     ! pass the SIESTA_comm
     siesta_comm_: block
       type(dictionary_t) :: comm_dict
-      character(len=*), parameter :: comm_name="Comm"
+      character(len=*), parameter :: comm_name="Siesta"
       ! create dict for Comm values
 #if defined(MPI_INTERFACE_F08)
       ! the comm is a type(MPI_Comm), pass the integer member
