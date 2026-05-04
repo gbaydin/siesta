@@ -166,6 +166,7 @@ contains
     use mpi_siesta, only : MPI_DOUBLE_PRECISION, MPI_IN_PLACE
     use mpi_siesta, only : MPI_Gatherv, MPI_Bcast
     use mpi_siesta, only : MPI_Comm_split, MPI_UNDEFINED
+    use mpi_siesta, only : MPI_COMM_TYPE_SHARED, MPI_INFO_NULL
     USE_MPI_ONLY_COMM
 #endif
     implicit none
@@ -180,10 +181,12 @@ contains
     integer,  pointer :: COUN2(:) => null(), DISP2(:) => null()
     real(dp), pointer :: G_F(:,:) => null()
     integer,  pointer :: G_ILM(:) => null(), G_INVP(:) => null()
-    integer           :: ncount
-    logical           :: local_comm, global_comm
-    MPI_COMM_TYPE     :: GATHER_COMM
+    integer           :: ncount, INTRA_NODE
+    logical           :: local_gatherv, global_gatherv, is_inter_node
+    MPI_COMM_TYPE     :: GATHER_COMM, INTRA_NODE_COMM, INTER_NODE_COMM
 #endif
+    external :: timer
+    call timer( 'gatherv_SPHA', 1 )
 
 #ifdef MPI
     ! reduce IND array in place
@@ -223,45 +226,48 @@ contains
         COUN2(I) = DISP2(I+1) - DISP2(I)
       enddo
       nf = DISP2(NODES)
-      ! Number of processes with data
-      ncount = COUNT( COUN2 /= 0.0 )
 
       ! Choose if we want to perform the "MPI_AllGatherv" using all processes
       ! or create a local communicator between the processes with data. We
       ! should consider 3 factors: time to create the communicator, size of 
       ! the data to transfer and the proportion between communicator sizes.
       ! For simplicity, we only check the communicator sizes: ncount < 50% Nodes
+      ncount = COUNT( COUN2 /= 0.0 ) ! Number of processes with data
       if ( ncount<= NODES/2 ) then
-        global_comm = .false.
         ! We are assuming that the data is in the firsts ncount processes
-        ! Abort otherwise
-        local_comm = COUN2(NODE)>0
-        if (local_comm) then
-          if (node>=ncount) call MPI_Abort( MPI_Comm_World, 1, MPIERR )
-          call MPI_Comm_split( MPI_COMM_WORLD, 1, NODE, gather_comm, MPIERR )
-        else
-          if (COUN2(NODE)/=0) call MPI_Abort( MPI_Comm_World, 1, MPIERR )
-          call MPI_Comm_split( MPI_COMM_WORLD, MPI_UNDEFINED, NODE, gather_comm, MPIERR )
-        endif
+        global_gatherv = .false.
+        local_gatherv = COUN2(NODE)>0
+        call MPI_Comm_split( MPI_COMM_WORLD, merge(0,MPI_UNDEFINED,local_gatherv), &
+                             NODE, GATHER_COMM, MPIERR )
       else
-        global_comm = .true.
+        global_gatherv = .true.
+        local_gatherv = .false.
       endif
-
+      ! Create an intra node communicator for those processes in the same node
+      ! and one inter node communicator using the first process of each node
+      call MPI_Comm_split_type( MPI_COMM_WORLD, MPI_COMM_TYPE_SHARED, &
+                               NODE, MPI_INFO_NULL, INTRA_NODE_COMM, MPIERR )
+      call MPI_Comm_rank( INTRA_NODE_COMM, INTRA_NODE, MPIERR)
+      is_inter_node = INTRA_NODE==0
+      call MPI_Comm_split( MPI_COMM_WORLD, merge(0,MPI_UNDEFINED,is_inter_node), &
+                           NODE, INTER_NODE_COMM, MPIERR )
       ! Allocate arrays and reduce INVP
       nullify(G_INVP)
       call RE_ALLOC(G_INVP, 1, nf, 'INVP', MYNAME)
 
 !      call MPI_Allgatherv(this%INVP, COUN2(NODE), MPI_INTEGER, &
 !        G_INVP, COUN2, DISP2, MPI_INTEGER, MPI_COMM_WORLD, MPIERR)
-      if (global_comm) then
+      if (global_gatherv) then
         call MPI_Gatherv(this%INVP, COUN2(NODE), MPI_INTEGER, &
           G_INVP, COUN2, DISP2, MPI_INTEGER, 0, MPI_COMM_WORLD, MPIERR)
-      else if (local_comm) then
+      else if (local_gatherv) then
         call MPI_Gatherv(this%INVP, COUN2(NODE), MPI_INTEGER, &
         G_INVP, COUN2, DISP2, MPI_INTEGER, 0, GATHER_COMM, MPIERR)
       endif
+      if (is_inter_node) call MPI_Bcast( G_INVP, DISP2(NODES), MPI_INTEGER, &
+                                         0, INTER_NODE_COMM, MPIERR)
       call MPI_Bcast( G_INVP, DISP2(NODES), MPI_INTEGER, &
-        0, MPI_COMM_WORLD, MPIERR)
+                      0, INTRA_NODE_COMM, MPIERR)
 
       call DE_ALLOC(this%INVP, 'INVP', MYNAME)
       this%INVP => G_INVP
@@ -272,15 +278,17 @@ contains
 
 !      call MPI_Allgatherv(this%ILM, COUN2(NODE), MPI_INTEGER, &
 !        G_ILM, COUN2, DISP2, MPI_INTEGER, MPI_COMM_WORLD, MPIERR)
-      if (global_comm) then
+      if (global_gatherv) then
         call MPI_Gatherv(this%ILM, COUN2(NODE), MPI_INTEGER, &
           G_ILM, COUN2, DISP2, MPI_INTEGER, 0, MPI_COMM_WORLD, MPIERR)
-      else if (local_comm) then
+      else if (local_gatherv) then
         call MPI_Gatherv(this%ILM, COUN2(NODE), MPI_INTEGER, &
         G_ILM, COUN2, DISP2, MPI_INTEGER, 0, GATHER_COMM, MPIERR)
       endif
+      if (is_inter_node) call MPI_Bcast( G_ILM, DISP2(NODES), MPI_INTEGER, &
+                                         0, INTER_NODE_COMM, MPIERR)
       call MPI_Bcast( G_ILM, DISP2(NODES), MPI_INTEGER, &
-        0, MPI_COMM_WORLD, MPIERR)
+                      0, INTRA_NODE_COMM, MPIERR)
 
       call DE_ALLOC(this%ILM, 'ILM', MYNAME)
       this%ILM => G_ILM
@@ -294,21 +302,26 @@ contains
 !      call MPI_Allgatherv(this%F, COUN2(NODE), &
 !        MPI_DOUBLE_PRECISION, G_F, COUN2, DISP2, &
 !        MPI_DOUBLE_PRECISION, MPI_COMM_WORLD, MPIERR)
-      if (global_comm) then
+      if (global_gatherv) then
         call MPI_Gatherv(this%F, COUN2(NODE), &
           MPI_DOUBLE_PRECISION, G_F, COUN2, DISP2, &
           MPI_DOUBLE_PRECISION, 0, MPI_COMM_WORLD, MPIERR )
-      else if (local_comm) then
+      else if (local_gatherv) then
         call MPI_Gatherv(this%F, COUN2(NODE), &
         MPI_DOUBLE_PRECISION, G_F, COUN2, DISP2, &
         MPI_DOUBLE_PRECISION, 0, GATHER_COMM, MPIERR )
       endif
+      if (is_inter_node) call MPI_Bcast( G_F, DISP2(NODES), MPI_DOUBLE_PRECISION, &
+                                         0, INTER_NODE_COMM, MPIERR)
       call MPI_Bcast( G_F, DISP2(NODES), MPI_DOUBLE_PRECISION, &
-        0, MPI_COMM_WORLD, MPIERR)
+                      0, INTRA_NODE_COMM, MPIERR)
 
       call DE_ALLOC(this%F, 'F', MYNAME)
       this%F => G_F
-      if (local_comm) call MPI_Comm_free(gather_comm, MPIERR)
+
+      if (is_inter_node) call MPI_Comm_free(INTER_NODE_COMM, MPIERR)
+      call MPI_Comm_free(INTRA_NODE_COMM, MPIERR)
+      if (local_gatherv) call MPI_Comm_free(gather_comm, MPIERR)
 
       ! Dealloc temporal arrays
       call DE_ALLOC(COUN2, 'COUN2,', MYNAME)
@@ -318,6 +331,7 @@ contains
 
     endif
 #endif
+    call timer( 'gatherv_SPHA', 2 )
   end subroutine REDUCE_SPHA
 
   function GET_DIM(this, n) result(d)
