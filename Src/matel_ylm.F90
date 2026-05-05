@@ -232,7 +232,7 @@ contains
       ! should consider 3 factors: time to create the communicator, size of 
       ! the data to transfer and the proportion between communicator sizes.
       ! For simplicity, we only check the communicator sizes: ncount < 50% Nodes
-      ncount = COUNT( COUN2 /= 0.0 ) ! Number of processes with data
+      ncount = COUNT( COUN2 /= 0 ) ! Number of processes with data
       if ( ncount<= NODES/2 ) then
         ! We are assuming that the data is in the firsts ncount processes
         global_gatherv = .false.
