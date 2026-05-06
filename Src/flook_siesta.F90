@@ -57,7 +57,7 @@ contains
     type(luaTbl) :: tbl
     logical, intent(in) :: md_lua
 
-    character(len=30) :: fortran_msg
+    character(len=64) :: fortran_msg
 
     character(*), parameter :: fortran_static_lua = '&
 siesta = { &
@@ -227,6 +227,11 @@ siesta_comm = function(...) end'
       call slua_put_dict(tbl, comm_dict, comm_dict )
       call lua_close_tree(tbl)
       call delete(comm_dict)
+      ! for backward compatibility keep 'siesta.Node' and 'siesta.Nodes'
+      write(fortran_msg,"(a)") "siesta.Node = Communicators."//comm_name//".rank"
+      call lua_run(LUA, code=fortran_msg)
+      write(fortran_msg,"(a)") "siesta.Nodes = Communicators."//comm_name//".size"
+      call lua_run(LUA, code=fortran_msg)
     end block siesta_comm_
 
 
