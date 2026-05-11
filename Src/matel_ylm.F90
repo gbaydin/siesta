@@ -25,8 +25,6 @@
       
 !> Initial implementation: Rogeli Grima (BSC)
 !> Clarifications and some enhancements: Alberto Garcia (ICMAB)
-#include "mpi_macros.f"
-
 module matel_ylm_m
 
   use matel_params_m, only: NQ, RMAX
@@ -162,12 +160,11 @@ contains
     ! At exit, it can be used to index the harmonics of every orbital
     
 #ifdef MPI
+    use m_matel_registry, only : is_inter_node
+    use m_matel_registry, only : INTRA_NODE_COMM, INTER_NODE_COMM
     use mpi_siesta, only : MPI_INTEGER, MPI_COMM_WORLD, MPI_Allgatherv
     use mpi_siesta, only : MPI_DOUBLE_PRECISION, MPI_IN_PLACE
     use mpi_siesta, only : MPI_Gatherv, MPI_Bcast
-    use mpi_siesta, only : MPI_Comm_split, MPI_UNDEFINED
-    use mpi_siesta, only : MPI_COMM_TYPE_SHARED, MPI_INFO_NULL
-    USE_MPI_ONLY_COMM
 #endif
     implicit none
 
@@ -181,9 +178,6 @@ contains
     integer,  pointer :: COUN2(:) => null(), DISP2(:) => null()
     real(dp), pointer :: G_F(:,:) => null()
     integer,  pointer :: G_ILM(:) => null(), G_INVP(:) => null()
-    integer           :: INTRA_NODE
-    logical           :: is_inter_node
-    MPI_COMM_TYPE     :: INTRA_NODE_COMM, INTER_NODE_COMM
 #endif
     external :: timer
     call timer( 'gatherv_SPHA', 1 )
@@ -227,14 +221,6 @@ contains
       enddo
       nf = DISP2(NODES)
 
-      ! Create an intra node communicator for those processes in the same node
-      ! and one inter node communicator using the first process of each node
-      call MPI_Comm_split_type( MPI_COMM_WORLD, MPI_COMM_TYPE_SHARED, &
-                               NODE, MPI_INFO_NULL, INTRA_NODE_COMM, MPIERR )
-      call MPI_Comm_rank( INTRA_NODE_COMM, INTRA_NODE, MPIERR)
-      is_inter_node = INTRA_NODE==0
-      call MPI_Comm_split( MPI_COMM_WORLD, merge(0,MPI_UNDEFINED,is_inter_node), &
-                           NODE, INTER_NODE_COMM, MPIERR )
       ! Allocate arrays and reduce INVP
       nullify(G_INVP)
       call RE_ALLOC(G_INVP, 1, nf, 'INVP', MYNAME)
@@ -287,15 +273,11 @@ contains
       call DE_ALLOC(this%F, 'F', MYNAME)
       this%F => G_F
 
-      if (is_inter_node) call MPI_Comm_free(INTER_NODE_COMM, MPIERR)
-      call MPI_Comm_free(INTRA_NODE_COMM, MPIERR)
-
       ! Dealloc temporal arrays
       call DE_ALLOC(COUN2, 'COUN2,', MYNAME)
       call DE_ALLOC(DISP2, 'DISP2,', MYNAME)
       call DE_ALLOC(COUN1, 'COUN1,', MYNAME)
       call DE_ALLOC(DISP1, 'DISP1,', MYNAME)
-
     endif
 #endif
     call timer( 'gatherv_SPHA', 2 )
