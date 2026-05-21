@@ -25,7 +25,6 @@
       
 !> Initial implementation: Rogeli Grima (BSC)
 !> Clarifications and some enhancements: Alberto Garcia (ICMAB)
-
 module matel_ylm_m
 
   use matel_params_m, only: NQ, RMAX
@@ -151,7 +150,7 @@ contains
 
     ! Replicate data to all processors
     call REDUCE_SPHA(this)
-    
+
   end subroutine COMPUTE_SPHA
 
   subroutine REDUCE_SPHA(this)
@@ -161,9 +160,12 @@ contains
     ! At exit, it can be used to index the harmonics of every orbital
     
 #ifdef MPI
+    use m_matel_registry, only : is_inter_node
+    use m_matel_registry, only : INTRA_NODE_COMM, INTER_NODE_COMM
     use mpi_siesta, only : MPI_INTEGER, MPI_COMM_WORLD, MPI_Allgatherv
     use mpi_siesta, only : MPI_DOUBLE_PRECISION, MPI_IN_PLACE
-#endif      
+    use mpi_siesta, only : MPI_Gatherv, MPI_Bcast
+#endif
     implicit none
 
     class(SPHER_HARM_t) :: this
@@ -172,25 +174,27 @@ contains
     integer           :: i, ig, first, last, nf, prev
 #ifdef MPI
     integer           :: MPIERR
-    integer,  pointer :: count(:) => null(), displ(:) => null()
-    integer,  pointer :: coun2(:) => null(), disp2(:) => null()
+    integer,  pointer :: COUN1(:) => null(), DISP1(:) => null()
+    integer,  pointer :: COUN2(:) => null(), DISP2(:) => null()
     real(dp), pointer :: G_F(:,:) => null()
     integer,  pointer :: G_ILM(:) => null(), G_INVP(:) => null()
 #endif
+    external :: timer
+    call timer( 'gatherv_SPHA', 1 )
 
 #ifdef MPI
     ! reduce IND array in place
     if (NODES > 1) then
-      nullify(count,displ)
-      call RE_ALLOC(COUNT, 0, NODES-1, 'COUNT,', MYNAME)
-      call RE_ALLOC(DISPL, 0, NODES, 'DISPL,', MYNAME)
-      DISPL(0) = 0
+      nullify(COUN1,DISP1)
+      call RE_ALLOC(COUN1, 0, NODES-1, 'COUN1,', MYNAME)
+      call RE_ALLOC(DISP1, 0, NODES, 'DISP1,', MYNAME)
+      DISP1(0) = 0
       do I = 0, NODES-1
-        COUNT(I) = GET_LOOP_LIMITS(this%n, I, first, last)
-        DISPL(I+1) = DISPL(I) + COUNT(I)
+        COUN1(I) = GET_LOOP_LIMITS(this%n, I, first, last)
+        DISP1(I+1) = DISP1(I) + COUN1(I)
       enddo
-      call MPI_Allgatherv(MPI_IN_PLACE, COUNT(NODE), MPI_INTEGER, &
-        this%IND, COUNT, DISPL, MPI_INTEGER, MPI_COMM_WORLD, MPIERR)
+      call MPI_Allgatherv(MPI_IN_PLACE, COUN1(NODE), MPI_INTEGER, &
+        this%IND, COUN1, DISP1, MPI_INTEGER, MPI_COMM_WORLD, MPIERR)
     endif
 #endif
 
@@ -212,7 +216,7 @@ contains
       DISP2(0) = 0
       nf = 0
       do I = 0, NODES-1
-        DISP2(I+1) = this%IND(DISPL(I+1)+1)-1
+        DISP2(I+1) = this%IND(DISP1(I+1)+1)-1
         COUN2(I) = DISP2(I+1) - DISP2(I)
       enddo
       nf = DISP2(NODES)
@@ -220,16 +224,32 @@ contains
       ! Allocate arrays and reduce INVP
       nullify(G_INVP)
       call RE_ALLOC(G_INVP, 1, nf, 'INVP', MYNAME)
-      call MPI_Allgatherv(this%INVP, COUN2(NODE), MPI_INTEGER, &
-        G_INVP, COUN2, DISP2, MPI_INTEGER, MPI_COMM_WORLD, MPIERR)
+
+!      call MPI_Allgatherv(this%INVP, COUN2(NODE), MPI_INTEGER, &
+!        G_INVP, COUN2, DISP2, MPI_INTEGER, MPI_COMM_WORLD, MPIERR)
+      call MPI_Gatherv(this%INVP, COUN2(NODE), MPI_INTEGER, &
+        G_INVP, COUN2, DISP2, MPI_INTEGER, 0, MPI_COMM_WORLD, MPIERR)
+      if (is_inter_node) call MPI_Bcast( G_INVP, DISP2(NODES), MPI_INTEGER, &
+                                         0, INTER_NODE_COMM, MPIERR)
+      call MPI_Bcast( G_INVP, DISP2(NODES), MPI_INTEGER, &
+                      0, INTRA_NODE_COMM, MPIERR)
+
       call DE_ALLOC(this%INVP, 'INVP', MYNAME)
       this%INVP => G_INVP
 
       ! Allocate arrays and reduce ILM
       nullify(G_ILM)
       call RE_ALLOC(G_ILM, 1, nf, 'ILM', MYNAME)
-      call MPI_Allgatherv(this%ILM, COUN2(NODE), MPI_INTEGER, &
-        G_ILM, COUN2, DISP2, MPI_INTEGER, MPI_COMM_WORLD, MPIERR)
+
+!      call MPI_Allgatherv(this%ILM, COUN2(NODE), MPI_INTEGER, &
+!        G_ILM, COUN2, DISP2, MPI_INTEGER, MPI_COMM_WORLD, MPIERR)
+      call MPI_Gatherv(this%ILM, COUN2(NODE), MPI_INTEGER, &
+        G_ILM, COUN2, DISP2, MPI_INTEGER, 0, MPI_COMM_WORLD, MPIERR)
+      if (is_inter_node) call MPI_Bcast( G_ILM, DISP2(NODES), MPI_INTEGER, &
+                                         0, INTER_NODE_COMM, MPIERR)
+      call MPI_Bcast( G_ILM, DISP2(NODES), MPI_INTEGER, &
+                      0, INTRA_NODE_COMM, MPIERR)
+
       call DE_ALLOC(this%ILM, 'ILM', MYNAME)
       this%ILM => G_ILM
 
@@ -238,19 +258,29 @@ contains
       DISP2 = DISP2*(NQ+1)
       nullify(G_F)
       call RE_ALLOC(G_F, 0, NQ, 1, nf, 'F', MYNAME)
-      call MPI_Allgatherv(this%F, COUN2(NODE), &
+
+!      call MPI_Allgatherv(this%F, COUN2(NODE), &
+!        MPI_DOUBLE_PRECISION, G_F, COUN2, DISP2, &
+!        MPI_DOUBLE_PRECISION, MPI_COMM_WORLD, MPIERR)
+      call MPI_Gatherv(this%F, COUN2(NODE), &
         MPI_DOUBLE_PRECISION, G_F, COUN2, DISP2, &
-        MPI_DOUBLE_PRECISION, MPI_COMM_WORLD, MPIERR)
+        MPI_DOUBLE_PRECISION, 0, MPI_COMM_WORLD, MPIERR )
+      if (is_inter_node) call MPI_Bcast( G_F, DISP2(NODES), MPI_DOUBLE_PRECISION, &
+                                         0, INTER_NODE_COMM, MPIERR)
+      call MPI_Bcast( G_F, DISP2(NODES), MPI_DOUBLE_PRECISION, &
+                      0, INTRA_NODE_COMM, MPIERR)
+
       call DE_ALLOC(this%F, 'F', MYNAME)
       this%F => G_F
 
       ! Dealloc temporal arrays
       call DE_ALLOC(COUN2, 'COUN2,', MYNAME)
       call DE_ALLOC(DISP2, 'DISP2,', MYNAME)
-      call DE_ALLOC(COUNT, 'COUNT,', MYNAME)
-      call DE_ALLOC(DISPL, 'DISPL,', MYNAME)
+      call DE_ALLOC(COUN1, 'COUN1,', MYNAME)
+      call DE_ALLOC(DISP1, 'DISP1,', MYNAME)
     endif
 #endif
+    call timer( 'gatherv_SPHA', 2 )
   end subroutine REDUCE_SPHA
 
   function GET_DIM(this, n) result(d)

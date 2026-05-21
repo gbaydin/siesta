@@ -30,7 +30,9 @@ module matel_m
   use m_radfft, only : reset_radfft
   use m_matel_registry, only : EVALUATE, &
                               EVALUATE_X, EVALUATE_Y, EVALUATE_Z
-
+#ifdef MPI
+  use m_matel_registry, only : init_matel_comms, cleanup_matel_comms
+#endif
   private
 
   !> Initialize main tables: S, T, TA
@@ -137,11 +139,11 @@ contains
   !> Initialize the main MATEL tables S, T, TA
   subroutine init_matel_main_tables()
     use atm_types, only : nspecies, species
-
     implicit none
     ! Local Variables
     integer :: is, top, top_vna
-
+    external :: timer
+    call timer( 'init_mat', 1 )
     if (main_tables_initialized) return
 
     ! Set allocation defaults
@@ -163,6 +165,10 @@ contains
       endif
     enddo
 
+#ifdef MPI
+    call init_matel_comms( )
+#endif
+
     ! Find the spherical harmonic decomposition and
     ! Fourier transform of all the registry objects
     ! except the wannier trial functions
@@ -182,11 +188,15 @@ contains
     call tab_TA%init(MODE_T, ylmk_val_all, top+1, top_vna, &
                     ylmk_val_all, top+1, top_vna)
 
+#ifdef MPI
+    call cleanup_matel_comms( )
+#endif
+
     main_tables_initialized = .true.
     
     ! Restore allocation defaults
     call alloc_default(restore=oldefs)
-    
+    call timer( 'init_mat', 2 )
   end subroutine init_matel_main_tables
 
   subroutine init_matel_orb_XYZ_orb()
@@ -198,6 +208,10 @@ contains
     call alloc_default(old=oldefs, copy=.true., shrink=.false.)
 
     call reset_radfft()
+
+#ifdef MPI
+    call init_matel_comms( )
+#endif
 
     ! Find the spherical harmonic decomposition and
     ! Fourier transform of {x,y,z}*\phi, where \phi is a PAO
@@ -215,6 +229,10 @@ contains
     call tab_Z%init(MODE_XYZ, ylmk_val_all, 1, num_orb, &
                    ylmk_z_orbs, 1, num_orb)
     
+#ifdef MPI
+    call cleanup_matel_comms( )
+#endif
+
     orb_XYZ_orb_initialized = .true.
 
     ! Restore allocation defaults
@@ -230,6 +248,10 @@ contains
     call alloc_default(old=oldefs, copy=.true., shrink=.false.)
 
     call reset_radfft()
+
+#ifdef MPI
+    call init_matel_comms( )
+#endif
 
     ! Overlap table from PAOs to KBs.
     call tab_S_opt%init(MODE_S, ylmk_val_all, 1, num_orb, &
@@ -257,6 +279,10 @@ contains
     call tab_Z_opt%init(MODE_XYZ, ylmk_val_all, 1, num_orb, &
                        ylmk_z_kbs, 1, num_kb)
        
+#ifdef MPI
+    call cleanup_matel_comms( )
+#endif
+
     optical_P_initialized = .true.
 
     ! Restore allocation defaults
@@ -301,6 +327,10 @@ contains
     call alloc_default(old=oldefs, copy=.true., shrink=.false.)
     call reset_radfft()
 
+#ifdef MPI
+    call init_matel_comms( )
+#endif
+
     ! This table refers to overlaps between orbitals and
     ! Wannier trial functions, which are registered in the
     ! pool after every other function
@@ -313,6 +343,10 @@ contains
     call tab_S_wann%init(MODE_S, ylmk_val_all, 1, num_orb, &
                      ylmk_val_wannier_projs, &
                      1, total_num_wannier_projs)
+
+#ifdef MPI
+    call cleanup_matel_comms( )
+#endif
 
     ! This is not really used to avoid re-computation, since
     ! we *do* recreate the table each time (see above)

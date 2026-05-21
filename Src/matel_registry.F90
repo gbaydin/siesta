@@ -5,6 +5,8 @@
 !  or http://www.gnu.org/copyleft/gpl.txt .
 ! See Docs/Contributors.txt for a list of contributors.
 ! ---
+#include "mpi_macros.f"
+
 module m_matel_registry
   !
   ! This module provides a general interface to the
@@ -31,7 +33,9 @@ module m_matel_registry
 
   use radial, only: rad_func
   use trialorbitalclass, only: trialorbital
-
+#ifdef MPI
+  USE_MPI_ONLY_COMM
+#endif
   implicit none
 
   private
@@ -79,6 +83,13 @@ module m_matel_registry
   integer, private   :: nmax_funcs = 0  ! current maximum size of the pool
   integer, private   :: nfuncs = 0      ! number of functions in pool
 
+  ! Intra and inter node communicator
+#ifdef MPI
+    logical, public :: is_inter_node   ! Is the master process of the current node?
+    MPI_COMM_TYPE, public :: INTRA_NODE_COMM ! Intra node communicator
+    MPI_COMM_TYPE, public :: INTER_NODE_COMM ! Inter node communicator or 
+#endif
+
   public :: register_in_rf_pool, register_in_tf_pool
   public :: evaluate, rcut, lcut
   public :: evaluate_x, evaluate_y, evaluate_z
@@ -91,7 +102,10 @@ module m_matel_registry
   public :: remove_wannier_projectors_from_registry
   public :: lock_system_functions, unlock_system_functions
   public :: is_system_locked        
-
+#ifdef MPI
+  public :: init_matel_comms
+  public :: cleanup_matel_comms
+#endif
   logical, private, save :: system_locked = .false.
   ! True after basic system functions (orbitals, KB, etc) have been registered
 
@@ -529,6 +543,35 @@ CONTAINS
     !! Returns whether the basic system functions have been registered
     is_system_locked = system_locked
   end function is_system_locked
+
+#ifdef MPI
+  subroutine init_matel_comms()
+    ! Create an intra node communicator for those processes in the same node
+    ! and one inter node communicator using the first process of each node
+    use parallel, only : Node
+    use mpi_siesta, only : MPI_COMM_WORLD, MPI_COMM_TYPE_SHARED
+    use mpi_siesta, only : MPI_INFO_NULL, MPI_UNDEFINED
+    use mpi_siesta, only : MPI_Comm_split_type, MPI_Comm_rank
+    use mpi_siesta, only : MPI_Comm_split
+    implicit none
+    integer :: INTRA_NODE, MPIERR
+    call MPI_Comm_split_type( MPI_COMM_WORLD, MPI_COMM_TYPE_SHARED, &
+                             NODE, MPI_INFO_NULL, INTRA_NODE_COMM, MPIERR )
+    call MPI_Comm_rank( INTRA_NODE_COMM, INTRA_NODE, MPIERR)
+    is_inter_node = INTRA_NODE==0
+    call MPI_Comm_split( MPI_COMM_WORLD, merge(0,MPI_UNDEFINED,is_inter_node), &
+                         NODE, INTER_NODE_COMM, MPIERR )
+  end subroutine init_matel_comms
+
+  subroutine cleanup_matel_comms()
+    use mpi_siesta, only : MPI_Comm_free
+    ! Remove intra and inter node communicators
+    implicit none
+    integer :: MPIERR
+    if (is_inter_node) call MPI_Comm_free(INTER_NODE_COMM, MPIERR)
+    call MPI_Comm_free(INTRA_NODE_COMM, MPIERR)
+  end subroutine cleanup_matel_comms
+#endif
 
 end module m_matel_registry
 
