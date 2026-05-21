@@ -725,7 +725,7 @@ endif()
 
 
 # Check if double precision FFTW is available for utility programs
-set(SIESTA_FFTW_DOUBLE_AVAILABLE $(FFTW_DOUBLE_LIB_FOUND))
+set(SIESTA_FFTW_DOUBLE_AVAILABLE ${FFTW_DOUBLE_LIB_FOUND})
 
 
 # install the suffix mechanism
