@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
 
+# Use new rpath behavior
+cmake_policy(SET CMP0042 NEW)
 
 # CMAKE_MODULE_PATH is locally searched for *.cmake files
 # before CMAKE_PREFIX_PATH.
@@ -26,8 +28,6 @@ set(SIESTA_AUTHOR  "Siesta group")
 set(SIESTA_LICENSE "GPLv3")
 #-----
 
-# Use new rpath behavior
-cmake_policy(SET CMP0042 NEW)
 
 # Follow GNU conventions for installing directories
 # This will use the bin/ include/ etc. folder structure

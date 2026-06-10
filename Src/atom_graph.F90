@@ -127,18 +127,19 @@ contains
     integer, pointer :: sc(:,:)
     real(dp), pointer :: xijo(:,:)
 
-    real(dp), dimension(:), pointer :: rckb => null()
-    integer, dimension(:),  pointer :: index => null()
-    integer, dimension(:),  pointer :: knakb => null()
+    real(dp), dimension(:), pointer :: rckb
+    integer, dimension(:),  pointer :: index
+    integer, dimension(:),  pointer :: knakb
     logical :: connected_s, connected_h
     logical :: third_centers ! Whether we need to consider interactions mediated
                              ! by projectors at third centers
 
     ! Whether the xijo array should be created
     logical :: lxijo
-    
+
     real(dp) :: rcell(3,3)
 
+    nullify(rckb, index, knakb)
     call delete(ag)
     lxijo = .false.
     if ( present(set_xijo) ) lxijo = set_xijo

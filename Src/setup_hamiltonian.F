@@ -110,7 +110,7 @@
       ! Nullify pointers
       nullify(fal)
 
-!$OMP parallel default(shared), private(ispin,io)
+!$OMP parallel default(shared), private(ispin,io,Dc)
 
 !     Save present H matrix
       do ispin = 1, spin%H
@@ -211,6 +211,7 @@
 !        enddo 
 !!       End debugging
 
+!$OMP do reduction(+:Eso)
         do io = 1, maxnh
 !-------- Eso(u,u)
           Dc = cmplx(Dscf(io,1),Dscf(io,5), dp)
@@ -225,6 +226,7 @@
           Dc = cmplx(Dscf(io,7),-Dscf(io,8), dp)
           Eso = Eso + real( H_so_off(io,3)*Dc, dp)
         end do
+!$OMP end do nowait
 
       else if ( spin%SO_onsite ) then
         
