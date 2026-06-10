@@ -165,33 +165,33 @@ C         Store cell and range for comparison in subsequent calls
 
 C         Notify to rangeR that CELL has changed
           call mranger( 'CELL', CELL, range, NA, XA, NA, IAMOVE,
-     &                  IA, ISC, X0, NNA, MAXNNA )
+     &                  IA, ISC, X0, NNA )
         endif
 
 C       Notify to rangeR that atoms have moved
         call mranger( 'MOVE', CELL, range, NA, XA, NA, IAMOVE,
-     &                IA, ISC, X0, NNA, MAXNNA )
+     &                IA, ISC, X0, NNA )
 
       endif
 
 C     Find neighbours of atom IA
       if (IA .GT. 0) 
      &  call mranger( 'FIND', CELL, range, NA, XA, NA, IAMOVE,
-     &                IA, ISC, X0, NNA, MAXNNA )
+     &                IA, ISC, X0, NNA )
 
 C     Find neighbours of point centered at x0
 C     (not used unless MODE='FIND')
 C     The point x0 is introduced as a variable of the module
       if (IA .EQ. 0) then
        call mranger( 'FIND', CELL, range, NA, XA, NA, IAMOVE,
-     &                IA, ISC, X0, NNA, MAXNNA )
+     &                IA, ISC, X0, NNA )
       endif 
 
       end subroutine mneighb
 
       subroutine mranger( mode, cell, range, na, xa,
      &                    namove, iamove, ia0, isc, x0,
-     &                    nna, maxnna )
+     &                    nna )
 
 C ********************************************************************
 C Finds the neighbours of an atom in a cell with periodic boundary 
@@ -221,8 +221,6 @@ C                          (not used unless MODE='FIND' and IA0.NE.0)
 C REAL*8  X0(NX)         : Origin from which atoms are to be found,
 C                          in cartesian coordinates.
 C                          (not used unless MODE='FIND' and IA0=0)
-C INTEGER MAXNNA         : Size of arrays JAN, XIJ and R2IJ
-C                          (not used unless MODE='FIND')
 C *********** OUTPUT *************************************************
 C REAL*8  CELL(NX,NX)  : Unit cell vectors CELL(IXYZ,IVECT)
 C                        The output cell is generated only when input
@@ -397,7 +395,7 @@ C
 
 C Argument types and dimensions
       CHARACTER         MODE*4
-      INTEGER           NA, NAMOVE, NNA, MAXNNA
+      INTEGER           NA, NAMOVE, NNA
       INTEGER           IA0, IAMOVE(*), ISC
       real(dp) ::
      &  CELL(*), range, X0(NX), XA(NX,NA)
