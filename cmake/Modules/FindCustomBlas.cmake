@@ -85,13 +85,14 @@ else()
   message(CHECK_START "Locating BLAS library")
 
   if(BLAS_DETECTION)
-    
+
     if(NOT "${BLAS_LIBRARY_DIR}" STREQUAL "")
       message(STATUS "Searching in: ${BLAS_LIBRARY_DIR}")
     endif()
-    
+
     # BLAS has either not been found yet or it was found by an older built-in findBLAS module.
     # which does not provide the imported target BLAS::BLAS
+    string(TOUPPER "${BLAS_LIBRARY}" _blas_library_upper)
 
     if("${BLAS_LIBRARY}" STREQUAL "")
 
@@ -106,7 +107,7 @@ else()
       set(BLAS_LINKER_FLAG "${BLAS_LINKER_FLAGS}" CACHE STRING
         "Linker flags to use when linking BLAS" FORCE)
 
-    elseif(NOT "${BLAS_LIBRARY}" STREQUAL "NONE")
+    elseif(NOT "${_blas_library_upper}" STREQUAL "NONE")
 
       # BLAS explicitely set by the user, search for those libraries
       # ON = find_quietly
@@ -116,11 +117,12 @@ else()
 
     endif()
 
-    set(BLAS_DETECTION False CACHE BOOL "Whether BLAS libraries should be detected" FORCE)
+    set(BLAS_DETECTION FALSE CACHE BOOL "Whether BLAS libraries should be detected" FORCE)
 
   endif()
 
   find_package_handle_standard_args(CustomBlas REQUIRED_VARS BLAS_LIBRARY)
+  unset(_blas_library_upper)
 
   set(CUSTOMBLAS_FOUND ${CustomBlas_FOUND})
   set(BLAS_FOUND ${CustomBlas_FOUND})

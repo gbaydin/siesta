@@ -2,7 +2,7 @@
 # It will be as long as FFTW is available, even if
 # the user does not want to use FFTW for SIESTA itself (Poisson)
 #
-if( NOT SIESTA_FFTW_DOUBLE_AVAILABLE)
+if(NOT SIESTA_FFTW_DOUBLE_AVAILABLE)
   message(WARNING "${CMAKE_CURRENT_SOURCE_DIR} will not be built for lack of FFTW double support")
   return()
 endif()
