@@ -163,7 +163,10 @@ appropriate libraries have been found.
 
    The `NONE` setting should can be used when BLAS is implicitly linked through other libraries (for example, when OpenBLAS provides LAPACK),
    or by the compiler itself (e.g. the Cray compiler )
-   
+
+   If you set this to `mkl` Siesta will search for the MKL package
+   and use this for BLAS.
+
 - `BLAS_LIBRARY_DIR=<path to library>` place where to find the library  `BLAS_LIBRARY`
 
 - `BLAS_LINKER_FLAG` flags to use when linking
@@ -180,7 +183,11 @@ Example:
 - `LAPACK_LIBRARY=<name of library>|NONE` specifies the library name
   for linking. If `NONE` LAPACK is implicitly linked through other
   libraries/flags or the compiler itself (e.g. Cray).
-  
+
+   If you set this to `mkl` Siesta will search for the MKL package
+   and use this for LAPACK, if BLAS isn't set, then it will also use MKL
+   for BLAS.
+
 - `LAPACK_LIBRARY_DIR=<path to library>` place where to find the library
   `LAPACK_LIBRARY`
 - `LAPACK_LINKER_FLAG` flags to use when linking
@@ -224,18 +231,54 @@ to a technical issue with older versions of CMake.
 - `SCALAPACK_LIBRARY=<name of library>|NONE` specifies the library name
   for linking. If `NONE` ScaLAPACK is implicitly linked through other
   libraries/flags or the compiler itself.
+
+   If you set this to `mkl` Siesta will search for the MKL package
+   and use this for ScaLAPACK, if LAPACK or BLAS are not set, then those
+   will also use MKL.
+
 - `SCALAPACK_LIBRARY_DIR=<path to library>` place where to find the library
   `SCALAPACK_LIBRARY`
 - `SCALAPACK_LINKER_FLAG` flags to use when linking
 
 Example:
 ```shell
-   cmake ... -DSCALAPACK_LIBRARY="-lmkl=cluster" \
-             -DBLAS_LIBRARY=NONE -DLAPACK_LIBRARY=NONE
+   cmake ... -DSCALAPACK_LIBRARY="mkl"
 ```
 For certain versions of unix-based Scalapack installations, this flag needs to
 be set explicitly to `-DSCALAPACK_LIBRARY="-lscalapack-openmpi"` (or the variant
 you want to use). If not, CMake will fail to find it.
+
+
+#### MKL (BLAS/LAPACK/ScaLAPACK/FFTW replacement)
+
+The above libraries, BLAS, LAPACK, ScaLAPACK and FFTW (further down)
+can all be selected to use MKL in place of other libraries.
+
+Generally, MKL is an adviced performance library for Intel architechtures
+that will improve SIESTA performance.
+However, we always recommend to do performance measurements
+for your architecture using different libraries in order
+to figure out which library performs the best.
+
+In order to use MKL, ensure you are using version >=2021.3.
+Then source the environment variables (or
+load the MKL module):
+```bash
+# Manual env-var
+source /opt/intel/oneapi/setvars.sh intel64 mod lp64
+# Modules
+module load compiler/latest mkl/latest
+```
+Any of the two above commands will populate the `MKLROOT` environment
+variable which is needed to locate the CMake configuration file.
+
+To enable MKL specify on the CMake configuration line:
+```bash
+cmake ... -D<?>_LIBRARY=mkl
+```
+where `<?>` is one of `BLAS`, `LAPACK`, `SCALAPACK` or `FFTW`.
+If one does not set `BLAS_LIBRARY` or `LAPACK_LIBRARY` but specify `SCALAPACK_LIBRARY=mkl`
+then MKL will also be used for the prior libraries.
 
 
 #### NetCDF (highly recommended)
@@ -588,9 +631,14 @@ in the system).
 - `SIESTA_WITH_FFTW=ON|OFF` to enable, disable support respectively.
   Defaults to `ON` if FFTW is found in the system.
 
+- Use `FFTW_LIBRARIES` to specify the library and linker-lines.
+
+  If you have MKL present, then setting this to `mkl` will
+  use the MKL FFT library.
+
 Note that, if SIESTA_WITH_GRID_SP is set to `ON`, the `float`
 component of FFTW must be available. Otherwise, the `double`
-component is used. The Util/STM/ol-stm utility uses the `double` component.
+component is used. The `Util/STM/ol-stm` utility uses the `double` component.
 
 #### FLOOK
 

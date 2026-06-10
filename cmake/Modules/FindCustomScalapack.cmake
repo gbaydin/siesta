@@ -73,7 +73,7 @@ message(STATUS "Parsing ScaLAPACK options")
 list(APPEND CMAKE_MESSAGE_INDENT "  ")
 
 
-if(TARGET scalapack)
+if(TARGET scalapack OR TARGET ${_target})
   set(CUSTOMSCALAPACK_FOUND True)
   set(CustomScalapack_FOUND True)
   set(SCALAPACK_FOUND True)
@@ -163,6 +163,8 @@ else()
 
     endif()
 
+  else()
+    message(CHECK_FAIL "not found")
   endif()
 
   mark_as_advanced(SCALAPACK_DETECTION SCALAPACK_LIBRARY SCALAPACK_LIBRARY_DIR)

@@ -93,6 +93,7 @@ else()
 
     # LAPACK has either not been found yet or it was found by an older built-in findLAPACK module.
     # which does not provide the imported target LAPACK::LAPACK
+    string(TOUPPER "${LAPACK_LIBRARY}" _lapack_library_upper)
 
     if("${LAPACK_LIBRARY}" STREQUAL "")
 
@@ -107,7 +108,7 @@ else()
       set(LAPACK_LINKER_FLAG "${LAPACK_LINKER_FLAGS}" CACHE STRING
         "Linker flags to use when linking LAPACK" FORCE)
 
-    elseif(NOT "${LAPACK_LIBRARY}" STREQUAL "NONE")
+    elseif(NOT "${_lapack_library_upper}" STREQUAL "NONE")
 
       # LAPACK explicitely set by the user, search for those libraries
       # ON = find_quietly
@@ -117,7 +118,8 @@ else()
 
     endif()
 
-    set(LAPACK_DETECTION False CACHE BOOL "Whether LAPACK libraries should be detected" FORCE)
+    set(LAPACK_DETECTION FALSE CACHE BOOL "Whether LAPACK libraries should be detected" FORCE)
+    unset(_lapack_library_upper)
 
   endif()
 
@@ -135,23 +137,23 @@ else()
     if(NOT TARGET LAPACK::LAPACK)
       add_library(LAPACK::LAPACK INTERFACE IMPORTED)
       if(NOT "${LAPACK_LIBRARY}" STREQUAL "NONE")
-       	target_link_libraries(LAPACK::LAPACK INTERFACE "${LAPACK_LIBRARY}")
+        target_link_libraries(LAPACK::LAPACK INTERFACE "${LAPACK_LIBRARY}")
       endif()
       if(NOT "${LAPACK_LIBRARY_DIR}" STREQUAL "")
-      	target_link_directories(LAPACK::LAPACK BEFORE INTERFACE "${LAPACK_LIBRARY_DIR}")
+        target_link_directories(LAPACK::LAPACK BEFORE INTERFACE "${LAPACK_LIBRARY_DIR}")
       endif()
       if(NOT "${LAPACK_LINKER_FLAG}" STREQUAL "")
-      	target_link_options(LAPACK::LAPACK INTERFACE "${LAPACK_LINKER_FLAG}")
+        target_link_options(LAPACK::LAPACK INTERFACE "${LAPACK_LINKER_FLAG}")
       endif()
       if(TARGET BLAS::BLAS)
-      	target_link_libraries(LAPACK::LAPACK INTERFACE BLAS::BLAS)
+        target_link_libraries(LAPACK::LAPACK INTERFACE BLAS::BLAS)
       endif()
     endif()
 
   else()
     message(CHECK_FAIL "not found")
   endif()
-  
+
   mark_as_advanced(LAPACK_DETECTION LAPACK_LIBRARY LAPACK_LIBRARY_DIR LAPACK_LINKER_FLAG)
 
 endif()

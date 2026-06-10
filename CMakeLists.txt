@@ -169,7 +169,6 @@ endif()
 # To not confuse users!
 find_package(PkgConfig REQUIRED)
 
-
 # -- Version information
 message(CHECK_START "Checking Siesta version")
 list(APPEND CMAKE_MESSAGE_INDENT "  ")
@@ -203,34 +202,147 @@ list(POP_BACK CMAKE_MESSAGE_INDENT)
 message(${tmp} "${tmp_msg}")
 
 
-# Look for blas, if needed, it is not required if LAPACK ships BLAS
-find_package(CustomBlas)
+#---------------------------- OpenMP
+# OpenMP *must* be user-requested since it brings additional
+# overhead. We should also, for consistency check whether the LAPACK
+# and/or BLAS libraries support OpenMP in some form.
+# There is little gain when using OpenMP and BLAS libraries are not threaded.
+option(SIESTA_WITH_OPENMP "Build with OpenMP support (very few utilities will benefit)" FALSE)
+if( SIESTA_WITH_OPENMP )
 
-# Look for LAPACK
-find_package(CustomLapack REQUIRED)
+  if(NOT TARGET OpenMP::OpenMP_Fortran)
+    find_package(OpenMP COMPONENTS Fortran C)
 
+    if( OpenMP_FOUND )
+
+      if(NOT OpenMP_Fortran_HAVE_OMPLIB_MODULE)
+        message(ERROR_FATAL "OpenMP does not have the 'omp_lib' module used by Siesta OpenMP")
+      endif()
+
+    else()
+      message(ERROR_FATAL "OpenMP support requested but could not find any OpenMP flags")
+    endif()
+  endif()
+
+endif()
+
+
+#---------------------------- MPI
+# The logic here will be to figure out if we have the required
+# libraries to compile Siesta with MPI support.
+# This requires *only* MPI + ScaLAPACK.
+# So we have to check if both are present, and if so we can manually
+# Add them!
 if(NOT TARGET MPI::MPI_Fortran)
  # Find MPI
  find_package(MPI COMPONENTS Fortran)
 endif()
 
 
-# AG: Scalapack-related logic should perhaps be updated
+if(MPI_Fortran_FOUND AND NOT DEFINED SIESTA_MPI_VENDOR)
+  # Set it so we can track it
+  set(SIESTA_MPI_VENDOR UNKNOWN)
 
-if(MPI_Fortran_FOUND)
-  if( NOT DEFINED SIESTA_WITH_MPI)
-    find_package(CustomScalapack)
-    if( NOT SCALAPACK_FOUND )
-      message(WARNING
-        "MPI is found, but ScaLAPACK library cannot be found (or compiled against).\n"
-        "If parallel support is required please supply the ScaLAPACK library with appropriate "
-        "flags:\n"
-        " -DSCALAPACK_LIBRARY=<lib>")
-      set(MPI_Fortran_FOUND FALSE)
+  message(CHECK_START "Extracting MPI_VENDOR from mpi.h")
+  message(DEBUG "Searching in ${MPI_C_INCLUDE_DIRS}")
+  message(DEBUG "Searching in ${MPI_Fortran_INCLUDE_DIRS}")
+
+  # First figure out if we can use the mpi.h file.
+  find_file(_mpi_h NAMES mpi.h
+    HINTS ${MPI_C_INCLUDE_DIRS} ${MPI_Fortran_INCLUDE_DIRS}
+    NO_DEFAULT_PATH
+  )
+
+  if(_mpi_h)
+    file(STRINGS "${_mpi_h}" _ompi_line REGEX "OMPI_MAJOR_VERSION")
+    file(STRINGS "${_mpi_h}" _impi_line REGEX "I_MPI_VERSION")
+    file(STRINGS "${_mpi_h}" _mvapich_line REGEX "MVAPICH2_VERSION")
+    file(STRINGS "${_mpi_h}" _mpich_line REGEX "MPICH_VERSION")
+    if(_ompi_line)
+      set(_siesta_mpi_vendor openmpi)
+    elseif(_impi_line)
+      set(_siesta_mpi_vendor intelmpi)
+    elseif(_mvapich_line)
+      set(_siesta_mpi_vendor mvapich)
+    elseif(_mpich_line)
+      set(_siesta_mpi_vendor mpich) # also matches Cray MPICH
     endif()
-  elseif( SIESTA_WITH_MPI )
-    find_package(CustomScalapack)
+    message(CHECK_PASS "found -- ${_mpi_h}")
+  else()
+    message(CHECK_FAIL "not found")
   endif()
+
+
+  if(${_siesta_mpi_vendor} STREQUAL UNKNOWN)
+    message(STATUS "Extracting MPI_VENDOR from --version")
+
+    # Detect the vendor, this might be necessary for Intel-MKL, and otherwise
+    # just handy sometimes
+    # There might be MPI exec that does not work with --version...
+    # Currently tested with:
+    #  MPICH
+    #  OpenMPI
+    #  NVHPC
+    #  IntelMPI
+    execute_process(COMMAND ${MPIEXEC_EXECUTABLE} --version
+      OUTPUT_VARIABLE mpi_version_out
+      RESULT_VARIABLE mpi_version_ret
+    )
+
+    # Make it lower-case
+    string(TOLOWER "${mpi_version_out}" mpi_version_out)
+    if(${mpi_version_ret} EQUAL 0)
+      if(${mpi_version_out} MATCHES "intel")
+        set(_siesta_mpi_vendor intelmpi)
+      elseif(${mpi_version_out} MATCHES "openmpi|openrte")
+        set(_siesta_mpi_vendor openmpi)
+      elseif(${mpi_version_out} MATCHES "hydra|mpich")
+        set(_siesta_mpi_vendor mpich)
+      else()
+        message(WARNING "Could not detect the MPI vendor, please manually set
+        SIESTA_MPI_VENDOR if this causes problems when building Siesta")
+        set(_siesta_mpi_vendor UNKNOWN)
+      endif()
+    endif()
+
+  endif()
+  set(SIESTA_MPI_VENDOR "${_siesta_mpi_vendor}"
+    CACHE STRING "Auto-detected MPI-vendor" FORCE)
+endif()
+
+
+# Detect whether we have MKL
+# MKL is a replacement package for BLAS+LAPACK+SCALAPACK.
+# So we have to detect it first, and if the MKL is used for
+# everything, we don't have to find the others.
+# That will be the basis of whether we can default enable MPI
+# So the logic is to first check if we have MKL support, and if we have
+# ScaLAPACK in that package.
+if(DEFINED ENV{MKLROOT})
+  list(APPEND
+    CMAKE_PREFIX_PATH
+    $ENV{MKLROOT}
+  )
+endif()
+find_package(CustomMKL)
+
+# Look for BLAS, if needed, it is not required if LAPACK ships BLAS
+find_package(CustomBlas)
+# Look for LAPACK
+find_package(CustomLapack REQUIRED)
+
+if(NOT DEFINED SIESTA_WITH_MPI)
+  find_package(CustomScalapack)
+  if( NOT SCALAPACK_FOUND )
+    message(WARNING
+      "MPI is found, but ScaLAPACK library cannot be found (or compiled against).\n"
+      "If parallel support is required please supply the ScaLAPACK library with appropriate "
+      "flags:\n"
+      " -DSCALAPACK_LIBRARY=<lib>")
+    set(MPI_Fortran_FOUND FALSE)
+  endif()
+elseif( SIESTA_WITH_MPI )
+  find_package(CustomScalapack)
 endif()
 
 option(SIESTA_WITH_MPI "Build Siesta with MPI support" ${MPI_Fortran_FOUND})
@@ -262,38 +374,12 @@ else()
 endif()
 
 
-
-
 # Check for ELSI support
 option(SIESTA_WITH_ELSI "Siesta: Use the ELSI library interface" ${SIESTA_WITH_MPI})
 
 # Now we can check for linear algebra stuff
 include(SiestaCheckLinalg)
 include(SiestaCheckLinalgFeatures)
-
-#---------------------------- OpenMP
-# OpenMP *must* be user-requested since it brings additional
-# overhead. We should also, for consistency check whether the LAPACK
-# and/or BLAS libraries support OpenMP in some form.
-# There is little gain when using OpenMP and BLAS libraries are not threaded.
-option(SIESTA_WITH_OPENMP "Build with OpenMP support (very few utilities will benefit)" FALSE)
-if( SIESTA_WITH_OPENMP )
-
-  if(NOT TARGET OpenMP::OpenMP_Fortran)
-    find_package(OpenMP COMPONENTS Fortran C)
-
-    if( OpenMP_FOUND )
-
-      if(NOT OpenMP_Fortran_HAVE_OMPLIB_MODULE)
-        message(ERROR_FATAL "OpenMP does not have the 'omp_lib' module used by Siesta OpenMP")
-      endif()
-
-    else()
-      message(ERROR_FATAL "OpenMP support requested but could not find any OpenMP flags")
-    endif()
-  endif()
-
-endif()
 
 # NETCDF -- First, a fault check for case-sensitive arguments
 # Instead of relying on multiple variants, we should just
@@ -693,8 +779,9 @@ endif(SIESTA_WITH_PEXSI)
 # different precisions (if using single-precision grids in Siesta we
 # need FLOAT_LIB for Poisson, but still need DOUBLE_LIB for the
 # STM/ol-stm utility)
-
-find_package(FFTW COMPONENTS DOUBLE_LIB FLOAT_LIB)
+if(NOT FFTW_FOUND)
+  find_package(FFTW COMPONENTS DOUBLE_LIB FLOAT_LIB)
+endif()
 
 # Check availability of appropriate FFTW precision to use for main Siesta code
 if(SIESTA_WITH_GRID_SP)
@@ -796,7 +883,6 @@ siesta_print_build_info()
 
 # Print information about siesta and libsiesta
 siesta_print_start_section("Siesta build")
-
 siesta_print_feature_info(
   NAME ${PROJECT_NAME}
   TARGETS

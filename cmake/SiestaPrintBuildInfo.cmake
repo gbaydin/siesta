@@ -179,7 +179,12 @@ function(siesta_print_feature_info)
       create_post_header("Variables used to enable feature:")
       list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
-        if(NOT "${${var}}" STREQUAL "")
+        if("${var}" MATCHES "^ENV{(.*)}$")
+          if(DEFINED ENV{${CMAKE_MATCH_1}})
+            post_header()
+            message(${_mode} "ENV{${CMAKE_MATCH_1}}=$ENV{${CMAKE_MATCH_1}}")
+          endif()
+        elseif(NOT "${${var}}" STREQUAL "")
           post_header()
           message(${_mode} "${var}=${${var}}")
         endif()
@@ -189,7 +194,12 @@ function(siesta_print_feature_info)
       create_post_header("Empty or undefined variables (only useful for developers!):")
       list(APPEND CMAKE_MESSAGE_INDENT " - ")
       foreach(var IN LISTS _pi_VARIABLES)
-        if("${${var}}" STREQUAL "")
+        if("${var}" MATCHES "^ENV{(.*)}$")
+          if(NOT DEFINED ENV{${CMAKE_MATCH_1}})
+            post_header()
+            message(${_mode} "${var}")
+          endif()
+        elseif("${${var}}" STREQUAL "")
           post_header()
           message(${_mode} "${var}")
         endif()
@@ -279,6 +289,7 @@ function(siesta_print_feature_info)
           IMPORTED_LINK_INTERFACE_LIBRARIES
           INCLUDE_DIRECTORIES
           INTERFACE_COMPILE_DEFINITIONS
+          INTERFACE_INCLUDE_DIRECTORIES
           INTERFACE_LINK_DEPENDS
           INTERFACE_LINK_DIRECTORIES
           INTERFACE_LINK_LIBRARIES
@@ -312,6 +323,16 @@ function(siesta_print_feature_info)
           IMPORTED_LINK_INTERFACE_LIBRARIES
           IMPORTED_LOCATION
           IMPORTED_OBJECTS
+          INCLUDE_DIRECTORIES
+          INTERFACE_COMPILE_DEFINITIONS
+          INTERFACE_INCLUDE_DIRECTORIES
+          INTERFACE_LINK_DEPENDS
+          INTERFACE_LINK_DIRECTORIES
+          INTERFACE_LINK_LIBRARIES
+          INTERFACE_LINK_LIBRARIES_DIRECT
+          INTERFACE_LINK_OPTIONS
+          INTERFACE_POSITION_INDEPENDENT_CODE
+          INTERFACE_SOURCES
           LINK_DEPENDS
           LINK_OPTIONS
           OUTPUT_NAME
@@ -424,6 +445,18 @@ message(${_mode}
 
 siesta_print_start_section("Compiler information")
 
+set(Fortran__variables
+  ENV{FC}
+  ENV{FFLAGS}
+)
+set(C__variables
+  ENV{CC}
+  ENV{CFLAGS}
+)
+set(CXX__variables
+  ENV{CXX}
+  ENV{CXXFLAGS}
+)
 foreach(c IN ITEMS Fortran C CXX)
   if( CMAKE_${c}_COMPILER )
     siesta_print_feature_info(
@@ -431,6 +464,7 @@ foreach(c IN ITEMS Fortran C CXX)
       MSGON
         "Using '${CMAKE_BUILD_TYPE}' build type"
       VARIABLES
+        ${${c}__variables}
         CMAKE_${c}_COMPILER_ID
         CMAKE_${c}_COMPILER_VERSION
         CMAKE_${c}_COMPILER
@@ -451,22 +485,27 @@ siesta_print_feature_info(
   MSGON
     "How libraries and executables are linked"
   VARIABLES
-  BUILD_SHARED_LIBS
-  CMAKE_EXE_LINKER_FLAGS_INIT
-  CMAKE_EXE_LINKER_FLAGS
-  CMAKE_BUILD_WITH_INSTALL_RPATH
-  CMAKE_INSTALL_RPATH
-  CMAKE_INSTALL_RPATH_USE_LINK_PATH
-  CMAKE_LIBRARY_PATH_FLAG
-  CMAKE_LINK_LIBRARY_FILE_FLAG
-  CMAKE_LINK_LIBRARY_FLAG
-  CMAKE_MODULE_LINKER_FLAGS
-  CMAKE_POSITION_INDEPENDENT_CODE
-  CMAKE_SHARED_LINKER_FLAGS
-  CMAKE_STATIC_LINKER_FLAGS
-  CMAKE_LINK_DEPENDS_NO_SHARED
-  CMAKE_SYSTEM_NAME
-  CMAKE_CROSSCOMPILING
+    BUILD_SHARED_LIBS
+    CMAKE_GENERATOR
+    CMAKE_BUILD_TYPE
+    CMAKE_BUILD_WITH_INSTALL_RPATH
+    CMAKE_EXE_LINKER_FLAGS_INIT
+    CMAKE_EXE_LINKER_FLAGS
+    CMAKE_INSTALL_PREFIX
+    CMAKE_INSTALL_RPATH
+    CMAKE_INSTALL_RPATH_USE_LINK_PATH
+    CMAKE_LIBRARY_PATH_FLAG
+    CMAKE_LINK_LIBRARY_FILE_FLAG
+    CMAKE_LINK_LIBRARY_FLAG
+    CMAKE_MODULE_LINKER_FLAGS
+    CMAKE_POSITION_INDEPENDENT_CODE
+    CMAKE_SHARED_LINKER_FLAGS
+    CMAKE_STATIC_LINKER_FLAGS
+    CMAKE_LINK_DEPENDS_NO_SHARED
+    CMAKE_SYSTEM_NAME
+    CMAKE_CROSSCOMPILING
+    ENV{DESTDIR}
+    ENV{LDFLAGS}
 
   REQUIRED
   )
@@ -494,6 +533,27 @@ siesta_print_feature_info(
   OPTION SIESTA_WITH_MPI
   FOUND MPI_Fortran_FOUND
   MSGOFF "Parallel support is highly advised to allow scalable and faster calculations"
+  VARIABLES
+    MPI_VERSION
+    MPIEXEC_EXECUTABLE
+    MPI_Fortran_VERSION
+    MPI_Fortran_COMPILER
+    MPI_Fortran_COMPILE_OPTIONS
+    MPI_Fortran_COMPILE_DEFINITIONS
+    MPI_Fortran_INCLUDE_DIRS
+    MPI_Fortran_LIBRARIES
+    MPI_Fortran_LINK_FLAGS
+    MPI_Fortran_HAVE_F77_HEADER
+    MPI_Fortran_HAVE_F90_MODULE
+    MPI_Fortran_HAVE_F08_MODULE
+    MPI_C_VERSION
+    MPI_C_COMPILER
+    MPI_C_COMPILE_OPTIONS
+    MPI_C_COMPILE_DEFINITIONS
+    MPI_C_INCLUDE_DIRS
+    MPI_C_LIBRARIES
+    MPI_C_LINK_FLAGS
+    SIESTA_MPI_VENDOR
   DEPENDENCIES "ScaLAPACK"
   TARGETS mpi_siesta
 )
@@ -512,6 +572,8 @@ siesta_print_feature_info(
     BLAS_LINKER_FLAG
     BLAS_DETECTION
     BLAS_HAS_GEMM3M
+  TARGETS
+    BLAS::BLAS
   FOUND BLAS_FOUND # will generally be TRUE since otherwise the build will crash
   HEADER "Required library for fast performance"
   "Recommended libraries are:"
@@ -532,6 +594,8 @@ siesta_print_feature_info(REQUIRED
     LAPACK_DETECTION
     LAPACK_HAS_MRRR
     LAPACK_HAS_2STAGE
+  TARGETS
+    LAPACK::LAPACK
   FOUND LAPACK_FOUND # will generally be TRUE since otherwise the build will crash
   HEADER "Required library for fast performance"
   "Recommended libraries are:"
@@ -584,6 +648,21 @@ siesta_print_feature_info(
     ELPA_FCFLAGS
   DEPENDENCIES "MPI" "ScaLAPACK"
   TARGETS Elpa::elpa
+  )
+
+siesta_print_feature_info(
+  NAME MKL
+  FOUND MKL_FOUND
+  VARIABLES
+    ENV{MKLROOT}
+    MKL_ROOT
+    MKL_INCLUDE # TODO add these to target_include_directories
+    MKL_ENV # TODO add these to set_tests_properties
+    MKL_INTERFACE
+    MKL_LINK
+    MKL_THREADING
+    MKL_MPI
+  TARGETS MKL::MKL
   )
 
 siesta_print_feature_info(
@@ -759,8 +838,14 @@ siesta_print_feature_info(
 siesta_print_feature_info(
   NAME FFTW
   OPTION SIESTA_WITH_FFTW
-  FOUND FFTW_DOUBLE_LIB_FOUND
-  TARGETS FFTW::Double
+  VARIABLES
+    FFTW_FLOAT_LIB_FOUND
+    FFTW_DOUBLE_LIB_FOUND
+    SIESTA_FFTW_DOUBLE_AVALIABLE
+  FOUND SIESTA_FFTW_FOUND
+  TARGETS
+    FFTW::Float
+    FFTW::Double
   )
 
 
