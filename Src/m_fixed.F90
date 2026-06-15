@@ -246,6 +246,7 @@ contains
        ! apply the designated constraints
 
        N = fixs(if)%N
+       if ( N <= 0 ) cycle
 
        namec = fixs(if)%type
        
@@ -627,7 +628,7 @@ contains
     write(*,*) ! newline
 
   end subroutine print_fixed
-  
+
   subroutine init_fixed( cell, na , isa , iza )
 
     use fdf
@@ -903,7 +904,8 @@ contains
                 deallocate(fixs(ix)%a)
                 fixs(ix)%n = r_tmp%n
                 allocate(fixs(ix)%a(r_tmp%n))
-                fixs(ix)%a(:) = r_tmp%r(:)
+                if ( r_tmp%n > 0 ) &
+                   fixs(ix)%a(:) = r_tmp%r(:)
              end if
              call rgn_delete(r_tmp)
 
@@ -980,7 +982,8 @@ contains
 
           fixs(ifix)%n = rr%n
           allocate(fixs(ifix)%a(rr%n))
-          fixs(ifix)%a(:) = rr%r(:)
+          if ( rr%n > 0 ) &
+             fixs(ifix)%a(:) = rr%r(:)
 
           add_dir = .true.
           fixs(ifix)%type = 'rigid'
@@ -996,7 +999,8 @@ contains
 
           fixs(ifix)%n = rr%n
           allocate(fixs(ifix)%a(rr%n))
-          fixs(ifix)%a(:) = rr%r(:)
+          if ( rr%n > 0 ) &
+             fixs(ifix)%a(:) = rr%r(:)
 
           add_dir = .true.
           fixs(ifix)%type = 'rigid-max'
@@ -1013,7 +1017,8 @@ contains
 
           fixs(ifix)%n = rr%n
           allocate(fixs(ifix)%a(rr%n))
-          fixs(ifix)%a(:) = rr%r(:)
+          if ( rr%n > 0 ) &
+             fixs(ifix)%a(:) = rr%r(:)
 
           fixs(ifix)%type = 'com'
 
@@ -1035,7 +1040,8 @@ contains
 
           fixs(ifix)%n = rr%n
           allocate(fixs(ifix)%a(rr%n))
-          fixs(ifix)%a(:) = rr%r(:)
+          if ( rr%n > 0 ) &
+             fixs(ifix)%a(:) = rr%r(:)
 
           add_dir = .true.
           fixs(ifix)%type = 'center'
@@ -1073,6 +1079,37 @@ contains
 
     end do
 
+    block
+       ! Check if we should limit the fixations
+       ! This small code-block, will allocate a new fixs(:)
+       ! array which clears the fixations that have 0 constraints.
+       integer :: n_fix_non_empty
+       type(tFix), allocatable :: local_fixs(:)
+
+       n_fix_non_empty = 0
+       do ifix = 1, N_fix
+         if ( fixs(ifix)%n > 0 ) then
+            n_fix_non_empty = n_fix_non_empty + 1
+         end if
+       end do
+
+       if ( n_fix /= n_fix_non_empty ) then
+          allocate(local_fixs(n_fix_non_empty))
+          n_fix_non_empty = 0
+          do ifix = 1, N_fix
+            if ( fixs(ifix)%n > 0 ) then
+               n_fix_non_empty = n_fix_non_empty + 1
+               ! Copy over
+               call copy(fixs(ifix), local_fixs(n_fix_non_empty))
+            end if
+          end do
+          deallocate(fixs)
+          call move_alloc(local_fixs, fixs)
+          N_fix = n_fix_non_empty
+       end if
+
+    end block
+
 #ifdef DEBUG
     call write_debug( '    POS init_fixed' )
 #endif
@@ -1084,7 +1121,7 @@ contains
       logical :: is
 
       is = is_zero( vnorm( vec_proj(v1,v2) ) )
-      
+
     end function is_ortho
 
     function is_zero(v) result(is)
@@ -1134,6 +1171,18 @@ contains
       end if
 
     end subroutine fix_brange
+
+    subroutine copy(fix_in, fix_out)
+       type(tFix), intent(in) :: fix_in
+       type(tFix), intent(inout) :: fix_out
+
+       fix_out%type = fix_in%type
+       fix_out%n = fix_in%n
+       allocate(fix_out%a(fix_out%n))
+       fix_out%a(:) = fix_in%a(:)
+       fix_out%fix(:) = fix_in%fix(:)
+
+    end subroutine
 
   end subroutine init_fixed
 
