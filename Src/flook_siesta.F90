@@ -6,7 +6,7 @@ module flook_siesta
   use units
   use siesta_options
   use siesta_geom
-  use parallel, only : IONode, Node, Nodes
+  use parallel, only : IONode, Node, Nodes, SIESTA_comm
 
   use sys, only: bye, die
 
@@ -57,7 +57,7 @@ contains
     type(luaTbl) :: tbl
     logical, intent(in) :: md_lua
 
-    character(len=30) :: fortran_msg
+    character(len=64) :: fortran_msg
 
     character(*), parameter :: fortran_static_lua = '&
 siesta = { &
@@ -202,10 +202,39 @@ siesta_comm = function(...) end'
     call lua_register(LUA,'_internal_print_allowed', slua_siesta_print_objects)
     call lua_run(LUA, code = 'siesta.print_allowed = _internal_print_allowed' )
 
-    write(fortran_msg,'(a,i0)') 'siesta.Node = ',Node
-    call lua_run(LUA, code = fortran_msg )
-    write(fortran_msg,'(a,i0)') 'siesta.Nodes = ',Nodes
-    call lua_run(LUA, code = fortran_msg )
+    ! create new global table for Communicators
+    write(fortran_msg,"(a)") "Communicators={}"; call lua_run(LUA, code=fortran_msg)
+
+    ! pass the SIESTA_comm
+    siesta_comm_: block
+      type(dictionary_t) :: comm_dict
+      character(len=*), parameter :: comm_name="Siesta"
+      ! create dict for Comm values
+#if defined(MPI_INTERFACE_F08)
+      ! the comm is a type(MPI_Comm), pass the integer member
+      comm_dict = comm_dict// (comm_name//".comm" .kv. SIESTA_comm%mpi_val)
+#else
+      ! the comm is integer
+      comm_dict = comm_dict// (comm_name//".comm" .kv. SIESTA_comm)
+#endif
+      comm_dict = comm_dict// (comm_name//".rank" .kv. Node)
+      comm_dict = comm_dict// (comm_name//".size" .kv. Nodes)
+      comm_dict = comm_dict// (comm_name//".Node" .kv. Node)
+      comm_dict = comm_dict// (comm_name//".Nodes" .kv. Nodes)
+      ! open the Communicators table
+      tbl = lua_table(LUA, 'Communicators')
+      ! put the comm_dict as single entry to the Communicators table
+      call slua_put_dict(tbl, comm_dict, comm_dict )
+      call lua_close_tree(tbl)
+      call delete(comm_dict)
+      ! for backward compatibility keep 'siesta.Node' and 'siesta.Nodes'
+      write(fortran_msg,"(a)") "siesta.Node = Communicators."//comm_name//".rank"
+      call lua_run(LUA, code=fortran_msg)
+      write(fortran_msg,"(a)") "siesta.Nodes = Communicators."//comm_name//".size"
+      call lua_run(LUA, code=fortran_msg)
+    end block siesta_comm_
+
+
     if ( IONode ) then
        call lua_run(LUA, code = 'siesta.IONode = true' )
     else
