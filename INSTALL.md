@@ -13,50 +13,104 @@ Siesta's CMake scripts have borrowed ideas from the DFTB+, SIRIUS, and
 other open-source projects, and we fully acknowledge their
 contributions and efforts towards streamlining the build-system experience.
 
+---
+
+## Table of Contents
+
+- [Quick and go](#quick-and-go)
+- [HPC sites/admins](#hpc-sitesadmins)
+- [Dependencies](#dependencies)
+  - [System software](#system-software)
+    - [BLAS](#blas-required)
+    - [LAPACK](#lapack-required)
+    - [MPI](#mpi-highly-recommended)
+    - [ScaLAPACK](#scalapack-required-for-mpi-support)
+    - [MKL](#mkl-blaslapackscalapackfftw-replacement)
+    - [NetCDF](#netcdf-highly-recommended)
+    - [OpenMP](#openmp)
+  - [Required domain-specific libraries](#required-domain-specific-libraries)
+    - [libfdf](#libfdf-required)
+    - [libpsml](#libpsml-required)
+    - [xmlf90](#xmlf90-required)
+    - [libgridxc](#libgridxc-required)
+  - [Optional libraries](#optional-libraries)
+    - [simple-DFTD3](#simple-dftd3-optional)
+    - [libxc](#libxc-highly-recommended)
+    - [ELPA](#elpa-native-interface-recommended)
+    - [ELSI](#elsi-recommended-used-by-default)
+    - [PEXSI](#pexsi-native-interface)
+    - [CheSS](#chess-experimental)
+    - [FFTW](#fftw)
+    - [FLOOK](#flook)
+    - [Wannier90](#wannier90-wrapper-library-interface)
+  - [Other Siesta Options](#other-siesta-options)
+  - [Shared libraries](#shared-libraries)
+  - [Profiling](#profiling)
+  - [Unsupported options workaround](#use-of-options-not-supported-directly-by-cmake)
+  - [Cross compiling](#cross-compiling)
+- [Settings for compiler flags and build types](#settings-for-compiler-flags-and-build-types)
+  - [Compilation flags](#compilation-flags)
+  - [Toolchains](#toolchains-for-compiler-flags)
+  - [Build type](#build-type)
+  - [Interprocedural optimizations](#interprocedural-optimizations)
+  - [Custom suffixes](#custom-suffixes-for-executables-andor-libraries)
+  - [Inspecting the configuration log](#inspecting-the-configuration-log-file)
+  - [Building in parallel](#building-in-parallel-recommended)
+- [Tests](#tests)
+- [Package manager support](#package-manager-support)
+  - [Spack](#spack)
+  - [EasyBuild](#easybuild)
+  - [EESSI](#eessi)
+- [Deprecated options](#deprecated-options)
+
+---
 
 ## Quick and go
 
 The most basic compilation of Siesta can be done simply by:
 
 ```shell
-   cmake -S. -B_build -DCMAKE_INSTALL_PREFIX=/path/to/installation  #<MORE_OPTIONS>
-   cmake --build _build -j 4
-   cmake --install _build
+cmake -S. -B_build -DCMAKE_INSTALL_PREFIX=/path/to/installation  #<MORE_OPTIONS>
+cmake --build _build -j 4
+cmake --install _build
 ```
 
 If your system is relatively standard and all required dependencies
 are found this will result in the `/path/to/installation/bin`
 directory being populated with executables for `siesta`, `tbtrans`,
-and all the Siesta utilties.
+and all the Siesta utilities.
 
 Most likely, you will have to work a bit more to provide the
-`<MORE_OPTIONS>` part of the above command.  Follow the instructions
+`<MORE_OPTIONS>` part of the above command. Follow the instructions
 below, and note the sections below on toolchains for some examples.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ## HPC sites/admins
 
 Here are some clear instructions that should benefit the performance
 of Siesta when running on HPC infrastructure.
 
-- Build your executable for the hardware it is meant to run on.
+- **Build your executable for the hardware it is meant to run on.**
   If you are cross-compiling, ensure it's being built with the CPU extensions
   that is available on the running machine.
   When cross-compiling, it will automatically remove any host-specific
   default flags in Siesta.
 
-- Use interprocedural optimizations, this will gain ~5% of performance.
+- **Use interprocedural optimizations**, this will gain ~5% of performance.
   (`-DSIESTA_WITH_IPO=ON`)
 
-- Use any optimization flags you know works good on your architecture.
+- **Use any optimization flags** you know works good on your architecture.
   The Siesta built-system has flag corrections for certain source files
   which are known in having difficulties with optimizations. Hence,
   flags are generally *safe to use*.
 
-- Avoid using `-ffast-math` (or the compiler equivalents) as it tends to
+- **Avoid using `-ffast-math`** (or the compiler equivalents) as it tends to
   mess up the SCF cycles (at least in some cases...).
 
-- One can install both `siesta` with and without OpenMP in the same binary
+- **One can install both `siesta` with and without OpenMP** in the same binary
   location to enable users the choice of using OpenMP or not.
 
   This is mainly beneficial for TranSiesta+TBtrans runs.
@@ -72,14 +126,17 @@ of Siesta when running on HPC infrastructure.
   ```
   which will create the executable `siesta_omp`.
 
-  The OpenMP enabled executable should, for the moment, only
-  be used when it's known to be beneficial (tests are required!).
+  > **⚠️  Note **The OpenMP enabled executable should, for the moment, only
+  > be used when it's known to be beneficial (tests are required!).
 
-- Lastly, Siesta is mainly relying on external libraries, BLAS, LAPACK,
+- **Ensure external libraries are optimized.** Siesta is mainly relying on external libraries: BLAS, LAPACK,
   ScaLAPACK/ELPA/ELSI.
 
   Please ensure these are built for optimum performance!
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ## Dependencies
 
@@ -87,53 +144,56 @@ Siesta relies on a number of libraries, some required and some
 optional. The CMake approach facilitates the handling of these dependencies,
 and several modes of operation are available:
 
-* You can pre-install (some of) the libraries and
-  provide CMake with hints about where to find them. This can be done
-  by setting the CMAKE_PREFIX_PATH environment variable to the paths
+- **You can pre-install (some of) the libraries**: provide CMake with hints about where to find them. This can be done
+  by setting the `CMAKE_PREFIX_PATH` environment variable to the paths
   of the installed packages. For example:
 
-   ```
-      export CMAKE_PREFIX_PATH=/path/libxc/share/cmake:/path/libgridxc/share/cmake
-      cmake ...
+   ```shell
+  export CMAKE_PREFIX_PATH=/path/libxc/share/cmake:/path/libgridxc/share/cmake
+  cmake ...
    ```
 
-   CMake to look for the required packages in the directories specified in CMAKE_PREFIX_PATH.
+   CMake to look for the required packages in the directories specified in `CMAKE_PREFIX_PATH`.
 
-   Alternatively, you can set CMAKE_PREFIX_PATH as a CMake variable when running the cmake command. For example:
+   Alternatively, you can set `CMAKE_PREFIX_PATH` as a CMake variable when running the cmake command. For example:
 
-   ```
-      cmake ... -DCMAKE_PREFIX_PATH=/path/libxc/share/cmake;/path/libgridxc/share/cmake
-   ```
+  ```shell
+  cmake ... -DCMAKE_PREFIX_PATH=/path/libxc/share/cmake;/path/libgridxc/share/cmake
+  ```
 
    Please note the different delimiters used: ":" for Unix OS and ";" for
    CMake list separator, and remember to replace `/path/...` with the
    actual path to the installed libraries on your system.
 
-* The source for (some of) the external libraries can be made
+- **Git submodules**: The source for (some of) the external libraries can be made
   available in the External/<package> subdirectories by activating git
   submodules within the Siesta distribution:
 
    ```shell
-      git submodule update --init --recursive
+  git submodule update --init --recursive
    ```
 
-   This option requires versions of git 2.13 and above, and is only
-   available for versions of Siesta that have been accessed via `git
-   clone`. Release and source code packages obtained through direct
-   downloads from Gitlab do not feature this capability. If CMake
-   detects source code is those directories, it can compile it
-   on-the-fly.
+  This option requires git >= 2.13, and is only
+  available for versions of Siesta that have been accessed via `git
+  clone`. Release and source code packages obtained through direct
+  downloads from Gitlab do not feature this capability. If CMake
+  detects source code is those directories, it can compile it
+  on-the-fly.
 
-* The source for (some of) the external libraries can be downloaded
+- **Automatic download**: The source for (some of) the external libraries can be downloaded
   automatically and compiled on-the-fly
 
-   If users do not have internet access on the compiling machine one
-   must send the sources by other means. To aid this procedure one may
-   use the `stage_submodules.sh` script to gather all sources for
-   later uploading. (More on this in the [build-tools][_build-tools]  repo)
+  If users do not have internet access on the compiling machine one
+  must send the sources by other means. To aid this procedure one may
+  use the `stage_submodules.sh` script to gather all sources for
+  later uploading. (More on this in the [build-tools][_build-tools]  repo)
 
-Here is the list of dependencies together with their options, with notes on whether they can
-be compiled on-the-fly or not.
+  Here is the list of dependencies together with their options, with notes on whether they can
+  be compiled on-the-fly or not.
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### System software
 
@@ -141,42 +201,37 @@ These are functionalities that should be already installed in most
 systems devoted to scientific computing. Please check your site's
 documentation about available versions.
 
-Note that this "system software stack" should be consistent, and the
-libraries (e.g. LAPACK, ScaLAPACK, etc) should have versions that
-match the compiler and MPI system used. Software-stack support can get
-complicated pretty quickly, and most sites use package managers such
-as Spack or EasyBuild, offering users the possibility to load
-environment modules to select the appropriate software
-stack. Depending on the installation, either the libraries are installed
-in "well-known" places or environment modules set their
-variables in a CMake-friendly way, so CMake will detect the
-appropriate libraries and no further action is needed on the part of
-the user. If not, the CMake search can be helped by setting "hint"
-variables, as explained below. We suggest that CMake is run first
-without any extra libraries, and the log inspected to see if the
-appropriate libraries have been found.
+> **⚠️  Note:** the "system software stack" should be consistent, and the
+> libraries (e.g. LAPACK, ScaLAPACK, etc) should have versions that
+> match the compiler and MPI system used. Software-stack support can get
+> complicated pretty quickly, and most sites use package managers such
+> as Spack or EasyBuild, offering users the possibility to load
+> environment modules to select the appropriate software
+> stack. Depending on the installation, either the libraries are installed
+> in "well-known" places or environment modules set their
+> variables in a CMake-friendly way, so CMake will detect the
+> appropriate libraries and no further action is needed on the part of
+> the user. If not, the CMake search can be helped by setting "hint"
+> variables, as explained below. We suggest that CMake is run first
+> without any extra libraries, and the log inspected to see if the
+> appropriate libraries have been found.
 
 #### BLAS (required)
 
-- `BLAS_LIBRARY=<name of library>|NONE` specifies the library name
-  for linking.
-
-   The `NONE` setting should can be used when BLAS is implicitly linked through other libraries (for example, when OpenBLAS provides LAPACK),
-   or by the compiler itself (e.g. the Cray compiler )
-
-   If you set this to `mkl` Siesta will search for the MKL package
-   and use this for BLAS.
-
-- `BLAS_LIBRARY_DIR=<path to library>` place where to find the library  `BLAS_LIBRARY`
-
-- `BLAS_LINKER_FLAG` flags to use when linking
+- `BLAS_LIBRARY=<name of library>|NONE` specifies the library name for linking. 
+    The `NONE` setting should can be used when BLAS is implicitly linked through other libraries (for example, when OpenBLAS provides LAPACK), or by the compiler itself (e.g. the Cray compiler ). If you set this to `mkl` Siesta will search for the MKL package and use this for BLAS. 
+- `BLAS_LIBRARY_DIR=<path to library>` place where to find the library  `BLAS_LIBRARY` 
+- `BLAS_LINKER_FLAG` flags to use when linking 
 
 Example:
 ```shell
-   cmake ... -DBLAS_LIBRARY=blis \
-             -DBLAS_LIBRARY_DIR=/opt/blis/lib
+cmake ... -DBLAS_LIBRARY=blis \
+          -DBLAS_LIBRARY_DIR=/opt/blis/lib
 ```
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### LAPACK (required)
 
@@ -188,16 +243,19 @@ Example:
    and use this for LAPACK, if BLAS isn't set, then it will also use MKL
    for BLAS.
 
-- `LAPACK_LIBRARY_DIR=<path to library>` place where to find the library
-  `LAPACK_LIBRARY`
+- `LAPACK_LIBRARY_DIR=<path to library>` place where to find the library `LAPACK_LIBRARY`
 - `LAPACK_LINKER_FLAG` flags to use when linking
 
 Example:
 ```shell
-   cmake ... -DLAPACK_LIBRARY=openblas \
-             -DLAPACK_LIBRARY_DIR=/opt/openblas/lib \
-             -DBLAS_LIBRARY=NONE
+cmake ... -DLAPACK_LIBRARY=openblas \
+          -DLAPACK_LIBRARY_DIR=/opt/openblas/lib \
+          -DBLAS_LIBRARY=NONE
 ```
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### MPI (highly recommended)
 
@@ -208,7 +266,7 @@ is found but MPI is not wanted, the option must be explicitly set to OFF in
 the command line:
 
 ```shell
-   cmake  -DSIESTA_WITH_MPI=OFF ...
+cmake  -DSIESTA_WITH_MPI=OFF ...
 ```
 
 If the MPI library supports it, the `mpi_f08` module will be used for
@@ -225,6 +283,9 @@ cannot use the f08 interfaces nor the legacy interfaces. The 'auto'
 choice (that can be omitted) indicates no preference, and exists due
 to a technical issue with older versions of CMake.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### ScaLAPACK (required for MPI support)
 
@@ -236,18 +297,20 @@ to a technical issue with older versions of CMake.
    and use this for ScaLAPACK, if LAPACK or BLAS are not set, then those
    will also use MKL.
 
-- `SCALAPACK_LIBRARY_DIR=<path to library>` place where to find the library
-  `SCALAPACK_LIBRARY`
+- `SCALAPACK_LIBRARY_DIR=<path to library>` place where to find the library `SCALAPACK_LIBRARY`
 - `SCALAPACK_LINKER_FLAG` flags to use when linking
 
 Example:
 ```shell
-   cmake ... -DSCALAPACK_LIBRARY="mkl"
+cmake ... -DSCALAPACK_LIBRARY="mkl"
 ```
 For certain versions of unix-based Scalapack installations, this flag needs to
 be set explicitly to `-DSCALAPACK_LIBRARY="-lscalapack-openmpi"` (or the variant
 you want to use). If not, CMake will fail to find it.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### MKL (BLAS/LAPACK/ScaLAPACK/FFTW replacement)
 
@@ -263,7 +326,7 @@ to figure out which library performs the best.
 In order to use MKL, ensure you are using version >=2021.3.
 Then source the environment variables (or
 load the MKL module):
-```bash
+```shell
 # Manual env-var
 source /opt/intel/oneapi/setvars.sh intel64 mod lp64
 # Modules
@@ -273,13 +336,16 @@ Any of the two above commands will populate the `MKLROOT` environment
 variable which is needed to locate the CMake configuration file.
 
 To enable MKL specify on the CMake configuration line:
-```bash
-cmake ... -D<?>_LIBRARY=mkl
+```shell
+cmake ... -D<?>_LIBRARY="mkl"
 ```
 where `<?>` is one of `BLAS`, `LAPACK`, `SCALAPACK` or `FFTW`.
 If one does not set `BLAS_LIBRARY` or `LAPACK_LIBRARY` but specify `SCALAPACK_LIBRARY=mkl`
 then MKL will also be used for the prior libraries.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### NetCDF (highly recommended)
 
@@ -306,6 +372,9 @@ with Siesta and are required for TBtrans:
 - `SIESTA_WITH_NCDF_PARALLEL=ON|OFF` allow parallel IO through NCDF library.
   This is automatically detected, and the default is sufficient.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### OpenMP
 
@@ -322,8 +391,28 @@ Users are recommended to test whether it makes sense for them to
 use the threading support.
 
 Be aware of `OMP_NUM_THREADS` and `OMP_PROC_BIND` variables
-which may highly influence the performance gains.
+which may highly influence the performance gains. As a starting point:
 
+```shell
+export OMP_NUM_THREADS=1
+export OMP_PROC_BIND=true
+export OMP_PLACES=cores
+```
+
+> - **⚠️ `OMP_NUM_THREADS`**: Number of OpenMP threads per MPI process. Start with
+  `1` (pure MPI) and increase only if your node has enough physical cores per
+  MPI rank. Setting this higher than available cores causes oversubscription
+  and degrades performance.
+
+> - **⚠️ `OMP_PROC_BIND`**: Pins each thread to a fixed physical core, preventing
+  the OS from migrating threads during execution.
+
+> - **⚠️ `OMP_PLACES`**: Maps threads to physical cores (`cores`), ignoring
+  hyperthreading. Other options are `threads` (includes HT) or `sockets`.
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Required domain-specific libraries
 
@@ -337,14 +426,14 @@ There might be pre-installed versions of (some of) these libraries. If
 not, they can be fetched and compiled on-the-fly if there is an
 internet connection.  Alternatively, the source code can be made
 available by instantiation of a git submodule (it will be placed in
-the External/<package> folder, or by manual deposit (in that one or in a
+the External/<package> folder, or by manual deposit in that one or in a
 custom source directory). All these options are controlled by
 the setting of the `<PACKAGE>_FIND_METHOD` CMake variable, where
 `<PACKAGE>` stands for the uppercase form of any of the package names
 below. By default, its value is:
 
-```
-   <PACKAGE>_FIND_METHOD="cmake;pkgconf;source;fetch"
+```shell
+<PACKAGE>_FIND_METHOD="cmake;pkgconf;source;fetch"
 ```
 
 allowing all available kinds of library-search strategies, which
@@ -353,15 +442,14 @@ will be tried in this order:
 - `cmake` will search using CMake's `find_package`
 - `pkgconf` will search using the pkg-config wrappers within CMake.
 
-     `cmake` and `pkgconf` are generically implemented using package
-     finders shipped with CMake. Ensure `CMAKE_PREFIX_PATH` and
-     `PKG_CONFIG_PATH` are (prepended)/appended with the directories
-     that should be searched.
+`cmake` and `pkgconf` are generically implemented using package
+finders shipped with CMake. Ensure `CMAKE_PREFIX_PATH` and
+`PKG_CONFIG_PATH` are (prepended)/appended with the directories
+that should be searched.
 
 - `source` will compile the sources if found in `<PACKAGE>_SOURCE_DIR`,
   which typically defaults to `External/<package>`. The sources can be
-  checked out via git submodule instantiation, manually cloned,
-  unpacked from a release archive, etc.
+  checked out via git submodule instantiation, manually cloned, unpacked from a release archive, etc.
 
 - `fetch` will fetch the source , using the variables:
 
@@ -374,12 +462,15 @@ will be tried in this order:
      (tag, branch, or commit hash).
 
 
-NOTE: The value of the `<PACKAGE>_FIND_METHOD` variables defaults to that of `SIESTA_FIND_METHOD`,
-which in turn defaults to `cmake;pkgconf;source;fetch`. 
+> **⚠️ NOTE**: The value of the `<PACKAGE>_FIND_METHOD` variables defaults to that of `SIESTA_FIND_METHOD`, which in turn defaults to `cmake;pkgconf;source;fetch`. 
 
 #### libfdf (required)
 
 (Submodule) sources in the External/libfdf folder. 
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### libpsml (required)
 
@@ -388,11 +479,19 @@ format, such as those downloaded from www.pseudo-dojo.org.
 
 (Submodule) sources in the External/libpsml folder.
 
+[↑ Back to top](#table-of-contents)
+
+---
+
 #### xmlf90 (required)
 
 It is used in Siesta as a dependency of libpsml, and also to produce XML output.
 
 (Submodule) sources in the External/xmlf90 folder.
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### libgridxc (required)
 
@@ -410,13 +509,17 @@ Extra variables:
 
 - `LIBGRIDXC_MIN_VERSION` can be used to allow the use
   of a (pre-compiled)  lower minimum version (the default is "2.0.1").
-  Note that the use of older versions of libgridxc might
+  > **⚠️ Note** that the use of older versions of libgridxc might
   cause some malfunctions. For example, the new default of
   reparametrizing the pseudopotential grids might not
   work well with vdw functionals. The absolute minimum
   version is 0.10.0.
 
 (Submodule) sources in the External/libgridxc folder.
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Optional libraries
 
@@ -439,6 +542,9 @@ that are handled automatically. Their names and their associated prefixes are:
 - test-drive (TEST-DRIVE)
 - toml-f (TOML-F)
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### libxc (highly recommended)
 
@@ -460,6 +566,9 @@ files. Its search is controlled by the variables:
      the f03 interface. To only search for f90, set
      `-DLIBXC_Fortran_INTERFACE=f90`.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### ELPA (native interface) (recommended)
 
@@ -489,7 +598,7 @@ reason this program cannot be used or trusted, there is the
 possibility of setting the relevant variables automatically. For
 example:
 
-```
+```shell
 -DELPA_SET_GPU_STRING="nvidia-gpu"
 -DELPA_SET_REAL_GPU_KERNEL="ELPA_2STAGE_REAL_NVIDIA_GPU"
 -DELPA_SET_COMPLEX_GPU_KERNEL="ELPA_2STAGE_COMPLEX_NVIDIA_GPU"
@@ -499,6 +608,10 @@ Note that if an external ELPA library is not available, Siesta can
 still use its native ELPA interface through the built-in ELPA library
 in ELSI (see below). This is automatically set by the build system if
 ELSI support is configured (which is the default).
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### ELSI (recommended, used by default)
 
@@ -519,7 +632,7 @@ The compilation options are controlled by the following variables
    - `SIESTA_WITH_ELSI_PEXSI`: Enable PEXSI support in ELSI (ON by default)
      It might be deactivated at configuration time if proper versions of
      bison/flex are not found. Specifically, the compilation of the
-     scotch library dependency needs flex 2.6.4.
+     scotch library dependency needs **flex 2.6.4**.
    
    - `ELSI_WITH_GPU`: Enable GPU support in ELSI (OFF)
    
@@ -536,7 +649,7 @@ The compilation options are controlled by the following variables
       of the compìlation of the ELSI subproject. If the top-level CMAKE_BUILD_TYPE
       is not set for any reason, a custom ELSI config type is created.
 
-Note that if an external ELPA library is not available, Siesta can
+> **⚠️ Note** that if an external ELPA library is not available, Siesta can
 still use its native ELPA interface (usually requested with SIESTA_WITH_ELPA)
 through the built-in ELPA library in ELSI. This is automatically set by
 the build system.
@@ -551,27 +664,32 @@ variable. Additionally, the following variables are relevant:
    - `CMAKE_CUDA_FLAGS`  (default `-arch=sm_${CMAKE_CUDA_ARCHITECTURES} -O3 -std=c++11`)
    
 
-For advanced users only: A precompiled ELSI library can be used if the
+**For advanced users only**: A precompiled ELSI library can be used if the
 `ELSI_ALLOW_PRECOMPILED` variable is set to `ON`.  The library will be
 found if its root installation directory is in `CMAKE_PREFIX_PATH`.
-Note that pre-compiled libraries do not in general provide mechanisms
+
+> **⚠️ Note** that pre-compiled libraries do not in general provide mechanisms
 for the easy discovery of information about their capabilities
 (i.e. external ELPA library, GPU support). Extra variables might have
 to be set from the command line in this case:
 
-- ELSI_HAS_EXTERNAL_ELPA
-- ELSI_ELPA_HAS_GPU_SUPPORT
-- ELSI_ELPA_GPU_STRING
-- ELSI_ELPA_REAL_GPU_KERNEL
-- ELSI_ELPA_COMPLEX_GPU_KERNEL
-- SIESTA_ELPA_HAS_GPU_SUPPORT
+- `ELSI_HAS_EXTERNAL_ELPA`
+- `ELSI_ELPA_HAS_GPU_SUPPORT`
+- `ELSI_ELPA_GPU_STRING`
+- `ELSI_ELPA_REAL_GPU_KERNEL`
+- `ELSI_ELPA_COMPLEX_GPU_KERNEL`
+- `SIESTA_ELPA_HAS_GPU_SUPPORT`
 
 The use of pre-compiled libraries is discouraged for this reason.
 On-the-fly compilation is preferred for its flexibility.
 
+[↑ Back to top](#table-of-contents)
+
+---
+
 #### PEXSI (native interface)
 
-Note: This might be mildly outdated regarding build options. In general,
+> **⚠️ Note**: This might be mildly outdated regarding build options. In general,
 the PEXSI subsystem of ELSI is to be preferred.
 
 The Pole EXpansion and Selected Inversion (PEXSI) method evaluates
@@ -589,17 +707,17 @@ offered by the ELSI library of solvers, both as built-in and as
 same PEXSI library must be used.
 
 
-The PEXSI library must be pre-compiled, and
+**The PEXSI library must be pre-compiled**, and
 it can be found in several ways:
 
 - If an ELSI library (with PEXSI) is available, it will be used if
-CMAKE_PREFIX_PATH includes the path to the ELSI installation.
+`CMAKE_PREFIX_PATH` includes the path to the ELSI installation.
 
 - For (pre-release) PEXSI 2.1 (which uses a new scheme with subordinate
-libraries), the environment variable PEXSI_ROOT must point to the
+libraries), the environment variable `PEXSI_ROOT` must point to the
 PEXSI installation directory.
 
-- For PEXSI v2.0, CMAKE_PREFIX_PATH must include the path to the
+- For PEXSI v2.0, `CMAKE_PREFIX_PATH` must include the path to the
 PEXSI installation, and it will use the CMake config package.
 
 The PEXSI libraries can be obtained from
@@ -609,6 +727,10 @@ The PEXSI libraries can be obtained from
 
 See the file `cmake/search_for_native_PEXSI_provider.cmake`
 for more details.
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### CheSS (experimental)
 
@@ -621,6 +743,10 @@ Chebyshev polynomials. It was developed by the BigDFT project.
 See `cmake/Modules/FindCustomCHESS.cmake` for details on
 how to link against CheSS. You might have to do some work to compile
 the needed dependencies from the BigDFT project, and tweak the finder module.
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### FFTW
 
@@ -636,9 +762,13 @@ in the system).
   If you have MKL present, then setting this to `mkl` will
   use the MKL FFT library.
 
-Note that, if SIESTA_WITH_GRID_SP is set to `ON`, the `float`
+> **⚠️ Note** that, if SIESTA_WITH_GRID_SP is set to `ON`, the `float`
 component of FFTW must be available. Otherwise, the `double`
 component is used. The `Util/STM/ol-stm` utility uses the `double` component.
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### FLOOK
 
@@ -666,12 +796,16 @@ you can set the `LUA_DIR` *environment* variable to the directory containing
 will use the provided one.
 
 
-Note: Currently FLOOK cannot be compiled in the submodule to be usable
-      as a shared library. Hence, if you need flook, then:
+> **⚠️ Note**: Currently FLOOK cannot be compiled in the submodule to be usable
+      as a shared library. Hence, the following option must be used (default) if you need flook:
 
-        SIESTA_SHARED_LIBS=OFF
+```shell
+SIESTA_SHARED_LIBS=OFF
+``` 
 
-      must be used (default).
+[↑ Back to top](#table-of-contents)
+
+---
 
 #### Wannier90 "wrapper-library" interface
 
@@ -687,6 +821,9 @@ variable `WANNIER90_PACKAGE` that points to a pristine
 file will be unpacked, patched, and compiled into a wrapper library
 that Siesta can use directly.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Other Siesta Options
 
@@ -703,22 +840,28 @@ If you enable this feature you might consider adding the variable
 `SIESTA_SUFFIX=_grid_sp` so that the Siesta executable and libraries
 are properly tagged in this case.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Shared libraries
 
 It is possible to build Siesta in *shared* library mode.
 Simply pass:
 
-```
-  cmake ... -DSIESTA_SHARED_LIBS=ON
+```shell
+cmake ... -DSIESTA_SHARED_LIBS=ON
 ```
 and everything will be compiled in shared mode.
 This will not set the runtime paths (RPATH) of the executables/libraries.
 If you want the installed targets to have the runtime path specified
 simply add `-DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON` as well.
 
-Note: FLOOK does *not* work with shared library mode.
+> **⚠️ Note**: FLOOK does *not* work with shared library mode.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Profiling
 
@@ -727,10 +870,14 @@ profiling options are:
 
 - `SIESTA_WITH_PROFILE_NVTX=ON|OFF`  (Defaults to `OFF`)
   If enabled, the variable `SIESTA_PROFILE_NVTX_LIBRARY` must
-  contain the path to the `libnvToolsExt` library by nVidia.
+  contain the path to the `libnvToolsExt` library by Nvidia.
 
 The EXTRAE library by BSC can be used to generate MPI traces, but its configuration is not
 yet supported by the CMake build system. See the next section.
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Use of options not supported directly by CMake
 
@@ -740,26 +887,30 @@ they can still be supported indirectly.
 For example, if it is desired to use the MUMPS library in TranSiesta, the library
 needs to be pre-compiled, and the following CMake variable specified:
 
+```shell
+-DFortran_FLAGS="-DSIESTA__MUMPS <other flags>"
+-DSIESTA_LINKER_FLAGS="-L/path/to/mumps/lib -lzmumps -lmumps_common <other libraries>"
 ```
-   -DFortran_FLAGS="-DSIESTA__MUMPS <other flags>"
-   -DSIESTA_LINKER_FLAGS="-L/path/to/mumps/lib -lzmumps -lmumps_common <other libraries>"
-```
-where '<>' are any libraries that MUMPS depends on, and '/path/to/mumps' is the root
+where `<>` are any libraries that MUMPS depends on, and `/path/to/mumps` is the root
 of the MUMPS installation.
 
 This mechanism is general, even if a bit coarse. It is expected that native CMake support
 for all options will be offered soon.
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Cross compiling
 
 Cross compilation is generally automatically detected and will remove
 any host-specific flags for the compilation. If one wishes to disable
 host-specific flags, one can use the flag:
-```
-   # When cmake does not detect cross-compilation
-   cmake ... -DSIESTA_WITH_HOST_OPTIMIZATION=OFF
-   # When cmake detects cross-compilation (i.e. -DCMAKE_SYSTEM_NAME=something)
-   cmake ... -DCMAKE_SYSTEM_NAME=alternate-system
+```shell
+# When cmake does not detect cross-compilation
+cmake ... -DSIESTA_WITH_HOST_OPTIMIZATION=OFF
+# When cmake detects cross-compilation (i.e. -DCMAKE_SYSTEM_NAME=something)
+cmake ... -DCMAKE_SYSTEM_NAME=alternate-system
 ```
 
 When cross-compiling Siesta one needs to pass the appropriate kinds
@@ -768,12 +919,15 @@ generation of kind information would require the execution of
 binary auxiliary programs, which cannot be done when cross-compiling.
 
 Simply define these flags
-```
- -DSIESTA_INTEGER_KINDS="4;8" -DSIESTA_REAL_KINDS="4;8"
+```shell
+-DSIESTA_INTEGER_KINDS="4;8" -DSIESTA_REAL_KINDS="4;8"
 ```
 where one might change 4 and 8 with the appropriate integer32, integer64, real32 and
 real64 kinds. Then the generation of binary executables will be omitted.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ## Settings for compiler flags and build types
 
@@ -787,17 +941,21 @@ variables (NOT CMake variables).
 
 An invocation might be:
 ```shell
-   FC=gfortran FFLAGS='-O3 -march=native' cmake ...
+FC=gfortran FFLAGS='-O3 -march=native' cmake ...
 ```
 
 Alternatively, the flags can be supplied on the command line
 ```shell
-   cmake -DFortran_FLAGS=-Os -DC_FLAGS=-Os
+cmake -DFortran_FLAGS=-Os -DC_FLAGS=-Os
 ```
 This enables fine tuning of the compiler flags.
 
 Customarily, CMake uses the `CMAKE_<LANG>_FLAGS`.
 These may also be used
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Toolchains for compiler flags
 
@@ -808,13 +966,10 @@ the functionality provided by the `CMAKE_TOOLCHAIN_FILE` variable; see below)
 This feature can be used in several ways:
 
 ```shell
-   # Use default toolchain files located in cmake/toolchains
-   
-     cmake ... -DSIESTA_TOOLCHAIN=gnu
-     
-   # or a full path (for local edited files)
-   
-     cmake ... -DSIESTA_TOOLCHAIN=/path/to/toolchain/file/gnu.cmake
+# Use default toolchain files located in cmake/toolchains
+cmake ... -DSIESTA_TOOLCHAIN="gnu"
+# or a full path (for local edited files)
+cmake ... -DSIESTA_TOOLCHAIN="/path/to/toolchain/file/gnu.cmake"
 ```
 
 When using `SIESTA_TOOLCHAIN` one can use multiple toolchains.
@@ -822,7 +977,7 @@ This can be valuable for overwriting or adding variables from various
 toolchains (mainly useful for developers). For example:
 
 ```shell
-   cmake -DSIESTA_TOOLCHAIN=gnu;local ...
+cmake -DSIESTA_TOOLCHAIN=gnu;local ...
 ```
 
 to use `./cmake/toolchains/gnu.cmake` and `./local.cmake`.
@@ -842,7 +997,7 @@ To gain complete control of the compiler flags (without adding the toolchain
 ones) you will have to select the `none` toolchain and set the flags by hand:
 
 ```shell
-   cmake -DSIESTA_TOOLCHAIN=none -DFortran_FLAGS="-Os -DSOME__VAR"
+cmake -DSIESTA_TOOLCHAIN="none" -DFortran_FLAGS="-Os -DSOME__VAR"
 ```
 
 ### Custom toolchain files and pre-loading of cache variables
@@ -857,14 +1012,11 @@ be found in [this repository](https://gitlab.com/siesta-project/ecosystem/build-
 
 There are two ways to load a custom toolchain file:
 
-```
-   # Use of the -C option to pre-load the (cache) variables contained in the file:
-   
-     cmake ... -C cmake/toolchains/leonardo.cmake
-     
-   # Use the form:
-   
-     cmake ... -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/leonardo.cmake
+```shell
+# Use of the -C option to pre-load the (cache) variables contained in the file:
+cmake ... -C cmake/toolchains/leonardo.cmake
+# Use the form:
+cmake ... -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/leonardo.cmake
 ```
 
 The second form is somewhat of an abuse of the CMake functionality intended for cross-compilation. The first form loads
@@ -878,6 +1030,10 @@ Developers are suggested to create custom toolchain files with the
 appropriate variables. CMake's `presets` functionality could also be
 used, although it is not officially supported by Siesta yet.
 
+[↑ Back to top](#table-of-contents)
+
+---
+
 ### Build type
 
 CMake uses a build-type to help determine the flags to be used. The default
@@ -885,7 +1041,7 @@ build type (`Release`) should be sufficient for most (if not all users), but
 other types can be enabled with, for example:
 
 ```shell
-   cmake -DCMAKE_BUILD_TYPE=Debug
+cmake -DCMAKE_BUILD_TYPE=Debug
 ```
 
 Currently the default Siesta toolchain files support these build types:
@@ -907,7 +1063,7 @@ Compiler flags associated to the different build types
 can also be specified in the command line. For example:
 
 ```shell
-   cmake -DFortran_FLAGS="-Wall" -DFortran_FLAGS_DEBUG=-g -DCMAKE_BUILD_TYPE=Debug
+cmake -DFortran_FLAGS="-Wall" -DFortran_FLAGS_DEBUG=-g -DCMAKE_BUILD_TYPE=Debug
 ```
 
 will result in the internal variable `CMAKE_Fortran_FLAGS` evaluating to the string `-Wall -g`, because
@@ -916,7 +1072,7 @@ will result in the internal variable `CMAKE_Fortran_FLAGS` evaluating to the str
 Custom build types can also be specified if needed for particular uses:
 
 ```shell
-   cmake  -DFortran_FLAGS_EXOTIC="-fcrazy-unroll -ffind-bugs"  -DCMAKE_BUILD_TYPE=Exotic
+cmake  -DFortran_FLAGS_EXOTIC="-fcrazy-unroll -ffind-bugs"  -DCMAKE_BUILD_TYPE=Exotic
 ```
 
 The currently supported build-types in the shipped toolchain files are:
@@ -928,6 +1084,9 @@ The currently supported build-types in the shipped toolchain files are:
 - `Fortran_FLAGS_RELWITHDEBINFO`
 - `Fortran_FLAGS_MINSIZEREL`
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Interprocedural optimizations
 
@@ -936,12 +1095,15 @@ This can give some performance by optimizing code across libraries/modules/objec
 For production systems you are encouraged to utilize this option for best performance:
 
 ```shell
-   cmake ... -DSIESTA_WITH_IPO=true
+cmake ... -DSIESTA_WITH_IPO=true
 ```
 
-Note, your compiler has to support this, CMake will stop if it has
+> **⚠️ Note**, your compiler has to support this, CMake will stop if it has
 problems with it. Expect a *very long* and memory demanding linker step!
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Custom suffixes for executables and/or libraries
 
@@ -949,15 +1111,15 @@ By default, Siesta executables and libraries are installed with plain
 names such as `siesta`, `tbtrans`, `libsiesta.a`, etc.  A custom
 suffix can be added by using the variables
 
-- SIESTA_SUFFIX (for executables and libraries)
-- SIESTA_EXECUTABLE_SUFFIX
-- SIESTA_SHARED_LIBRARY_SUFFIX
-- SIESTA_STATIC_LIBRARY_SUFFIX
+- `SIESTA_SUFFIX` (for executables and libraries)
+- `SIESTA_EXECUTABLE_SUFFIX`
+- `SIESTA_SHARED_LIBRARY_SUFFIX`
+- `SIESTA_STATIC_LIBRARY_SUFFIX`
 
 For instance, to change the suffixes for the executables:
 
 ```shell
-   cmake ... -DSIESTA_EXECUTABLE_SUFFIX=.x
+cmake ... -DSIESTA_EXECUTABLE_SUFFIX=".x"
 ```
 will create `siesta.x`, and similarly for all other executables.
 
@@ -965,13 +1127,16 @@ This can be used to have multiple executables in the same `PATH` using
 different backends. For example, a GPU enabled executable can be build
 with `-DSIESTA_EXECUTABLE_SUFFIX=_gpu`.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Inspecting the configuration log file
 
 The first part of the CMake invocation:
 
 ```shell
-   cmake -S. -B_build -DCMAKE_INSTALL_PREFIX=/path/to/installation  #<MORE_OPTIONS>
+cmake -S. -B_build -DCMAKE_INSTALL_PREFIX="/path/to/installation"  #<MORE_OPTIONS>
 ```
 
 will produce lenghty output related to the configuration steps, the variables used, packages
@@ -984,11 +1149,14 @@ In fact, in some cases *even more output* might be useful.
 Using
 
 ```shell
-   cmake --log-level=debug ...
+cmake --log-level=debug ...
 ```
 
 will show more internal steps. 
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ### Building in parallel (recommended)
 
@@ -999,6 +1167,9 @@ cmake --build _build -j 4
 ```
 will build the project using 4 processes.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 ## Tests
 
@@ -1044,13 +1215,73 @@ of the test itself; for example:
 ctest -R default_basis
 ```
 
-## Spack support
+Some tests may fail depending on the specific hardware, compiler, or library
+configuration of your machine. If *only* the following tests fail, your
+Siesta installation is still likely to be correct:
 
-[Spack](https://spack.io) is a package manager that can ease the task of maintaining
-and configuring the software stack.
+- `pi3_Runs_Singleton`
+- `SpinPolarization-fe_spin_mpi4_omp`
+- `SpinPolarization-fe_spin_directphi_mpi4_omp1`
+- `SpinPolarization-fe_noncol_gga_mpi4_omp1`
+- `SpinPolarization-fe_noncol_kp_mpi4_omp1`
+- `SpinPolarization-fe_noncol_sp_mpi4_omp1`
+- `SpinOrbit-FePt-X-X_mpi4_omp1`
+- `SCFMixing-chargemix_mpi4_omp1`
+- `SCFMixing-pulay_mpi4_omp1`
 
-We make available spack recipes and sample spack environment files for Siesta and
-relevant needed libraries in [this auxiliary repo][_build-tools].
+To skip these tests and run the rest of the test suite:
+
+```shell
+ctest -E "pi3_Runs_Singleton|SpinPolarization-fe_spin_mpi4_omp|SpinPolarization-fe_spin_directphi_mpi4_omp1|SpinPolarization-fe_noncol_gga_mpi4_omp1|SpinPolarization-fe_noncol_kp_mpi4_omp1|SpinPolarization-fe_noncol_sp_mpi4_omp1|SpinOrbit-FePt-X-X_mpi4_omp1|SCFMixing-chargemix_mpi4_omp1|SCFMixing-pulay_mpi4_omp1"
+```
+
+[↑ Back to top](#table-of-contents)
+
+---
+
+## Package manager support
+
+Siesta can be built using Spack or EasyBuild. Recipes and step-by-step instructions for both are available in the
+[auxiliary repository][_build-tools].
+
+### Spack
+
+[Spack](https://spack.io) is a flexible package manager for HPC. The auxiliary repository contains the `siesta-project`
+Spack repo with up-to-date package recipes for Siesta and its dependencies (xmlf90, elpa, pexsi, etc.),
+as well as sample environment files for common build configurations.
+
+See the [auxiliary repository][_build-tools] to get started.
+
+[↑ Back to top](#table-of-contents)
+
+---
+
+### EasyBuild
+
+[EasyBuild](https://easybuild.io) automates the build and installation of scientific software and is widely used in HPC centres.
+The [auxiliary repository][_build-tools] provides a recipe for installing Siesta (requires EasyBuild >= 5.0.0 and an Lmod environment).
+
+[↑ Back to top](#table-of-contents)
+
+---
+
+### EESSI
+
+[EESSI](https://www.eessi.io) is a system-wide software stack managed by your HPC site administrator.
+If EESSI is available at your site, Siesta should already be accessible as a module — no installation needed:
+
+```shell
+source /cvmfs/software.eessi.io/versions/2025.06/init/bash
+module avail Siesta
+module load Siesta/5.4.2-foss-2024a
+```
+
+If Siesta is not listed or EESSI is not available, contact your system administrator.
+See the [EESSI documentation][_eessi_native_installation] for setup instructions.
+
+[↑ Back to top](#table-of-contents)
+
+---
 
 ## Deprecated options
 
@@ -1077,9 +1308,12 @@ cmake ... -DSIESTA_WITH_UNIT_CONVENTION=legacy
 cmake ... -DSIESTA_WITH_UNIT_CONVENTION=codata2018
 ```
 
-It is **NOT** recommended to use the `legacy` scheme for anything but
-tests. The new units should *always* be preferred.
+> **⚠️ Recommendation:** The `legacy` scheme should only be used for compatibility tests.
+> Always prefer the new CODATA-2018 units.
 
+[↑ Back to top](#table-of-contents)
+
+---
 
 [_build-tools]: https://gitlab.com/siesta-project/ecosystem/build-tools
-
+[_eessi_native_installation]: https://www.eessi.io/docs/getting_access/native_installation

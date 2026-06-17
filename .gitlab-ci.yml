@@ -17,12 +17,14 @@ sync_to_docs_repo:
         - Docs/tex/*
         - Docs/*.tex
         - Docs/manual_tex/*
+        - INSTALL.md
     # Rule 2: Trigger only on relevant changes in tex files for dev branch
     - if: '$CI_COMMIT_BRANCH == "dev"'
       changes:
         - Docs/tex/*
         - Docs/*.tex
         - Docs/manual_tex/*
+        - INSTALL.md
     # Default: Do not trigger for other conditions
     - when: never
 
@@ -52,25 +54,27 @@ sync_to_docs_repo:
     # Clone the siesta-docs repository to push generated files
     - echo "Cloning siesta-docs repository (branch ${TARGET_BRANCH})"
     - git clone https://rst-handling:${PROJECT_ACCESS_TOKEN}@gitlab.com/siesta-project/documentation/siesta-docs.git -b ${TARGET_BRANCH}
-    
     - echo "Copying generated files to siesta-docs/docs/reference"
     - cp -p siesta.rst tbtrans.rst siesta-docs/docs/reference  # Copy generated files to docs repo
-
-    - cd siesta-docs/docs/reference
+    - cp -p build-manually.rst   siesta-docs/docs/installation # Copy also the translation of INSTALL.md
     
     # Create a unique branch name for the MR to siesta-docs based on date and time
+    - cd siesta-docs
     - BRANCH_NAME="update-rst-$(date +%Y%m%d%H%M%S)"
-    - git checkout -b "$BRANCH_NAME"
+    - git checkout -b ${BRANCH_NAME}
     
     # Commit and push changes to the docs repo
-    - git add siesta.rst tbtrans.rst
+    - git add docs/reference/siesta.rst
+    - git add docs/reference/tbtrans.rst
+    - git add docs/installation/build-manually.rst
+    - git diff --cached --stat
     - |
       if git diff --cached --quiet; then 
         echo "No changes detected in .rst files. No update needed."; 
         exit 0;  # Exit successfully since there’s nothing to commit 
       fi
-    - git commit -m "Update .rst files from .tex sources in siesta branch $CI_COMMIT_BRANCH"
-    - git push origin "$BRANCH_NAME"  # Push to the new branch
+    - git commit -m "Update .rst files from .tex sources and INSTALL.md in siesta branch $CI_COMMIT_BRANCH"
+    - git push origin ${BRANCH_NAME}  # Push to the new branch
     
     # Create a merge request from the new branch to the target branch
     - echo "Creating a merge request to $TARGET_BRANCH in siesta-docs..."
@@ -81,5 +85,4 @@ sync_to_docs_repo:
           --data "target_branch=${TARGET_BRANCH}" \
           --data "title=Update to rst manual files (branch ${TARGET_BRANCH})" \
           --data "description=Commit title in siesta repo: ${CI_COMMIT_TITLE}"
-
 
