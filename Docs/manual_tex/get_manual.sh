@@ -1,6 +1,7 @@
 
-TEX_ROOT=$(pwd)/$(dirname $0)
-SIESTA_DOCS=${TEX_ROOT}/..
+TEX_ROOT=$(pwd)/$(dirname $0)   # The location of this script  -- name is not appropriate...
+SIESTA_DOCS=${TEX_ROOT}/..      # The Docs level
+
 echo "Pandoc manual conversion. Using TEX_ROOT=$TEX_ROOT"
 echo "Siesta Docs sources in tex in: ${SIESTA_DOCS}"
 ls ${SIESTA_DOCS}/tex
@@ -149,3 +150,8 @@ sed_in_place -e 's/tbtcdf.save/cdf.save/g' ${TEX_ROOT}/../tbtrans.rst
 
 # Make sure that there is a top level title in the tbtrans manual
 sed_in_place '1s/^/TBTrans User Guide\n******************\n/' ${TEX_ROOT}/../tbtrans.rst
+
+#
+TOP_LEVEL=${TEX_ROOT}/../..
+echo "Processing INSTALL.md..."
+pandoc ${TOP_LEVEL}/INSTALL.md -f markdown -t rst -o ${SIESTA_DOCS}/build-manually.rst
