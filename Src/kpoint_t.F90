@@ -227,7 +227,8 @@ contains
 
       call fdf_bclose(bfdf)
 
-      call setup_mp()
+      ! Workaround for GCC bug 12535383.
+      call setup_mp(process_k_cell)
 
     else if ( fdf_islist(name_fdf) ) then
 
@@ -254,7 +255,8 @@ contains
       this%k_cell(3,3) = this%k_cell(3,1)
       this%k_cell(3,1) = 0
 
-      call setup_mp()
+      ! Workaround for GCC bug 12535383.
+      call setup_mp(process_k_cell)
 
     end if
 
@@ -270,7 +272,8 @@ contains
       if ( cutoff <= 0._dp ) then
         this%method = K_METHOD_NONE
       else
-        call setup_cutoff()
+        ! Workaround for GCC bug 12535383.
+        call setup_cutoff(process_k_cell)
       end if
 
     end if
@@ -296,8 +299,14 @@ contains
 
   contains
 
-    subroutine setup_mp()
+    subroutine setup_mp(process_k_cell)
       use m_find_kgrid, only: find_kgrid
+      ! Workaround for GCC bug 12535383:
+      ! while process_k_cell should be available from within
+      ! this subroutine via host association, some versions
+      ! of GCC 14-17 produce wrong object code if the
+      ! procedure is not listed as an argument.
+      procedure(my_sub), optional :: process_k_cell
 
       if ( present(process_k_cell) ) then
         call process_k_cell(this%k_cell, this%k_displ)
@@ -310,9 +319,15 @@ contains
 
     end subroutine setup_mp
 
-    subroutine setup_cutoff()
+    subroutine setup_cutoff(process_k_cell)
       use m_minvec, only : minvec
       use m_find_kgrid, only: find_kgrid
+      ! Workaround for GCC bug 12535383:
+      ! while process_k_cell should be available from within
+      ! this subroutine via host association, some versions
+      ! of GCC 14-17 produce wrong object code if the
+      ! procedure is not listed as an argument.
+      procedure(my_sub), optional :: process_k_cell
 
       real(dp) :: scmin(3,3), vmod
       real(dp) :: ctransf(3,3)
