@@ -143,9 +143,10 @@ contains
     ! Local Variables
     integer :: is, top, top_vna
     external :: timer
-    call timer( 'init_mat', 1 )
+
     if (main_tables_initialized) return
 
+    call timer( 'init_mat', 1 )
     ! Set allocation defaults
     call alloc_default(old=oldefs, copy=.true., shrink=.false.)
 
