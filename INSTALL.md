@@ -25,7 +25,7 @@ contributions and efforts towards streamlining the build-system experience.
     - [LAPACK](#lapack-required)
     - [MPI](#mpi-highly-recommended)
     - [ScaLAPACK](#scalapack-required-for-mpi-support)
-    - [MKL](#mkl-blaslapackscalapackfftw-replacement)
+    - [MKL](#mkl-blas-lapack-scalapack-fftw-replacement)
     - [NetCDF](#netcdf-highly-recommended)
     - [OpenMP](#openmp)
   - [Required domain-specific libraries](#required-domain-specific-libraries)
@@ -312,7 +312,7 @@ you want to use). If not, CMake will fail to find it.
 
 ---
 
-#### MKL (BLAS/LAPACK/ScaLAPACK/FFTW replacement)
+#### MKL (BLAS, LAPACK, ScaLAPACK, FFTW replacement)
 
 The above libraries, BLAS, LAPACK, ScaLAPACK and FFTW (further down)
 can all be selected to use MKL in place of other libraries.
