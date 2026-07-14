@@ -1,0 +1,12 @@
+#!/bin/sh
+# Wrapper invoked by CTest to run yaml_compare.py.
+#
+# yaml_compare.py requires the 'ruamel.yaml' Python package. The
+# interpreter used to run it is chosen, in order of preference:
+#   1. $SIESTA_TESTS_PYTHON, if set. This lets a developer or a CI job
+#      point to an interpreter that has 'ruamel.yaml' installed, without
+#      having to reconfigure the build.
+#   2. The interpreter located by CMake at configure time.
+PYTHON3="${SIESTA_TESTS_PYTHON:-@Python3_EXECUTABLE@}"
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec "${PYTHON3}" "${SCRIPT_DIR}/yaml_compare.py" "$@"

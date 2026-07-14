@@ -1,0 +1,3 @@
+set(CTEST_CUSTOM_PRE_TEST
+  "sh \"@SIESTA_TESTS_BINARY_DIR@/check_verify_python.sh\""
+)

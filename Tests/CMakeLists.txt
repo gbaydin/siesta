@@ -35,7 +35,33 @@ find_package(Python3
   COMPONENTS Interpreter
   )
 
-# TODO add check for import of the ruamel.yaml package.
+# yaml_compare.py (invoked by siesta_verifyout) requires the ruamel.yaml
+# package. run_verify.sh wraps the call so that the interpreter can be
+# overridden at `ctest` time via the SIESTA_TESTS_PYTHON environment
+# variable, without needing to reconfigure the build.
+configure_file(run_verify.sh.in "${SIESTA_TESTS_BINARY_DIR}/run_verify.sh" @ONLY)
+configure_file(check_verify_python.sh.in
+  "${SIESTA_TESTS_BINARY_DIR}/check_verify_python.sh" @ONLY)
+configure_file(CTestCustom.cmake.in
+  "${PROJECT_BINARY_DIR}/CTestCustom.cmake" @ONLY)
+
+execute_process(
+  COMMAND "${Python3_EXECUTABLE}" -c "import ruamel.yaml"
+  RESULT_VARIABLE _siesta_ruamel_missing
+  OUTPUT_QUIET
+  ERROR_QUIET
+  )
+if(_siesta_ruamel_missing)
+  message(WARNING
+    "The Python interpreter found for running the test verification "
+    "scripts (${Python3_EXECUTABLE}) does not have the 'ruamel.yaml' "
+    "package installed. The '[verify]' ctest tests will fail until it is "
+    "installed for that interpreter, or the SIESTA_TESTS_PYTHON "
+    "environment variable is set (before running ctest) to the path of "
+    "an interpreter that has it, e.g.:\n"
+    "  SIESTA_TESTS_PYTHON=/path/to/python3 ctest ...\n")
+endif()
+unset(_siesta_ruamel_missing)
 
 
 add_subdirectory(00.BasisSets)

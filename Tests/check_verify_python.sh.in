@@ -1,0 +1,35 @@
+#!/bin/sh
+# Warn once per ctest invocation if verify tests cannot import ruamel.yaml.
+PYTHON3="${SIESTA_TESTS_PYTHON:-@Python3_EXECUTABLE@}"
+
+if [ -z "${PYTHON3}" ]; then
+  cat <<'EOF'
+WARNING: SIESTA [verify] tests require Python with the 'ruamel.yaml' package.
+No Python interpreter was found when this build was configured.
+Set SIESTA_TESTS_PYTHON=/path/to/python3 before running ctest to use an
+interpreter that has 'ruamel.yaml' installed.
+EOF
+  exit 0
+fi
+
+if ! command -v "${PYTHON3}" >/dev/null 2>&1; then
+  cat <<EOF
+WARNING: SIESTA [verify] tests require Python with the 'ruamel.yaml' package.
+The selected interpreter could not be executed:
+  ${PYTHON3}
+Set SIESTA_TESTS_PYTHON=/path/to/python3 before running ctest to use an
+interpreter that has 'ruamel.yaml' installed.
+EOF
+  exit 0
+fi
+
+if ! "${PYTHON3}" -c "import ruamel.yaml" >/dev/null 2>&1; then
+  cat <<EOF
+WARNING: SIESTA [verify] tests require the 'ruamel.yaml' Python package.
+The selected interpreter does not provide it:
+  ${PYTHON3}
+Install 'ruamel.yaml' for that interpreter, or set
+SIESTA_TESTS_PYTHON=/path/to/python3 before running ctest to use an
+interpreter that has 'ruamel.yaml' installed.
+EOF
+fi
