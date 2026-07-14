@@ -1208,6 +1208,15 @@ verification step if you don't have access to Python3 with the above package.
 ctest -LE verify # Runs and skips verification for all tests.
 ```
 
+It is possible to override the Python interpreter used to run the verification
+tests, by the use of the `SIESTA_TESTS_PYTHON` environment variable, that should
+point to a valid interpreter:
+```shell
+ SIESTA_TESTS_PYTHON=/path/to/python3 ctest ...
+```
+CTest will also print a warning before running tests if the selected interpreter
+does not provide the `ruamel.yaml` package.
+
 You can also run a single test using the -R option with the name
 of the test itself; for example:
 

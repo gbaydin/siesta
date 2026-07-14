@@ -39,8 +39,7 @@ function(siesta_verifyout)
 
   add_test(
     NAME ${name}
-    COMMAND ${Python3_EXECUTABLE}
-      "${SIESTA_TESTS_BINARY_DIR}/yaml_compare.py"
+    COMMAND sh "${SIESTA_TESTS_BINARY_DIR}/run_verify.sh"
       -c "${SIESTA_TESTS_BINARY_DIR}/test-cfg.yml"
       -p "${SIESTA_TESTS_BINARY_DIR}/out_digest_yaml.awk"
       -t "${_spout_OUTDIR}/${_spout_OUTFILE}.out"
