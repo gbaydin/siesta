@@ -241,7 +241,7 @@ endif()
 
 if(MPI_Fortran_FOUND AND NOT DEFINED SIESTA_MPI_VENDOR)
   # Set it so we can track it
-  set(SIESTA_MPI_VENDOR UNKNOWN)
+  set(_siesta_mpi_vendor "UNKNOWN")
 
   message(CHECK_START "Extracting MPI_VENDOR from mpi.h")
   message(DEBUG "Searching in ${MPI_C_INCLUDE_DIRS}")
@@ -273,7 +273,7 @@ if(MPI_Fortran_FOUND AND NOT DEFINED SIESTA_MPI_VENDOR)
   endif()
 
 
-  if(${_siesta_mpi_vendor} STREQUAL UNKNOWN)
+  if("${_siesta_mpi_vendor}" STREQUAL "UNKNOWN")
     message(STATUS "Extracting MPI_VENDOR from --version")
 
     # Detect the vendor, this might be necessary for Intel-MKL, and otherwise
@@ -292,16 +292,16 @@ if(MPI_Fortran_FOUND AND NOT DEFINED SIESTA_MPI_VENDOR)
     # Make it lower-case
     string(TOLOWER "${mpi_version_out}" mpi_version_out)
     if(${mpi_version_ret} EQUAL 0)
-      if(${mpi_version_out} MATCHES "intel")
+      if("${mpi_version_out}" MATCHES "intel")
         set(_siesta_mpi_vendor intelmpi)
-      elseif(${mpi_version_out} MATCHES "openmpi|openrte")
+      elseif("${mpi_version_out}" MATCHES "openmpi|openrte")
         set(_siesta_mpi_vendor openmpi)
-      elseif(${mpi_version_out} MATCHES "hydra|mpich")
+      elseif("${mpi_version_out}" MATCHES "hydra|mpich")
         set(_siesta_mpi_vendor mpich)
       else()
         message(WARNING "Could not detect the MPI vendor, please manually set
         SIESTA_MPI_VENDOR if this causes problems when building Siesta")
-        set(_siesta_mpi_vendor UNKNOWN)
+        set(_siesta_mpi_vendor "UNKNOWN")
       endif()
     endif()
 
@@ -309,6 +309,7 @@ if(MPI_Fortran_FOUND AND NOT DEFINED SIESTA_MPI_VENDOR)
   set(SIESTA_MPI_VENDOR "${_siesta_mpi_vendor}"
     CACHE STRING "Auto-detected MPI-vendor" FORCE)
 endif()
+
 
 
 # Detect whether we have MKL
